@@ -17,8 +17,14 @@ import {
   MCP_SESSION_HEADER,
   McpClientSchema,
 } from "./bridge";
+import {
+  MEMBER_TOKEN_PREFIX,
+  memberTokenAuthenticator,
+} from "../implementations/dms-auth/member-tokens";
 import { JsonValueSchema } from "./json";
+import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
+import { DATA_TOOLS } from "./tools/data";
 
 const CONTROLLER_LOCATION = "/dms";
 const HANDLER_LOCATION = "mcp";
@@ -28,6 +34,8 @@ export const MCP_ROUTE_PATH = `${CONTROLLER_LOCATION}/${HANDLER_LOCATION}`;
 const MAX_BODY_BYTES = 1024 * 1024;
 const TOKEN_BYTES = 32;
 const BEARER_PREFIX = "Bearer ";
+const MEMBER_BEARER_PREFIX = `${BEARER_PREFIX}${MEMBER_TOKEN_PREFIX}`;
+const IPV4_MAPPED_PREFIX = "::ffff:";
 const LOOPBACK_IPV6 = "::1";
 /** The whole `127.0.0.0/8` range, plain or IPv4-mapped (Debian names the host `127.0.1.1`). */
 const LOOPBACK_IPV4_PREFIXES = ["127.", "::ffff:127."];
@@ -49,14 +57,16 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const JSON_RPC_PARSE_ERROR = -32700;
 
+type LocalSession = Extract<McpSession, { access: unknown }>;
+
 interface ServedSession {
-  session: McpSession;
+  session: LocalSession;
   token: Buffer;
 }
 
 let served: ServedSession | undefined;
 
-export function serveMcpSession(session: McpSession): string {
+export function serveMcpSession(session: LocalSession): string {
   const token = randomBytes(TOKEN_BYTES).toString("hex");
   served = { session, token: Buffer.from(token) };
   return token;
@@ -77,6 +87,63 @@ function holdsToken(authorization: string | undefined, token: Buffer): boolean {
   if (authorization?.startsWith(BEARER_PREFIX) !== true) return false;
   const presented = Buffer.from(authorization.slice(BEARER_PREFIX.length));
   return presented.length === token.length && timingSafeEqual(presented, token);
+}
+
+/**
+ * The origin of the backend that received the request, read off its own
+ * socket: where a member's tools call the DMS's routes, so the member's
+ * credential never leaves this server.
+ */
+function receivingOrigin(request: IncomingMessage): string {
+  const socket = request.socket;
+  const protocol =
+    "encrypted" in socket && socket.encrypted === true ? "https" : "http";
+  const address = (socket.localAddress ?? "").replace(IPV4_MAPPED_PREFIX, "");
+  const host = address.includes(":") ? `[${address}]` : address;
+  return `${protocol}://${host}:${socket.localPort}`;
+}
+
+async function memberOf(
+  request: IncomingMessage,
+  authorization: string,
+): Promise<McpMember | undefined> {
+  try {
+    const principal = await memberTokenAuthenticator.authenticate(
+      authorization.slice(BEARER_PREFIX.length),
+    );
+    return { ...principal, origin: receivingOrigin(request) };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The session a request runs as: a member's, from a member token, from any
+ * address and whether or not the builder MCP is served; else the local
+ * process's, from its token, on a direct loopback call only.
+ */
+async function sessionOf(
+  request: IncomingMessage,
+  authorization: string | undefined,
+  requestedAccess: string | undefined,
+): Promise<McpSession | HTTPResult> {
+  if (authorization?.startsWith(MEMBER_BEARER_PREFIX) === true) {
+    const member = await memberOf(request, authorization);
+    return member === undefined
+      ? new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" })
+      : { member, tools: DATA_TOOLS };
+  }
+  if (!isDirectLocalCall(request)) {
+    return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
+  }
+  const current = served;
+  if (current === undefined || !holdsToken(authorization, current.token)) {
+    return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
+  }
+  return {
+    ...current.session,
+    access: narrowedAccess(current.session.access, requestedAccess),
+  };
 }
 
 function parseMessage(body: Buffer): JsonValue | undefined {
@@ -103,22 +170,18 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
     @Parameter(MCP_CLIENT_ACCESS_HEADER, "header")
     requestedAccess: string | undefined,
   ): Promise<HTTPResult> {
-    if (!isDirectLocalCall(ctx.rawRequest)) {
-      return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
-    }
-    const current = served;
-    if (current === undefined || !holdsToken(authorization, current.token)) {
-      return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
-    }
+    const session = await sessionOf(
+      ctx.rawRequest,
+      authorization,
+      requestedAccess,
+    );
+    if (session instanceof HTTPResult) return session;
     const message = parseMessage(await ReadBody(ctx, MAX_BODY_BYTES));
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);
     }
     const answer = await answerMcpMessage(
-      {
-        ...current.session,
-        access: narrowedAccess(current.session.access, requestedAccess),
-      },
+      session,
       message,
       sessionId,
       McpClientSchema.safeParse(client).data,

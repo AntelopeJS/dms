@@ -13,6 +13,7 @@ import {
 } from "./db";
 import { fireAndForget } from "../utils/fire-and-forget";
 import type { ParsedUserAgent } from "./internal/user-agent";
+import type { IssuedMemberToken, MemberTokenGrant } from "./member-tokens";
 import { CreateJwtAuthDecorator } from "./internal/jwt-auth-decorator";
 import {
   bindVerifiedRequestPrincipal,
@@ -22,6 +23,7 @@ import { DEFAULT_TENANT_ID } from "../constants";
 import { isBoolean, isString } from "../utils/internal/type-check";
 
 export * from "./request-authenticators";
+export * from "./member-tokens";
 
 /**
  * Sending account e-mails and reading a user agent are DMS behaviour, not
@@ -221,6 +223,21 @@ export const generateAccessToken =
       sessionId?: string,
     ) => { expiresIn: number; token: string }
   >();
+
+/**
+ * Issues a member token: an opaque credential that lets an agent act as one
+ * member in one tenant, within a scope, until it expires or is revoked. Only
+ * a hash of the secret is stored. A token bound to a sign-in session stops
+ * working once that session ends.
+ *
+ * @throws Error when the user does not exist, or the session is not theirs
+ */
+export const issueMemberToken =
+  InterfaceFunction<(grant: MemberTokenGrant) => Promise<IssuedMemberToken>>();
+
+/** Revokes a member token at once; revoking an unknown or expired one does nothing. */
+export const revokeMemberToken =
+  InterfaceFunction<(token: string) => Promise<void>>();
 
 /**
  * Generate a refresh token for a user
