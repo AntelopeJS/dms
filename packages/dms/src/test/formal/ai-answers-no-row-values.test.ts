@@ -79,14 +79,18 @@ function options(echoHidden: boolean): GeneratorOptions {
   };
 }
 
+/** Whether a tool changes anything: neither a `read` tool nor a read-only `data` tool does. */
+function writes(tool: (typeof MCP_TOOLS)[number]): boolean {
+  return tool.effect !== "read" && tool.readOnly !== true;
+}
+
 /** Calls a tool as an agent would, twice for a tool that asks to see its call repeated before it writes. */
 async function callTwice(
   tool: (typeof MCP_TOOLS)[number],
   args: JsonValue,
 ): Promise<{ text: string; isError: boolean }> {
   const first = await tool.call(args, SESSION);
-  const answer =
-    tool.effect === "read" ? first : await tool.call(args, SESSION);
+  const answer = writes(tool) ? await tool.call(args, SESSION) : first;
   return {
     text: answer.content.map(({ text }) => text).join("\n"),
     isError: answer.isError === true,
@@ -136,7 +140,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
           argumentsOf(tool.inputSchema, options(false)),
           async (args) => {
             const { text } = await callTwice(tool, args);
-            if (tool.effect !== "read") {
+            if (writes(tool)) {
               project.restore();
               mockups.clear();
             }
@@ -146,7 +150,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
         ),
         {
           seed: SEED,
-          numRuns: tool.effect === "read" ? READ_RUNS : WRITE_RUNS,
+          numRuns: writes(tool) ? WRITE_RUNS : READ_RUNS,
         },
       );
       expect(
@@ -168,7 +172,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     );
   });
 
-  for (const tool of MCP_TOOLS.filter(({ effect }) => effect !== "read")) {
+  for (const tool of MCP_TOOLS.filter(writes)) {
     it(`${tool.name} refuses a $hidden value sent back and writes nothing`, async () => {
       const before = project.files();
       let sent = 0;

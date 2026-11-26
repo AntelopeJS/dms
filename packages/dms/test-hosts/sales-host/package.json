@@ -1,0 +1,8 @@
+{
+  "name": "@antelopejs/dms-sales-test-host",
+  "version": "0.0.0",
+  "main": "../../dist/test/sales-host/index.js",
+  "antelopeJs": {
+    "baseUrl": "../../dist/test/sales-host"
+  }
+}

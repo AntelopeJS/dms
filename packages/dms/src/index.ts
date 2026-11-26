@@ -68,6 +68,7 @@ import {
   stopPendingExtensionReport,
 } from "./page-extensions";
 import { registerDocsPreviewPage } from "./pages/public/preview";
+import { stopServingMcpSession } from "./mcp/route";
 import {
   BUILDER_PAGES,
   endMockupEngine,
@@ -282,6 +283,7 @@ function cancelDeferredNotifications(): void {
 }
 
 export function destroy(): void {
+  stopServingMcpSession();
   cancelDeferredNotifications();
   closeDevReloadStreams();
   endMockupEngine();

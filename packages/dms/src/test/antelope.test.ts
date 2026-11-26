@@ -102,6 +102,12 @@ export default defineConfig({
         path: "test-hosts/attachment-host",
       },
     },
+    "sales-host": {
+      source: {
+        type: "local",
+        path: "test-hosts/sales-host",
+      },
+    },
 
     "reload-host": {
       source: {

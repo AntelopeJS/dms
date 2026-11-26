@@ -72,6 +72,14 @@ export function serveMcpSession(session: LocalSession): string {
   return token;
 }
 
+/**
+ * Stops serving the local process's session: its token is refused from now
+ * on, while member tokens keep being served.
+ */
+export function stopServingMcpSession(): void {
+  served = undefined;
+}
+
 function isDirectLocalCall(request: IncomingMessage): boolean {
   if (FORWARDING_HEADERS.some((name) => request.headers[name] !== undefined)) {
     return false;
