@@ -55,6 +55,8 @@ const HTTP_ACCEPTED = 202;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+/** A member call that arrived on no TCP address: its tools would have no origin to read from. */
+const HTTP_MISDIRECTED = 421;
 const JSON_RPC_PARSE_ERROR = -32700;
 
 type LocalSession = Extract<McpSession, { access: unknown }>;
@@ -100,26 +102,30 @@ function holdsToken(authorization: string | undefined, token: Buffer): boolean {
 /**
  * The origin of the backend that received the request, read off its own
  * socket: where a member's tools call the DMS's routes, so the member's
- * credential never leaves this server.
+ * credential never leaves this server. None for a request that arrived on no
+ * TCP address, such as a unix socket.
  */
-function receivingOrigin(request: IncomingMessage): string {
-  const socket = request.socket;
+export function receivingOrigin(request: IncomingMessage): string | undefined {
+  const { localAddress, localPort } = request.socket;
+  if (localAddress === undefined || localPort === undefined) return undefined;
   const protocol =
-    "encrypted" in socket && socket.encrypted === true ? "https" : "http";
-  const address = (socket.localAddress ?? "").replace(IPV4_MAPPED_PREFIX, "");
+    "encrypted" in request.socket && request.socket.encrypted === true
+      ? "https"
+      : "http";
+  const address = localAddress.replace(IPV4_MAPPED_PREFIX, "");
   const host = address.includes(":") ? `[${address}]` : address;
-  return `${protocol}://${host}:${socket.localPort}`;
+  return `${protocol}://${host}:${localPort}`;
 }
 
 async function memberOf(
-  request: IncomingMessage,
   authorization: string,
+  origin: string,
 ): Promise<McpMember | undefined> {
   try {
     const principal = await memberTokenAuthenticator.authenticate(
       authorization.slice(BEARER_PREFIX.length),
     );
-    return { ...principal, origin: receivingOrigin(request) };
+    return { ...principal, origin };
   } catch {
     return undefined;
   }
@@ -136,7 +142,11 @@ async function sessionOf(
   requestedAccess: string | undefined,
 ): Promise<McpSession | HTTPResult> {
   if (authorization?.startsWith(MEMBER_BEARER_PREFIX) === true) {
-    const member = await memberOf(request, authorization);
+    const origin = receivingOrigin(request);
+    if (origin === undefined) {
+      return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
+    }
+    const member = await memberOf(authorization, origin);
     return member === undefined
       ? new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" })
       : { member, tools: DATA_TOOLS };
