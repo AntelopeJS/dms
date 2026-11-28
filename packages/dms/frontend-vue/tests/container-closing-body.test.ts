@@ -6,11 +6,12 @@
  * from the content's dismissable layer and from the backdrop's scroll lock --
  * and both stay mounted through their exit animations: the containers stub
  * the Nuxt UI component with reka's real dialog (the copy Nuxt UI pins, which
- * vaul and UModal run on), its content held by an exit animation as it is while the
- * panel slides or scales away, and a backdrop that holds reka's scroll lock
- * until it unmounts, as it does while it fades out. The page is given back by the observer the
- * DMS installs on every page, whoever renders the dialog: a plain reka dialog
- * stands for UModal, USlideover and the confirm dialogs.
+ * vaul and UModal run on), its content held mounted by an exit animation as
+ * it is while the panel slides or scales away, and a backdrop that holds
+ * reka's scroll lock until it unmounts, as it does while it fades out. The
+ * page is given back by the observer the DMS installs on every page, whoever
+ * renders the dialog: a plain reka dialog stands for UModal, USlideover and
+ * the confirm dialogs.
  *
  * @packageDocumentation
  */
@@ -24,7 +25,6 @@ import {
   defineComponent,
   h,
   nextTick,
-  onBeforeUnmount,
   provide,
   reactive,
   ref,
