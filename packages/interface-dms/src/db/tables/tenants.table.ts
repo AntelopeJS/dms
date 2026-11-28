@@ -10,8 +10,22 @@ import { CORE_SCHEMA_NAME } from "../../constants";
 
 export const tenantsTableName = "tenants";
 
+/** Index group that orders tenants by `createdAt`, then `_id`, so ties page stably. */
+export const TENANT_CREATED_AT_THEN_ID_INDEX = "createdAtThenId";
+
 @RegisterTable(tenantsTableName, CORE_SCHEMA_NAME)
 export class Tenant extends Table {
+  /**
+   * Declared before `_id`: the index group lists its fields in declaration
+   * order, and the sort must read `createdAt` first.
+   */
+  @CreationTime()
+  @Index()
+  @Index({ group: TENANT_CREATED_AT_THEN_ID_INDEX })
+  @Field("date")
+  declare createdAt: Date;
+
+  @Index({ group: TENANT_CREATED_AT_THEN_ID_INDEX })
   @Field("string")
   declare _id: string;
 
@@ -33,11 +47,6 @@ export class Tenant extends Table {
    * from null on a declared column.
    */
   declare provisioningRevision?: string;
-
-  @CreationTime()
-  @Index()
-  @Field("date")
-  declare createdAt: Date;
 
   @UpdateTime()
   @Index()
