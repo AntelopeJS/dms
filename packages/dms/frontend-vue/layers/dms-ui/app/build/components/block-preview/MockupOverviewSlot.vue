@@ -64,11 +64,13 @@ const navigation = computed(() =>
 );
 
 function sync(): void {
-  bridge.post(mockupPageRender(
+  bridge.post(
+    mockupPageRender(
       props.page,
       mockupDataTree(props.page, props.realData),
       navigation.value,
-    ));
+    ),
+  );
   bridge.post(previewInspectMessage(true));
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }

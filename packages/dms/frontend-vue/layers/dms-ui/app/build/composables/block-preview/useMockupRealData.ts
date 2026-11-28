@@ -1,9 +1,6 @@
 import { computed, ref, type Ref } from "vue";
 import type { MockupDataMode, MockupPageState } from "../../utils/mockup";
-import {
-  mockupPreviewPath,
-  readsRealData,
-} from "../../utils/mockupRealData";
+import { mockupPreviewPath, readsRealData } from "../../utils/mockupRealData";
 
 /**
  * Whether the page on screen reads its live routes, and the preview frame's
