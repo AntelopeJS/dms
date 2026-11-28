@@ -190,10 +190,10 @@
         "saved": "Profil enregistré",
         "save_error": "Votre profil n'a pas pu être enregistré. Réessayez.",
         "security_title": "Connexion et sécurité",
-        "security_description": "Mot de passe, e-mail, double authentification et sessions.",
+        "security_description": "Mot de passe, e-mail, authentification à deux facteurs et sessions.",
         "security_attention": "{count} point demande votre attention | {count} points demandent votre attention",
         "security_all_good": "Tout est en ordre",
-        "security_two_factor_on": "Double authentification activée",
+        "security_two_factor_on": "Authentification à deux facteurs activée",
         "security_sessions": "{count} session active | {count} sessions actives",
         "security_facts": "{twoFactor}, {sessions}.",
         "security_open": "Ouvrir Sécurité",
@@ -237,7 +237,7 @@
           "title": "Vos données",
           "description": "Récupérez une copie de tout ce que le tableau de bord conserve à votre sujet, ou fermez votre compte.",
           "export_title": "Exporter mes données",
-          "export_description": "Un fichier JSON avec votre profil, vos préférences, vos espaces et rôles, vos notifications, vos sessions, les fournisseurs de connexion liés et les invitations que vous avez envoyées. Les mots de passe, secrets de double authentification et jetons n'y figurent jamais.",
+          "export_description": "Un fichier JSON avec votre profil, vos préférences, vos espaces et rôles, vos notifications, vos sessions, les fournisseurs de connexion liés et les invitations que vous avez envoyées. Les mots de passe, secrets d'authentification à deux facteurs et jetons n'y figurent jamais.",
           "export_button": "Exporter mes données",
           "export_done": "Vos données ont été téléchargées",
           "export_error": "Vos données n'ont pas pu être exportées. Réessayez.",
@@ -268,7 +268,7 @@
       "description": {
         "profile": "Comment les autres membres vous voient, et ce que le tableau de bord conserve à votre sujet.",
         "sessions": "Consultez et gérez vos sessions actives sur tous vos appareils",
-        "security": "Mot de passe, e-mail de connexion, double authentification et appareils connectés à votre compte."
+        "security": "Mot de passe, e-mail de connexion, authentification à deux facteurs et appareils connectés à votre compte."
       },
       "security": {
         "on": "Activée",
@@ -289,7 +289,7 @@
         "email_title": "E-mail de connexion",
         "email_description": "Le modifier demande votre mot de passe actuel, puis un code envoyé à la nouvelle adresse avant qu'elle ne prenne effet.",
         "status": {
-          "two_factor": "Double authentification",
+          "two_factor": "Authentification à deux facteurs",
           "methods_both": "Codes appli + e-mail",
           "methods_totp": "Application d'authentification",
           "methods_email": "Codes par e-mail",
@@ -299,7 +299,7 @@
           "codes_unsaved": "Pas encore sauvegardés",
           "codes_saved": "Sauvegardés le {date}",
           "codes_use": "Codes de récupération à usage unique",
-          "codes_need_two_factor": "Fournis avec la double authentification",
+          "codes_need_two_factor": "Fournis avec l'authentification à deux facteurs",
           "password": "Mot de passe",
           "password_not_set": "Non défini",
           "password_sso": "Vous vous connectez par authentification unique",
@@ -309,7 +309,7 @@
           "sessions_detail": "Cet appareil uniquement | Cet appareil + {count} autre | Cet appareil + {count} autres"
         },
         "attention": {
-          "two_factor_off": "la double authentification est désactivée",
+          "two_factor_off": "l'authentification à deux facteurs est désactivée",
           "backup_codes_unsaved": "vos codes de secours n'ont pas encore été sauvegardés",
           "backup_codes_low": "il vous reste peu de codes de secours"
         },
@@ -373,10 +373,10 @@
           "code_label_any": "Code de votre application ou reçu par e-mail",
           "remove": "Supprimer…",
           "remove_title": "Supprimer « {method} » ?",
-          "remove_keeps_on": "Saisissez votre code de vérification actuel pour confirmer. « {method} » reste activée, la double authentification reste donc active.",
-          "remove_turns_off": "Saisissez votre code de vérification actuel pour confirmer. C'est votre dernière méthode : la double authentification sera désactivée et vos codes de secours ne fonctionneront plus.",
+          "remove_keeps_on": "Saisissez votre code de vérification actuel pour confirmer. « {method} » reste activée, l'authentification à deux facteurs reste donc active.",
+          "remove_turns_off": "Saisissez votre code de vérification actuel pour confirmer. C'est votre dernière méthode : l'authentification à deux facteurs sera désactivée et vos codes de secours ne fonctionneront plus.",
           "remove_confirm": "Supprimer la méthode",
-          "off_title": "Double authentification désactivée",
+          "off_title": "Authentification à deux facteurs désactivée",
           "off_meta": "Ajoutez une application d'authentification ou des codes par e-mail pour protéger votre compte.",
           "keep_two": "Gardez au moins deux méthodes pour ne jamais perdre l'accès.",
           "add_method": "Ajouter une méthode",

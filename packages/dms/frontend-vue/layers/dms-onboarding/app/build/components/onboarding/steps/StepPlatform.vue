@@ -11,6 +11,7 @@ import {
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 interface PlatformStepEmits {
   next: [];
@@ -24,6 +25,7 @@ const emit = defineEmits<PlatformStepEmits>();
 
 const { t } = useI18n();
 const { uniqueLocales } = useUniqueLocales();
+const hydrated = useHydrated();
 
 const languageItems = computed<SelectItem[]>(() =>
   uniqueLocales.value.map((lang) => ({ label: lang.name, value: lang.code })),
@@ -136,6 +138,7 @@ const detectedLabel = computed(() =>
 
       <UButton
         :label="$t('page.onboarding.platform.submit')"
+        :disabled="!hydrated"
         trailing-icon="i-ph-arrow-right"
         :ui="{ trailingIcon: 'ms-0' }"
         type="submit"

@@ -2,9 +2,10 @@ import { ownValue } from "../../../utils";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import type { KeyValueListItem } from "@antelopejs/interface-dms/base/key-value-list";
 import { getTwoFactorStatus } from "../users/two-factor-operations";
-import { loadProfileAccess } from "../users/profile-access";
+import { loadProfileAccess, type ProfileAccess } from "../users/profile-access";
 
 const TEXTS = "$page.settings.overview";
+const ROLE_SEPARATOR = ", ";
 
 /** What a list block's `fetchUrl` answers. */
 export interface BlockItems<T> {
@@ -41,6 +42,26 @@ function twoFactorItem(user: User): KeyValueListItem {
   };
 }
 
+/**
+ * The "Role" row: "Owner" for an owner, else the roles held here by name,
+ * as the profile and the device approval say them, and "Member" for a
+ * member without a role.
+ */
+export function roleItem(access: ProfileAccess): KeyValueListItem {
+  const isOwner = access.workspaceOwner || access.platformOwner;
+  return {
+    id: "role",
+    label: access.roles.length > 1 ? `${TEXTS}.roles` : `${TEXTS}.role`,
+    type: "status",
+    value: isOwner
+      ? `${TEXTS}.owner`
+      : access.roles.length > 0
+        ? access.roles.join(ROLE_SEPARATOR)
+        : `${TEXTS}.member`,
+    tone: isOwner ? "primary" : "neutral",
+  };
+}
+
 function backupCodesItem(user: User): KeyValueListItem {
   const { hasBackupCodes } = getTwoFactorStatus(user);
   return {
@@ -62,18 +83,11 @@ export async function loadAccountSummary(
   tenantId: string,
 ): Promise<BlockItems<KeyValueListItem>> {
   const access = await loadProfileAccess(user, tenantId);
-  const isOwner = access.workspaceOwner || access.platformOwner;
   return {
     items: [
       { id: "name", label: `${TEXTS}.name`, value: user.name },
       { id: "email", label: `${TEXTS}.email`, value: user.email, type: "mono" },
-      {
-        id: "role",
-        label: `${TEXTS}.role`,
-        type: "status",
-        value: isOwner ? `${TEXTS}.owner` : `${TEXTS}.member`,
-        tone: isOwner ? "primary" : "neutral",
-      },
+      roleItem(access),
       twoFactorItem(user),
       backupCodesItem(user),
       {

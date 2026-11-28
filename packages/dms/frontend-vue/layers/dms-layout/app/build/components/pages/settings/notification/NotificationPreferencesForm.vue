@@ -9,7 +9,7 @@ import NotificationMatrixSubject from "./NotificationMatrixSubject.vue";
 import {
   categorySubjectsElementId,
   MATRIX_CONTAINER_CLASS,
-  MATRIX_GRID_CLASS,
+  matrixGridClass,
 } from "./notificationDisplay";
 import DmsRowSkeleton from "#dms-ui/app/entries/components/skeleton/RowSkeleton";
 
@@ -52,6 +52,8 @@ const isCategoryOn = (category: NotificationCategory) => {
 
 useInstantSaveHeader(() => saveState.value);
 
+const gridClass = computed(() => matrixGridClass(hasEmailChannel.value));
+
 /** Names the direction the failed switch went back to, as v2 words it. */
 const failureMessage = computed(() => {
   const changes = Object.values(failedChanges.value ?? {});
@@ -76,7 +78,7 @@ const failureMessage = computed(() => {
     >
       <div
         :class="[
-          MATRIX_GRID_CLASS,
+          gridClass,
           EYEBROW_CLASS,
           'border-default text-dimmed h-[34px] border-b bg-(--dms-bg-muted)',
         ]"
@@ -89,17 +91,11 @@ const failureMessage = computed(() => {
           {{ t("page.settings.notifications.column_in_app") }}
         </span>
         <span
-          class="flex items-center justify-center gap-1.5 whitespace-nowrap"
+          v-if="hasEmailChannel"
+          class="text-center whitespace-nowrap"
           role="columnheader"
         >
           {{ t("page.settings.notifications.column_email") }}
-          <UBadge
-            v-if="!hasEmailChannel"
-            color="neutral"
-            size="sm"
-            class="tracking-[0.04em]"
-            :label="t('page.settings.notifications.soon')"
-          />
         </span>
         <span role="columnheader">
           <span class="sr-only">
@@ -149,6 +145,7 @@ const failureMessage = computed(() => {
           :first="index === 0"
           :expanded="isOpen(category.id)"
           :controls="categorySubjectsElementId(category.id)"
+          :email-channel="hasEmailChannel"
           @toggle="(enabled) => toggleCategory(category, enabled)"
           @toggle-expanded="toggleOpen(category.id)"
         />
@@ -164,6 +161,7 @@ const failureMessage = computed(() => {
                 :subject="subject"
                 :enabled="isEnabled(subject)"
                 :state="rowState(subject)"
+                :email-channel="hasEmailChannel"
                 :email-enabled="isEmailEnabled(subject)"
                 @toggle="(enabled) => toggleSubject(subject, enabled)"
                 @toggle-email="(enabled) => toggleEmail(subject, enabled)"

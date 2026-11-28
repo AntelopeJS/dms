@@ -167,7 +167,6 @@
         "column_in_app": "In-app",
         "column_email": "Email",
         "column_state": "Save state",
-        "soon": "Soon",
         "category_switch": "All {name} notifications",
         "category_count": "{count} of {total} on",
         "category_expand": "Show {name} notifications",
@@ -701,6 +700,7 @@
         "name": "Name",
         "email": "Email",
         "role": "Role",
+        "roles": "Roles",
         "member": "Member",
         "two_factor_on_short": "On"
       }

@@ -72,6 +72,7 @@ beforeEach(() => {
   vi.stubGlobal("usePermissions", () => ({
     fetchPermissions: () => Promise.resolve(),
   }));
+  vi.stubGlobal("useDmsError", () => ref(null));
   const ownSessionId = sessionId;
   vi.stubGlobal("useUserRealtime", () => ({
     sessionId: ownSessionId,

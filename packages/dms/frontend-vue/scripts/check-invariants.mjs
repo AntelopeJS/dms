@@ -176,6 +176,35 @@ function catalogGaps(layer, catalogs) {
   return gaps;
 }
 
+/**
+ * One French term for two-factor authentication: the security page once
+ * read "Double authentification" in its status card and "Authentification à
+ * deux facteurs" in its section title.
+ */
+function checkFrenchTwoFactorTerm() {
+  /** @type {string[]} */
+  const mixed = [];
+  for (const layer of readdirSync(LAYERS_DIR)) {
+    const dir = join(LAYERS_DIR, layer, "i18n/locales");
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).filter((file) =>
+      file.endsWith("fr-FR.json"),
+    )) {
+      for (const [line, text] of readFileSync(join(dir, name), "utf8")
+        .split("\n")
+        .entries()) {
+        if (/double (?:authentification|facteur)/iu.test(text))
+          mixed.push(`${layer}/${name}:${line + 1}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    mixed,
+    [],
+    'Say "authentification à deux facteurs" in French, never "double authentification"',
+  );
+}
+
 function checkLocaleKeyParity() {
   /** @type {string[]} */
   const gaps = [];
@@ -444,6 +473,7 @@ const CHECKS = [
   ["compare mode labels", checkCompareModeLabels],
   ["form error summary labels", checkFormErrorSummaryLabels],
   ["locale key parity", checkLocaleKeyParity],
+  ["French two-factor term", checkFrenchTwoFactorTerm],
   ["async data key ownership", checkAsyncDataKeyOwners],
   ["async data scope registration", checkAsyncDataScopeRegistration],
   ["Geist narrow no-break spaces", checkGeistNarrowSpace],

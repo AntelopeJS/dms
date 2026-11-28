@@ -15,12 +15,14 @@ import {
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const dmsApp = useDmsApp();
 const { $authFetch } = useAuthFetch();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 if (!route.query.token || !route.query.email) {
   throw createDmsError({
@@ -93,6 +95,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         :label="$t('page.recover.submit')"
         :loading="isLoading"
+        :disabled="!hydrated"
         type="submit"
         size="lg"
         class="justify-center"

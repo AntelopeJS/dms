@@ -7,6 +7,7 @@ import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { AUTH_LINK_CLASS } from "../../build/utils/authStyles";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 type TwoFactorMethod = "totp" | "email";
 
@@ -16,6 +17,7 @@ const route = useDmsRoute();
 const { processApiMessage } = useTranslation();
 const { formError, showFormError, clearFormError, showError } =
   useAuthFormError();
+const hydrated = useHydrated();
 
 const token = computed(() => route.query.token || "");
 const availableMethods = computed(() =>
@@ -171,6 +173,7 @@ function switchMethod(method: TwoFactorMethod) {
         />
         <UButton
           :loading="isLoading"
+          :disabled="!hydrated"
           :label="$t('page.2fa.verify')"
           type="submit"
           size="lg"

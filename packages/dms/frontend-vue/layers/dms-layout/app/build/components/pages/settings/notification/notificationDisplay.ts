@@ -9,6 +9,30 @@ import type {
   NotificationTone,
   UserNotification,
 } from "../../../../../composables/notification/useNotifications";
+import { isString } from "#dms-core/app/utils/type-check";
+
+/** The country a sign-in came from, as an ISO 3166-1 alpha-2 code. */
+const COUNTRY_CODE_PARAM = "countryCode";
+/** The country's name, as the texts interpolate it. */
+const COUNTRY_PARAM = "country";
+const COUNTRY_NAME_KEY_PREFIX = "country.";
+
+/**
+ * A notification's parameters as its texts interpolate them: the country
+ * named in the reader's language from its code, where the server wrote the
+ * name in the language the account read at the time. A code the locale does
+ * not name keeps the server's name.
+ */
+export const localizeNotificationParams = (
+  params: UserNotification["params"],
+  t: (key: string) => string,
+): UserNotification["params"] => {
+  const code = params?.[COUNTRY_CODE_PARAM];
+  if (!isString(code)) return params;
+  const key = `${COUNTRY_NAME_KEY_PREFIX}${code}`;
+  const name = t(key);
+  return name === key ? params : { ...params, [COUNTRY_PARAM]: name };
+};
 
 /**
  * Notifications without a tone stand out in `primary` until read. Mirrors
@@ -105,11 +129,23 @@ export const MATRIX_CONTAINER_CLASS = "@container/matrix";
 /**
  * v2 .cs-matrix grid: subject, in-app, email, state. Under 672px of matrix
  * the state column goes; under 448px (phones) only the subject and in-app
- * columns remain. The email column fits its header on one line, the label
- * and its "Soon" badge, in French too.
+ * columns remain. The email column fits its header on one line, in French
+ * too.
  */
-export const MATRIX_GRID_CLASS =
+const MATRIX_GRID_CLASS =
   "grid grid-cols-[minmax(0,1fr)_80px_120px_168px] items-center gap-x-3 px-[18px] @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px_120px] @max-2xl/matrix:[&>:nth-child(4)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px] @max-md/matrix:[&>:nth-child(n+3)]:hidden";
+
+/**
+ * The grid without the email column, while no mail channel is registered:
+ * subject, in-app, state. A column of dashes under a "Soon" badge said
+ * nothing a row could act on; the footer note says it once.
+ */
+const MATRIX_GRID_IN_APP_ONLY_CLASS =
+  "grid grid-cols-[minmax(0,1fr)_80px_168px] items-center gap-x-3 px-[18px] @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px] @max-2xl/matrix:[&>:nth-child(3)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px]";
+
+/** The row grid of the matrix, with the email column while mail is delivered. */
+export const matrixGridClass = (emailChannel: boolean): string =>
+  emailChannel ? MATRIX_GRID_CLASS : MATRIX_GRID_IN_APP_ONLY_CLASS;
 
 /**
  * The subject's indent under its category: past the caret and the icon

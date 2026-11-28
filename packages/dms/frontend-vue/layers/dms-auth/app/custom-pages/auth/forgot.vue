@@ -14,11 +14,13 @@ import {
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const { $authFetch } = useAuthFetch();
 const dmsApp = useDmsApp();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 const isLoading = ref(false);
 
@@ -90,6 +92,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
       <UButton
         :loading="isLoading"
+        :disabled="!hydrated"
         :label="$t('page.forgot.send_code')"
         type="submit"
         size="lg"
