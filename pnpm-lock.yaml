@@ -437,8 +437,8 @@ importers:
         specifier: ^7.0.0
         version: 7.2.4(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.71.1)(terser@5.44.0)(tsx@4.20.6)(yaml@2.9.1)
       vue3-apexcharts:
-        specifier: 1.11.3
-        version: 1.11.3(apexcharts@4.7.0)(vue@3.5.46(typescript@5.9.3))
+        specifier: 1.10.0
+        version: 1.10.0(apexcharts@4.7.0)(vue@3.5.46(typescript@5.9.3))
       zod:
         specifier: ^4.5.0
         version: 4.6.7
@@ -483,7 +483,7 @@ importers:
         specifier: ^29.1.1
         version: 29.1.1
       prettier:
-        specifier: ^3.5.3
+        specifier: ^3.10.1
         version: 3.10.1
       prettier-plugin-tailwindcss:
         specifier: ^0.8.0
@@ -7467,10 +7467,10 @@ packages:
     peerDependencies:
       typescript: '>=5.0.0'
 
-  vue3-apexcharts@1.11.3:
-    resolution: {integrity: sha512-YmXi+cslU5XYg3uNF30R3B2MS7TfHsx1bcemi389GipELpzS4jGCs/iZjeXm8R3Brgrlp/ZqOpwemd39AmGWVQ==}
+  vue3-apexcharts@1.10.0:
+    resolution: {integrity: sha512-sBma2In4rU5n/JBrv8KVb8if+IoY019Dse2yRDD/eRU1WGZHK07zuy9erefKzbJ7T3wP9+Jsy9bH6Vdjy85HZg==}
     peerDependencies:
-      apexcharts: '>=5.10.0'
+      apexcharts: '>=4.0.0'
       vue: '>=3.0.0'
 
   vue@3.5.46:
@@ -14704,7 +14704,7 @@ snapshots:
       '@vue/language-core': 3.3.14
       typescript: 5.9.3
 
-  vue3-apexcharts@1.11.3(apexcharts@4.7.0)(vue@3.5.46(typescript@5.9.3)):
+  vue3-apexcharts@1.10.0(apexcharts@4.7.0)(vue@3.5.46(typescript@5.9.3)):
     dependencies:
       apexcharts: 4.7.0
       vue: 3.5.46(typescript@5.9.3)
