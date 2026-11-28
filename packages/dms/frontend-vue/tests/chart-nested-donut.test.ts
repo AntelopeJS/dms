@@ -45,10 +45,7 @@ const SLOT_COMPONENTS = [
   "UBadge",
 ];
 
-async function renderNested(
-  type: ChartType,
-  series: ApiAnswer = CARD_SERIES,
-) {
+async function renderNested(type: ChartType, series: ApiAnswer = CARD_SERIES) {
   const app = createSSRApp({
     render: () =>
       h(

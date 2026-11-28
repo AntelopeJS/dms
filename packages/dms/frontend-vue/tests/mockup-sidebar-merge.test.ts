@@ -64,7 +64,10 @@ describe("the mockup's sidebar, the spec's own menu", () => {
 
   it("while editing, lists every category and the default section beside them, empty or not (fails when an empty section cannot take a dropped page)", () => {
     const groups = menuOf(
-      [{ items: [] }, { category: { id: "crm", title: "Customers" }, items: [] }],
+      [
+        { items: [] },
+        { category: { id: "crm", title: "Customers" }, items: [] },
+      ],
       true,
     );
 

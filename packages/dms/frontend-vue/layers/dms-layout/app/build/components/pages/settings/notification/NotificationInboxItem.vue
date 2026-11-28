@@ -75,9 +75,9 @@ const actionLabelUi = {
       }}
     </template>
     <template #meta>
-      <time :datetime="props.notification.createdAt" :title="fullTime">{{
-        props.time
-      }}</time>
+      <time :datetime="props.notification.createdAt" :title="fullTime">
+        {{ props.time }}
+      </time>
       <span
         v-if="props.source"
         :class="[SOURCE_TAG_CLASS, props.source.isModule && MODULE_TAG_CLASS]"

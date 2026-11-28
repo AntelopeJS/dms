@@ -232,7 +232,9 @@ const goToNotifications = () => {
               <div class="text-muted mt-1 text-[10px]">
                 <time
                   :datetime="notification.createdAt"
-                  :title="formatNotificationFullTime(notification.createdAt, locale)"
+                  :title="
+                    formatNotificationFullTime(notification.createdAt, locale)
+                  "
                 >
                   {{ formatRelativeTime(notification.createdAt, t, locale) }}
                 </time>
