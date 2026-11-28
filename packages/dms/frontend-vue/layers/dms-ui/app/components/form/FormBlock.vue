@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance, UnwrapRef } from "vue";
+import type { Form, FormSchema } from "@nuxt/ui";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import type { FormProps } from "../../composables/form/types/props";
 import type { FormField } from "../../composables/form/types/field";
@@ -67,7 +69,10 @@ import DmsFormSections from "../../build/components/form/FormSections.vue";
 import { isHiddenOnCreate } from "../../build/composables/form/createFormFields";
 
 const props = defineProps<FormProps>();
-const form = useTemplateRef("form");
+const form =
+  useTemplateRef<ComponentPublicInstance & UnwrapRef<Form<FormSchema>>>(
+    "form",
+  );
 
 const inFormContainer = inject("dmsFormContainer", false);
 
