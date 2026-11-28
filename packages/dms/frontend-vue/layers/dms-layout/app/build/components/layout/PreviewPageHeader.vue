@@ -20,12 +20,10 @@ const ACTIONS_CLASS =
 const marker = { [PREVIEW_HEADER_ATTRIBUTE]: "" };
 
 const actions = computed(() =>
-  (props.header.actions ?? []).map(
-    (action): ButtonProps => ({
-      ...headerButtonProps(action),
-      label: action.label,
-    }),
-  ),
+  (props.header.actions ?? []).map((action): ButtonProps => ({
+    ...headerButtonProps(action),
+    label: action.label,
+  })),
 );
 </script>
 

@@ -21,9 +21,10 @@ function lookup(
 ): string | Messages | undefined {
   return key
     .split(".")
-    .reduce<
-      string | Messages | undefined
-    >((node, part) => (isString(node) ? undefined : node?.[part]), messages);
+    .reduce<string | Messages | undefined>(
+      (node, part) => (isString(node) ? undefined : node?.[part]),
+      messages,
+    );
 }
 
 describe("account menu entries", () => {

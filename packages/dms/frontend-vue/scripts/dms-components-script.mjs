@@ -265,13 +265,13 @@ function unprefixed(call, ts) {
   const options = call?.arguments?.[2];
   return Boolean(
     options &&
-      ts.isObjectLiteralExpression(options) &&
-      options.properties.some(
-        (property) =>
-          ts.isPropertyAssignment(property) &&
-          nameOf(property.name, ts) === "prefix" &&
-          property.initializer.kind === ts.SyntaxKind.FalseKeyword,
-      ),
+    ts.isObjectLiteralExpression(options) &&
+    options.properties.some(
+      (property) =>
+        ts.isPropertyAssignment(property) &&
+        nameOf(property.name, ts) === "prefix" &&
+        property.initializer.kind === ts.SyntaxKind.FalseKeyword,
+    ),
   );
 }
 

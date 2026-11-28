@@ -52,9 +52,8 @@ const InputTagsStub = defineComponent({
 async function mountTags(
   props: Partial<InstanceType<typeof InputTagsComponent>["$props"]>,
 ): Promise<void> {
-  const { default: InputTags } = await import(
-    "../layers/dms-ui/app/components/form/components/InputTags.vue"
-  );
+  const { default: InputTags } =
+    await import("../layers/dms-ui/app/components/form/components/InputTags.vue");
   const Field = defineComponent({
     setup() {
       provide(

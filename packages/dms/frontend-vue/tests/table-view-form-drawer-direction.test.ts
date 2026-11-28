@@ -14,9 +14,8 @@ import type { useDrawer } from "../layers/dms-ui/app/composables/containers/useD
 
 vi.stubGlobal("ref", ref);
 vi.stubGlobal("shallowRef", shallowRef);
-const { useTableRowActions } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions"
-);
+const { useTableRowActions } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
 
 describe("a table view's drawer form", () => {
   const openDrawer = vi.fn<ReturnType<typeof useDrawer>["open"]>();

@@ -47,16 +47,13 @@ vi.stubGlobal("useAuthFetch", () => ({
 vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
 vi.stubGlobal("ref", ref);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useDefinedFunctions } = await import(
-  "../layers/dms-core/app/composables/functions/useDefinedFunction"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useDefinedFunctions } =
+  await import("../layers/dms-core/app/composables/functions/useDefinedFunction");
 vi.stubGlobal("useDefinedFunctions", useDefinedFunctions);
-const { registerBlockFunctions } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/registerBlockFunctions"
-);
+const { registerBlockFunctions } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/registerBlockFunctions");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

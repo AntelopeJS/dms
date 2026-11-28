@@ -10,12 +10,7 @@ export type DrawerDirection = "top" | "bottom" | "left" | "right";
 
 /** Tint of the optional header icon well of a container. */
 export type ContainerColor =
-  | "primary"
-  | "neutral"
-  | "success"
-  | "info"
-  | "warning"
-  | "error";
+  "primary" | "neutral" | "success" | "info" | "warning" | "error";
 
 /**
  * Options shared by every themed container opened through a public composable.
@@ -148,8 +143,10 @@ export type ContainerPatch = Partial<
 export type DrawerPatch = ContainerPatch & Pick<DrawerOptions, "rowHeader">;
 
 /** The handle of a drawer opened with {@link useDrawer}. */
-export interface DrawerInstance<Result = unknown>
-  extends Omit<ContainerInstance<Result>, "patch"> {
+export interface DrawerInstance<Result = unknown> extends Omit<
+  ContainerInstance<Result>,
+  "patch"
+> {
   /** Updates the open drawer: its texts, its body, its row header. */
   patch: (options: DrawerPatch) => void;
 }

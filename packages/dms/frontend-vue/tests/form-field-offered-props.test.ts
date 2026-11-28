@@ -75,9 +75,8 @@ async function mountField(
   field: FormField,
   initialValues: FormEntryContext["initialValues"]["value"],
 ) {
-  const { default: FormFieldControl } = await import(
-    "../layers/dms-ui/app/entries/components/form/FormFieldControl"
-  );
+  const { default: FormFieldControl } =
+    await import("../layers/dms-ui/app/entries/components/form/FormFieldControl");
   const root = document.createElement("div");
   app = createApp({
     setup: () => () => h(Suspense, null, () => h(FormFieldControl, { field })),

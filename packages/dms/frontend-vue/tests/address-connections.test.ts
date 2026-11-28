@@ -17,9 +17,8 @@ async function mountAddress() {
   }));
   const fetch = vi.fn<() => Promise<typeof places>>();
   vi.stubGlobal("$fetch", fetch);
-  const { default: Address } = await import(
-    "../layers/dms-ui/app/components/form/components/InputAddress.vue"
-  );
+  const { default: Address } =
+    await import("../layers/dms-ui/app/components/form/components/InputAddress.vue");
   app = createApp({
     render: () =>
       h(Suspense, null, {

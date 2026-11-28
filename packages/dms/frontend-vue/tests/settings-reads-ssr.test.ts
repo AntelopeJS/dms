@@ -133,9 +133,8 @@ describe("Security", () => {
   });
 
   it("says when a session was last active as of the read, the same in the hydrating browser", async () => {
-    const { default: SecuritySessions } = await import(
-      "../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions"
-    );
+    const { default: SecuritySessions } =
+      await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions");
     vi.stubGlobal("useI18n", () => ({
       locale: ref("en"),
       t: (key: string, named?: Parameters<I18nTranslate>[1]) =>

@@ -5,12 +5,7 @@ import type { JsonValue } from "./json";
  * `src/store/types.ts` in `@antelopejs/dms`).
  */
 export type StoreModuleState =
-  | "available"
-  | "busy"
-  | "active"
-  | "disabled"
-  | "error"
-  | "pending";
+  "available" | "busy" | "active" | "disabled" | "error" | "pending";
 
 /** Where a module's code comes from (`ModuleSourceKind` on the backend). */
 export type ModuleSourceKind = "npm" | "github" | "gitlab" | "git" | "local";
@@ -18,19 +13,10 @@ export type ModuleSourceKind = "npm" | "github" | "gitlab" | "git" | "local";
 export type StoreFrontendState = "none" | "synced" | "pending" | "unknown";
 
 export type StoreOperationKind =
-  | "install"
-  | "update"
-  | "enable"
-  | "disable"
-  | "uninstall"
-  | "apply";
+  "install" | "update" | "enable" | "disable" | "uninstall" | "apply";
 
 export type StoreOperationStep =
-  | "resolve"
-  | "dependencies"
-  | "unload"
-  | "load"
-  | "save";
+  "resolve" | "dependencies" | "unload" | "load" | "save";
 
 export interface StoreOperation {
   moduleId: string;

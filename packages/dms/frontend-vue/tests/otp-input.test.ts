@@ -41,9 +41,8 @@ let host: HTMLDivElement;
 async function mount(
   props: Partial<InstanceType<typeof OtpInputComponent>["$props"]> = {},
 ) {
-  const { default: OtpInput } = await import(
-    "../layers/dms-ui/app/entries/components/form/OtpInput"
-  );
+  const { default: OtpInput } =
+    await import("../layers/dms-ui/app/entries/components/form/OtpInput");
   const exposed = ref<{ focus: () => void } | null>(null);
   const onComplete = vi.fn();
   app = createApp({

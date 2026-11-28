@@ -48,9 +48,8 @@ function stubLayerGlobals() {
 
 beforeAll(async () => {
   stubLayerGlobals();
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 

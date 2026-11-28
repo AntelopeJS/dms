@@ -32,12 +32,10 @@ async function authFetch(url: string) {
   return { items: [{ label: url }] };
 }
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

@@ -38,9 +38,8 @@ vi.stubGlobal("useAuthFetch", () => ({
     return structuredClone(backend.get(url));
   },
 }));
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 
 const settle = () => new Promise((done) => setTimeout(done, 10));
 const apps: App[] = [];

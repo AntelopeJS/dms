@@ -105,9 +105,8 @@ const openBareTab = async (): Promise<Tab> => {
   const loggedIn = ref(true);
   vi.stubGlobal("useDmsUserSession", sessionUser(loggedIn));
   vi.resetModules();
-  const module = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const module =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   const api = module.useUserRealtime();
   const tab: Tab = { api, loggedIn, browserTab, shown: () => undefined };
   tabs.push(tab);
@@ -125,19 +124,15 @@ const openPageTab = async (): Promise<Tab> => {
   const { useRealDataEngine } = await import("./fixtures/dataEngine");
   useRealDataEngine();
   vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) => ref(init()));
-  const realtime = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const realtime =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   const api = realtime.useUserRealtime();
-  const { usePageRealtime } = await import(
-    "../layers/dms-core/app/composables/realtime/usePageRealtime"
-  );
-  const { usePageDataRefresh } = await import(
-    "../layers/dms-ui/app/entries/composables/live/usePageDataRefresh"
-  );
-  const { useApiData } = await import(
-    "../layers/dms-core/app/composables/auth/useApiData"
-  );
+  const { usePageRealtime } =
+    await import("../layers/dms-core/app/composables/realtime/usePageRealtime");
+  const { usePageDataRefresh } =
+    await import("../layers/dms-ui/app/entries/composables/live/usePageDataRefresh");
+  const { useApiData } =
+    await import("../layers/dms-core/app/composables/auth/useApiData");
   let data!: Ref<{ version: number } | null>;
   const Page = defineComponent({
     setup() {

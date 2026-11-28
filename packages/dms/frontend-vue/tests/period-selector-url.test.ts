@@ -45,12 +45,10 @@ vi.stubGlobal("usePreferences", () => ({
   setPreference: (key: string, value: JsonValue) => preferences.set(key, value),
 }));
 
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { usePeriodLocation, PERIOD_PREFERENCE_KEY } = await import(
-  "../layers/dms-ui/app/entries/composables/period/usePeriodLocation"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { usePeriodLocation, PERIOD_PREFERENCE_KEY } =
+  await import("../layers/dms-ui/app/entries/composables/period/usePeriodLocation");
 
 type Period = ReturnType<typeof usePeriod>;
 

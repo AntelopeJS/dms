@@ -22,9 +22,8 @@ import { defined } from "./helpers/defined";
 const requests: string[] = [];
 let answer: JsonValue | undefined = null;
 
-const { default: BannerBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/BannerBlock.vue"
-);
+const { default: BannerBlock } =
+  await import("../layers/dms-ui/app/components/blocks/BannerBlock.vue");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

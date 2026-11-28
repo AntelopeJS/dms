@@ -178,8 +178,7 @@ onBeforeUnmount(() => {
       v-if="!isReady"
       class="text-highlighted min-h-(--dms-code-min-height) overflow-auto px-3 py-2 font-mono text-[12.5px] whitespace-pre-wrap"
       :class="fill && 'flex-1 contain-size'"
-      >{{ model }}</pre
-    >
+      >{{ model }}</pre>
     <!-- Important: CodeMirror's unlayered `.cm-content { min-height: 100% }`
       outranks a utility, and `min-lines` would never apply. -->
     <div

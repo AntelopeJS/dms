@@ -116,9 +116,8 @@ function collectFormatterFailures(
 
 beforeAll(async () => {
   stubLayerGlobals();
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 
@@ -198,9 +197,8 @@ describe("the price formatter", () => {
   });
 
   it("writes a column's currency into a footer sum and a display cell", async () => {
-    const { useColumnValueRenderer } = await import(
-      "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer"
-    );
+    const { useColumnValueRenderer } =
+      await import("../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer");
     const { renderer, app } = mountRenderer(useColumnValueRenderer);
     try {
       const text = (node: VNodeChild): string => {
@@ -273,9 +271,8 @@ describe("a catalog-like table drawn after its setup", () => {
   };
 
   it("renders every column of a row with no setup active", async () => {
-    const { useColumnValueRenderer } = await import(
-      "../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer"
-    );
+    const { useColumnValueRenderer } =
+      await import("../layers/dms-ui/app/entries/composables/data-types/useColumnValueRenderer");
     const { renderer, app } = mountRenderer(useColumnValueRenderer);
     try {
       for (const column of Object.values(columns)) {

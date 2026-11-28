@@ -33,12 +33,10 @@ import type {
 import type { TableViewLiveHoldOptions } from "../layers/dms-core/app/types/live";
 import { defined } from "./helpers/defined";
 
-const { useRefreshTriggers } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers"
-);
-const { useTableLiveHold } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableLiveHold"
-);
+const { useRefreshTriggers } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers");
+const { useTableLiveHold } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableLiveHold");
 
 const TOPIC = "api:requests";
 

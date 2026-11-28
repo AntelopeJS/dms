@@ -37,9 +37,7 @@ const encoder = new TextEncoder();
 
 /** What a frame of one session carries: a topic's event or snapshot, or the end of the session. */
 type SessionFrameData =
-  | RealtimeEvent
-  | RealtimeSnapshotEvent
-  | { sessionId: string };
+  RealtimeEvent | RealtimeSnapshotEvent | { sessionId: string };
 
 /**
  * What a frame of the connection carries: its greeting, a frame of one

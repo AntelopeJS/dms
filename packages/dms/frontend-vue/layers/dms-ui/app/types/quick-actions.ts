@@ -20,8 +20,7 @@ export const QUICK_ACTION_BUTTON = "button";
 export const QUICK_ACTION_BUTTON_KEY = "quickActionButton";
 
 export type QuickActionIntent =
-  | { kind: "add" }
-  | { kind: "button"; button: string };
+  { kind: "add" } | { kind: "button"; button: string };
 
 type QuickActionQuery = MenuRouteState["query"];
 type IntentReader = (query: QuickActionQuery) => QuickActionIntent | undefined;

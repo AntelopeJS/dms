@@ -25,9 +25,8 @@ vi.stubGlobal(
   },
 );
 
-const { usePageRecordLabel } = await import(
-  "../layers/dms-core/app/composables/page/usePageRecordLabel"
-);
+const { usePageRecordLabel } =
+  await import("../layers/dms-core/app/composables/page/usePageRecordLabel");
 
 beforeEach(() => {
   sharedState = new Map();

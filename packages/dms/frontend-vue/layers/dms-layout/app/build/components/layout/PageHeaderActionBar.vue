@@ -35,8 +35,9 @@ import { headerButtonProps } from "./headerButton";
  * component places there names the component, which runs it. Buttons behind
  * a permission the user lacks never reach the client.
  */
-export interface LayoutHeaderAction
-  extends Partial<Omit<CustomButton, "id" | "color" | "variant">> {
+export interface LayoutHeaderAction extends Partial<
+  Omit<CustomButton, "id" | "color" | "variant">
+> {
   id: string;
   color?: ButtonProps["color"];
   variant?: ButtonProps["variant"];

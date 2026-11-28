@@ -38,8 +38,7 @@ export interface PeriodComparisonChoice {
 
 /** What a selector keeps in the URL and in the user's preferences. */
 export interface PeriodSelection
-  extends PeriodRangeChoice,
-    PeriodComparisonChoice {}
+  extends PeriodRangeChoice, PeriodComparisonChoice {}
 
 /** The menus a selection has to fit in. */
 export interface PeriodChoices {

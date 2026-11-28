@@ -47,9 +47,8 @@ async function flush(): Promise<void> {
 
 /** The picker inside a UFormField named `roleIds`, as a form renders it. */
 async function mountPicker(props: NonNullable<VNode["props"]> = {}) {
-  const { default: MemberRolePicker } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/members/MemberRolePicker"
-  );
+  const { default: MemberRolePicker } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/members/MemberRolePicker");
   const Field = defineComponent({
     setup() {
       provide(

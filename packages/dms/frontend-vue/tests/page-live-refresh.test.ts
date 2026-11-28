@@ -25,9 +25,8 @@ import { defined } from "./helpers/defined";
 
 const realtime = liveShellRuntime();
 
-const { usePageLiveRefresh } = await import(
-  "../layers/dms-ui/app/composables/live/usePageLiveRefresh"
-);
+const { usePageLiveRefresh } =
+  await import("../layers/dms-ui/app/composables/live/usePageLiveRefresh");
 
 const TOPIC = "api:requests";
 const MAX_RATE_SECONDS = 15;

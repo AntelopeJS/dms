@@ -27,9 +27,8 @@ import {
 } from "../layers/dms-ui/app/composables/layout/usePageHeaderActions";
 import { stubMiscActions } from "./helpers/misc-runtime";
 
-const { default: PageHeaderActionsOutlet } = await import(
-  "../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet"
-);
+const { default: PageHeaderActionsOutlet } =
+  await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet");
 
 const ButtonStub = defineComponent({
   props: { label: String, to: String },

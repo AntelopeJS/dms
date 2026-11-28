@@ -36,9 +36,8 @@ beforeAll(async () => {
   }
   vi.stubGlobal("useDmsApp", () => ({ $i18n: { t: (key: string) => key } }));
   vi.stubGlobal("useDataTypes", () => ({ registerDataType: register }));
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 

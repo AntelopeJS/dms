@@ -93,9 +93,8 @@ const sizeStyle = computed(() => {
 async function loadHighlighter(): Promise<void> {
   const requested = language.value;
   highlight.value = null;
-  const { loadCodeHighlighter } = await import(
-    "../../build/utils/codeHighlight"
-  );
+  const { loadCodeHighlighter } =
+    await import("../../build/utils/codeHighlight");
   const highlighter = await loadCodeHighlighter(requested);
   if (language.value === requested) highlight.value = highlighter;
 }

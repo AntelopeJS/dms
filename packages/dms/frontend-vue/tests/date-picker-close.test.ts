@@ -73,9 +73,8 @@ const Calendar = defineComponent({
 async function mount(
   props: Pick<CalendarProps<boolean, boolean>, "range" | "multiple"> = {},
 ) {
-  const { default: DatePicker } = await import(
-    "../layers/dms-ui/app/components/form/components/DatePicker.vue"
-  );
+  const { default: DatePicker } =
+    await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
   app = createApp({ render: () => h(DatePicker, { id: "due", ...props }) });
   app.component("UPopover", Popover);
   app.component("UButton", defineComponent({ setup: () => () => null }));

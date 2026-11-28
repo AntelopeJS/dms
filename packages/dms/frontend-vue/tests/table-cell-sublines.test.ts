@@ -23,9 +23,7 @@ import { registerDefaultDataTypes } from "../layers/dms-ui/app/entries/composabl
 import { defined } from "./helpers/defined";
 
 const IdentityCell = (
-  await import(
-    "../layers/dms-ui/app/entries/components/table-view/IdentityCell"
-  )
+  await import("../layers/dms-ui/app/entries/components/table-view/IdentityCell")
 ).default;
 
 const i18n = createI18n({

@@ -24,9 +24,8 @@ import { usePageLive } from "../layers/dms-ui/app/composables/live/usePageLive";
 
 const realtime = liveShellRuntime();
 
-const { useRefreshTriggers } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers"
-);
+const { useRefreshTriggers } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers");
 
 const PAGE = "monitoring.logs";
 const TOPIC = "api:requests";

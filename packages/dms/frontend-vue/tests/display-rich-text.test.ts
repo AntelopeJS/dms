@@ -13,9 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.stubGlobal("computed", computed);
 vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
 
-const { default: DisplayRichText } = await import(
-  "../layers/dms-ui/app/components/form/components/DisplayRichText.vue"
-);
+const { default: DisplayRichText } =
+  await import("../layers/dms-ui/app/components/form/components/DisplayRichText.vue");
 
 const mounted: Array<() => void> = [];
 

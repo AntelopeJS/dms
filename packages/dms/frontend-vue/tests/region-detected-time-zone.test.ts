@@ -25,9 +25,8 @@ afterEach(() => {
 });
 
 async function preferences() {
-  const { useUserRegionalPreferences } = await import(
-    "../layers/dms-core/app/composables/user/useUserRegionalPreferences"
-  );
+  const { useUserRegionalPreferences } =
+    await import("../layers/dms-core/app/composables/user/useUserRegionalPreferences");
   return useUserRegionalPreferences();
 }
 

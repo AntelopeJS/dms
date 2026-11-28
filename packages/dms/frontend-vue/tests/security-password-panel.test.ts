@@ -17,9 +17,8 @@ import type { useAuthFetch } from "../layers/dms-core/app/composables/auth/useAu
 import { defined } from "./helpers/defined";
 
 installAuthSettingsRuntime();
-const { default: SecurityPassword } = await import(
-  "../layers/dms-layout/app/entries/components/pages/settings/security/SecurityPassword"
-);
+const { default: SecurityPassword } =
+  await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityPassword");
 
 const overview = ref({ hasPassword: true, activeSessions: 1 });
 type AuthFetchOptions = Parameters<

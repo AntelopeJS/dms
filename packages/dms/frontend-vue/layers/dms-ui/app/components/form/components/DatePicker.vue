@@ -23,8 +23,10 @@ import {
   FIELD_TRIGGER_UI,
 } from "../../../build/utils/fieldTrigger";
 
-export interface DatePickerProps<R extends boolean, M extends boolean>
-  extends Omit<CalendarProps<R, M>, "modelValue"> {
+export interface DatePickerProps<
+  R extends boolean,
+  M extends boolean,
+> extends Omit<CalendarProps<R, M>, "modelValue"> {
   /** Id of the trigger, the control a field label points to. */
   id?: string;
   /** Earliest day that can be picked (ISO date). */

@@ -62,9 +62,8 @@ function drag(sortable: FakeSortable, name: DragCallback, replay: DragReplay) {
 
 const instances: FakeSortable[] = [];
 
-const { default: SortableList } = await import(
-  "../layers/dms-ui/app/entries/components/sortable/SortableList"
-);
+const { default: SortableList } =
+  await import("../layers/dms-ui/app/entries/components/sortable/SortableList");
 
 interface Card {
   id: string;

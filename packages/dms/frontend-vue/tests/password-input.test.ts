@@ -53,9 +53,8 @@ type PasswordInputProps = Partial<
   Pick<InputStubProps, "color">;
 
 async function mount(props: PasswordInputProps = {}) {
-  const { default: PasswordInput } = await import(
-    "../layers/dms-ui/app/entries/components/form/PasswordInput"
-  );
+  const { default: PasswordInput } =
+    await import("../layers/dms-ui/app/entries/components/form/PasswordInput");
   const visible = ref(false);
   app = createApp({
     setup: () => () =>

@@ -26,18 +26,14 @@ const engine = await import("#dms/frontend-module");
 vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
 vi.stubGlobal("useDmsState", engine.useDmsState);
 
-const { useTableRows } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableRows"
-);
-const { useTableCountsData, useTableListData } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableListData"
-);
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
+const { useTableRows } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableRows");
+const { useTableCountsData, useTableListData } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableListData");
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
 
 const SCOPE = "report";
 const FETCH_URL = "/api/report";

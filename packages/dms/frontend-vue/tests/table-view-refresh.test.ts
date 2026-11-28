@@ -15,9 +15,8 @@ import {
 } from "./helpers/table-runtime";
 import { refreshPageBlocks } from "../layers/dms-ui/app/utils/blockRefresh";
 
-const { useRefreshTriggers } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers"
-);
+const { useRefreshTriggers } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers");
 
 const UPLOADS_TOPIC = "media:uploads";
 const mounted: Array<{ unmount: () => void }> = [];

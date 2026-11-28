@@ -31,9 +31,8 @@ vi.stubGlobal("useAuthFetch", () => ({
 vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
 vi.stubGlobal("ref", ref);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 
 const SCOPE = "live-period";
 const MINUTE_MS = 60_000;

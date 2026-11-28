@@ -89,9 +89,8 @@ function stubSiteLayout(moduleRoot: TreeNode, landingPage?: string) {
 }
 
 async function enter(fullPath: string, drawnThere = false) {
-  const { default: middleware } = await import(
-    "../layers/dms-layout/app/middleware/module-routing.global"
-  );
+  const { default: middleware } =
+    await import("../layers/dms-layout/app/middleware/module-routing.global");
   const to = routeAt(fullPath);
   return middleware(to, drawnThere ? to : routeAt("/home"));
 }

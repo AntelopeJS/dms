@@ -149,9 +149,8 @@ it("never shows the backend's address a failed request names", () => {
 });
 
 it("drops an address anywhere in the message, and an empty remainder", async () => {
-  const { publicErrorMessage } = await import(
-    "../layers/dms-layout/app/entries/utils/publicErrorMessage"
-  );
+  const { publicErrorMessage } =
+    await import("../layers/dms-layout/app/entries/utils/publicErrorMessage");
   expect(
     publicErrorMessage(
       "fetch failed: connect ECONNREFUSED http://127.0.0.1:5010/api",

@@ -61,20 +61,16 @@ vi.stubGlobal("useAuthFetch", () => ({
   $authFetch: (url: string) => answer(url, { sum: 42 }),
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
 
-const { useTableRows } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableRows"
-);
-const { useTableCountsData, useTableListData } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableListData"
-);
-const { useTableFooter } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableFooter"
-);
+const { useTableRows } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableRows");
+const { useTableCountsData, useTableListData } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableListData");
+const { useTableFooter } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableFooter");
 
 const Table = defineComponent({
   setup() {

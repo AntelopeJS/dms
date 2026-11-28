@@ -43,9 +43,8 @@ beforeAll(async () => {
     registerDataType: (dataType: DataType) =>
       formatters.set(dataType.id, dataType.formatter),
   }));
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 

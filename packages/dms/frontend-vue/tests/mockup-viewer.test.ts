@@ -282,9 +282,8 @@ describe("without a name", () => {
         { name: "login", pages: 1 },
       ],
     });
-    const { default: MockupViewer } = await import(
-      "../layers/dms-ui/app/components/block-preview/MockupViewer.vue"
-    );
+    const { default: MockupViewer } =
+      await import("../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
     const host = document.createElement("div");
     const app = createApp(MockupViewer);
     app.mount(host);
