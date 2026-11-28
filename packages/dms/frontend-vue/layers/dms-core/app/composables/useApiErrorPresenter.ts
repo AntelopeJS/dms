@@ -64,9 +64,7 @@ type CompiledMessage = { type: 0 } | { t: 0 };
 
 /** A message `rt` renders: its source text, a message function or a compiled AST. */
 type RenderableMessage =
-  | string
-  | ((...args: never[]) => string)
-  | CompiledMessage;
+  string | ((...args: never[]) => string) | CompiledMessage;
 
 function isRenderableMessage(value: unknown): value is RenderableMessage {
   if (typeof value === "string" || typeof value === "function") return true;

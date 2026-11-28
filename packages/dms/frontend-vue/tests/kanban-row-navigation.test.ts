@@ -98,9 +98,8 @@ afterEach(() => {
 });
 
 async function mountBoard(onRowsShown: (rows: Deal[]) => void) {
-  const { default: KanbanBoard } = await import(
-    "../layers/dms-ui/app/components/table-view/KanbanBoard.vue"
-  );
+  const { default: KanbanBoard } =
+    await import("../layers/dms-ui/app/components/table-view/KanbanBoard.vue");
   app = createApp({
     render: () =>
       h(Suspense, null, {

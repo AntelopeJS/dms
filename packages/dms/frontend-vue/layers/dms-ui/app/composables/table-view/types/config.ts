@@ -76,11 +76,7 @@ export interface TableViewQuickFilter {
 
 /** How a quick filter compares the column with the picked value. */
 export type TableViewQuickFilterMode =
-  | "is"
-  | "is_not"
-  | "include"
-  | "exclude"
-  | "array_contains_string";
+  "is" | "is_not" | "include" | "exclude" | "array_contains_string";
 
 /** A figure of the footer band (backend `footer.summary`). */
 export interface TableViewFooterSummaryConfig {
@@ -269,11 +265,10 @@ export interface TableViewDisplayConfig {
   capabilities?: TableViewDisplayCapabilities;
 }
 
-export interface TableViewConfig<T extends Data>
-  extends Omit<
-    TableProps<T>,
-    "columns" | "displays" | "chrome" | "quickFilters" | "footer" | "reorder"
-  > {
+export interface TableViewConfig<T extends Data> extends Omit<
+  TableProps<T>,
+  "columns" | "displays" | "chrome" | "quickFilters" | "footer" | "reorder"
+> {
   location: string;
   enableTableExport?: boolean;
   archiveMode?: boolean;

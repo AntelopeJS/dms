@@ -28,9 +28,8 @@ async function createToggle(
   target: HTMLElement,
   props: ToggleProps = {},
 ): Promise<App> {
-  const { default: LiveToggleBlock } = await import(
-    "../layers/dms-ui/app/components/blocks/LiveToggleBlock.vue"
-  );
+  const { default: LiveToggleBlock } =
+    await import("../layers/dms-ui/app/components/blocks/LiveToggleBlock.vue");
   const toggle = createApp({
     render: () =>
       h(LiveToggleBlock, { componentId: "live", pageId: "api.logs", ...props }),

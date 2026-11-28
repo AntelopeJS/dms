@@ -12,9 +12,8 @@ import { dmsAppContext, emptyTranslations } from "./fixtures/dmsAppContext";
 import { defined } from "./helpers/defined";
 
 const engine = await import("#dms/frontend-module");
-const { default: devErrorLogPlugin } = await import(
-  "../layers/dms-core/app/plugins/dev-error-log"
-);
+const { default: devErrorLogPlugin } =
+  await import("../layers/dms-core/app/plugins/dev-error-log");
 
 let app: App;
 type ErrorHandler = NonNullable<App["config"]["errorHandler"]>;

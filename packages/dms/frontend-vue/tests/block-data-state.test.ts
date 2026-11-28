@@ -27,18 +27,14 @@ import {
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { BLOCK_PATH_KEY } from "../layers/dms-ui/app/entries/composables/blocks/blockDataState";
 
-const { default: Chart } = await import(
-  "../layers/dms-ui/app/components/chart/ChartBlock.vue"
-);
-const { default: ChartCard } = await import(
-  "../layers/dms-ui/app/components/chart/ChartCard.vue"
-);
-const { default: KpiCard } = await import(
-  "../layers/dms-ui/app/components/kpi/KpiCard.vue"
-);
-const { default: TopListCard } = await import(
-  "../layers/dms-ui/app/components/top-list/TopListCard.vue"
-);
+const { default: Chart } =
+  await import("../layers/dms-ui/app/components/chart/ChartBlock.vue");
+const { default: ChartCard } =
+  await import("../layers/dms-ui/app/components/chart/ChartCard.vue");
+const { default: KpiCard } =
+  await import("../layers/dms-ui/app/components/kpi/KpiCard.vue");
+const { default: TopListCard } =
+  await import("../layers/dms-ui/app/components/top-list/TopListCard.vue");
 
 const STATE = "data-dms-block-state";
 const mounted: Array<{ unmount: () => void }> = [];

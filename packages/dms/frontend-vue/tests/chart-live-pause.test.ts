@@ -26,9 +26,8 @@ vi.stubGlobal("useAuthFetch", () => ({
 vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
 vi.stubGlobal("ref", ref);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

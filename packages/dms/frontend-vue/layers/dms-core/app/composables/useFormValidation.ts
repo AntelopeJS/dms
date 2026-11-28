@@ -24,8 +24,7 @@ interface FormIssue {
 }
 
 type FormValidationResult<Output> =
-  | { value: Output; issues?: undefined }
-  | { issues: FormIssue[] };
+  { value: Output; issues?: undefined } | { issues: FormIssue[] };
 
 /** A zod schema as the Standard Schema `UForm` validates with. */
 export interface LocalizedSchema<Output> {

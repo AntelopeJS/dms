@@ -87,9 +87,7 @@ const MeterBlock = (
   await import("../layers/dms-ui/app/components/meter/MeterBlock.vue")
 ).default;
 const TopListRow = (
-  await import(
-    "../layers/dms-ui/app/components/top-list/internal/TopListRow.vue"
-  )
+  await import("../layers/dms-ui/app/components/top-list/internal/TopListRow.vue")
 ).default;
 const NavCardGridBlock = (
   await import("../layers/dms-ui/app/components/blocks/NavCardGridBlock.vue")

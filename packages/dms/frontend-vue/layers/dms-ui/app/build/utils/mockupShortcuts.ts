@@ -35,11 +35,7 @@ export interface MockupCombo {
  * reaches the page.
  */
 export type MockupView =
-  | "current"
-  | "version"
-  | "overview"
-  | "overview_version"
-  | "preview";
+  "current" | "version" | "overview" | "overview_version" | "preview";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
 const OVERVIEW_VIEWS: readonly MockupView[] = ["overview", "overview_version"];

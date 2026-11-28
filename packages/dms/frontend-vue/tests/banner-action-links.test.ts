@@ -24,9 +24,8 @@ const PENDING = `${PAGE}?status=pending`;
 const serverVisit = vi.spyOn(inertiaRouter, "visit");
 const browserVisit = vi.spyOn(inertiaRouter, "push");
 
-const { default: BannerBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/BannerBlock.vue"
-);
+const { default: BannerBlock } =
+  await import("../layers/dms-ui/app/components/blocks/BannerBlock.vue");
 
 const mounted: Array<{ unmount: () => void }> = [];
 

@@ -67,9 +67,8 @@ const resolvedChild = (
 };
 
 async function mountPage(showSecond = ref(true)) {
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   const block = (
     id: string,
     component: Component,

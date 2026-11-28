@@ -59,9 +59,7 @@ const loaders = {
   InputText: () =>
     import("../layers/dms-ui/app/components/form/components/InputText.vue"),
   InputPercentage: () =>
-    import(
-      "../layers/dms-ui/app/components/form/components/InputPercentage.vue"
-    ),
+    import("../layers/dms-ui/app/components/form/components/InputPercentage.vue"),
   InputNumber: () =>
     import("../layers/dms-ui/app/components/form/components/InputNumber.vue"),
 };

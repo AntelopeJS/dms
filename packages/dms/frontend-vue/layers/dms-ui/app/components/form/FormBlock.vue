@@ -69,10 +69,9 @@ import DmsFormSections from "../../build/components/form/FormSections.vue";
 import { isHiddenOnCreate } from "../../build/composables/form/createFormFields";
 
 const props = defineProps<FormProps>();
-const form =
-  useTemplateRef<ComponentPublicInstance & UnwrapRef<Form<FormSchema>>>(
-    "form",
-  );
+const form = useTemplateRef<
+  ComponentPublicInstance & UnwrapRef<Form<FormSchema>>
+>("form");
 
 const inFormContainer = inject("dmsFormContainer", false);
 

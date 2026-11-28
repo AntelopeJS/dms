@@ -14,8 +14,10 @@ import type { DefaultComponentProps } from "../../../../dms-core/app/types/compo
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
 import { isComposedText } from "../../../../dms-core/app/utils/composedText";
 
-interface KeyValueListBlockItem
-  extends Omit<KeyValueItem, "label" | "value" | "detail"> {
+interface KeyValueListBlockItem extends Omit<
+  KeyValueItem,
+  "label" | "value" | "detail"
+> {
   label: BlockText;
   value?: BlockText | number | null;
   detail?: BlockText;

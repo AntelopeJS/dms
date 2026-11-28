@@ -21,15 +21,12 @@ import {
 const requests: string[] = [];
 let revision = 1;
 
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
 
 const SCOPE = "block-items-period";
 const STATS_URL = "/api/stats";

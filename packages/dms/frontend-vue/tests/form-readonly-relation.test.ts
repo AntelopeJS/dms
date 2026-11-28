@@ -99,9 +99,8 @@ describe("a disabled relation field", () => {
   });
 
   it("hands its display the row the server joined, not the id", async () => {
-    const { default: FormFieldControl } = await import(
-      "../layers/dms-ui/app/entries/components/form/FormFieldControl"
-    );
+    const { default: FormFieldControl } =
+      await import("../layers/dms-ui/app/entries/components/form/FormFieldControl");
     const field = {
       id: "customer",
       type: "relation",

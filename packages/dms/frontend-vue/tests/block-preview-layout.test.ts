@@ -101,12 +101,10 @@ const lastPaths = () =>
     ?.blocks?.map((block) => block.path);
 
 async function mountInspected(): Promise<void> {
-  const { default: BlockPreview } = await import(
-    "../layers/dms-ui/app/components/block-preview/BlockPreview.vue"
-  );
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: BlockPreview } =
+    await import("../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });
   app.component("DmsRecursiveComponent", RecursiveComponent);
   app.mount(host);

@@ -19,9 +19,8 @@ type ChipGroupProps = InstanceType<
 async function mount(
   props: Partial<ChipGroupProps> & Pick<ChipGroupProps, "selected">,
 ) {
-  const { default: ChipGroup } = await import(
-    "../layers/dms-ui/app/entries/components/form/ChipGroup"
-  );
+  const { default: ChipGroup } =
+    await import("../layers/dms-ui/app/entries/components/form/ChipGroup");
   const onPick = vi.fn();
   app = createApp({
     setup: () => () =>

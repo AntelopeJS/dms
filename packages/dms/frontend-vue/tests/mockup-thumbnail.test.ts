@@ -15,9 +15,8 @@ import { flush, mockupPage, mockupState } from "./helpers/mockup-runtime";
 
 const BAND_WIDTH_PX = 320;
 
-const { default: MockupThumbnail } = await import(
-  "../layers/dms-ui/app/entries/mockups/MockupThumbnail"
-);
+const { default: MockupThumbnail } =
+  await import("../layers/dms-ui/app/entries/mockups/MockupThumbnail");
 
 let app: App | undefined;
 let host: HTMLElement;

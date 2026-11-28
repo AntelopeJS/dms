@@ -24,9 +24,8 @@ import type { DmsFrontendRuntime } from "#dms/frontend-module";
 import { asyncDataScopeOf } from "../layers/dms-core/app/entries/utils/asyncDataScope";
 
 const engine = await import("#dms/frontend-module");
-const { default: asyncDataScopePlugin } = await import(
-  "../layers/dms-core/app/plugins/async-data-scope"
-);
+const { default: asyncDataScopePlugin } =
+  await import("../layers/dms-core/app/plugins/async-data-scope");
 
 const ACCOUNT_A = { accountId: "account-a", activeTenantId: "tenant-1" };
 const ACCOUNT_B = { accountId: "account-b", activeTenantId: "tenant-1" };

@@ -46,9 +46,8 @@ const InputNumberStub = defineComponent({
 async function mount(
   props: Partial<InstanceType<typeof InputNumberField>["$props"]>,
 ) {
-  const { default: InputNumber } = await import(
-    "../layers/dms-ui/app/components/form/components/InputNumber.vue"
-  );
+  const { default: InputNumber } =
+    await import("../layers/dms-ui/app/components/form/components/InputNumber.vue");
   const value = ref(props.modelValue);
   app = createApp({
     render: () => h(InputNumber, { ...props, modelValue: value.value }),

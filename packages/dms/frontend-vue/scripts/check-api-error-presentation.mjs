@@ -196,9 +196,9 @@ function isToast(scope, node) {
   node = resolveBinding(scope, node);
   return Boolean(
     node &&
-      ((ts.isIdentifier(node) && node.text === "toast") ||
-        (ts.isCallExpression(node) &&
-          node.expression.getText(tree) === "useToast")),
+    ((ts.isIdentifier(node) && node.text === "toast") ||
+      (ts.isCallExpression(node) &&
+        node.expression.getText(tree) === "useToast")),
   );
 }
 

@@ -57,10 +57,7 @@ export type ComposedTextTypedParam =
 export type ComposedTextParamType = ComposedTextTypedParam["type"];
 
 export type ComposedTextParam =
-  | string
-  | number
-  | ComposedTextTypedParam
-  | ComposedText;
+  string | number | ComposedTextTypedParam | ComposedText;
 
 /** Any text a block draws: a plain string (`$` for an i18n key) or a composed text. */
 export type BlockText = string | ComposedText;

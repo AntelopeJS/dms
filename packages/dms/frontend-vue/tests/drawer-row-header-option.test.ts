@@ -62,9 +62,8 @@ const navigation = (index: number): RowNavigation => ({
 });
 
 async function openDrawer(options: Partial<DrawerOptions>) {
-  const { useDrawer } = await import(
-    "../layers/dms-ui/app/composables/containers/useDrawer"
-  );
+  const { useDrawer } =
+    await import("../layers/dms-ui/app/composables/containers/useDrawer");
   return useDrawer().open({ title: "Key", component: Editor, ...options });
 }
 

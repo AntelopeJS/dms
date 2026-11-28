@@ -353,7 +353,7 @@ function removeDependents(
   const dependsOnRemoved = (id: string) =>
     !removed.has(id) &&
     dependenciesOf(index, id).some((dependency) => removed.has(dependency));
-  for (let next = [...selection].find(dependsOnRemoved); next; ) {
+  for (let next = [...selection].find(dependsOnRemoved); next;) {
     dependents.push(next);
     for (const descendant of index.subtrees.get(next) ?? [next]) {
       removed.add(descendant);

@@ -18,9 +18,8 @@ import {
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 
-const { default: ForgotValidationPage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue"
-);
+const { default: ForgotValidationPage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue");
 
 const WRONG_CODE = "ABC123";
 const CODE_REFUSAL = {

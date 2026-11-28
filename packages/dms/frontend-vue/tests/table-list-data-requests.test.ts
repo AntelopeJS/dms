@@ -19,12 +19,10 @@ vi.stubGlobal("computed", computed);
 vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
 vi.stubGlobal("useDmsState", engine.useDmsState);
 
-const { useTableRows } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableRows"
-);
-const { useTableCountsData, useTableListData } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableListData"
-);
+const { useTableRows } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableRows");
+const { useTableCountsData, useTableListData } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableListData");
 
 const LOCATION = "/api/orders";
 const COLUMNS = [tableViewColumn("total")];

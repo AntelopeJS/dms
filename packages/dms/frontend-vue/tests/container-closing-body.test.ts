@@ -216,13 +216,9 @@ afterEach(() => {
 type ContainerLoader = () => Promise<{ default: Component }>;
 
 const loadDrawer: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
 const loadModal: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/modal/DynamicModal"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/modal/DynamicModal");
 
 const CONTAINERS: Array<
   [string, ContainerLoader, NonNullable<VNode["props"]>]
@@ -448,7 +444,9 @@ describe("a dialog unmounting after its close", () => {
     document.body.append(target);
     const dialog = createApp(() =>
       h(DialogRoot, { open: isOpen.value }, () => [
-        h(DialogContent, { style: EXIT_ANIMATION }, () => h("button", "Cancel")),
+        h(DialogContent, { style: EXIT_ANIMATION }, () =>
+          h("button", "Cancel"),
+        ),
       ]),
     );
     dialog.mount(target);

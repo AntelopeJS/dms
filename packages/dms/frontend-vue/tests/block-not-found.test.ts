@@ -47,15 +47,12 @@ async function authFetch(url: string) {
   return answer;
 }
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
-const { default: BlockStatus } = await import(
-  "../layers/dms-ui/app/entries/components/blocks/BlockStatus"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
+const { default: BlockStatus } =
+  await import("../layers/dms-ui/app/entries/components/blocks/BlockStatus");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

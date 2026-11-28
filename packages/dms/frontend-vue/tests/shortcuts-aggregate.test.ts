@@ -22,12 +22,10 @@ describe("the shortcuts plugin", () => {
       t: (key: string) => key,
       te: () => false,
     }));
-    const { default: setup } = await import(
-      "../layers/dms-ui/app/plugins/shortcuts"
-    );
-    const { default: Shortcuts } = await import(
-      "../layers/dms-layout/app/custom-pages/settings/shortcuts.vue"
-    );
+    const { default: setup } =
+      await import("../layers/dms-ui/app/plugins/shortcuts");
+    const { default: Shortcuts } =
+      await import("../layers/dms-layout/app/custom-pages/settings/shortcuts.vue");
     await setup(engine.useDmsApp());
     app = createApp(Shortcuts);
     app.component(

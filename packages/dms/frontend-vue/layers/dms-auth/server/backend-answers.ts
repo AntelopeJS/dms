@@ -74,15 +74,18 @@ export type LoginOutcome =
  * `/api/auth/oauth/:provider/callback`), the backend's `LoginOutcome`.
  */
 export const loginOutcome = z.union([
-  twoFactorChallenge.transform(
-    (answer): LoginOutcome => ({ kind: "2fa", answer }),
-  ),
-  tenantAssignment.transform(
-    (answer): LoginOutcome => ({ kind: "tenant-assignment", answer }),
-  ),
-  sessionTokens.transform(
-    (tokens): LoginOutcome => ({ kind: "session", tokens }),
-  ),
+  twoFactorChallenge.transform((answer): LoginOutcome => ({
+    kind: "2fa",
+    answer,
+  })),
+  tenantAssignment.transform((answer): LoginOutcome => ({
+    kind: "tenant-assignment",
+    answer,
+  })),
+  sessionTokens.transform((tokens): LoginOutcome => ({
+    kind: "session",
+    tokens,
+  })),
 ]);
 
 /**

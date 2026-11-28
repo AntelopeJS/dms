@@ -31,20 +31,16 @@ const systemStateReads = vi.fn(async (url: string) => {
 });
 vi.stubGlobal("useAuthFetch", () => ({ $authFetch: systemStateReads }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { useSystemState } = await import(
-  "../layers/dms-layout/app/composables/general/useSystemState"
-);
+const { useSystemState } =
+  await import("../layers/dms-layout/app/composables/general/useSystemState");
 vi.stubGlobal("useSystemState", useSystemState);
-const { default: asyncDataScopePlugin } = await import(
-  "../layers/dms-core/app/plugins/async-data-scope"
-);
-const { default: seoPlugin } = await import(
-  "../layers/dms-layout/app/plugins/seo"
-);
+const { default: asyncDataScopePlugin } =
+  await import("../layers/dms-core/app/plugins/async-data-scope");
+const { default: seoPlugin } =
+  await import("../layers/dms-layout/app/plugins/seo");
 
 let app: vue.App | undefined;
 

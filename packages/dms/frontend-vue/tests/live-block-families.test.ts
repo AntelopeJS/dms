@@ -41,19 +41,15 @@ import { setCurrentPageLive } from "../layers/dms-ui/app/entries/composables/liv
 const requests: string[] = [];
 vi.stubGlobal("defineDmsPlugin", engine.defineDmsPlugin);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 
-const { default: livePauseSourcePlugin } = await import(
-  "../layers/dms-ui/app/plugins/live-pause-source"
-);
+const { default: livePauseSourcePlugin } =
+  await import("../layers/dms-ui/app/plugins/live-pause-source");
 
 const TOPIC = "orders:events";
 const CARD_URL = "/api/orders/kpi";

@@ -103,7 +103,7 @@ function menuEntryOf(
 ): string | undefined {
   const byId = new Map(pages.map((page) => [page.id, page]));
   const seen = new Set<string>();
-  for (let at = id; at !== undefined && !seen.has(at); ) {
+  for (let at = id; at !== undefined && !seen.has(at);) {
     const page = byId.get(at);
     if (!page) return undefined;
     if (page.menu !== false) return page.id;

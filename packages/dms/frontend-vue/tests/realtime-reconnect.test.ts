@@ -29,9 +29,8 @@ let user = ref<{ _id: string }>({ _id: "user-1" });
 let server: FakeRealtimeServer;
 
 const loadApi = async (): Promise<UserRealtimeApi> => {
-  const module = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const module =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   return module.useUserRealtime();
 };
 

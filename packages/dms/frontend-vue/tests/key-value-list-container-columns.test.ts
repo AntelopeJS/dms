@@ -16,9 +16,8 @@ const i18n = createI18n({ legacy: false, locale: "en", missingWarn: false });
 let app: App | undefined;
 
 async function mountList(columns: number): Promise<HTMLElement> {
-  const { default: KeyValueList } = await import(
-    "../layers/dms-ui/app/components/key-value-list/KeyValueList.vue"
-  );
+  const { default: KeyValueList } =
+    await import("../layers/dms-ui/app/components/key-value-list/KeyValueList.vue");
   const root = document.createElement("div");
   app = createApp({
     render: () =>

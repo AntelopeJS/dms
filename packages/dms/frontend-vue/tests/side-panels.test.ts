@@ -197,9 +197,8 @@ describe("side panel registry", () => {
   });
 
   it("mounts the side panel host as an app overlay", async () => {
-    const { default: plugin } = await import(
-      "../layers/dms-layout/app/plugins/side-panel-host"
-    );
+    const { default: plugin } =
+      await import("../layers/dms-layout/app/plugins/side-panel-host");
     await plugin(dmsAppContext(emptyApp()));
     expect(useDmsState(OVERLAYS_STATE_KEY).value).toEqual(["DmsSidePanelHost"]);
   });

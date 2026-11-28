@@ -50,9 +50,8 @@ afterEach(() => {
 
 describe("DmsInstantSaveBadge", () => {
   it("says what the save state is, in en-GB", async () => {
-    const { default: InstantSaveBadge } = await import(
-      "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue"
-    );
+    const { default: InstantSaveBadge } =
+      await import("../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue");
     const labels = [
       [undefined, "Saved instantly"],
       ["idle", "Saved instantly"],
@@ -71,9 +70,8 @@ describe("DmsInstantSaveBadge", () => {
   });
 
   it("flashes through its icon only: bolt, spinner, tick", async () => {
-    const { default: InstantSaveBadge } = await import(
-      "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue"
-    );
+    const { default: InstantSaveBadge } =
+      await import("../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue");
     const icons = [
       ["idle", "i-ph-lightning"],
       ["saving", "i-ph-circle-notch"],
@@ -89,9 +87,8 @@ describe("DmsInstantSaveBadge", () => {
 
   it("is translated in French", async () => {
     vi.stubGlobal("useI18n", () => ({ t: translator(uiFr) }));
-    const { default: InstantSaveBadge } = await import(
-      "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue"
-    );
+    const { default: InstantSaveBadge } =
+      await import("../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue");
     await mount({ render: () => h(InstantSaveBadge) });
     expect(badge()?.textContent?.trim()).toBe("Enregistré instantanément");
   });
@@ -99,9 +96,8 @@ describe("DmsInstantSaveBadge", () => {
 
 describe("useInstantSaveHeader", () => {
   it("puts the badge in the page header actions of the layout", async () => {
-    const { useInstantSaveHeader } = await import(
-      "../layers/dms-ui/app/composables/layout/useInstantSaveHeader"
-    );
+    const { useInstantSaveHeader } =
+      await import("../layers/dms-ui/app/composables/layout/useInstantSaveHeader");
     let actions: ReturnType<typeof providePageHeaderActions> | undefined;
     const Page = defineComponent({
       setup() {
@@ -125,9 +121,8 @@ describe("useInstantSaveHeader", () => {
   });
 
   it("folds per-control states: saving wins, then saved, else idle", async () => {
-    const { combineSaveStates } = await import(
-      "../layers/dms-ui/app/composables/layout/useInstantSaveHeader"
-    );
+    const { combineSaveStates } =
+      await import("../layers/dms-ui/app/composables/layout/useInstantSaveHeader");
     expect(combineSaveStates([])).toBe("idle");
     expect(combineSaveStates(["idle", undefined])).toBe("idle");
     expect(combineSaveStates(["idle", "saved"])).toBe("saved");

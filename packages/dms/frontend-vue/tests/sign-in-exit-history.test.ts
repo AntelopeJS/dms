@@ -23,15 +23,12 @@ import {
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 
-const { default: OAuthCompletePage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue"
-);
-const { default: TwoFactorPage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/2fa.vue"
-);
-const { default: BackupCodePage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/backup.vue"
-);
+const { default: OAuthCompletePage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue");
+const { default: TwoFactorPage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/2fa.vue");
+const { default: BackupCodePage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/backup.vue");
 
 const HOMEPAGE = "/home";
 const navigate = vi.fn();

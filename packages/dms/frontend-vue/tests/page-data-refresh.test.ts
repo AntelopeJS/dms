@@ -39,12 +39,10 @@ vi.stubGlobal("useAuthFetch", () => ({
   },
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
-const { usePageDataRefresh } = await import(
-  "../layers/dms-ui/app/entries/composables/live/usePageDataRefresh"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
+const { usePageDataRefresh } =
+  await import("../layers/dms-ui/app/entries/composables/live/usePageDataRefresh");
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
 

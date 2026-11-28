@@ -11,9 +11,8 @@ import { createApp } from "vue";
 import { vi } from "vitest";
 
 const engine = await import("#dms/frontend-module");
-const { useApiData, useApiPagedData } = await import(
-  "../../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData, useApiPagedData } =
+  await import("../../layers/dms-core/app/composables/auth/useApiData");
 
 const ENGINE_GLOBALS = {
   useDmsAsyncData: engine.useDmsAsyncData,

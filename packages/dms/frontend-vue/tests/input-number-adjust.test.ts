@@ -67,9 +67,8 @@ async function mount(
 ) {
   const value = ref(props.modelValue);
   const adjustments: InputNumberAdjustment[] = [];
-  const { default: field } = await import(
-    "../layers/dms-ui/app/components/form/components/InputNumber.vue"
-  );
+  const { default: field } =
+    await import("../layers/dms-ui/app/components/form/components/InputNumber.vue");
   app = createApp({
     render: () =>
       h(field, {

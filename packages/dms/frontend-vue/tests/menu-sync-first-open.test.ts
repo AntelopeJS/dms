@@ -9,9 +9,8 @@ import { useTrailingDeduper } from "../layers/dms-core/app/composables/useTraili
 import { createTrailingDeduper } from "../layers/dms-core/app/utils/trailingDeduper";
 
 vi.stubGlobal("defineDmsPlugin", <Setup>(setup: Setup) => setup);
-const { default: setUpMenuSync } = await import(
-  "../layers/dms-layout/app/plugins/dms-menu-sync.client"
-);
+const { default: setUpMenuSync } =
+  await import("../layers/dms-layout/app/plugins/dms-menu-sync.client");
 
 interface ServerMenu {
   siteLayout: { pages: object; categories: object };

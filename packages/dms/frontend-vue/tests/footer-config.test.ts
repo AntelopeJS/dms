@@ -32,9 +32,8 @@ const SelectStub = defineComponent({
 });
 
 async function mountFooter(): Promise<void> {
-  const { default: Footer } = await import(
-    "../layers/dms-layout/app/entries/components/layout/LayoutFooter"
-  );
+  const { default: Footer } =
+    await import("../layers/dms-layout/app/entries/components/layout/LayoutFooter");
   host = document.createElement("div");
   document.body.append(host);
   app = createApp(Footer);
@@ -90,9 +89,8 @@ beforeEach(async () => {
   vi.stubGlobal("useDmsAppConfig", () => ({
     branding: { footer: footerConfig },
   }));
-  const footerLinks = await import(
-    "../layers/dms-layout/app/composables/useFooterLinks"
-  );
+  const footerLinks =
+    await import("../layers/dms-layout/app/composables/useFooterLinks");
   vi.stubGlobal("useFooterLinks", footerLinks.useFooterLinks);
   vi.stubGlobal("registerFooterLink", footerLinks.registerFooterLink);
   vi.stubGlobal("unregisterFooterLink", footerLinks.unregisterFooterLink);
@@ -117,9 +115,8 @@ describe("footer", () => {
   });
 
   it("drops a link a layer unregisters, the Antelope ones included", async () => {
-    const { registerFooterLink, unregisterFooterLink } = await import(
-      "../layers/dms-layout/app/composables/useFooterLinks"
-    );
+    const { registerFooterLink, unregisterFooterLink } =
+      await import("../layers/dms-layout/app/composables/useFooterLinks");
     registerFooterLink({
       id: "acme:status",
       label: "Status",

@@ -31,9 +31,8 @@ vi.stubGlobal("useDmsCookie", (name: string, options: CookieOptions) => {
   );
 });
 
-const { default: colorModePlugin } = await import(
-  "../layers/dms-layout/app/plugins/color-mode"
-);
+const { default: colorModePlugin } =
+  await import("../layers/dms-layout/app/plugins/color-mode");
 
 async function renderHead(preference?: string) {
   if (preference !== undefined)

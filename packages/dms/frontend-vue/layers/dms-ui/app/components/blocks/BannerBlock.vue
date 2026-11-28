@@ -45,8 +45,7 @@ interface ResolvedBanner extends BannerContent {
 }
 
 interface BannerBlockProps
-  extends Partial<DefaultComponentProps>,
-    BannerContent {
+  extends Partial<DefaultComponentProps>, BannerContent {
   /** Route answering a `BannerContent`, or `null` / `{}` / 204 to hide. */
   fetchUrl?: string;
   fetchUrlMethod?: string;
@@ -137,8 +136,8 @@ const isDismissed = computed(
     isClosed.value ||
     Boolean(
       banner.value.dismissible &&
-        storageKey.value &&
-        dismissed.value.includes(storageKey.value),
+      storageKey.value &&
+      dismissed.value.includes(storageKey.value),
     ),
 );
 const isVisible = computed(
