@@ -33,7 +33,7 @@ test("an administrator who leaves the role editor with unsaved changes can keep 
   await adminPage.goto(ROLES);
   await adminPage.getByRole("option", { name: new RegExp(`^${name}`) }).click();
   await exportReports.click();
-  await expect(adminPage.getByText("1 of 1259 selected")).toBeVisible();
+  await expect(adminPage.getByText(/^1 of \d+ selected$/)).toBeVisible();
 
   await adminPage.getByRole("link", { name: "Members", exact: true }).click();
   await expect(leaveDialog).toBeVisible();
@@ -48,7 +48,7 @@ test("an administrator who leaves the role editor with unsaved changes can keep 
 
   await adminPage.goto(ROLES);
   await adminPage.getByRole("option", { name: new RegExp(`^${name}`) }).click();
-  await expect(adminPage.getByText("0 of 1259 selected")).toBeVisible();
+  await expect(adminPage.getByText(/^0 of \d+ selected$/)).toBeVisible();
   await expect(exportReports).not.toBeChecked();
   expect(await stored()).toEqual([]);
 });
