@@ -5,6 +5,10 @@ import {
   type QueryValue,
 } from "@antelopejs/interface-api";
 import {
+  Period,
+  type PeriodRequest,
+} from "@antelopejs/interface-dms/period-request";
+import {
   type ChartCardPayload,
   type KpiCardPayload,
   type ChartPayload,
@@ -59,49 +63,21 @@ function toCents(price: number): number {
 
 export class DashboardApiController extends Controller("/api/dashboard") {
   @Get("sales")
-  getSales(
-    @Parameter("preset", "query") preset: QueryValue,
-    @Parameter("from", "query") from: QueryValue,
-    @Parameter("to", "query") to: QueryValue,
-    @Parameter("comparison", "query") comparison: QueryValue,
-  ): ChartCardPayload {
-    return dailyFigures(DAILY_METRICS.revenue, {
-      preset: queryText(preset),
-      from: queryText(from),
-      to: queryText(to),
-      comparison: queryText(comparison),
-    });
+  getSales(@Period() period: PeriodRequest): ChartCardPayload {
+    return dailyFigures(DAILY_METRICS.revenue, period);
   }
 
   @Get("traffic")
-  getTraffic(
-    @Parameter("preset", "query") preset: QueryValue,
-    @Parameter("from", "query") from: QueryValue,
-    @Parameter("to", "query") to: QueryValue,
-    @Parameter("comparison", "query") comparison: QueryValue,
-  ): ChartCardPayload {
-    return dailyFigures(DAILY_METRICS.sessions, {
-      preset: queryText(preset),
-      from: queryText(from),
-      to: queryText(to),
-      comparison: queryText(comparison),
-    });
+  getTraffic(@Period() period: PeriodRequest): ChartCardPayload {
+    return dailyFigures(DAILY_METRICS.sessions, period);
   }
 
   @Get("kpi/:metric")
   getKpi(
     @Parameter("metric", "param") metric: string,
-    @Parameter("preset", "query") preset: QueryValue,
-    @Parameter("from", "query") from: QueryValue,
-    @Parameter("to", "query") to: QueryValue,
-    @Parameter("comparison", "query") comparison: QueryValue,
+    @Period() period: PeriodRequest,
   ): KpiCardPayload {
-    return kpiOf(metric, {
-      preset: queryText(preset),
-      from: queryText(from),
-      to: queryText(to),
-      comparison: queryText(comparison),
-    });
+    return kpiOf(metric, period);
   }
 
   @Get("series")

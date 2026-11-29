@@ -100,6 +100,9 @@ forward them. Both answer the DMS config (`apiBaseUrl`, `clientBaseUrl`).
 A client address (a rate limit, an anonymous visitor) comes from `await getClientIp(context)`
 (`/client-ip`), never from `X-Forwarded-For` read by hand: it follows the DMS's
 `auth.trustedProxies`, so the operator declares the proxies once.
+A route a `periodScope` widget calls reads its period with `@Period() period: PeriodRequest`
+(`/period-request`), never `from` / `to` / `preset` read by hand: it gets the windows the
+selector resolved in the browser's zone, and a malformed period answers 400.
 
 ## Navigation & access — module pages are owner-only
 
