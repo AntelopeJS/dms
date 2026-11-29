@@ -33,8 +33,8 @@ import {
   type PreviewPageLayout,
   type PreviewRenderMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { mockupPageRender } from "../layers/dms-ui/app/build/utils/mockupFrame";
-import { parseMockupState } from "../layers/dms-ui/app/build/utils/mockup";
+import { mockupPageRender } from "../layers/dms-ui/app/entries/utils/mockupFrame";
+import { parseMockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 import { stubDmsState } from "./helpers/dms-state-stub";
@@ -350,9 +350,10 @@ describe("a page drawn in its layout", () => {
   it("lets its last block take the height left when the layout fills its frame (fails when fillHeight is not drawn)", async () => {
     await mountPreview({ type: "empty", options: { fillHeight: true } });
     const blocks = [...host.querySelectorAll("[data-dms-preview-block]")];
-    expect(blocks.map((block) => block.classList.contains("flex-1"))).toEqual(
-      [false, true],
-    );
+    expect(blocks.map((block) => block.classList.contains("flex-1"))).toEqual([
+      false,
+      true,
+    ]);
     expect(
       host.querySelector(".dms-page-stack")?.classList.contains("flex-1"),
     ).toBe(true);
