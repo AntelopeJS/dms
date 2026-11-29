@@ -12,6 +12,7 @@ import {
   jsonSchema,
 } from "./json";
 import { moduleIssues } from "./modules";
+import { specFixturesSchema } from "./tenancy";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./json";
@@ -19,6 +20,8 @@ export * from "./state";
 export * from "./route-patterns";
 export * from "./modules";
 export * from "./module-manifests";
+export * from "./tenancy";
+export * from "./tenant-rows";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
@@ -428,6 +431,7 @@ export const specSchema = z
     built: mockupBuiltSchema.optional(),
     data: specDataSchema.optional(),
     entities: z.record(entityNameSchema, entitySchema).optional(),
+    fixtures: specFixturesSchema.optional(),
     categories: z.array(categorySchema).max(MAX_PAGES).optional(),
     sidebar: sidebarSchema.optional(),
     modules: z

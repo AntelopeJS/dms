@@ -15,6 +15,7 @@ import type {
   MockupSpecEntity,
   MockupSpecEntityField,
 } from "./model";
+import { TENANT_ID_FIELD } from "./tenant-rows";
 
 /** The key of a fixture value that points at an entity. */
 export const ENTITY_KEY = "entity";
@@ -24,6 +25,9 @@ const ID_FIELD = "id";
 
 /** The `id` field of an entity that declares none. */
 const IMPLIED_ID: MockupSpecEntityField = { type: "string" };
+
+/** The `tenantId` field of a tenant-scoped entity that declares none. */
+const IMPLIED_TENANT_ID: MockupSpecEntityField = { type: "string" };
 
 /**
  * A fixture value `{ "entity": <name>, "rows": [...] }`: the rows of the
@@ -56,7 +60,7 @@ export function entityRows(value: Json): JsonObject[] | undefined {
 }
 
 /** An entity fixture of a spec page, where it is. */
-interface PointingFixture {
+export interface PointingFixture {
   /** The index of its page in the spec's `pages`. */
   index: number;
   pageId: string;
@@ -66,7 +70,7 @@ interface PointingFixture {
 }
 
 /** The entity fixtures of `spec`, pages in spec order, then fixture keys in order. */
-function pointingFixtures(spec: MockupSpec): PointingFixture[] {
+export function pointingFixtures(spec: MockupSpec): PointingFixture[] {
   return spec.pages.flatMap((page, index) =>
     Object.entries(page.fixtures ?? {}).flatMap(([key, value]) => {
       const read = entityFixtureSchema.safeParse(value);
@@ -90,11 +94,23 @@ function fieldOf(
   return { name, ...field };
 }
 
-/** `id` first, declared or implied, then the declared fields in spec order. */
-function fieldsOf({ fields }: MockupSpecEntity): MockupEntityField[] {
+/**
+ * `id` first, declared or implied, then, for a tenant-scoped entity that does
+ * not declare it, the implied `tenantId`, then the declared fields in spec
+ * order.
+ */
+function fieldsOf({
+  fields,
+  tenantScoped,
+}: MockupSpecEntity): MockupEntityField[] {
   const { id = IMPLIED_ID, ...declared } = fields;
+  const implied =
+    tenantScoped === true && !Object.hasOwn(declared, TENANT_ID_FIELD)
+      ? [fieldOf(TENANT_ID_FIELD, IMPLIED_TENANT_ID)]
+      : [];
   return [
     fieldOf(ID_FIELD, id),
+    ...implied,
     ...Object.entries(declared).map(([name, field]) => fieldOf(name, field)),
   ];
 }

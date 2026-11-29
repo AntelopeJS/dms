@@ -10,6 +10,7 @@ import {
   knownModuleIds,
   type ModuleManifest,
   manifestOf,
+  manifestPages,
   MODULE_MANIFESTS,
   parseSpec,
 } from "../../../mockup";
@@ -101,17 +102,18 @@ describe("[unit] mockup module pages compiling", () => {
     expect(database.pages).to.deep.equal(["database-diagram", "database-data"]);
     expect(fleet.pages).to.deep.equal(["vehicles", "drivers"]);
     expect(fleet.categories).to.deep.equal([]);
+    const brought = [
+      ...saas.pages,
+      ...(saas.tenant?.pages ?? []),
+      ...database.pages,
+    ];
     expect(result.pages.map((state) => state.id)).to.deep.equal([
       "vehicles",
       "drivers",
-      ...saas.pages,
-      ...database.pages,
+      ...brought,
     ]);
     const generated = result.pages.filter((state) => state.generated);
-    expect(generated.map((state) => state.id)).to.deep.equal([
-      ...saas.pages,
-      ...database.pages,
-    ]);
+    expect(generated.map((state) => state.id)).to.deep.equal(brought);
     const plans = result.pages.find((state) => state.id === "saas-plans");
     expect(plans?.category).to.equal("saas-catalog");
     const table = fetchSchema.parse(plans?.tree[1].options);
@@ -169,6 +171,60 @@ describe("[unit] mockup module pages compiling", () => {
         pages: ["vehicles"],
       },
     ]);
+  });
+});
+
+describe("[unit] mockup tenant-side module pages", () => {
+  it("compiles the saas module's tenant side as a Workspace menu of four root pages, and none for a module without one (fails when the tenant side is dropped, carries a category, or leaks into another module)", () => {
+    const result = compiled(specOf(["saas", "database"], []));
+    const [saas, database] = result.modules ?? [];
+
+    expect(saas.tenant).to.deep.equal({
+      title: "Workspace",
+      categories: [],
+      pages: [
+        "saas-workspace-general",
+        "saas-workspace-members",
+        "saas-workspace-billing",
+        "saas-workspace-export",
+      ],
+    });
+    expect(database.tenant).to.equal(undefined);
+    expect(result.issues).to.deep.equal([]);
+    expect(
+      saas.tenant?.pages.every(
+        (id) => result.pages.find((state) => state.id === id)?.generated,
+      ),
+    ).to.equal(true);
+  });
+
+  it("lets a spec page take the slot of a tenant-side manifest page, and refuses a category on it (fails when only the platform side's pages can be overridden)", () => {
+    const override = page("saas-workspace-members", {
+      title: "People",
+      tree: [{ type: "Section", options: { title: "Mine" } }],
+    });
+    const result = compiled(specOf(["saas"], [override]));
+
+    expect(result.issues).to.deep.equal([]);
+    const members = result.pages.filter(
+      (state) => state.id === "saas-workspace-members",
+    );
+    expect(members).to.have.length(1);
+    expect(members[0].title).to.equal("People");
+    expect(members[0].generated).to.equal(undefined);
+    expect(result.modules?.[0].tenant?.pages).to.include(
+      "saas-workspace-members",
+    );
+    expect(
+      issuesOf(
+        specOf(
+          ["saas"],
+          [page("saas-workspace-members", { category: "elsewhere" })],
+        ),
+      ).map((issue) => issue.message),
+    ).to.include(
+      "a module's page is listed under the module: leave category out",
+    );
   });
 });
 
@@ -264,31 +320,38 @@ describe("[unit] mockup module manifests", () => {
   });
 
   for (const id of catalogIds) {
-    it(`keeps the ${id} manifest's page ids under its own prefix, its categories declared and its pages compiling with no issue (fails when a page id can meet an app page's or a page names a missing category)`, () => {
-      const manifest = manifestFor(id);
-      const categories = new Set(
-        manifest.categories.map((category) => category.id),
-      );
+    const manifest = manifestFor(id);
+    const sides = [
+      { side: "platform", ...manifest },
+      ...(manifest.tenant ? [{ side: "tenant", ...manifest.tenant }] : []),
+    ];
+    for (const { side, categories, pages } of sides) {
+      it(`keeps the ${id} manifest's ${side} side's page ids under its own prefix, its categories declared and its pages compiling with no issue (fails when a page id can meet an app page's or a page names a missing category)`, () => {
+        const declared = new Set(categories.map((category) => category.id));
 
-      for (const entry of manifest.pages) {
-        expect(entry.id.startsWith(`${id}-`), entry.id).to.equal(true);
-        if (entry.category !== undefined) {
-          expect(categories.has(entry.category), entry.id).to.equal(true);
+        for (const entry of pages) {
+          expect(entry.id.startsWith(`${id}-`), entry.id).to.equal(true);
+          if (entry.category !== undefined) {
+            expect(declared.has(entry.category), entry.id).to.equal(true);
+          }
         }
-      }
-      const result = compiled(
-        jsonObjectSchema.parse({
-          version: 1,
-          categories: manifest.categories,
-          pages: manifest.pages,
-        }),
-      );
-      expect(result.issues).to.deep.equal([]);
-      expect(result.pages.map((state) => state.id)).to.deep.equal(
-        manifest.pages.map((entry) => entry.id),
-      );
-    });
+        const result = compiled(
+          jsonObjectSchema.parse({ version: 1, categories, pages }),
+        );
+        expect(result.issues).to.deep.equal([]);
+        expect(result.pages.map((state) => state.id)).to.deep.equal(
+          pages.map((entry) => entry.id),
+        );
+      });
+    }
   }
+
+  it("keeps the page ids of both sides of a manifest apart (fails when a tenant page reuses a platform page's id and one overrides the other)", () => {
+    for (const id of catalogIds) {
+      const ids = manifestPages(manifestFor(id)).map((entry) => entry.id);
+      expect(new Set(ids).size, id).to.equal(ids.length);
+    }
+  });
 
   it("carries pages for saas and database only (fails when a module with no content yet lists empty pages)", () => {
     const withPages = catalogIds.filter(

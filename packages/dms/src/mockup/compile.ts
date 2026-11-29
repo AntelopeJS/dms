@@ -27,12 +27,14 @@ import type {
   MockupSpec,
   MockupSpecPage,
   MockupState,
+  MockupTenant,
 } from "./model";
 import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
 import { type PagePlacement, planModules } from "./modules";
 import { type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
+import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
 import { compileSketch, compileSketchPage, SKETCH_TYPE } from "./sketch";
 import { tableCaptionIssues } from "./table-title";
 import {
@@ -470,11 +472,14 @@ export interface CompiledSpec {
   sidebar?: MockupState["sidebar"];
   modules?: MockupModule[];
   entities?: MockupEntityState[];
+  tenants?: MockupTenant[];
   /** `data.connection` of the spec. */
   connection?: string;
   pages: MockupPageState[];
   /** Each page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
+  /** The fixtures that answer the rows of a tenant-scoped entity, by page id. */
+  tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; the viewer draws it anyway. */
   warnings: MockupIssue[];
@@ -523,15 +528,18 @@ export function compileSpec(
       }),
     ...(plan.modules.length > 0 && { modules: plan.modules }),
     ...(entities && { entities }),
+    ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),
     pages,
     fixtures,
+    tenantFixtures: tenantFixtures(spec),
     issues: [
       ...scope.issues,
       ...tableCaptionIssues(spec),
       ...formPageModeIssues(spec),
       ...readOnlyConnectionIssues(spec),
       ...entityIssues(spec),
+      ...tenantIssues(spec),
       ...stampedIdIssues(spec),
     ],
     warnings: scope.answers.warnings,

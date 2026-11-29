@@ -1,6 +1,6 @@
 import { bundledCatalog } from "../store/catalog";
 import type { MockupModule, MockupSpecModule, MockupSpecPage } from "./model";
-import { manifestOf } from "./module-manifests";
+import { manifestOf, manifestPages } from "./module-manifests";
 
 /** The icon of a custom module that names none. */
 export const DEFAULT_MODULE_ICON = "i-ph-squares-four";
@@ -41,7 +41,8 @@ export function moduleIssues(
     if (!isCatalogModule(entry) || catalogListed.has(entry)) continue;
     if (!known.includes(entry)) continue;
     catalogListed.add(entry);
-    for (const page of manifestOf(entry)?.pages ?? []) {
+    const manifest = manifestOf(entry);
+    for (const page of manifest ? manifestPages(manifest) : []) {
       if (specIds.has(page.id)) listedBy.set(page.id, entry);
     }
   }
@@ -138,7 +139,7 @@ export function planModules(
   const catalog = bundledCatalog();
   const specIds = new Set(pages.map((page) => page.id));
   const built: MockupModule[] = [];
-  const manifestPages: PagePlacement[] = [];
+  const brought: PagePlacement[] = [];
   const placed = new Map<string, { category: string | undefined }>();
   const seen = new Set<string>();
   modules.forEach((entry, moduleIndex) => {
@@ -157,10 +158,10 @@ export function planModules(
     const manifest = manifestOf(entry);
     if (!found || !manifest || seen.has(entry)) return;
     seen.add(entry);
-    for (const page of manifest.pages) {
+    for (const page of manifestPages(manifest)) {
       placed.set(page.id, { category: page.category });
       if (specIds.has(page.id)) continue;
-      manifestPages.push({
+      brought.push({
         page,
         pointer: `/modules/${moduleIndex}`,
         manifest: true,
@@ -173,6 +174,13 @@ export function planModules(
       package: found.package,
       categories: manifest.categories,
       pages: manifest.pages.map((page) => page.id),
+      ...(manifest.tenant && {
+        tenant: {
+          title: manifest.tenant.title,
+          categories: manifest.tenant.categories,
+          pages: manifest.tenant.pages.map((page) => page.id),
+        },
+      }),
     });
   });
   const own = pages.map((page, index): PagePlacement => ({
@@ -185,7 +193,7 @@ export function planModules(
     modules: built,
     pages: [
       ...own,
-      ...manifestPages.map((entry) => ({
+      ...brought.map((entry) => ({
         ...entry,
         placed: placed.get(entry.page.id),
       })),
