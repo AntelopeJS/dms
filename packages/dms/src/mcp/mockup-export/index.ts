@@ -38,7 +38,7 @@ export type ExportOutcome =
       pdf: Buffer;
       /** Page ids in print order. */
       screens: string[];
-      /** Page ids the viewer drew no block of, printed without a picture. */
+      /** Page ids the viewer did not draw in time, printed without a picture. */
       undrawn: string[];
       schema: boolean;
     }
@@ -81,12 +81,16 @@ export async function exportMockupPdf(
     };
   }
   const { plan } = planned;
-  const screens = planScreens(plan).map((screen) => screen.pageId);
+  const printed = planScreens(plan);
+  const screens = printed.map((screen) => screen.pageId);
   let drawn: ReadonlySet<string> = new Set();
   const pdf = await captureAndPrint(
     {
       name,
-      pageIds: screens,
+      pages: printed.map((screen) => ({
+        id: screen.pageId,
+        hasBlocks: screen.blocks.length > 0,
+      })),
       ...(options.saasTenant !== undefined && {
         saasTenant: options.saasTenant,
       }),

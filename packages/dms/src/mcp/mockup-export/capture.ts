@@ -1,7 +1,11 @@
 import { loadWorkspace, ownerAccount, Sessions } from "../page-verify";
 import { launchBrowser } from "../page-verify/browser";
 import { drawnPreview } from "../page-verify/mockup";
-import type { BrowserContext, PdfOptions } from "../page-verify/playwright";
+import type {
+  BrowserContext,
+  Page,
+  PdfOptions,
+} from "../page-verify/playwright";
 import type { ScreenShots } from "./document";
 
 /** Wide enough that the viewer draws the 1280 px desktop frame unscaled beside its panels. */
@@ -15,11 +19,14 @@ const HIDE_OVERLAYS = `${FRAME_SELECTOR} ~ *, [data-dms-mockup-canvas] ~ * { vis
 const BOTTOM_MARGIN_PX = 80;
 /** How long the frame takes to settle at a new window height. */
 const SETTLE_MS = 500;
+/** How long the viewer may take to draw the frame of a page with no block. */
+const EMPTY_FRAME_TIMEOUT_MS = 10_000;
 
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
   name: string;
-  pageIds: readonly string[];
+  /** The pages to draw, and for each whether its tree holds a block the frame waits for. */
+  pages: readonly { id: string; hasBlocks: boolean }[];
   saasTenant?: string;
   /** The dashboard origin, such as `http://localhost:3001`. */
   origin: string;
@@ -38,16 +45,28 @@ function viewerUrl(request: CaptureRequest, pageId: string): string {
   return url.href;
 }
 
+/** Waits until the viewer draws its frame, its blocks too when the page has any; false when it does not in time. */
+async function frameDrawn(page: Page, hasBlocks: boolean): Promise<boolean> {
+  if (hasBlocks) return (await drawnPreview(page)) !== undefined;
+  const deadline = Date.now() + EMPTY_FRAME_TIMEOUT_MS;
+  while ((await page.locator(FRAME_SELECTOR).count()) === 0) {
+    if (Date.now() > deadline) return false;
+    await page.waitForTimeout(SETTLE_MS);
+  }
+  await page.waitForTimeout(SETTLE_MS * 2);
+  return true;
+}
+
 async function capturePage(
   context: BrowserContext,
   request: CaptureRequest,
-  pageId: string,
+  target: CaptureRequest["pages"][number],
 ): Promise<Buffer | undefined> {
   const page = await context.newPage();
   try {
     await page.setViewportSize(VIEWPORT);
-    await page.goto(viewerUrl(request, pageId), { waitUntil: "load" });
-    if ((await drawnPreview(page)) === undefined) return undefined;
+    await page.goto(viewerUrl(request, target.id), { waitUntil: "load" });
+    if (!(await frameDrawn(page, target.hasBlocks))) return undefined;
     const frame = page.locator(FRAME_SELECTOR).first();
     const bottom = await frame.evaluateAll(
       (elements) => elements[0]?.getBoundingClientRect().bottom ?? 0,
@@ -60,6 +79,8 @@ async function capturePage(
       await page.waitForTimeout(SETTLE_MS);
     }
     return await frame.screenshot({ type: "png", style: HIDE_OVERLAYS });
+  } catch {
+    return undefined;
   } finally {
     await page.close();
   }
@@ -70,7 +91,8 @@ async function capturePage(
  * in as the platform owner in the headless Chromium `page_verify` drives,
  * and takes a PNG of its frame: the page with the dashboard's sidebar and
  * header, as the viewer shows it on sample data. Then prints `html` to a PDF
- * in the same browser. A page the viewer draws no block of has no PNG.
+ * in the same browser. A page the viewer does not draw in time, or that
+ * fails to load, has no PNG.
  */
 export async function captureAndPrint(
   request: CaptureRequest,
@@ -89,9 +111,9 @@ export async function captureAndPrint(
       writes: [],
     });
     const shots = new Map<string, Buffer>();
-    for (const pageId of request.pageIds) {
-      const shot = await capturePage(context, request, pageId);
-      if (shot) shots.set(pageId, shot);
+    for (const target of request.pages) {
+      const shot = await capturePage(context, request, target);
+      if (shot) shots.set(target.id, shot);
     }
     const printed = print(shots);
     const sheet = await context.newPage();

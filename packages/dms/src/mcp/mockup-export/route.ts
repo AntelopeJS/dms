@@ -5,13 +5,18 @@ import {
   Parameter,
   Post,
 } from "@antelopejs/interface-api";
-import { MOCKUP_API, MockupOwnerController, nameOf } from "../../mockup";
+import {
+  MOCKUP_API,
+  MockupOwnerController,
+  nameOf,
+  notFound,
+} from "../../mockup";
 import { dashboardOrigin } from "../tools/page-verify";
 import { exportMockupPdf } from ".";
 import { exportOptionsSchema } from "./plan";
 
 const HTTP_BAD_REQUEST = 400;
-const HTTP_NOT_FOUND = 404;
+const HTTP_INTERNAL_ERROR = 500;
 
 /**
  * `POST /api/mockup/:name/export.pdf`, which the viewer's Export PDF button
@@ -42,12 +47,15 @@ export function registerMockupExportRoute(mockupsDir: string) {
         mockupsDir,
         origin: dashboardOrigin(),
         options: options.data,
+      }).catch((error: unknown) => {
+        throw new HTTPResult(HTTP_INTERNAL_ERROR, {
+          message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
+        });
       });
       if (!outcome.ok) {
-        throw new HTTPResult(
-          outcome.reason === "no_mockup" ? HTTP_NOT_FOUND : HTTP_BAD_REQUEST,
-          { message: outcome.message },
-        );
+        throw outcome.reason === "no_mockup"
+          ? notFound("mockup")
+          : new HTTPResult(HTTP_BAD_REQUEST, { message: outcome.message });
       }
       const { response } = this.requestContext;
       response.addHeader(

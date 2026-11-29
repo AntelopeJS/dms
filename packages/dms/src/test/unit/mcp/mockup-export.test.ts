@@ -148,7 +148,7 @@ describe("[unit] mockup_export_pdf plan", () => {
     });
   });
 
-  it("prints the open annotations of a page only when asked, numbered among the open ones (fails when resolved notes print or the flag is ignored)", () => {
+  it("prints the open annotations of a page only when asked, numbered as the viewer numbers its pins, among all notes (fails when resolved notes print, the flag is ignored, or the numbers differ from the pins)", () => {
     const notes = [
       note("orders", "resolved one", "resolved"),
       note("drivers", "open on drivers", "open"),
@@ -159,10 +159,10 @@ describe("[unit] mockup_export_pdf plan", () => {
     const shown = planScreens(plan({ ...ALL, annotations: true }, notes));
     expect(
       shown.find((screen) => screen.pageId === "orders")?.notes,
-    ).to.deep.equal([{ number: 2, text: "open on orders" }]);
+    ).to.deep.equal([{ number: 3, text: "open on orders" }]);
     expect(
       shown.find((screen) => screen.pageId === "drivers")?.notes,
-    ).to.deep.equal([{ number: 1, text: "open on drivers" }]);
+    ).to.deep.equal([{ number: 2, text: "open on drivers" }]);
   });
 
   it("ends with the data model only when asked and the spec has entities (fails when includeSchema is ignored)", () => {
@@ -188,7 +188,7 @@ describe("[unit] mockup_export_pdf plan", () => {
     );
   });
 
-  it("puts the title, date and counts on the cover", () => {
+  it("puts the title, date and counts on the cover (fails when a count leaves out a group or the date is local time)", () => {
     const printed = plan({ ...ALL, includeSchema: true });
     expect(printed.title).to.equal("Fleet CRM");
     expect(printed.date).to.equal("29 Nov 2026");
@@ -197,6 +197,52 @@ describe("[unit] mockup_export_pdf plan", () => {
       modules: 2,
       entities: 2,
     });
+  });
+});
+
+describe("[unit] mockup_export_pdf plan in menu order", () => {
+  it("prints the app's pages as its menu lists them, uncategorised first, and gives a sub-page its root's category (fails on file order)", () => {
+    const printed = plan(ALL, [], {
+      version: 1,
+      categories: [
+        { id: "a", title: "Alpha" },
+        { id: "b", title: "Beta" },
+      ],
+      pages: [
+        { id: "p1", title: "P1", category: "b", tree: [] },
+        { id: "p2", title: "P2", category: "a", tree: [] },
+        { id: "p3", title: "P3", tree: [] },
+        { id: "p1d", title: "P1 detail", parent: "p1", tree: [] },
+      ],
+    });
+    const screens = planScreens(printed);
+    expect(screens.map((screen) => screen.pageId)).to.deep.equal([
+      "p3",
+      "p2",
+      "p1",
+      "p1d",
+    ]);
+    expect(screens[3]?.path).to.deep.equal(["Beta", "P1", "P1 detail"]);
+  });
+
+  it("prints a sub-page a module lists once, in that module (fails when it prints under its parent too)", () => {
+    const printed = plan(ALL, [], {
+      version: 1,
+      modules: [{ id: "crm", title: "CRM", pages: ["order"] }],
+      pages: [
+        { id: "orders", title: "Orders", tree: [] },
+        { id: "order", title: "Order", parent: "orders", tree: [] },
+      ],
+    });
+    expect(
+      printed.groups.map((group) => [
+        group.title,
+        group.screens.map((screen) => screen.pageId),
+      ]),
+    ).to.deep.equal([
+      ["App", ["orders"]],
+      ["CRM", ["order"]],
+    ]);
   });
 });
 

@@ -51,7 +51,7 @@ export interface ExportGroup {
   screens: ExportScreen[];
 }
 
-/** A note pinned on a screen, numbered among the mockup's open notes. */
+/** A note pinned on a screen, numbered as the viewer numbers its pin: by its rank among all the mockup's notes. */
 export interface ExportNote {
   number: number;
   text: string;
@@ -142,6 +142,33 @@ function blockList(page: MockupSpecPage): string[] {
   );
 }
 
+/** The outermost parent of `page`, itself for a top page. */
+function rootPage(
+  page: MockupSpecPage,
+  byId: ReadonlyMap<string, MockupSpecPage>,
+): MockupSpecPage {
+  let root = page;
+  const seen = new Set([page.id]);
+  for (
+    let parent = page.parent ? byId.get(page.parent) : undefined;
+    parent && !seen.has(parent.id);
+    parent = parent.parent ? byId.get(parent.parent) : undefined
+  ) {
+    seen.add(parent.id);
+    root = parent;
+  }
+  return root;
+}
+
+/** The title of the spec category `page` sits in, none when it names no known one. */
+function categoryTitle(
+  spec: MockupSpec,
+  page: MockupSpecPage,
+): string | undefined {
+  return spec.categories?.find((category) => category.id === page.category)
+    ?.title;
+}
+
 /** The titles of `page`'s parents, outermost first. */
 function parentTitles(
   page: MockupSpecPage,
@@ -169,35 +196,50 @@ interface DraftGroup {
 /** Each page of `pages` keyed by id to the id of its outermost parent, itself for a top page. */
 function rootsOf(pages: readonly MockupSpecPage[]): Map<string, string> {
   const byId = new Map(pages.map((page) => [page.id, page]));
-  const roots = new Map<string, string>();
-  for (const page of pages) {
-    let root = page;
-    const seen = new Set([page.id]);
-    for (
-      let parent = page.parent ? byId.get(page.parent) : undefined;
-      parent && !seen.has(parent.id);
-      parent = parent.parent ? byId.get(parent.parent) : undefined
-    ) {
-      seen.add(parent.id);
-      root = parent;
-    }
-    roots.set(page.id, root.id);
-  }
-  return roots;
+  return new Map(pages.map((page) => [page.id, rootPage(page, byId).id]));
 }
 
-/** `tops` in order, each followed by the pages under it in `pages` order. */
+/**
+ * `tops` in order, each followed by the pages under it in `pages` order. A
+ * page in `placed` is left out, and each page taken joins it, so a page a
+ * group already holds is never printed twice.
+ */
 function withSubPages(
   tops: readonly MockupSpecPage[],
   pages: readonly MockupSpecPage[],
   roots: ReadonlyMap<string, string>,
+  placed: Set<string>,
 ): MockupSpecPage[] {
-  return tops.flatMap((top) => [
+  const taken: MockupSpecPage[] = [];
+  for (const page of tops.flatMap((top) => [
     top,
     ...pages.filter(
-      (page) => page.id !== top.id && roots.get(page.id) === top.id,
+      (under) => under.id !== top.id && roots.get(under.id) === top.id,
     ),
-  ]);
+  ])) {
+    if (placed.has(page.id)) continue;
+    placed.add(page.id);
+    taken.push(page);
+  }
+  return taken;
+}
+
+/** The app's top pages as its menu lists them: those in no known category, then each category's in the spec's order. */
+function menuOrder(
+  tops: readonly MockupSpecPage[],
+  categories: readonly { id: string }[],
+): MockupSpecPage[] {
+  const known = new Set(categories.map((category) => category.id));
+  const sectionOf = (page: MockupSpecPage) =>
+    page.category !== undefined && known.has(page.category)
+      ? page.category
+      : undefined;
+  return [
+    ...tops.filter((page) => sectionOf(page) === undefined),
+    ...categories.flatMap((category) =>
+      tops.filter((page) => sectionOf(page) === category.id),
+    ),
+  ];
 }
 
 /**
@@ -222,29 +264,39 @@ function draftGroups(spec: MockupSpec, saas: boolean): DraftGroup[] {
       isCatalogModule(entry) ? [] : [entry.id],
     ),
   );
+  const listedTops = plan.modules.map((module) => {
+    const side = saas && module.tenant ? module.tenant : module;
+    return {
+      module,
+      side,
+      tops: side.pages.flatMap((id) => byId.get(id) ?? []),
+    };
+  });
+  const placed = new Set(
+    listedTops.flatMap(({ tops }) => tops.map((page) => page.id)),
+  );
   const app: DraftGroup = {
     title: APP_GROUP,
     kind: "app",
     pages: withSubPages(
-      spec.pages.filter(
-        (page) => page.parent === undefined && !inModule.has(page.id),
+      menuOrder(
+        spec.pages.filter(
+          (page) => page.parent === undefined && !inModule.has(page.id),
+        ),
+        spec.categories ?? [],
       ),
       pages,
       roots,
+      placed,
     ),
   };
-  const modules = plan.modules.map((module): DraftGroup => {
-    const side = saas && module.tenant ? module.tenant : module;
-    return {
-      title: side.title,
-      kind: customIds.has(module.id) ? "custom" : "catalog",
-      pages: withSubPages(
-        side.pages.flatMap((id) => byId.get(id) ?? []),
-        pages,
-        roots,
-      ),
-    };
-  });
+  for (const { tops } of listedTops)
+    for (const page of tops) placed.delete(page.id);
+  const modules = listedTops.map(({ module, side, tops }): DraftGroup => ({
+    title: side.title,
+    kind: customIds.has(module.id) ? "custom" : "catalog",
+    pages: withSubPages(tops, pages, roots, placed),
+  }));
   return [app, ...modules].filter((group) => group.pages.length > 0);
 }
 
@@ -290,7 +342,8 @@ function tenantOf(
 /**
  * What the PDF of `spec` prints, in order: the cover and its contents, one
  * screen per page grouped by module (the app's own pages, then each module in
- * the spec's order, each group's pages in menu order), then the data model
+ * the spec's order, each group's pages in menu order, a page a group already
+ * holds left out of the others), then the data model
  * when asked and the spec has entities. `notes` are the mockup's
  * annotations; only the open ones print, and only when asked.
  */
@@ -306,7 +359,6 @@ export function planExport(
   const unknown = refuseUnknownPages(drafts, options.pages);
   if (unknown) return { ok: false, refusal: unknown };
   const asked = options.pages && new Set(options.pages);
-  const open = notes.filter((note) => note.status === "open");
   const byId = new Map(spec.pages.map((page) => [page.id, page]));
   const groups = drafts
     .map((draft) => ({
@@ -323,9 +375,8 @@ export function planExport(
         pageId: page.id,
         title: page.title,
         path: [
-          draft.kind === "app" && page.category
-            ? (spec.categories?.find((c) => c.id === page.category)?.title ??
-              draft.title)
+          draft.kind === "app"
+            ? (categoryTitle(spec, rootPage(page, byId)) ?? draft.title)
             : draft.title,
           ...parentTitles(page, byId),
           page.title,
@@ -341,8 +392,8 @@ export function planExport(
         ],
         blocks: blockList(page),
         notes: options.annotations
-          ? open.flatMap((note, at) =>
-              note.page === page.id
+          ? notes.flatMap((note, at) =>
+              note.page === page.id && note.status === "open"
                 ? [{ number: at + 1, text: note.text }]
                 : [],
             )
