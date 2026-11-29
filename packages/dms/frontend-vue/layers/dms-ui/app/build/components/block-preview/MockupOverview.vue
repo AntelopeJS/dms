@@ -42,7 +42,8 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * goes blank: a frame shows the page's image until its live drawing covers it,
  * and a page never captured shows a grey outline of its blocks. The picked
  * page, and the frames in view while they are wide enough to read, are drawn
- * live with their pins, which the Comment tool adds to. Nothing is edited
+ * live. Every frame draws its pins, over its image or its live drawing,
+ * and the Comment tool adds to them. Nothing is edited
  * here. A frame hovered, or picked with a click, is outlined and shows Open,
  * which opens its page, as a double-click on it or Enter on it focused do.
  * One arrow joins two pages that link, with a head at each end when they
@@ -495,7 +496,6 @@ onBeforeUnmount(() => {
         v-show="slot.page && slot.frame"
         :key="slot.index"
         class="pointer-events-none absolute"
-        :class="{ 'z-10': slot.page !== undefined && raised === slot.page.id }"
         :style="slot.frame && rectStyle(slot.frame.rect)"
         :data-dms-mockup-overview-slot="slot.page?.id"
       >
@@ -515,8 +515,17 @@ onBeforeUnmount(() => {
             @capture="overview.capture"
             @capture-failed="overview.captureFailed"
           />
-          <MockupPinLayer :pins="pins" :page="slot.page.id" />
         </template>
+      </div>
+      <div
+        v-for="frame in overview.frames.value"
+        :key="frame.id"
+        class="pointer-events-none absolute"
+        :class="{ 'z-10': raised === frame.id }"
+        :style="rectStyle(frame.rect)"
+        :data-dms-mockup-overview-pins="frame.id"
+      >
+        <MockupPinLayer :pins="pins" :page="frame.id" />
       </div>
     </div>
     <div

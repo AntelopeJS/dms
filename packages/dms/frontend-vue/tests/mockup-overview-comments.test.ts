@@ -45,6 +45,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The layer that draws the pins of `page` and takes a new one, over its image or its live drawing alike. */
+const pinsOf = (page: string) =>
+  find(`[data-dms-mockup-overview-pins="${page}"]`);
+
 const failCapture = (page: string) =>
   answerCapture(page, "The page is still loading");
 
@@ -187,7 +191,7 @@ async function drawLive(page: string): Promise<void> {
 
 describe("comments in the overview", () => {
   async function placeOn(page: string, point: { x: number; y: number }) {
-    live(page)
+    pinsOf(page)
       ?.querySelector("[data-dms-mockup-pin-capture]")
       ?.dispatchEvent(pointer("click", onScreen(page, point)));
     await flush();
@@ -244,6 +248,19 @@ describe("comments in the overview", () => {
     expect(note?.offset.y).toBeCloseTo(0.75);
   });
 
+  it("draws the pins of a page shown as its image, with no live frame (fails when only the pages drawn live show their comments)", async () => {
+    await mount(12, {
+      notes: [annotation({ id: "a1", page: "p1", path: undefined })],
+    });
+    await viewer.publish("annotations", { annotations: runtime.notes });
+    await openOverview();
+
+    expect(live("p1")).toBeNull();
+    expect(
+      pinsOf("p1")?.querySelector('[data-dms-mockup-pin="a1"]'),
+    ).toBeInstanceOf(HTMLElement);
+  });
+
   it("draws each page's open pins on its frame and counts its open comments above it (fails when a pin shows on the wrong frame or a resolved one is counted)", async () => {
     await mount(4, {
       notes: [
@@ -263,12 +280,14 @@ describe("comments in the overview", () => {
     expect(count("p4")).toBe("1");
     expect(count("p1")).toBeUndefined();
     expect(
-      live("p2")?.querySelector('[data-dms-mockup-pin="a1"]'),
-    ).not.toBeNull();
-    expect(live("p2")?.querySelector('[data-dms-mockup-pin="a3"]')).toBeNull();
+      pinsOf("p2")?.querySelector('[data-dms-mockup-pin="a1"]'),
+    ).toBeInstanceOf(HTMLElement);
     expect(
-      live("p4")?.querySelector('[data-dms-mockup-pin="a4"]'),
-    ).not.toBeNull();
+      pinsOf("p2")?.querySelector('[data-dms-mockup-pin="a3"]'),
+    ).toBeNull();
+    expect(
+      pinsOf("p4")?.querySelector('[data-dms-mockup-pin="a4"]'),
+    ).toBeInstanceOf(HTMLElement);
   });
 
   it("hands every open comment to the assistant with no page in view (fails when the overview names the page last opened)", async () => {
@@ -352,7 +371,7 @@ describe("an open card in the overview", () => {
 
 describe("a press inside a card in the overview", () => {
   const inFrame = (page: string, selector: string) =>
-    live(page)?.querySelector<HTMLElement>(selector) ?? null;
+    pinsOf(page)?.querySelector<HTMLElement>(selector) ?? null;
 
   async function pressInside(page: string, card: string): Promise<void> {
     inFrame(
@@ -367,7 +386,7 @@ describe("a press inside a card in the overview", () => {
     await openOverview();
     await drawLive("p1");
     await press("c");
-    live("p1")
+    pinsOf("p1")
       ?.querySelector("[data-dms-mockup-pin-capture]")
       ?.dispatchEvent(pointer("click", onScreen("p1", { x: 100, y: 150 })));
     await flush();
