@@ -32,8 +32,8 @@ useSidebarState().collapsed.value = false;
 const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
 
 /**
- * The page's layout, drawn around the same slot outside the settings shell, so
- * a page that changes layout keeps its blocks mounted. The logo, the theme
+ * The page's layout, drawn around the same slot whatever it is, so a page
+ * that changes layout keeps its blocks mounted. The logo, the theme
  * toggle, the footer and the settings navigation are the layout's own, and
  * inert: a mockup changes no preference and opens no other page.
  */
@@ -59,9 +59,6 @@ const columnClass = computed(() => [
   !frame.value.fullWidth && READABLE_COLUMN_CLASS,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
 ]);
-const pageClass = computed(() =>
-  frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined,
-);
 </script>
 
 <template>
@@ -93,15 +90,11 @@ const pageClass = computed(() =>
         />
         <div :class="columnClass">
           <SettingsShell
-            v-if="frame.settings"
-            inert-nav
+            :nav="frame.settings ? 'inert' : 'none'"
             :fill-height="frame.fillHeight"
           >
             <slot />
           </SettingsShell>
-          <div v-else :class="pageClass">
-            <slot />
-          </div>
         </div>
         <div v-if="frame.footer" inert class="mt-auto" data-dms-preview-footer>
           <LayoutFooter />

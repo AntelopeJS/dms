@@ -17,8 +17,6 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <!-- Laid out in the stage of EmptyLayout: the glow and the toggle sit on
-       it, the logo is its first row. -->
   <div class="contents">
     <!-- v2 .au-stage: in dark only, a cyan glow centred behind the card. -->
     <div

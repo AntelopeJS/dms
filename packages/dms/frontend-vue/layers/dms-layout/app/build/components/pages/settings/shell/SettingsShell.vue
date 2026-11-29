@@ -2,20 +2,35 @@
 import SettingsNav from "./SettingsNav.vue";
 
 interface Props {
-  /** Draw the navigation without letting it open a page (a mockup preview). */
-  inertNav?: boolean;
+  /**
+   * The settings navigation beside the page: `live`, `inert` (drawn without
+   * opening a page, in a mockup preview), or `none` (the page alone).
+   */
+  nav?: "live" | "inert" | "none";
   /** The page takes the height the shell is given (`fillHeight`). */
   fillHeight?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  inertNav: false,
+  nav: "live",
   fillHeight: false,
 });
+
+const GRID_CLASS =
+  "mx-auto grid w-full max-w-[1200px] gap-4 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 xl:gap-10";
+const CONTENT_CLASS = "@container/settings min-w-0";
 
 const fillClass = computed(() =>
   props.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined,
 );
+const rootClass = computed(() => [
+  props.nav !== "none" && GRID_CLASS,
+  fillClass.value,
+]);
+const contentClass = computed(() => [
+  props.nav !== "none" && CONTENT_CLASS,
+  fillClass.value,
+]);
 </script>
 
 <template>
@@ -24,18 +39,16 @@ const fillClass = computed(() =>
        padding already gives the gap; any extra offset pushed the nav below
        its place whenever the content was tall enough, so it jumped on page
        changes and sat higher on short pages. -->
-  <div
-    class="mx-auto grid w-full max-w-[1200px] gap-4 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 xl:gap-10"
-    :class="fillClass"
-  >
+  <div :class="rootClass">
     <SettingsNav
-      :inert="props.inertNav || undefined"
+      v-if="props.nav !== 'none'"
+      :inert="props.nav === 'inert' || undefined"
       class="lg:sticky lg:top-0 lg:self-start"
     />
     <!-- The content column is a size container: at lg the app sidebar and
          this nav leave it narrower than a phone in landscape, so the pages
          lay out from its width (@…/settings variants), not the viewport's. -->
-    <div class="@container/settings min-w-0" :class="fillClass">
+    <div :class="contentClass">
       <slot />
     </div>
   </div>

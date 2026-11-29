@@ -107,7 +107,11 @@ function stubRuntime(): void {
     setLocale: vi.fn(),
   }));
   vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
-  vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+  vi.stubGlobal("useDmsRoute", () => ({ path: "/settings", query: {} }));
+  vi.stubGlobal("useSiteLayout", () => ({
+    siteLayoutTree: ref({ fullId: "", children: {}, childrenOrders: [] }),
+  }));
+  vi.stubGlobal("defineShortcuts", () => {});
   vi.stubGlobal("resolveDmsComponent", (name: string) =>
     name === "DmsPreviewPageHeader"
       ? PreviewPageHeader
@@ -383,7 +387,7 @@ describe("the preview's layout around a page", () => {
     expect(brand?.hasAttribute("inert")).toBe(true);
   });
 
-  it("draws the empty layout's own glow, theme toggle and logo (fails when the preview copies the brand and the layout's changes)", async () => {
+  it("draws the empty layout's own glow, theme toggle and logo (fails when the preview's brand differs from the layout's)", async () => {
     const { default: EmptyLayout } =
       await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
     vi.stubGlobal("useColorModePreference", () => ref("light"));
@@ -425,6 +429,9 @@ describe("the preview's layout around a page", () => {
     });
     expect(host.querySelector("img[alt=logo]")).toBeNull();
     expect(host.querySelector("button")).toBeNull();
+    expect(
+      host.querySelector("[data-dms-preview-brand] [aria-hidden=true]"),
+    ).not.toBeNull();
     expect(host.querySelector("footer")).toBeNull();
     expect(host.querySelector("[data-page]")).not.toBeNull();
   });
@@ -449,11 +456,6 @@ describe("the preview's layout around a page", () => {
   it("draws the settings navigation of the real settings shell, inert, beside the page (fails when the preview leaves its navigation live, or the shell makes every navigation inert)", async () => {
     const settingsNav = () =>
       host.querySelector('nav[aria-label="page.settings.title"]');
-    vi.stubGlobal("useSiteLayout", () => ({
-      siteLayoutTree: ref({ fullId: "", children: {}, childrenOrders: [] }),
-    }));
-    vi.stubGlobal("useDmsRoute", () => ({ path: "/settings", query: {} }));
-    vi.stubGlobal("defineShortcuts", () => {});
 
     await mountLayout({ type: "settings" });
     expect(settingsNav()?.hasAttribute("inert")).toBe(true);
@@ -480,6 +482,12 @@ describe("the preview's layout around a page", () => {
     await nextTick();
     expect(host.querySelector("[data-page]")).toBe(page);
     previewPageLayout.value = { type: "form-page" };
+    await nextTick();
+    expect(host.querySelector("[data-page]")).toBe(page);
+    previewPageLayout.value = { type: "settings" };
+    await nextTick();
+    expect(host.querySelector("[data-page]")).toBe(page);
+    previewPageLayout.value = { type: "default" };
     await nextTick();
     expect(host.querySelector("[data-page]")).toBe(page);
   });
