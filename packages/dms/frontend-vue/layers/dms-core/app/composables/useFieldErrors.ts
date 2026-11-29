@@ -1,5 +1,6 @@
 import { nextTick, reactive } from "vue";
 import type { I18nTranslate } from "./translation/useTranslation";
+import type { ApiErrorPresenter } from "./useApiErrorPresenter";
 import { resolveApiErrorMessage } from "./resolveApiError";
 import { isBoolean, isNumber, isObject, isString } from "../utils/type-check";
 
@@ -9,6 +10,12 @@ export interface ApiFieldError {
   field: string;
   /** Server translation key, resolved by the API error presenter. */
   message: string;
+  /**
+   * A sentence the server wrote in the reader's language, shown as it is
+   * (as text, never as HTML) in place of the translated `message`:
+   * `{ field: "iban", text: "This IBAN is not valid." }`.
+   */
+  text?: string;
   /** Caller key used only when the server's message is not translated. */
   fallbackKey?: string;
   /** The values of the field the error names (addresses of a list…). */
@@ -68,6 +75,7 @@ interface FetchErrorLike {
 interface FieldErrorBody {
   field?: unknown;
   message?: unknown;
+  text?: unknown;
   values?: unknown;
   params?: unknown;
   code?: unknown;
@@ -262,15 +270,25 @@ function paramsOf(
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
-/** `{ field, message, values?, params? }`, the shape the DMS answers with. */
+/** A body's `text`, when it holds a sentence to show. */
+function sentenceOf(text: FieldErrorBody["text"]): string | undefined {
+  return isString(text) && text.trim() ? text.trim() : undefined;
+}
+
+/**
+ * `{ field, message, values?, params? }`, the shape the DMS answers with, or
+ * `{ field, text }` with a sentence of the server's own.
+ */
 function fromFieldObject(body: FieldErrorBody): ApiFieldError[] {
   const { field, message, values, params } = body;
-  if (!isString(field) || !isString(message)) return [];
+  const text = sentenceOf(body.text);
+  if (!isString(field) || (!isString(message) && !text)) return [];
   const placeholders = paramsOf(params);
   return [
     {
       field,
-      message,
+      message: isString(message) ? message : FIELD_ERROR_KEYS.invalid,
+      ...(text && { text }),
       values: Array.isArray(values) ? values.filter(isString) : undefined,
       ...(placeholders && { params: placeholders }),
     },
@@ -313,18 +331,24 @@ function codeOf(body: ReturnType<typeof bodyOf>): string | undefined {
 }
 
 function lookupCode<F extends string>(
-  code: string | undefined,
+  body: ReturnType<typeof bodyOf>,
   codes: Readonly<Record<string, FieldErrorCode<F>>> | undefined,
 ): ApiFieldError | undefined {
+  const code = codeOf(body);
   if (!code || !codes) return undefined;
   const bare = code.startsWith("$") ? code.slice(1) : code;
   const own = (key: string) =>
     Object.hasOwn(codes, key) ? codes[key] : undefined;
   const entry = own(code) ?? own(bare) ?? own(`$${bare}`);
   if (!entry) return undefined;
-  return isString(entry)
-    ? { field: entry, message: code }
-    : { field: entry.field, message: code, fallbackKey: entry.message };
+  const record: FieldErrorBody = isObject(body) && body !== null ? body : {};
+  const text = sentenceOf(record.text);
+  return {
+    ...(isString(entry)
+      ? { field: entry, message: code }
+      : { field: entry.field, message: code, fallbackKey: entry.message }),
+    ...(text && { text }),
+  };
 }
 
 function fromBody(body: ReturnType<typeof bodyOf>): ApiFieldError[] {
@@ -351,7 +375,7 @@ function isClientError(status: number | undefined): status is number {
  *
  * Read, in order: a code the form maps to a field (`codes`, for any 4xx), a
  * zod issue list (what `assertValidation` answers), a `{ field, message }`
- * body (with optional `values` and `params`), the data API's
+ * body (with optional `text`, `values` and `params`), the data API's
  * `{ code, fields }` and a `field: message` text. A network failure, a 403, a 429
  * or a 5xx never resolves to a field.
  *
@@ -365,7 +389,7 @@ export function resolveFieldErrors<F extends string>(
   const status = apiErrorStatus(error);
   if (!isClientError(status)) return { fields: [], hasUnmatched: true };
   const body = bodyOf(error);
-  const mapped = lookupCode(codeOf(body), options.codes);
+  const mapped = lookupCode(body, options.codes);
   const candidates = mapped
     ? [mapped]
     : VALIDATION_STATUSES.has(status)
@@ -383,6 +407,22 @@ export function resolveFieldErrors<F extends string>(
     fields.push(candidate);
   }
   return { fields, hasUnmatched: hasUnmatched || fields.length === 0 };
+}
+
+/**
+ * The sentence a field error shows: the server's own `text`, else its
+ * `message` translated (its `fallbackKey`, else the generic invalid value,
+ * when no translation is loaded).
+ */
+export function fieldErrorMessage(
+  entry: Pick<ApiFieldError, "message" | "text" | "fallbackKey" | "params">,
+  resolveError: ApiErrorPresenter["resolveError"],
+): string | undefined {
+  if (entry.text) return entry.text;
+  return resolveError(entry.message, {
+    fallbackKey: entry.fallbackKey ?? "dms.field_errors.invalid",
+    params: entry.params,
+  })?.message;
 }
 
 /**
@@ -555,10 +595,10 @@ export function useFieldErrors<F extends string>(
     clear();
     for (const entry of fields) {
       if (!isField(entry.field)) continue;
-      errors[entry.field] = errorPresenter.resolveError(entry.message, {
-        fallbackKey: entry.fallbackKey ?? "dms.field_errors.invalid",
-        params: entry.params,
-      })?.message;
+      errors[entry.field] = fieldErrorMessage(
+        entry,
+        errorPresenter.resolveError,
+      );
     }
     if (isField(first.field)) await focus(first.field);
     return !hasUnmatched;
