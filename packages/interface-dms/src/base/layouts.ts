@@ -2,6 +2,7 @@ import * as pageLayout from "../component-options/page-layout";
 
 export type {
   DefaultLayoutOptions,
+  EmptyLayoutOptions,
   PageHeaderButton,
   PageRecordLoader,
 } from "../component-options/page-layout";
