@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { downloadFile } from "#dms-core/app/utils/downloadFile";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -9,6 +10,7 @@ import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
+import { useMockupPdfExport } from "../../composables/block-preview/useMockupPdfExport";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
@@ -69,7 +71,9 @@ import MockupTopBar from "./MockupTopBar.vue";
  * reaches the page behind it. A mockup that lists the `saas` module gets a
  * Single-tenant / SaaS toggle in the top bar: in SaaS mode the frame draws
  * the modules' tenant side in its menu, a workspace switcher over the spec's
- * tenants, and the page's fixtures as the active tenant reads them.
+ * tenants, and the page's fixtures as the active tenant reads them. Export
+ * PDF downloads the mockup printed as `mockup_export_pdf` prints it, with
+ * its open annotations, its data model, and the tenant on screen in SaaS mode.
  */
 const props = defineProps<{
   name: string;
@@ -133,6 +137,17 @@ const { hasSaas, isSaas, tenancy, pickTenant } = useMockupTenancy(
   computed(() => shown.value?.tenants),
   props.initialTenancy,
 );
+const presenter = useApiErrorPresenter();
+const pdf = useMockupPdfExport({
+  name: props.name,
+  tenancy,
+  fetchRaw: (url, init) => $authFetch.raw(url, init),
+  save: downloadFile,
+  onFailure: (error) =>
+    presenter.presentError(error, {
+      fallbackKey: "dms.mockup.export_pdf_failed",
+    }),
+});
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
     name: props.name,
@@ -320,11 +335,13 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
+      :is-exporting="pdf.isExporting.value"
       @history="history.toggle"
       @database="database.toggle"
       @undo="shortcuts.undo"
       @redo="shortcuts.redo"
       @build="build"
+      @export="pdf.run"
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
