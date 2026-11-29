@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { MockupIssue } from "../../utils/mockup";
 
-defineProps<{ issues: readonly MockupIssue[] }>();
+defineProps<{
+  issues: readonly MockupIssue[];
+  warnings?: readonly MockupIssue[];
+}>();
 
 const { t } = useI18n();
 </script>
@@ -27,5 +30,23 @@ const { t } = useI18n();
         {{ issue.message }}
       </li>
     </ul>
+    <template v-if="warnings?.length">
+      <h2 class="text-highlighted pt-2 text-sm font-semibold">
+        {{ t("dms.mockup.warnings", { count: warnings.length }) }}
+      </h2>
+      <ul class="space-y-2">
+        <li
+          v-for="(warning, index) in warnings"
+          :key="`${warning.path}:${index}`"
+          class="text-sm"
+          data-dms-mockup-warning
+        >
+          <code class="text-warning block text-xs break-all">
+            {{ warning.path || "/" }}
+          </code>
+          {{ warning.message }}
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
