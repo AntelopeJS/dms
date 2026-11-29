@@ -290,7 +290,7 @@
         "route": {
           "type": "string",
           "pattern": "^:[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, and a \"page:<id>\" link from a table row passes that row's id. Needs a parent."
+          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, a \"page:<id>\" link from a table row passes that row's id, and a TableView lists only the rows of a parent's fixture that belong to it with routeParamFilters, { \"id\": { \"field\": \"orderId\" } }. Needs a parent."
         },
         "icon": {
           "type": "string",
@@ -10855,7 +10855,8 @@
                     "required": [
                       "field"
                     ]
-                  }
+                  },
+                  "description": "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters."
                 },
                 "tabs": {
                   "type": "array",
@@ -11195,7 +11196,25 @@
                 "capabilities": {
                   "type": "object",
                   "properties": {},
-                  "description": "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters and queryParamFilters need filter: true."
+                  "description": "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true."
+                },
+                "routeParamFilters": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ]
+                  },
+                  "description": "Filters the rows by a route parameter of the page, as on a real TableView: { \"<param>\": { field, mode? } }, mode \"is\" by default. On a page with \"route\": \":id\", { \"id\": { \"field\": \"orderId\" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page's route parameter."
                 },
                 "formContainer": {
                   "anyOf": [

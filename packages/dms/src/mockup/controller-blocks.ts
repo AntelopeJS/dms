@@ -29,6 +29,11 @@ import type { JsonObject, MockupIssue, MockupNode } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
+  fixtureQueryIssue,
+  paramFilterIssues,
+  paramFilterOptions,
+} from "./table-param-filters";
+import {
   archiveActionIssues,
   archiveModeRowActions,
   type DrawnActions,
@@ -123,6 +128,7 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
     fetchRowUrl: z.string().optional(),
     periodScope: z.string().optional(),
     capabilities: capabilitiesSchema.optional(),
+    routeParamFilters: TableViewSchema.shape.routeParamFilters,
     formContainer: TableViewSchema.shape.formContainer,
     columns: z.record(z.string(), columnSchema),
     columnGroups: z.record(z.string(), columnGroupSchema).optional(),
@@ -160,6 +166,11 @@ function rowsOf(
       path: at,
       message: 'a mockup table reads its rows from "fixture:<key>"',
     });
+    return undefined;
+  }
+  const query = fixtureQueryIssue(key, at);
+  if (query) {
+    scope.issues.push(query);
     return undefined;
   }
   const source = checkFixture(scope, key, at);
@@ -284,6 +295,7 @@ function buildTable(
     archiveMode,
     archivedCountLabel: _archivedCountLabel,
     columnGroups,
+    routeParamFilters,
     ...fromSource
   } = source;
   const actions = writtenActions(source, written);
@@ -292,8 +304,12 @@ function buildTable(
     { written: source.columns, built: columns },
     pointer,
   );
-  if (checked.issues.length > 0) {
-    scope.issues.push(...checked.issues);
+  const issues = [
+    ...checked.issues,
+    ...paramFilterIssues(source, pointer, scope.route),
+  ];
+  if (issues.length > 0) {
+    scope.issues.push(...issues);
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
@@ -346,6 +362,7 @@ function buildTable(
       ...options.data,
       ...forms,
       ...archiveModeOptions(source),
+      ...(routeParamFilters && { routeParamFilters }),
       rowActions: {
         ...(rowActions.success && rowActions.data),
         ...(formActions.success && formActions.data),
@@ -417,8 +434,9 @@ const tableView: ControllerBlock = {
       type: "object",
       optional: true,
       description:
-        "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters and queryParamFilters need filter: true.",
+        "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true.",
     },
+    ...paramFilterOptions(descriptor.config),
     ...(descriptor.config.formContainer && {
       formContainer: {
         ...descriptor.config.formContainer,

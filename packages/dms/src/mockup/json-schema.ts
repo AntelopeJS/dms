@@ -309,7 +309,7 @@ function pageDefinition(): JsonObject {
         type: "string",
         pattern: ROUTE_PARAM_PATTERN.source,
         description:
-          'A route parameter, ":id": the page shows one row. An option "fixture:<key>" naming a parent\'s rows reads the row whose _id, else id, is the parameter, and a "page:<id>" link from a table row passes that row\'s id. Needs a parent.',
+          'A route parameter, ":id": the page shows one row. An option "fixture:<key>" naming a parent\'s rows reads the row whose _id, else id, is the parameter, a "page:<id>" link from a table row passes that row\'s id, and a TableView lists only the rows of a parent\'s fixture that belong to it with routeParamFilters, { "id": { "field": "orderId" } }. Needs a parent.',
       },
       icon: {
         type: "string",

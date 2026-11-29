@@ -18,6 +18,7 @@ import {
 import type { MockupSectionEdit } from "./mockupSections";
 import {
   isOptionalPreviewPageLayout,
+  isOptionalStringRecord,
   type PreviewPageLayout,
 } from "./previewPageLayout";
 import { parseSectionEdit } from "./mockupSectionEdits";
@@ -136,6 +137,8 @@ export interface PreviewRenderMessage {
   pageLayout?: PreviewPageLayout;
   /** The route parameters the blocks fill `{{params.X}}` with, as a page's route gives them; none when absent. */
   params?: Record<string, string>;
+  /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
+  query?: Record<string, string>;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -432,8 +435,7 @@ function isRenderMessage(
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
-    (value.params === undefined ||
-      (isRecord(value.params) && Object.values(value.params).every(isString)))
+    [value.params, value.query].every(isOptionalStringRecord)
   );
 }
 
