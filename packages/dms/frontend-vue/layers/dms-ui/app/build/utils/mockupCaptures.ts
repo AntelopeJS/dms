@@ -90,8 +90,40 @@ export function storePageCapture(
   if (replaced) URL.revokeObjectURL(replaced.url);
 }
 
+/**
+ * What the server holds of each mockup's first page as far as this browser
+ * session knows, as the page and the capture key it was sent from.
+ */
+const sent = new Map<string, string>();
+
+/**
+ * Takes the right to send the capture of `page`, drawn from `key`, as the
+ * image of the mockup `name`. False when it was sent already, or is being
+ * sent, so each drawing of a first page is sent once per session.
+ */
+export function claimCaptureUpload(
+  name: string,
+  page: string,
+  key: string,
+): boolean {
+  const claim = JSON.stringify([page, key]);
+  if (sent.get(name) === claim) return false;
+  sent.set(name, claim);
+  return true;
+}
+
+/** Gives back a claim whose upload failed, so the same capture is sent again the next time it is current. */
+export function releaseCaptureUpload(
+  name: string,
+  page: string,
+  key: string,
+): void {
+  if (sent.get(name) === JSON.stringify([page, key])) sent.delete(name);
+}
+
 /** Forgets every capture of the mockup `name`, and releases its images. */
 export function clearMockupCaptures(name: string): void {
+  sent.delete(name);
   const store = storeOf(name);
   for (const { url } of store.value.values()) URL.revokeObjectURL(url);
   store.value = new Map();

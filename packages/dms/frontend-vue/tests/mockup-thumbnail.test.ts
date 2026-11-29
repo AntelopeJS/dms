@@ -1,35 +1,19 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, type App } from "vue";
+import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  parsePreviewMessage,
-  PREVIEW_CHANNEL,
-  type PreviewInboundMessage,
-} from "../layers/dms-ui/app/entries/utils/blockPreview";
-import {
-  resizeAll,
-  scrollAllIntoView,
-  stubObservers,
-} from "./helpers/fake-observers";
-import { flush, mockupPage, mockupState } from "./helpers/mockup-runtime";
-
-const BAND_WIDTH_PX = 320;
 
 const { default: MockupThumbnail } =
   await import("../layers/dms-ui/app/entries/mockups/MockupThumbnail");
 
+const CAPTURED_AT = "2026-11-13T10:00:00.000Z";
+
 let app: App | undefined;
 let host: HTMLElement;
-const authFetch = vi.fn();
 
 beforeEach(() => {
-  stubObservers();
-  authFetch.mockReset();
-  vi.stubGlobal("useI18n", () => ({
-    t: (key: string, params?: Record<string, string>) =>
-      params ? `${key} ${Object.values(params).join(",")}` : key,
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({
+    public: { dms: { baseURL: "http://backend/" } },
   }));
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
 });
 
 afterEach(() => {
@@ -39,140 +23,62 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mountThumbnail(): Promise<HTMLElement> {
+async function mountThumbnail(props: {
+  name: string;
+  capturedAt?: string;
+}): Promise<HTMLElement> {
   host = document.createElement("div");
   document.body.append(host);
-  app = createApp(MockupThumbnail, { name: "DemoMockup" });
+  app = createApp(MockupThumbnail, props);
   app.component("UIcon", defineComponent({ setup: () => () => h("span") }));
   app.mount(host);
-  await flush();
-  resizeAll(BAND_WIDTH_PX);
-  await flush();
+  await nextTick();
   return host;
 }
 
-async function scrollIntoView(): Promise<void> {
-  scrollAllIntoView();
-  await flush();
-}
+it("shows the stored image at its versioned URL on the API and loads no page (fails on a live frame, an image URL without the capture time, which a browser keeps after a refresh, or one not on the API's own origin, where the session cookie does not reach)", async () => {
+  const root = await mountThumbnail({
+    name: "bike rental",
+    capturedAt: CAPTURED_AT,
+  });
 
-it("reads nothing until the band scrolls into view (fails on reading every mockup on mount, so a page of fifty cards fetches and draws fifty previews before any is on screen)", async () => {
-  authFetch.mockResolvedValue(mockupState());
-  const root = await mountThumbnail();
-
-  expect(authFetch).not.toHaveBeenCalled();
+  const image = root.querySelector("img");
+  expect(image?.getAttribute("src")).toBe(
+    `http://backend/api/mockup/bike%20rental/capture?v=${encodeURIComponent(CAPTURED_AT)}`,
+  );
+  expect(image?.getAttribute("alt")).toBe("");
   expect(root.querySelector("iframe")).toBeNull();
-
-  await scrollIntoView();
-
-  expect(authFetch).toHaveBeenCalledTimes(1);
-  expect(authFetch).toHaveBeenCalledWith("/api/mockup/DemoMockup");
-});
-
-it("draws the first page in an inert /dms-preview frame on its fixtures alone, at desktop width scaled to the band (fails on a frame at the band's width, which lays the page out as on a phone, one that is clickable, focusable or announced, another page's tree, or a deep ref over the mockup state, which a browser cannot clone)", async () => {
-  authFetch.mockResolvedValue(
-    mockupState({
-      pages: [
-        mockupPage(),
-        mockupPage({ id: "second", tree: [{ type: "Other" }] }),
-      ],
-    }),
-  );
-  const root = await mountThumbnail();
-  await scrollIntoView();
-
-  const iframe = root.querySelector("iframe");
-  const frameWindow = iframe?.contentWindow;
-  if (!iframe || !frameWindow) throw new Error("no frame was drawn");
-  const stage = iframe.parentElement;
-  const posted: PreviewInboundMessage[] = [];
-  vi.spyOn(frameWindow, "postMessage").mockImplementation((message) => {
-    const parsed = parsePreviewMessage(structuredClone(message));
-    if (parsed) posted.push(parsed);
-  });
-  window.dispatchEvent(
-    new MessageEvent("message", {
-      data: { channel: PREVIEW_CHANNEL, type: "ready" },
-      source: frameWindow,
-    }),
-  );
-  await flush();
-
-  expect(iframe.getAttribute("src")).toBe("/dms-preview?fixtures=only");
-  expect(iframe.getAttribute("tabindex")).toBe("-1");
-  expect(iframe.getAttribute("aria-hidden")).toBe("true");
-  expect(stage?.classList.contains("pointer-events-none")).toBe(true);
-  expect(stage?.style.width).toBe("1280px");
-  expect(stage?.style.transform).toBe(`scale(${BAND_WIDTH_PX / 1280})`);
-  expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({
-    type: "render",
-    theme: "dark",
-    tree: [{ type: "KpiCard" }],
-  });
-});
-
-it("leaves a placeholder and no frame when the mockup cannot be read or has no page (fails on a throw or an empty frame for an unreadable mockup, or a frame for a spec that compiled no page)", async () => {
-  authFetch.mockRejectedValue(new Error("offline"));
-  const failed = await mountThumbnail();
-  await scrollIntoView();
-
-  expect(failed.querySelector("iframe")).toBeNull();
   expect(
-    failed.querySelector("[data-dms-mockup-thumbnail-placeholder]"),
+    root.querySelector("[data-dms-mockup-thumbnail-placeholder]"),
+  ).toBeNull();
+});
+
+it("leaves a placeholder and no request when the mockup has no stored image (fails on an image of a mockup that has none, which the API answers 404)", async () => {
+  const root = await mountThumbnail({ name: "demo" });
+
+  expect(root.querySelector("img")).toBeNull();
+  expect(root.querySelector("iframe")).toBeNull();
+  expect(
+    root.querySelector("[data-dms-mockup-thumbnail-placeholder]"),
   ).not.toBeNull();
+});
+
+it("falls back to the placeholder when the image cannot be loaded, and shows the next version again (fails on a broken image left on the card, or a failure remembered for the mockup instead of the version)", async () => {
+  const root = await mountThumbnail({ name: "demo", capturedAt: CAPTURED_AT });
+
+  root.querySelector("img")?.dispatchEvent(new Event("error"));
+  await nextTick();
+
+  expect(root.querySelector("img")).toBeNull();
+  expect(
+    root.querySelector("[data-dms-mockup-thumbnail-placeholder]"),
+  ).not.toBeNull();
+
+  const next = "2026-11-14T10:00:00.000Z";
   app?.unmount();
   host.remove();
-  stubObservers();
-
-  authFetch.mockResolvedValue(
-    mockupState({
-      pages: [],
-      issues: [{ path: "", message: "Unreadable JSON" }],
-    }),
+  const again = await mountThumbnail({ name: "demo", capturedAt: next });
+  expect(again.querySelector("img")?.getAttribute("src")).toContain(
+    encodeURIComponent(next),
   );
-  const empty = await mountThumbnail();
-  await scrollIntoView();
-
-  expect(empty.querySelector("iframe")).toBeNull();
-  expect(
-    empty.querySelector("[data-dms-mockup-thumbnail-placeholder]"),
-  ).not.toBeNull();
-});
-
-it('draws a page converted from a live page on its live tree in the frame that allows live routes (fails on drawing it on its fixtures, where every block that reads a live route shows "No data")', async () => {
-  const realTree = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
-  authFetch.mockResolvedValue(
-    mockupState({
-      pages: [
-        mockupPage({
-          tree: [{ type: "KpiCard", options: { title: "Sample" } }],
-          realTree,
-          livePage: { ref: "/orders" },
-        }),
-      ],
-    }),
-  );
-  const root = await mountThumbnail();
-  await scrollIntoView();
-
-  const iframe = root.querySelector("iframe");
-  const frameWindow = iframe?.contentWindow;
-  if (!iframe || !frameWindow) throw new Error("no frame was drawn");
-  const posted: PreviewInboundMessage[] = [];
-  vi.spyOn(frameWindow, "postMessage").mockImplementation((message) => {
-    const parsed = parsePreviewMessage(structuredClone(message));
-    if (parsed) posted.push(parsed);
-  });
-  window.dispatchEvent(
-    new MessageEvent("message", {
-      data: { channel: PREVIEW_CHANNEL, type: "ready" },
-      source: frameWindow,
-    }),
-  );
-  await flush();
-
-  expect(iframe.getAttribute("src")).toBe("/dms-preview");
-  expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ type: "render", tree: realTree });
 });

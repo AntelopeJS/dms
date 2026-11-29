@@ -24,7 +24,7 @@ import { resyncFromPage } from "./resync";
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
-const SKELETON_COUNT = 3;
+const SKELETON_COUNT = 6;
 const VIEWER_PATH = "/mockup";
 const STARTER_ELLIPSIS = " …";
 
@@ -122,20 +122,27 @@ async function remove(mockup: MockupSummary): Promise<void> {
   <div>
     <ul
       v-if="context.firstPageLoading"
-      class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"
+      class="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-4 p-4"
       aria-hidden="true"
     >
-      <li
+      <DmsCardPanel
         v-for="index in SKELETON_COUNT"
         :key="index"
-        class="ring-default overflow-hidden rounded-lg ring-1"
+        as="li"
+        :padded="false"
+        class="flex flex-col overflow-hidden"
       >
-        <USkeleton class="aspect-[16/10] rounded-none" />
-        <div class="space-y-2 p-3.5">
-          <USkeleton class="h-4 w-2/3" />
-          <USkeleton class="h-3 w-1/2" />
+        <USkeleton class="h-[172px] rounded-none" />
+        <div
+          class="border-default flex flex-1 flex-col gap-1.5 border-t px-3.5 pt-3 pb-3"
+        >
+          <USkeleton class="h-6 w-2/3" />
+          <USkeleton class="h-[17px] w-1/2" />
+          <div class="border-default mt-auto border-t pt-2">
+            <USkeleton class="h-[17px] w-1/3" />
+          </div>
         </div>
-      </li>
+      </DmsCardPanel>
     </ul>
 
     <div
@@ -155,13 +162,13 @@ async function remove(mockup: MockupSummary): Promise<void> {
 
     <ul
       v-else
-      class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"
+      class="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-4 p-4"
       data-dms-mockup-cards
     >
       <li class="flex">
         <button
           type="button"
-          class="border-accented text-muted hover:border-primary hover:text-highlighted focus-visible:outline-primary flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="border-accented text-muted hover:border-primary hover:text-highlighted focus-visible:outline-primary flex min-h-[280px] w-full flex-col items-center justify-center gap-3 rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
           data-dms-mockup-new
           @click="newMockup"
         >

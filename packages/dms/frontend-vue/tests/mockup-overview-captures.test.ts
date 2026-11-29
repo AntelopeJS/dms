@@ -4,6 +4,7 @@ import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCa
 import {
   flush,
   mockupState,
+  type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import {
@@ -15,6 +16,7 @@ import { stubObjectUrls } from "./helpers/object-urls";
 import { defined } from "./helpers/defined";
 
 let viewer: MountedViewer;
+let runtime: MockupRuntime;
 
 const {
   find,
@@ -42,7 +44,12 @@ afterEach(() => {
 });
 
 async function openBoard(count: number): Promise<void> {
-  ({ viewer } = await mountOverviewViewer(count, [], { name: "demo" }));
+  ({ viewer, runtime } = await mountOverviewViewer(count, [], {
+    name: "demo",
+  }));
+  vi.stubGlobal("fetch", async (url: string) => ({
+    blob: async () => urls.created.find((made) => made.url === url)?.image,
+  }));
   await measure();
   await bootLive();
 }
@@ -311,5 +318,92 @@ describe("a viewer built again", () => {
 
     expect(livePages()).toHaveLength(0);
     expect(heights()).toEqual(before);
+  });
+});
+
+describe("storing the image of the first page", () => {
+  const sentPages = () => runtime.captureUploads.map(({ page }) => page);
+  const sentImages = () =>
+    runtime.captureUploads.map(({ image }) =>
+      image instanceof Blob ? image : undefined,
+    );
+
+  it("sends the capture of the first page and of no other page (fails when every captured page is sent, or none)", async () => {
+    await openBoard(3);
+
+    await captureEveryPage(3);
+
+    expect(sentPages()).toEqual(["p1"]);
+    expect(await sentImages()[0]?.text()).toMatch(/^p1-/);
+  });
+
+  it("sends it once, and again when the first page is drawn differently (fails when the same capture is sent on each change of the board, or a recapture is never sent)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        pages: overviewPages(3).map((page) =>
+          page.id === "p3" ? { ...page, title: "Renamed" } : page,
+        ),
+      }),
+    );
+    await flush();
+    expect(sentPages()).toEqual(["p1"]);
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 3,
+        pages: overviewPages(3).map((page) =>
+          page.id === "p1"
+            ? {
+                ...page,
+                tree: [{ type: "KpiCard", options: { title: "Edited" } }],
+              }
+            : page,
+        ),
+      }),
+    );
+    await measure();
+    await bootLive();
+    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await answerCapture("p1", webp("edited"));
+
+    expect(sentPages()).toEqual(["p1", "p1"]);
+    expect(await sentImages()[1]?.text()).toBe("edited");
+  });
+
+  it("sends a captured page that a reorder makes first, and the old first page when it returns (fails when only a new capture is sent, or a page sent once is never sent again after another took its place)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    const reorder = async (revision: number, ids: string[]) => {
+      const pages = overviewPages(3);
+      await viewer.publish(
+        "state",
+        mockupState({
+          revision,
+          pages: ids.flatMap((id) => pages.filter((page) => page.id === id)),
+        }),
+      );
+      await flush();
+    };
+
+    await reorder(2, ["p3", "p1", "p2"]);
+    expect(sentPages()).toEqual(["p1", "p3"]);
+
+    await reorder(3, ["p1", "p2", "p3"]);
+    expect(sentPages()).toEqual(["p1", "p3", "p1"]);
+  });
+
+  it("ignores a failed upload: no toast, and the board keeps its image (fails when a failure is shown to the developer or drops the capture)", async () => {
+    await openBoard(3);
+    runtime.authFetch.mockRejectedValueOnce(new Error("offline"));
+
+    await captureEveryPage(3);
+
+    expect(runtime.toasts).toEqual([]);
+    expect(imageOf("p1")).not.toBeNull();
   });
 });
