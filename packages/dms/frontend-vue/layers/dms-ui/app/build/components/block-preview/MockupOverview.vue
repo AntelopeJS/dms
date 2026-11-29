@@ -27,6 +27,7 @@ import { readsRealData } from "../../utils/mockupRealData";
 import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
+import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupOverviewZoom from "./MockupOverviewZoom.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
@@ -165,24 +166,10 @@ const live = computed(
       ),
     ),
 );
-/** The image the frame of `id` keeps of its page, current or out of date. */
-function captureOf(id: string) {
-  return props.overview.captures.value.get(id);
-}
-
 /** Whether the page `id` has no capture for the way it draws now, and no failed try for it. */
 function wantsCapture(id: string): boolean {
   const key = props.overview.captureKeys.value.get(id);
   return key !== undefined && props.overview.needsCapture(id, key);
-}
-
-/** Whether the image of `id` shows a page as it was drawn before its last change. */
-function isStale(id: string): boolean {
-  const capture = captureOf(id);
-  return (
-    capture !== undefined &&
-    capture.key !== props.overview.captureKeys.value.get(id)
-  );
 }
 
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
@@ -420,36 +407,12 @@ onBeforeUnmount(() => {
             </span>
           </div>
         </div>
-        <div class="absolute inset-0 overflow-hidden rounded-md">
-          <img
-            v-if="captureOf(frame.id)"
-            :src="captureOf(frame.id)?.url"
-            alt=""
-            decoding="async"
-            draggable="false"
-            class="pointer-events-none absolute top-0 left-0 block w-full max-w-none select-none"
-            :data-stale="isStale(frame.id) || undefined"
-            data-dms-mockup-overview-capture
-          />
-          <div
-            v-else
-            class="bg-default absolute inset-0 grid place-items-center"
-            data-dms-mockup-overview-placeholder
-          >
-            <div
-              v-for="block in blocksById.get(frame.id)"
-              :key="block.path"
-              class="border-default bg-muted absolute rounded-sm border"
-              :style="rectStyle(block.rect)"
-              data-dms-mockup-overview-snapshot-block
-            />
-            <UIcon
-              v-if="!blocksById.get(frame.id)?.length"
-              :name="pageById.get(frame.id)?.icon ?? 'i-ph-frame-corners-light'"
-              class="dms-overview-unscaled text-dimmed size-6"
-            />
-          </div>
-        </div>
+        <MockupOverviewFrameImage
+          :capture="overview.captures.value.get(frame.id)"
+          :current-key="overview.captureKeys.value.get(frame.id)"
+          :blocks="blocksById.get(frame.id) ?? []"
+          :icon="pageById.get(frame.id)?.icon"
+        />
         <div
           v-if="hovered === frame.id || picked === frame.id"
           class="pointer-events-none absolute inset-0 z-20 grid place-items-center"

@@ -16,9 +16,7 @@ import type {
   MockupPageState,
 } from "../../utils/mockup";
 import {
-  captureKey,
   mockupCaptures,
-  storePageCapture,
   type CapturedLayout,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
@@ -40,8 +38,11 @@ import {
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import { groupSections } from "../../utils/mockupSections";
 import { pageForest } from "../../utils/mockupPageTree";
-import { readsRealData } from "../../utils/mockupRealData";
 import type { ClientPoint } from "./useMockupPins";
+import {
+  useOverviewCaptures,
+  type OverviewCaptures,
+} from "./useOverviewCaptures";
 
 /** How many pages the overview draws live at once, each in an iframe of its own: the pages in view at the zoom where a frame is still worth drawing live, and the picked one. The others are shown as images. */
 const LIVE_FRAMES = 5;
@@ -51,9 +52,6 @@ const FIT_PADDING_PX = 56;
 
 /** The room a fit keeps once the frames sit under section titles, which stand above their pages' titles. */
 const SECTIONED_FIT_PADDING_PX = 96;
-
-/** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
-const CAPTURE_RETRY_MS = 60_000;
 
 /** How much one step of the zoom buttons zooms. */
 const ZOOM_STEP = 1.5;
@@ -254,8 +252,7 @@ function usePageReports(options: OverviewOptions) {
           .map((page) => ({
             id: page.id,
             height:
-              heights.value.get(page.id) ??
-              captured.value.get(page.id)?.height,
+              heights.value.get(page.id) ?? captured.value.get(page.id)?.height,
           })),
       })),
     );
@@ -267,9 +264,7 @@ function usePageReports(options: OverviewOptions) {
       const frame = frames.value.find((entry) => entry.id === page.id);
       if (!frame) return [];
       const blocks =
-        layouts.value.get(page.id) ??
-        captured.value.get(page.id)?.blocks ??
-        [];
+        layouts.value.get(page.id) ?? captured.value.get(page.id)?.blocks ?? [];
       return [
         { page, blocks, width: frame.rect.width, height: frame.rect.height },
       ];
@@ -293,70 +288,11 @@ function usePageReports(options: OverviewOptions) {
   };
 }
 
-/**
- * The images of the pages, which show a page whose frame is not drawn live:
- * kept by mockup, outside the viewer, which the dashboard builds again on a
- * step of the browser's history, so a viewer built again finds them, with
- * the height and blocks each page had when it was captured. A capture is
- * current while its key is the page's own, which leaves out the sidebar, so
- * changing one page recaptures that page alone. A page whose live frame could
- * not draw its image is not asked again for the same key until
- * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again.
- */
-function usePageCaptures(
-  options: OverviewOptions,
-  drawnOf: (page: string) => CapturedLayout,
-) {
-  const captures = mockupCaptures(options.name);
-  const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
-  const retries = new Set<ReturnType<typeof setTimeout>>();
-  function forget(page: string, key: string): void {
-    if (failed.value.get(page) !== key) return;
-    const next = new Map(failed.value);
-    next.delete(page);
-    failed.value = next;
-  }
-  watch(options.isOpen, () => {
-    if (failed.value.size) failed.value = new Map();
-  });
-  onBeforeUnmount(() => {
-    for (const retry of retries) clearTimeout(retry);
-  });
-  const keys = computed(
-    () =>
-      new Map(
-        options.pages.value.map((page) => [
-          page.id,
-          captureKey(page, readsRealData(page, options.dataMode.value)),
-        ]),
-      ),
-  );
-  return {
-    captures,
-    failed,
-    keys,
-    needsCapture: (page: string, key: string) =>
-      captures.value.get(page)?.key !== key && failed.value.get(page) !== key,
-    capture: (page: string, key: string, image: Blob) =>
-      storePageCapture(options.name, page, key, image, drawnOf(page)),
-    captureFailed: (page: string, key: string) => {
-      failed.value = new Map(failed.value).set(page, key);
-      const retry = setTimeout(() => {
-        retries.delete(retry);
-        forget(page, key);
-      }, CAPTURE_RETRY_MS);
-      retries.add(retry);
-    },
-  };
-}
-
-type PageCaptureState = ReturnType<typeof usePageCaptures>;
-
 /** What the live slots are handed out by: where each frame sits, which is picked, and which still need an image. */
 interface LiveSlotPages {
   frames: ComputedRef<OverviewFrame[]>;
   picked: Readonly<Ref<string | undefined>>;
-  captured: PageCaptureState;
+  captured: OverviewCaptures;
 }
 
 /**
@@ -535,8 +471,7 @@ function useCameraControls(
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const viewport = useViewport();
-  const { frames, labels, canvases, report, drawnOf } =
-    usePageReports(options);
+  const { frames, labels, canvases, report, drawnOf } = usePageReports(options);
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,
   );
@@ -551,7 +486,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   watch(isOpen, (isShown) => {
     if (!isShown) picked.value = undefined;
   });
-  const captured = usePageCaptures(options, drawnOf);
+  const captured = useOverviewCaptures(options, drawnOf);
   const { slots, booted } = useLiveSlots(
     isOpen,
     { frames, picked, captured },
