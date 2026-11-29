@@ -10,12 +10,15 @@ const require = createRequire(import.meta.url);
 const OPTIONS = {
   address: {},
   array: { of: {} },
+  bic: {},
   boolean: {},
   code: {},
   color: {},
+  company_number: { country: "BE" },
   date: {},
   email: {},
   file: {},
+  iban: {},
   image: {},
   key_value: {},
   number: {},
@@ -31,6 +34,7 @@ const OPTIONS = {
   string_time: {},
   tags: {},
   url: {},
+  vat_number: {},
 };
 
 /**

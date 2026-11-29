@@ -302,6 +302,19 @@ export namespace FormComponents {
     defaultCountry?: string;
   }
 
+  /** A legal or bank identifier `InputIdentifier` reads. */
+  export type IdentifierKind = "iban" | "bic" | "vat_number" | "company_number";
+
+  export interface InputIdentifierOptions {
+    /** Which identifier the field holds, and so which rule it checks. */
+    identifier: IdentifierKind;
+    placeholder?: string;
+    /** `vat_number`: the country a number typed without its code is read in. */
+    defaultCountry?: string;
+    /** `company_number`: the country whose register the number belongs to. */
+    country?: string;
+  }
+
   export interface InputTextOptions {
     placeholder?: string;
     maxLength?: number;
@@ -529,6 +542,17 @@ export namespace FormComponents {
     options?: InputPhoneOptions,
   ): ComponentInfoSerialized<InputPhoneOptions> {
     return formComponent("dms-input-phone", options);
+  }
+
+  /**
+   * A text input for an IBAN, a BIC, a VAT number or a company registration
+   * number: it checks the value with the rule of its data type as it is
+   * typed, and shows it as printed (an IBAN in groups of four) once read.
+   */
+  export function InputIdentifier(
+    options: InputIdentifierOptions,
+  ): ComponentInfoSerialized<InputIdentifierOptions> {
+    return formComponent("dms-input-identifier", options);
   }
 
   export function InputRadioGroup<T extends RadioGroupOptions>(

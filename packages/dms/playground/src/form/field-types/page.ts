@@ -378,6 +378,37 @@ export class PageFormFieldTypes extends PageController(
         ],
       },
       {
+        id: "identifiers",
+        label: "Identifiers",
+        icon: "i-ph-identification-card",
+        fields: [
+          {
+            id: "iban",
+            label: "IBAN",
+            description: "Check digits checked, shown in groups of four",
+            type: new DefaultDataTypes.IbanType(),
+          },
+          {
+            id: "bic",
+            label: "BIC",
+            description: "8 or 11 characters",
+            type: new DefaultDataTypes.BicType(),
+          },
+          {
+            id: "vatNumber",
+            label: "VAT number",
+            description: "Read in Belgium without a country code",
+            type: new DefaultDataTypes.VatNumberType({ defaultCountry: "BE" }),
+          },
+          {
+            id: "companyNumber",
+            label: "Company number",
+            description: "A Belgian enterprise number, shown with its dots",
+            type: new DefaultDataTypes.CompanyNumberType({ country: "BE" }),
+          },
+        ],
+      },
+      {
         id: "notes",
         label: "Field notes",
         icon: "i-ph-note",
