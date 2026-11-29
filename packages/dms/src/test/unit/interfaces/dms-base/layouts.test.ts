@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import {
   DefaultLayout,
+  EmptyLayout,
   FormPageLayout,
 } from "@antelopejs/interface-dms/base/layouts";
 
@@ -47,6 +48,27 @@ describe("[unit] interfaces/dms-base/layouts", () => {
       fullWidth: false,
       fillHeight: true,
     });
+  });
+
+  it("frames a page without options as it always has", () => {
+    expect(EmptyLayout()).to.deep.equal({
+      componentName: "dms-empty-layout",
+      options: {},
+    });
+  });
+
+  it("passes a full-screen page's options to the empty layout", () => {
+    expect(
+      EmptyLayout({ hideBrand: true, hideFooter: true, fillHeight: true })
+        .options,
+    ).to.deep.equal({ hideBrand: true, hideFooter: true, fillHeight: true });
+  });
+
+  it("does not share the caller's options object with the empty layout", () => {
+    const options = { fillHeight: true };
+    const layout = EmptyLayout(options);
+    options.fillHeight = false;
+    expect(layout.options).to.deep.equal({ fillHeight: true });
   });
 
   it("returns a fresh options object per call", () => {
