@@ -8,6 +8,7 @@ import {
   RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { z } from "zod";
 import {
   captureUpdatedAt,
   MAX_CAPTURE_BYTES,
@@ -18,12 +19,25 @@ import { MOCKUP_API } from "./fixtures";
 import { pageIdSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
-import { withSpecLock } from "./source";
+import { readSpecText, withSpecLock } from "./source";
 import type { MockupStore } from "./store";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 const CAPTURE_CACHE_CONTROL = "private, max-age=31536000, immutable";
+
+const firstPageSchema = z
+  .object({ pages: z.array(z.object({ id: z.string() })).min(1) })
+  .catch({ pages: [{ id: "" }] });
+
+/** The id of the first page of a spec's text, or an empty string when it names none. */
+function firstPageOf(spec: string): string {
+  try {
+    return firstPageSchema.parse(JSON.parse(spec)).pages[0]?.id ?? "";
+  } catch {
+    return "";
+  }
+}
 
 function refused(status: number, key: string): HTTPResult {
   return new HTTPResult(status, { message: `$dms.refusals.mockup.${key}` });
@@ -57,21 +71,22 @@ export function registerCaptureRoutes(store: MockupStore) {
     ): Promise<{ capturedAt: string }> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const state = await store.state(name);
-      if (!state) throw notFound("mockup");
       const page = pageIdSchema.safeParse(context.url.searchParams.get("page"));
       if (!page.success)
         throw refused(HTTP_BAD_REQUEST, "capture_page_missing");
-      if (state.pages[0]?.id !== page.data) {
-        throw refused(HTTP_CONFLICT, "capture_not_first_page");
-      }
-      const isStored = await withSpecLock(mockupsDir, name, () =>
-        writeCapture(mockupsDir, name, bytes),
-      );
-      if (!isStored) throw refused(HTTP_BAD_REQUEST, "capture_not_image");
-      const updatedAt = await captureUpdatedAt(mockupsDir, name);
-      if (!updatedAt) throw notFound("mockup");
-      return { capturedAt: updatedAt.toISOString() };
+      const written = await withSpecLock(mockupsDir, name, async () => {
+        const spec = await readSpecText(mockupsDir, name);
+        if (spec === undefined) return notFound("mockup");
+        if (firstPageOf(spec) !== page.data) {
+          return refused(HTTP_CONFLICT, "capture_not_first_page");
+        }
+        if (!(await writeCapture(mockupsDir, name, bytes))) {
+          return refused(HTTP_BAD_REQUEST, "capture_not_image");
+        }
+        return captureUpdatedAt(mockupsDir, name);
+      });
+      if (!(written instanceof Date)) throw written ?? notFound("mockup");
+      return { capturedAt: written.toISOString() };
     }
 
     /** The stored image, with its own type. */
