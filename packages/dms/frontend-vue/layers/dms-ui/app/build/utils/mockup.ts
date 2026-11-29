@@ -8,6 +8,14 @@ import {
   isPreviewHeader,
   type PreviewHeaderAction,
 } from "./blockPreviewMessages";
+import { isMockupEntities, type MockupEntityState } from "./mockupEntities";
+
+export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
+export type {
+  MockupEntityField,
+  MockupEntityState,
+  MockupFieldType,
+} from "./mockupEntities";
 
 /** A problem in `spec.json`, at a JSON pointer into it (`""` is the whole file). */
 export interface MockupIssue {
@@ -117,6 +125,10 @@ export interface MockupState {
   sidebar?: MockupSidebar;
   /** Absent when the spec lists no module. */
   modules?: MockupModule[];
+  /** The spec's entities, in spec order; absent when the spec has none. */
+  entities?: MockupEntityState[];
+  /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
+  connection?: string;
   pages: MockupPageState[];
   issues: MockupIssue[];
 }
@@ -406,6 +418,8 @@ function isMockupState(
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
     (value.modules === undefined ||
       (Array.isArray(value.modules) && value.modules.every(isModule))) &&
+    (value.entities === undefined || isMockupEntities(value.entities)) &&
+    isOptionalString(value.connection) &&
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
     Array.isArray(value.issues) &&
