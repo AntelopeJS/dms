@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { Json, JsonObject, MockupName, MockupNode } from "./model";
+import type {
+  Json,
+  JsonObject,
+  MockupIssue,
+  MockupName,
+  MockupNode,
+} from "./model";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { archiveSide } from "./table-archive";
@@ -51,6 +57,8 @@ export interface GeneratedPage {
 
 /** The page a node is compiled on: where its fixture references and its links point. */
 export interface FixtureScope extends LinkScope {
+  /** What the page's nodes likely do not show as meant, filled as they compile. */
+  warnings: MockupIssue[];
   fixtures: JsonObject;
   /** The generated form pages the page's tables open, filled as its nodes compile. */
   generatedPages: GeneratedPage[];
