@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
+import EmptyLayoutBrand from "../build/components/layout/EmptyLayoutBrand.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
@@ -27,8 +28,6 @@ defineOptions({
 const FRAME_CLASS = "static inset-auto items-stretch overflow-visible";
 
 useSidebarState().collapsed.value = false;
-
-const { t } = useI18n();
 
 const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
 
@@ -86,29 +85,12 @@ const pageClass = computed(() =>
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
       />
       <div :class="stageClass" data-dms-preview-stage>
-        <div
+        <EmptyLayoutBrand
           v-if="!frame.dashboard"
-          aria-hidden="true"
-          class="pointer-events-none absolute top-[150px] left-1/2 -z-10 h-[560px] w-[720px] max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
+          :hide-brand="!frame.brand"
+          inert
+          data-dms-preview-brand
         />
-        <div v-if="frame.brand" inert data-dms-preview-brand>
-          <UButton
-            variant="ghost"
-            color="neutral"
-            square
-            class="text-muted absolute top-3.5 right-4 z-10"
-            :aria-label="t('empty_layout.theme_toggle')"
-          >
-            <UIcon
-              name="i-ph-sun-light"
-              class="hidden size-[18px] dark:inline-block"
-            />
-            <UIcon name="i-ph-moon-light" class="size-[18px] dark:hidden" />
-          </UButton>
-          <header class="mt-9 mb-3.5 flex w-full justify-center">
-            <DmsAppLogo class="h-14 w-auto" />
-          </header>
-        </div>
         <div :class="columnClass">
           <SettingsShell
             v-if="frame.settings"

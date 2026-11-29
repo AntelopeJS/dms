@@ -383,13 +383,39 @@ describe("the preview's layout around a page", () => {
     expect(brand?.hasAttribute("inert")).toBe(true);
   });
 
+  it("draws the empty layout's own glow, theme toggle and logo (fails when the preview copies the brand and the layout's changes)", async () => {
+    const { default: EmptyLayout } =
+      await import("../layers/dms-layout/app/custom-layouts/EmptyLayout.vue");
+    vi.stubGlobal("useColorModePreference", () => ref("light"));
+    app = createApp(() => h(EmptyLayout));
+    install(app);
+    app.mount(host);
+    const layoutBrand = [...host.querySelectorAll(":scope > div > *")]
+      .filter((element) => element.matches(":not(main, main ~ *)"))
+      .map((element) => element.outerHTML)
+      .join("");
+    app.unmount();
+    host.replaceChildren();
+
+    await mountLayout({ type: "empty" });
+    const brand = host
+      .querySelector("[data-dms-preview-brand]")
+      ?.cloneNode(true);
+    if (!(brand instanceof Element))
+      throw new Error("the preview drew no brand");
+    expect(brand.hasAttribute("inert")).toBe(true);
+    brand.removeAttribute("inert");
+    brand.removeAttribute("data-dms-preview-brand");
+    expect(brand.outerHTML).toBe(layoutBrand);
+  });
+
   it("draws the footer under the page, inert, so its language switcher changes nobody's language", async () => {
     await mountLayout({ type: "empty", options: { hideBrand: true } });
     const footer = host.querySelector("footer");
     if (!footer) throw new Error("the empty layout drew no footer");
     expect(footer.querySelector("select")).not.toBeNull();
     expect(footer.closest("[inert]")).not.toBeNull();
-    expect(host.querySelector("[data-dms-preview-brand]")).toBeNull();
+    expect(host.querySelector("img[alt=logo]")).toBeNull();
   });
 
   it("leaves out the logo and the footer the empty layout's options hide", async () => {
@@ -397,7 +423,8 @@ describe("the preview's layout around a page", () => {
       type: "empty",
       options: { hideBrand: true, hideFooter: true },
     });
-    expect(host.querySelector("[data-dms-preview-brand]")).toBeNull();
+    expect(host.querySelector("img[alt=logo]")).toBeNull();
+    expect(host.querySelector("button")).toBeNull();
     expect(host.querySelector("footer")).toBeNull();
     expect(host.querySelector("[data-page]")).not.toBeNull();
   });
