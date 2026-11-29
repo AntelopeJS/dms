@@ -75,6 +75,9 @@ const emit = defineEmits<{
 
 const BOOT_TIMEOUT_MS = 15_000;
 
+/** How long a page handed to the preview has to be laid out before its capture counts as failed, so a page that never draws does not hold the slot. */
+const DRAW_TIMEOUT_MS = 30_000;
+
 const { t } = useI18n();
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 
@@ -107,9 +110,20 @@ function reset(): void {
   drawn.value = undefined;
 }
 
+const drawTimeout = useTimeoutFn(
+  () => {
+    if (asked && props.wantsCapture) {
+      emit("captureFailed", asked.page, asked.key);
+    }
+  },
+  DRAW_TIMEOUT_MS,
+  { immediate: false },
+);
+
 function sync(): void {
   renders += 1;
   asked = { page: props.page.id, key: props.captureKey };
+  drawTimeout.start();
   bridge.post(
     mockupPageRender(
       props.page,
@@ -135,7 +149,10 @@ const bridge = usePreviewFrame({
   onSelect: () => undefined,
   onLayout: (blocks) => {
     emit("report", props.page.id, { blocks, height: bridge.height.value });
-    if (asked) drawn.value = asked;
+    if (asked) {
+      drawn.value = asked;
+      drawTimeout.stop();
+    }
   },
 });
 
