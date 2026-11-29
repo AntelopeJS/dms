@@ -5,12 +5,12 @@ import {
   RegisterHtmlTemplate,
 } from "@antelopejs/interface-dms/html-render";
 import { MILLISECONDS_PER_HOUR } from "@antelopejs/interface-dms/utils/internal/time";
-import { Send } from "@antelopejs/interface-email";
 import { getAuthConfig } from "../../config";
 import {
   type BuiltInEmailSubject,
   builtInEmailSubject,
 } from "../../utils/email-subjects";
+import { sendHtmlEmail } from "../../utils/html-email";
 
 interface ResetPasswordData {
   userName: string;
@@ -52,7 +52,7 @@ async function sendAccountEmail(
   user: User,
   { subject, label, html }: AccountEmail,
 ): Promise<void> {
-  const result = await Send({
+  const result = await sendHtmlEmail({
     to: user.email,
     subject: builtInEmailSubject(subject, user.language),
     html,

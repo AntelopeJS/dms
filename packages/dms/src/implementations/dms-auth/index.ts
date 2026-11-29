@@ -5,7 +5,6 @@ import {
   GetModel,
   toDatabase,
 } from "@antelopejs/interface-database-decorators";
-import { Send } from "@antelopejs/interface-email";
 import type { AdminInviteEmailContext } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getErrorMessage } from "@antelopejs/interface-dms/base/types";
@@ -21,6 +20,7 @@ import {
   resolveAdminInviteLanguage,
   recordUserActivity,
 } from "../../utils";
+import { sendHtmlEmail } from "../../utils/html-email";
 import {
   isObject,
   isString,
@@ -459,7 +459,7 @@ export async function sendAdminInviteEmail(
     language,
   );
 
-  const result = await Send({
+  const result = await sendHtmlEmail({
     to: email,
     subject: buildAdminInviteSubject(names, language),
     html,
