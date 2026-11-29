@@ -196,6 +196,7 @@ function summarizeRolesInJs(
         memberCount: holders.length,
         members: previewInJs(holders, userNames),
         inviteCount: pendingInvitesFor(role._id, invites, now).length,
+        declared: false,
       };
     });
 }

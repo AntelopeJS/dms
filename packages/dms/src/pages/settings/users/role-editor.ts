@@ -36,6 +36,8 @@ export interface RoleSummary {
   members: RoleMemberPreview[];
   /** Pending invitations that will give the role when accepted. */
   inviteCount: number;
+  /** Whether the DMS created the role from a module's `DeclareRoles`. */
+  declared: boolean;
 }
 
 /** The tenant owners, shown as the locked Owner entry of the roles list. */
@@ -80,6 +82,8 @@ export interface RoleSummarySource {
   holders: Map<string, RoleHolders>;
   userNames: Map<string, string>;
   knownPermissionIds: Set<string>;
+  /** The roles the DMS created from a declaration. */
+  declaredRoleIds: ReadonlySet<string>;
 }
 
 /**
@@ -209,6 +213,7 @@ function summarizeRole(role: Role, source: RoleSummarySource): RoleSummary {
     memberCount: holders?.memberCount ?? 0,
     members: previewMembers(holders?.previewUserIds ?? [], source.userNames),
     inviteCount: holders?.inviteCount ?? 0,
+    declared: source.declaredRoleIds.has(role._id),
   };
 }
 

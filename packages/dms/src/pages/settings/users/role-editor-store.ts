@@ -31,6 +31,7 @@ import {
   GetMenuOrder,
   notifyMenuAccessChanged,
 } from "../../../implementations/dms/page";
+import { listDeclaredRoleIds } from "../../../declared-roles";
 import { haveSameMembers } from "../../../utils";
 import { type RoleEditorInput, roleDeleteSchema } from "../../../validation";
 import {
@@ -168,10 +169,11 @@ export async function loadRolesOverview(
   capabilities: RoleEditorCapabilities,
 ): Promise<RolesOverview> {
   const now = new Date();
-  const [roles, owners, tree] = await Promise.all([
+  const [roles, owners, tree, declaredRoleIds] = await Promise.all([
     GetModel(RoleModel, actor.tenantId).getAll(),
     GetModel(TenantMemberModel, actor.tenantId).listOwners(),
     loadRoleEditorTree(),
+    listDeclaredRoleIds(actor.tenantId),
   ]);
   const ownerIds = owners.map((owner) => owner.userId);
   const holders = new Map(
@@ -197,6 +199,7 @@ export async function loadRolesOverview(
       holders,
       userNames,
       knownPermissionIds: new Set(permissionIds),
+      declaredRoleIds,
     }),
     owners: summarizeOwners(ownerIds, userNames),
     totalPermissions: permissionIds.length,

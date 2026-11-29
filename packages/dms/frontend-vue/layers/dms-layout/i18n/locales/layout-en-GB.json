@@ -481,6 +481,8 @@
           "owner_summary": "All {total} · locked",
           "permission_summary": "{count} of {total} permissions",
           "invites": "{count} invite | {count} invites",
+          "declared": "Built in",
+          "declared_hint": "Declared by the platform. It stays up to date until someone changes it.",
           "untitled": "Untitled role",
           "unsaved": "Not saved yet",
           "foot_prefix": "Assign roles from",

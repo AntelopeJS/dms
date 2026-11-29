@@ -13,12 +13,15 @@ interface RolesListItemProps {
   isLocked?: boolean;
   /** A role being created, not saved yet. */
   isDraft?: boolean;
+  /** A role the platform declares, kept up to date until someone changes it. */
+  isDeclared?: boolean;
 }
 
 const props = withDefaults(defineProps<RolesListItemProps>(), {
   inviteCount: 0,
   isLocked: false,
   isDraft: false,
+  isDeclared: false,
 });
 
 const emit = defineEmits<{ select: [] }>();
@@ -66,6 +69,14 @@ const ui = computed(() =>
         v-if="props.isLocked"
         name="i-ph-lock-simple"
         class="text-dimmed size-3.5 shrink-0"
+      />
+      <UBadge
+        v-if="props.isDeclared"
+        size="sm"
+        color="neutral"
+        variant="outline"
+        :label="t('page.settings.roles.editor.declared')"
+        :title="t('page.settings.roles.editor.declared_hint')"
       />
       <UBadge
         v-if="props.inviteCount > 0"

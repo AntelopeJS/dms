@@ -28,6 +28,8 @@ export interface RoleSummary {
   memberCount: number;
   members: RoleMemberPreview[];
   inviteCount: number;
+  /** Whether the DMS created the role from a module's declaration. */
+  declared: boolean;
 }
 
 /** The tenant owners, the locked Owner entry of the list. */

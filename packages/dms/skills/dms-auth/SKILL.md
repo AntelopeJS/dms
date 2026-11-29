@@ -103,6 +103,21 @@ there too); `RoleModel`, `UserInviteModel`, `TenantModel`, `TenantMemberModel` u
 `@antelopejs/interface-dms/db`. Tenant lifecycle events are observable through the DMS hooks — see
 `docs/02.building/06.backend-services.md`.
 
+Ready roles a platform ships (a read-only role, a role per job) are declared in `construct` with
+`DeclareRoles` (`dms/roles`), never inserted into `RoleModel` by hand:
+
+```ts
+DeclareRoles([{
+  key: "readers",                       // stable identity; the name may be renamed by an admin
+  name: "Readers",
+  grants: [{ pattern: "pages.**", access: "read", except: ["**.export"] }],
+}]);
+```
+
+Each tenant gets them when it is provisioned, and each start updates them to the registered pages. An
+administrator's change or deletion wins: the DMS then leaves the role alone. `access: "read"` keeps
+only permissions declared `access: "read"`, so declare `access` on custom actions.
+
 The DMS is **multi-tenant by default** (single-tenant apps live in the `default` tenant).
 Primitives, covered in `docs/03.auth-and-tenancy/03.multi-tenant.md`: `@TenantScopedModel`
 (`dms/tenant-scoped-model`) scopes a model to the request's tenant, `getRequestTenantId`

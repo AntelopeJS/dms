@@ -7,6 +7,7 @@ import {
 } from "@antelopejs/interface-dms/db";
 import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { DeclaredRoleModel } from "../db";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(
@@ -22,6 +23,7 @@ async function cleanupTenantData(tenantId: string): Promise<void> {
   await deleteAllRowsForTenant(TenantMemberModel, tenantId);
   await deleteAllRowsForTenant(UserInviteModel, tenantId);
   await deleteAllRowsForTenant(RoleModel, tenantId);
+  await GetModel(DeclaredRoleModel).deleteForTenant(tenantId);
   await deleteAllExportsForTenant(tenantId);
 }
 

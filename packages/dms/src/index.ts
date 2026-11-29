@@ -45,6 +45,11 @@ import {
   runSweepStaleExports,
   SWEEP_STALE_EXPORTS_CRON_NAME,
 } from "./crons";
+import {
+  registerDeclaredRolesProvisioning,
+  startDeclaredRolesSync,
+  stopDeclaredRolesSync,
+} from "./declared-roles";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
@@ -109,6 +114,7 @@ export async function construct(config: Config): Promise<void> {
   await setupFrontendBootstrap(dev);
 
   registerTenantDeletedCleanup();
+  registerDeclaredRolesProvisioning();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -160,6 +166,10 @@ async function implementInterfaces(): Promise<void> {
   void ImplementInterface(
     await import("@antelopejs/interface-dms/permissions"),
     await import("./implementations/dms/permissions"),
+  );
+  void ImplementInterface(
+    await import("@antelopejs/interface-dms/roles"),
+    await import("./implementations/dms/roles"),
   );
   void ImplementInterface(
     await import("@antelopejs/interface-dms/quick-actions"),
@@ -288,6 +298,7 @@ export function destroy(): void {
 }
 
 function onModulesStarted(): void {
+  startDeclaredRolesSync();
   if (defaultTenantProvisioning) return;
   provisioningWait = new AbortController();
   defaultTenantProvisioning = provisionDefaultTenant(
@@ -325,6 +336,7 @@ export async function stop(): Promise<void> {
   Events.ModulesStarted.unregister(onModulesStarted);
   provisioningWait.abort();
   await defaultTenantProvisioning;
+  await stopDeclaredRolesSync();
   await staleExportsSweep;
   UnsettleHook(Hook.DATABASE_INITIALIZED);
   stopPendingExtensionReport();

@@ -481,6 +481,8 @@
           "owner_summary": "Toutes les {total} · verrouillé",
           "permission_summary": "{count} permissions sur {total}",
           "invites": "{count} invitation | {count} invitations",
+          "declared": "Prédéfini",
+          "declared_hint": "Déclaré par la plateforme. Il reste à jour tant que personne ne le modifie.",
           "untitled": "Rôle sans nom",
           "unsaved": "Pas encore enregistré",
           "foot_prefix": "Attribuez les rôles depuis",

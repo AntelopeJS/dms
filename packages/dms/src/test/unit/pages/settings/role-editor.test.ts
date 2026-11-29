@@ -275,6 +275,7 @@ function registerRoleSummaryCases(): void {
         ]),
         userNames,
         knownPermissionIds: new Set(["a", "a.b"]),
+        declaredRoleIds: new Set(["r-support"]),
       });
 
       expect(admin.name).to.equal("Admin");
@@ -290,6 +291,7 @@ function registerRoleSummaryCases(): void {
       expect(support.memberCount).to.equal(1);
       expect(support.inviteCount).to.equal(1);
       expect(support.description).to.equal("");
+      expect([admin.declared, support.declared]).to.deep.equal([false, true]);
       expect(unheld).to.deep.include({
         memberCount: 0,
         members: [],

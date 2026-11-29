@@ -108,6 +108,7 @@ function coverage(count: number): number {
         :is-active="props.selectedId === role._id"
         :member-count="role.memberCount"
         :invite-count="role.inviteCount"
+        :is-declared="role.declared"
         :coverage="coverage(role.permissionCount)"
         :summary="
           t('page.settings.roles.editor.permission_summary', {
