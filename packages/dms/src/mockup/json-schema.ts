@@ -2,8 +2,6 @@ import type {
   BlockOptionSchema,
   BlockTypeDescriptor,
 } from "@antelopejs/interface-dms/base/block-types";
-import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
-import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DATA_SCHEMA } from "./data-access";
 import {
@@ -39,6 +37,7 @@ import {
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { HEADER_ACTION } from "./json-schema-header";
 import { previewOptionsOf } from "./validate";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -187,20 +186,6 @@ const COMPONENT_NODE: JsonObject = {
     options: { type: "object" },
     children: { type: "array", items: NODE_REF },
     ...NODE_PLACEMENT,
-  },
-};
-
-const HEADER_ACTION: JsonObject = {
-  type: "object",
-  required: ["label"],
-  additionalProperties: false,
-  description:
-    "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) looks. What it does is code, so the mockup holds none.",
-  properties: {
-    label: { type: "string" },
-    icon: { type: "string", description: "An icon name, e.g. i-ph-plus." },
-    color: { enum: [...TONES] },
-    variant: { enum: Object.values(ButtonVariant) },
   },
 };
 

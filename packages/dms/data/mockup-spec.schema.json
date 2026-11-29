@@ -308,7 +308,7 @@
               "label"
             ],
             "additionalProperties": false,
-            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) looks. What it does is code, so the mockup holds none.",
+            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first.",
             "properties": {
               "label": {
                 "type": "string"
@@ -336,6 +336,107 @@
                   "ghost",
                   "link"
                 ]
+              },
+              "target": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }.",
+                "properties": {
+                  "type": {
+                    "const": "page"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^page:"
+                  }
+                }
+              },
+              "confirm": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "description": "The dialog the button asks in before it goes, as a fixed ConfirmDialog writes it; confirming opens its target, cancelling stays. A dialog the server words ({ from }), its fields and its component are code.",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "description": "Values the texts are interpolated with: {name}."
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "enum": [
+                      "neutral",
+                      "primary",
+                      "secondary",
+                      "success",
+                      "warning",
+                      "error",
+                      "info"
+                    ]
+                  },
+                  "confirmLabel": {
+                    "type": "string"
+                  },
+                  "cancelLabel": {
+                    "type": "string"
+                  },
+                  "impact": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "icon",
+                        "label"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One dependent the action affects, listed above the buttons.",
+                      "properties": {
+                        "icon": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "blocked": {
+                    "type": "boolean",
+                    "description": "The action cannot run: the dialog only explains why."
+                  },
+                  "confirmText": {
+                    "type": "string",
+                    "description": "Text the user types to confirm."
+                  },
+                  "confirmTextCaseInsensitive": {
+                    "type": "boolean"
+                  }
+                }
               }
             }
           },

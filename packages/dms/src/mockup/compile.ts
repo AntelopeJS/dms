@@ -28,7 +28,7 @@ import type {
 } from "./model";
 import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
 import { compileModules } from "./modules";
-import { type LinkedPage, sketchLinks } from "./page-links";
+import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
 import { compileSketch, compileSketchPage, SKETCH_TYPE } from "./sketch";
@@ -353,6 +353,13 @@ function compilePage(
   const tree = isCustom
     ? compileCustomPage(page, pointer, pageScope)
     : compileTree(page, pointer, pageScope);
+  const headerActions =
+    page.headerActions &&
+    headerActionLinks(
+      page.headerActions,
+      `${pointer}/headerActions`,
+      pageScope,
+    );
   const state: MockupPageState = {
     id: page.id,
     title: page.title,
@@ -389,7 +396,7 @@ function compilePage(
   if (page.category !== undefined) state.category = page.category;
   if (page.icon !== undefined) state.icon = page.icon;
   if (page.description !== undefined) state.description = page.description;
-  if (page.headerActions) state.headerActions = page.headerActions;
+  if (headerActions) state.headerActions = headerActions;
   if (page.livePage) state.livePage = { ref: page.livePage.ref };
   return state;
 }
