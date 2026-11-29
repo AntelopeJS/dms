@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-data-api/metadata";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
+import { validateGroupOrder } from "./group-order";
 import {
   type FormContainerPages,
   CARDS_DISPLAY_ID,
@@ -426,6 +427,7 @@ export function validateGroupedOptions(
       `TableView grouped on ${controllerName} groups "${groupByField}" by ${by}, which needs a DateType column (got "${typeId}")`,
     );
   }
+  validateGroupOrder(controllerName, grouped, typeId, column.type);
   const filters = GetMetadata(meta.target, DataAPIMeta).filters;
   if (grouped.count && !filters[groupByField]) {
     Logging.Warn(

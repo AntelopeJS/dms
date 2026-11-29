@@ -46,8 +46,12 @@ export function useTableViewQuery<T extends Data>(
   >,
 ) {
   const { paginationState } = scope.urlFilters;
-  const { effectiveSorting, effectiveColumnFilters, effectiveGlobalFilter } =
-    scope.querySorting;
+  const {
+    effectiveSorting,
+    effectiveColumnFilters,
+    effectiveGlobalFilter,
+    groupOrder,
+  } = scope.querySorting;
   const { hiddenFilters } = scope.queryFilters;
   const { showArchived } = scope.filterState;
   const { archiveMode } = scope.configuration;
@@ -73,6 +77,7 @@ export function useTableViewQuery<T extends Data>(
       columnFilters: effectiveColumnFilters.value,
       hiddenFilters: hiddenFilters.value,
       globalFilter: effectiveGlobalFilter.value,
+      groupOrder: groupOrder.value,
     }),
   );
   const archiveQuery = computed(() =>
