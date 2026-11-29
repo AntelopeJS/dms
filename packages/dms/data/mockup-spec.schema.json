@@ -11456,12 +11456,18 @@
                     },
                     "count": {
                       "type": "boolean"
+                    },
+                    "pinned": {
+                      "type": "boolean"
+                    },
+                    "pinnedLabel": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "groupByField"
                   ],
-                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: \"items\" lists the groups in the order of the badge's items, or a list of values gives that order."
+                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: \"items\" lists the groups in the order of the badge's items, or a list of values gives that order. pinned: true leads it with the rows pinnedRows accepts, under pinnedLabel."
                 },
                 "views": {
                   "type": "object",

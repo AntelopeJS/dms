@@ -193,6 +193,7 @@
       },
       "grouped": {
         "none": "Sans valeur",
+        "pinned": "Épinglées",
         "today": "Aujourd'hui",
         "yesterday": "Hier",
         "week_of": "Semaine du {date}"

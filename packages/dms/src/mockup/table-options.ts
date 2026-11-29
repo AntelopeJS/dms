@@ -73,6 +73,8 @@ const groupedSchema = z
       .optional(),
     collapsible: z.boolean().optional(),
     count: z.boolean().optional(),
+    pinned: z.boolean().optional(),
+    pinnedLabel: z.string().optional(),
   })
   .strict() satisfies z.ZodType<GroupedOptions>;
 
@@ -139,7 +141,7 @@ export const tableOptionsSchema = z.object({
   grouped: groupedSchema
     .optional()
     .describe(
-      'The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: "items" lists the groups in the order of the badge\'s items, or a list of values gives that order.',
+      'The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: "items" lists the groups in the order of the badge\'s items, or a list of values gives that order. pinned: true leads it with the rows pinnedRows accepts, under pinnedLabel.',
     ),
   views: viewsSchema
     .optional()
@@ -170,6 +172,7 @@ export type TableOptions = z.infer<typeof tableOptionsSchema> &
     | "tabs"
     | "defaultDisplay"
     | "mobileDisplay"
+    | "pinnedRows"
   >;
 
 /** What a mockup table adds to the options `TableView.fromSource` serialized. */
@@ -374,6 +377,12 @@ export function checkTableOptions(
   check.references(options);
   if (kanban) check.kanban(kanban.groupByField);
   if (grouped) check.grouped(grouped);
+  if (grouped?.pinned && !options.pinnedRows) {
+    check.refuse(
+      "/grouped/pinned",
+      "the grouped display pins the rows pinnedRows accepts: declare pinnedRows",
+    );
+  }
   if (views) check.views(views, offeredDisplayIds(options));
   const tabs = tabsFrom ? check.tabsFrom(tabsFrom) : options.tabs;
   return { issues: check.issues, tabs };

@@ -211,6 +211,10 @@ export interface TableViewGroupedConfig {
   order?: "items" | (string | number | boolean)[];
   collapsible?: boolean;
   count?: boolean;
+  /** The rows `pinnedRows` accepts lead as a group of their own. */
+  pinned?: boolean;
+  /** Heading of the pinned group (`$`: i18n key). */
+  pinnedLabel?: string;
 }
 
 /** Rows ordered by hand on a number column (backend `reorder`). */
