@@ -31,11 +31,17 @@ export interface MockupCombo {
 /**
  * What the canvas shows: one page of the mockup as it is now, or of a past
  * version of it, read-only; every page of either side by side, in the
- * overview; or a page as the dashboard runs it, in Preview, where a click
- * reaches the page.
+ * overview; a page as the dashboard runs it, in Preview, where a click
+ * reaches the page; or the DB explorer over the canvas, where no key reaches
+ * the page behind it.
  */
 export type MockupView =
-  "current" | "version" | "overview" | "overview_version" | "preview";
+  | "current"
+  | "version"
+  | "overview"
+  | "overview_version"
+  | "preview"
+  | "database";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
 const OVERVIEW_VIEWS: readonly MockupView[] = ["overview", "overview_version"];
@@ -129,6 +135,11 @@ export const MOCKUP_SHORTCUTS = {
     group: "preview",
     combos: [{ key: "escape" }],
     views: ["preview"],
+  },
+  close_database: {
+    group: "panels",
+    combos: [{ key: "escape" }],
+    views: ["database"],
   },
 } as const satisfies Record<string, MockupShortcut>;
 

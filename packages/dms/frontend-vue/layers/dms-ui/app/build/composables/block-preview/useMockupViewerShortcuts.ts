@@ -21,11 +21,15 @@ interface ViewerShortcutsOptions {
   history: MockupVersions;
   overview: MockupOverview;
   isOverview: Readonly<Ref<boolean>>;
+  /** Whether the DB explorer is over the canvas: no key reaches the page behind it. */
+  isDatabase: Readonly<Ref<boolean>>;
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
+  /** Closes the DB explorer, back to the canvas. */
+  closeDatabase: () => void;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -108,9 +112,11 @@ export function useMockupViewerShortcuts(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),
     close_preview: always(() => (options.isPreviewing.value = false)),
+    close_database: always(options.closeDatabase),
   };
 
   const view = computed((): MockupView => {
+    if (options.isDatabase.value) return "database";
     if (options.isOverview.value) {
       return options.isReadOnly.value ? "overview_version" : "overview";
     }
