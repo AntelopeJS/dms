@@ -45,7 +45,7 @@ export class PageTableViewViews extends PageController(
     },
     {
       label: "Runs by status",
-      text: 'views.layout "menu", grouped by status by default: pick another column to group by from its options menu.',
+      text: 'views.layout "menu", grouped by status by default, the groups in the order of the status badge (order: "items"): pick another column to group by from its options menu.',
     },
     {
       label: "Cells",
@@ -201,7 +201,12 @@ export class PageTableViewViews extends PageController(
     caption: "Runs by status",
     defaultSort: { field: "status" },
     defaultDisplay: "grouped",
-    grouped: { groupByField: "status", collapsible: true, count: true },
+    grouped: {
+      groupByField: "status",
+      order: "items",
+      collapsible: true,
+      count: true,
+    },
     views: {
       layout: "menu",
       items: [

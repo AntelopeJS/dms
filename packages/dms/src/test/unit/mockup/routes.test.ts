@@ -212,6 +212,20 @@ describe("[unit] mockup routes: listing and fixtures", () => {
       ["n5", "s3", "n1", "d125", "d15"],
     ]);
   });
+
+  it("lists the groups groupOrder names in its order, then the others, reversed on a descending sort (fails when groupOrder is ignored)", async () => {
+    const order = encodeURIComponent(JSON.stringify(["pending", "paid"]));
+    const rows = `${BASE}/desk/pages/home/fixtures/orders/rows?sortKey=status`;
+    const ordered = await owner.get(`${rows}&groupOrder=${order}`);
+    const reversed = await owner.get(
+      `${rows}&groupOrder=${order}&sortDirection=desc&limit=2`,
+    );
+    const malformed = await owner.get(`${rows}&groupOrder=nope`);
+
+    expect(ids(ordered)).to.deep.equal(["o2", "o5", "o1", "o3", "o4"]);
+    expect(ids(reversed)).to.deep.equal(["o1", "o3"]);
+    expect(ids(malformed)).to.deep.equal(["o1", "o3", "o2", "o5", "o4"]);
+  });
 });
 
 describe("[unit] mockup routes: annotations", () => {

@@ -131,6 +131,8 @@ export type { KanbanOptions } from "./internal/option-displays";
 
 export type { TableViewGroupBy } from "./internal/option-displays";
 
+export type { TableViewGroupOrder } from "./internal/option-displays";
+
 export type { GroupedOptions } from "./internal/option-displays";
 
 export type { TableViewLiveHoldOptions } from "./internal/option-live-hold";
