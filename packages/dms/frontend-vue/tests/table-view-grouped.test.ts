@@ -182,6 +182,23 @@ describe("grouped display sorting", () => {
       "e",
     ]);
   });
+
+  it("keeps the pinned rows in one leading group, however their values differ (fails when a pinned row is sorted back into its value's group)", () => {
+    const rows = [
+      { id: "p1", status: "open", late: true, position: 2 },
+      { id: "p2", status: "closed", late: true, position: 1 },
+      { id: "a", status: "open", position: 1 },
+      { id: "b", status: "closed", position: 3 },
+    ];
+    const ids = orderGroupedRows(
+      rows,
+      grouped,
+      [{ id: "position", desc: false }],
+      "en-GB",
+      { field: "late", equals: true },
+    ).map((row) => row.id);
+    expect(ids).toEqual(["p2", "p1", "a", "b"]);
+  });
 });
 
 describe("grouped group-by", () => {
@@ -258,6 +275,7 @@ describe("useGroupedRows", () => {
       locale: ref("en-GB"),
     }));
     vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
+    vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
   });
 
   afterEach(() => {

@@ -230,9 +230,9 @@ export interface TableViewOptions<
    * them. The rest follows in the sort's order. A route answering every row
    * (a `TableView.fromSource` without `paginate`) has its pinned rows on the
    * first page; a route answering one page has them first within the page it
-   * answers. The `grouped` display keeps its groups and pins nothing;
-   * registration refuses it alongside `reorder`, whose rows keep their
-   * position.
+   * answers. The `grouped` display pins them only with `grouped.pinned`,
+   * as a group leading the others; registration refuses `pinnedRows`
+   * alongside `reorder`, whose rows keep their position.
    * @example { field: "isBase", equals: true }
    */
   pinnedRows?: RowActionRule<T>;

@@ -437,6 +437,25 @@ export function validateReorder<T extends object>(
   }
 }
 
+/** The grouped display pins the rows `pinnedRows` accepts: it needs that rule. */
+function validateGroupedPinned<T extends object>(
+  controllerName: string,
+  options: Pick<TableViewOptions<T>, "grouped" | "pinnedRows">,
+): void {
+  const { grouped } = options;
+  if (!grouped?.pinned && grouped?.pinnedLabel === undefined) return;
+  if (!options.pinnedRows) {
+    throw new Error(
+      `TableView grouped on ${controllerName} pins rows, but declares no pinnedRows rule`,
+    );
+  }
+  if (!grouped.pinned) {
+    throw new Error(
+      `TableView grouped on ${controllerName} names a pinnedLabel without pinned: true`,
+    );
+  }
+}
+
 function assertViewFilters(
   where: string,
   meta: TableViewMeta,
@@ -590,6 +609,7 @@ export function validateTableViewOptions<T extends object>(
     options.columns?.hidden ?? [],
   );
   validateGroupedOptions(controllerName, meta, options.grouped);
+  validateGroupedPinned(controllerName, options);
   validateDisplayIds(controllerName, options.displays);
   validateDefaultDisplay(controllerName, options);
   validateViews(controllerName, meta, options);

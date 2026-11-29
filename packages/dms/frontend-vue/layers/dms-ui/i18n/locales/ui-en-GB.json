@@ -193,6 +193,7 @@
       },
       "grouped": {
         "none": "No value",
+        "pinned": "Pinned",
         "today": "Today",
         "yesterday": "Yesterday",
         "week_of": "Week of {date}"

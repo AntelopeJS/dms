@@ -37,4 +37,6 @@ export const isGroupedConfig = (
   isString(options.groupByField) &&
   isOptionalOf(options.by, isGroupBy) &&
   isOptionalOf(options.collapsible, isBoolean) &&
-  isOptionalOf(options.count, isBoolean);
+  isOptionalOf(options.count, isBoolean) &&
+  isOptionalOf(options.pinned, isBoolean) &&
+  isOptionalOf(options.pinnedLabel, isString);

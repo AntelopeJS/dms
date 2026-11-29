@@ -52,6 +52,10 @@ export class PageTableViewViews extends PageController(
       text: "The columns draw status pills, a pill toned by the row, pills styled per row, progress, sparkline, duration, bytes and mono cells; every display is on the Cell displays page.",
       to: "/table-view/table-view-cell-displays",
     },
+    {
+      label: "Runs by procedure",
+      text: 'Grouped by procedure, the failing and degraded runs pinned first in a group of their own (pinnedRows with grouped.pinned and pinnedLabel "Needs attention").',
+    },
   ]);
 
   static runs = TableView(jobRunDataAPI, {
@@ -213,6 +217,20 @@ export class PageTableViewViews extends PageController(
           display: "table",
         },
       ],
+    },
+    rowActions: READ_ONLY,
+  });
+
+  static byProcedure = TableView(jobRunDataAPI, {
+    caption: "Runs by procedure",
+    defaultDisplay: "grouped",
+    pinnedRows: { field: "status", in: ["failing", "degraded"] },
+    grouped: {
+      groupByField: "name",
+      count: true,
+      collapsible: true,
+      pinned: true,
+      pinnedLabel: "Needs attention",
     },
     rowActions: READ_ONLY,
   });
