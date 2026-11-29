@@ -287,8 +287,9 @@ describe("issues", () => {
         ],
       }),
     );
+    const { host } = viewer;
     const text = (selector: string) =>
-      [...viewer.host.querySelectorAll(selector)].map((row) =>
+      [...host.querySelectorAll(selector)].map((row) =>
         row.textContent?.replace(/\s+/g, " ").trim(),
       );
     expect(text("[data-dms-mockup-issue]")).toEqual(["/ Unreadable JSON"]);
