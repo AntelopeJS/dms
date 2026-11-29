@@ -3,6 +3,7 @@ import {
   ListBlockTypes,
   RegisterBlockType,
 } from "@antelopejs/interface-dms/base/block-types";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { z } from "zod";
 import {
   buildMockupSchema,
@@ -488,12 +489,11 @@ function validatesTablesAndPageIds(): void {
     expect(issues).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/columns/name/type",
-        message: 'no data type is registered as "no-such-type"',
+        message: `no data type is registered as "no-such-type"; the data types are ${registeredDataTypeIds().join(", ")}`,
       },
       {
-        path: "/pages/0/tree/1/options",
-        message:
-          'TableView.fromSource(/api/mockup/demo/pages/home/fixtures/rows/rows) references unknown column "missing"',
+        path: "/pages/0/tree/1/options/labelKey",
+        message: 'the table has no column "missing"; its columns are name',
       },
     ]);
   });

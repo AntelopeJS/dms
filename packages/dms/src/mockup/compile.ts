@@ -1,3 +1,4 @@
+import { allowedKeysError } from "../validation";
 import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
@@ -558,7 +559,7 @@ export function parseSpec(text: string): SpecRead {
       ],
     };
   }
-  const parsed = specSchema.safeParse(raw);
+  const parsed = specSchema.safeParse(raw, { error: allowedKeysError });
   return parsed.success
     ? { ok: true, spec: parsed.data }
     : { ok: false, issues: zodIssues("", parsed.error) };

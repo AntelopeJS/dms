@@ -172,6 +172,66 @@ const formSections: PreviewAdapter = {
   },
 };
 
+/** What stands for a missing field type once it is refused, so the field is refused once. */
+const REFUSED_TYPE: Json = null;
+
+function typedEntry(entry: Json, at: string, issues: MockupIssue[]): Json {
+  const field = jsonObjectSchema.safeParse(entry);
+  if (!field.success) return entry;
+  const group = entriesSchema.safeParse(field.data.fields);
+  if (group.success) {
+    return {
+      ...field.data,
+      fields: typedEntries(group.data, `${at}/fields`, issues),
+    };
+  }
+  if (Object.hasOwn(field.data, "type")) return entry;
+  issues.push({
+    path: `${at}/type`,
+    message:
+      'a form field needs its type, a data type id such as "string", even beside its component',
+  });
+  return { ...field.data, type: REFUSED_TYPE };
+}
+
+function typedEntries(
+  entries: readonly Json[],
+  at: string,
+  issues: MockupIssue[],
+): Json[] {
+  return entries.map((entry, index) =>
+    typedEntry(entry, `${at}/${index}`, issues),
+  );
+}
+
+/**
+ * A form field with no `type` is refused at its `type`, which the `Form`
+ * factory reads, whether or not it writes its component.
+ */
+const formFieldTypes: PreviewAdapter = {
+  applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
+  toComponentOptions: (options) => options,
+  toFactoryInput(_descriptor, options, _node, pointer, issues) {
+    const fields = entriesSchema.safeParse(options.fields);
+    const sections = z.array(jsonObjectSchema).safeParse(options.sections);
+    return {
+      ...options,
+      ...(fields.success && {
+        fields: typedEntries(fields.data, `${pointer}/fields`, issues),
+      }),
+      ...(sections.success && {
+        sections: sections.data.map((section, index) => {
+          const held = entriesSchema.safeParse(section.fields);
+          if (!held.success) return section;
+          const at = `${pointer}/sections/${index}/fields`;
+          return { ...section, fields: typedEntries(held.data, at, issues) };
+        }),
+      }),
+    };
+  },
+  describe: (config) => config,
+};
+
 const PERIOD_SELECTOR_TYPE = "PeriodSelector";
 
 /**
@@ -191,6 +251,7 @@ const periodScopeId: PreviewAdapter = {
 
 const PREVIEW_ADAPTERS: readonly PreviewAdapter[] = [
   blockChildren,
+  formFieldTypes,
   formSections,
   periodScopeId,
 ];
