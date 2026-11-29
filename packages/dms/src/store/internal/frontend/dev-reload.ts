@@ -1,6 +1,6 @@
 import type { PassThrough } from "node:stream";
 import { Controller, Get, WriteStream } from "@antelopejs/interface-api";
-import { startKeepalive } from "../../../realtime/sse";
+import { startKeepalive } from "../../../utils/sse-keepalive";
 
 const BROADCAST_DEBOUNCE_MS = 250;
 const SSE_CONTENT_TYPE = "text/event-stream";

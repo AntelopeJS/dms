@@ -33,7 +33,7 @@ import {
   parseRowsQuery,
   type RowsPage,
 } from "./fixtures";
-import { startKeepalive } from "../realtime/sse";
+import { startKeepalive } from "../utils/sse-keepalive";
 import { readExampleSpec } from "./example";
 import { buildMockupSchema } from "./json-schema";
 import type { Json, JsonObject, MockupName, MockupState } from "./model";

@@ -1,21 +1,15 @@
 import type { RequestContext } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { startKeepalive } from "../utils/sse-keepalive";
 
 const SSE_CONTENT_TYPE = "text/event-stream";
-const SSE_KEEPALIVE_INTERVAL_MS = 20_000;
 const SSE_OK_STATUS = 200;
-const KEEPALIVE_FRAME = ": keepalive\n\n";
 
 const HEADERS = {
   "Cache-Control": "no-cache, no-transform",
   "X-Accel-Buffering": "no",
   Connection: "keep-alive",
 };
-
-interface SseStreamWriter {
-  write(streamPart: string): boolean;
-  end(): void;
-}
 
 export interface SseStream {
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This published sender accepts arbitrary JSON.stringify inputs, not just broker events; deriving from JSON.stringify would widen unknown to any in its declaration.
@@ -30,16 +24,6 @@ const applyHeaders = (ctx: RequestContext): void => {
     ctx.response.addHeader(name, value);
   }
 };
-
-/**
- * Writes a comment frame to `writer` every 20 s until the returned timer is
- * cleared. A stream with nothing to say stays under the 300 s body timeout of
- * undici, which the dashboard's dev server relays backend answers through.
- */
-export const startKeepalive = (
-  writer: Pick<SseStreamWriter, "write">,
-): NodeJS.Timeout =>
-  setInterval(() => writer.write(KEEPALIVE_FRAME), SSE_KEEPALIVE_INTERVAL_MS);
 
 const runHandlers = async (
   handlers: Array<() => void | Promise<void>>,
