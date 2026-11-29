@@ -252,8 +252,37 @@ function buildsBoardsAndGroups(): void {
   });
 }
 
+function buildsTabsFromAllLabel(): void {
+  it("opens the tabs of tabsFrom with an all tab labelled allLabel (fails when allLabel is refused or dropped)", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        tabsFrom: { column: "status", allLabel: "Every order" },
+      }),
+    );
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(compiledTable(compiled).tabs).to.deep.equal([
+      { id: "all", label: "Every order" },
+      {
+        id: "status-paid",
+        label: "Paid",
+        filter: { accessorKey: "status", value: "paid", mode: "is" },
+        textColor: "success",
+      },
+      {
+        id: "status-late",
+        label: "Late",
+        filter: { accessorKey: "status", value: "late", mode: "is" },
+        textColor: "error",
+      },
+    ]);
+  });
+}
+
 function buildsTabsAndViews(): void {
-  it("draws tabsFrom as the builder writes tabs from a badge column: All, then one tab per value in its tone (fails when tabsFrom is refused or dropped)", () => {
+  it("draws tabsFrom as the builder writes tabs from a badge column: one tab per value in its tone, after the dashboard's own translated All (fails when tabsFrom is refused or dropped, or writes an English All)", () => {
     const compiled = compile(
       tableOf({
         fetchUrl: "fixture:orders",
@@ -264,7 +293,6 @@ function buildsTabsAndViews(): void {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(compiledTable(compiled).tabs).to.deep.equal([
-      { id: "all", label: "All" },
       {
         id: "status-paid",
         label: "Paid",
@@ -412,5 +440,6 @@ describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
   buildsBoardsAndGroups();
   buildsTabsAndViews();
+  buildsTabsFromAllLabel();
   refusesUnknownTabKeys();
 });

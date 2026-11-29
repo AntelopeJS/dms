@@ -101,14 +101,16 @@ function tabId(column: string, value: string): string {
 }
 
 /**
- * "All", then a tab per badge of `column` in its order, filtering the rows
- * that hold its value and drawn in its tone.
+ * A tab per badge of `column` in its order, filtering the rows that hold its
+ * value and drawn in its tone. The dashboard draws the "all" tab before them
+ * in its own locale; `allLabel` writes that tab with this label instead.
  *
  * @internal
  */
 export function badgeTabs(
   column: string,
   badges: readonly ColumnBadge[],
+  allLabel?: string,
 ): ColumnBadgeTab[] {
   const taken = new Set<string>([ALL_TAB_ID]);
   const tabs = badges.map((badge, index) => {
@@ -122,5 +124,7 @@ export function badgeTabs(
       textColor: badge.tone,
     };
   });
-  return [{ id: ALL_TAB_ID, label: "All" }, ...tabs];
+  return allLabel === undefined
+    ? tabs
+    : [{ id: ALL_TAB_ID, label: allLabel }, ...tabs];
 }

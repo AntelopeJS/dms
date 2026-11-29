@@ -15,6 +15,7 @@ import { defined } from "../helpers/defined";
 
 const ORDERS_PAGE = "column-values-orders";
 const UNREACHABLE_PAGE = "column-values-unreachable";
+const LABELLED_PAGE = "column-values-labelled-orders";
 const NOTES_PAGE = "archive-notes";
 const ORDERS = "/api/column-values/orders";
 const NORTH = "column-values-north";
@@ -75,7 +76,7 @@ const TENANTS: Tenant[] = [
       statuses: ["zq_held", "zq_paid"],
       labels: ["qv_blue", "qv_red"],
       currency: "JPY",
-      tabs: ["all", "status-zq-held", "status-zq-paid"],
+      tabs: ["status-zq-held", "status-zq-paid"],
     },
   },
   {
@@ -100,7 +101,7 @@ const TENANTS: Tenant[] = [
       statuses: ["xk_open", "xk_shut"],
       labels: ["wm_solo"],
       currency: "CHF",
-      tabs: ["all", "status-xk-open", "status-xk-shut"],
+      tabs: ["status-xk-open", "status-xk-shut"],
     },
   },
 ];
@@ -132,7 +133,9 @@ const Layout = z.object({
             }),
           }),
         ),
-        tabs: z.array(z.object({ id: z.string() })).optional(),
+        tabs: z
+          .array(z.object({ id: z.string(), label: z.string() }))
+          .optional(),
         formPages: z.object({ new: z.string() }).optional(),
       }),
     }),
@@ -207,6 +210,7 @@ const READER = [
   `${ORDERS_PAGE}.content.list`,
   `${ORDERS_PAGE}.content.add.form`,
   `${UNREACHABLE_PAGE}.content.list`,
+  `${LABELLED_PAGE}.content.list`,
   `${NOTES_PAGE}.content.list`,
 ];
 
@@ -361,6 +365,49 @@ describe("[integration] a table view reads the values of the columns its select,
     expect(topics?.items?.map((item) => item.value)).to.deep.equal([
       "grid",
       "solar",
+    ]);
+  });
+});
+
+describe("[integration] a table view writes the all tab of tabsFrom only when allLabel names it", () => {
+  let client: AxiosInstance;
+
+  before(async () => {
+    await resetDatabase();
+    const caller = await registerUser();
+    ({ client } = await memberOf(
+      caller.refreshToken,
+      caller.userId,
+      NORTH,
+      READER,
+    ));
+    for (const order of defined(TENANTS[0]).orders) {
+      const created = await client.post(`${ORDERS}/new`, order);
+      expect(created.status, JSON.stringify(created.data)).to.equal(HTTP_OK);
+    }
+  });
+
+  const tabsOf = async (page: string) => {
+    const layout = await client.get("/dms/pagelayout", {
+      params: { slug: `/${page}` },
+    });
+    return parseBody(Layout, layout).components.content.options.tabs?.map(
+      ({ id, label }) => ({ id, label }),
+    );
+  };
+
+  it('leaves the all tab to the dashboard, which draws it in its locale (fails when the tabs open with an English "All")', async () => {
+    expect(await tabsOf(ORDERS_PAGE)).to.deep.equal([
+      { id: "status-zq-held", label: "Zq held" },
+      { id: "status-zq-paid", label: "Zq paid" },
+    ]);
+  });
+
+  it("opens the tabs with an all tab labelled allLabel (fails when allLabel is dropped)", async () => {
+    expect(await tabsOf(LABELLED_PAGE)).to.deep.equal([
+      { id: "all", label: "$orders.tabs.every" },
+      { id: "status-zq-held", label: "Zq held" },
+      { id: "status-zq-paid", label: "Zq paid" },
     ]);
   });
 });

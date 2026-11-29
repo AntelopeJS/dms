@@ -17,7 +17,6 @@ import {
 } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { serializeTableViewViews } from "@antelopejs/interface-dms/base/table-view/internal/views";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
-import type { TabsChoice } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { badgeTabs } from "./display-values";
 import type { MockupIssue } from "./model";
@@ -107,6 +106,8 @@ const viewSchema = z
   })
   .strict();
 
+type TabsFrom = NonNullable<TableViewOptions["tabsFrom"]>;
+
 /** The saved views, as `TableView` takes them; a view's permission is code, so a mockup holds none. */
 const viewsSchema = z
   .object({
@@ -119,8 +120,8 @@ const viewsSchema = z
 
 /** Tabs read from a badge column, as the builder writes them for a mapped relation. */
 const tabsFromSchema = z
-  .object({ column: z.string() })
-  .strict() satisfies z.ZodType<TabsChoice>;
+  .object({ column: z.string(), allLabel: z.string().optional() })
+  .strict() satisfies z.ZodType<TabsFrom>;
 
 /** What a mockup table takes beyond `TableView.fromSource`, which the real `TableView` has. */
 export const tableOptionsSchema = z.object({
@@ -142,7 +143,7 @@ export const tableOptionsSchema = z.object({
   tabsFrom: tabsFromSchema
     .optional()
     .describe(
-      'Tabs read from a filterable badge column, as the builder writes them: "All", then one per badge item in its tone. Leave tabs out.',
+      'Tabs read from a filterable badge column, as the builder writes them: "All" in the dashboard locale, or allLabel, then one per badge item in its tone. Leave tabs out.',
     ),
 });
 
@@ -280,8 +281,8 @@ class ColumnCheck {
     }
   }
 
-  /** "All", then a tab per value of the badge column, as the builder writes them. */
-  tabsFrom({ column: name }: TabsChoice): TableViewTab[] {
+  /** A tab per value of the badge column, as the builder writes them, led by an "all" tab when `allLabel` names it. */
+  tabsFrom({ column: name, allLabel }: TabsFrom): TableViewTab[] {
     const column = this.column("/tabsFrom/column", name);
     if (!column) return [];
     const badge = badgeOf(column);
@@ -292,7 +293,7 @@ class ColumnCheck {
       );
       return [];
     }
-    return badgeTabs(name, badge);
+    return badgeTabs(name, badge, allLabel);
   }
 }
 

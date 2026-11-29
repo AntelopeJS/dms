@@ -12,7 +12,6 @@ import { currentLayoutRequest } from "../../../page/internal/layout-request";
 import { getRequestTenantId } from "../../../request-tenant";
 import { badgeItems, badgeTabs } from "../../internal/column-badges";
 import {
-  type ColumnReference,
   fillReferencingOptions,
   isReferencingOptions,
   type ReadColumnValues,
@@ -21,6 +20,7 @@ import {
 } from "../../internal/column-references";
 import { isNull, isObject } from "../../../utils/internal/type-check";
 import type {
+  TableViewOptions,
   TableViewOptionsSerialized,
   TableViewTabSerialized,
 } from "../options";
@@ -53,7 +53,7 @@ export interface TableViewColumnValues {
   /** The columns read, sorted, each once. */
   columns: string[];
   /** The column the tabs are read from. */
-  tabsFrom?: ColumnReference;
+  tabsFrom?: TableViewOptions["tabsFrom"];
   /** The reads served lately, by the tenant, user, permissions and columns they were read for. */
   kept: Map<string, KeptRead>;
 }
@@ -94,7 +94,7 @@ function referencingOptionsIn(options: ReadingOptions): ReferencingOptions[] {
 export function tableViewColumnValues(
   controller: ControllerClass,
   serialized: TableViewOptionsSerialized,
-  tabsFrom: ColumnReference | undefined,
+  tabsFrom: TableViewOptions["tabsFrom"],
 ): TableViewColumnValues | undefined {
   const columns = new Set(
     referencingOptionsIn(serialized).flatMap(referencedColumns),
@@ -220,12 +220,12 @@ function readForRequest(
 }
 
 function tabsOf(
-  tabsFrom: ColumnReference | undefined,
+  tabsFrom: TableViewOptions["tabsFrom"],
   read: ReadColumnValues | undefined,
 ): TableViewTabSerialized[] | undefined {
   const values = tabsFrom && read?.get(tabsFrom.column);
   return values && values.length > 0 && values.length <= MAX_TAB_VALUES
-    ? badgeTabs(tabsFrom.column, badgeItems(values))
+    ? badgeTabs(tabsFrom.column, badgeItems(values), tabsFrom.allLabel)
     : undefined;
 }
 

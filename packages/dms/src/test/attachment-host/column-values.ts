@@ -125,6 +125,18 @@ export class ColumnValueOrdersPage extends RootPageController(
   });
 }
 
+@RegisterPage()
+export class ColumnValueLabelledOrdersPage extends RootPageController(
+  "column-values-labelled-orders",
+  { displayName: "Labelled orders" },
+) {
+  static content = TableView(ColumnValueOrderController, {
+    realtime: false,
+    rowActions: { add: false, duplicate: false, edit: false, delete: false },
+    tabsFrom: { column: "status", allLabel: "$orders.tabs.every" },
+  });
+}
+
 @RegisterDataController()
 export class UnreachableOrderController extends DataController(
   ColumnValueOrder,

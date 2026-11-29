@@ -65,6 +65,9 @@ export function currentColumns(record: ResourceRecord): CurrentColumns {
   return { displays, labels, presentations };
 }
 
+/** The label of the "all" tab a mapping wrote at the head of `tabs`, before tabs were read from the rows. */
+const LEGACY_ALL_TAB_LABEL = "All";
+
 /**
  * The column whose values the tabs of the page's TableView were written from: the badge column its
  * `tabsFrom` reads, or, on a page a mapping wrote before tabs were read from the rows, the badge
@@ -89,6 +92,9 @@ export function tabsColumnOf(
   return [...displays].find(
     ([column, display]) =>
       display.kind === "badge" &&
-      isDeepStrictEqual(stored, badgeTabs(column, display.items)),
+      isDeepStrictEqual(
+        stored,
+        badgeTabs(column, display.items, LEGACY_ALL_TAB_LABEL),
+      ),
   )?.[0];
 }

@@ -11455,12 +11455,15 @@
                   "properties": {
                     "column": {
                       "type": "string"
+                    },
+                    "allLabel": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "column"
                   ],
-                  "description": "Tabs read from a filterable badge column, as the builder writes them: \"All\", then one per badge item in its tone. Leave tabs out."
+                  "description": "Tabs read from a filterable badge column, as the builder writes them: \"All\" in the dashboard locale, or allLabel, then one per badge item in its tone. Leave tabs out."
                 }
               },
               "required": [
