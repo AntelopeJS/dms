@@ -157,10 +157,12 @@ export function registerTableViewActions<T>(
 ): void {
   const dependencies = tableViewActionDependencies(capabilities);
   builder.action(LIST_ACTION, {
+    access: "read",
     title: "$dms.table.action_list",
     icon: "i-ph-list",
   });
   builder.action(SELECT_ACTION, {
+    access: "read",
     title: "$dms.table.action_select",
     icon: "i-ph-magnifying-glass",
     description: "$dms.table.action_select_description",
@@ -168,6 +170,7 @@ export function registerTableViewActions<T>(
   });
   if (capabilities.hasNewForm) {
     builder.action("add", {
+      access: "write",
       title: "$dms.table.action_add",
       icon: "i-ph-plus",
       dependencies: dependencies.add,
@@ -175,6 +178,7 @@ export function registerTableViewActions<T>(
   }
   if (capabilities.hasEditForm) {
     builder.action("edit", {
+      access: "write",
       title: "$dms.table.action_edit",
       icon: "i-ph-pencil",
       dependencies: dependencies.edit,
@@ -182,6 +186,7 @@ export function registerTableViewActions<T>(
   }
   if (capabilities.hasViewForm) {
     builder.action(VIEW_ACTION, {
+      access: "read",
       title: "$dms.table.action_view",
       icon: "i-ph-eye",
       dependencies: dependencies[VIEW_ACTION],
@@ -189,6 +194,7 @@ export function registerTableViewActions<T>(
   }
   if (capabilities.hasDeleteEndpoint) {
     builder.action("delete", {
+      access: "write",
       title: "$dms.table.action_delete",
       icon: "i-ph-trash",
       dependencies: dependencies.delete,
@@ -196,16 +202,19 @@ export function registerTableViewActions<T>(
   }
   if (capabilities.archiveMode) {
     builder.action("archive", {
+      access: "write",
       title: "$dms.table.action_archive",
       icon: "i-ph-archive",
       dependencies: dependencies.archive,
     });
     builder.action("restore", {
+      access: "write",
       title: "$dms.table.action_restore",
       icon: "i-ph-arrow-counter-clockwise",
       dependencies: dependencies.restore,
     });
     builder.action(VIEW_ARCHIVED_ACTION, {
+      access: "read",
       title: "$dms.table.action_view_archived",
       icon: "i-ph-eye-closed",
       dependencies: dependencies[VIEW_ARCHIVED_ACTION],
@@ -213,6 +222,7 @@ export function registerTableViewActions<T>(
   }
   if (capabilities.isExportEnabled) {
     builder.action("export", {
+      access: "read",
       title: "$dms.table.action_export",
       icon: "i-ph-download-simple",
       dependencies: dependencies.export,

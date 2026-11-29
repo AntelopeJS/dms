@@ -12,6 +12,7 @@ RegisterPermission(EXPORT_REPORTS_PERMISSION_ID, {
   title: "Export reports",
   description: "Registered with RegisterPermission, outside any page",
   icon: "i-ph-export",
+  access: "read",
 });
 
 const freePlanWorkspaces = new Set<string>();

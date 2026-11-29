@@ -44,6 +44,7 @@ export function toActionPermission(
       (actionId) => `${componentPermissionId}.${actionId}`,
     ),
     defaultGranted: action.definition.defaultGranted,
+    access: action.definition.access,
   };
 }
 

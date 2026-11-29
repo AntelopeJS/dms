@@ -210,6 +210,7 @@ export function createCategoryFunction(
     icon: categoryInfo.icon,
     defaultGranted:
       categoryInfo.publicAccess || opensToMembers(categoryInfo.memberAccess),
+    access: "read",
     ...ownPermission(categoryInfo.permission),
   };
   const ownPermissionId = categoryOwnPermissionId(categoryInfo);

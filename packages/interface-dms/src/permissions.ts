@@ -9,6 +9,12 @@ import {
   type PermissionsResolverContext,
 } from "./permissions-resolver";
 
+/**
+ * What holding a permission lets a member do: `read` only looks at data,
+ * `write` changes it or acts on it.
+ */
+export type PermissionAccess = "read" | "write";
+
 export interface Permission {
   id: string;
   title: string;
@@ -20,6 +26,16 @@ export interface Permission {
    */
   dependencies?: string[];
   defaultGranted?: boolean;
+  /**
+   * Whether the permission only reads data or also changes it. The DMS
+   * declares it on every permission it registers: `read` on a category, a
+   * page and a component, which a member only opens, and on the actions that
+   * show data (a table view's `list`, `select`, `view`, `viewArchived` and
+   * `export`); `write` on the actions that change it. Absent when the module
+   * that registered the permission did not say: read it as unknown, not as
+   * `read`.
+   */
+  access?: PermissionAccess;
 }
 
 export type PermissionTree = {

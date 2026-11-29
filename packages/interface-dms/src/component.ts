@@ -42,7 +42,7 @@ import {
   spliceChildWatches,
   stripWatchActions,
 } from "./internal/component-watches";
-import type { Permission } from "./permissions";
+import type { Permission, PermissionAccess } from "./permissions";
 import type { CreatedPage, MaybePromise } from "./types";
 import { brandClass } from "./utils/internal/brand";
 
@@ -57,6 +57,12 @@ export interface ActionDefinition {
    */
   dependencies?: string[];
   defaultGranted?: boolean;
+  /**
+   * Whether the action only reads data or changes it, carried to its
+   * permission as {@link Permission.access}. Declare it on every action: an
+   * action without it is never granted by a rule that grants reading only.
+   */
+  access?: PermissionAccess;
 }
 
 export class Action {

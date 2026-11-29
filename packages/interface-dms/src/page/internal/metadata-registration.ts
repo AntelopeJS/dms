@@ -37,6 +37,7 @@ export function registerPagePermission(
     icon: pageInfo.icon,
     defaultGranted:
       pageInfo.publicAccess || opensToMembers(pageInfo.memberAccess),
+    access: "read",
     ...ownPermission(pageInfo.permission),
   };
   setRegistered(false);

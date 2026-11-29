@@ -78,6 +78,7 @@ export function registerComponentNode(
       icon: component.metadata.icon,
       description: component.metadata.description,
       defaultGranted: opensToMembers(context.pageInfo()?.memberAccess),
+      access: "read",
     });
   }
   context.notify(node);

@@ -22,6 +22,7 @@ RegisterPermission(PAGE_HEADER_AUDIT_PERMISSION_ID, {
   title: "Open the audit trail",
   icon: "i-ph-scroll",
   description: "Shows the Audit button of the page header demo",
+  access: "read",
 });
 
 interface ExportFile {

@@ -316,6 +316,7 @@ export function tableViewFromSource(
     TABLE_VIEW_COMPONENT_NAME,
   );
   builder.action(LIST_ACTION, {
+    access: "read",
     title: "$dms.table.action_list",
     icon: "i-ph-list",
   });
