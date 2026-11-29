@@ -184,16 +184,14 @@ export class DashboardApiController extends Controller("/api/dashboard") {
   @Get("top-products")
   getTopProducts(
     @Parameter("limit", "query") limitParam: QueryValue,
-    @Parameter("preset", "query") preset: QueryValue,
-    @Parameter("from", "query") from: QueryValue,
-    @Parameter("comparison", "query") comparison: QueryValue,
+    @Period() period: PeriodRequest,
     @Parameter("withSparkline", "query") withSparkline: QueryValue,
   ): TopListPayload {
-    const seed = resolveSeed(queryText(preset), queryText(from));
+    const seed = resolveSeed(period.preset, period.range?.from.toISOString());
     const limit = clampCount(queryText(limitParam), TOP_PRODUCT_DEFAULT_LIMIT);
     const options: BuildTopProductItemOptions = {
       includeSparkline: withSparkline === "true",
-      includeDelta: !!(queryText(comparison) && comparison !== "none"),
+      includeDelta: period.compare !== undefined,
     };
     const items = TOP_PRODUCT_NAMES.slice(
       0,
