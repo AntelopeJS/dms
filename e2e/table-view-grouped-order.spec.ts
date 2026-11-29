@@ -7,11 +7,12 @@ test("a grouped table opens on the first status its badge declares, and its last
 }) => {
   await adminPage.goto(VIEWS_PAGE);
   const table = adminPage.getByRole("table", { name: "Runs by status" });
+  const card = adminPage.locator(".dms-card", { has: table });
   const rows = table.getByRole("row");
 
   await expect(rows.nth(1)).toHaveText(/^\s*Healthy\s*27\s*$/);
 
-  await adminPage.getByRole("button", { name: "Last page" }).last().click();
+  await card.getByRole("button", { name: "Last page" }).click();
   await expect(rows.nth(1)).toHaveText(/^\s*Failing\s*1\s*$/);
   await expect(rows.nth(3)).toHaveText(/^\s*Paused\s*1\s*$/);
 });
