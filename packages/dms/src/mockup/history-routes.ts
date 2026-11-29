@@ -178,6 +178,8 @@ function compileVersion(
   }
   if (compiled.sidebar !== undefined) state.sidebar = compiled.sidebar;
   if (compiled.modules !== undefined) state.modules = compiled.modules;
+  if (compiled.entities !== undefined) state.entities = compiled.entities;
+  if (compiled.connection !== undefined) state.connection = compiled.connection;
   return { version, state, fixtures: compiled.fixtures };
 }
 
