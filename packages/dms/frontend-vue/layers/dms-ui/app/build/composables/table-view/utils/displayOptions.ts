@@ -1,4 +1,4 @@
-import { isBoolean, isString } from "#dms-core/app/utils/type-check";
+import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
 import type {
   KanbanConfig,
   TableViewDisplayConfig,
@@ -20,6 +20,15 @@ const isGroupBy = (value: unknown): value is TableViewGroupBy => {
   return groupBys.includes(value);
 };
 
+export const isGroupValue = (value: unknown): value is string | number | boolean =>
+  isString(value) || isNumber(value) || isBoolean(value);
+
+/** `"items"`, or a list of the values a group holds. */
+const isGroupOrder = (
+  value: unknown,
+): value is NonNullable<TableViewGroupedConfig["order"]> =>
+  value === "items" || (Array.isArray(value) && value.every(isGroupValue));
+
 /** Whether the config declares the `kanban` display's options whole. */
 export const isKanbanConfig = (
   options: DisplayOptions,
@@ -36,5 +45,6 @@ export const isGroupedConfig = (
   !!options &&
   isString(options.groupByField) &&
   isOptionalOf(options.by, isGroupBy) &&
+  isOptionalOf(options.order, isGroupOrder) &&
   isOptionalOf(options.collapsible, isBoolean) &&
   isOptionalOf(options.count, isBoolean);

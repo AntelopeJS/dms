@@ -10,6 +10,8 @@ import {
   type TableViewSourceColumn,
 } from "@antelopejs/interface-dms/base/table-view";
 import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/column-display";
+import { allowedKeysError } from "../validation";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import type { ColumnDisplay as MappedDisplay } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
@@ -140,7 +142,7 @@ function withType(
   if (!type) {
     return refused(
       `${pointer}/type`,
-      `no data type is registered as "${column.type}"`,
+      `no data type is registered as "${column.type}"; the data types are ${registeredDataTypeIds().join(", ")}`,
     );
   }
   const { display: _display, group: _group, ...options } = column;
@@ -206,12 +208,16 @@ export function buildColumn(
   }
   const at = `${pointer}/display`;
   if (Object.hasOwn(display, "kind")) {
-    const mapped = mappedDisplaySchema.safeParse(display);
+    const mapped = mappedDisplaySchema.safeParse(display, {
+      error: allowedKeysError,
+    });
     return mapped.success
       ? mappedColumn(column, key, mapped.data, pointer)
       : { ok: false, issues: zodIssues(at, mapped.error) };
   }
-  const cell = cellDisplaySchema.safeParse(display);
+  const cell = cellDisplaySchema.safeParse(display, {
+    error: allowedKeysError,
+  });
   return cell.success
     ? cellColumn(column, key, cell.data, pointer)
     : { ok: false, issues: zodIssues(at, cell.error) };

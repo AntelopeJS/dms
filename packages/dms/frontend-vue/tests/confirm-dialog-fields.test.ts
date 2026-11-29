@@ -316,4 +316,24 @@ function registerConfirmationFieldTests(
     );
     expect(fixture.closed).not.toHaveBeenCalled();
   });
+
+  it("shows the server's own sentence under its field as text", async () => {
+    const sentence = "<i>role-1</i> has no members left to take over.";
+    const onConfirm = vi.fn().mockRejectedValue(
+      Object.assign(new Error("[POST] 409"), {
+        name: "FetchError",
+        statusCode: 409,
+        data: { field: "reassignTo", text: sentence },
+      }),
+    );
+    fixture.mount({ title: "Delete?", fields: [fixture.reassign], onConfirm });
+    await fixture.flush();
+
+    await fixture.typeIn("role-1");
+    fixture.confirmButton().click();
+    await fixture.flush();
+
+    expect(fixture.host.querySelector("em")?.textContent).toBe(sentence);
+    expect(fixture.host.querySelector("i")).toBeNull();
+  });
 }

@@ -28,7 +28,7 @@ interface LegendItemOption {
   iconColor?: string;
 }
 
-const UNSORTED_KEYS = new Set(["sortKey", "sortDirection"]);
+const UNSORTED_KEYS = new Set(["sortKey", "sortDirection", "groupOrder"]);
 
 /**
  * The footer band of a table view: its texts, the figures the `summary`

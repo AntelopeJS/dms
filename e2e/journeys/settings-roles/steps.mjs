@@ -22,7 +22,11 @@ export const SIGNED_IN = /^\/(?!auth)/;
 export const ON_INVITATIONS = new RegExp(`^${INVITATIONS}$`);
 export const EXPORT_PERMISSION = "playground.reports.export";
 export const PLAYGROUND_ONLY = ["settings", "settings.workspace", "settings.workspace.playground", "settings.workspace.playground.form"];
-export const TOTAL_PERMISSIONS = /1259/;
+/** The editor's or the list's permission count, whatever total the registered pages give. */
+export function permissionCount(/** @type {number} */ count, /** @type {"selected" | "permissions"} */ unit) {
+  return new RegExp(`\\b${count} of [1-9]\\d* ${unit}\\b`);
+}
+export const TOTAL_PERMISSIONS = /\bAll [1-9]\d* · locked\b/;
 export const LONG_NAME = "x".repeat(81);
 
 /**

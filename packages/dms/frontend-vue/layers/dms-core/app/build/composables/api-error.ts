@@ -27,6 +27,7 @@ const recordSchema = z.object({
   data: z.unknown().optional(),
   _data: z.unknown().optional(),
   message: z.unknown().optional(),
+  text: z.unknown().optional(),
   name: z.unknown().optional(),
   severity: z.unknown().optional(),
   params: z.unknown().optional(),
@@ -37,6 +38,7 @@ const recordSchema = z.object({
 
 interface DecodedBody {
   key?: string;
+  text?: string;
   params?: ApiErrorParams;
   severity?: ApiErrorSeverity;
   status?: number;
@@ -47,6 +49,8 @@ export interface DecodedApiFailure {
   cancelled: boolean;
   identity: object | null;
   key?: string;
+  /** A sentence the server wrote for a refusal (a 4xx), shown as it is. */
+  text?: string;
   params?: ApiErrorParams;
   severity: ApiErrorSeverity;
 }
@@ -93,6 +97,7 @@ function decodeBody(input: FailureInput): DecodedBody {
     }
     return {
       key: z.string().safeParse(body.message).data,
+      text: z.string().trim().min(1).safeParse(body.text).data,
       severity: severitySchema.safeParse(body.severity).data,
       params: paramsSchema.safeParse(body.params).data,
       status,
@@ -165,6 +170,9 @@ export function decodeApiFailure(error: FailureInput): DecodedApiFailure {
     cancelled: cancelled && !hasFailedResponse,
     identity,
     key: body.key,
+    ...(body.text &&
+      status !== undefined &&
+      status <= HTTP_CLIENT_MAX && { text: body.text }),
     params: { ...params, ...body.params },
     severity: severityOf(body, status),
   };
