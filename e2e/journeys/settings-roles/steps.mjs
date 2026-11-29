@@ -26,7 +26,7 @@ export const PLAYGROUND_ONLY = ["settings", "settings.workspace", "settings.work
 export function permissionCount(/** @type {number} */ count, /** @type {"selected" | "permissions"} */ unit) {
   return new RegExp(`\\b${count} of [1-9]\\d* ${unit}\\b`);
 }
-export const TOTAL_PERMISSIONS = /\bof [1-9]\d* (?:selected|permissions)\b/;
+export const TOTAL_PERMISSIONS = /\bAll [1-9]\d* · locked\b/;
 export const LONG_NAME = "x".repeat(81);
 
 /**
