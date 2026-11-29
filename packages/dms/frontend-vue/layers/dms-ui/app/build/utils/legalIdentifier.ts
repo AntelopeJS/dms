@@ -1,4 +1,4 @@
-/** Keep in sync with `CompanyNumberCountry` from `@antelopejs/interface-dms`. */
+/** A country whose company registration number is read. */
 export type CompanyNumberCountry = "BE" | "FR";
 
 /**
@@ -249,9 +249,7 @@ const IDENTIFIER_READERS: Record<
 
 /**
  * The stored form of what was typed into an identifier input, or
- * `undefined` when it is not an identifier of the field's kind. The same
- * rules as the server's: keep in sync with
- * `base/data-types/internal/legal-identifiers` of `@antelopejs/interface-dms`.
+ * `undefined` when it is not an identifier of the field's kind.
  */
 export function readIdentifier(
   value: string,
