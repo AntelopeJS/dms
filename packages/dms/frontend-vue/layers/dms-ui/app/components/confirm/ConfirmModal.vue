@@ -27,7 +27,10 @@ import {
 } from "../../composables/confirm/types";
 import { isConfirmTextMatch } from "../../build/composables/confirm/confirmTextMatch";
 import type { ConfirmDialogField } from "#dms-core/app/types/confirm-dialog";
-import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
+import {
+  fieldErrorMessage,
+  resolveFieldErrors,
+} from "#dms-core/app/composables/useFieldErrors";
 
 interface ConfirmModalProps {
   title: string;
@@ -267,12 +270,9 @@ function showFieldErrors(
   });
   if (resolved.fields.length === 0) return false;
   fieldErrors.value = Object.fromEntries(
-    resolved.fields.map(({ field, message, params, fallbackKey }) => [
-      field,
-      resolveError(message, {
-        fallbackKey: fallbackKey ?? "dms.field_errors.invalid",
-        params,
-      })?.message,
+    resolved.fields.map((entry) => [
+      entry.field,
+      fieldErrorMessage(entry, resolveError),
     ]),
   );
   return !resolved.hasUnmatched;

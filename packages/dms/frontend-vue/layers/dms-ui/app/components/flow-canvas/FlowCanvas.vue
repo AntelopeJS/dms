@@ -15,10 +15,7 @@ import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
 import { computed, useId, useSlots } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
-
-const DMS_GRID_GAP = 24;
-const DMS_GRID_DOT_SIZE = 1.2;
-const DMS_GRID_COLOR = "rgba(127, 140, 170, 0.25)";
+import { DOT_GRID } from "../../build/utils/dotGrid";
 
 const ZOOM_RESET_LEVEL = 1;
 const ZOOM_TRANSITION_MS = 200;
@@ -105,9 +102,9 @@ const props = withDefaults(defineProps<Props>(), {
   nodeTypes: undefined,
   edgeTypes: undefined,
   grid: "dots",
-  gridGap: DMS_GRID_GAP,
-  gridSize: DMS_GRID_DOT_SIZE,
-  gridColor: DMS_GRID_COLOR,
+  gridGap: DOT_GRID.gap,
+  gridSize: DOT_GRID.size,
+  gridColor: DOT_GRID.color,
   controls: true,
   minimap: false,
   fitViewOnInit: true,

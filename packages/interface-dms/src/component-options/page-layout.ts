@@ -135,9 +135,38 @@ export function SettingsLayout(
   return dashboardLayout("dms-settings-layout", { ...options });
 }
 
-export function EmptyLayout(): ComponentInfo {
+export interface EmptyLayoutOptions {
+  /**
+   * Leave out the logo above the page and the light or dark theme toggle
+   * beside it, so the page starts at the top of the window. Defaults to
+   * `false`.
+   */
+  hideBrand?: boolean;
+  /**
+   * Leave out the footer under the page: the copyright, the footer links and
+   * the language switcher. Defaults to `false`.
+   */
+  hideFooter?: boolean;
+  /**
+   * The page fills the height of the window instead of growing with its
+   * content, as `DefaultLayout({ fillHeight })` fills the dashboard panel:
+   * the logo and the footer keep their height and the last component of the
+   * page takes the rest. Give its root `flex-1 min-h-0` and let an element
+   * inside it scroll. The page stops shrinking at a minimum height, below
+   * which the window scrolls again. Defaults to `false`.
+   */
+  fillHeight?: boolean;
+}
+
+/**
+ * A page without the dashboard frame: no sidebar and no top bar, the app logo
+ * and a theme toggle above the page and the footer under it. The sign-in and
+ * onboarding pages use it; with `hideBrand`, `hideFooter` and `fillHeight` it
+ * frames a full-screen page, such as a kiosk or a wall screen.
+ */
+export function EmptyLayout(options?: EmptyLayoutOptions): ComponentInfo {
   return {
     componentName: "dms-empty-layout",
-    options: {},
+    options: { ...options },
   };
 }

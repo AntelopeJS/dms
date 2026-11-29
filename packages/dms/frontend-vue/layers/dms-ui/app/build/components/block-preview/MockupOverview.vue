@@ -4,7 +4,6 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
-  useId,
   useTemplateRef,
   watch,
 } from "vue";
@@ -16,6 +15,7 @@ import type {
   MockupDataMode,
   MockupPageState,
 } from "../../utils/mockup";
+import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
@@ -26,6 +26,7 @@ import {
 import { readsRealData } from "../../utils/mockupRealData";
 import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
+import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
@@ -40,12 +41,13 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  * Comment tool adds to; the others wait as placeholders. Nothing is edited
  * here. A frame hovered, or picked with a click, is outlined and shows Open,
  * which opens its page, as a double-click on it or Enter on it focused do.
- * One arrow joins two pages that link: solid, with a head at each end when
- * they link both ways, and dashed from a parent to a sub-page it does not
- * link to. Every arrow shows at all times. While a page is hovered or picked,
- * its arrows are drawn stronger and over the others, which dim. They are laid
- * out once per layout, in the frames' own pixels, so a pan or a zoom moves
- * them with the frames.
+ * One arrow joins two pages that link, with a head at each end when they
+ * link both ways, and a dotted one joins a parent to a sub-page it does not
+ * link to. Every arrow shows at all times, quiet and dashed under the frames
+ * and their titles. While a page is hovered or picked, its arrows light up,
+ * solid and over the titles, the pages at their other end are outlined, and
+ * the other arrows dim. They are laid out once per layout, in the frames' own
+ * pixels, so a pan or a zoom moves them with the frames.
  */
 const props = defineProps<{
   overview: MockupOverview;
@@ -77,7 +79,6 @@ const viewport = useTemplateRef<HTMLElement>("viewport");
 const isSpaceHeld = ref(false);
 const hovered = ref<string>();
 const picked = ref<string>();
-const markerId = useId();
 const panning = ref<{ pointerId: number; x: number; y: number }>();
 
 const camera = computed(() => props.overview.camera.value);
@@ -92,6 +93,7 @@ const labelStyle = computed(() => ({
   transformOrigin: "bottom left",
 }));
 const lineStyle = computed(() => ({ "--dms-line": `${1 / zoom.value}px` }));
+const gridStyle = computed(() => dotGridStyle(camera.value));
 /** Draws a section's title at its own size on the screen, above its first row's page titles. */
 const sectionStyle = computed(() => {
   const scale = sectionLabelScale(zoom.value);
@@ -151,8 +153,22 @@ const raised = computed(
 const arrows = computed(() =>
   overviewArrows(props.overview.frames.value, props.pages),
 );
-const shown = computed(() =>
-  shownArrows(arrows.value, hovered.value ?? picked.value),
+const focus = computed(() => hovered.value ?? picked.value);
+const shown = computed(() => shownArrows(arrows.value, focus.value));
+const quietArrows = computed(() =>
+  shown.value.filter((arrow) => arrow.emphasis !== "focused"),
+);
+const litArrows = computed(() =>
+  shown.value.filter((arrow) => arrow.emphasis === "focused"),
+);
+/** The pages at the other end of the arrows of the page in focus, which are marked as it is. */
+const linked = computed(
+  () =>
+    new Set(
+      litArrows.value.map((arrow) =>
+        arrow.from === focus.value ? arrow.to : arrow.from,
+      ),
+    ),
 );
 
 /** A frame focused with Tab is panned into view, and picked: its arrows stand out. */
@@ -274,6 +290,7 @@ onBeforeUnmount(() => {
     role="region"
     class="bg-muted touch-none overflow-clip outline-none select-none"
     :aria-label="t('dms.mockup.overview_canvas')"
+    :style="gridStyle"
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -286,6 +303,7 @@ onBeforeUnmount(() => {
       :style="[worldStyle, lineStyle]"
       data-dms-mockup-overview-world
     >
+      <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
       <div
         v-for="frame in overview.frames.value"
         :key="frame.id"
@@ -301,6 +319,7 @@ onBeforeUnmount(() => {
         :data-dms-mockup-overview-frame="frame.id"
         :data-live="live.has(frame.id) || undefined"
         :data-picked="picked === frame.id || undefined"
+        :data-linked="linked.has(frame.id) || undefined"
         @mousedown.prevent
         @click="picked = frame.id"
         @dblclick="emit('open', frame.id)"
@@ -414,47 +433,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <svg
-        v-if="shown.length"
-        class="pointer-events-none absolute top-0 left-0 overflow-visible"
-        width="1"
-        height="1"
-        aria-hidden="true"
-        data-dms-mockup-overview-arrows
-      >
-        <defs>
-          <marker
-            v-for="kind in ['link', 'parent']"
-            :id="`${markerId}-${kind}`"
-            :key="kind"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="5"
-            markerHeight="5"
-            orient="auto-start-reverse"
-          >
-            <path
-              d="M 0 0 L 10 5 L 0 10 z"
-              :class="`dms-overview-arrowhead-${kind}`"
-            />
-          </marker>
-        </defs>
-        <path
-          v-for="arrow in shown"
-          :key="`${arrow.from}:${arrow.to}`"
-          :d="arrow.path"
-          :class="`dms-overview-arrow dms-overview-arrow-${arrow.kind}`"
-          :marker-end="`url(#${markerId}-${arrow.kind})`"
-          :marker-start="
-            arrow.isTwoWay ? `url(#${markerId}-${arrow.kind})` : undefined
-          "
-          :data-dms-mockup-overview-arrow="`${arrow.from}>${arrow.to}`"
-          :data-kind="arrow.kind"
-          :data-two-way="arrow.isTwoWay || undefined"
-          :data-emphasis="arrow.emphasis"
-        />
-      </svg>
+      <MockupOverviewArrows :arrows="litArrows" layer="lit" />
       <div
         v-for="slot in slots"
         v-show="slot.page && slot.frame"
@@ -547,34 +526,9 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 calc(var(--dms-line) * 2) var(--ui-primary);
 }
 
-.dms-overview-arrow {
-  fill: none;
-  stroke-width: calc(var(--dms-line) * 2);
-}
-
-.dms-overview-arrow[data-emphasis="focused"] {
-  stroke-width: calc(var(--dms-line) * 3);
-}
-
-.dms-overview-arrow[data-emphasis="dimmed"] {
-  opacity: 0.35;
-}
-
-.dms-overview-arrow-link {
-  stroke: var(--ui-primary);
-}
-
-.dms-overview-arrow-parent {
-  stroke: var(--ui-text-muted);
-  stroke-dasharray: calc(var(--dms-line) * 10) calc(var(--dms-line) * 6);
-}
-
-.dms-overview-arrowhead-link {
-  fill: var(--ui-primary);
-}
-
-.dms-overview-arrowhead-parent {
-  fill: var(--ui-text-muted);
+.dms-overview-frame[data-linked] {
+  outline: calc(var(--dms-line) * 2) dashed var(--ui-primary);
+  outline-offset: calc(var(--dms-line) * 4);
 }
 
 .dms-overview-frame:focus-visible {

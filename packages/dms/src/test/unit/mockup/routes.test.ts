@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { type ClientRequest, get, type IncomingMessage } from "node:http";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { expect } from "chai";
 import type { AxiosInstance } from "axios";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
@@ -432,6 +433,30 @@ describe("[unit] mockup routes: events", () => {
     expect(frames.join("")).to.not.contain('"name":"desk"');
   });
 
+  for (const path of ["desk/events", "events/created"]) {
+    it(`writes a frame on ${path} before undici's body timeout cuts a quiet stream (fails when a mockup nobody edits gets nothing after its hello, which the dev dashboard's proxy drops every 5 minutes and the canvas covers with its reconnecting state)`, async () => {
+      mock.timers.enable({ apis: ["setInterval"] });
+      try {
+        const { request, response } = await openEvents(path, ownerToken);
+        const frames: string[] = [];
+        response.on("data", (chunk: Buffer) =>
+          frames.push(chunk.toString("utf8")),
+        );
+        response.resume();
+
+        mock.timers.tick(UNDICI_BODY_TIMEOUT_MS - 1);
+        const kept = await waitFor(() =>
+          frames.join("").includes(": keepalive\n\n"),
+        );
+        request.destroy();
+
+        expect(kept).to.equal(true);
+      } finally {
+        mock.timers.reset();
+      }
+    });
+  }
+
   it("releases a stream and its watch once the client goes away", async () => {
     const clients = await Promise.all([
       openEvents("desk/events", ownerToken),
@@ -476,6 +501,7 @@ function openEvents(path: string, token: string): Promise<OpenEvents> {
   });
 }
 
+const UNDICI_BODY_TIMEOUT_MS = 300_000;
 const RELEASE_POLL_MS = 20;
 const RELEASE_BUDGET_MS = 1000;
 const CREATED_BUDGET_MS = 3000;

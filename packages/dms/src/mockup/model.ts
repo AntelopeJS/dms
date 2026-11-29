@@ -564,6 +564,8 @@ export interface MockupState {
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
+  /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
+  warnings: MockupIssue[];
 }
 
 /** Whether `value` is a JSON object: neither an array nor a scalar. */

@@ -9,6 +9,7 @@ import {
   onMounted,
   provide,
   ref,
+  toRef,
   useTemplateRef,
   watch,
   type App,
@@ -95,6 +96,7 @@ function stubRuntime(): void {
     onMounted,
     provide,
     ref,
+    toRef,
     useTemplateRef,
     watch,
   })) {

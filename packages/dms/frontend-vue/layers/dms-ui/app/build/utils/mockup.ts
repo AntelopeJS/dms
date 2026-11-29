@@ -114,6 +114,8 @@ export interface MockupState {
   modules?: MockupModule[];
   pages: MockupPageState[];
   issues: MockupIssue[];
+  /** What the spec likely does not show as meant; absent from a backend that reports none. */
+  warnings?: MockupIssue[];
 }
 
 export type MockupAnnotationStatus = "open" | "resolved";
@@ -400,7 +402,9 @@ function isMockupState(
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
     Array.isArray(value.issues) &&
-    value.issues.every(isIssue)
+    value.issues.every(isIssue) &&
+    (value.warnings === undefined ||
+      (Array.isArray(value.warnings) && value.warnings.every(isIssue)))
   );
 }
 
