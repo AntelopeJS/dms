@@ -108,6 +108,7 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
     if (failure.cancelled) return null;
     const params = { ...failure.params, ...options.params };
     const message =
+      failure.text ??
       lookup(failure.key, params) ??
       lookup(options.fallbackKey, params) ??
       lookup(GENERIC_KEY);
