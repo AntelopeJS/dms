@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { createApp, defineComponent, h, nextTick, type App } from "vue";
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  type App,
+} from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const { default: MockupThumbnail } =
@@ -29,7 +36,9 @@ async function mountThumbnail(props: {
 }): Promise<HTMLElement> {
   host = document.createElement("div");
   document.body.append(host);
-  app = createApp(MockupThumbnail, props);
+  app = createApp(
+    defineComponent({ setup: () => () => h(MockupThumbnail, props) }),
+  );
   app.component("UIcon", defineComponent({ setup: () => () => h("span") }));
   app.mount(host);
   await nextTick();
@@ -64,7 +73,8 @@ it("leaves a placeholder and no request when the mockup has no stored image (fai
 });
 
 it("falls back to the placeholder when the image cannot be loaded, and shows the next version again (fails on a broken image left on the card, or a failure remembered for the mockup instead of the version)", async () => {
-  const root = await mountThumbnail({ name: "demo", capturedAt: CAPTURED_AT });
+  const props = reactive({ name: "demo", capturedAt: CAPTURED_AT });
+  const root = await mountThumbnail(props);
 
   root.querySelector("img")?.dispatchEvent(new Event("error"));
   await nextTick();
@@ -75,10 +85,9 @@ it("falls back to the placeholder when the image cannot be loaded, and shows the
   ).not.toBeNull();
 
   const next = "2026-11-14T10:00:00.000Z";
-  app?.unmount();
-  host.remove();
-  const again = await mountThumbnail({ name: "demo", capturedAt: next });
-  expect(again.querySelector("img")?.getAttribute("src")).toContain(
+  props.capturedAt = next;
+  await nextTick();
+  expect(root.querySelector("img")?.getAttribute("src")).toContain(
     encodeURIComponent(next),
   );
 });

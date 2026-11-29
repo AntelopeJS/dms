@@ -250,6 +250,9 @@ export const MOCKUP_WIDTHS: Record<MockupWidth, number> = {
 
 export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 
+/** The path under a mockup's endpoint of the stored image of its first page. */
+export const MOCKUP_CAPTURE_SUFFIX = "/capture";
+
 /** Event of the state stream carrying a {@link MockupState}. */
 export const MOCKUP_STATE_EVENT = "state";
 
@@ -273,7 +276,7 @@ export function mockupCaptureUrl(
   capturedAt: string,
 ): string {
   const origin = baseURL?.replace(/\/+$/, "") ?? "";
-  return `${origin}${mockupEndpoint(name, "/capture")}?v=${encodeURIComponent(capturedAt)}`;
+  return `${origin}${mockupEndpoint(name, MOCKUP_CAPTURE_SUFFIX)}?v=${encodeURIComponent(capturedAt)}`;
 }
 
 export function isMockupWidth(value: string | undefined): value is MockupWidth {

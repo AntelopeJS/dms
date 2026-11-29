@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { mockupCaptureUrl } from "../utils/mockup";
 
 /**
@@ -23,10 +23,6 @@ const url = computed(() =>
     : undefined,
 );
 const shown = computed(() => (url.value === failedUrl.value ? undefined : url.value));
-
-watch(url, (next) => {
-  if (next !== failedUrl.value) failedUrl.value = undefined;
-});
 </script>
 
 <template>
