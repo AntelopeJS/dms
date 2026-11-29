@@ -235,6 +235,28 @@ describe("keeping the images current", () => {
     expect(livePages()).toHaveLength(5);
   });
 
+  it("asks again for a page whose capture failed once a minute passed (fails when one slow capture leaves the page without an image until its spec changes)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await openBoard(3);
+      const posted = spyOn("p2");
+      await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+      await answerCapture("p2", "The page is still loading");
+      await restAfterMove();
+      const asked = () =>
+        posted.filter(({ type }) => type === "capture").length;
+      expect(asked()).toBe(1);
+
+      vi.advanceTimersByTime(60_000);
+      await flush();
+      await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+
+      expect(asked()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("drops the answer to a capture asked before its preview was handed another render, and asks again (fails when an answer that may show another drawing is stored as the page's image)", async () => {
     await openBoard(3);
     const posted = spyOn("p2");
@@ -259,5 +281,35 @@ describe("keeping the images current", () => {
 
     await answerCapture("p2", webp("current"));
     expect(imageOf("p2")).not.toBeNull();
+  });
+});
+
+describe("a viewer built again", () => {
+  it("lays out each captured page at the height it was captured at, with no page live (fails when a reopened Overview cuts every image at the floor height)", async () => {
+    await openBoard(12);
+    for (let round = 0; round < 12; round += 1) {
+      for (const page of livePages()) {
+        await sayFrom(page, { type: "resize", height: 2400 });
+        await sayFrom(page, { type: "layout", blocks: LAYOUT });
+        await answerCapture(page, webp(page));
+      }
+      await bootLive();
+    }
+    const pages = findAll("[data-dms-mockup-overview-frame]").map(
+      (frame) => frame.getAttribute("data-dms-mockup-overview-frame") ?? "",
+    );
+    const heights = () =>
+      pages.map((page) => frameOf(page)?.getAttribute("style") ?? "");
+    const before = heights();
+    expect(before.every((style) => style.includes("height: 2400px"))).toBe(
+      true,
+    );
+
+    viewer.unmount();
+    ({ viewer } = await mountOverviewViewer(12, [], { name: "demo" }));
+    await measure();
+
+    expect(livePages()).toHaveLength(0);
+    expect(heights()).toEqual(before);
   });
 });

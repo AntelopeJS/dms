@@ -19,6 +19,7 @@ import {
   captureKey,
   mockupCaptures,
   storePageCapture,
+  type CapturedLayout,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
 import {
@@ -50,6 +51,9 @@ const FIT_PADDING_PX = 56;
 
 /** The room a fit keeps once the frames sit under section titles, which stand above their pages' titles. */
 const SECTIONED_FIT_PADDING_PX = 96;
+
+/** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
+const CAPTURE_RETRY_MS = 60_000;
 
 /** How much one step of the zoom buttons zooms. */
 const ZOOM_STEP = 1.5;
@@ -219,6 +223,7 @@ type Viewport = ReturnType<typeof useViewport>;
  * kept per page, so they outlive the iframe that reported them.
  */
 function usePageReports(options: OverviewOptions) {
+  const captured = mockupCaptures(options.name);
   const pages = computed(() =>
     options.pages.value.filter((page) => !page.generated),
   );
@@ -248,7 +253,9 @@ function usePageReports(options: OverviewOptions) {
           ])
           .map((page) => ({
             id: page.id,
-            height: heights.value.get(page.id),
+            height:
+              heights.value.get(page.id) ??
+              captured.value.get(page.id)?.height,
           })),
       })),
     );
@@ -259,7 +266,10 @@ function usePageReports(options: OverviewOptions) {
     pages.value.flatMap((page) => {
       const frame = frames.value.find((entry) => entry.id === page.id);
       if (!frame) return [];
-      const blocks = layouts.value.get(page.id) ?? [];
+      const blocks =
+        layouts.value.get(page.id) ??
+        captured.value.get(page.id)?.blocks ??
+        [];
       return [
         { page, blocks, width: frame.rect.width, height: frame.rect.height },
       ];
@@ -271,20 +281,47 @@ function usePageReports(options: OverviewOptions) {
     }
     if (blocks) layouts.value = new Map(layouts.value).set(page, blocks);
   }
-  return { frames, labels, canvases, report };
+  return {
+    frames,
+    labels,
+    canvases,
+    report,
+    drawnOf: (page: string): CapturedLayout => ({
+      height: heights.value.get(page),
+      blocks: layouts.value.get(page),
+    }),
+  };
 }
 
 /**
  * The images of the pages, which show a page whose frame is not drawn live:
  * kept by mockup, outside the viewer, which the dashboard builds again on a
- * step of the browser's history, so the list of mockups can read them. A
- * capture is current while its key is the page's own, which leaves out the
- * sidebar, so changing one page recaptures that page alone. A page whose live
- * frame could not draw its image is not asked again for the same key.
+ * step of the browser's history, so a viewer built again finds them, with
+ * the height and blocks each page had when it was captured. A capture is
+ * current while its key is the page's own, which leaves out the sidebar, so
+ * changing one page recaptures that page alone. A page whose live frame could
+ * not draw its image is not asked again for the same key until
+ * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again.
  */
-function usePageCaptures(options: OverviewOptions) {
+function usePageCaptures(
+  options: OverviewOptions,
+  drawnOf: (page: string) => CapturedLayout,
+) {
   const captures = mockupCaptures(options.name);
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
+  const retries = new Set<ReturnType<typeof setTimeout>>();
+  function forget(page: string, key: string): void {
+    if (failed.value.get(page) !== key) return;
+    const next = new Map(failed.value);
+    next.delete(page);
+    failed.value = next;
+  }
+  watch(options.isOpen, () => {
+    if (failed.value.size) failed.value = new Map();
+  });
+  onBeforeUnmount(() => {
+    for (const retry of retries) clearTimeout(retry);
+  });
   const keys = computed(
     () =>
       new Map(
@@ -301,9 +338,14 @@ function usePageCaptures(options: OverviewOptions) {
     needsCapture: (page: string, key: string) =>
       captures.value.get(page)?.key !== key && failed.value.get(page) !== key,
     capture: (page: string, key: string, image: Blob) =>
-      storePageCapture(options.name, page, key, image),
+      storePageCapture(options.name, page, key, image, drawnOf(page)),
     captureFailed: (page: string, key: string) => {
       failed.value = new Map(failed.value).set(page, key);
+      const retry = setTimeout(() => {
+        retries.delete(retry);
+        forget(page, key);
+      }, CAPTURE_RETRY_MS);
+      retries.add(retry);
     },
   };
 }
@@ -493,7 +535,8 @@ function useCameraControls(
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const viewport = useViewport();
-  const { frames, labels, canvases, report } = usePageReports(options);
+  const { frames, labels, canvases, report, drawnOf } =
+    usePageReports(options);
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,
   );
@@ -508,7 +551,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
   watch(isOpen, (isShown) => {
     if (!isShown) picked.value = undefined;
   });
-  const captured = usePageCaptures(options);
+  const captured = usePageCaptures(options, drawnOf);
   const { slots, booted } = useLiveSlots(
     isOpen,
     { frames, picked, captured },

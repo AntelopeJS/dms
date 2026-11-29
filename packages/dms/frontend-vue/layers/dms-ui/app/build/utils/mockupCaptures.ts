@@ -1,5 +1,8 @@
 import { shallowRef, type Ref, type ShallowRef } from "vue";
-import type { PreviewNavigation } from "./blockPreviewMessages";
+import type {
+  PreviewBlockRect,
+  PreviewNavigation,
+} from "./blockPreviewMessages";
 import type { MockupPageState } from "./mockup";
 import { mockupPageRender } from "./mockupFrame";
 import { mockupDataTree } from "./mockupRealData";
@@ -10,6 +13,16 @@ export interface PageCapture {
   key: string;
   /** An object URL of the image, WebP where the browser encodes it. */
   url: string;
+  /** The height of the page the image shows, as its preview reported it. */
+  height?: number;
+  /** Where each block of the page sat in the image, for the pins of a frame no live preview reported. */
+  blocks?: PreviewBlockRect[];
+}
+
+/** What the live preview of a page reported of the drawing it was captured from. */
+export interface CapturedLayout {
+  height?: number;
+  blocks?: PreviewBlockRect[];
 }
 
 /** The captures of a mockup by page id. */
@@ -33,8 +46,8 @@ export function captureKey(page: MockupPageState, realData: boolean): string {
 
 /**
  * The captures of each mockup, kept outside the viewer, which the dashboard
- * builds again on a step of the browser's history, so the list of mockups
- * can show a page the Overview drew.
+ * builds again on a step of the browser's history, so a viewer built again,
+ * or another view of the mockup, can show a page the Overview drew.
  */
 const stores = new Map<string, ShallowRef<PageCaptures>>();
 
@@ -59,18 +72,20 @@ export function pageCapture(
   return storeOf(name).value.get(page);
 }
 
-/** Keeps `image` as the capture of `page` of the mockup `name`, drawn from `key`, and releases the image it replaces. */
+/** Keeps `image` as the capture of `page` of the mockup `name`, drawn from `key` at the height and with the blocks of `drawn`, and releases the image it replaces. */
 export function storePageCapture(
   name: string,
   page: string,
   key: string,
   image: Blob,
+  drawn: CapturedLayout = {},
 ): void {
   const store = storeOf(name);
   const replaced = store.value.get(page);
   store.value = new Map(store.value).set(page, {
     key,
     url: URL.createObjectURL(image),
+    ...drawn,
   });
   if (replaced) URL.revokeObjectURL(replaced.url);
 }
