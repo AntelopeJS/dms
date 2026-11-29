@@ -1,0 +1,263 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import {
+  flush,
+  mockupState,
+  type MountedViewer,
+} from "./helpers/mockup-runtime";
+import {
+  mountOverviewViewer,
+  overviewDriver,
+  overviewPages,
+} from "./helpers/mockup-overview";
+import { stubObjectUrls } from "./helpers/object-urls";
+import { defined } from "./helpers/defined";
+
+let viewer: MountedViewer;
+
+const {
+  find,
+  findAll,
+  live,
+  spyOn,
+  sayFrom,
+  answerCapture,
+  bootLive,
+  measure,
+  click,
+  wheel,
+} = overviewDriver(() => viewer);
+
+const urls = stubObjectUrls();
+
+const LAYOUT = [
+  { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
+];
+
+afterEach(() => {
+  viewer.unmount();
+  clearMockupCaptures("demo");
+  vi.unstubAllGlobals();
+});
+
+async function openBoard(count: number): Promise<void> {
+  ({ viewer } = await mountOverviewViewer(count, [], { name: "demo" }));
+  await measure();
+  await bootLive();
+}
+
+const frameOf = (page: string) =>
+  find(`[data-dms-mockup-overview-frame="${page}"]`);
+const imageOf = (page: string) =>
+  frameOf(page)?.querySelector<HTMLImageElement>(
+    "[data-dms-mockup-overview-capture]",
+  ) ?? null;
+const placeholderOf = (page: string) =>
+  frameOf(page)?.querySelector("[data-dms-mockup-overview-placeholder]") ??
+  null;
+const iframeOf = (page: string) => live(page)?.querySelector("iframe") ?? null;
+const livePages = () =>
+  findAll("[data-dms-mockup-overview-slot]").flatMap((slot) => {
+    const page = slot.getAttribute("data-dms-mockup-overview-slot");
+    return page ? [page] : [];
+  });
+const webp = (name = "image") => new Blob([name], { type: "image/webp" });
+const restAfterMove = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await flush();
+};
+
+/** Has each live frame report its page drawn and its preview answer the capture it is asked for, round after round as the slots move on, until every page has been captured. */
+async function captureEveryPage(count: number): Promise<void> {
+  for (let round = 0; round < count; round += 1) {
+    for (const page of livePages()) {
+      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+      await answerCapture(page, webp(`${page}-${round}`));
+    }
+    await bootLive();
+  }
+}
+
+describe("capturing the pages of the Overview", () => {
+  it("has a page drawn live captured, and its frame shows the image its preview answered with, the other frames staying placeholders (fails when the slot never asks for the image, or the frame ignores the answer)", async () => {
+    await openBoard(3);
+    const posted = spyOn("p2");
+
+    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+
+    expect(posted).toContainEqual(expect.objectContaining({ type: "capture" }));
+    expect(imageOf("p2")).toBeNull();
+    expect(placeholderOf("p2")).not.toBeNull();
+
+    await answerCapture("p2", webp());
+
+    expect(imageOf("p2")?.getAttribute("src")).toBe(urls.created[0]?.url);
+    expect(imageOf("p2")?.getAttribute("decoding")).toBe("async");
+    expect(placeholderOf("p2")).toBeNull();
+    expect(imageOf("p1")).toBeNull();
+    expect(placeholderOf("p1")).not.toBeNull();
+  });
+
+  it("asks for the image of a page only once it is drawn, and only while the camera rests (fails when a slot asks as soon as its preview is ready, or in the middle of a pan)", async () => {
+    await openBoard(3);
+    const posted = spyOn("p2");
+    const asked = () => posted.filter(({ type }) => type === "capture");
+    expect(asked()).toHaveLength(0);
+
+    await wheel({ deltaX: 20 });
+    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    expect(asked()).toHaveLength(0);
+
+    await restAfterMove();
+
+    expect(asked()).toHaveLength(1);
+  });
+
+  it("keeps the image of every page, so a frame whose page left the live set still shows it and no page is blank (fails when a page that gives up its slot goes back to a placeholder)", async () => {
+    await openBoard(12);
+
+    await captureEveryPage(12);
+
+    expect(findAll("[data-dms-mockup-overview-capture]")).toHaveLength(12);
+    expect(findAll("[data-dms-mockup-overview-placeholder]")).toHaveLength(0);
+    expect(
+      findAll("[data-dms-mockup-overview-preview]").length,
+    ).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("the frames of the Overview as pages come and go from the live set", () => {
+  it("swaps a page that is picked to a live frame, its image staying under the iframe, which stays invisible until the page is drawn (fails when the image goes at the swap, or the slot shows the page it drew before)", async () => {
+    await openBoard(12);
+    await captureEveryPage(12);
+    const far = defined(
+      findAll("[data-dms-mockup-overview-frame]")
+        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
+        .find((page) => page && !livePages().includes(page)),
+    );
+    const image = imageOf(far)?.getAttribute("src");
+
+    await click(`[data-dms-mockup-overview-frame="${far}"]`);
+    await bootLive();
+
+    const iframe = iframeOf(far);
+    expect(iframe).not.toBeNull();
+    expect(iframe?.classList).toContain("invisible");
+    expect(iframe?.hasAttribute("data-drawn")).toBe(false);
+    expect(imageOf(far)?.getAttribute("src")).toBe(image);
+
+    await sayFrom(far, { type: "layout", blocks: LAYOUT });
+
+    expect(iframeOf(far)?.classList).not.toContain("invisible");
+    expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(true);
+    expect(imageOf(far)?.getAttribute("src")).toBe(image);
+  });
+
+  it("draws live the pages that come in view once a frame is wide enough to read, their images staying until their frames are drawn (fails when a page in view stays an image at full size, or loses its image while it boots)", async () => {
+    await openBoard(12);
+    await captureEveryPage(12);
+    const before = livePages();
+
+    for (let notch = 0; notch < 5; notch += 1) {
+      await wheel({ ctrlKey: true, deltaY: -25, clientX: 600, clientY: 400 });
+    }
+    await restAfterMove();
+    await bootLive();
+
+    const arrived = livePages().filter((page) => !before.includes(page));
+    expect(arrived.length).toBeGreaterThan(0);
+    for (const page of arrived) {
+      expect(iframeOf(page)?.hasAttribute("data-drawn")).toBe(false);
+      expect(imageOf(page)).not.toBeNull();
+    }
+  });
+});
+
+describe("keeping the images current", () => {
+  it("captures a page again when its own spec changes, and no other page, whatever the sidebar says of the change (fails when every page is captured again, or none)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    const first = imageOf("p2")?.getAttribute("src");
+    const asked = new Map(
+      ["p1", "p2", "p3"].map((page) => [page, spyOn(page)] as const),
+    );
+    const requests = (page: string) =>
+      asked.get(page)?.filter(({ type }) => type === "capture").length;
+
+    const pages = overviewPages(3);
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        pages: pages.map((page) =>
+          page.id === "p2"
+            ? {
+                ...page,
+                title: "Renamed",
+                tree: [{ type: "KpiCard", options: { title: "Edited" } }],
+              }
+            : page,
+        ),
+      }),
+    );
+    await measure();
+    expect(imageOf("p2")?.hasAttribute("data-stale")).toBe(true);
+    expect(imageOf("p2")?.getAttribute("src")).toBe(first);
+    await bootLive();
+    for (const page of ["p1", "p2", "p3"]) {
+      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+    }
+
+    expect(requests("p2")).toBe(1);
+    expect(requests("p1")).toBe(0);
+    expect(requests("p3")).toBe(0);
+    await answerCapture("p2", webp("edited"));
+    expect(imageOf("p2")?.hasAttribute("data-stale")).toBe(false);
+    expect(imageOf("p2")?.getAttribute("src")).not.toBe(first);
+    expect(urls.revoked).toContain(first);
+  });
+
+  it("does not ask again for a page whose capture failed, and gives its slot to a page that has none (fails when a failing page is captured in a loop or holds its slot)", async () => {
+    await openBoard(12);
+    const posted = spyOn("p3");
+    await sayFrom("p3", { type: "layout", blocks: LAYOUT });
+    expect(livePages()).toContain("p3");
+
+    await answerCapture("p3", "The page is still loading");
+    await bootLive();
+    await restAfterMove();
+
+    expect(posted.filter(({ type }) => type === "capture")).toHaveLength(1);
+    expect(imageOf("p3")).toBeNull();
+    expect(placeholderOf("p3")).not.toBeNull();
+    expect(livePages()).not.toContain("p3");
+    expect(livePages()).toHaveLength(5);
+  });
+
+  it("drops the answer to a capture asked before its preview was handed another render, and asks again (fails when an answer that may show another drawing is stored as the page's image)", async () => {
+    await openBoard(3);
+    const posted = spyOn("p2");
+    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    const asked = () => posted.filter(({ type }) => type === "capture").length;
+    expect(asked()).toBe(1);
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        pages: overviewPages(3).map((page) =>
+          page.id === "p3" ? { ...page, title: "Renamed" } : page,
+        ),
+      }),
+    );
+    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await answerCapture("p2", webp("late"));
+
+    expect(imageOf("p2")).toBeNull();
+    expect(asked()).toBe(2);
+
+    await answerCapture("p2", webp("current"));
+    expect(imageOf("p2")).not.toBeNull();
+  });
+});

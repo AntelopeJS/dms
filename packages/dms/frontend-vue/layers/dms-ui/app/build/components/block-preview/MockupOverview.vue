@@ -37,8 +37,12 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * pans with Space and a drag, a middle-button drag, the wheel or the arrow
  * keys, and zooms around the pointer with Ctrl or ⌘ and the wheel, or a
  * pinch. A mockup with sections lays each section's frames out in rows of
- * their own, under the section's title. The frames near the view are drawn live with their pins, which the
- * Comment tool adds to; the others wait as placeholders. Nothing is edited
+ * their own, under the section's title. Each page is drawn live once and
+ * captured as an image, which its frame shows from then on, so no page ever
+ * goes blank: a frame shows the page's image until its live drawing covers it,
+ * and a page never captured shows a grey outline of its blocks. The picked
+ * page, and the frames in view while they are wide enough to read, are drawn
+ * live with their pins, which the Comment tool adds to. Nothing is edited
  * here. A frame hovered, or picked with a click, is outlined and shows Open,
  * which opens its page, as a double-click on it or Enter on it focused do.
  * One arrow joins two pages that link, with a head at each end when they
@@ -81,7 +85,7 @@ const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
 const isSpaceHeld = ref(false);
 const hovered = ref<string>();
-const picked = ref<string>();
+const picked = computed(() => props.overview.picked.value);
 const panning = ref<{ pointerId: number; x: number; y: number }>();
 
 const world = useTemplateRef<HTMLElement>("world");
@@ -160,6 +164,26 @@ const live = computed(
       ),
     ),
 );
+/** The image the frame of `id` keeps of its page, current or out of date. */
+function captureOf(id: string) {
+  return props.overview.captures.value.get(id);
+}
+
+/** Whether the page `id` has no capture for the way it draws now, and no failed try for it. */
+function wantsCapture(id: string): boolean {
+  const key = props.overview.captureKeys.value.get(id);
+  return key !== undefined && props.overview.needsCapture(id, key);
+}
+
+/** Whether the image of `id` shows a page as it was drawn before its last change. */
+function isStale(id: string): boolean {
+  const capture = captureOf(id);
+  return (
+    capture !== undefined &&
+    capture.key !== props.overview.captureKeys.value.get(id)
+  );
+}
+
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
 const raised = computed(
   () =>
@@ -193,7 +217,7 @@ const linked = computed(
 /** A frame focused with Tab is panned into view, and picked: its arrows stand out. */
 function focusFrame(id: string): void {
   props.overview.reveal(id);
-  picked.value = id;
+  props.overview.pick(id);
 }
 
 /** The title of the page `id` is a sub-page of, which its frame's title names first. */
@@ -239,7 +263,7 @@ function isOnCanvas(target: EventTarget | null): boolean {
 
 function onPointerDown(event: PointerEvent): void {
   if (isOnCanvas(event.target)) viewport.value?.focus({ preventScroll: true });
-  if (event.target === viewport.value) picked.value = undefined;
+  if (event.target === viewport.value) props.overview.pick(undefined);
   const isPan =
     event.button === MIDDLE_BUTTON || (event.button === 0 && isSpaceHeld.value);
   if (!isPan) return;
@@ -343,7 +367,7 @@ onBeforeUnmount(() => {
         :data-picked="picked === frame.id || undefined"
         :data-linked="linked.has(frame.id) || undefined"
         @mousedown.prevent
-        @click="picked = frame.id"
+        @click="overview.pick(frame.id)"
         @dblclick="emit('open', frame.id)"
         @keydown.enter.prevent="emit('open', frame.id)"
         @focus="focusFrame(frame.id)"
@@ -395,23 +419,35 @@ onBeforeUnmount(() => {
             </span>
           </div>
         </div>
-        <div
-          v-if="!live.has(frame.id)"
-          class="bg-default absolute inset-0 grid place-items-center rounded-md"
-          data-dms-mockup-overview-placeholder
-        >
+        <div class="absolute inset-0 overflow-hidden rounded-md">
+          <img
+            v-if="captureOf(frame.id)"
+            :src="captureOf(frame.id)?.url"
+            alt=""
+            decoding="async"
+            draggable="false"
+            class="pointer-events-none absolute top-0 left-0 block w-full max-w-none select-none"
+            :data-stale="isStale(frame.id) || undefined"
+            data-dms-mockup-overview-capture
+          />
           <div
-            v-for="block in blocksById.get(frame.id)"
-            :key="block.path"
-            class="border-default bg-muted absolute rounded-sm border"
-            :style="rectStyle(block.rect)"
-            data-dms-mockup-overview-snapshot-block
-          />
-          <UIcon
-            v-if="!blocksById.get(frame.id)?.length"
-            :name="pageById.get(frame.id)?.icon ?? 'i-ph-frame-corners-light'"
-            class="dms-overview-unscaled text-dimmed size-6"
-          />
+            v-else
+            class="bg-default absolute inset-0 grid place-items-center"
+            data-dms-mockup-overview-placeholder
+          >
+            <div
+              v-for="block in blocksById.get(frame.id)"
+              :key="block.path"
+              class="border-default bg-muted absolute rounded-sm border"
+              :style="rectStyle(block.rect)"
+              data-dms-mockup-overview-snapshot-block
+            />
+            <UIcon
+              v-if="!blocksById.get(frame.id)?.length"
+              :name="pageById.get(frame.id)?.icon ?? 'i-ph-frame-corners-light'"
+              class="dms-overview-unscaled text-dimmed size-6"
+            />
+          </div>
         </div>
         <div
           v-if="hovered === frame.id || picked === frame.id"
@@ -471,8 +507,13 @@ onBeforeUnmount(() => {
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
             :height="slot.frame.rect.height"
+            :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
+            :wants-capture="wantsCapture(slot.page.id)"
+            :is-moving="overview.isMoving"
             @report="overview.report"
             @booted="overview.booted(slot.index)"
+            @capture="overview.capture"
+            @capture-failed="overview.captureFailed"
           />
           <MockupPinLayer :pins="pins" :page="slot.page.id" />
         </template>

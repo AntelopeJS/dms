@@ -327,34 +327,61 @@ function overlaps(left: PreviewRect, right: PreviewRect): boolean {
   );
 }
 
+/** How wide a frame is on the screen, at least, for its page to be worth drawing live: a narrower frame is a thumbnail, which its image serves as well. */
+export const LIVE_FRAME_MIN_SCREEN_WIDTH = 400;
+
+/** What decides which pages the live slots draw. */
+export interface LiveView {
+  frames: readonly OverviewFrame[];
+  camera: OverviewCamera;
+  viewport: ViewportSize;
+  /** The page picked with a click, if any. */
+  picked: string | undefined;
+  /** Whether the page has no image, or one that is out of date. */
+  needsCapture: (page: string) => boolean;
+}
+
 /**
- * The frames worth drawing live, nearest the middle of the view first: those
- * in view, and those within half a viewport of it, which panning reaches next.
+ * The pages to draw live, most wanted first: the picked page; the frames in
+ * view, while a frame is at least {@link LIVE_FRAME_MIN_SCREEN_WIDTH} wide on
+ * the screen, those with no current image before the others, each group
+ * nearest the middle of the view first; then every page with no current
+ * image, nearest first. A page in view with no image comes before the pages
+ * in view that have one, so a view of more frames than slots still draws and
+ * captures each of them. The caller hands slots to the first few.
  */
-export function nearbyFrames(
-  frames: readonly OverviewFrame[],
-  camera: OverviewCamera,
-  viewport: ViewportSize,
-): string[] {
+export function wantedLivePages({
+  frames,
+  camera,
+  viewport,
+  picked,
+  needsCapture,
+}: LiveView): string[] {
   const width = viewport.width / camera.zoom;
   const height = viewport.height / camera.zoom;
   const { x, y } = toWorld(camera, { x: 0, y: 0 });
-  const reach = {
-    x: x - width / 2,
-    y: y - height / 2,
-    width: width * 2,
-    height: height * 2,
-  };
+  const view = { x, y, width, height };
   const middle = { x: x + width / 2, y: y + height / 2 };
   const distance = ({ rect }: OverviewFrame) =>
     Math.hypot(
       rect.x + rect.width / 2 - middle.x,
       rect.y + rect.height / 2 - middle.y,
     );
-  return frames
-    .filter(({ rect }) => overlaps(rect, reach))
-    .sort((left, right) => distance(left) - distance(right))
-    .map(({ id }) => id);
+  const nearest = [...frames].sort((a, b) => distance(a) - distance(b));
+  const isWide =
+    OVERVIEW_FRAME_WIDTH * camera.zoom >= LIVE_FRAME_MIN_SCREEN_WIDTH;
+  const inView = isWide
+    ? nearest.filter(({ rect }) => overlaps(rect, view)).map(({ id }) => id)
+    : [];
+  const wanted = [
+    ...(picked !== undefined && frames.some(({ id }) => id === picked)
+      ? [picked]
+      : []),
+    ...inView.filter(needsCapture),
+    ...inView.filter((id) => !needsCapture(id)),
+    ...nearest.map(({ id }) => id).filter(needsCapture),
+  ];
+  return [...new Set(wanted)];
 }
 
 /**
