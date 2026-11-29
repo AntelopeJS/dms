@@ -74,3 +74,16 @@ it.each([
     );
   },
 );
+
+it("rules the first line by the rounded column count", async () => {
+  const root = await mountList(
+    2.4,
+    [0, 1, 2].map((index) => ({ label: `Field ${index}` })),
+  );
+  const rows = [...root.querySelectorAll("dl > div")];
+  expect(rows.map((row) => row.className.includes("border-t-0"))).toEqual([
+    true,
+    true,
+    false,
+  ]);
+});

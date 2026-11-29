@@ -91,12 +91,11 @@ const COLUMN_CLASSES: Record<
 
 const { locale, t } = useI18n();
 
-const columnClass = computed(
-  () =>
-    COLUMN_CLASSES[
-      Math.min(MAX_COLUMNS, Math.max(1, Math.round(props.columns)))
-    ],
+const columnCount = computed(() =>
+  Math.min(MAX_COLUMNS, Math.max(1, Math.round(props.columns))),
 );
+
+const columnClass = computed(() => COLUMN_CLASSES[columnCount.value]);
 
 /** Where the row at each position joins the first line, which has no rule above it. */
 const FIRST_LINE_CLASSES = [
@@ -112,7 +111,7 @@ const fullWidthIndex = computed(() => {
 
 function firstLineClass(index: number): string | undefined {
   const isOnFirstLine =
-    index === 0 || (index < props.columns && index < fullWidthIndex.value);
+    index === 0 || (index < columnCount.value && index < fullWidthIndex.value);
   return isOnFirstLine ? FIRST_LINE_CLASSES[index] : undefined;
 }
 
