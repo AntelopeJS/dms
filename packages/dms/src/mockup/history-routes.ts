@@ -40,6 +40,7 @@ import {
   jsonObjectSchema,
   pageIdSchema,
   parseMockupName,
+  stateParts,
 } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { type MockupSubject, notFound } from "./refusals";
@@ -171,15 +172,8 @@ function compileVersion(
     revision: 0,
     pages: readingVersion(compiled.pages, name, version.seq),
     issues: compiled.issues,
+    ...stateParts(compiled),
   };
-  if (compiled.title !== undefined) state.title = compiled.title;
-  if (compiled.categories !== undefined) {
-    state.categories = compiled.categories;
-  }
-  if (compiled.sidebar !== undefined) state.sidebar = compiled.sidebar;
-  if (compiled.modules !== undefined) state.modules = compiled.modules;
-  if (compiled.entities !== undefined) state.entities = compiled.entities;
-  if (compiled.connection !== undefined) state.connection = compiled.connection;
   return { version, state, fixtures: compiled.fixtures };
 }
 

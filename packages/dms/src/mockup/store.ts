@@ -36,6 +36,7 @@ import {
   mockupBuiltSchema,
   mockupSourceSchema,
   parseMockupName,
+  stateParts,
 } from "./model";
 import type { PresenceSnapshot } from "./presence";
 import { readSpecText, withSpecLock } from "./source";
@@ -466,19 +467,13 @@ export class MockupStore {
   }
 
   private toState(name: MockupName, entry: Entry): MockupState {
-    const state: MockupState = {
+    return {
       name,
       revision: entry.revision,
       pages: entry.pages,
       issues: entry.issues,
+      ...stateParts(entry),
     };
-    if (entry.title !== undefined) state.title = entry.title;
-    if (entry.categories !== undefined) state.categories = entry.categories;
-    if (entry.sidebar !== undefined) state.sidebar = entry.sidebar;
-    if (entry.modules !== undefined) state.modules = entry.modules;
-    if (entry.entities !== undefined) state.entities = entry.entities;
-    if (entry.connection !== undefined) state.connection = entry.connection;
-    return state;
   }
 
   private async specEvent(name: MockupName): Promise<MockupEvent> {
