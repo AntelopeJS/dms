@@ -167,18 +167,55 @@
       "type": "array",
       "maxItems": 50,
       "uniqueItems": true,
-      "description": "The DMS modules the app needs, by their ids in the module store catalog. Building the mockup installs each one (`ajs project modules add <package>`), and the viewer lists them.",
+      "description": "The DMS modules the app needs. A string is a catalog module's id in the module store catalog: building the mockup installs it (`ajs project modules add <package>`), the viewer lists it, and it brings the pages of its manifest, drawn from fixtures. A spec page with the id of a manifest page, such as saas-plans, overrides it. An object is a custom module: a menu root grouping spec pages. Each module is a menu root, with its sub-sections, under the app's own menu.",
       "items": {
-        "enum": [
-          "ai",
-          "api",
-          "automation",
-          "database",
-          "lang",
-          "mailing",
-          "marketing",
-          "media",
-          "saas"
+        "anyOf": [
+          {
+            "enum": [
+              "ai",
+              "api",
+              "automation",
+              "database",
+              "lang",
+              "mailing",
+              "marketing",
+              "media",
+              "saas"
+            ],
+            "description": "A catalog module's id."
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "pages"
+            ],
+            "additionalProperties": false,
+            "description": "A custom module: a menu root listing spec pages. Its id is no catalog id.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "description": "An icon name, e.g. i-ph-truck."
+              },
+              "pages": {
+                "type": "array",
+                "maxItems": 50,
+                "description": "The ids of the spec pages the module lists, in menu order. A listed page sets no category.",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                }
+              }
+            }
+          }
         ]
       }
     },

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
-  compileModules,
   type JsonObject,
   defaultMockupsDir,
   parseSpecObject,
+  planModules,
   readSpecText,
 } from "../../mockup";
 import { defineTool, jsonResult, textResult } from "../tool";
@@ -19,13 +19,20 @@ function listMembers(members: string[]): string {
   return `its members are: ${shown}${more > 0 ? `, and ${more} more` : ""}`;
 }
 
-/** Which package installs each module the spec lists; empty when it lists none. */
+/** Which package installs each catalog module the spec lists; empty when it lists none. */
 function packageNote(spec: JsonObject): string {
-  const modules = compileModules(
-    z.array(z.string()).catch([]).parse(spec.modules),
+  const ids = z
+    .array(z.unknown())
+    .catch([])
+    .parse(spec.modules)
+    .flatMap((entry) => {
+      const id = z.string().safeParse(entry);
+      return id.success ? [id.data] : [];
+    });
+  const named = planModules(ids, []).modules.flatMap((entry) =>
+    entry.package === undefined ? [] : [`${entry.id} is ${entry.package}`],
   );
-  if (modules.length === 0) return "";
-  const named = modules.map((entry) => `${entry.id} is ${entry.package}`);
+  if (named.length === 0) return "";
   return `Building the mockup installs its modules with \`ajs project modules add <package>\`: ${named.join(", ")}.`;
 }
 

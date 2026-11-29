@@ -27,7 +27,7 @@ import type {
   MockupState,
 } from "./model";
 import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
-import { compileModules } from "./modules";
+import { type PagePlacement, planModules } from "./modules";
 import { type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
@@ -344,8 +344,7 @@ function scopeOf(
  * The issues are the fixture side's alone: both sides share every node.
  */
 function compilePage(
-  page: MockupSpecPage,
-  pointer: string,
+  { page, pointer, manifest, placed }: PagePlacement,
   spec: SpecScope,
 ): MockupPageState {
   const pageScope = scopeOf(page, spec, spec.issues);
@@ -386,7 +385,9 @@ function compilePage(
   if (page.menu === false) state.menu = false;
   if (isCustom) state.custom = true;
   if (page.parent !== undefined) state.parent = page.parent;
-  if (page.category !== undefined) state.category = page.category;
+  const category = placed ? placed.category : page.category;
+  if (category !== undefined) state.category = category;
+  if (manifest) state.generated = true;
   if (page.icon !== undefined) state.icon = page.icon;
   if (page.description !== undefined) state.description = page.description;
   if (page.headerActions) state.headerActions = page.headerActions;
@@ -485,8 +486,9 @@ export function compileSpec(
   spec: MockupSpec,
   now: number = Date.now(),
 ): CompiledSpec {
+  const plan = planModules(spec.modules ?? [], spec.pages);
   const fixtures = new Map(
-    spec.pages.map((page) => [
+    plan.pages.map(({ page }) => [
       page.id,
       materializeFixtures(name, page.id, page.fixtures ?? {}, now),
     ]),
@@ -496,17 +498,15 @@ export function compileSpec(
     catalog,
     issues: [],
     name,
-    graph: pageGraph(spec.pages),
+    graph: pageGraph(plan.pages.map(({ page }) => page)),
     fixtures,
     generated: [],
     answers: fixtureAnswers(
-      spec.pages,
+      plan.pages.map(({ page, pointer }) => ({ ...page, pointer })),
       (node) => descriptorOf(node, catalog)?.type === "PeriodSelector",
     ),
   };
-  const pages = spec.pages.map((page, index) =>
-    compilePage(page, `/pages/${index}`, scope),
-  );
+  const pages = plan.pages.map((placement) => compilePage(placement, scope));
   pages.push(...scope.generated);
   return {
     title: spec.title,
@@ -515,8 +515,7 @@ export function compileSpec(
       spec.sidebar.widgets.length > 0 && {
         sidebar: compileSidebar(spec.sidebar, scope.issues),
       }),
-    ...(spec.modules &&
-      spec.modules.length > 0 && { modules: compileModules(spec.modules) }),
+    ...(plan.modules.length > 0 && { modules: plan.modules }),
     pages,
     fixtures,
     issues: [
