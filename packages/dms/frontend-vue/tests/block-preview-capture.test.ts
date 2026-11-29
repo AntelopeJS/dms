@@ -4,13 +4,13 @@ import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { capturePreviewFrame } from "../layers/dms-ui/app/build/composables/block-preview/previewCapture";
+import { capturePreviewFrame } from "../layers/dms-ui/app/entries/composables/block-preview/previewCapture";
 import {
   declares,
   loadedFontCss,
   type FontFaceLike,
   type FontFaceRuleLike,
-} from "../layers/dms-ui/app/build/composables/block-preview/previewCaptureAssets";
+} from "../layers/dms-ui/app/entries/composables/block-preview/previewCaptureAssets";
 import { defined } from "./helpers/defined";
 
 interface DrawnSvg {

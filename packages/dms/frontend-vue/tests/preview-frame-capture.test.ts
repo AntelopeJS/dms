@@ -12,7 +12,7 @@ import {
   CAPTURE_TIMEOUT_MS,
   usePreviewFrame,
   type PreviewFrame,
-} from "../layers/dms-ui/app/build/composables/block-preview/usePreviewFrame";
+} from "../layers/dms-ui/app/entries/composables/block-preview/usePreviewFrame";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,

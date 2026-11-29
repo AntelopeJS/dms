@@ -10,7 +10,7 @@ import {
 import {
   deleteMockup,
   renameMockup,
-} from "../layers/dms-ui/app/build/mockups/manage";
+} from "../layers/dms-ui/app/entries/mockups/manage";
 import { mockupPage } from "./helpers/mockup-runtime";
 import { stubObjectUrls } from "./helpers/object-urls";
 
