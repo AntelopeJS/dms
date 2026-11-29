@@ -25,7 +25,7 @@ export const ENTITIES_SCHEMA: JsonObject = {
       tenantScoped: {
         type: "boolean",
         description:
-          "true when each tenant has its own rows of this entity, as with a tenant-scoped DMS model.",
+          'true when each tenant has its own rows of this entity, as with a tenant-scoped DMS model. The entity then has a "tenantId" string field right after "id", declared or implied, and SaaS mode shows a tenant only the rows whose "tenantId" is its id.',
       },
       fields: {
         type: "object",
@@ -122,4 +122,37 @@ export const FIXTURES_SCHEMA: JsonObject = {
   },
   description:
     'Data a block reads: an option "fixture:<key>" is served from here. A value { "$generate": { "rows", "fields" } } is replaced by generated rows; a value { "entity", "rows" } holds the rows of an entity of the spec.',
+};
+
+/** The JSON Schema of a spec's top-level `fixtures`: the tenants of SaaS mode. */
+export const SPEC_FIXTURES_SCHEMA: JsonObject = {
+  type: "object",
+  required: ["tenants"],
+  additionalProperties: false,
+  description: "Data the mockup itself draws, beside the data of its pages.",
+  properties: {
+    tenants: {
+      type: "array",
+      description:
+        'The workspaces the viewer\'s SaaS mode lists in its switcher. A mockup that lists the "saas" module can be viewed as one of them: rows of a tenant-scoped entity whose "tenantId" is another tenant\'s are hidden.',
+      items: {
+        type: "object",
+        required: ["id", "name"],
+        additionalProperties: false,
+        properties: {
+          id: {
+            type: "string",
+            minLength: 1,
+            description:
+              'The tenant\'s id, which "tenantId" holds in its rows. Unique.',
+          },
+          name: { type: "string", description: "The name the switcher shows." },
+          plan: {
+            type: "string",
+            description: "The plan, shown under the name in the switcher.",
+          },
+        },
+      },
+    },
+  },
 };

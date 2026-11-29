@@ -13,6 +13,10 @@ import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
+import {
+  type InitialTenancy,
+  useMockupTenancy,
+} from "../../composables/block-preview/useMockupTenancy";
 import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
@@ -20,6 +24,7 @@ import { useMockupViewerShortcuts } from "../../composables/block-preview/useMoc
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
+import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -61,12 +66,16 @@ import MockupTopBar from "./MockupTopBar.vue";
  * the Overview or a link, is a new entry of the browser's history. The
  * Database button of the top bar, there while the spec has entities or a
  * connection, puts the DB explorer over the canvas, and no key but its Escape
- * reaches the page behind it.
+ * reaches the page behind it. A mockup that lists the `saas` module gets a
+ * Single-tenant / SaaS toggle in the top bar: in SaaS mode the frame draws
+ * the modules' tenant side in its menu, a workspace switcher over the spec's
+ * tenants, and the page's fixtures as the active tenant reads them.
  */
 const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
   initialData?: MockupDataMode;
+  initialTenancy?: InitialTenancy;
 }>();
 
 const { t } = useI18n();
@@ -118,6 +127,11 @@ const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   pages,
   isOverview,
   props.initialData,
+);
+const { hasSaas, isSaas, tenancy, pickTenant } = useMockupTenancy(
+  modules,
+  computed(() => shown.value?.tenants),
+  props.initialTenancy,
 );
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
@@ -217,6 +231,13 @@ const navigation = computed(() =>
     editable: canEdit.value,
     widgets: shown.value?.sidebar?.widgets,
     modules: modules.value,
+    tenancy: tenancy.value,
+    workspace: mockupWorkspace(
+      shown.value?.tenants,
+      tenancy.value,
+      shown.value?.entities,
+      currentPage.value?.id,
+    ),
   }),
 );
 const sections = useMockupSectionWrites({
@@ -253,6 +274,7 @@ const {
   toFrame,
   onCanvasClick,
 } = useMockupPageFrame({
+  name: props.name,
   editing,
   width,
   shown,
@@ -260,9 +282,11 @@ const {
   currentPage,
   record,
   realData,
+  tenancy,
   navigation,
   isPreviewing,
   openPage,
+  onTenant: pickTenant,
   onSectionEdit: (edit) => sections.write(edit),
   onEscape: () =>
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
@@ -282,7 +306,9 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       v-model:real-data="realData"
       v-model:placing="pins.isPlacing.value"
       v-model:previewing="isPreviewing"
+      v-model:saas="isSaas"
       :has-real-data="hasRealData"
+      :has-saas="hasSaas"
       :title="title"
       :can-undo="editor.canUndo.value && canEdit"
       :can-redo="editor.canRedo.value && canEdit"

@@ -8,6 +8,7 @@ import type {
   MockupName,
   MockupNode,
   MockupPageOptions,
+  MockupTenant,
 } from "./model";
 
 /** A page as the viewer draws it. */
@@ -52,6 +53,15 @@ export interface MockupPageState {
   paths: Record<string, string>;
 }
 
+/** One side of a module's menu as the viewer draws it: its title, its sub-sections and the ids of its pages. */
+export interface MockupModuleSide {
+  title: string;
+  /** The side's sub-sections, in menu order. */
+  categories: MockupCategory[];
+  /** The ids of the pages its root lists, in menu order: the manifest's with overrides in place. */
+  pages: string[];
+}
+
 /**
  * A module as the viewer draws it: a menu root with its sub-sections under
  * the app's own menu.
@@ -68,6 +78,8 @@ export interface MockupModule {
   categories: MockupCategory[];
   /** The ids of the pages its root lists, in menu order: the manifest's with overrides in place, or a custom module's list. */
   pages: string[];
+  /** What the menu draws in SaaS mode in place of the sections and pages above; absent for a module with no tenant side. */
+  tenant?: MockupModuleSide;
 }
 
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */
@@ -121,6 +133,8 @@ export interface MockupState {
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
+  /** `fixtures.tenants` of the spec: the workspaces SaaS mode lists; absent when the spec has none. */
+  tenants?: MockupTenant[];
   /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
   connection?: string;
   pages: MockupPageState[];
@@ -131,7 +145,13 @@ export interface MockupState {
 /** The parts of a {@link MockupState} a spec may leave out, each absent rather than undefined when it does. */
 export type MockupStateParts = Pick<
   MockupState,
-  "title" | "categories" | "sidebar" | "modules" | "entities" | "connection"
+  | "title"
+  | "categories"
+  | "sidebar"
+  | "modules"
+  | "entities"
+  | "tenants"
+  | "connection"
 >;
 
 /** The parts `source` sets, without a key for one it leaves undefined. */
@@ -142,6 +162,7 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.sidebar !== undefined) parts.sidebar = source.sidebar;
   if (source.modules !== undefined) parts.modules = source.modules;
   if (source.entities !== undefined) parts.entities = source.entities;
+  if (source.tenants !== undefined) parts.tenants = source.tenants;
   if (source.connection !== undefined) parts.connection = source.connection;
   return parts;
 }

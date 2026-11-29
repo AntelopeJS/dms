@@ -111,11 +111,12 @@ describe("the explorer's source for the spec's entities", () => {
     expect(table?.relations).toEqual([]);
   });
 
-  it("marks a tenant-scoped entity on its id column, and no other (fails when the mark is on every table, on none, or on a column it does not own)", () => {
+  it("badges a tenant-scoped entity's table, and no other, with no column modifier (fails when the badge is on every table, on none, or the mark is still put on the id column)", () => {
     const { schema } = entitiesSource([CUSTOMERS, ORDERS]);
 
-    expect(schema.tables[1].modifiers).toEqual({ id: ["TenantScoped"] });
-    expect(schema.tables[0]).not.toHaveProperty("modifiers");
+    expect(schema.tables[1].badges).toEqual(["Tenant-scoped"]);
+    expect(schema.tables[1]).not.toHaveProperty("modifiers");
+    expect(schema.tables[0]).not.toHaveProperty("badges");
   });
 
   it("hands each entity's rows over keyed by its name (fails when rows are keyed by position or crossed between entities)", () => {

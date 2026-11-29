@@ -17,6 +17,7 @@ import {
   ENTITIES_SCHEMA,
   entityFixtureDefinition,
   FIXTURES_SCHEMA,
+  SPEC_FIXTURES_SCHEMA,
 } from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
 import {
@@ -454,6 +455,7 @@ export function buildMockupSchema(
       built: builtDefinition(),
       data: DATA_SCHEMA,
       entities: ENTITIES_SCHEMA,
+      fixtures: SPEC_FIXTURES_SCHEMA,
       categories: {
         type: "array",
         maxItems: MAX_PAGES,

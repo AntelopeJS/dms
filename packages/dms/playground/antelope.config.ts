@@ -68,7 +68,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms-database",
-        version: "0.7.1-next.238.g1a5372f",
+        version: "0.7.1-next.239.g0092208",
       },
     },
     "auth-jwt": {

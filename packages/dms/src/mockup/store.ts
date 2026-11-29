@@ -2,7 +2,6 @@ import { type FSWatcher, watch } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { z } from "zod";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import {
   BuilderReads,
@@ -31,14 +30,12 @@ import type {
   MockupPageState,
   MockupSource,
   MockupState,
+  MockupTenant,
 } from "./model";
-import {
-  mockupBuiltSchema,
-  mockupSourceSchema,
-  parseMockupName,
-  stateParts,
-} from "./model";
+import { fixtureForTenant, parseMockupName, stateParts } from "./model";
 import type { PresenceSnapshot } from "./presence";
+import { readSummaryFields } from "./store-summary";
+import type { TenantFixtures } from "./tenancy";
 import { readSpecText, withSpecLock } from "./source";
 
 /** How long a burst of writes to one file is waited out before it is read. */
@@ -108,9 +105,11 @@ interface Entry {
   sidebar?: MockupState["sidebar"];
   modules?: MockupModule[];
   entities?: MockupEntityState[];
+  tenants?: MockupTenant[];
   connection?: string;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
+  tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
 }
 
@@ -119,26 +118,6 @@ interface Watch {
   listeners: Set<MockupListener>;
   timers: Map<string, NodeJS.Timeout>;
   watcher?: FSWatcher;
-}
-
-const summarySchema = z
-  .object({
-    title: z.string().optional().catch(undefined),
-    pages: z.array(z.unknown()).catch([]),
-    source: mockupSourceSchema.optional().catch(undefined),
-    built: mockupBuiltSchema.optional().catch(undefined),
-  })
-  .catch({ pages: [] });
-
-type SummaryFields = z.infer<typeof summarySchema>;
-
-/** What a spec's text reads cleanly of its summary: nothing when it is not JSON. */
-function readSummaryFields(text: string): SummaryFields {
-  try {
-    return summarySchema.parse(JSON.parse(text));
-  } catch {
-    return summarySchema.parse(undefined);
-  }
 }
 
 const MISSING_SPEC: MockupIssue = {
@@ -159,9 +138,11 @@ function lastGood(
     sidebar: previous?.sidebar,
     modules: previous?.modules,
     entities: previous?.entities,
+    tenants: previous?.tenants,
     connection: previous?.connection,
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
+    tenantFixtures: previous?.tenantFixtures ?? new Map(),
     issues,
   };
 }
@@ -288,14 +269,21 @@ export class MockupStore {
     return entry && this.toState(name, entry);
   }
 
-  /** A fixture of one page, or undefined when there is none. */
+  /**
+   * A fixture of one page, or undefined when there is none. Under `tenant`, a
+   * fixture of a tenant-scoped entity answers that tenant's rows alone.
+   */
   async fixture(
     name: MockupName,
     pageId: string,
     key: string,
+    tenant?: string,
   ): Promise<Json | undefined> {
-    const fixtures = (await this.current(name))?.fixtures.get(pageId);
-    return fixtures && Object.hasOwn(fixtures, key) ? fixtures[key] : undefined;
+    const entry = await this.current(name);
+    const fixtures = entry?.fixtures.get(pageId);
+    if (!fixtures || !Object.hasOwn(fixtures, key)) return undefined;
+    const scoped = entry?.tenantFixtures.get(pageId)?.has(key) === true;
+    return fixtureForTenant(fixtures[key], scoped, tenant);
   }
 
   /**

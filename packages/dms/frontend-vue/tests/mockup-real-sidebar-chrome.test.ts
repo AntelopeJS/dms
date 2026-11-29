@@ -8,6 +8,7 @@ import {
   ref,
   shallowRef,
   type App,
+  type Component,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -69,7 +70,9 @@ const DemoWidget = defineComponent({
   render: () => h("button", { type: "button", "data-widget": "" }, "Widget"),
 });
 
-function stubSidebarRuntime() {
+function stubSidebarRuntime(
+  widgets = [{ id: "demo", component: "DemoWidget" }],
+) {
   const readApiData = vi.fn(() => ({
     data: ref(null),
     error: ref(null),
@@ -101,7 +104,7 @@ function stubSidebarRuntime() {
     useIsOwner: () => ref(true),
     useCurrentModule: () => computed(() => null),
     useSidebarWidgets: () => ({
-      widgets: ref([{ id: "demo", component: "DemoWidget" }]),
+      widgets: ref(widgets),
     }),
     useHomepage: () => "/",
     useCurrentUser: () => ({ user: ref({ name: "Viewer" }) }),
@@ -124,6 +127,15 @@ function stubSidebarRuntime() {
   return { readApiData, cleanupFavorites };
 }
 
+/** Draws a popover's trigger and its content in place, open or not. */
+const UPopover = defineComponent({
+  inheritAttrs: false,
+  setup:
+    (_, { attrs, slots }) =>
+    () =>
+      h("div", attrs, [slots.default?.(), slots.content?.()]),
+});
+
 const PassThrough = (tag: string) =>
   defineComponent({
     inheritAttrs: false,
@@ -143,12 +155,16 @@ async function mountSidebar(props: {
   navigation?: PreviewNavigation;
   lockedCollapsed?: boolean;
   inMockupLayout?: boolean;
+  extraComponents?: Record<string, Component>;
 }): Promise<void> {
   app = createApp({
     render: () =>
       props.inMockupLayout
         ? h(MockupLayout, null, () => h("p", { "data-viewer": "" }, "Viewer"))
-        : h(DashboardSidebar, props),
+        : h(DashboardSidebar, {
+            navigation: props.navigation,
+            lockedCollapsed: props.lockedCollapsed,
+          }),
   });
   registerMenu(app);
   app.component(
@@ -189,6 +205,10 @@ async function mountSidebar(props: {
   app.component("UColorModeImage", PassThrough("img"));
   app.component("UDashboardSearchButton", PassThrough("button"));
   app.component("DemoWidget", DemoWidget);
+  app.component("UPopover", UPopover);
+  for (const [name, component] of Object.entries(props.extraComponents ?? {})) {
+    app.component(name, component);
+  }
   app.component("UAvatar", PassThrough("span"));
   app.component(
     "DmsDashboardSearch",
@@ -373,5 +393,53 @@ describe("the dashboard's sidebar around a mockup with modules", () => {
       orders.compareDocumentPosition(vehicles) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
+  it("draws the mockup's workspace switcher above the search in SaaS mode, in place of dms-saas's own widget, and keeps the app's other widgets and the switcher reachable (fails when two switchers draw, another widget goes, the switcher is inert or none draws)", async () => {
+    stubSidebarRuntime([
+      { id: "saas:workspace-switcher", component: "SaasWidget" },
+      { id: "demo", component: "DemoWidget" },
+    ]);
+    const SaasWidget = defineComponent({
+      render: () => h("button", { type: "button", "data-saas-widget": "" }),
+    });
+    await mountSidebar({
+      navigation: {
+        ...shopNavigation(false),
+        workspace: {
+          tenants: [{ id: "acme", name: "Acme" }],
+          active: "acme",
+          hidden: [],
+        },
+      },
+      extraComponents: { SaasWidget },
+    });
+
+    const switcher = find("[data-dms-mockup-workspace-trigger]");
+    expect(switcher).not.toBeNull();
+    expect(switcher?.closest("[inert]")).toBeNull();
+    expect(find("[data-saas-widget]")).toBeNull();
+    expect(find("[data-widget]")).not.toBeNull();
+    const position =
+      switcher?.compareDocumentPosition(find("[data-widget]") ?? host) ?? 0;
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("draws dms-saas's own widget and no mockup switcher outside SaaS mode (fails when the mockup hides the real widget in single-tenant mode)", async () => {
+    stubSidebarRuntime([
+      { id: "saas:workspace-switcher", component: "SaasWidget" },
+    ]);
+    const SaasWidget = defineComponent({
+      render: () => h("button", { type: "button", "data-saas-widget": "" }),
+    });
+    await mountSidebar({
+      navigation: shopNavigation(false),
+      extraComponents: { SaasWidget },
+    });
+
+    expect(find("[data-saas-widget]")).not.toBeNull();
+    expect(find("[data-dms-mockup-workspace-trigger]")).toBeNull();
   });
 });

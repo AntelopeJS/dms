@@ -22,7 +22,12 @@ const received: SchemaExplorerSource[] = [];
 
 /** Stands in for dms-database's explorer: it keeps what it was given and raises the updates the real one raises. */
 const Explorer: FunctionalComponent<
-  { source: SchemaExplorerSource; view?: string; table?: string },
+  {
+    source: SchemaExplorerSource;
+    view?: string;
+    table?: string;
+    hideViewSwitch?: boolean;
+  },
   { "update:view": [string]; "update:table": [string] }
 > = (props, { emit }) => {
   received.push(props.source);
@@ -32,6 +37,7 @@ const Explorer: FunctionalComponent<
       "data-explorer": "",
       "data-view": props.view,
       "data-table": props.table ?? "",
+      "data-hide-view-switch": String(props.hideViewSwitch === true),
     },
     [
       h(
@@ -55,7 +61,7 @@ const Explorer: FunctionalComponent<
     ],
   );
 };
-Explorer.props = ["source", "view", "table"];
+Explorer.props = ["source", "view", "table", "hideViewSwitch"];
 Explorer.emits = ["update:view", "update:table"];
 
 const PAGES = [
@@ -179,6 +185,12 @@ describe("the DB explorer's tabs", () => {
       "orders",
     ]);
     expect(source.rows.orders).toHaveLength(3);
+  });
+
+  it("hides the explorer's own Diagram/Data switch, which the tabs replace (fails when the viewer shows two switches)", async () => {
+    await openExplorer({ entities: ENTITIES });
+
+    expect(find("[data-explorer]")?.dataset.hideViewSwitch).toBe("true");
   });
 
   it("passes the view both ways: a tab sets the explorer's view, and the explorer's own switch moves the tab (fails when v-model:view is one way)", async () => {

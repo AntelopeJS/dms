@@ -126,6 +126,7 @@ describe("[unit] mockup entities: the compiled state", () => {
         tenantScoped: true,
         fields: [
           { name: "id", type: "number" },
+          { name: "tenantId", type: "string" },
           { name: "customerId", type: "ref", to: "customers" },
           { name: "total", type: "price" },
           { name: "status", type: "enum", values: STATUSES },

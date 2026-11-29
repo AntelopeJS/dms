@@ -2,6 +2,7 @@ import { shallowRef } from "vue";
 import {
   previewNavigateMessage,
   previewSectionEditMessage,
+  previewTenantMessage,
   type PreviewHeader,
   type PreviewNavigation,
 } from "../../utils/blockPreviewMessages";
@@ -38,4 +39,10 @@ export function requestPreviewPage(id: string): void {
 export function requestSectionEdit(edit: MockupSectionEdit): void {
   if (window.parent === window) return;
   window.parent.postMessage(previewSectionEditMessage(edit), "*");
+}
+
+/** Tells the embedding page the workspace switcher picked the tenant `id`. */
+export function requestPreviewTenant(id: string): void {
+  if (window.parent === window) return;
+  window.parent.postMessage(previewTenantMessage(id), "*");
 }

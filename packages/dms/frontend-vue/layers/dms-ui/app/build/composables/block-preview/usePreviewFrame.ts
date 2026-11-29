@@ -30,6 +30,8 @@ interface PreviewFrameOptions {
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
   onNavigate?: (id: string, record?: string) => void;
+  /** The preview's workspace switcher picked a tenant, by its id. */
+  onTenant?: (id: string) => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
   /** The preview's sidebar changed its sections. */
@@ -83,6 +85,9 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       if (message.type === "navigate") {
         options.onNavigate?.(message.id, message.record);
       }
+    },
+    tenant: (message) => {
+      if (message.type === "tenant") options.onTenant?.(message.id);
     },
     escape: () => options.onEscape?.(),
     "section-edit": (message) => {
