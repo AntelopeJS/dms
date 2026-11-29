@@ -139,6 +139,7 @@ const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
           :is="explorer"
           v-model:view="view"
           v-model:table="table"
+          :hide-view-switch="true"
           :source="database.explorerSource.value"
           data-dms-mockup-database-explorer
         />

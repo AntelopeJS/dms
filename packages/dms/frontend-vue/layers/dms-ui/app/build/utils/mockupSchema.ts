@@ -14,8 +14,8 @@ export const SCHEMA_EXPLORER_PACKAGE = "@antelopejs/dms-database";
 /** The id of the one schema the spec's entities make up. */
 export const MOCKUP_SCHEMA_ID = "mockup";
 
-/** The modifier the `id` column of a tenant-scoped entity carries: the explorer's modifiers are per column, and its label per schema, so no other place names one table. */
-export const TENANT_SCOPED_MODIFIER = "TenantScoped";
+/** The badge the diagram draws in the header of a tenant-scoped entity's table. */
+export const TENANT_SCOPED_BADGE = "Tenant-scoped";
 
 /** What the explorer needs of the schema's field descriptors, as `@antelopejs/dms-database` declares them. */
 export type FieldDescriptor =
@@ -41,6 +41,8 @@ export interface TableSummary {
   indexes: Record<string, { fields?: string[]; multi?: boolean }>;
   relations: RelationDeclaration[];
   modifiers?: Record<string, string[]>;
+  /** Labels the diagram draws in the table's header. */
+  badges?: string[];
 }
 
 export interface SchemaSummary {
@@ -118,7 +120,7 @@ function tableOf(
     indexes: { id: { fields: ["id"] } },
     relations: entity.fields.flatMap((field) => relationOf(field, known)),
     ...(entity.tenantScoped && {
-      modifiers: { id: [TENANT_SCOPED_MODIFIER] },
+      badges: [TENANT_SCOPED_BADGE],
     }),
   };
 }
