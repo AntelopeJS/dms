@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RoleModel } from "@antelopejs/interface-dms/db";
 import type { RoleDeclaration } from "@antelopejs/interface-dms/roles";
-import { type DeclaredRole, DeclaredRoleModel } from "../db";
+import { type DeclaredRole, DeclaredRoleModel } from "../../../db";
 import { declaredRolePermissions, type PermissionCatalogue } from "./grants";
 
 /** What a role is, as far as telling the declared one from an edited one goes. */

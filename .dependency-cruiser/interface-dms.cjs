@@ -20,6 +20,7 @@ const tiers = [
   [
     "guards.ts",
     "permission-gate.ts",
+    "roles.ts",
     "component-options/",
     "internal/component-slots.ts",
   ],

@@ -31,7 +31,7 @@ import {
   GetMenuOrder,
   notifyMenuAccessChanged,
 } from "../../../implementations/dms/page";
-import { listDeclaredRoleIds } from "../../../declared-roles";
+import { listDeclaredRoleIds } from "../../../implementations/dms/roles";
 import { haveSameMembers } from "../../../utils";
 import { type RoleEditorInput, roleDeleteSchema } from "../../../validation";
 import {

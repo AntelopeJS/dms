@@ -15,9 +15,11 @@ import {
 import { ProvisionTenant } from "@antelopejs/interface-dms/tenant-provisioning";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
-import { syncDeclaredRoles } from "../../declared-roles";
-import { declaredRoleId } from "../../declared-roles/provision";
-import type { RolesOverview } from "../../pages/settings/users/role-editor";
+import {
+  declaredRoleId,
+  syncDeclaredRoles,
+} from "../../implementations/dms/roles";
+import type { RolesOverview } from "../../pages/permissions";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 

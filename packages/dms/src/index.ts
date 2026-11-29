@@ -49,7 +49,7 @@ import {
   registerDeclaredRolesProvisioning,
   startDeclaredRolesSync,
   stopDeclaredRolesSync,
-} from "./declared-roles";
+} from "./implementations/dms/roles";
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,

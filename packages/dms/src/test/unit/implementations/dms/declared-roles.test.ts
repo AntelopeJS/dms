@@ -2,15 +2,13 @@ import { expect } from "chai";
 import type { Permission } from "@antelopejs/interface-dms/permissions";
 import type { RoleDeclaration } from "@antelopejs/interface-dms/roles";
 import {
+  decideDeclaredRole,
+  fingerprintOf,
   matchesPermissionPattern,
   onlyReads,
   type PermissionCatalogue,
   pickedPermissions,
-} from "../../../declared-roles/grants";
-import {
-  decideDeclaredRole,
-  fingerprintOf,
-} from "../../../declared-roles/provision";
+} from "../../../../implementations/dms/roles";
 
 const PERMISSIONS: Permission[] = [
   { id: "pages", title: "Pages", access: "read" },

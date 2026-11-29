@@ -4,12 +4,9 @@ import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
 import { Hook, RegisterHook } from "@antelopejs/interface-dms/hooks";
 import { GetPermissions } from "@antelopejs/interface-dms/permissions";
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
-import { DeclaredRoleModel, membersHoldingRole } from "../db";
-import { notifyMenuAccessChanged } from "../implementations/dms/page";
-import {
-  listRoleDeclarations,
-  onRoleDeclarationsChanged,
-} from "../implementations/dms/roles";
+import { DeclaredRoleModel, membersHoldingRole } from "../../../db";
+import { notifyMenuAccessChanged } from "../page";
+import { listRoleDeclarations, onRoleDeclarationsChanged } from "./registry";
 import { catalogueOf } from "./grants";
 import { type DeclaredRoleResult, syncTenantDeclaredRoles } from "./provision";
 
