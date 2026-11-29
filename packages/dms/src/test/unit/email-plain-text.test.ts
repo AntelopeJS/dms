@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { emailPlainText } from "../../utils/email-plain-text";
+import { emailPlainText } from "../../utils";
 
 const SIGNUP_LINK =
   "https://console.example.com/auth/signup?token=abc123&email=ada%40example.com";
@@ -80,8 +80,6 @@ describe("[unit] the plain-text reading of an HTML email", () => {
   });
 
   it("reads nothing in an email that shows nothing", () => {
-    expect(emailPlainText("<style>p{}</style><script>1</script>")).to.equal(
-      "",
-    );
+    expect(emailPlainText("<style>p{}</style><script>1</script>")).to.equal("");
   });
 });

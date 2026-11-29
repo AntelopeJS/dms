@@ -10,7 +10,7 @@ import {
   type BuiltInEmailSubject,
   builtInEmailSubject,
 } from "../../utils/email-subjects";
-import { sendHtmlEmail } from "../../utils/html-email";
+import { sendHtmlEmail } from "../../utils";
 
 interface ResetPasswordData {
   userName: string;

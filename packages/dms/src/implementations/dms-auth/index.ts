@@ -19,8 +19,8 @@ import {
   buildAdminInviteSubject,
   resolveAdminInviteLanguage,
   recordUserActivity,
+  sendHtmlEmail,
 } from "../../utils";
-import { sendHtmlEmail } from "../../utils/html-email";
 import {
   isObject,
   isString,
