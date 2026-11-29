@@ -52,6 +52,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     categories: computed(() => shown.value?.categories ?? []),
     modules: computed(() => shown.value?.modules ?? []),
     issues: computed(() => shown.value?.issues ?? []),
+    warnings: computed(() => shown.value?.warnings ?? []),
     requestedPage,
     record,
     open,

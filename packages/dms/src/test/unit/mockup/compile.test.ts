@@ -53,13 +53,18 @@ function compilesShippedSpecs(): void {
     );
   });
 
-  it("compiles every docs example of a non-controller block with no option issue", () => {
+  it("compiles every docs example of a non-controller block with no option issue or warning", () => {
     const specs = docsExamplesSpecTexts().map((text) => {
       const read = parseSpec(text);
       if (!read.ok) throw new Error(JSON.stringify(read.issues));
       return read.spec;
     });
 
+    const warnings = specs.flatMap((spec) =>
+      compileSpec(DEMO, spec).warnings.map(
+        ({ path, message }) => `${path} ${message}`,
+      ),
+    );
     const byExample = specs.flatMap((spec) =>
       compileSpec(DEMO, spec).issues.map(({ path, message }) => {
         const page = Number(/^\/pages\/(\d+)/.exec(path)?.[1]);
@@ -69,6 +74,7 @@ function compilesShippedSpecs(): void {
     const examples = specs.flatMap((spec) => spec.pages).length;
 
     expect(byExample).to.deep.equal([]);
+    expect(warnings).to.deep.equal([]);
     expect(examples).to.be.greaterThan(50);
   });
 }
