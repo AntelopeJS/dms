@@ -7,10 +7,16 @@ import {
   defineComponent,
   h,
   onMounted,
+  provide,
   ref,
+  toRef,
   type App,
 } from "vue";
 import ErrorPage from "../layers/dms-layout/app/error.vue";
+import {
+  PAGE_FILL_HEIGHT_CLASSES,
+  providePageFillHeight,
+} from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
 import {
   HTTP_FORBIDDEN,
   HTTP_NOT_FOUND,
@@ -41,6 +47,10 @@ function installRuntime() {
     computed,
     ref,
     onMounted,
+    provide,
+    toRef,
+    PAGE_FILL_HEIGHT_CLASSES,
+    providePageFillHeight,
     HTTP_FORBIDDEN,
     HTTP_NOT_FOUND,
     HTTP_SERVICE_UNAVAILABLE,
