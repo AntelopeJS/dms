@@ -9,6 +9,9 @@ import { rasterize, type Rasterizer } from "./previewRaster";
 /** How long the page has to stop loading before the capture gives up. */
 const SETTLE_TIMEOUT_MS = 20_000;
 
+/** How long the frame has to keep its markup and its height before it is drawn. */
+const QUIET_MS = 300;
+
 /** How long the capture waits for an animation frame a hidden document never runs. */
 const FRAME_FALLBACK_MS = 100;
 
@@ -39,21 +42,47 @@ function nextFrame(): Promise<void> {
   });
 }
 
-/** Resolves once the fonts have loaded, no data block is still loading its first answer, and two frames have been drawn; rejects when the blocks stay loading past {@link SETTLE_TIMEOUT_MS}. */
-async function settled(): Promise<void> {
+/**
+ * Resolves once the fonts have loaded, no data block is still loading its
+ * first answer, two frames have been drawn, and `frame` has kept its markup
+ * and its height for {@link QUIET_MS}, since a block that mounts late has not
+ * said it is loading yet. A frame that never stays still, such as one with a
+ * running animation, is drawn as it is at {@link SETTLE_TIMEOUT_MS}; it
+ * rejects when blocks are still loading then.
+ */
+async function settled(frame: HTMLElement): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
-  do {
-    await document.fonts.ready;
-    await nextFrame();
-    await nextFrame();
-    if (
-      document.fonts.status !== "loading" &&
-      document.querySelector(LOADING_BLOCK) === null
-    ) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-  } while (Date.now() < deadline);
+  let changedAt = Date.now();
+  let height = frame.getBoundingClientRect().height;
+  const observer = new MutationObserver(() => {
+    changedAt = Date.now();
+  });
+  observer.observe(frame, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
+  try {
+    do {
+      await document.fonts.ready;
+      await nextFrame();
+      await nextFrame();
+      const next = frame.getBoundingClientRect().height;
+      if (next !== height) {
+        height = next;
+        changedAt = Date.now();
+      }
+      const isLoading =
+        document.fonts.status === "loading" ||
+        document.querySelector(LOADING_BLOCK) !== null;
+      if (!isLoading && Date.now() - changedAt >= QUIET_MS) return;
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    } while (Date.now() < deadline);
+  } finally {
+    observer.disconnect();
+  }
+  if (document.querySelector(LOADING_BLOCK) === null) return;
   throw new Error("The page is still loading");
 }
 
@@ -209,7 +238,7 @@ export async function capturePreviewFrame(
   frame: HTMLElement,
   draw: Rasterizer = rasterize,
 ): Promise<Blob> {
-  await settled();
+  await settled(frame);
   const rect = frame.getBoundingClientRect();
   const width = Math.ceil(rect.width);
   const height = Math.ceil(rect.height);

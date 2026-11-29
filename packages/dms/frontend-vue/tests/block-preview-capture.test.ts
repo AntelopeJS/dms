@@ -254,6 +254,20 @@ describe("capturing a frame", () => {
     expect(drawn[0]?.svg).toContain('data-dms-block-state="ok"');
   });
 
+  it("waits for a block that mounts after the first look, before it says it is loading (fails when the capture draws the page half built)", async () => {
+    const frame = frameWith(`<div>Header</div>`);
+
+    const capture = capturePreviewFrame(frame, keepSvg);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const late = document.createElement("div");
+    late.textContent = "Late table";
+    frame.append(late);
+    await capture;
+
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]?.svg).toContain("Late table");
+  });
+
   it("rejects when the frame has no size (fails when an empty frame is drawn as a blank image)", async () => {
     const frame = frameWith("");
     vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(
