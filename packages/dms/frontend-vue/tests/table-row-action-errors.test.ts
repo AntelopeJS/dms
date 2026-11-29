@@ -24,9 +24,8 @@ import ui from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import { defined } from "./helpers/defined";
 
 vi.stubGlobal("shallowRef", shallowRef);
-const { useTableRowActions } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions"
-);
+const { useTableRowActions } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
 
 type Messages = { [key: string]: string | Messages };
 const merge = (target: Messages, source: Messages): Messages => {

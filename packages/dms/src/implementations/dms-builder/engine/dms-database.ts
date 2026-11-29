@@ -75,8 +75,10 @@ function isDmsDatabaseSource(entry: ObjectLiteralExpression): boolean {
  */
 export function dmsDatabaseIn(draft: ConfigDraft): string | undefined {
   const entries = moduleEntries(draft);
-  const literal = (entries.find(([id]) => id === DMS_DATABASE_ID) ??
-    entries.find(([, entry]) => isDmsDatabaseSource(entry)))?.[0];
+  const literal = (
+    entries.find(([id]) => id === DMS_DATABASE_ID) ??
+    entries.find(([, entry]) => isDmsDatabaseSource(entry))
+  )?.[0];
   if (literal !== undefined) {
     return literal;
   }

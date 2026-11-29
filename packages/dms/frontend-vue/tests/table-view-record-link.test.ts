@@ -20,9 +20,8 @@ import {
   withoutQueryParam,
 } from "../layers/dms-ui/app/entries/composables/table-view/utils/urlFilters";
 
-const { useTableRecordLink } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableRecordLink"
-);
+const { useTableRecordLink } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableRecordLink");
 
 interface Row {
   id: string;

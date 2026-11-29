@@ -31,18 +31,15 @@ const $authFetch = vi.fn(async () => {
   return { has_onboarded: true };
 });
 vi.stubGlobal("useAuthFetch", () => ({ $authFetch }));
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
 
-const { useOnboarding } = await import(
-  "../layers/dms-onboarding/app/composables/onboarding/useOnboarding"
-);
+const { useOnboarding } =
+  await import("../layers/dms-onboarding/app/composables/onboarding/useOnboarding");
 vi.stubGlobal("useOnboarding", useOnboarding);
-const { default: onboardingMiddleware } = await import(
-  "../layers/dms-onboarding/app/middleware/onboarding.global"
-);
+const { default: onboardingMiddleware } =
+  await import("../layers/dms-onboarding/app/middleware/onboarding.global");
 
 const Page = defineComponent({
   setup() {

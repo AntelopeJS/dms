@@ -2,9 +2,8 @@ import { nextTick, ref } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
 vi.stubGlobal("defineDmsPlugin", <Setup>(setup: Setup) => setup);
-const { watchRealtimeOpenings } = await import(
-  "../layers/dms-layout/app/plugins/dms-menu-sync.client"
-);
+const { watchRealtimeOpenings } =
+  await import("../layers/dms-layout/app/plugins/dms-menu-sync.client");
 
 describe("the openings of the realtime stream", () => {
   it("tells the first opening from each reopening", async () => {

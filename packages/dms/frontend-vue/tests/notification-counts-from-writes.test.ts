@@ -79,13 +79,11 @@ vi.stubGlobal("useUserRealtime", () => ({
 }));
 vi.stubGlobal("defineDmsPlugin", (setup: () => void) => setup);
 vi.stubGlobal("watch", (await import("vue")).watch);
-const { useNotifications } = await import(
-  "../layers/dms-layout/app/composables/notification/useNotifications"
-);
+const { useNotifications } =
+  await import("../layers/dms-layout/app/composables/notification/useNotifications");
 vi.stubGlobal("useNotifications", useNotifications);
-const { default: notificationStream } = await import(
-  "../layers/dms-layout/app/plugins/notification-stream.client"
-);
+const { default: notificationStream } =
+  await import("../layers/dms-layout/app/plugins/notification-stream.client");
 
 const mounted: App[] = [];
 let bell: ReturnType<typeof useNotifications>;

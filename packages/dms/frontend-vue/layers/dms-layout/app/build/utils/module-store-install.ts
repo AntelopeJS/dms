@@ -32,9 +32,7 @@ export interface DependencyDraft {
 
 /** Why a draft cannot be sent, by field: i18n keys under the dialog's errors. */
 export type DependencyDraftError =
-  | "package_required"
-  | "package_invalid"
-  | "config_invalid";
+  "package_required" | "package_invalid" | "config_invalid";
 
 export interface DependencyDraftErrors {
   package?: DependencyDraftError;

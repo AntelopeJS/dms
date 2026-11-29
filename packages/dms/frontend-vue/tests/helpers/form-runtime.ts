@@ -111,9 +111,8 @@ export async function mountForm(
   setupApp?: (app: Vue.App) => void,
   isMounted: () => boolean = () => host.querySelector("form") !== null,
 ) {
-  const { default: Form } = await import(
-    "../../layers/dms-ui/app/components/form/FormBlock.vue"
-  );
+  const { default: Form } =
+    await import("../../layers/dms-ui/app/components/form/FormBlock.vue");
   const options: FormProps = {
     componentId: "form",
     pageId: "page",
@@ -132,13 +131,11 @@ export async function mountForm(
   let content = () =>
     Vue.h(Vue.Suspense, null, { default: () => Vue.h(Form, options) });
   if (close) {
-    const { useLeaveGuard } = await import(
-      "../../layers/dms-core/app/composables/leave-guard/useLeaveGuard"
-    );
+    const { useLeaveGuard } =
+      await import("../../layers/dms-core/app/composables/leave-guard/useLeaveGuard");
     vi.stubGlobal("useLeaveGuard", useLeaveGuard);
-    const { useModal } = await import(
-      "../../layers/dms-ui/app/composables/containers/useModal"
-    );
+    const { useModal } =
+      await import("../../layers/dms-ui/app/composables/containers/useModal");
     vi.stubGlobal("useOverlay", () => ({
       create(
         component: Vue.Component,

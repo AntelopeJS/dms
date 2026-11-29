@@ -75,9 +75,8 @@ interface NotesSetup {
 }
 
 async function changeNote(setup: NotesSetup): Promise<string> {
-  const { default: FormFieldNotes } = await import(
-    "../layers/dms-ui/app/entries/components/form/FormFieldNotes"
-  );
+  const { default: FormFieldNotes } =
+    await import("../layers/dms-ui/app/entries/components/form/FormFieldNotes");
   const field: FormField = {
     id: "customer",
     type: "relation",

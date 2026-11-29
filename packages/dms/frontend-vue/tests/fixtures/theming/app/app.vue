@@ -41,8 +41,7 @@ onMounted(() => {
         <pre id="config" class="text-xs break-all whitespace-pre-wrap"
           >{{ JSON.stringify(config.branding.logo) }} / {{
             config.ui.colors.primary
-          }}</pre
-        >
+          }}</pre>
       </div>
     </main>
   </UApp>

@@ -17,9 +17,8 @@ import { FormContainerType } from "../layers/dms-ui/app/entries/composables/tabl
 import { defined } from "./helpers/defined";
 
 vi.stubGlobal("shallowRef", shallowRef);
-const { useTableRowActions } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions"
-);
+const { useTableRowActions } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
 
 interface Messages {
   [key: string]: string | Messages;

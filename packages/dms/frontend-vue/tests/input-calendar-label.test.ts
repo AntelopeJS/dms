@@ -53,9 +53,8 @@ afterEach(() => {
 });
 
 it("labels its calendar with the translated date prompt", async () => {
-  const { default: InputCalendar } = await import(
-    "../layers/dms-ui/app/components/form/components/InputCalendar.vue"
-  );
+  const { default: InputCalendar } =
+    await import("../layers/dms-ui/app/components/form/components/InputCalendar.vue");
   app = createApp({ render: () => h(InputCalendar, { id: "due" }) });
   app.config.globalProperties.$t = String;
   app.component("UCalendar", Calendar);

@@ -24,9 +24,8 @@ const mounted: App[] = [];
 stubApiData(authFetch);
 vi.stubGlobal("useDmsUserSession", () => ({ loggedIn }));
 vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent: vi.fn() }));
-const { useNotifications, useRenderedBellCounts } = await import(
-  "../layers/dms-layout/app/composables/notification/useNotifications"
-);
+const { useNotifications, useRenderedBellCounts } =
+  await import("../layers/dms-layout/app/composables/notification/useNotifications");
 vi.stubGlobal("useNotifications", useNotifications);
 
 /** The bell's badge, or the profile's summary: the shared counts. */

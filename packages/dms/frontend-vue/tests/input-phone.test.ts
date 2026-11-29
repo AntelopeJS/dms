@@ -87,9 +87,8 @@ async function mount(props: {
   defaultCountry?: string;
   requiredPrefix?: boolean;
 }): Promise<void> {
-  const { default: InputPhone } = await import(
-    "../layers/dms-ui/app/components/form/components/InputPhone.vue"
-  );
+  const { default: InputPhone } =
+    await import("../layers/dms-ui/app/components/form/components/InputPhone.vue");
   const Field = defineComponent({
     setup() {
       provide(

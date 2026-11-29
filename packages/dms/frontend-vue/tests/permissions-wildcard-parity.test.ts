@@ -5,9 +5,8 @@ import { ref } from "vue";
 const loaded = ref<{ ids: string[]; loadedAt: number } | null>(null);
 vi.stubGlobal("useDmsData", () => ({ data: loaded }));
 
-const { usePermissions } = await import(
-  "../layers/dms-core/app/composables/auth/usePermissions"
-);
+const { usePermissions } =
+  await import("../layers/dms-core/app/composables/auth/usePermissions");
 
 const SETS = [
   [],

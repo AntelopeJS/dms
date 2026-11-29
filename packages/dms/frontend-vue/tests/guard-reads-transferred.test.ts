@@ -36,9 +36,8 @@ import type {
 } from "#dms/frontend-module";
 
 const engine = await import("#dms/frontend-module");
-const { createTrailingDeduper } = await import(
-  "../layers/dms-core/app/utils/trailingDeduper"
-);
+const { createTrailingDeduper } =
+  await import("../layers/dms-core/app/utils/trailingDeduper");
 for (const name of [
   "useDmsState",
   "useDmsApp",
@@ -81,34 +80,26 @@ const backend = vi.fn(async (url: string) => {
 });
 vi.stubGlobal("useAuthFetch", () => ({ $authFetch: engine.$fetch }));
 
-const { useTrailingDeduper } = await import(
-  "../layers/dms-core/app/composables/useTrailingDeduper"
-);
+const { useTrailingDeduper } =
+  await import("../layers/dms-core/app/composables/useTrailingDeduper");
 vi.stubGlobal("useTrailingDeduper", useTrailingDeduper);
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { usePermissions } = await import(
-  "../layers/dms-core/app/composables/auth/usePermissions"
-);
+const { usePermissions } =
+  await import("../layers/dms-core/app/composables/auth/usePermissions");
 vi.stubGlobal("usePermissions", usePermissions);
-const { useOnboarding } = await import(
-  "../layers/dms-onboarding/app/composables/onboarding/useOnboarding"
-);
+const { useOnboarding } =
+  await import("../layers/dms-onboarding/app/composables/onboarding/useOnboarding");
 vi.stubGlobal("useOnboarding", useOnboarding);
-const { default: onboardingMiddleware } = await import(
-  "../layers/dms-onboarding/app/middleware/onboarding.global"
-);
-const { default: authMiddleware } = await import(
-  "../layers/dms-auth/app/middleware/auth"
-);
-const { default: onboardingPreload } = await import(
-  "../layers/dms-onboarding/app/plugins/onboarding-preload"
-);
-const { default: permissionsPreload } = await import(
-  "../layers/dms-auth/app/plugins/permissions-preload"
-);
+const { default: onboardingMiddleware } =
+  await import("../layers/dms-onboarding/app/middleware/onboarding.global");
+const { default: authMiddleware } =
+  await import("../layers/dms-auth/app/middleware/auth");
+const { default: onboardingPreload } =
+  await import("../layers/dms-onboarding/app/plugins/onboarding-preload");
+const { default: permissionsPreload } =
+  await import("../layers/dms-auth/app/plugins/permissions-preload");
 
 const Page = defineComponent({
   setup() {

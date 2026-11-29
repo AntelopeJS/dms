@@ -125,9 +125,8 @@ describe("a tab's badge", () => {
     vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
     vi.stubGlobal("useTab", () => ({ activeTab: vue.ref("0") }));
     vi.stubGlobal("useTabShortcuts", () => {});
-    const { default: Tab } = await import(
-      "../layers/dms-ui/app/components/tab/TabBlock.vue"
-    );
+    const { default: Tab } =
+      await import("../layers/dms-ui/app/components/tab/TabBlock.vue");
     app = vue.createApp({
       render: () =>
         vue.h(Tab, {

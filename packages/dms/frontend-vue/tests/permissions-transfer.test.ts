@@ -41,17 +41,14 @@ vi.stubGlobal("useDmsUserSession", () => ({
   user: { value: { isValidated: true } },
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { usePermissions } = await import(
-  "../layers/dms-core/app/composables/auth/usePermissions"
-);
+const { usePermissions } =
+  await import("../layers/dms-core/app/composables/auth/usePermissions");
 vi.stubGlobal("usePermissions", usePermissions);
-const { default: authMiddleware } = await import(
-  "../layers/dms-auth/app/middleware/auth"
-);
+const { default: authMiddleware } =
+  await import("../layers/dms-auth/app/middleware/auth");
 
 const PERMISSION = "orders.read";
 

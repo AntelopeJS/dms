@@ -34,8 +34,10 @@ export interface SidePanelTargetOptions {
  * `DrawerTargetOptions`): the row options of a side panel, for a drawer
  * opened on a row, and its size.
  */
-export interface DrawerTargetOptions
-  extends Omit<SidePanelTargetOptions, "title"> {
+export interface DrawerTargetOptions extends Omit<
+  SidePanelTargetOptions,
+  "title"
+> {
   /** Width of a `left` / `right` drawer: a modal's at that size; 600px without one. */
   size?: ModalSize;
   /**

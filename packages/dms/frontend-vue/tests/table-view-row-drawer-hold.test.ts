@@ -67,8 +67,7 @@ function notice(host: HTMLElement): string | undefined {
 
 async function openRowIn(
   target:
-    | { type: "drawer"; direction: "right" }
-    | { type: "modal"; size: "xl" },
+    { type: "drawer"; direction: "right" } | { type: "modal"; size: "xl" },
 ): Promise<HTMLElement> {
   const { app, container } = await mountTableView({
     liveHold: { whileOnScreen: false, whileRowOpen: true },

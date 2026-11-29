@@ -30,9 +30,8 @@ vi.stubGlobal("useSessionRecovery", () => ({
   reconcileSession: vi.fn(),
   redirectToAuth: vi.fn(),
 }));
-const { useAuthFetch } = await import(
-  "../layers/dms-core/app/composables/auth/useAuthFetch"
-);
+const { useAuthFetch } =
+  await import("../layers/dms-core/app/composables/auth/useAuthFetch");
 
 interface Sent {
   url: string;

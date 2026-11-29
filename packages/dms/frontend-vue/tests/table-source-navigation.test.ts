@@ -25,12 +25,10 @@ const engine = await import("#dms/frontend-module");
 vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
 vi.stubGlobal("useDmsState", engine.useDmsState);
 
-const { useTableRows } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableRows"
-);
-const { useTableCountsData, useTableListData } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableListData"
-);
+const { useTableRows } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableRows");
+const { useTableCountsData, useTableListData } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableListData");
 
 const FETCH_URL = "/api/log/route?route={{query.route}}";
 const COLUMNS = [tableViewColumn("path")];

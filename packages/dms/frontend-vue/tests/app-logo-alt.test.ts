@@ -17,9 +17,8 @@ vi.stubGlobal("useDmsAppConfig", () => ({
   },
 }));
 
-const { default: AppLogo } = await import(
-  "../layers/dms-layout/app/components/layout/AppLogo.vue"
-);
+const { default: AppLogo } =
+  await import("../layers/dms-layout/app/components/layout/AppLogo.vue");
 
 const UColorModeImage = defineComponent({
   inheritAttrs: false,

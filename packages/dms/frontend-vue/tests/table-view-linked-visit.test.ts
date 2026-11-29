@@ -15,9 +15,8 @@ interface VisitDetail {
   visitId: string;
   replace?: boolean;
 }
-const { useTableLinkedVisit } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableLinkedVisit"
-);
+const { useTableLinkedVisit } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableLinkedVisit");
 
 const emit = (type: string, detail: VisitDetail) =>
   document.dispatchEvent(new CustomEvent(`inertia:${type}`, { detail }));

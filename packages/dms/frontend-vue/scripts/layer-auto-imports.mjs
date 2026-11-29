@@ -52,9 +52,8 @@ const requireFromAutoImport = createRequire(
 const { createUnimport } = requireFromAutoImport("unimport");
 const jiti = createJiti(import.meta.url, {
   alias: {
-    "#dms/frontend-build": require.resolve(
-      "@antelopejs/dms-frontend/templates/vue/frontend-build.ts",
-    ),
+    "#dms/frontend-build":
+      require.resolve("@antelopejs/dms-frontend/templates/vue/frontend-build.ts"),
   },
 });
 

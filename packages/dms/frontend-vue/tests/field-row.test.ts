@@ -21,9 +21,8 @@ async function mount(
   props: Partial<InstanceType<typeof FieldRow>["$props"]>,
   slots: Record<string, () => VNodeChild> = {},
 ) {
-  const { default: FieldRow } = await import(
-    "../layers/dms-ui/app/components/field-row/FieldRow.vue"
-  );
+  const { default: FieldRow } =
+    await import("../layers/dms-ui/app/components/field-row/FieldRow.vue");
   app = createApp({ setup: () => () => h(FieldRow, props, slots) });
   app.mount(host);
   await nextTick();

@@ -125,13 +125,11 @@ beforeEach(async () => {
   server = { page: null, isHoldingCalls: false, heldCalls: [] };
   installFetch(server);
   loggedIn = ref(true);
-  const userModule = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const userModule =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   vi.stubGlobal("useUserRealtime", userModule.useUserRealtime);
-  const pageModule = await import(
-    "../layers/dms-core/app/composables/realtime/usePageRealtime"
-  );
+  const pageModule =
+    await import("../layers/dms-core/app/composables/realtime/usePageRealtime");
   user = userModule.useUserRealtime();
   mountPage = (pageId) => {
     const scope = effectScope(true);

@@ -55,7 +55,7 @@ function recordFrames(): void {
 
 /** Boots the live frames one by one, as the board grows its pool, recording each before it says ready. */
 async function bootRecorded(): Promise<void> {
-  for (let frames = -1; frames !== posts.size; ) {
+  for (let frames = -1; frames !== posts.size;) {
     frames = posts.size;
     recordFrames();
     await bootLive();

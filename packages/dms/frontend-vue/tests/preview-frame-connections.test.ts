@@ -90,9 +90,8 @@ async function openDocument(path: string): Promise<FakeRealtimeServer> {
   installRealtimeFetch(server);
   stubDashboard(path);
   vi.resetModules();
-  const realtime = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const realtime =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   vi.stubGlobal("useUserRealtime", realtime.useUserRealtime);
   realtime.useUserRealtime();
   const plugins = await Promise.all([

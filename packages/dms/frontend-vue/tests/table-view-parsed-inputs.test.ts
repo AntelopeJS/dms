@@ -20,15 +20,12 @@ import { defined } from "./helpers/defined";
 
 vi.stubGlobal("ref", ref);
 vi.stubGlobal("shallowRef", shallowRef);
-const { useDefinedFunctions } = await import(
-  "../layers/dms-core/app/composables/functions/useDefinedFunction"
-);
-const { useTableRowActions } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions"
-);
-const { registerDefaultFunctions } = await import(
-  "../layers/dms-ui/app/entries/composables/table-view/registerDefaultFunctions"
-);
+const { useDefinedFunctions } =
+  await import("../layers/dms-core/app/composables/functions/useDefinedFunction");
+const { useTableRowActions } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/useTableViewRowActions");
+const { registerDefaultFunctions } =
+  await import("../layers/dms-ui/app/entries/composables/table-view/registerDefaultFunctions");
 
 describe("a row action", () => {
   const sendComponentEvent =

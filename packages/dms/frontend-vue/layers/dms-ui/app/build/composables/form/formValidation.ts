@@ -32,8 +32,7 @@ export interface FormValidationIssue {
 type StateValue = Parameters<typeof isBlankValue>[0];
 
 export type FormValidationResult =
-  | { value: Record<string, StateValue> }
-  | { issues: FormValidationIssue[] };
+  { value: Record<string, StateValue> } | { issues: FormValidationIssue[] };
 
 export interface FormValidationContext {
   fields: readonly FormValidationField[];

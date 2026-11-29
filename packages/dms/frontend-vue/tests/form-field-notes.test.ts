@@ -47,9 +47,8 @@ let host: HTMLDivElement;
 let state: FormEntryContext["state"];
 
 async function mount(entry: FormField) {
-  const { default: FormFieldNotes } = await import(
-    "../layers/dms-ui/app/entries/components/form/FormFieldNotes"
-  );
+  const { default: FormFieldNotes } =
+    await import("../layers/dms-ui/app/entries/components/form/FormFieldNotes");
   state = ref({ region: "south" });
   const context = {
     state,

@@ -27,15 +27,12 @@ import TopListCard from "../layers/dms-ui/app/components/top-list/TopListCard.vu
 import { stubBlockRuntime } from "./helpers/block-runtime";
 
 const engine = await import("#dms/frontend-module");
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { TIME_ZONE_COOKIE } = await import(
-  "../layers/dms-core/app/composables/period/periodTimeZone"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { TIME_ZONE_COOKIE } =
+  await import("../layers/dms-core/app/composables/period/periodTimeZone");
 
 const SCOPE = "dashboard";
 const SKELETON = "SKELETON";

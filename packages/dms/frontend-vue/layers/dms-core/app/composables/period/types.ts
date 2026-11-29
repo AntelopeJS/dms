@@ -16,10 +16,7 @@ export type PeriodPreset =
   | "custom";
 
 export type PeriodComparison =
-  | "none"
-  | "previous-period"
-  | "previous-year"
-  | "custom";
+  "none" | "previous-period" | "previous-year" | "custom";
 
 export interface PeriodRange {
   from: Date;

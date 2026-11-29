@@ -17,8 +17,7 @@ export interface EditedSection {
 
 /** What is being dragged: a page, or a category's section. */
 export type SectionDrag =
-  | { kind: "page"; page: string }
-  | { kind: "section"; category: string };
+  { kind: "page"; page: string } | { kind: "section"; category: string };
 
 /**
  * Where a drop lands, drawn as a line: before the page `index` of the section

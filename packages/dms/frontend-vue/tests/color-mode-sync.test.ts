@@ -59,9 +59,8 @@ vi.stubGlobal("defineDmsPlugin", <Setup>(setup: Setup) => setup);
 vi.stubGlobal("useHead", useHead);
 vi.stubGlobal("useDmsCookie", () => preference);
 
-const { default: colorModePlugin } = await import(
-  "../layers/dms-layout/app/plugins/color-mode"
-);
+const { default: colorModePlugin } =
+  await import("../layers/dms-layout/app/plugins/color-mode");
 
 async function renderServerHead(): Promise<string> {
   vi.stubEnv("SSR", true);

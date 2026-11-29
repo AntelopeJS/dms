@@ -26,14 +26,12 @@ vi.stubGlobal("defineDmsPlugin", <T>(setup: T) => setup);
 vi.stubGlobal("useIsOwner", () => computed(() => isOwner.value));
 vi.stubGlobal("useDmsRouter", () => ({ push }));
 
-const { registerHeaderAction, useHeaderActions } = await import(
-  "../layers/dms-layout/app/composables/useHeaderActions"
-);
+const { registerHeaderAction, useHeaderActions } =
+  await import("../layers/dms-layout/app/composables/useHeaderActions");
 vi.stubGlobal("registerHeaderAction", registerHeaderAction);
 
-const { default: plugin } = await import(
-  "../layers/dms-layout/app/entries/mockups/header-action"
-);
+const { default: plugin } =
+  await import("../layers/dms-layout/app/entries/mockups/header-action");
 
 const i18n = createI18n({
   legacy: false,

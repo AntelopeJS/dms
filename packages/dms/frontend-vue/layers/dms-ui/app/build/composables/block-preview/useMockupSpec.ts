@@ -147,8 +147,7 @@ function parseSource(value: JsonValue | undefined): SpecSource | undefined {
 }
 
 type WriteAnswer =
-  | { ok: true; digest: string }
-  | { ok: false; issue: MockupIssue };
+  { ok: true; digest: string } | { ok: false; issue: MockupIssue };
 
 function parseWriteAnswer(
   value: JsonValue | undefined,

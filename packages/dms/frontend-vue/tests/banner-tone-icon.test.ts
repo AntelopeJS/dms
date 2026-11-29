@@ -8,9 +8,8 @@
 import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, expect, it } from "vitest";
 
-const { default: DmsNoticeBanner } = await import(
-  "../layers/dms-ui/app/components/banner/NoticeBanner.vue"
-);
+const { default: DmsNoticeBanner } =
+  await import("../layers/dms-ui/app/components/banner/NoticeBanner.vue");
 
 const UAlert = defineComponent({
   setup:

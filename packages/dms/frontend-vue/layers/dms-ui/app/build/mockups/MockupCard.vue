@@ -52,9 +52,7 @@ const meta = computed(() => {
   const { pages, source } = props.mockup;
   const parts = [t("dms.mockup.card_pages", { count: pages }, pages)];
   if (source) {
-    parts.push(
-      t("dms.mockup.card_source", { source: t(SOURCE_KEYS[source]) }),
-    );
+    parts.push(t("dms.mockup.card_source", { source: t(SOURCE_KEYS[source]) }));
   }
   return parts.join(META_SEPARATOR);
 });

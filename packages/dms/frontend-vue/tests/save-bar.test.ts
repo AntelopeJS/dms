@@ -33,9 +33,8 @@ type SaveBarProps = InstanceType<typeof SaveBarComponent>["$props"];
 async function mount(
   props: Partial<SaveBarProps> & Pick<SaveBarProps, "dirty">,
 ) {
-  const { default: SaveBar } = await import(
-    "../layers/dms-ui/app/components/save-bar/SaveBar.vue"
-  );
+  const { default: SaveBar } =
+    await import("../layers/dms-ui/app/components/save-bar/SaveBar.vue");
   const onCancel = vi.fn();
   app = createApp({
     setup: () => () => h(SaveBar, { form: "invite", onCancel, ...props }),

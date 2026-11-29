@@ -5,11 +5,7 @@ import { unreadToneWith } from "../../build/components/pages/settings/notificati
 
 /** Icon well colour a sender may set on a notification. */
 export type NotificationTone =
-  | "neutral"
-  | "primary"
-  | "success"
-  | "warning"
-  | "error";
+  "neutral" | "primary" | "success" | "warning" | "error";
 
 export interface UserNotification {
   _id: string;

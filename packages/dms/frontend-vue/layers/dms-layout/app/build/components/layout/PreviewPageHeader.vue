@@ -14,17 +14,16 @@ import { headerButtonProps } from "./headerButton";
 const props = defineProps<{ header: PreviewHeader }>();
 
 const DEFAULT_ICON = "i-ph-file";
-const ACTIONS_CLASS = "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
+const ACTIONS_CLASS =
+  "flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto";
 
 const marker = { [PREVIEW_HEADER_ATTRIBUTE]: "" };
 
 const actions = computed(() =>
-  (props.header.actions ?? []).map(
-    (action): ButtonProps => ({
-      ...headerButtonProps(action),
-      label: action.label,
-    }),
-  ),
+  (props.header.actions ?? []).map((action): ButtonProps => ({
+    ...headerButtonProps(action),
+    label: action.label,
+  })),
 );
 </script>
 
@@ -38,7 +37,11 @@ const actions = computed(() =>
   >
     <template #actions>
       <div v-if="actions.length" :class="ACTIONS_CLASS">
-        <UButton v-for="(button, index) in actions" :key="index" v-bind="button" />
+        <UButton
+          v-for="(button, index) in actions"
+          :key="index"
+          v-bind="button"
+        />
       </div>
     </template>
   </PageHeader>

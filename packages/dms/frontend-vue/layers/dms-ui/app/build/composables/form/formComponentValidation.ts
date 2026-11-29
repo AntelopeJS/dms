@@ -15,11 +15,10 @@ import { validateFormState } from "./formValidation";
 import { FORM_CONTROL_ERRORS_KEY } from "./formControlErrors";
 import type { KeptServerError } from "./serverFieldErrors";
 
-interface FormValidationSource
-  extends Pick<
-    ReturnType<typeof useForm>,
-    "validationSchema" | "allFields" | "state"
-  > {
+interface FormValidationSource extends Pick<
+  ReturnType<typeof useForm>,
+  "validationSchema" | "allFields" | "state"
+> {
   isFieldRequired: (field: FormField) => boolean;
   processApiMessage: ReturnType<typeof useTranslation>["processApiMessage"];
   locale: () => string;

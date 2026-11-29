@@ -88,9 +88,8 @@ function stubDashboard(): void {
 
 stubDashboard();
 
-const { default: plugin } = await import(
-  "../layers/dms-layout/app/entries/mockups/created-toast"
-);
+const { default: plugin } =
+  await import("../layers/dms-layout/app/entries/mockups/created-toast");
 
 function latestSource(): FakeEventSource {
   const source = FakeEventSource.instances.at(-1);

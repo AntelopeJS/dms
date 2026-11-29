@@ -52,8 +52,7 @@ export interface ConfirmDialogLinkTarget {
 
 /** Where a dialog's secondary action leads (backend `ConfirmDialogSecondaryTarget`). */
 export type ConfirmDialogSecondaryTarget =
-  | ConfirmDialogLinkTarget
-  | ConfirmDialogDownloadTarget;
+  ConfirmDialogLinkTarget | ConfirmDialogDownloadTarget;
 
 /**
  * A button next to cancel and confirm, running its target with the dialog

@@ -21,10 +21,7 @@ export const MOCKUP_ASSISTANT_PROMPT_EVENT = "dms:assistant-prompt";
  * Mockups page's "New mockup" card.
  */
 export type MockupAssistantPromptSource =
-  | "custom-zone"
-  | "build"
-  | "resolve-comments"
-  | "new-mockup";
+  "custom-zone" | "build" | "resolve-comments" | "new-mockup";
 
 /** The block of a mockup page a request is about. */
 export interface MockupAssistantPromptBlock {

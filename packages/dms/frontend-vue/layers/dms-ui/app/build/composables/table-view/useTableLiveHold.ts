@@ -35,10 +35,7 @@ export interface TableLiveHoldSignals {
 
 /** Why a table holds its rows by itself, its page staying live. */
 export type TableLiveHoldReason =
-  | "rowOpen"
-  | "searching"
-  | "sorted"
-  | "scrolled";
+  "rowOpen" | "searching" | "sorted" | "scrolled";
 
 /**
  * A table holds by itself for a reason it names, or because the user has its

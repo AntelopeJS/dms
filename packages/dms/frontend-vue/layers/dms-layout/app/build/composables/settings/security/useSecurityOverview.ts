@@ -51,9 +51,7 @@ export interface TotpSetup {
 
 /** Something on the Security page that needs the user's attention. */
 export type SecurityAttention =
-  | "two_factor_off"
-  | "backup_codes_unsaved"
-  | "backup_codes_low";
+  "two_factor_off" | "backup_codes_unsaved" | "backup_codes_low";
 
 /** Strongest first, as the server ranks the attention tones. */
 const ATTENTION_TONE_ORDER: Tone[] = [

@@ -40,11 +40,10 @@ export const isRowEvent = (event: unknown): event is RowEvent =>
   isRowEventPayload(event.payload) &&
   (isNullish(event.actorId) || isString(event.actorId));
 
-interface FormRealtimeSource
-  extends Pick<
-    ReturnType<typeof useForm>,
-    "resolvedFetchUrl" | "state" | "fetchData" | "submitSucceeded"
-  > {
+interface FormRealtimeSource extends Pick<
+  ReturnType<typeof useForm>,
+  "resolvedFetchUrl" | "state" | "fetchData" | "submitSucceeded"
+> {
   markFormClean: () => void;
 }
 

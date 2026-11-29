@@ -42,13 +42,11 @@ vi.stubGlobal("useSessionRecovery", () => ({
   reconcileSession: vi.fn(),
   redirectToAuth: vi.fn(),
 }));
-const { useAuthFetch } = await import(
-  "../layers/dms-core/app/composables/auth/useAuthFetch"
-);
+const { useAuthFetch } =
+  await import("../layers/dms-core/app/composables/auth/useAuthFetch");
 vi.stubGlobal("useAuthFetch", useAuthFetch);
-const { useApiData, useApiPagedData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData, useApiPagedData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
 vi.stubGlobal("useDmsPagedData", engine.useDmsPagedData);
 
