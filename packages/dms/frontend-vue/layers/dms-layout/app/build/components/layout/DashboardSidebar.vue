@@ -15,6 +15,7 @@ import { useMediaQuery } from "@vueuse/core";
 import DmsSidebarUserMenu from "./SidebarUserMenu.vue";
 import MockupSidebarMenu from "./MockupSidebarMenu.vue";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
+import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import { PREVIEW_NAVIGATION_ATTRIBUTE } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
@@ -24,7 +25,8 @@ import { PREVIEW_NAVIGATION_ATTRIBUTE } from "#dms-ui/app/entries/composables/bl
  * menu and the account. Given a mockup's `navigation`, the app's own menu is
  * drawn first and acts on nothing, then the mockup's menu: its sections and
  * its modules, each a menu root with its sub-sections. The app's favorites
- * stay out, and the mockup's widget sketches follow the app's widgets;
+ * stay out, and the mockup's widget sketches follow the app's widgets; in
+ * SaaS mode its workspace switcher takes the place of dms-saas's own;
  * everything else is drawn as in the dashboard and acts on nothing. With `lockedCollapsed` it
  * is the real sidebar fixed to its icon rail: no fold control, the size and
  * the mobile menu ignored, and the dashboard's persisted collapsed state read
@@ -36,6 +38,9 @@ const props = defineProps<{
 }>();
 
 const MODULES_PATH = "/modules";
+
+/** The sidebar widget of dms-saas a mockup in SaaS mode replaces with its own switcher. */
+const SAAS_SWITCHER_WIDGET = "saas:workspace-switcher";
 
 const MODULES_FULL_ID = "modules";
 const MODULES_TREE_KEY = "modules";
@@ -141,8 +146,12 @@ const widgetsAtPosition = (position: SidebarWidgetPosition) =>
       (widget) => resolveSidebarWidgetPosition(widget) === position,
     ),
   );
-const widgetsAboveSearchBar = widgetsAtPosition(
-  SidebarWidgetPosition.ABOVE_SEARCH_BAR,
+const widgetsAtTop = widgetsAtPosition(SidebarWidgetPosition.ABOVE_SEARCH_BAR);
+const widgetsAboveSearchBar = computed(() =>
+  widgetsAtTop.value.filter(
+    (widget) =>
+      !(props.navigation?.workspace && widget.id === SAAS_SWITCHER_WIDGET),
+  ),
 );
 const widgetsBelowSearchBar = widgetsAtPosition(
   SidebarWidgetPosition.BELOW_SEARCH_BAR,
@@ -358,6 +367,11 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     </template>
 
     <template #default="{ collapsed: sidebarRail }">
+      <MockupWorkspaceSwitcher
+        v-if="navigation?.workspace"
+        :workspace="navigation.workspace"
+        :collapsed="isRail(sidebarRail)"
+      />
       <component
         :is="widget.component"
         v-for="widget in widgetsAboveSearchBar"

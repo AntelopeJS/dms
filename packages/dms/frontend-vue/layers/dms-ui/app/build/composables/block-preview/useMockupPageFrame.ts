@@ -10,6 +10,11 @@ import type {
   MockupWidth,
 } from "../../utils/mockup";
 import { mockupPageRender } from "../../utils/mockupFrame";
+import {
+  type MockupTenancy,
+  tenantOf,
+  withTenantFixtures,
+} from "../../utils/mockupTenancy";
 import { followedRecord, mockupPageParams } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
@@ -20,6 +25,8 @@ import { useMockupSketchStates } from "./useMockupSketchStates";
 import { usePreviewFrame } from "./usePreviewFrame";
 
 interface PageFrameOptions {
+  /** The mockup's folder name, which its fixture routes are under. */
+  name: string;
   editing: MockupEditing;
   width: Readonly<Ref<MockupWidth>>;
   /** The state the canvas draws. */
@@ -29,10 +36,14 @@ interface PageFrameOptions {
   /** The row the page shows. */
   record: Readonly<Ref<string | undefined>>;
   realData: Readonly<Ref<boolean>>;
+  /** How the mockup is seen: in SaaS mode the page reads its fixtures as the active tenant. */
+  tenancy: Readonly<Ref<MockupTenancy>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
   isPreviewing: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
+  /** The preview's workspace switcher picked the tenant `id`. */
+  onTenant: (id: string) => void;
   onSectionEdit: (edit: MockupSectionEdit) => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape: () => void;
@@ -55,10 +66,14 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   function sync(): void {
     const page = options.currentPage.value;
     if (!page) return;
+    const tree = sketchStates.treeOf(page, options.realData.value);
+    const tenant = tenantOf(options.tenancy.value);
     bridge.post(
       mockupPageRender(
         page,
-        sketchStates.treeOf(page, options.realData.value),
+        tenant === undefined
+          ? tree
+          : withTenantFixtures(tree, options.name, tenant),
         options.navigation.value,
         mockupPageParams(page, options.record.value),
       ),
@@ -96,6 +111,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
             options.record.value,
           ),
       ),
+    onTenant: options.onTenant,
     onEscape: options.onEscape,
     onSectionEdit: options.onSectionEdit,
   });
@@ -110,6 +126,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.shown,
       () => options.currentPage.value?.id,
       options.realData,
+      options.tenancy,
       options.navigation,
       options.record,
     ],

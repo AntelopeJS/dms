@@ -6,14 +6,17 @@ import {
   type PreviewNavigationSection,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
+  type PreviewWorkspace,
 } from "./blockPreviewMessages";
 import type {
   MockupCategory,
   MockupModule,
+  MockupModuleSide,
   MockupPageState,
   MockupSidebarWidget,
 } from "./mockup";
 import { groupSections } from "./mockupSections";
+import { type MockupTenancy, SINGLE_TENANCY } from "./mockupTenancy";
 import { currentSketchScheme } from "./sketch";
 
 const HOME_ICON = "i-ph-house-light";
@@ -85,6 +88,10 @@ export interface MockupNavigationSource {
   widgets?: readonly MockupSidebarWidget[];
   /** The modules under the app's menu, each listing the pages it holds. */
   modules?: readonly MockupModule[];
+  /** How the mockup is seen: in SaaS mode a module with a tenant side draws it in place of its platform side. Single-tenant when absent. */
+  tenancy?: MockupTenancy;
+  /** The workspace switcher and the banner SaaS mode draws; none when absent. */
+  workspace?: PreviewWorkspace;
 }
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
@@ -118,16 +125,26 @@ function menuEntryOf(
   return undefined;
 }
 
+/** The side of `module` the menu draws: its tenant side in SaaS mode when it has one, else its platform side. */
+function sideOf(
+  module: MockupModule,
+  tenancy: MockupTenancy,
+): MockupModuleSide {
+  return tenancy.mode === "saas" && module.tenant ? module.tenant : module;
+}
+
 /**
- * A module as the sidebar lists it: its root pages as a section with no
- * category, then each category that holds a page. A page the module lists
- * and the mockup lacks, or with `menu: false`, is left out.
+ * A module as the sidebar lists it: the root pages of its side as a section
+ * with no category, then each category that holds a page. A page the module
+ * lists and the mockup lacks, or with `menu: false`, is left out.
  */
 function moduleNavigation(
   module: MockupModule,
   pages: ReadonlyMap<string, NavigationPage>,
+  tenancy: MockupTenancy,
 ): PreviewNavigationModule {
-  const listed = module.pages.flatMap((id) => {
+  const side = sideOf(module, tenancy);
+  const listed = side.pages.flatMap((id) => {
     const page = pages.get(id);
     return page && page.menu !== false ? [page] : [];
   });
@@ -149,18 +166,16 @@ function moduleNavigation(
         ];
   return {
     id: module.id,
-    title: module.title,
+    title: side.title,
     icon: module.icon,
     sections: [
       ...sectionOf(
         listed.filter(
           (page) =>
-            !module.categories.some(
-              (category) => category.id === page.category,
-            ),
+            !side.categories.some((category) => category.id === page.category),
         ),
       ),
-      ...module.categories.flatMap((category) =>
+      ...side.categories.flatMap((category) =>
         sectionOf(
           listed.filter((page) => page.category === category.id),
           category,
@@ -174,8 +189,9 @@ function moduleNavigation(
  * The mockup's pages as the preview's sidebar lists them: under their
  * sections, each page with its icon, and `active` as the current one. A page with `menu: false`
  * is left out, and while it is the current one, its nearest listed parent is.
- * A page a module lists belongs to that module: it leaves the sections and
- * is listed under the module, which follows them in `modules` order. The
+ * A page a module lists, on either side, belongs to that module: it leaves
+ * the sections and is listed under the module, which follows them in
+ * `modules` order, drawing its tenant side in SaaS mode. The
  * mockup's sidebar widgets follow, each `title` the caption over it.
  */
 export function mockupNavigation(
@@ -183,7 +199,13 @@ export function mockupNavigation(
 ): PreviewNavigation {
   const modules = source.modules ?? [];
   const byId = new Map(source.pages.map((page) => [page.id, page]));
-  const inModule = new Set(modules.flatMap((module) => module.pages));
+  const tenancy = source.tenancy ?? SINGLE_TENANCY;
+  const inModule = new Set(
+    modules.flatMap((module) => [
+      ...module.pages,
+      ...(module.tenant?.pages ?? []),
+    ]),
+  );
   const indexed = source.pages
     .map((page, index) => ({ page, index }))
     .filter(({ page }) => page.menu !== false && !inModule.has(page.id));
@@ -203,7 +225,7 @@ export function mockupNavigation(
       })),
     })),
     ...(modules.length > 0 && {
-      modules: modules.map((module) => moduleNavigation(module, byId)),
+      modules: modules.map((module) => moduleNavigation(module, byId, tenancy)),
     }),
     active: menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
@@ -211,6 +233,7 @@ export function mockupNavigation(
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
       }),
+    ...(source.workspace && { workspace: source.workspace }),
   };
 }
 

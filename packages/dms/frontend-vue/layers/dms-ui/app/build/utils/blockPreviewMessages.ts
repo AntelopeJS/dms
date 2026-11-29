@@ -9,8 +9,10 @@ import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
 import {
   isNavigationModule,
   isNavigationSection,
+  isPreviewWorkspace,
   type PreviewNavigationModule,
   type PreviewNavigationSection,
+  type PreviewWorkspace,
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
 import { isOptionalString, isRecord } from "./recordGuards";
@@ -29,6 +31,8 @@ export type {
   PreviewNavigationItem,
   PreviewNavigationModule,
   PreviewNavigationSection,
+  PreviewHiddenRows,
+  PreviewWorkspace,
 } from "./blockPreviewNavigation";
 
 export const PREVIEW_CHANNEL = "dms-preview";
@@ -46,6 +50,8 @@ export interface PreviewNavigation {
   editable?: boolean;
   /** Sketches drawn below the sidebar's own widgets. */
   widgets?: PreviewSidebarWidget[];
+  /** SaaS mode: the workspace switcher above the menu, and a banner above the page. */
+  workspace?: PreviewWorkspace;
 }
 
 /** A sketch the sidebar draws among its widgets, `caption` over it. */
@@ -231,6 +237,13 @@ export interface PreviewNavigateMessage {
   record?: string;
 }
 
+/** Iframe → parent: the workspace switcher picked a tenant, by its id. */
+export interface PreviewTenantMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "tenant";
+  id: string;
+}
+
 /** Iframe → parent: Escape was pressed in the page, and no menu or dialog of its own took it. */
 export interface PreviewEscapeMessage {
   channel: typeof PREVIEW_CHANNEL;
@@ -264,6 +277,7 @@ export type PreviewOutboundMessage =
   | PreviewTextMessage
   | PreviewSelectPageMessage
   | PreviewNavigateMessage
+  | PreviewTenantMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage;
@@ -295,7 +309,8 @@ export function isPreviewNavigation(
       (Array.isArray(value.modules) &&
         value.modules.every(isNavigationModule))) &&
     (value.widgets === undefined ||
-      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
+      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget))) &&
+    (value.workspace === undefined || isPreviewWorkspace(value.workspace))
   );
 }
 
@@ -481,6 +496,10 @@ export function previewNavigateMessage(
     : { channel: PREVIEW_CHANNEL, type: "navigate", id, record };
 }
 
+export function previewTenantMessage(id: string): PreviewTenantMessage {
+  return { channel: PREVIEW_CHANNEL, type: "tenant", id };
+}
+
 export function previewEscapeMessage(): PreviewEscapeMessage {
   return { channel: PREVIEW_CHANNEL, type: "escape" };
 }
@@ -556,6 +575,7 @@ const OUTBOUND_PARSERS: Record<
     isString(id) && (record === undefined || isString(record))
       ? previewNavigateMessage(id, record)
       : undefined,
+  tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
   escape: () => previewEscapeMessage(),
   "section-edit": ({ edit }) => {
     const parsed = parseSectionEdit(edit);

@@ -1,4 +1,5 @@
-import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 import { isOptionalString, isRecord } from "./recordGuards";
 
 /** One entry of the sidebar the preview draws around the blocks. */
@@ -32,6 +33,45 @@ export interface PreviewNavigationModule {
   title: string;
   icon: string;
   sections: PreviewNavigationSection[];
+}
+
+/** How many rows of a tenant-scoped entity the active tenant sees, out of all of them. */
+export interface PreviewHiddenRows {
+  entity: string;
+  shown: number;
+  total: number;
+}
+
+/**
+ * SaaS mode as the sidebar and the banner draw it: the workspaces the
+ * switcher lists, the id of the active one, and the rows its page hides.
+ */
+export interface PreviewWorkspace {
+  tenants: MockupTenant[];
+  active: string;
+  hidden: PreviewHiddenRows[];
+}
+
+function isHiddenRows(value: unknown): value is PreviewHiddenRows {
+  return (
+    isRecord(value) &&
+    isString(value.entity) &&
+    isNumber(value.shown) &&
+    Number.isFinite(value.shown) &&
+    isNumber(value.total) &&
+    Number.isFinite(value.total)
+  );
+}
+
+/** Whether `value` is a workspace a sidebar may carry: its tenants and the rows it hides, each read. */
+export function isPreviewWorkspace(value: unknown): value is PreviewWorkspace {
+  return (
+    isRecord(value) &&
+    isMockupTenants(value.tenants) &&
+    isString(value.active) &&
+    Array.isArray(value.hidden) &&
+    value.hidden.every(isHiddenRows)
+  );
 }
 
 function isNavigationItem(value: unknown): value is PreviewNavigationItem {

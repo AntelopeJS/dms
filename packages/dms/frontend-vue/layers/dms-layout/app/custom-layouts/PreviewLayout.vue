@@ -2,6 +2,7 @@
 import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
+import MockupTenantBanner from "#dms-ui/app/entries/components/block-preview/MockupTenantBanner";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
@@ -42,6 +43,10 @@ const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
       <PreviewTopBar
         v-if="previewNavigation"
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
+      />
+      <MockupTenantBanner
+        v-if="previewNavigation?.workspace"
+        :workspace="previewNavigation.workspace"
       />
       <slot />
     </main>

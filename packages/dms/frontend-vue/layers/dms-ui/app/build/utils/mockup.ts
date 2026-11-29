@@ -9,6 +9,7 @@ import {
   type PreviewHeaderAction,
 } from "./blockPreviewMessages";
 import { isMockupEntities, type MockupEntityState } from "./mockupEntities";
+import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
 export type {
@@ -97,6 +98,13 @@ export interface MockupSidebar {
   widgets: MockupSidebarWidget[];
 }
 
+/** One side of a module's menu: its title, its sub-sections and the ids of its pages. */
+export interface MockupModuleSide {
+  title: string;
+  categories: MockupCategory[];
+  pages: string[];
+}
+
 /**
  * A module of the mockup's app, a menu root under the app's own menu: a
  * catalog module with its manifest pages, or one the spec defines.
@@ -112,6 +120,8 @@ export interface MockupModule {
   categories: MockupCategory[];
   /** The ids of the pages its root lists, in menu order. */
   pages: string[];
+  /** What the menu draws in SaaS mode in place of the sections and pages above; absent for a module with no tenant side. */
+  tenant?: MockupModuleSide;
 }
 
 export interface MockupState {
@@ -127,6 +137,8 @@ export interface MockupState {
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];
+  /** `fixtures.tenants` of the spec: the workspaces SaaS mode lists; absent when the spec has none. */
+  tenants?: MockupTenant[];
   /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
   connection?: string;
   pages: MockupPageState[];
@@ -388,19 +400,41 @@ function isSidebar(
   );
 }
 
-function isModule(
+function isModuleSide(
   value: Parameters<typeof isObject>[0],
-): value is MockupModule {
+): value is MockupModuleSide {
   return (
     isRecord(value) &&
-    isString(value.id) &&
     isString(value.title) &&
-    isString(value.icon) &&
-    isOptionalString(value.package) &&
     Array.isArray(value.categories) &&
     value.categories.every(isMockupCategory) &&
     Array.isArray(value.pages) &&
     value.pages.every(isString)
+  );
+}
+
+function isModule(
+  value: Parameters<typeof isObject>[0],
+): value is MockupModule {
+  return (
+    isModuleSide(value) &&
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.icon) &&
+    isOptionalString(value.package) &&
+    (value.tenant === undefined || isModuleSide(value.tenant))
+  );
+}
+
+/** Whether the parts of a state a spec may leave out are each absent or well-formed. */
+function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
+  return (
+    isRecord(value) &&
+    (value.sidebar === undefined || isSidebar(value.sidebar)) &&
+    (value.modules === undefined ||
+      (Array.isArray(value.modules) && value.modules.every(isModule))) &&
+    (value.entities === undefined || isMockupEntities(value.entities)) &&
+    (value.tenants === undefined || isMockupTenants(value.tenants))
   );
 }
 
@@ -415,10 +449,7 @@ function isMockupState(
     (value.categories === undefined ||
       (Array.isArray(value.categories) &&
         value.categories.every(isMockupCategory))) &&
-    (value.sidebar === undefined || isSidebar(value.sidebar)) &&
-    (value.modules === undefined ||
-      (Array.isArray(value.modules) && value.modules.every(isModule))) &&
-    (value.entities === undefined || isMockupEntities(value.entities)) &&
+    hasValidParts(value) &&
     isOptionalString(value.connection) &&
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
