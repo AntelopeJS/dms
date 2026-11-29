@@ -16,7 +16,12 @@ import type {
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { compareValues } from "./compareValues";
 import { sortValueKind } from "./sortableColumns";
-import { isNumber, isObject, isString } from "#dms-core/app/utils/type-check";
+import {
+  isBoolean,
+  isNumber,
+  isObject,
+  isString,
+} from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 
 /** Key of the group of rows without a value. */
@@ -261,7 +266,9 @@ export const isGroupableColumn = (column: TableViewColumn): boolean =>
 /**
  * The grouped options once the user picked `field`: the configured ones on
  * the configured column; on another date, the configured day or week cut
- * (by day when the configured column groups by value); else by value.
+ * (by day when the configured column groups by value); else by value. A
+ * listed `order` names the configured column's values, so another column
+ * keeps only `"items"`, its own badge's order.
  */
 export function groupedOptionsFor(
   grouped: TableViewGroupedConfig,
@@ -270,12 +277,45 @@ export function groupedOptionsFor(
 ): TableViewGroupedConfig {
   if (field === grouped.groupByField) return grouped;
   const column = columns.find((candidate) => candidate.accessorKey === field);
+  const order = grouped.order === "items" ? grouped.order : undefined;
   if (!column || !isDateColumn(column)) {
-    return { ...grouped, groupByField: field, by: "value" };
+    return { ...grouped, groupByField: field, by: "value", order };
   }
   const by =
     grouped.by && grouped.by !== "value" ? grouped.by : DEFAULT_DATE_GROUP_BY;
-  return { ...grouped, groupByField: field, by };
+  return { ...grouped, groupByField: field, by, order: undefined };
+}
+
+/**
+ * The values the list route lists the groups of in order (`groupOrder`):
+ * the `order` given, or with `"items"` the values of the grouped column's
+ * select, as the kanban's columns follow them. None on a cut by day or week,
+ * nor on a column with no select items.
+ */
+export function groupValueOrder(
+  grouped: TableViewGroupedConfig,
+  columns: TableViewColumn[],
+): (string | number | boolean)[] | undefined {
+  const { order, by = "value", groupByField } = grouped;
+  if (!order || by !== "value") return undefined;
+  if (order !== "items") return order.length > 0 ? order : undefined;
+  const column = columns.find(
+    (candidate) => candidate.accessorKey === groupByField,
+  );
+  const items = column?.type.id === "select" ? selectItems(column) : [];
+  return items.length > 0 ? items : undefined;
+}
+
+const isGroupValue = (value: unknown): value is string | number | boolean =>
+  isString(value) || isNumber(value) || isBoolean(value);
+
+function selectItems(column: TableViewColumn): (string | number | boolean)[] {
+  const options = column.type.inputComponent?.options;
+  const items: unknown = options?.multiple ? undefined : options?.items;
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((item: unknown) => (isObject(item) ? item.value : undefined))
+    .filter(isGroupValue);
 }
 
 /** The rows of one group, under its key. */

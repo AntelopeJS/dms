@@ -64,6 +64,12 @@ const groupedSchema = z
   .object({
     groupByField: z.string(),
     by: z.enum(["value", "day", "week"]).optional(),
+    order: z
+      .union([
+        z.literal("items"),
+        z.array(z.union([z.string(), z.number(), z.boolean()])).min(1),
+      ])
+      .optional(),
     collapsible: z.boolean().optional(),
     count: z.boolean().optional(),
   })
@@ -132,7 +138,7 @@ export const tableOptionsSchema = z.object({
   grouped: groupedSchema
     .optional()
     .describe(
-      "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column.",
+      'The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: "items" lists the groups in the order of the badge\'s items, or a list of values gives that order.',
     ),
   views: viewsSchema
     .optional()
@@ -221,7 +227,7 @@ class ColumnCheck {
     }
   }
 
-  grouped({ groupByField, by }: GroupedOptions): void {
+  grouped({ groupByField, by, order }: GroupedOptions): void {
     const column = this.column("/grouped/groupByField", groupByField);
     if (!column) return;
     if (!column.sortable) {
@@ -235,6 +241,18 @@ class ColumnCheck {
       this.refuse(
         "/grouped/by",
         `grouping by ${by} needs a date column, and "${groupByField}" is ${type ?? "unknown"}`,
+      );
+    }
+    if (order !== undefined && by && by !== "value") {
+      this.refuse(
+        "/grouped/order",
+        `order sorts groups of one value each, and "${groupByField}" is grouped by ${by}`,
+      );
+    }
+    if (order === "items" && type !== "select") {
+      this.refuse(
+        "/grouped/order",
+        `order "items" follows the items of a badge, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display, or list its values`,
       );
     }
   }
