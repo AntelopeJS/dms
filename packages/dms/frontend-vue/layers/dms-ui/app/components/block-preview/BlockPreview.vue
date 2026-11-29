@@ -3,7 +3,10 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { markRaw, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
-import { previewHeader } from "../../build/composables/block-preview/previewNavigation";
+import {
+  previewHeader,
+  previewPageLayout,
+} from "../../build/composables/block-preview/previewNavigation";
 import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
 import {
   collectPreviewIssues,
@@ -14,6 +17,7 @@ import {
   type PreviewResolvedNode,
   type PreviewTree,
 } from "../../build/utils/blockPreview";
+import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
@@ -86,11 +90,34 @@ const embed = props.embed
 
 const PAGE_HEADER_COMPONENT = "DmsPreviewPageHeader";
 
-/** The dashboard's page header, when a mockup's render asked the preview to draw one above the blocks. */
+/** How the page's layout frames it; the dashboard frame outside a mockup. */
+const frame = computed(() =>
+  previewFrameOf(embed ? previewPageLayout.value : undefined),
+);
+
+/** The dashboard's page header, when a mockup's render asked the preview to draw one above the blocks and its layout has one. */
 const headerComponent = computed(() =>
-  embed && previewHeader.value
+  embed && previewHeader.value && frame.value.header
     ? resolveDmsComponent(PAGE_HEADER_COMPONENT)
     : undefined,
+);
+
+/** The padding of the dashboard's page region, and of `EmptyLayout`'s page under its logo or at the top of the window. */
+const DASHBOARD_PADDING_CLASS = "p-4 sm:p-6";
+const EMPTY_PADDING_CLASS = "px-3 pb-8 sm:px-5 sm:pb-10";
+const EMPTY_TOP_PADDING_CLASS = "pt-3 sm:pt-5";
+/** The flex column a page filling its frame is laid out in, down to its last block. */
+const FILL_COLUMN_CLASS = "flex min-h-0 flex-1 flex-col";
+
+const paddingClass = computed(() => {
+  if (!isPadded.value) return undefined;
+  if (frame.value.dashboard) return DASHBOARD_PADDING_CLASS;
+  return frame.value.brand
+    ? EMPTY_PADDING_CLASS
+    : [EMPTY_PADDING_CLASS, EMPTY_TOP_PADDING_CLASS];
+});
+const fillClass = computed(() =>
+  frame.value.fillHeight ? FILL_COLUMN_CLASS : undefined,
 );
 
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
@@ -136,6 +163,11 @@ function toPageComponent(node: PreviewResolvedNode): ResolvedComponentInfo {
 
 const components = computed(() => resolved.value.map(toPageComponent));
 
+/** The block that takes the height left, when the page fills its frame. */
+const fillingId = computed(() =>
+  frame.value.fillHeight ? components.value.at(-1)?.id : undefined,
+);
+
 function describeIssue(issue: PreviewIssue): string {
   return t(`dms.block_preview.${issue.key}`, {
     name: issue.name,
@@ -174,7 +206,7 @@ onMounted(async () => {
     data-dms-block-preview
     :data-dms-preview-transparent="isTransparent || undefined"
     :data-dms-inspecting="embed?.inspecting.value || undefined"
-    :class="{ 'p-4 sm:p-6': isPadded }"
+    :class="[paddingClass, fillClass]"
   >
     <component
       :is="headerComponent"
@@ -194,11 +226,17 @@ onMounted(async () => {
     >
       {{ t("dms.block_preview.empty") }}
     </p>
-    <div v-else :key="revision" class="dms-page-stack space-y-6">
+    <div
+      v-else
+      :key="revision"
+      class="dms-page-stack space-y-6"
+      :class="fillClass"
+    >
       <div
         v-for="component in components"
         :key="component.id"
         class="empty:hidden"
+        :class="component.id === fillingId && FILL_COLUMN_CLASS"
         data-dms-preview-block
       >
         <DmsRecursiveComponent
