@@ -112,7 +112,10 @@ export const FIXTURES_SCHEMA: JsonObject = {
       {
         not: {
           type: "object",
-          anyOf: [{ required: [GENERATE_KEY] }, { required: [ENTITY_KEY] }],
+          anyOf: [
+            { required: [GENERATE_KEY] },
+            { required: [ENTITY_KEY, "rows"] },
+          ],
         },
       },
     ],

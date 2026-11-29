@@ -35,10 +35,18 @@ export const entityFixtureSchema = z
 
 const objectSchema = z.record(z.string(), z.unknown());
 
-/** Whether `value` is an object that holds {@link ENTITY_KEY}, well-formed or not. */
+/**
+ * Whether `value` is an object that holds {@link ENTITY_KEY} and `rows`,
+ * well-formed or not. A record with an `entity` field and no `rows` stays a
+ * plain fixture.
+ */
 export function holdsEntity(value: Json): boolean {
   const object = objectSchema.safeParse(value);
-  return object.success && Object.hasOwn(object.data, ENTITY_KEY);
+  return (
+    object.success &&
+    Object.hasOwn(object.data, ENTITY_KEY) &&
+    Object.hasOwn(object.data, "rows")
+  );
 }
 
 /** The rows a well-formed entity fixture answers; undefined when `value` is not one. */
@@ -196,13 +204,9 @@ const VALUE_SCHEMAS: Record<
   },
 };
 
-/** What is wrong with `value` as a value of `field`, or undefined when the field takes it. */
-function complaintAbout(
-  value: Json,
-  field: MockupEntityField,
-  known: KnownIds,
-): string | undefined {
-  const read = VALUE_SCHEMAS[field.type](field, known).safeParse(value);
+/** What is wrong with `value` as `schema` reads it, or undefined when it takes it. */
+function complaintAbout(value: Json, schema: z.ZodType): string | undefined {
+  const read = schema.safeParse(value);
   return read.success ? undefined : read.error.issues.at(0)?.message;
 }
 
@@ -239,7 +243,12 @@ function rowIssues(
   fields: readonly MockupEntityField[],
   known: KnownIds,
 ): MockupIssue[] {
-  const byName = new Map(fields.map((field) => [field.name, field]));
+  const checks = new Map(
+    fields.map((field) => [
+      field.name,
+      { type: field.type, schema: VALUE_SCHEMAS[field.type](field, known) },
+    ]),
+  );
   return fixture.rows.flatMap((row, at) =>
     Object.entries(row).flatMap(([name, value]): MockupIssue[] => {
       const path = jsonPointer([
@@ -251,8 +260,8 @@ function rowIssues(
         at,
         name,
       ]);
-      const field = byName.get(name);
-      if (!field) {
+      const check = checks.get(name);
+      if (!check) {
         return [
           {
             path,
@@ -261,9 +270,9 @@ function rowIssues(
         ];
       }
       if (value === null) return [];
-      const problem = complaintAbout(value, field, known);
+      const problem = complaintAbout(value, check.schema);
       return problem
-        ? [{ path, message: `${name} (${field.type}): ${problem}` }]
+        ? [{ path, message: `${name} (${check.type}): ${problem}` }]
         : [];
     }),
   );

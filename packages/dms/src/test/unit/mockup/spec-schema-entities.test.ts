@@ -66,8 +66,12 @@ describe("mockup spec JSON Schema entities", () => {
     }
   });
 
-  it("refuses an entity fixture without rows or with a key of its own, and still takes a plain fixture and a $generate one (fails when a malformed entity fixture reads as plain data)", () => {
-    expect(validate(specWith(FIELDS, { entity: "orders" }))).to.equal(false);
+  it("refuses an entity fixture with a key of its own or a row that is not an object, and still takes a plain fixture, a record with an entity field and a $generate one (fails when a malformed entity fixture reads as plain data, or when an entity key alone makes one)", () => {
+    expect(
+      validate(
+        specWith(FIELDS, { id: 1, entity: "invoice", action: "update" }),
+      ),
+    ).to.equal(true);
     expect(
       validate(specWith(FIELDS, { entity: "orders", rows: [], extra: 1 })),
     ).to.equal(false);

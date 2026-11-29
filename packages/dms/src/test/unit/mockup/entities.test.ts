@@ -218,7 +218,7 @@ describe("[unit] mockup entities: reading the spec", () => {
     ).to.eql(["/entities/bad name"]);
   });
 
-  it("refuses an entity fixture without its rows, with a key of its own, or with a row that is not an object, each at the fixture (fails when a malformed one is read as plain data)", () => {
+  it("refuses an entity fixture with a key of its own or a row that is not an object, each at the fixture, and keeps a record with an entity field and no rows as plain data (fails when a malformed one is read as plain data, or when any entity key makes an entity fixture)", () => {
     const refused = (fixture: JsonObject) =>
       parseIssues({
         version: 1,
@@ -226,7 +226,7 @@ describe("[unit] mockup entities: reading the spec", () => {
         pages: [{ id: "orders", title: "Orders", fixtures: { x: fixture } }],
       }).map(({ path }) => path);
 
-    expect(refused({ entity: "orders" })).to.eql(["/pages/0/fixtures/x/rows"]);
+    expect(refused({ id: 1, entity: "invoice", action: "update" })).to.eql([]);
     expect(refused({ entity: "orders", rows: [], extra: 1 })).to.eql([
       "/pages/0/fixtures/x",
     ]);
