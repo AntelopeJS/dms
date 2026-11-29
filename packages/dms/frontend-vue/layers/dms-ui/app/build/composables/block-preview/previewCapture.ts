@@ -1,0 +1,247 @@
+import { BLOCK_ATTRIBUTES } from "../blocks/blockDataState";
+import {
+  fontFaceRules,
+  inlineImages,
+  loadedFontCss,
+} from "./previewCaptureAssets";
+import { rasterize, type Rasterizer } from "./previewRaster";
+
+/** How long the page has to stop loading before the capture gives up. */
+const SETTLE_TIMEOUT_MS = 20_000;
+
+/** How long the frame has to keep its markup and its height before it is drawn. */
+const QUIET_MS = 300;
+
+/** How long the capture waits for an animation frame a hidden document never runs. */
+const FRAME_FALLBACK_MS = 100;
+
+/** How long the capture waits before it asks again whether the blocks have loaded. */
+const POLL_MS = 100;
+
+/** The properties of `<body>` the frame inherits from it, which the capture puts on the element it draws the frame in. */
+const BODY_PROPERTIES = [
+  "font-family",
+  "color",
+  "background-color",
+  "font-size",
+  "line-height",
+] as const;
+
+const XHTML = "http://www.w3.org/1999/xhtml";
+const SVG = "http://www.w3.org/2000/svg";
+
+const LOADING_BLOCK = `[${BLOCK_ATTRIBUTES.state}="loading"]`;
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    const fallback = setTimeout(resolve, FRAME_FALLBACK_MS);
+    requestAnimationFrame(() => {
+      clearTimeout(fallback);
+      resolve();
+    });
+  });
+}
+
+/**
+ * Resolves once the fonts have loaded, no data block is still loading its
+ * first answer, two frames have been drawn, and `frame` has kept its markup
+ * and its height for {@link QUIET_MS}, since a block that mounts late has not
+ * said it is loading yet. A frame that never stays still, such as one with a
+ * running animation, is drawn as it is at {@link SETTLE_TIMEOUT_MS}; it
+ * rejects when blocks are still loading then.
+ */
+async function settled(frame: HTMLElement): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  let changedAt = Date.now();
+  let height = frame.getBoundingClientRect().height;
+  const observer = new MutationObserver(() => {
+    changedAt = Date.now();
+  });
+  observer.observe(frame, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
+  try {
+    do {
+      await document.fonts.ready;
+      await nextFrame();
+      await nextFrame();
+      const next = frame.getBoundingClientRect().height;
+      if (next !== height) {
+        height = next;
+        changedAt = Date.now();
+      }
+      const isLoading =
+        document.fonts.status === "loading" ||
+        document.querySelector(LOADING_BLOCK) !== null;
+      if (!isLoading && Date.now() - changedAt >= QUIET_MS) return;
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    } while (Date.now() < deadline);
+  } finally {
+    observer.disconnect();
+  }
+  if (document.querySelector(LOADING_BLOCK) === null) return;
+  throw new Error("The page is still loading");
+}
+
+function escapeXml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+}
+
+function escapeAttribute(text: string): string {
+  return escapeXml(text).replaceAll('"', "&quot;");
+}
+
+/** The style sheets of the document, which the frame is styled by. */
+function styleSheets(): CSSStyleSheet[] {
+  return [...document.styleSheets, ...document.adoptedStyleSheets];
+}
+
+/** The text of every rule of the style sheets but the `@font-face` ones, which {@link loadedFontCss} writes again with their files inside. */
+function rulesText(): string {
+  const text: string[] = [];
+  for (const sheet of styleSheets()) {
+    try {
+      for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSFontFaceRule)) text.push(rule.cssText);
+      }
+    } catch {
+      continue;
+    }
+  }
+  return text.join("\n");
+}
+
+/** What `<html>` and `<body>` give the frame, as the declarations of the element it is drawn in: the custom properties the theme sets on `<html>`, and the text and background of `<body>`. */
+function inheritedDeclarations(): string {
+  const root = getComputedStyle(document.documentElement);
+  const declarations: string[] = [];
+  for (const name of root) {
+    if (name.startsWith("--")) {
+      declarations.push(`${name}:${root.getPropertyValue(name)}`);
+    }
+  }
+  const body = getComputedStyle(document.body);
+  for (const name of BODY_PROPERTIES) {
+    declarations.push(`${name}:${body.getPropertyValue(name)}`);
+  }
+  return declarations.join(";");
+}
+
+/** Replaces each canvas of `clone` with an image of what `frame` has drawn on its own. */
+function replaceCanvases(frame: Element, clone: Element): void {
+  const copies = clone.querySelectorAll("canvas");
+  frame.querySelectorAll("canvas").forEach((canvas, index) => {
+    const copy = copies[index];
+    if (!copy) return;
+    try {
+      const image = document.createElement("img");
+      image.src = canvas.toDataURL();
+      image.setAttribute("style", canvas.getAttribute("style") ?? "");
+      image.width = canvas.width;
+      image.height = canvas.height;
+      copy.replaceWith(image);
+    } catch {
+      copy.remove();
+    }
+  });
+}
+
+/** Replaces each iframe of `clone`, which an image never draws, with a box of its size and look. */
+function replaceFrames(clone: Element): void {
+  for (const iframe of clone.querySelectorAll("iframe")) {
+    const box = document.createElement("div");
+    box.className = iframe.className;
+    box.setAttribute("style", iframe.getAttribute("style") ?? "");
+    iframe.replaceWith(box);
+  }
+}
+
+/** The ids of the elements the `<use>` of `root` point at, and those they point at in turn. */
+function referencedIds(root: Element): Set<string> {
+  const ids = new Set<string>();
+  const pending = [root];
+  while (pending.length > 0) {
+    const scope = pending.pop();
+    for (const use of scope?.querySelectorAll("use") ?? []) {
+      const id = (
+        use.getAttribute("href") ??
+        use.getAttribute("xlink:href") ??
+        ""
+      ).slice(1);
+      const target = id ? document.getElementById(id) : null;
+      if (target && !ids.has(id)) {
+        ids.add(id);
+        pending.push(target);
+      }
+    }
+  }
+  return ids;
+}
+
+/** A hidden `<svg>` holding the elements the `<use>` of `clone` point at: icons are a sprite outside the frame, which the image would not reach. */
+function spriteOf(clone: Element): SVGSVGElement {
+  const sprite = document.createElementNS(SVG, "svg");
+  sprite.setAttribute("style", "display:none");
+  for (const id of referencedIds(clone)) {
+    const target = document.getElementById(id);
+    if (target) sprite.append(target.cloneNode(true));
+  }
+  return sprite;
+}
+
+/** `frame`'s markup as the image draws it: the elements as they are now, their canvases as images, their pictures and icons inside, nothing that runs or loads. */
+async function standaloneClone(frame: HTMLElement): Promise<Element> {
+  const clone = frame.cloneNode(true);
+  if (!(clone instanceof Element))
+    throw new TypeError("The frame is not an element");
+  for (const script of clone.querySelectorAll("script")) script.remove();
+  replaceCanvases(frame, clone);
+  replaceFrames(clone);
+  await inlineImages(clone);
+  clone.prepend(spriteOf(clone));
+  return clone;
+}
+
+/** The SVG that draws `frame` in an element of its size, which carries what the document gives the frame. */
+async function frameSvg(
+  frame: HTMLElement,
+  width: number,
+  height: number,
+): Promise<string> {
+  const [clone, fontCss] = await Promise.all([
+    standaloneClone(frame),
+    loadedFontCss(document.fonts, fontFaceRules(styleSheets())),
+  ]);
+  const markup = new XMLSerializer().serializeToString(clone);
+  const declarations = `${inheritedDeclarations()};width:${width}px;height:${height}px;overflow:hidden`;
+  const html = `<div xmlns="${XHTML}" class="${escapeAttribute(document.documentElement.className)}" style="${escapeAttribute(declarations)}"><style>${escapeXml(`${rulesText()}\n${fontCss}`)}</style>${markup}</div>`;
+  const rootSize = getComputedStyle(document.documentElement).fontSize;
+  return `<svg xmlns="${SVG}" width="${width}" height="${height}" style="font-size:${escapeAttribute(rootSize)}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+}
+
+/**
+ * Draws `frame`, as it is on screen now, to an image: a Blob, WebP where the
+ * browser encodes it, at half the frame's size. It waits first for the fonts
+ * and for every data block to leave `loading`, then clones the frame with
+ * the document's style rules, the theme's custom properties and what `<body>`
+ * gives its text, the fonts and pictures it uses as data URLs and its icons
+ * as an inline sprite, and has the browser draw that markup as an SVG
+ * `<foreignObject>`. Capture libraries inline every computed style instead,
+ * which takes seconds on a page of this size. A sketch's iframe is drawn as an
+ * empty box of its size, and a picture or a style's `url()` that cannot be
+ * read is left out. The preview answers a `capture` message with it.
+ */
+export async function capturePreviewFrame(
+  frame: HTMLElement,
+  draw: Rasterizer = rasterize,
+): Promise<Blob> {
+  await settled(frame);
+  const rect = frame.getBoundingClientRect();
+  const width = Math.ceil(rect.width);
+  const height = Math.ceil(rect.height);
+  if (width === 0 || height === 0) throw new Error("The frame has no size");
+  return draw(await frameSvg(frame, width, height), width, height);
+}

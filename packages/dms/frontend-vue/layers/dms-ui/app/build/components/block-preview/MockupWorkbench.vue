@@ -156,6 +156,7 @@ const overview = useMockupOverview({
   isOpen: isOverview,
   pages,
   categories,
+  dataMode: choice,
 });
 const pins = useMockupPins({
   session,

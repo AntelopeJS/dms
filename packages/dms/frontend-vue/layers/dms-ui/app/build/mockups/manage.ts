@@ -1,5 +1,6 @@
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import { mockupEndpoint } from "../utils/mockup";
+import { clearMockupCaptures } from "../utils/mockupCaptures";
 
 /** What a mockup change sends: a new name, a new title, or both. */
 export interface MockupRenameRequest {
@@ -23,15 +24,17 @@ function readName(answer: Answer): string {
   throw new Error("Unexpected answer from the mockup API");
 }
 
-/** Renames mockup `name`, and answers the name it has now. */
+/** Renames mockup `name`, and answers the name it has now. The Overview's captures of a mockup that changed name are released, since they are kept by name. */
 export async function renameMockup(
   fetch: MockupFetch,
   name: string,
   change: MockupRenameRequest,
 ): Promise<string> {
-  return readName(
+  const renamed = readName(
     await fetch(mockupEndpoint(name), { method: "PATCH", body: change }),
   );
+  if (renamed !== name) clearMockupCaptures(name);
+  return renamed;
 }
 
 /** Copies mockup `name` into a draft the server names, and answers that name. */
@@ -47,10 +50,11 @@ export async function duplicateMockup(
   );
 }
 
-/** Deletes the folder of mockup `name`. */
+/** Deletes the folder of mockup `name`, and releases the Overview's captures of it. */
 export async function deleteMockup(
   fetch: MockupFetch,
   name: string,
 ): Promise<void> {
   await fetch(mockupEndpoint(name), { method: "DELETE" });
+  clearMockupCaptures(name);
 }

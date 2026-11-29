@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { isString } from "../../layers/dms-core/app/utils/type-check";
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
@@ -110,6 +111,14 @@ function pointer(
 type Find = (selector: string) => HTMLElement | null;
 type FindAll = (selector: string) => HTMLElement[];
 
+/** What a live frame's preview was posted, and the `capture` requests of it that were answered. */
+interface Posted {
+  messages: PreviewInboundMessage[];
+  /** The lists that follow what is posted from the moment they were added. */
+  sinks: PreviewInboundMessage[][];
+  answered: Set<number>;
+}
+
 /** The live frames of the overview, and what their previews say and are told. */
 function liveFrames(find: Find, findAll: FindAll) {
   const live = (page: string) =>
@@ -118,6 +127,20 @@ function liveFrames(find: Find, findAll: FindAll) {
     const target = live(page)?.querySelector("iframe")?.contentWindow;
     if (!target) throw new Error(`${page} is not drawn live`);
     return target;
+  };
+  const posted = new Map<Window, Posted>();
+  const postedTo = (target: Window): Posted => {
+    const known = posted.get(target);
+    if (known) return known;
+    const made: Posted = { messages: [], sinks: [], answered: new Set() };
+    posted.set(target, made);
+    vi.spyOn(target, "postMessage").mockImplementation((message) => {
+      const parsed = parsePreviewMessage(structuredClone(message));
+      if (!parsed) return;
+      made.messages.push(parsed);
+      for (const sink of made.sinks) sink.push(parsed);
+    });
+    return made;
   };
   const say = (
     source: Window,
@@ -132,6 +155,8 @@ function liveFrames(find: Find, findAll: FindAll) {
 
   return {
     live,
+    /** What the frame of `target` is posted from the moment it is first asked: recorded as a browser clones it, once per window. */
+    postedTo,
     /** Has every live frame's preview say it is ready, as each boots, until no new one appears. */
     bootLive: async (): Promise<void> => {
       const told = new Set<Window>();
@@ -147,6 +172,7 @@ function liveFrames(find: Find, findAll: FindAll) {
         if (!fresh.length) return;
         for (const source of fresh) {
           told.add(source);
+          postedTo(source);
           say(source, { type: "ready" });
         }
         await flush();
@@ -154,12 +180,34 @@ function liveFrames(find: Find, findAll: FindAll) {
     },
     /** What the live frame of `page` posts its preview from now on. */
     spyOn: (page: string): PreviewInboundMessage[] => {
-      const posted: PreviewInboundMessage[] = [];
-      vi.spyOn(windowOf(page), "postMessage").mockImplementation((message) => {
-        const parsed = parsePreviewMessage(message);
-        if (parsed) posted.push(parsed);
-      });
-      return posted;
+      const sink: PreviewInboundMessage[] = [];
+      postedTo(windowOf(page)).sinks.push(sink);
+      return sink;
+    },
+    /**
+     * Answers the `capture` request the live frame of `page` posted last and
+     * had no answer, as its preview does: with `image`, or with why there is
+     * none when given a string. False when it asked for none.
+     */
+    answerCapture: async (
+      page: string,
+      result: Blob | string,
+    ): Promise<boolean> => {
+      const target = windowOf(page);
+      const { messages, answered } = postedTo(target);
+      const asked = messages.findLast(
+        (message) => message.type === "capture" && !answered.has(message.id),
+      );
+      if (asked?.type !== "capture") return false;
+      answered.add(asked.id);
+      say(
+        target,
+        isString(result)
+          ? { type: "capture", id: asked.id, error: result }
+          : { type: "capture", id: asked.id, image: result },
+      );
+      await flush();
+      return true;
     },
     /** Has the live frame of `page` say something, as its own window. */
     sayFrom: async (
