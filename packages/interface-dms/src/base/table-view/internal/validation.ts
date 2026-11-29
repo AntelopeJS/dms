@@ -7,6 +7,7 @@ import {
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { validateGroupOrder } from "./group-order";
+import { validateGroupedPinned } from "./grouped-pinned";
 import {
   type FormContainerPages,
   CARDS_DISPLAY_ID,
@@ -471,25 +472,6 @@ export function validateReorder<T extends object>(
   if (options.pinnedRows) {
     throw new Error(
       `${where} excludes pinnedRows: hand-ordered rows keep their position`,
-    );
-  }
-}
-
-/** The grouped display pins the rows `pinnedRows` accepts: it needs that rule. */
-function validateGroupedPinned<T extends object>(
-  controllerName: string,
-  options: Pick<TableViewOptions<T>, "grouped" | "pinnedRows">,
-): void {
-  const { grouped } = options;
-  if (!grouped?.pinned && grouped?.pinnedLabel === undefined) return;
-  if (!grouped.pinned) {
-    throw new Error(
-      `TableView grouped on ${controllerName} names a pinnedLabel without pinned: true`,
-    );
-  }
-  if (!options.pinnedRows) {
-    throw new Error(
-      `TableView grouped on ${controllerName} pins rows, but declares no pinnedRows rule`,
     );
   }
 }
