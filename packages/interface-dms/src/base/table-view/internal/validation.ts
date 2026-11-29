@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-data-api/metadata";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
+import { validateGroupOrder } from "./group-order";
 import {
   type FormContainerPages,
   CARDS_DISPLAY_ID,
@@ -395,51 +396,6 @@ function isSortableColumn(meta: TableViewMeta, key: string): boolean {
 }
 
 const DAY_GROUPING_TYPE_ID = "date";
-
-/**
- * The most values `grouped.order` lists: the list route reads one group at a
- * time.
- *
- * @internal
- */
-export const MAX_GROUP_ORDER_VALUES = 50;
-
-/**
- * `grouped.order` orders the groups of one value each: `"items"` on a single
- * `SelectType` column, else values listed once each.
- */
-function validateGroupOrder(
-  controllerName: string,
-  grouped: GroupedOptions,
-  typeId: string | undefined,
-  type: { options?: { multiple?: boolean } },
-): void {
-  const { order, groupByField, by } = grouped;
-  if (order === undefined) return;
-  const where = `TableView grouped order on ${controllerName}`;
-  if (by && by !== "value") {
-    throw new Error(
-      `${where} orders groups of one value each, and "${groupByField}" is grouped by ${by}`,
-    );
-  }
-  if (order === "items") {
-    if (typeId !== "select" || type.options?.multiple) {
-      throw new Error(
-        `${where} follows the items of a SelectType, and "${groupByField}" is ${typeId ?? "untyped"}${type.options?.multiple ? " (multiple)" : ""}`,
-      );
-    }
-    return;
-  }
-  if (order.length === 0 || order.length > MAX_GROUP_ORDER_VALUES) {
-    throw new Error(
-      `${where} lists ${order.length} values: give between 1 and ${MAX_GROUP_ORDER_VALUES}`,
-    );
-  }
-  const seen = new Set(order.map((value) => JSON.stringify(value)));
-  if (seen.size !== order.length) {
-    throw new Error(`${where} lists a value twice`);
-  }
-}
 
 /**
  * The grouped display sorts on its column, which must therefore be a sortable

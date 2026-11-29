@@ -10,7 +10,7 @@ import type {
   ValueProxy,
   ValueProxyOrValue,
 } from "@antelopejs/interface-database";
-import { MAX_GROUP_ORDER_VALUES } from "@antelopejs/interface-dms/base/table-view/internal/validation";
+import { MAX_GROUP_ORDER_VALUES } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { z } from "zod";
 
 /**
