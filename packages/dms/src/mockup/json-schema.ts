@@ -13,6 +13,11 @@ import {
   MAX_GENERATED_ROWS,
 } from "./generate";
 import type { Json, JsonObject } from "./model";
+import {
+  ENTITIES_SCHEMA,
+  entityFixtureDefinition,
+  FIXTURES_SCHEMA,
+} from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
 import {
   jsonSchema,
@@ -364,18 +369,7 @@ function pageDefinition(): JsonObject {
         description:
           'The live route a fixture key stands for: with Real data on, an option "fixture:<key>" reads it instead of the fixture.',
       },
-      fixtures: {
-        type: "object",
-        propertyNames: { pattern: KEY_PATTERN.source },
-        additionalProperties: {
-          anyOf: [
-            { $ref: "#/$defs/generate" },
-            { not: { type: "object", required: [GENERATE_KEY] } },
-          ],
-        },
-        description:
-          'Data a block reads: an option "fixture:<key>" is served from here. A value { "$generate": { "rows", "fields" } } is replaced by generated rows.',
-      },
+      fixtures: FIXTURES_SCHEMA,
       tree: {
         type: "array",
         items: NODE_REF,
@@ -459,6 +453,7 @@ export function buildMockupSchema(
       },
       built: builtDefinition(),
       data: DATA_SCHEMA,
+      entities: ENTITIES_SCHEMA,
       categories: {
         type: "array",
         maxItems: MAX_PAGES,
@@ -491,6 +486,7 @@ export function buildMockupSchema(
     $defs: {
       page: pageDefinition(),
       generate: generateDefinition(),
+      entityFixture: entityFixtureDefinition(),
       node: { oneOf: [...branches, SKETCH_NODE, COMPONENT_NODE] },
     },
   };

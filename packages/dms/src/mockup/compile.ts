@@ -2,6 +2,7 @@ import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { readOnlyConnectionIssues } from "./data-access";
+import { compileEntities, entityIssues } from "./entities";
 import type { AncestorFixtures, FixtureScope } from "./fixtures";
 import { rewriteObject } from "./fixtures";
 import {
@@ -17,6 +18,7 @@ import type {
   Json,
   JsonObject,
   MockupCategory,
+  MockupEntityState,
   MockupModule,
   MockupIssue,
   MockupName,
@@ -467,6 +469,9 @@ export interface CompiledSpec {
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
   modules?: MockupModule[];
+  entities?: MockupEntityState[];
+  /** `data.connection` of the spec. */
+  connection?: string;
   pages: MockupPageState[];
   /** Each page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
@@ -508,6 +513,7 @@ export function compileSpec(
   };
   const pages = plan.pages.map((placement) => compilePage(placement, scope));
   pages.push(...scope.generated);
+  const entities = compileEntities(spec);
   return {
     title: spec.title,
     categories: spec.categories,
@@ -516,6 +522,8 @@ export function compileSpec(
         sidebar: compileSidebar(spec.sidebar, scope.issues),
       }),
     ...(plan.modules.length > 0 && { modules: plan.modules }),
+    ...(entities && { entities }),
+    ...(spec.data && { connection: spec.data.connection }),
     pages,
     fixtures,
     issues: [
@@ -523,6 +531,7 @@ export function compileSpec(
       ...tableCaptionIssues(spec),
       ...formPageModeIssues(spec),
       ...readOnlyConnectionIssues(spec),
+      ...entityIssues(spec),
       ...stampedIdIssues(spec),
     ],
     warnings: scope.answers.warnings,

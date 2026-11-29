@@ -24,6 +24,7 @@ import type {
   Json,
   JsonObject,
   MockupCategory,
+  MockupEntityState,
   MockupModule,
   MockupIssue,
   MockupName,
@@ -35,6 +36,7 @@ import {
   mockupBuiltSchema,
   mockupSourceSchema,
   parseMockupName,
+  stateParts,
 } from "./model";
 import type { PresenceSnapshot } from "./presence";
 import { readSpecText, withSpecLock } from "./source";
@@ -105,6 +107,8 @@ interface Entry {
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
   modules?: MockupModule[];
+  entities?: MockupEntityState[];
+  connection?: string;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   issues: MockupIssue[];
@@ -154,6 +158,8 @@ function lastGood(
     categories: previous?.categories,
     sidebar: previous?.sidebar,
     modules: previous?.modules,
+    entities: previous?.entities,
+    connection: previous?.connection,
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     issues,
@@ -461,17 +467,13 @@ export class MockupStore {
   }
 
   private toState(name: MockupName, entry: Entry): MockupState {
-    const state: MockupState = {
+    return {
       name,
       revision: entry.revision,
       pages: entry.pages,
       issues: entry.issues,
+      ...stateParts(entry),
     };
-    if (entry.title !== undefined) state.title = entry.title;
-    if (entry.categories !== undefined) state.categories = entry.categories;
-    if (entry.sidebar !== undefined) state.sidebar = entry.sidebar;
-    if (entry.modules !== undefined) state.modules = entry.modules;
-    return state;
   }
 
   private async specEvent(name: MockupName): Promise<MockupEvent> {

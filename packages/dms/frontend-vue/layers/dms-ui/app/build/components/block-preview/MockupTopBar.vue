@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type {
   MockupPanelSide,
   MockupPanelsOpen,
@@ -14,7 +15,7 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
 
 const MOCKUPS_PATH = "/mockups";
 
-defineProps<{
+const props = defineProps<{
   title: string;
   canUndo: boolean;
   canRedo: boolean;
@@ -27,6 +28,10 @@ defineProps<{
   isHistoryOpen: boolean;
   /** Whether the Overview is on screen in place of a page. */
   isOverview: boolean;
+  /** Whether the mockup has a data model to explore: the Database button shows only then. */
+  hasDatabase: boolean;
+  /** Whether the DB explorer is on screen over the canvas. */
+  isDatabaseOpen: boolean;
   /** Whether the assistant builds the mockup now: "Build it" then leads to its conversation. */
   isBuilding: boolean;
 }>();
@@ -42,9 +47,12 @@ const emit = defineEmits<{
   rename: [title: string];
   shortcuts: [];
   history: [];
+  database: [];
 }>();
 
 const { t } = useI18n();
+/** Whether no page is on screen to edit, comment on or preview: the Overview, or the DB explorer over it. */
+const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
 </script>
 
 <template>
@@ -71,9 +79,9 @@ const { t } = useI18n();
       <UButton
         size="sm"
         color="neutral"
-        :variant="panels.left && !isOverview ? 'soft' : 'ghost'"
+        :variant="panels.left && !isPageHidden ? 'soft' : 'ghost'"
         icon="i-ph-sidebar-simple"
-        :disabled="isOverview"
+        :disabled="isPageHidden"
         :aria-label="t('dms.mockup.edit_panel')"
         :aria-pressed="panels.left"
         data-dms-mockup-panel-toggle="left"
@@ -133,7 +141,7 @@ const { t } = useI18n();
             color="neutral"
             :variant="isPreviewing ? 'soft' : 'ghost'"
             icon="i-ph-play"
-            :disabled="isOverview"
+            :disabled="isPageHidden"
             :aria-pressed="isPreviewing"
             data-dms-mockup-preview-toggle
             @click="isPreviewing = !isPreviewing"
@@ -150,7 +158,7 @@ const { t } = useI18n();
             color="neutral"
             :variant="isPlacing ? 'soft' : 'ghost'"
             icon="i-ph-chat-circle-dots"
-            :disabled="isPreviewing"
+            :disabled="isPreviewing || isDatabaseOpen"
             :aria-pressed="isPlacing"
             data-dms-mockup-comment
             @click="isPlacing = !isPlacing"
@@ -159,6 +167,22 @@ const { t } = useI18n();
           </UButton>
         </MockupShortcutTip>
       </div>
+      <MockupShortcutTip
+        v-if="hasDatabase"
+        :label="t('dms.mockup.database_hint')"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isDatabaseOpen ? 'soft' : 'ghost'"
+          icon="i-ph-database"
+          :aria-pressed="isDatabaseOpen"
+          data-dms-mockup-database-toggle
+          @click="emit('database')"
+        >
+          {{ t("dms.mockup.database") }}
+        </UButton>
+      </MockupShortcutTip>
       <MockupShortcutTip :label="t('dms.mockup.history_hint')">
         <UButton
           size="sm"
@@ -184,7 +208,7 @@ const { t } = useI18n();
         />
       </MockupShortcutTip>
       <div
-        v-if="!isOverview"
+        v-if="!isPageHidden"
         class="border-default flex gap-0.5 rounded-md border p-0.5"
         role="group"
         :aria-label="t('dms.mockup.width')"
@@ -240,10 +264,10 @@ const { t } = useI18n();
         <UButton
           size="sm"
           color="neutral"
-          :variant="panels.right && !isOverview ? 'soft' : 'ghost'"
+          :variant="panels.right && !isPageHidden ? 'soft' : 'ghost'"
           icon="i-ph-sidebar-simple"
           class="-scale-x-100"
-          :disabled="isOverview"
+          :disabled="isPageHidden"
           :aria-label="t('dms.mockup.inspector')"
           :aria-pressed="panels.right"
           data-dms-mockup-panel-toggle="right"
