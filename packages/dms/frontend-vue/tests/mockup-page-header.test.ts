@@ -5,6 +5,7 @@ import {
   parsePreviewMessage,
   parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
+  type PreviewHeaderAction,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -162,7 +163,7 @@ describe("editing the header through the history", () => {
       label: "Close the day",
       target: { type: "page", url: "page:orders" },
       confirm: { title: "Close the day?" },
-    };
+    } satisfies PreviewHeaderAction;
     const withButton = spec();
     for (const page of withButton.pages) page.headerActions = [pressable];
     runtime = stubMockupRuntime({ spec: withButton });
@@ -244,7 +245,7 @@ describe("the preview protocol", () => {
         },
       ]),
     ).toBeDefined();
-    for (const action of [
+    const malformed: JsonValue[] = [
       { label: "Go", target: { type: "api", url: "/api/x" } },
       { label: "Go", target: { type: "page" } },
       { label: "Go", confirm: { from: "/api/x" } },
@@ -252,7 +253,8 @@ describe("the preview protocol", () => {
       { label: "Go", confirm: { title: "Sure?", impact: [{ icon: "i" }] } },
       { label: "Go", confirm: { title: "Sure?", params: { day: [] } } },
       { label: "Go", confirm: { title: "Sure?", blocked: "yes" } },
-    ]) {
+    ];
+    for (const action of malformed) {
       expect(render([action]), JSON.stringify(action)).toBeUndefined();
     }
   });
