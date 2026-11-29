@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -61,10 +58,13 @@ const Late = defineComponent({
     isLateDrawn.value ? h("div", { class: "late" }, "Late") : null,
 });
 
-const BLOCKS = { "dms-early": Early, "dms-late": Late };
+const BLOCKS = new Map([
+  ["dms-early", Early],
+  ["dms-late", Late],
+]);
 
 function resolveBlock(name: string) {
-  return name === "dms-early" || name === "dms-late" ? BLOCKS[name] : undefined;
+  return BLOCKS.get(name);
 }
 
 function postFromParent(data: JsonValue): void {
@@ -101,12 +101,10 @@ const lastPaths = () =>
     ?.blocks?.map((block) => block.path);
 
 async function mountInspected(): Promise<void> {
-  const { default: BlockPreview } = await import(
-    "../layers/dms-ui/app/components/block-preview/BlockPreview.vue"
-  );
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: BlockPreview } =
+    await import("../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });
   app.component("DmsRecursiveComponent", RecursiveComponent);
   app.mount(host);

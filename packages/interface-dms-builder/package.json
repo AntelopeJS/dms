@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/interface-dms-builder",
-  "version": "0.6.2",
+  "version": "0.6.4",
   "description": "AntelopeJS interface for the DMS builder: create and edit pages, blocks, resources and queries in a DMS project from another module.",
   "keywords": [
     "antelopejs",
@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
-    "@antelopejs/tooling-configs": ">=0.10.1 <0.11.0",
+    "@antelopejs/tooling-configs": ">=0.10.15 <0.11.0",
     "@types/node": "^24.0.0",
     "knip": "^6.34.0",
     "release-it": "^19.2.4",

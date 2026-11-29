@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   type App,
@@ -65,18 +62,13 @@ let app: App | undefined;
 
 beforeAll(async () => {
   installAuthSettingsRuntime();
-  helpers = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/roles/role-permissions"
-  );
+  helpers =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/roles/role-permissions");
   RolePermissionTree = (
-    await import(
-      "../layers/dms-layout/app/entries/components/pages/settings/roles/RolePermissionTree"
-    )
+    await import("../layers/dms-layout/app/entries/components/pages/settings/roles/RolePermissionTree")
   ).default;
   RoleEditor = (
-    await import(
-      "../layers/dms-layout/app/entries/components/pages/settings/roles/RoleEditor"
-    )
+    await import("../layers/dms-layout/app/entries/components/pages/settings/roles/RoleEditor")
   ).default;
 });
 

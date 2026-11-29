@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as vue from "vue";
 import Form from "@nuxt/ui/components/Form.vue";
@@ -52,7 +49,7 @@ async function mount(prefill?: LoginPrefill) {
       loginPrefill: prefill,
     };
     engine.updateDmsAppConfig([
-      { module: "login-test", config: { ui: { icons: {} } } },
+      { module: "login-test", config: { ui: { icons: {} }, branding: {} } },
     ]);
   });
   app.config.globalProperties.$t = (key: string) => key;

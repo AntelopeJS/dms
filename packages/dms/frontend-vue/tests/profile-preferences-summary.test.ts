@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   afterEach,
   beforeAll,
@@ -261,9 +258,8 @@ const flush = async () => {
 };
 
 async function mountSection(): Promise<void> {
-  const { default: ProfilePreferencesSummary } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/profile/ProfilePreferencesSummary"
-  );
+  const { default: ProfilePreferencesSummary } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/profile/ProfilePreferencesSummary");
   app = createApp(ProfilePreferencesSummary);
   browserRuntime(app);
   app.use(iconsPlugin);

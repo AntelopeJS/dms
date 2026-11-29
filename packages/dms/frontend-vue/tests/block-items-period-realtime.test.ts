@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A list block reading its items from a route follows a PeriodSelector like
  * a KPI card (the period goes with every request, and a new period reads the
  * route again) and reads the route again on each event of its realtime
  * topics, keeping its items on screen until the answer lands.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, nextTick } from "vue";
@@ -21,15 +21,12 @@ import {
 const requests: string[] = [];
 let revision = 1;
 
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
 
 const SCOPE = "block-items-period";
 const STATS_URL = "/api/stats";

@@ -1,7 +1,3 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
 import "./table-runtime";
 import {
   createApp,
@@ -17,9 +13,8 @@ import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json
 import ui from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import { stubObservers } from "./fake-observers";
 
-const { default: MockupCards } = await import(
-  "../../layers/dms-ui/app/entries/mockups/MockupCards"
-);
+const { default: MockupCards } =
+  await import("../../layers/dms-ui/app/entries/mockups/MockupCards");
 
 export const en = { ...core, ...ui, dms: { ...core.dms, ...ui.dms } };
 

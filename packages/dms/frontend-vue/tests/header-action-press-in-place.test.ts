@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
@@ -97,9 +94,8 @@ type LayoutHeaderAction =
 async function mountHeaderBar(
   actions: LayoutHeaderAction[] = [INVITE_HEADER_ACTION],
 ) {
-  const { default: PageHeaderActionBar } = await import(
-    "../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar"
-  );
+  const { default: PageHeaderActionBar } =
+    await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar");
   app = createApp({
     render: () => h(PageHeaderActionBar, { actions }),
   });

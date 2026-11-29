@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type App, createApp, h, nextTick } from "vue";
 import { defined } from "./helpers/defined";
@@ -22,9 +19,8 @@ type ChipGroupProps = InstanceType<
 async function mount(
   props: Partial<ChipGroupProps> & Pick<ChipGroupProps, "selected">,
 ) {
-  const { default: ChipGroup } = await import(
-    "../layers/dms-ui/app/entries/components/form/ChipGroup"
-  );
+  const { default: ChipGroup } =
+    await import("../layers/dms-ui/app/entries/components/form/ChipGroup");
   const onPick = vi.fn();
   app = createApp({
     setup: () => () =>

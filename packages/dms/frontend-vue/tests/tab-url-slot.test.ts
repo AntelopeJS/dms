@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A tab set keeping its open tab in the URL writes the tab's slot
  * (`?tab=tester`), which stays right when tabs are added or reordered, and
@@ -5,7 +6,6 @@
  * BlockText: an i18n key is written in the reader's language.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import * as vue from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -125,9 +125,8 @@ describe("a tab's badge", () => {
     vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
     vi.stubGlobal("useTab", () => ({ activeTab: vue.ref("0") }));
     vi.stubGlobal("useTabShortcuts", () => {});
-    const { default: Tab } = await import(
-      "../layers/dms-ui/app/components/tab/TabBlock.vue"
-    );
+    const { default: Tab } =
+      await import("../layers/dms-ui/app/components/tab/TabBlock.vue");
     app = vue.createApp({
       render: () =>
         vue.h(Tab, {

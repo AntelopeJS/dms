@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -174,12 +171,10 @@ function click(element: Element): void {
 }
 
 async function mountPreview(header?: PreviewHeader): Promise<void> {
-  const { default: BlockPreview } = await import(
-    "../layers/dms-ui/app/components/block-preview/BlockPreview.vue"
-  );
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: BlockPreview } =
+    await import("../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });
   app.component("DmsRecursiveComponent", RecursiveComponent);
   install(app);

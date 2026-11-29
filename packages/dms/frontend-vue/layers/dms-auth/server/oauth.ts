@@ -203,12 +203,12 @@ function validCallback(flow: OAuthFlow | undefined, query: URLSearchParams) {
   const state = query.get("state");
   return Boolean(
     flow &&
-      flow.expiresAt >= Date.now() &&
-      isString(code) &&
-      code.length <= MAX_CALLBACK_PARAMETER_LENGTH &&
-      isString(state) &&
-      state.length <= MAX_CALLBACK_PARAMETER_LENGTH &&
-      sameState(state, flow.state),
+    flow.expiresAt >= Date.now() &&
+    isString(code) &&
+    code.length <= MAX_CALLBACK_PARAMETER_LENGTH &&
+    isString(state) &&
+    state.length <= MAX_CALLBACK_PARAMETER_LENGTH &&
+    sameState(state, flow.state),
   );
 }
 

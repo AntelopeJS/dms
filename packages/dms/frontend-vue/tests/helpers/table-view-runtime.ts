@@ -82,21 +82,18 @@ export async function tableViewRuntime(
  * runs in the setup hook, not inside the first test's timeout.
  */
 async function loadTableView() {
-  const { default: TableView } = await import(
-    "../../layers/dms-ui/app/components/table-view/TableView.vue"
-  );
-  const { default: register } = await import(
-    "../../layers/dms-ui/app/plugins/register"
-  );
-  const { default: registerDisplays } = await import(
-    "../../layers/dms-ui/app/plugins/table-view-displays"
-  );
+  const { default: TableView } =
+    await import("../../layers/dms-ui/app/components/table-view/TableView.vue");
+  const { default: register } =
+    await import("../../layers/dms-ui/app/plugins/register");
+  const { default: registerDisplays } =
+    await import("../../layers/dms-ui/app/plugins/table-view-displays");
   return { TableView, register, registerDisplays };
 }
 
 export async function mountTableView(
   overrides: Partial<TableViewConfig<Data>> & {
-    liveHold?: boolean | TableViewLiveHoldOptions;
+    liveHold?: TableViewLiveHoldOptions;
   } = {},
   prepare?: () => void,
 ) {

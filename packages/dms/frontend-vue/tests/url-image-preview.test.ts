@@ -1,13 +1,14 @@
+// @vitest-environment jsdom
 /**
  * A URL shown read-only (a cell, a record's details) is a link, or, when its
  * `UrlType` asks for a `preview`, the image it points to: a remote photo
  * reads as a picture, not as its address.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { App as InertiaApp } from "@inertiajs/vue3";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
 import { registerDefaultDataTypes } from "../layers/dms-ui/app/entries/composables/data-types/registerDefaults";
@@ -32,7 +33,12 @@ function renderUrl(
     row,
   );
   const container = document.createElement("div");
-  app = createApp(defineComponent({ setup: () => () => content }));
+  const page = defineComponent({ setup: () => () => content });
+  app = createApp(InertiaApp, {
+    initialPage: { component: "cell", props: {}, url: "/" },
+    initialComponent: page,
+    resolveComponent: () => page,
+  });
   app.mount(container);
   return container;
 }

@@ -40,11 +40,14 @@ type ApiFailure = Parameters<typeof decodeApiFailure>[0];
 
 /** Captured during setup and callable after awaits. */
 export interface ApiErrorPresenter {
-  resolveError(
+  readonly resolveError: (
     error: ApiFailure,
     options: ResolveApiErrorOptions,
-  ): ApiErrorNotice | null;
-  presentError(error: ApiFailure, options: PresentApiErrorOptions): void;
+  ) => ApiErrorNotice | null;
+  readonly presentError: (
+    error: ApiFailure,
+    options: PresentApiErrorOptions,
+  ) => void;
 }
 
 const GENERIC_KEY = "error.500.description";
@@ -61,9 +64,7 @@ type CompiledMessage = { type: 0 } | { t: 0 };
 
 /** A message `rt` renders: its source text, a message function or a compiled AST. */
 type RenderableMessage =
-  | string
-  | ((...args: never[]) => string)
-  | CompiledMessage;
+  string | ((...args: never[]) => string) | CompiledMessage;
 
 function isRenderableMessage(value: unknown): value is RenderableMessage {
   if (typeof value === "string" || typeof value === "function") return true;
@@ -107,6 +108,7 @@ export function useApiErrorPresenter(): ApiErrorPresenter {
     if (failure.cancelled) return null;
     const params = { ...failure.params, ...options.params };
     const message =
+      failure.text ??
       lookup(failure.key, params) ??
       lookup(options.fallbackKey, params) ??
       lookup(GENERIC_KEY);

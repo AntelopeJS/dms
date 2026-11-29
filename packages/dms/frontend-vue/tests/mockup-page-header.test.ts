@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import {
@@ -62,9 +59,9 @@ async function written(): Promise<MockupSpecDocument> {
 
 function type(selector: string, value: string): Promise<void> {
   const field = find(selector);
-  if (
-    !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-  ) {
+  if (!(
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+  )) {
     throw new TypeError(`no field ${selector}`);
   }
   field.value = value;

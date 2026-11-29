@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A number field clamps a value typed outside `min` / `max` into range on
  * blur, as the input does by default. With `clamp: false` it keeps the value
  * as typed and reports it as the field's error, which blocks the submit; its
  * steppers stop at the bounds.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
@@ -46,9 +46,8 @@ const InputNumberStub = defineComponent({
 async function mount(
   props: Partial<InstanceType<typeof InputNumberField>["$props"]>,
 ) {
-  const { default: InputNumber } = await import(
-    "../layers/dms-ui/app/components/form/components/InputNumber.vue"
-  );
+  const { default: InputNumber } =
+    await import("../layers/dms-ui/app/components/form/components/InputNumber.vue");
   const value = ref(props.modelValue);
   app = createApp({
     render: () => h(InputNumber, { ...props, modelValue: value.value }),

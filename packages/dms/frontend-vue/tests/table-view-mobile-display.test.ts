@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A table view declaring `mobileDisplay` opens a phone on it once mounted —
  * cards rather than a grid cut after its first columns — unless a display was
@@ -5,7 +6,6 @@
  * with, so it is never saved as the user's choice.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,15 +19,14 @@ const OFFERED = new Set(["table", "cards"]);
 const mounted: Array<{ unmount: () => void }> = [];
 
 function setViewport(isPhone: boolean) {
-  window.matchMedia = vi.fn(
-    (query: string): MediaQueryList =>
-      Object.assign(new EventTarget(), {
-        matches: isPhone && query === PHONE_VIEWPORT_QUERY,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-      }),
+  window.matchMedia = vi.fn((query: string): MediaQueryList =>
+    Object.assign(new EventTarget(), {
+      matches: isPhone && query === PHONE_VIEWPORT_QUERY,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+    }),
   );
 }
 

@@ -1,0 +1,109 @@
+name: e2e
+
+on:
+  workflow_call:
+    inputs:
+      tier:
+        type: string
+        required: true
+
+jobs:
+  e2e:
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.tier == 'queue' && '[1, 2, 3, 4, 5, 6, 7, 8, 9]' || (inputs.tier == 'nightly' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '[1, 2, 3]' || '["smoke"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The base-version journey builds origin/main in a worktree.
+      - run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          echo "DMS_E2E_RUNS=${RUNNER_TEMP}/dms-runs" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/mongodb-binaries
+            ~/.cache/ms-playwright
+            packages/dms/playground/.antelope/cache
+          key: e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'packages/dms/playground/antelope.config.ts', 'packages/dms/playground/antelope-lock/**') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/dms-e2e/frontend
+          key: dms-e2e-frontend-${{ github.sha }}
+          restore-keys: dms-e2e-frontend-
+      - run: pnpm exec playwright install --only-shell chromium
+      - name: Install the playground's modules in the checkout, where a lock they write is seen
+        run: pnpm exec ajs project build -e docs -p packages/dms/playground
+        env:
+          DMS_PREBUILT: "1"
+      - uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
+      - if: matrix.shard == 'smoke'
+        run: pnpm e2e --grep @smoke
+      - if: matrix.shard != 'smoke'
+        run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --add-reporter=blob
+        env:
+          DMS_E2E_DURATIONS: ${{ runner.temp }}/e2e-durations.json
+          # Shard 1 takes fewer journeys: its node:test step runs on it too.
+          DMS_E2E_FIRST_SHARD_EXTRA: 80
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
+      - if: success() || failure()
+        run: node e2e/timings-summary.mjs "$DMS_E2E_RUNS"
+      - if: matrix.shard == 'smoke'
+        run: node --test packages/dms/e2e/run.test.mjs
+      - if: (success() || failure()) && matrix.shard == 1
+        run: node --test packages/dms/e2e/run.test.mjs e2e/integration/journeys.test.mjs
+      - if: success() || failure()
+        run: pnpm exec tsc --noEmit -p e2e
+      - if: ${{ !cancelled() && matrix.shard != 'smoke' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-durations-${{ matrix.shard }}
+          path: ${{ runner.temp }}/e2e-durations.json
+          retention-days: 14
+      - if: always() && matrix.shard != 'smoke'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: e2e/blob-report
+          retention-days: 3
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-evidence-${{ matrix.shard }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            ${{ runner.temp }}/dms-runs/*/evidence
+            ${{ runner.temp }}/dms-runs/*/logs
+          retention-days: 7
+
+  e2e-report:
+    needs: e2e
+    if: always() && needs.e2e.result != 'skipped' && (inputs.tier == 'queue' || inputs.tier == 'nightly' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blob-report-*
+          path: e2e/blob-reports
+          merge-multiple: true
+      - run: pnpm exec playwright merge-reports --reporter html,json e2e/blob-reports
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: e2e/playwright-report
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e/playwright-report/results.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 14

@@ -28,8 +28,10 @@ export type ConfirmValues = Record<
  * whose texts are already resolved, plus what only a caller in the browser
  * can give (render functions, handlers).
  */
-export interface ConfirmOptions
-  extends Omit<ConfirmDialog, "params" | "icon" | "secondaryAction"> {
+export interface ConfirmOptions extends Omit<
+  ConfirmDialog,
+  "params" | "icon" | "secondaryAction"
+> {
   /**
    * A button next to cancel and confirm that leaves the dialog open (a
    * download before removing): its `run` is awaited, the button loading,
@@ -107,8 +109,7 @@ export interface ConfirmNotice {
 
 /** What a confirmation handler settles with: nothing, `true`, `false` or a {@link ConfirmPartialOutcome}. */
 export type ConfirmHandlerResult =
-  | Promise<boolean | ConfirmPartialOutcome | undefined>
-  | Promise<void>;
+  Promise<boolean | ConfirmPartialOutcome | undefined> | Promise<void>;
 
 /**
  * Resolved by `onConfirm` when the action ran only part of the way (a bulk

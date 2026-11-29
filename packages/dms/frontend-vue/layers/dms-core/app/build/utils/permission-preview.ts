@@ -3,8 +3,7 @@ import { isNumber, isObject, isString } from "../../utils/type-check";
 
 /** What a preview does to one block (`packages/dms/src/pages/settings/users/role-preview.ts`). */
 export type PermissionPreviewBlock =
-  | { state: "hidden" }
-  | { state: "readonly" | "limited"; withheld: string[] };
+  { state: "hidden" } | { state: "readonly" | "limited"; withheld: string[] };
 
 export type PermissionPreviewState = PermissionPreviewBlock["state"];
 
@@ -121,7 +120,9 @@ export function resolvePreviewBlock(
   layoutPath: string | undefined,
 ): PermissionPreviewBlock | undefined {
   if (!result || !layoutPath) return undefined;
-  return result.blocks[layoutPath];
+  return Object.hasOwn(result.blocks, layoutPath)
+    ? result.blocks[layoutPath]
+    : undefined;
 }
 
 /**

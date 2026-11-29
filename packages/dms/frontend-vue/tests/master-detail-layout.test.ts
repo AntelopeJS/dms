@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { type App, createApp, h, nextTick } from "vue";
 import { defined } from "./helpers/defined";
@@ -18,9 +15,8 @@ let app: App | undefined;
 let host: HTMLDivElement;
 
 async function mount() {
-  const { default: MasterDetail } = await import(
-    "../layers/dms-ui/app/components/master-detail/MasterDetail.vue"
-  );
+  const { default: MasterDetail } =
+    await import("../layers/dms-ui/app/components/master-detail/MasterDetail.vue");
   app = createApp({
     setup: () => () =>
       h(

@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import {
@@ -274,6 +271,40 @@ describe("issues", () => {
       viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
     ).toContain("2");
   });
+
+  it("lists each warning apart from the issues, and counts only the issues (fails when the viewer drops the warnings or counts them as issues)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({
+        issues: [{ path: "", message: "Unreadable JSON" }],
+        warnings: [
+          {
+            path: "/pages/0/tree/0/options/to",
+            message: 'KpiCard does not know the key "to"',
+          },
+        ],
+      }),
+    );
+    const { host } = viewer;
+    const text = (selector: string) =>
+      [...host.querySelectorAll(selector)].map((row) =>
+        row.textContent?.replace(/\s+/g, " ").trim(),
+      );
+    expect(text("[data-dms-mockup-issue]")).toEqual(["/ Unreadable JSON"]);
+    expect(text("[data-dms-mockup-warning]")).toEqual([
+      '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
+    ]);
+    expect(
+      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
+    ).toContain("1");
+  });
+
+  it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {
+    const bad = { ...mockupState(), warnings: [{ path: 0, message: "x" }] };
+    expect(parseMockupState(bad)).toBeUndefined();
+  });
 });
 
 describe("without a name", () => {
@@ -285,9 +316,8 @@ describe("without a name", () => {
         { name: "login", pages: 1 },
       ],
     });
-    const { default: MockupViewer } = await import(
-      "../layers/dms-ui/app/components/block-preview/MockupViewer.vue"
-    );
+    const { default: MockupViewer } =
+      await import("../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
     const host = document.createElement("div");
     const app = createApp(MockupViewer);
     app.mount(host);

@@ -16,12 +16,7 @@ import type { Tone } from "#dms-core/app/types/tone";
  * identifier or a figure in the mono font.
  */
 export type KeyValueType =
-  | "text"
-  | "status"
-  | "money"
-  | "date"
-  | "link"
-  | "mono";
+  "text" | "status" | "money" | "date" | "link" | "mono";
 
 export interface KeyValueItem {
   /** Stable key; the position is used without one. */

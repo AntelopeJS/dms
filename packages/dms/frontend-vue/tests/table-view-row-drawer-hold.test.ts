@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * A live table whose rows open in a drawer holds its rows while one is open,
  * and says why ("Table on hold · row open"), as it does with a side panel.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
@@ -67,8 +67,7 @@ function notice(host: HTMLElement): string | undefined {
 
 async function openRowIn(
   target:
-    | { type: "drawer"; direction: "right" }
-    | { type: "modal"; size: "xl" },
+    { type: "drawer"; direction: "right" } | { type: "modal"; size: "xl" },
 ): Promise<HTMLElement> {
   const { app, container } = await mountTableView({
     liveHold: { whileOnScreen: false, whileRowOpen: true },

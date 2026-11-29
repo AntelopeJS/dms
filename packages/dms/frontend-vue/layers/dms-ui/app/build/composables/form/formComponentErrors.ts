@@ -85,9 +85,7 @@ export function watchFormComponentServerErrors(source: {
   state: ReturnType<typeof useForm>["state"];
   serverErrors: Map<string, KeptServerError>;
   target: () =>
-    | Pick<UnwrapRef<Form<FormSchema>>, "clear" | "loading">
-    | null
-    | undefined;
+    Pick<UnwrapRef<Form<FormSchema>>, "clear" | "loading"> | null | undefined;
 }) {
   watch(
     source.state,

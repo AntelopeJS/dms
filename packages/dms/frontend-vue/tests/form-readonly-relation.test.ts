@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * A read-only relation (a ResourceForm in view mode, a disabled field) shows
  * the related row's label and avatar, as the edit form's picker and the table
  * cell do, rather than the id the form state holds.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -99,9 +99,8 @@ describe("a disabled relation field", () => {
   });
 
   it("hands its display the row the server joined, not the id", async () => {
-    const { default: FormFieldControl } = await import(
-      "../layers/dms-ui/app/entries/components/form/FormFieldControl"
-    );
+    const { default: FormFieldControl } =
+      await import("../layers/dms-ui/app/entries/components/form/FormFieldControl");
     const field = {
       id: "customer",
       type: "relation",

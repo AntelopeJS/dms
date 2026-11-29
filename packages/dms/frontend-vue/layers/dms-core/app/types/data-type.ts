@@ -1,6 +1,5 @@
 export type ComponentOrNoInput =
-  | ComponentInfo<ComponentOptionsData>
-  | "noInput";
+  ComponentInfo<ComponentOptionsData> | "noInput";
 
 export interface DataTypeConfig {
   id: string;

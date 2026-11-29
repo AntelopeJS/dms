@@ -9,19 +9,19 @@ import {
 } from "./dashboard.mjs";
 import { existingBuildRoots } from "./build-inputs.mjs";
 import { describeFailure } from "./failure.mjs";
+import { assertFrontendBound } from "./frontend-bound.mjs";
 import { checkoutOf } from "./git.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { currentNamespaces, isSameProcess } from "./identity.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 import { dropRunDatabases, startMongod } from "./mongo.mjs";
 import {
-  freePort,
   restartablePort,
   runToEnd,
   startDetached,
   stopRecorded,
-  waitForOk,
-  waitForOwnPort,
 } from "./processes.mjs";
+import { waitForBackend, waitForDashboard, waitForOwnPort } from "./waits.mjs";
 import {
   backendsFolder,
   createRunFolders,
@@ -231,7 +231,7 @@ async function startFirstMail(state) {
       return;
     } catch (error) {
       if (attempt === MAIL_PORT_ATTEMPTS) throw error;
-      state.smtpPort = await restartablePort();
+      state.smtpPort = await restartablePort(reservedPorts(state));
     }
   }
 }
@@ -264,7 +264,9 @@ const BACKEND_ARGS = {
 
 /**
  * Starts a backend of the run on `database` and a free loopback port of its
- * own, from the run's build or `build`, without waiting for it, and records
+ * own outside the kernel's ephemeral range, where no other process's
+ * `listen(0)` or outgoing connection takes it, from the run's build or
+ * `build`, without waiting for it, and records
  * it in a file of its own. Its log is named after its database,
  * `backend_<suffix>.log`, so two backends that run at once write apart; the
  * first database's is `backend.log`.
@@ -288,7 +290,7 @@ export async function launchBackend(
   mode = runBackendMode(state),
 ) {
   const { ajs } = cliPaths(build?.playground ?? state.playground);
-  const port = await freePort();
+  const port = await restartablePort(reservedPorts(state));
   const launch = spec(
     state,
     `backend${database.slice(state.databasePrefix.length)}`,
@@ -329,21 +331,6 @@ export function liveBackends(state) {
     forgetBackend(state.dir, backend.pid);
     return false;
   });
-}
-
-/**
- * Waits until a backend answers `/api/onboarding/informations` on its own port.
- *
- * @param {import("./run-state.mjs").ServerRecord} backend The backend
- * @returns {Promise<void>} Resolves once it answers 200
- * @throws When it exits first or the timeout passes, naming its log
- */
-export function waitForBackend(backend) {
-  return waitForOk(
-    `http://127.0.0.1:${backend.port}/api/onboarding/informations`,
-    backend,
-    READY_TIMEOUT_MS,
-  );
 }
 
 /**
@@ -494,7 +481,8 @@ async function buildAndStart(state, useCache) {
   await timed(state, "frontend-start", async () => {
     const frontend = startDetached(frontendSpec(state));
     record(state, { ...frontend, port: state.webPort });
-    await waitForOk(`${state.webUrl}/dms-preview`, frontend, READY_TIMEOUT_MS);
+    await waitForDashboard(state, frontend);
+    assertFrontendBound(frontend);
   });
   await recordDashboardModules(state);
 }

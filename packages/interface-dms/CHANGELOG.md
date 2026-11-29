@@ -1,5 +1,74 @@
 # Changelog
 
+## v0.17.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.2...interface-v0.17.3)
+
+### 🩹 Fixes
+
+- **ci:** Run every job on Blacksmith, gate the hand-written jobs and sync tooling-configs 0.10.12 ([#1289](https://github.com/AntelopeJS/dms/pull/1289))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.1...interface-v0.17.2)
+
+### 🩹 Fixes
+
+- **interface-dms:** Send locale keys from the table view refusals an aliased assert sends ([#1282](https://github.com/AntelopeJS/dms/pull/1282))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.10.4 and fix its new lint reports ([#1276](https://github.com/AntelopeJS/dms/pull/1276))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.0...interface-v0.17.1)
+
+### 🩹 Fixes
+
+- **interface-dms:** Compare live-hold fixture path separator-safely ([#1267](https://github.com/AntelopeJS/dms/pull/1267))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.16.0...interface-v0.17.0)
+
+### 🚀 Enhancements
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+- **interface-dms:** Read the * wildcard only through GrantsEveryPermission, and lint every other read ([#1261](https://github.com/AntelopeJS/dms/pull/1261))
+
+### 💅 Refactors
+
+- **dms:** Lint the last pending Vue layer files with the anti-slop preset ([#1242](https://github.com/AntelopeJS/dms/pull/1242))
+
+### 📖 Documentation
+
+- **dms:** Put the backend's and interfaces' TSDoc where tooling-configs 0.10 reads it ([#1246](https://github.com/AntelopeJS/dms/pull/1246))
+
+### 📦 Build
+
+- **dms:** Move to tooling-configs 0.10.1 and lint the Vue layer with antelopeNuxtConfig ([#1250](https://github.com/AntelopeJS/dms/pull/1250))
+
+#### ⚠️ Breaking Changes
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.15.0...interface-v0.16.0)

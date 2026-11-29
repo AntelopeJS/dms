@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   createApp,
@@ -74,9 +71,8 @@ async function flush() {
 }
 
 async function mountRolesPage() {
-  const { default: RolesPage } = await import(
-    "../layers/dms-layout/app/custom-pages/settings/roles.vue"
-  );
+  const { default: RolesPage } =
+    await import("../layers/dms-layout/app/custom-pages/settings/roles.vue");
   app = createApp({ render: () => h(Suspense, null, () => h(RolesPage)) });
   browserRuntime(app);
   app.component("DmsSaveBar", SaveBar);

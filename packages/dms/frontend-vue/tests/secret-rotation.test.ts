@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -39,7 +36,7 @@ describe("a field the server saved on its own", () => {
     }));
     const instantSave = { confirmField: vi.fn() };
     const markFieldSaved = fieldSavedMarker({
-      hasField: (id) => id in initialValues.value,
+      hasField: (id) => Object.hasOwn(initialValues.value, id),
       initialValues,
       dirty,
       instantSave,
@@ -145,9 +142,8 @@ describe("DmsInputSecret", () => {
   });
 
   it("marks the rotated secret saved in its form", async () => {
-    const { default: InputSecret } = await import(
-      "../layers/dms-ui/app/components/form/components/InputSecret.vue"
-    );
+    const { default: InputSecret } =
+      await import("../layers/dms-ui/app/components/form/components/InputSecret.vue");
     const value = ref<string | null | undefined>(OLD_KEY);
     const markFieldSaved = vi.fn();
     app = createApp({

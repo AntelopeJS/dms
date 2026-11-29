@@ -1,16 +1,15 @@
+// @vitest-environment jsdom
 /**
  * A DmsNoticeBanner given no icon shows its tone's, as the Banner block does: a
  * check on success, an "i" on info. An icon given wins.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, expect, it } from "vitest";
 
-const { default: DmsNoticeBanner } = await import(
-  "../layers/dms-ui/app/components/banner/NoticeBanner.vue"
-);
+const { default: DmsNoticeBanner } =
+  await import("../layers/dms-ui/app/components/banner/NoticeBanner.vue");
 
 const UAlert = defineComponent({
   setup:

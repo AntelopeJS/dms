@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -17,8 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TableMenuDensity from "../layers/dms-ui/app/entries/components/table/MenuDensity";
 import TableMenuRoot from "../layers/dms-ui/app/entries/components/table/MenuRoot";
 import { defined } from "./helpers/defined";
-
-/** The global name `@nuxt/icon` registers and the sources resolve. */
 
 type SharedDataStub = NonNullable<Parameters<typeof provide>[1]>;
 

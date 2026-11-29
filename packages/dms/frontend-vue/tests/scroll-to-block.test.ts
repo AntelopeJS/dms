@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A page's block is brought into view by its anchor, the key path it is
  * declared under (`summary`, `tabs.statistics`): `scrollToBlock` scrolls its
@@ -5,7 +6,6 @@
  * screen — never drawn, or unmounted since — answers false.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import {
   computed,
@@ -67,9 +67,8 @@ const resolvedChild = (
 };
 
 async function mountPage(showSecond = ref(true)) {
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   const block = (
     id: string,
     component: Component,

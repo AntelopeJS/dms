@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   type App,
   computed,
@@ -60,9 +57,8 @@ async function submit(): Promise<void> {
 }
 
 async function mount(): Promise<void> {
-  const { default: SecurityPasswordModal } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/security/SecurityPasswordModal"
-  );
+  const { default: SecurityPasswordModal } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityPasswordModal");
   app = createApp(() =>
     h(SecurityPasswordModal, {
       open: true,

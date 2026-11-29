@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   createApp,
@@ -34,9 +31,7 @@ let app: App | undefined;
 let Relation: Component;
 beforeEach(async () => {
   Relation = (
-    await import(
-      "../layers/dms-ui/app/components/form/components/InputRelation.vue"
-    )
+    await import("../layers/dms-ui/app/components/form/components/InputRelation.vue")
   ).default;
 }, 60_000);
 beforeEach(() => {

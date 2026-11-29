@@ -32,6 +32,11 @@ import { SearchableMeta } from "@antelopejs/interface-dms/base";
 import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view";
 import { resolveFilterTokens } from "./filter-tokens";
 import {
+  listGroupedPage,
+  type PageWindow,
+  readGroupOrder,
+} from "./group-order";
+import {
   isBoolean,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
@@ -215,7 +220,7 @@ export async function applyArchiveFilter(
     assert(
       showArchived !== "true",
       403,
-      "Forbidden: cannot view archived rows",
+      "$dms.refusals.archive.cannot_view_archived",
     );
     return { ...filters, [archiveField]: archiveFilter(false) };
   }
@@ -397,18 +402,26 @@ export async function listWithSearch(
 
   const offset = params.offset || 0;
   const limit = params.limit || 10;
-  const queryPaged = Query.ListPage(model.database, meta, query, {
-    offset,
-    limit,
-    filters,
-    sortKey: params.sortKey,
-    pluck: params.noPluck ? undefined : pluck,
-    noForeign: params.noForeign,
-    deferredJoined,
-  });
+  const readPage = (selection: Stream<StoredRow>, page: PageWindow) =>
+    Query.ListPage(model.database, meta, selection, {
+      ...page,
+      filters,
+      sortKey: params.sortKey,
+      pluck: params.noPluck ? undefined : pluck,
+      noForeign: params.noForeign,
+      deferredJoined,
+    }).run();
 
+  const groupOrder = readGroupOrder(
+    reqCtx,
+    params,
+    meta,
+    params.noPluck ? undefined : pluck,
+  );
   const [dbResult, dbTotal] = await Promise.all([
-    queryPaged.run(),
+    groupOrder
+      ? listGroupedPage(query, groupOrder, { offset, limit }, readPage)
+      : readPage(query, { offset, limit }),
     queryTotal.run(),
   ]);
 

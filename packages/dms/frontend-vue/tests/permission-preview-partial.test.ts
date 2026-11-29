@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -120,9 +117,8 @@ describe("PermissionVeil partial state (settings overview cards)", () => {
   });
 
   it("keeps the card usable under an orange hatch with the lock badge", async () => {
-    const { default: PermissionVeil } = await import(
-      "../layers/dms-ui/app/entries/components/permission/PermissionVeil"
-    );
+    const { default: PermissionVeil } =
+      await import("../layers/dms-ui/app/entries/components/permission/PermissionVeil");
     host = document.createElement("div");
     document.body.append(host);
     const Stub = defineComponent({

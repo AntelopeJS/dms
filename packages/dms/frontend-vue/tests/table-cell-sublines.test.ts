@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The secondary lines of the table cells — under a status pill, under an
  * identity's name, under a `two_line` primary — draw a composed text from the
@@ -5,7 +6,6 @@
  * without a value stands as its empty label and icon.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, defineComponent, h, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,9 +23,7 @@ import { registerDefaultDataTypes } from "../layers/dms-ui/app/entries/composabl
 import { defined } from "./helpers/defined";
 
 const IdentityCell = (
-  await import(
-    "../layers/dms-ui/app/entries/components/table-view/IdentityCell"
-  )
+  await import("../layers/dms-ui/app/entries/components/table-view/IdentityCell")
 ).default;
 
 const i18n = createI18n({

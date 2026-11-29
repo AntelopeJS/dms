@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A page header's buttons follow the page URL: a target URL takes the
  * `{{params.X}}` / `{{query.X}}` tokens of a block's `fetchUrl`, and a
@@ -5,7 +6,6 @@
  * query changes. The served buttons and a page's own actions
  * (`usePageHeaderActions`) share one order.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,14 +131,10 @@ afterEach(() => {
 const loaders = {
   "../layers/dms-layout/app/build/components/layout/PageHeaderActionBar.vue":
     () =>
-      import(
-        "../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar"
-      ),
+      import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionBar"),
   "../layers/dms-layout/app/build/components/layout/PageHeaderActionsOutlet.vue":
     () =>
-      import(
-        "../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet"
-      ),
+      import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet"),
 };
 
 async function mount(
@@ -499,9 +495,8 @@ describe("the order of the header's buttons", () => {
     actions: LayoutHeaderAction[],
     options?: PageHeaderActionsOptions,
   ) {
-    const { default: Outlet } = await import(
-      "../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet"
-    );
+    const { default: Outlet } =
+      await import("../layers/dms-layout/app/entries/components/layout/PageHeaderActionsOutlet");
     const Page = defineComponent({
       setup() {
         usePageHeaderActions(() => h("button", "Export"), options);

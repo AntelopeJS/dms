@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   type App,
@@ -45,9 +42,8 @@ let host: HTMLDivElement;
 async function mount(
   props: Partial<InstanceType<typeof SearchInputComponent>["$props"]> = {},
 ) {
-  const { default: SearchInput } = await import(
-    "../layers/dms-ui/app/entries/components/form/SearchInput"
-  );
+  const { default: SearchInput } =
+    await import("../layers/dms-ui/app/entries/components/form/SearchInput");
   app = createApp(() => h(SearchInput, { placeholder: "Search", ...props }));
   app.component("UInput", Input);
   app.component("UKbd", Kbd);

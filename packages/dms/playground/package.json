@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.24.5",
-    "@antelopejs/dms-frontend": ">=0.11.8 <0.12.0",
+    "@antelopejs/dms-frontend": ">=0.11.11 <0.12.0",
     "@types/node": "^24.19.2",
     "@typescript-eslint/parser": "^8.46.0",
     "eslint": "^10.9.1",
@@ -35,11 +35,11 @@
     }
   },
   "dependencies": {
-    "@antelopejs/interface-api": ">=0.3.4 <0.4.0",
+    "@antelopejs/interface-api": ">=0.3.5 <0.4.0",
     "@antelopejs/interface-api-util": ">=0.3.3 <0.4.0",
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
     "@antelopejs/interface-data-api": ">=0.8.2 <0.9.0",
-    "@antelopejs/interface-database": ">=0.4.3 <0.5.0",
+    "@antelopejs/interface-database": ">=0.4.5 <0.5.0",
     "@antelopejs/interface-database-decorators": ">=0.5.4 <0.6.0",
     "@antelopejs/interface-dms": "workspace:*",
     "zod": "^4.5.0"

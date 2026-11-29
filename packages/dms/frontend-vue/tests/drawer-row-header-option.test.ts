@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A module opening a drawer on a row of its own list (`useDrawer`) asks for
  * the DMS's row header with `rowHeader`, rather than importing the layer's
  * header component: the row's title, its position, previous / next and J / K,
  * as on a row action's drawer, patched as the drawer steps.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -62,9 +62,8 @@ const navigation = (index: number): RowNavigation => ({
 });
 
 async function openDrawer(options: Partial<DrawerOptions>) {
-  const { useDrawer } = await import(
-    "../layers/dms-ui/app/composables/containers/useDrawer"
-  );
+  const { useDrawer } =
+    await import("../layers/dms-ui/app/composables/containers/useDrawer");
   return useDrawer().open({ title: "Key", component: Editor, ...options });
 }
 

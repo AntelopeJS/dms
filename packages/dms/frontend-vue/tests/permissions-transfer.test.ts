@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The permission set the `auth` middleware preloads while a server renders a
  * page reaches the browser with the page, through the runtime's real async
@@ -5,7 +6,6 @@
  * A caller that only needs a set joins a load in flight.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import {
   createApp,
@@ -41,17 +41,14 @@ vi.stubGlobal("useDmsUserSession", () => ({
   user: { value: { isValidated: true } },
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { usePermissions } = await import(
-  "../layers/dms-core/app/composables/auth/usePermissions"
-);
+const { usePermissions } =
+  await import("../layers/dms-core/app/composables/auth/usePermissions");
 vi.stubGlobal("usePermissions", usePermissions);
-const { default: authMiddleware } = await import(
-  "../layers/dms-auth/app/middleware/auth"
-);
+const { default: authMiddleware } =
+  await import("../layers/dms-auth/app/middleware/auth");
 
 const PERMISSION = "orders.read";
 

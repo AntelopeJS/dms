@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, Suspense, type App } from "vue";
 import Input from "@nuxt/ui/components/Input.vue";
@@ -20,9 +17,8 @@ async function mountAddress() {
   }));
   const fetch = vi.fn<() => Promise<typeof places>>();
   vi.stubGlobal("$fetch", fetch);
-  const { default: Address } = await import(
-    "../layers/dms-ui/app/components/form/components/InputAddress.vue"
-  );
+  const { default: Address } =
+    await import("../layers/dms-ui/app/components/form/components/InputAddress.vue");
   app = createApp({
     render: () =>
       h(Suspense, null, {

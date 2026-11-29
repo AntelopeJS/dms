@@ -8,11 +8,7 @@ import {
   isPreviewHeader,
   type PreviewHeaderAction,
 } from "./blockPreviewMessages";
-
-/**
- * The dev-only mockup API the viewer reads (`/api/mockup`): the compiled state
- * of a spec file, its annotations, and the list of specs.
- */
+import { isPreviewPageLayout, type PreviewPageLayout } from "./previewPageLayout";
 
 /** A problem in `spec.json`, at a JSON pointer into it (`""` is the whole file). */
 export interface MockupIssue {
@@ -65,6 +61,8 @@ export interface MockupPageState {
   icon?: string;
   description?: string;
   headerActions?: PreviewHeaderAction[];
+  /** The layout the page is drawn in; the dashboard frame when absent. */
+  layout?: PreviewPageLayout;
   options: MockupPageOptions;
   /** What `DmsBlockPreview` draws: fixtures resolved, sketch nodes passed through. */
   tree: PreviewNode[];
@@ -116,6 +114,8 @@ export interface MockupState {
   modules?: MockupModule[];
   pages: MockupPageState[];
   issues: MockupIssue[];
+  /** What the spec likely does not show as meant; absent from a backend that reports none. */
+  warnings?: MockupIssue[];
 }
 
 export type MockupAnnotationStatus = "open" | "resolved";
@@ -338,6 +338,7 @@ function isPageState(
       description: value.description,
       actions: value.headerActions,
     }) &&
+    (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
     isRecord(value.options) &&
     Array.isArray(value.tree) &&
     isPreviewTree(value.tree) &&
@@ -401,7 +402,9 @@ function isMockupState(
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
     Array.isArray(value.issues) &&
-    value.issues.every(isIssue)
+    value.issues.every(isIssue) &&
+    (value.warnings === undefined ||
+      (Array.isArray(value.warnings) && value.warnings.every(isIssue)))
   );
 }
 

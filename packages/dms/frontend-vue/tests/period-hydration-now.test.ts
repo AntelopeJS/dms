@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A relative preset (`last-24h`) in a server render and in the browser that
  * hydrates it, through the runtime's real async data: both resolve the period
@@ -6,7 +7,6 @@
  * it hydrates. Anywhere else, the period follows the browser's clock.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import {
   createApp,
@@ -42,26 +42,21 @@ vi.stubGlobal("useAuthFetch", () => ({
   },
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { TIME_ZONE_COOKIE, useTimeZoneCookie } = await import(
-  "../layers/dms-core/app/composables/period/periodTimeZone"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { TIME_ZONE_COOKIE, useTimeZoneCookie } =
+  await import("../layers/dms-core/app/composables/period/periodTimeZone");
 setReaderTimeZoneSource(() => useTimeZoneCookie().value);
 const ZONE_COOKIE = `${TIME_ZONE_COOKIE}=${encodeURIComponent(JSON.stringify(browserTimeZone()))}`;
 
 document.cookie = ZONE_COOKIE;
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 
 const SCOPE = "ops";
 const SERVER_NOW = new Date("2026-10-15T10:00:30.000Z");

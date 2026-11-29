@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The header bell's counts as the dashboard frame reads them with the page,
  * through the runtime's real async data: a server render shows the badge,
@@ -5,7 +6,6 @@
  * same counts without asking again. A signed-out visit reads nothing.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { defineComponent, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -24,9 +24,8 @@ const mounted: App[] = [];
 stubApiData(authFetch);
 vi.stubGlobal("useDmsUserSession", () => ({ loggedIn }));
 vi.stubGlobal("useComponentEvent", () => ({ sendComponentEvent: vi.fn() }));
-const { useNotifications, useRenderedBellCounts } = await import(
-  "../layers/dms-layout/app/composables/notification/useNotifications"
-);
+const { useNotifications, useRenderedBellCounts } =
+  await import("../layers/dms-layout/app/composables/notification/useNotifications");
 vi.stubGlobal("useNotifications", useNotifications);
 
 /** The bell's badge, or the profile's summary: the shared counts. */

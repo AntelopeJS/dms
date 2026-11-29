@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The reads of the settings pages through the runtime's real async data: a
  * server render reads what the page shows and hands it to the browser, which
@@ -5,7 +6,6 @@
  * share it, and a change still reads it again.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import {
   computed,
@@ -133,9 +133,8 @@ describe("Security", () => {
   });
 
   it("says when a session was last active as of the read, the same in the hydrating browser", async () => {
-    const { default: SecuritySessions } = await import(
-      "../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions"
-    );
+    const { default: SecuritySessions } =
+      await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions");
     vi.stubGlobal("useI18n", () => ({
       locale: ref("en"),
       t: (key: string, named?: Parameters<I18nTranslate>[1]) =>

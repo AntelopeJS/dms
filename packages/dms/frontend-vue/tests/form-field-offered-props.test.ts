@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A form field hands its component the context props (initial value,
  * loading, component, page and route ids) that component declares, and no
  * other, so they never land on its root element as HTML attributes. A
  * localized field does the same for each locale's control.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -75,9 +75,8 @@ async function mountField(
   field: FormField,
   initialValues: FormEntryContext["initialValues"]["value"],
 ) {
-  const { default: FormFieldControl } = await import(
-    "../layers/dms-ui/app/entries/components/form/FormFieldControl"
-  );
+  const { default: FormFieldControl } =
+    await import("../layers/dms-ui/app/entries/components/form/FormFieldControl");
   const root = document.createElement("div");
   app = createApp({
     setup: () => () => h(Suspense, null, () => h(FormFieldControl, { field })),

@@ -8,7 +8,7 @@ import {
   readFileSync,
   readlinkSync,
 } from "node:fs";
-import { createConnection, createServer } from "node:net";
+import { createServer } from "node:net";
 import { platform } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -16,7 +16,6 @@ import {
   assertOwnProc,
   assertSignalable,
   hasProc,
-  isAlive,
   isSameProcess,
   isSignalable,
   startedAs,
@@ -24,11 +23,9 @@ import {
   statOf,
 } from "./identity.mjs";
 
-const POLL_MS = 500;
 const READY_POLL_MS = 100;
 const KILL_POLL_MS = 10;
 const STOP_GRACE_MS = 10_000;
-const PROBE_TIMEOUT_MS = 3_000;
 const LISTEN_STATE = "0A";
 const HEX = 16;
 const EPHEMERAL_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range";
@@ -44,12 +41,37 @@ function isTcpAddress(address) {
   return typeof address === "object" && address !== null;
 }
 
+/** Every port {@link freePort} or {@link restartablePort} gave in this process, which neither gives again: runs that start at the same time each pick a port before any of them listens on it. */
+const handedOut = new Set();
+
 /**
- * Asks the kernel for a free TCP port on the loopback interface.
+ * @template {number} P
+ * @param {P} port A port to give
+ * @returns {P} The port, never to be given again in this process
+ */
+function handOut(port) {
+  handedOut.add(port);
+  return port;
+}
+
+/**
+ * Asks the kernel for a free loopback port outside `exclude` that this
+ * process has not given before.
  *
+ * @param {Iterable<number>} [exclude] Skipped ports
  * @returns {Promise<number>} The port
  */
-export function freePort() {
+export async function freePort(exclude = []) {
+  const skip = new Set(exclude);
+  for (let n = 0; n < RESTARTABLE_PORT_ATTEMPTS; n += 1) {
+    const port = await kernelPort();
+    if (!skip.has(port) && !handedOut.has(port)) return handOut(port);
+  }
+  throw new Error("no free port");
+}
+
+/** @returns {Promise<number>} */
+function kernelPort() {
   return new Promise((resolve, reject) => {
     const server = createServer();
     server.once("error", reject);
@@ -107,38 +129,47 @@ export function isRestartablePort(port) {
 }
 
 /**
- * A free loopback port outside the kernel's ephemeral range, for a server
- * that must listen on the same port again after it restarts. No outgoing
- * connection takes such a port as its source port, so none can hold it in
- * TIME_WAIT and make that listen fail with `EADDRINUSE`, as a port from
- * {@link freePort} can be held.
+ * A free loopback port outside the ephemeral range and `exclude`, which this
+ * process has not given before, for a server that must listen on the same
+ * port again after it restarts. No outgoing connection takes such a port as
+ * its source port, so none can hold it in TIME_WAIT and make that listen
+ * fail with `EADDRINUSE`, as a port from {@link freePort} can be held.
  *
+ * @param {Iterable<number>} [exclude] Skipped ports
  * @returns {Promise<RestartablePort>} The port
- * @throws When no unprivileged port outside the range is free
+ * @throws When none is free
  */
-export async function restartablePort() {
+export async function restartablePort(exclude = []) {
+  const excluded = new Set(exclude);
   const range = ephemeralRange();
   const below =
     range === null ? 0 : Math.max(range.low - FIRST_UNPRIVILEGED_PORT, 0);
   const above = range === null ? 0 : Math.max(LAST_PORT - range.high, 0);
-  if (range === null || below + above === 0) return restartableFree();
+  if (range === null || below + above === 0) return restartableFree(excluded);
   for (let attempt = 0; attempt < RESTARTABLE_PORT_ATTEMPTS; attempt += 1) {
     const index = randomInt(below + above);
     const port =
       index < below
         ? FIRST_UNPRIVILEGED_PORT + index
         : range.high + 1 + index - below;
-    if (isRestartablePort(port) && (await canListen(port))) return port;
+    if (
+      isRestartablePort(port) &&
+      !excluded.has(port) &&
+      (await canListen(port)) &&
+      !handedOut.has(port)
+    )
+      return handOut(port);
   }
   throw new Error("no loopback port outside the ephemeral range is free");
 }
 
 /**
- * @returns {Promise<RestartablePort>} A port from {@link freePort}, where /proc does not tell the range
- * @throws When the range is known and the port lies in it
+ * @param {Set<number>} excluded Ports to skip
+ * @returns {Promise<RestartablePort>} A port from {@link freePort}, where /proc tells no range
+ * @throws When the port lies in the range
  */
-async function restartableFree() {
-  const port = await freePort();
+async function restartableFree(excluded) {
+  const port = await freePort(excluded);
   if (isRestartablePort(port)) return port;
   throw new Error("no loopback port outside the ephemeral range is free");
 }
@@ -222,103 +253,6 @@ export function runToEnd(spec) {
       );
     });
   });
-}
-
-/**
- * The status of one GET, or `null` when nothing answered.
- *
- * @param {string} url The URL
- * @returns {Promise<number | null>} The HTTP status
- */
-export async function probe(url) {
-  try {
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-    await response.body?.cancel();
-    return response.status;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Polls `url` until it answers 200, the process exits or the timeout passes.
- *
- * @param {string} url The readiness URL
- * @param {{ pid: number, log: string }} record The process that must serve it
- * @param {number} timeoutMs How long to wait
- * @returns {Promise<void>} Resolves once ready
- * @throws When the process exits first or the timeout passes, naming its log
- */
-export async function waitForOk(url, record, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if ((await probe(url)) === 200) return;
-    if (!isAlive(record.pid)) {
-      throw new Error(`${url}: the process exited first; see ${record.log}`);
-    }
-    await sleep(READY_POLL_MS);
-  }
-  throw new Error(
-    `${url} did not answer 200 in ${timeoutMs} ms; see ${record.log}`,
-  );
-}
-
-/** @param {number} port */
-function accepts(port) {
-  return new Promise((resolve) => {
-    const socket = createConnection({ host: "127.0.0.1", port });
-    socket.once("connect", () => {
-      socket.end();
-      resolve(true);
-    });
-    socket.once("error", () => resolve(false));
-  });
-}
-
-/**
- * Polls a loopback port until it accepts a connection, the process exits or
- * the timeout passes.
- *
- * @param {number} port The port
- * @param {{ name: string, pid: number, log: string }} record The process that must listen
- * @param {number} timeoutMs How long to wait
- * @returns {Promise<void>} Resolves once it listens
- * @throws When the process exits first or the timeout passes, naming its log
- */
-export async function waitForPort(port, record, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await accepts(port)) return;
-    if (!isAlive(record.pid)) break;
-    await sleep(POLL_MS);
-  }
-  throw new Error(
-    `${record.name} did not listen on ${port}; see ${record.log}`,
-  );
-}
-
-/**
- * Polls until the process itself listens on the port, so a port another
- * program took after it was picked is not mistaken for ours.
- *
- * @param {number} port The port
- * @param {{ name: string, pid: number, log: string }} record The process that must listen
- * @param {number} timeoutMs How long to wait
- * @returns {Promise<void>} Resolves once the process listens
- * @throws When it exits first (the port was taken) or the timeout passes
- */
-export async function waitForOwnPort(port, record, timeoutMs) {
-  if (listenersOf(port) === null) return waitForPort(port, record, timeoutMs);
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline && isAlive(record.pid)) {
-    if (listenersOf(port).includes(record.pid)) return;
-    await sleep(POLL_MS);
-  }
-  throw new Error(
-    `${record.name} does not listen on ${port}; see ${record.log}`,
-  );
 }
 
 function procEntries() {

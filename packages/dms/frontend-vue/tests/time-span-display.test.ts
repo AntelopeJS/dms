@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A `string_time` value reads as a duration in the reader's locale, wherever
  * a formatter shows it (a cell, a field's "before" note): the formatter's
  * second argument is the locale, never a separator (`7hfr30m`).
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { h } from "vue";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -26,9 +26,8 @@ beforeAll(async () => {
     vi.stubGlobal(name, () => "");
   }
   vi.stubGlobal("useDataTypes", () => ({ registerDataType: register }));
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 

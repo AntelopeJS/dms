@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -25,9 +22,8 @@ import { useSiteLayout } from "../layers/dms-core/app/composables/page/useSiteLa
 import type { PageLayout } from "../layers/dms-core/app/types/page";
 import { isString } from "../layers/dms-core/app/utils/type-check";
 
-const { default: OAuthCompletePage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue"
-);
+const { default: OAuthCompletePage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue");
 
 const PATH = "/auth/oauth/complete";
 const LAYOUT_URL = `${PATH}/pagelayout`;

@@ -103,7 +103,7 @@ function menuEntryOf(
 ): string | undefined {
   const byId = new Map(pages.map((page) => [page.id, page]));
   const seen = new Set<string>();
-  for (let at = id; at !== undefined && !seen.has(at); ) {
+  for (let at = id; at !== undefined && !seen.has(at);) {
     const page = byId.get(at);
     if (!page) return undefined;
     if (page.menu !== false) return page.id;
@@ -152,8 +152,8 @@ export function mockupNavigation(
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
  * its live one, in the page's theme, else the dashboard's, and its locale,
- * inside `navigation`, under the page header its spec writes, its blocks'
- * `{{params.X}}` tokens filled with `params`.
+ * inside `navigation`, under the page header its spec writes, in the page's
+ * layout, its blocks' `{{params.X}}` tokens filled with `params`.
  */
 export function mockupPageRender(
   page: MockupPageState,
@@ -176,5 +176,6 @@ export function mockupPageRender(
       description: page.description,
       actions: page.headerActions,
     },
+    ...(page.layout && { pageLayout: page.layout }),
   });
 }

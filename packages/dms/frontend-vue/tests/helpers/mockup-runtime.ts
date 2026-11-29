@@ -468,9 +468,8 @@ export async function flush(): Promise<void> {
  * replaces the frame.
  */
 export async function mountViewer(): Promise<MountedViewer> {
-  const { default: MockupViewer } = await import(
-    "../../layers/dms-ui/app/components/block-preview/MockupViewer.vue"
-  );
+  const { default: MockupViewer } =
+    await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const host = document.createElement("div");
   document.body.append(host);
   const app: App = createApp(MockupViewer);

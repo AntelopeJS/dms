@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * A module drawer opened through `useDrawer` and Nuxt UI's overlay injects
  * what its caller provides as the caller would: the overlay keeps its props
  * reactive, and that must not wrap what the body injects.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -66,16 +66,13 @@ afterEach(() => {
 });
 
 it("gives a module drawer's body the refs useI18n returns", async () => {
-  const { useOverlay } = await import(
-    "@nuxt/ui/runtime/composables/useOverlay.js"
-  );
+  const { useOverlay } =
+    await import("@nuxt/ui/runtime/composables/useOverlay.js");
   vi.stubGlobal("useOverlay", useOverlay);
-  const { default: OverlayProvider } = await import(
-    "@nuxt/ui/runtime/components/OverlayProvider.vue"
-  );
-  const { useDrawer } = await import(
-    "../layers/dms-ui/app/composables/containers/useDrawer"
-  );
+  const { default: OverlayProvider } =
+    await import("@nuxt/ui/runtime/components/OverlayProvider.vue");
+  const { useDrawer } =
+    await import("../layers/dms-ui/app/composables/containers/useDrawer");
   let readLocale: string | undefined;
   const Body: Component = {
     setup() {

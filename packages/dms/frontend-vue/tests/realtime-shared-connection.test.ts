@@ -52,9 +52,8 @@ const openTab = async (userId = USER_ID): Promise<Tab> => {
     user: ref({ _id: userId }),
   }));
   vi.resetModules();
-  const module = await import(
-    "../layers/dms-core/app/composables/realtime/useUserRealtime"
-  );
+  const module =
+    await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
   const api = module.useUserRealtime();
   const received: Parameters<RealtimeTopicHandler>[0][] = [];
   api.subscribe(TOPIC, (event) => received.push(event));
@@ -340,9 +339,8 @@ function registerSharedConnectionRecoveryTests() {
       user: ref({ _id: USER_ID }),
     }));
     vi.resetModules();
-    const module = await import(
-      "../layers/dms-core/app/composables/realtime/useUserRealtime"
-    );
+    const module =
+      await import("../layers/dms-core/app/composables/realtime/useUserRealtime");
     const isolated = module.useUserRealtime();
     await settle();
 

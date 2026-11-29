@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * "Module default · Use default" is for a setting whose `defaultValue` is the
  * module's default: a field shows it only when it offers it. A record form —
  * the one a table view generates from its columns — leaves a column's
  * initial value unmentioned.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,9 +47,8 @@ let host: HTMLDivElement;
 let state: FormEntryContext["state"];
 
 async function mount(entry: FormField) {
-  const { default: FormFieldNotes } = await import(
-    "../layers/dms-ui/app/entries/components/form/FormFieldNotes"
-  );
+  const { default: FormFieldNotes } =
+    await import("../layers/dms-ui/app/entries/components/form/FormFieldNotes");
   state = ref({ region: "south" });
   const context = {
     state,

@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
@@ -77,9 +74,8 @@ describe("phone cell", () => {
       registerDataType: (dataType: DataType) =>
         formatters.set(dataType.id, dataType.formatter),
     }));
-    const { registerDefaultDataTypes } = await import(
-      "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-    );
+    const { registerDefaultDataTypes } =
+      await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
     registerDefaultDataTypes();
     const format = formatters.get("phone")?.default;
     expect(format?.("+32494669443", "en-GB")).toBe("+32 494 66 94 43");

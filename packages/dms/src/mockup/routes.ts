@@ -33,10 +33,12 @@ import {
   parseRowsQuery,
   type RowsPage,
 } from "./fixtures";
+import { startKeepalive } from "../utils/sse-keepalive";
 import { readExampleSpec } from "./example";
 import { buildMockupSchema } from "./json-schema";
 import type { Json, JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
+import { type MockupSubject, notFound } from "./refusals";
 import { parseViewerId } from "./presence";
 import { PresenceBoard } from "./presence-board";
 import { registerPresenceRoutes } from "./presence-routes";
@@ -60,7 +62,6 @@ import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
 
 const HTTP_BAD_REQUEST = 400;
-const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
@@ -86,10 +87,6 @@ export function createMockupEngine(
   return { store, streams: new Set(), presence, pages };
 }
 
-function notFound(what: string): HTTPResult {
-  return new HTTPResult(HTTP_NOT_FOUND, { message: `${what} not found` });
-}
-
 /** The row of `rows` that `?id=` names, read at `?key=` when the query gives one. */
 function rowOf(
   rows: readonly JsonObject[],
@@ -111,7 +108,7 @@ function nameOf(raw: string): MockupName {
 function checkParam(
   schema: z.ZodType<string>,
   raw: string,
-  what: string,
+  what: MockupSubject,
 ): string {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) throw notFound(what);
@@ -141,7 +138,7 @@ async function readRows(
   rawKey: string,
 ): Promise<JsonObject[]> {
   const rows = parseRows(await readFixture(store, rawName, rawPage, rawKey));
-  if (!rows) throw notFound("array of rows");
+  if (!rows) throw notFound("rows");
   return rows;
 }
 
@@ -213,10 +210,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const id = parseViewerId(context.url.searchParams.get("viewer"));
       let unsubscribe: (() => void) | undefined;
       let leave: (() => void) | undefined;
+      let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
+        clearInterval(keepalive);
         engine.streams.delete(out);
         unsubscribe?.();
         leave?.();
@@ -236,6 +235,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       }
       engine.streams.add(out);
       write(out, SSE_HELLO);
+      keepalive = startKeepalive(out);
       unsubscribe = await store.subscribe(name, (event) =>
         write(out, formatEvent(event)),
       );
@@ -267,7 +267,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
     ): Promise<RowsPage> {
       await this.assertOwner();
       const rows = parseRows(await fixtureOf(rawName, rawPage, rawKey));
-      if (!rows) throw notFound("array of rows");
+      if (!rows) throw notFound("rows");
       return listRows(rows, parseRowsQuery(context.url.searchParams));
     }
 
@@ -313,10 +313,12 @@ function registerCreatedRoute(engine: MockupEngine) {
     ): Promise<void> {
       await this.assertOwner();
       let unsubscribe: (() => void) | undefined;
+      let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
+        clearInterval(keepalive);
         engine.streams.delete(out);
         unsubscribe?.();
         out.end();
@@ -333,7 +335,10 @@ function registerCreatedRoute(engine: MockupEngine) {
         write(out, formatCreated(created)),
       );
       if (!open) unsubscribe();
-      else write(out, SSE_HELLO);
+      else {
+        write(out, SSE_HELLO);
+        keepalive = startKeepalive(out);
+      }
     }
   }
   return MockupCreatedController;
@@ -349,22 +354,19 @@ function refusal(
     case "no_annotation":
       return notFound("annotation");
     case "no_node":
-      return notFound("node at this page and path");
+      return notFound("pageNode");
     case "ambiguous":
       return new HTTPResult(HTTP_CONFLICT, {
-        message:
-          "another block has the same ids as this one, so a note cannot tell them apart: give one of them another id",
+        message: "$dms.refusals.mockup.note_ambiguous_ids",
       });
     case "spec_invalid":
       return new HTTPResult(HTTP_CONFLICT, {
-        message:
-          "spec.json is not a valid spec, so the note's block cannot get an id",
+        message: "$dms.refusals.mockup.note_spec_invalid",
         errors: refused.errors.map(({ path, message }) => ({ path, message })),
       });
   }
 }
 
-/** The annotation routes over the mockups of `store`. */
 /**
  * The routes a sub-page and a table's forms reach a fixture's rows through:
  * one row by id, as a record and where a data controller's `get` route
@@ -416,7 +418,7 @@ function registerRecordRoutes(store: MockupStore) {
       const sent = jsonObjectSchema.safeParse(body);
       if (!sent.success) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {
-          message: "a row is a JSON object",
+          message: "$dms.refusals.mockup.row_not_object",
         });
       }
       return { ...rowOf(rows, context.url.searchParams), ...sent.data };
@@ -439,6 +441,9 @@ function registerRecordRoutes(store: MockupStore) {
   return MockupRecordController;
 }
 
+/**
+ * The annotation routes over the mockups of `store`.
+ */
 function registerAnnotationRoutes(store: MockupStore) {
   const { mockupsDir } = store;
   class MockupAnnotationController extends Controller(

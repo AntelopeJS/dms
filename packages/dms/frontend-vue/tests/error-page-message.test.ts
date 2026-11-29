@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -9,10 +6,16 @@ import {
   defineComponent,
   h,
   onMounted,
+  provide,
   ref,
+  toRef,
   type App,
 } from "vue";
 import ErrorPage from "../layers/dms-layout/app/error.vue";
+import {
+  PAGE_FILL_HEIGHT_CLASSES,
+  providePageFillHeight,
+} from "../layers/dms-layout/app/composables/layout/usePageFillHeight";
 
 import {
   HTTP_FORBIDDEN,
@@ -22,8 +25,6 @@ import {
 } from "../layers/dms-core/app/utils/http-status";
 
 const TECHNICAL_MESSAGE = "DMS backend request failed";
-
-/** The global name `@nuxt/icon` registers and the sources resolve. */
 
 let app: App;
 let host: HTMLDivElement;
@@ -40,6 +41,10 @@ function installRuntime() {
     computed,
     ref,
     onMounted,
+    provide,
+    toRef,
+    PAGE_FILL_HEIGHT_CLASSES,
+    providePageFillHeight,
     HTTP_FORBIDDEN,
     HTTP_NOT_FOUND,
     HTTP_SERVICE_UNAVAILABLE,
@@ -154,9 +159,8 @@ it("never shows the backend's address a failed request names", () => {
 });
 
 it("drops an address anywhere in the message, and an empty remainder", async () => {
-  const { publicErrorMessage } = await import(
-    "../layers/dms-layout/app/entries/utils/publicErrorMessage"
-  );
+  const { publicErrorMessage } =
+    await import("../layers/dms-layout/app/entries/utils/publicErrorMessage");
   expect(
     publicErrorMessage(
       "fetch failed: connect ECONNREFUSED http://127.0.0.1:5010/api",

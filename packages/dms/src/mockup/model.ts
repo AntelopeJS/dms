@@ -118,6 +118,69 @@ const pageOptionsSchema = z
 export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
 
 /**
+ * The layouts a mockup page takes, each named after its factory:
+ * `DefaultLayout`, `FormPageLayout`, `SettingsLayout` and `EmptyLayout`.
+ */
+export const MOCKUP_LAYOUTS = [
+  "default",
+  "form-page",
+  "settings",
+  "empty",
+] as const;
+export type MockupLayoutType = (typeof MOCKUP_LAYOUTS)[number];
+
+const framedLayoutOptions = {
+  hideHeader: z.boolean().optional(),
+  fillHeight: z.boolean().optional(),
+};
+
+/** The serializable options of each layout: what its factory takes, less the code (`headerActions` is the page's own field, `record` is code). */
+const layoutOptionSchemas = {
+  default: z
+    .object({ fullWidth: z.boolean().optional(), ...framedLayoutOptions })
+    .strict(),
+  "form-page": z.object(framedLayoutOptions).strict(),
+  settings: z.object(framedLayoutOptions).strict(),
+  empty: z
+    .object({
+      hideBrand: z.boolean().optional(),
+      hideFooter: z.boolean().optional(),
+      fillHeight: z.boolean().optional(),
+    })
+    .strict(),
+} satisfies Record<MockupLayoutType, z.ZodTypeAny>;
+
+function layoutSchemaOf<T extends MockupLayoutType>(type: T) {
+  return z
+    .object({
+      type: z.literal(type),
+      options: layoutOptionSchemas[type].optional(),
+    })
+    .strict();
+}
+
+const layoutObjectSchema = z.discriminatedUnion("type", [
+  layoutSchemaOf("default"),
+  layoutSchemaOf("form-page"),
+  layoutSchemaOf("settings"),
+  layoutSchemaOf("empty"),
+]);
+
+/**
+ * A page's layout: its name, or its name and options, as `spec.json` holds it,
+ * read as the object.
+ */
+const pageLayoutSchema = z.union(
+  [z.enum(MOCKUP_LAYOUTS).transform((type) => ({ type })), layoutObjectSchema],
+  {
+    error: `is the name of a layout, one of ${MOCKUP_LAYOUTS.join(", ")}, or { "type": <that name>, "options": {...} }`,
+  },
+);
+
+/** The layout a page is drawn and built in, with its options. */
+export type MockupPageLayout = z.infer<typeof layoutObjectSchema>;
+
+/**
  * The live page a spec page was converted from: its builder ref, and the
  * version of its source file at the conversion.
  */
@@ -207,6 +270,7 @@ const pageSchema = z
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
+    layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),
     liveRoutes: z.record(fixtureKeySchema, liveRouteSchema).optional(),
@@ -454,6 +518,8 @@ export interface MockupPageState {
   icon?: string;
   description?: string;
   headerActions?: MockupHeaderAction[];
+  /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. */
+  layout?: MockupPageLayout;
   options: MockupPageOptions;
   /** Fixture references rewritten, controller blocks compiled. */
   tree: MockupNode[];
@@ -498,6 +564,8 @@ export interface MockupState {
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
+  /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
+  warnings: MockupIssue[];
 }
 
 /** Whether `value` is a JSON object: neither an array nor a scalar. */

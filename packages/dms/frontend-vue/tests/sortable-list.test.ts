@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The sortable list of the column menu and the kanban: SortableJS moves the
  * dragged element in the DOM, the list puts it back and changes its array, and
@@ -5,7 +6,6 @@
  * them, DOM moves included.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, h, nextTick, reactive, type App } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
@@ -62,9 +62,8 @@ function drag(sortable: FakeSortable, name: DragCallback, replay: DragReplay) {
 
 const instances: FakeSortable[] = [];
 
-const { default: SortableList } = await import(
-  "../layers/dms-ui/app/entries/components/sortable/SortableList"
-);
+const { default: SortableList } =
+  await import("../layers/dms-ui/app/entries/components/sortable/SortableList");
 
 interface Card {
   id: string;

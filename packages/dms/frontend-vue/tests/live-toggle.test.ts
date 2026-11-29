@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { createApp, h, nextTick, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePageLive } from "../layers/dms-ui/app/composables/live/usePageLive";
@@ -31,9 +28,8 @@ async function createToggle(
   target: HTMLElement,
   props: ToggleProps = {},
 ): Promise<App> {
-  const { default: LiveToggleBlock } = await import(
-    "../layers/dms-ui/app/components/blocks/LiveToggleBlock.vue"
-  );
+  const { default: LiveToggleBlock } =
+    await import("../layers/dms-ui/app/components/blocks/LiveToggleBlock.vue");
   const toggle = createApp({
     render: () =>
       h(LiveToggleBlock, { componentId: "live", pageId: "api.logs", ...props }),

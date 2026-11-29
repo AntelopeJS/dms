@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * Every key of the async data lives in the scope of the session's account and
  * workspace: the browser finds what the server transferred under the same
  * scope, and a switch of account or workspace drops the previous session's
  * data instead of showing it under the new one.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -24,9 +24,8 @@ import type { DmsFrontendRuntime } from "#dms/frontend-module";
 import { asyncDataScopeOf } from "../layers/dms-core/app/entries/utils/asyncDataScope";
 
 const engine = await import("#dms/frontend-module");
-const { default: asyncDataScopePlugin } = await import(
-  "../layers/dms-core/app/plugins/async-data-scope"
-);
+const { default: asyncDataScopePlugin } =
+  await import("../layers/dms-core/app/plugins/async-data-scope");
 
 const ACCOUNT_A = { accountId: "account-a", activeTenantId: "tenant-1" };
 const ACCOUNT_B = { accountId: "account-b", activeTenantId: "tenant-1" };
@@ -112,7 +111,7 @@ describe("the async data scope", () => {
     expect(host.textContent).toBe("orders of account A");
   });
 
-  it("drops the previous account's data once the session switches", async () => {
+  it("reads the data on screen again under the new account once the session switches", async () => {
     const browser = engine.createDmsFrontendRuntime(undefined, {});
     const browserApp = createApp(Root);
     await start(browserApp, browser, ACCOUNT_A);
@@ -122,13 +121,16 @@ describe("the async data scope", () => {
     await settle();
     expect(host.textContent).toBe("orders of account A");
 
+    handler.mockResolvedValueOnce("orders of account B");
     browserApp.runWithContext(() => {
       sessionState().value = ACCOUNT_B;
     });
     await settle();
 
-    expect(browser.asyncData.size).toBe(0);
-    expect(host.textContent).toBe("none");
+    expect([...browser.asyncData.keys()]).toEqual([
+      `${asyncDataScopeOf(ACCOUNT_B)}|orders`,
+    ]);
+    expect(host.textContent).toBe("orders of account B");
   });
 
   it("is set before a higher-priority module's plugin reads at setup", async () => {

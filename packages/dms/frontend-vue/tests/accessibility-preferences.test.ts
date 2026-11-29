@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { useHead } from "@unhead/vue";
 import {
   createHead as createClientHead,
@@ -52,15 +49,12 @@ vi.stubGlobal("useDmsCookie", (name: string, options: CookieOptions) => {
   return cookieRefs.get(name);
 });
 
-const { default: accessibilityPlugin } = await import(
-  "../layers/dms-layout/app/plugins/accessibility"
-);
-const { useApexChart } = await import(
-  "../layers/dms-ui/app/composables/chart/useApexChart"
-);
-const { useAccessibilityPreferences } = await import(
-  "../layers/dms-layout/app/composables/general/useAccessibilityPreferences"
-);
+const { default: accessibilityPlugin } =
+  await import("../layers/dms-layout/app/plugins/accessibility");
+const { useApexChart } =
+  await import("../layers/dms-ui/app/composables/chart/useApexChart");
+const { useAccessibilityPreferences } =
+  await import("../layers/dms-layout/app/composables/general/useAccessibilityPreferences");
 
 beforeEach(() => {
   requestCookies.clear();

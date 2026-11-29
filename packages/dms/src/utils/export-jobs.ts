@@ -5,7 +5,6 @@ import path from "node:path";
 import { assert } from "@antelopejs/interface-api-util";
 import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { Send } from "@antelopejs/interface-email";
 import {
   CreateReadUrl,
   CreateUploadUrl,
@@ -25,6 +24,7 @@ import { getClientBaseUrl } from "../config";
 import { ExportJobModel } from "@antelopejs/interface-dms/db/internal/exportJobs.model";
 import type { ExportJob } from "@antelopejs/interface-dms/db/tables/exportJobs.table";
 import { builtInEmailSubject } from "./email-subjects";
+import { sendHtmlEmail } from "./html-email";
 import { runInBatches } from "./run-in-batches";
 import {
   type Deliverer,
@@ -194,7 +194,7 @@ const emailDeliverer: Deliverer = {
       user.language,
     );
 
-    const sent = await Send({
+    const sent = await sendHtmlEmail({
       to: user.email,
       subject: builtInEmailSubject("exportReady", user.language),
       html,
