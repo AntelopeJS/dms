@@ -28,8 +28,8 @@ import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
+import MockupOverviewZoom from "./MockupOverviewZoom.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
@@ -47,7 +47,10 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  * and their titles. While a page is hovered or picked, its arrows light up,
  * solid and over the titles, the pages at their other end are outlined, and
  * the other arrows dim. They are laid out once per layout, in the frames' own
- * pixels, so a pan or a zoom moves them with the frames.
+ * pixels, so a pan or a zoom moves them with the frames. A pan or a zoom
+ * redraws none of this: the camera is written straight onto the canvas, as a
+ * transform, the dot grid and the CSS custom property `--dms-zoom`, which
+ * the pieces drawn at their own size on the screen scale by.
  */
 const props = defineProps<{
   overview: MockupOverview;
@@ -81,28 +84,44 @@ const hovered = ref<string>();
 const picked = ref<string>();
 const panning = ref<{ pointerId: number; x: number; y: number }>();
 
-const camera = computed(() => props.overview.camera.value);
-const zoom = computed(() => camera.value.zoom);
-const worldStyle = computed(() => ({
-  transform: `translate(${camera.value.x}px, ${camera.value.y}px) scale(${zoom.value})`,
-}));
+const world = useTemplateRef<HTMLElement>("world");
+
 /** Draws a label at its own size on the screen, however far the canvas is zoomed out: one frame wide, above it. */
-const labelStyle = computed(() => ({
-  width: `${OVERVIEW_FRAME_WIDTH * zoom.value}px`,
-  transform: `scale(${1 / zoom.value})`,
+const labelStyle = {
+  width: `calc(${OVERVIEW_FRAME_WIDTH}px * var(--dms-zoom, 1))`,
+  transform: "scale(calc(1 / var(--dms-zoom, 1)))",
   transformOrigin: "bottom left",
-}));
-const lineStyle = computed(() => ({ "--dms-line": `${1 / zoom.value}px` }));
-const gridStyle = computed(() => dotGridStyle(camera.value));
+};
 /** Draws a section's title at its own size on the screen, above its first row's page titles. */
-const sectionStyle = computed(() => {
-  const scale = sectionLabelScale(zoom.value);
-  return {
-    width: `${(OVERVIEW_FRAME_WIDTH * 2) / scale}px`,
-    transform: `scale(${scale})`,
-    transformOrigin: "bottom left",
-  };
-});
+const sectionStyle = {
+  width: `calc(${OVERVIEW_FRAME_WIDTH * 2}px / var(--dms-section-scale, 1))`,
+  transform: "scale(var(--dms-section-scale, 1))",
+  transformOrigin: "bottom left",
+};
+
+let drawnZoom: number | undefined;
+
+/**
+ * Writes the camera onto the elements it moves, and onto nothing the template
+ * draws: the world's transform, the dot grid behind it, and, when the zoom
+ * changed, `--dms-zoom` and the scale of a section's title for the CSS that
+ * keeps the pieces at their screen size. A pan costs these writes alone.
+ */
+function drawCamera(): void {
+  const element = world.value;
+  const canvas = viewport.value;
+  if (!element || !canvas) return;
+  const { x, y, zoom } = props.overview.camera.value;
+  element.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  Object.assign(canvas.style, dotGridStyle({ x, y, zoom }));
+  if (zoom === drawnZoom) return;
+  drawnZoom = zoom;
+  element.style.setProperty("--dms-zoom", String(zoom));
+  element.style.setProperty(
+    "--dms-section-scale",
+    String(sectionLabelScale(zoom)),
+  );
+}
 
 const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
@@ -265,6 +284,10 @@ function releaseSpace(): void {
 watch(viewport, (element) => props.overview.attach(element), {
   immediate: true,
 });
+watch([() => props.overview.camera.value, viewport, world], drawCamera, {
+  flush: "post",
+  immediate: true,
+});
 
 onMounted(() => {
   viewport.value?.addEventListener("wheel", onWheel, { passive: false });
@@ -290,7 +313,6 @@ onBeforeUnmount(() => {
     role="region"
     class="bg-muted touch-none overflow-clip outline-none select-none"
     :aria-label="t('dms.mockup.overview_canvas')"
-    :style="gridStyle"
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -299,8 +321,8 @@ onBeforeUnmount(() => {
     @keydown="onKeydown"
   >
     <div
-      class="absolute top-0 left-0 origin-top-left"
-      :style="[worldStyle, lineStyle]"
+      ref="world"
+      class="dms-overview-world absolute top-0 left-0 origin-top-left"
       data-dms-mockup-overview-world
     >
       <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
@@ -388,8 +410,7 @@ onBeforeUnmount(() => {
           <UIcon
             v-if="!blocksById.get(frame.id)?.length"
             :name="pageById.get(frame.id)?.icon ?? 'i-ph-frame-corners-light'"
-            class="text-dimmed size-6"
-            :style="{ transform: `scale(${1 / zoom})` }"
+            class="dms-overview-unscaled text-dimmed size-6"
           />
         </div>
         <div
@@ -399,9 +420,8 @@ onBeforeUnmount(() => {
           <UButton
             size="sm"
             icon="i-ph-arrow-square-out"
-            class="pointer-events-auto shadow-md"
+            class="dms-overview-unscaled pointer-events-auto shadow-md"
             tabindex="-1"
-            :style="{ transform: `scale(${1 / zoom})` }"
             data-dms-mockup-overview-open
             @click="emit('open', frame.id)"
           >
@@ -454,7 +474,7 @@ onBeforeUnmount(() => {
             @report="overview.report"
             @booted="overview.booted(slot.index)"
           />
-          <MockupPinLayer :pins="pins" :page="slot.page.id" :scale="zoom" />
+          <MockupPinLayer :pins="pins" :page="slot.page.id" />
         </template>
       </div>
     </div>
@@ -464,59 +484,19 @@ onBeforeUnmount(() => {
       :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan
     />
-    <div
-      class="border-default bg-default absolute end-3 bottom-3 z-40 flex items-center gap-0.5 rounded-md border p-0.5 shadow-sm"
-      role="group"
-      :aria-label="t('dms.mockup.overview_zoom')"
-      data-dms-mockup-overview-zoom
-    >
-      <MockupShortcutTip :label="t('dms.mockup.overview_zoom_out')">
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-minus"
-          :aria-label="t('dms.mockup.overview_zoom_out')"
-          data-dms-mockup-overview-zoom-out
-          @click="overview.step(-1)"
-        />
-      </MockupShortcutTip>
-      <span
-        class="text-muted w-11 text-center text-xs tabular-nums"
-        data-dms-mockup-overview-zoom-level
-      >
-        {{ Math.round(zoom * 100) }}%
-      </span>
-      <MockupShortcutTip :label="t('dms.mockup.overview_zoom_in')">
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-plus"
-          :aria-label="t('dms.mockup.overview_zoom_in')"
-          data-dms-mockup-overview-zoom-in
-          @click="overview.step(1)"
-        />
-      </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.overview_fit')"
-        shortcut="fit_all"
-      >
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-arrows-out"
-          :aria-label="t('dms.mockup.overview_fit')"
-          data-dms-mockup-overview-fit
-          @click="overview.fitAll()"
-        />
-      </MockupShortcutTip>
-    </div>
+    <MockupOverviewZoom :overview="overview" />
   </div>
 </template>
 
 <style scoped>
+.dms-overview-world {
+  --dms-line: calc(1px / var(--dms-zoom, 1));
+}
+
+.dms-overview-unscaled {
+  transform: scale(calc(1 / var(--dms-zoom, 1)));
+}
+
 .dms-overview-frame {
   box-shadow: 0 0 0 var(--dms-line) var(--ui-border);
 }
