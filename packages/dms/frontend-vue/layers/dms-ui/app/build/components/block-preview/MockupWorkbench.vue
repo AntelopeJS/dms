@@ -416,7 +416,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         />
         <MockupDatabase
           v-if="database.isOpen.value"
-          class="absolute inset-0 z-30"
+          class="absolute inset-0 z-40"
           :database="database"
         />
         <div
@@ -432,6 +432,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           <p class="text-muted text-sm">{{ t("dms.mockup.disconnected") }}</p>
         </div>
         <MockupCanvasChrome
+          v-if="!database.isOpen.value"
           :has-open-page="!isOverview && pages.length > 0"
           :is-locked="isReadOnly || isPreviewing"
           :pins="pins"

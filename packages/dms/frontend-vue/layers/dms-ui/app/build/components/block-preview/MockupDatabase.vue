@@ -134,7 +134,7 @@ const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
           </UButton>
         </template>
       </div>
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="flex min-h-0 flex-1 flex-col overflow-auto">
         <component
           :is="explorer"
           v-model:view="view"
