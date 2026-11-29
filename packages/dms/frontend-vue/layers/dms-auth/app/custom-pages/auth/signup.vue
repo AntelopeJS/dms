@@ -17,6 +17,7 @@ import {
 } from "#dms-core/app/composables/useFormValidation";
 import { resolveApiErrorMessage } from "#dms-core/app/composables/resolveApiError";
 import { isString } from "#dms-core/app/utils/type-check";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const MIN_NAME_LENGTH = 2;
 
@@ -84,6 +85,7 @@ const homepage = useHomepage();
 const dmsApp = useDmsApp();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 const route = useDmsRoute();
 const queryToken = computed(() => route.query.token);
@@ -94,8 +96,19 @@ const hasInvitationToken = computed(
   () => isString(queryToken.value) && queryToken.value !== "",
 );
 
+/**
+ * The registration consumed the invitation: the check reads nothing more.
+ * The sign-in that follows it moves the data to the new account's scope,
+ * which reads every open request again, and this one would answer that the
+ * invitation is used.
+ */
+const isRegistered = ref(false);
+
 const invitationCheck = useApiData(
-  () => (hasInvitationToken.value ? "/api/auth/validate-invite-token" : null),
+  () =>
+    hasInvitationToken.value && !isRegistered.value
+      ? "/api/auth/validate-invite-token"
+      : null,
   {
     method: "POST",
     body: () => ({ token: queryToken.value, email: queryEmail.value }),
@@ -106,6 +119,7 @@ const closedOnSignup = ref<ClosedInvitation>();
 const invitationState = computed<InvitationState>(() => {
   if (!hasInvitationToken.value) return "invalid";
   if (closedOnSignup.value) return closedOnSignup.value;
+  if (isRegistered.value) return "open";
   const { status, error } = invitationCheck;
   if (status.value === "idle" || status.value === "pending") return "checking";
   return error.value ? (closedInvitationOf(error.value) ?? "open") : "open";
@@ -157,6 +171,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         token: queryToken.value,
       },
     });
+    isRegistered.value = true;
 
     await dmsApp.runWithContext(() =>
       usePostLoginRedirect(
@@ -255,6 +270,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       <UButton
         :label="$t('page.signup.submit')"
         :loading="isLoading"
+        :disabled="!hydrated"
         type="submit"
         size="lg"
         class="justify-center"

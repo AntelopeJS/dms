@@ -15,6 +15,8 @@ import {
 } from "../../utils/blockPreview";
 import {
   parsePreviewMessage,
+  previewCaptureFailedMessage,
+  previewCaptureMessage,
   previewErrorMessage,
   previewLayoutMessage,
   previewPressMessage,
@@ -26,6 +28,7 @@ import {
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../utils/blockPreviewMessages";
+import { capturePreviewFrame } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
@@ -65,7 +68,12 @@ interface EmbedOptions {
    * puts on its document a policy that refuses every live route.
    */
   fixturesOnly?: boolean;
+  /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
+  capture?: FrameCapture;
 }
+
+/** Draws a frame to an image. */
+export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
 
 function postToParent(message: PreviewOutboundMessage): void {
   if (window.parent === window) return;
@@ -90,6 +98,30 @@ const MIN_HEIGHT_PROPERTY = "--dms-preview-min-height";
 /** The preview's frame (the sidebar and the blocks) when its layout draws one, else the blocks alone. */
 function frameOf(root: HTMLElement): HTMLElement {
   return root.closest<HTMLElement>(`[${PREVIEW_FRAME_ATTRIBUTE}]`) ?? root;
+}
+
+function setMinHeight(root: HTMLElement, height: number): void {
+  frameOf(root).style.setProperty(MIN_HEIGHT_PROPERTY, `${height}px`);
+}
+
+/** Answers the `capture` request `id` with the image of the preview's frame, or with why it could not be drawn. */
+function answerCapture(
+  { root, capture = capturePreviewFrame }: EmbedOptions,
+  id: number,
+): void {
+  const drawn = root.value
+    ? capture(frameOf(root.value))
+    : Promise.reject(new Error("The preview has nothing drawn"));
+  drawn.then(
+    (image) => postToParent(previewCaptureMessage(id, image)),
+    (error: unknown) =>
+      postToParent(
+        previewCaptureFailedMessage(
+          id,
+          error instanceof Error ? error.message : String(error),
+        ),
+      ),
+  );
 }
 
 /** Reports the height of the preview's frame on each change. */
@@ -141,7 +173,9 @@ function postText(path: string, element: Element): void {
  * where each block sits and the text a double-click lands on.
  *
  * Block positions post at the next frame, only when they differ from the last,
- * except after a render, which the parent waits to see drawn.
+ * except after a render, which the parent waits to see drawn. A `capture`
+ * message is answered with the image of the preview's frame, or with why it
+ * could not be drawn.
  */
 export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const tree = ref<PreviewTree | undefined>(options.initialState?.tree);
@@ -212,10 +246,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;
-      frameOf(options.root.value).style.setProperty(
-        MIN_HEIGHT_PROPERTY,
-        `${message.height}px`,
-      );
+      setMinHeight(options.root.value, message.height);
+    },
+    capture: (message) => {
+      if (message.type === "capture") answerCapture(options, message.id);
     },
   };
 

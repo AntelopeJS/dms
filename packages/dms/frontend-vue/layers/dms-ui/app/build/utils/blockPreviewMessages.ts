@@ -2,11 +2,11 @@ import type { JsonValue } from "../../../../dms-core/app/types/json";
 import {
   isBoolean,
   isNumber,
-  isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
+import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
   isPreviewTheme,
   isPreviewTree,
@@ -21,8 +21,16 @@ import {
   type PreviewPageLayout,
 } from "./previewPageLayout";
 import { parseSectionEdit } from "./mockupSectionEdits";
+import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
+import {
+  isCaptureRequestMessage,
+  parseCaptureAnswer,
+  type PreviewCaptureAnswer,
+  type PreviewCaptureRequestMessage,
+} from "./blockPreviewCapture";
 
-export const PREVIEW_CHANNEL = "dms-preview";
+export * from "./blockPreviewChannel";
+export * from "./blockPreviewCapture";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -137,7 +145,8 @@ export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
-  | PreviewMinHeightMessage;
+  | PreviewMinHeightMessage
+  | PreviewCaptureRequestMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -245,13 +254,8 @@ export type PreviewOutboundMessage =
   | PreviewNavigateMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
-  | PreviewPressMessage;
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
+  | PreviewPressMessage
+  | PreviewCaptureAnswer;
 
 function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
   return value === undefined || isString(value);
@@ -314,52 +318,6 @@ export function isPreviewNavigation(
     (value.widgets === undefined ||
       (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
   );
-}
-
-function isFiniteNumber(value: JsonValue | undefined): value is number {
-  return isNumber(value) && Number.isFinite(value);
-}
-
-function parseRect(value: JsonValue | undefined): PreviewRect | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { x, y, width, height } = value;
-  return isFiniteNumber(x) &&
-    isFiniteNumber(y) &&
-    isFiniteNumber(width) &&
-    isFiniteNumber(height)
-    ? { x, y, width, height }
-    : undefined;
-}
-
-function parseFont(value: JsonValue | undefined): PreviewFont | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { family, size, weight, lineHeight, letterSpacing, color, align } =
-    value;
-  return isString(family) &&
-    isString(size) &&
-    isString(weight) &&
-    isString(lineHeight) &&
-    isString(letterSpacing) &&
-    isString(color) &&
-    isString(align)
-    ? { family, size, weight, lineHeight, letterSpacing, color, align }
-    : undefined;
-}
-
-function parseBlockRect(
-  value: JsonValue | undefined,
-): PreviewBlockRect | undefined {
-  if (!isObjectValue(value) || !isString(value.path)) return undefined;
-  const rect = parseRect(value.rect);
-  return rect ? { path: value.path, rect } : undefined;
-}
-
-function parseBlockRects(
-  value: JsonValue | undefined,
-): PreviewBlockRect[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const blocks = value.map(parseBlockRect);
-  return blocks.every((block) => block !== undefined) ? blocks : undefined;
 }
 
 function isRenderMessage(
@@ -426,7 +384,8 @@ export function parsePreviewMessage(
   return isRenderMessage(data) ||
     isThemeMessage(data) ||
     isInspectMessage(data) ||
-    isMinHeightMessage(data)
+    isMinHeightMessage(data) ||
+    isCaptureRequestMessage(data)
     ? data
     : undefined;
 }
@@ -560,6 +519,7 @@ const OUTBOUND_PARSERS: Record<
     isNumber(button) && Number.isInteger(button)
       ? previewPressMessage(button)
       : undefined,
+  capture: parseCaptureAnswer,
 };
 
 /**

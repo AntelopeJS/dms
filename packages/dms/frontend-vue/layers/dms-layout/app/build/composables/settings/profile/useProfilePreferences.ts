@@ -89,9 +89,7 @@ export function useProfilePreferences() {
 
   const languageName = computed(() => {
     const tag = locale.value;
-    const name =
-      uniqueLocales.value.find((entry) => entry.code === tag)?.name ?? tag;
-    return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+    return uniqueLocales.value.find((entry) => entry.code === tag)?.name ?? tag;
   });
   const regionSummary = computed(() => {
     if (!isMounted.value) return undefined;

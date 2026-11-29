@@ -25,10 +25,23 @@ export function watchRealtimeOpenings(
   });
 }
 
+/**
+ * Reads the menu again, and the page on screen with it, unless an error card
+ * is on screen: its address answered the error (a 404, a 403) and would
+ * again, so the menu alone is read, for the page the card leads to.
+ */
+function resyncMenu(
+  siteLayout: ReturnType<typeof useSiteLayout>,
+  erroring: boolean,
+): Promise<void> {
+  return erroring ? siteLayout.refresh() : siteLayout.resync();
+}
+
 export default defineDmsPlugin(() => {
   const realtime = useUserRealtime();
   const siteLayout = useSiteLayout();
   const permissions = usePermissions();
+  const currentError = useDmsError();
 
   const resync = useTrailingDeduper("menu-sync");
 
@@ -36,7 +49,7 @@ export default defineDmsPlugin(() => {
     resync
       .run(async () => {
         await Promise.all([
-          siteLayout.resync(),
+          resyncMenu(siteLayout, !!currentError.value),
           permissions.fetchPermissions(),
         ]);
       })

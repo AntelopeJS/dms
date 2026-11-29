@@ -10,15 +10,24 @@ import {
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
-import type { MockupCategory, MockupPageState } from "../../utils/mockup";
+import type {
+  MockupCategory,
+  MockupDataMode,
+  MockupPageState,
+} from "../../utils/mockup";
+import {
+  mockupCaptures,
+  type CapturedLayout,
+  type PageCaptures,
+} from "../../utils/mockupCaptures";
 import {
   assignSlots,
   fitCamera,
   framesBounds,
   layoutSections,
-  nearbyFrames,
   pageAt,
   revealCamera,
+  wantedLivePages,
   zoomAt,
   type OverviewCamera,
   type OverviewFrame,
@@ -30,9 +39,13 @@ import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import { groupSections } from "../../utils/mockupSections";
 import { pageForest } from "../../utils/mockupPageTree";
 import type { ClientPoint } from "./useMockupPins";
+import {
+  useOverviewCaptures,
+  type OverviewCaptures,
+} from "./useOverviewCaptures";
 
-/** How many pages the overview draws live at once, each in an iframe of its own. */
-const LIVE_FRAMES = 10;
+/** How many pages the overview draws live at once, each in an iframe of its own: the pages in view at the zoom where a frame is still worth drawing live, and the picked one. The others are shown as images. */
+const LIVE_FRAMES = 5;
 
 /** The room kept between the viewport's edges and the frames a fit or a reveal shows, titles included. */
 const FIT_PADDING_PX = 56;
@@ -66,6 +79,8 @@ interface OverviewOptions {
   pages: ComputedRef<readonly MockupPageState[]>;
   /** The sidebar's sections, a row of frames each. */
   categories: ComputedRef<readonly MockupCategory[]>;
+  /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
+  dataMode: Readonly<Ref<MockupDataMode | undefined>>;
 }
 
 /** What labels a section's row: its category, none for the default section. */
@@ -81,9 +96,26 @@ export interface MockupOverview {
   camera: Readonly<Ref<OverviewCamera>>;
   /**
    * The page each live slot draws. A slot is one iframe, kept across the
-   * pages it draws; a page without a slot shows as a placeholder.
+   * pages it draws; a page without a slot shows its capture, or a placeholder
+   * while it has none.
    */
   slots: Readonly<Ref<(string | undefined)[]>>;
+  /** The page picked with a click, which stays drawn live until the Overview closes. */
+  picked: Readonly<Ref<string | undefined>>;
+  /** Picks `page`, or nothing. */
+  pick: (page: string | undefined) => void;
+  /** Whether the camera is moving: from a move until it has been still for a while. Live frames neither change page nor are captured meanwhile. */
+  isMoving: Readonly<Ref<boolean>>;
+  /** The key each page's capture is current for, by page id. */
+  captureKeys: ComputedRef<ReadonlyMap<string, string>>;
+  /** The image each page's live frame drew, by page id, current or out of date. */
+  captures: Readonly<Ref<PageCaptures>>;
+  /** Whether the page has no capture for `key`, and no failed try for it. */
+  needsCapture: (page: string, key: string) => boolean;
+  /** Keeps the image the live frame of `page` drew for `key`. */
+  capture: (page: string, key: string, image: Blob) => void;
+  /** Records that the live frame of `page` could not draw its image for `key`: the page is not drawn again to be captured. */
+  captureFailed: (page: string, key: string) => void;
   /** Every page as the pins read it: its blocks, once its live frame reported them, and its frame's size. */
   canvases: ComputedRef<PinCanvas[]>;
   /** Hands the overview the element its frames are drawn in, or null once it is gone. */
@@ -189,6 +221,7 @@ type Viewport = ReturnType<typeof useViewport>;
  * kept per page, so they outlive the iframe that reported them.
  */
 function usePageReports(options: OverviewOptions) {
+  const captured = mockupCaptures(options.name);
   const pages = computed(() =>
     options.pages.value.filter((page) => !page.generated),
   );
@@ -218,7 +251,8 @@ function usePageReports(options: OverviewOptions) {
           ])
           .map((page) => ({
             id: page.id,
-            height: heights.value.get(page.id),
+            height:
+              heights.value.get(page.id) ?? captured.value.get(page.id)?.height,
           })),
       })),
     );
@@ -229,7 +263,8 @@ function usePageReports(options: OverviewOptions) {
     pages.value.flatMap((page) => {
       const frame = frames.value.find((entry) => entry.id === page.id);
       if (!frame) return [];
-      const blocks = layouts.value.get(page.id) ?? [];
+      const blocks =
+        layouts.value.get(page.id) ?? captured.value.get(page.id)?.blocks ?? [];
       return [
         { page, blocks, width: frame.rect.width, height: frame.rect.height },
       ];
@@ -241,30 +276,41 @@ function usePageReports(options: OverviewOptions) {
     }
     if (blocks) layouts.value = new Map(layouts.value).set(page, blocks);
   }
-  return { frames, labels, canvases, report, layouts };
+  return {
+    frames,
+    labels,
+    canvases,
+    report,
+    drawnOf: (page: string): CapturedLayout => ({
+      height: heights.value.get(page),
+      blocks: layouts.value.get(page),
+    }),
+  };
 }
 
-/** The pages the live slots are handed out among: where each sits, and which reported its blocks. */
+/** What the live slots are handed out by: where each frame sits, which is picked, and which still need an image. */
 interface LiveSlotPages {
   frames: ComputedRef<OverviewFrame[]>;
-  layouts: Readonly<Ref<ReadonlyMap<string, PreviewBlockRect[]>>>;
+  picked: Readonly<Ref<string | undefined>>;
+  captured: OverviewCaptures;
 }
 
 /**
- * The pages drawn live while the overview is open: the nearest ones, each
- * holding a slot, at most {@link LIVE_FRAMES}. The iframes of the overview
- * share the window's main thread, so the pool grows by one iframe at a time,
- * once every iframe it has booted: the page nearest the middle draws first,
- * and the canvas keeps answering while the others boot. With more pages
- * nearby than slots, a page never drawn goes first, so every page draws once
- * and the ones past the cap keep that drawing as a snapshot. While the camera
+ * The pages drawn live while the overview is open: the picked page, the
+ * frames in view while a frame is wide enough to be worth it, and the pages
+ * with no current image, in that order, each holding a slot, at most
+ * {@link LIVE_FRAMES}. The iframes of the overview share the window's main
+ * thread, so the pool grows by one iframe at a time, once every iframe it
+ * has booted: the page nearest the middle draws first, and the canvas keeps
+ * answering while the others boot. Each page draws once, is captured, and
+ * keeps that image for as long as it is not drawn live. While the camera
  * moves, the slots stay as they are, since an iframe drawing another page or
  * booting holds the main thread for a whole frame or more; they follow the
  * camera once it rests.
  */
 function useLiveSlots(
   isOpen: Readonly<Ref<boolean>>,
-  { frames, layouts }: LiveSlotPages,
+  { frames, picked, captured }: LiveSlotPages,
   camera: Readonly<Ref<OverviewCamera>>,
   isMoving: Readonly<Ref<boolean>>,
   viewport: Viewport,
@@ -272,7 +318,18 @@ function useLiveSlots(
   const slots = ref<(string | undefined)[]>([]);
   const booted = shallowRef<ReadonlySet<number>>(new Set());
   watch(
-    [isOpen, frames, camera, isMoving, viewport.size, booted, layouts],
+    [
+      isOpen,
+      frames,
+      camera,
+      isMoving,
+      viewport.size,
+      booted,
+      picked,
+      captured.captures,
+      captured.keys,
+      captured.failed,
+    ],
     () => {
       if (!isOpen.value) {
         if (slots.value.length) slots.value = [];
@@ -280,16 +337,16 @@ function useLiveSlots(
         return;
       }
       if (!viewport.hasSize.value || isMoving.value) return;
-      const nearby = nearbyFrames(
-        frames.value,
-        camera.value,
-        viewport.size.value,
-      );
-      const isDrawn = (id: string) => layouts.value.has(id);
-      const wanted =
-        nearby.length > LIVE_FRAMES
-          ? [...nearby.filter((id) => !isDrawn(id)), ...nearby.filter(isDrawn)]
-          : nearby;
+      const wanted = wantedLivePages({
+        frames: frames.value,
+        camera: camera.value,
+        viewport: viewport.size.value,
+        picked: picked.value,
+        needsCapture: (id) => {
+          const key = captured.keys.value.get(id);
+          return key !== undefined && captured.needsCapture(id, key);
+        },
+      });
       const capacity = Math.min(LIVE_FRAMES, booted.value.size + 1);
       const next = assignSlots(slots.value, wanted, capacity);
       if (next.some((id, index) => id !== slots.value[index])) {
@@ -404,15 +461,17 @@ function useCameraControls(
 
 /**
  * The overview of a mockup: every page side by side as a frame at its real
- * size, on a canvas the camera pans and zooms. The frames near the view are
- * drawn live, each in one of a few iframes reused across pages; the heights
- * and block layouts they report outlive them, so a frame keeps its size, and
- * its pins their blocks, once its iframe draws another page.
+ * size, on a canvas the camera pans and zooms. A few frames are drawn live,
+ * each in one of a few iframes reused across pages. Every page is drawn live
+ * once and captured as an image, which its frame keeps showing whenever the
+ * page is not live; the heights and block layouts the live frames report
+ * outlive them too, so a frame keeps its size, and its pins their blocks,
+ * once its iframe draws another page.
  */
 export function useMockupOverview(options: OverviewOptions): MockupOverview {
   const { isOpen } = options;
   const viewport = useViewport();
-  const { frames, labels, canvases, report, layouts } = usePageReports(options);
+  const { frames, labels, canvases, report, drawnOf } = usePageReports(options);
   const fitPadding = computed(() =>
     labels.value.length ? SECTIONED_FIT_PADDING_PX : FIT_PADDING_PX,
   );
@@ -423,9 +482,14 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     viewport,
     fitPadding,
   );
+  const picked = ref<string>();
+  watch(isOpen, (isShown) => {
+    if (!isShown) picked.value = undefined;
+  });
+  const captured = useOverviewCaptures(options, drawnOf);
   const { slots, booted } = useLiveSlots(
     isOpen,
-    { frames, layouts },
+    { frames, picked, captured },
     camera,
     isMoving,
     viewport,
@@ -436,6 +500,16 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     labels,
     camera,
     slots,
+    picked,
+    pick: (page) => {
+      picked.value = page;
+    },
+    isMoving,
+    captureKeys: captured.keys,
+    captures: captured.captures,
+    needsCapture: captured.needsCapture,
+    capture: captured.capture,
+    captureFailed: captured.captureFailed,
     canvases,
     booted,
     attach: viewport.attach,

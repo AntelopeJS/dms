@@ -5,7 +5,7 @@ import {
   framesBounds,
   layoutFrames,
   layoutSections,
-  nearbyFrames,
+  LIVE_FRAME_MIN_SCREEN_WIDTH,
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
   OVERVIEW_ZOOM,
@@ -14,6 +14,7 @@ import {
   sectionLabelScale,
   revealCamera,
   toWorld,
+  wantedLivePages,
   wheelPixels,
   wheelZoomFactor,
   zoomAt,
@@ -250,22 +251,80 @@ describe("the page under the pointer", () => {
 describe("the frames drawn live", () => {
   const frames = layoutFrames(pages(8));
 
-  it("keeps to the frames in view and within half a viewport of it, nearest first (fails when every frame of the mockup loads)", () => {
-    const camera = {
-      x:
-        VIEWPORT.width / 2 -
-        (defined(frames[3]).rect.x + OVERVIEW_FRAME_WIDTH / 2),
-      y: 0,
-      zoom: 1,
+  const centredOn = (index: number, zoom: number) => {
+    const { rect } = defined(frames[index]);
+    return {
+      x: VIEWPORT.width / 2 - (rect.x + rect.width / 2) * zoom,
+      y: VIEWPORT.height / 2 - (rect.y + rect.height / 2) * zoom,
+      zoom,
     };
+  };
+  const wanted = (
+    camera: { x: number; y: number; zoom: number },
+    options: { picked?: string; stale?: string[] } = {},
+  ) =>
+    wantedLivePages({
+      frames,
+      camera,
+      viewport: VIEWPORT,
+      picked: options.picked,
+      needsCapture: (id) => options.stale?.includes(id) ?? false,
+    });
 
-    expect(nearbyFrames(frames, camera, VIEWPORT)).toEqual(["p4", "p3", "p5"]);
-    const zoomedOut = { ...camera, zoom: 0.2, x: 0 };
-    expect(nearbyFrames(frames, zoomedOut, VIEWPORT).slice(0, 2)).toEqual([
-      "p3",
+  it("wants the frames in view, nearest the middle first, and no frame that is out of view (fails when every frame of the mockup loads or the order ignores the middle)", () => {
+    expect(wanted(centredOn(3, 0.5))).toEqual(["p4", "p3", "p5"]);
+    expect(wanted(centredOn(0, 0.5))).toEqual(["p1", "p2"]);
+  });
+
+  it("wants no frame for being in view while a frame is narrower than the least width, only the pages that need an image (fails when a zoomed-out view loads every page it shows)", () => {
+    const zoom = (LIVE_FRAME_MIN_SCREEN_WIDTH - 1) / OVERVIEW_FRAME_WIDTH;
+
+    expect(wanted(centredOn(3, zoom))).toEqual([]);
+    expect(wanted(centredOn(3, zoom), { stale: ["p8", "p2"] })).toEqual([
       "p2",
+      "p8",
     ]);
-    expect(nearbyFrames(frames, zoomedOut, VIEWPORT)).not.toContain("p8");
+    expect(
+      wanted(centredOn(3, LIVE_FRAME_MIN_SCREEN_WIDTH / OVERVIEW_FRAME_WIDTH)),
+    ).not.toEqual([]);
+  });
+
+  it("wants the picked page first, wherever it is, and once (fails when the picked page loses its slot to the pages in view or is listed twice)", () => {
+    expect(wanted(centredOn(3, 0.5), { picked: "p8" })).toEqual([
+      "p8",
+      "p4",
+      "p3",
+      "p5",
+    ]);
+    expect(wanted(centredOn(3, 0.5), { picked: "p3" })).toEqual([
+      "p3",
+      "p4",
+      "p5",
+    ]);
+    expect(wanted(centredOn(3, 0.5), { picked: "gone" })).toEqual([
+      "p4",
+      "p3",
+      "p5",
+    ]);
+  });
+
+  it("wants, after the pages in view, every page that needs an image, nearest first (fails when a far page is never drawn to be captured)", () => {
+    expect(wanted(centredOn(3, 0.5), { stale: ["p8", "p6", "p1"] })).toEqual([
+      "p4",
+      "p3",
+      "p5",
+      "p6",
+      "p1",
+      "p8",
+    ]);
+  });
+
+  it("puts a page in view that needs an image before those that have one, so a view of more frames than slots captures each (fails when pages already captured hold every slot)", () => {
+    expect(wanted(centredOn(3, 0.5), { stale: ["p5"] })).toEqual([
+      "p5",
+      "p4",
+      "p3",
+    ]);
   });
 
   it("gives each wanted page a slot up to the capacity, nearest first (fails when the pool grows past it)", () => {
