@@ -9,6 +9,7 @@ import {
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
+  previewCaptureRequestMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
@@ -43,6 +44,21 @@ export interface PreviewFrame {
   isReady: Ref<boolean>;
   /** Hands the preview a message; dropped until the preview is ready. */
   post: (message: PreviewInboundMessage) => void;
+  /**
+   * Has the preview draw its frame to an image, as it is now. It rejects when
+   * the preview is not ready, fails to draw, is replaced or goes away, or
+   * does not answer within {@link CAPTURE_TIMEOUT_MS}.
+   */
+  capture: () => Promise<Blob>;
+}
+
+/** How long a capture waits for the preview's answer: its page may still be loading data, which it waits for. */
+export const CAPTURE_TIMEOUT_MS = 30_000;
+
+/** A `capture` request waiting for its answer. */
+interface PendingCapture {
+  resolve: (image: Blob) => void;
+  reject: (reason: Error) => void;
 }
 
 /**
@@ -56,6 +72,13 @@ export interface PreviewFrame {
 export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
   const height = ref<number>();
   const isReady = ref(false);
+  const pending = new Map<number, PendingCapture>();
+  let lastCaptureId = 0;
+
+  function settleCaptures(reason: Error): void {
+    for (const capture of pending.values()) capture.reject(reason);
+    pending.clear();
+  }
 
   const handlers: Record<
     PreviewOutboundMessage["type"],
@@ -69,6 +92,13 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       if (message.type === "resize") height.value = message.height;
     },
     error: () => {},
+    capture: (message) => {
+      if (message.type !== "capture") return;
+      const waiting = pending.get(message.id);
+      pending.delete(message.id);
+      if ("image" in message) waiting?.resolve(message.image);
+      else waiting?.reject(new Error(message.error));
+    },
     select: (message) => {
       if (message.type === "select") options.onSelect(message.path);
     },
@@ -106,19 +136,49 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
 
   watch(options.frame, () => {
     isReady.value = false;
+    settleCaptures(new Error("The preview was replaced"));
   });
   onMounted(() => window.addEventListener("message", onMessage));
-  onBeforeUnmount(() => window.removeEventListener("message", onMessage));
+  onBeforeUnmount(() => {
+    window.removeEventListener("message", onMessage);
+    settleCaptures(new Error("The preview is gone"));
+  });
+
+  function post(message: PreviewInboundMessage): void {
+    if (!isReady.value) return;
+    options.frame.value?.contentWindow?.postMessage(
+      message,
+      window.location.origin,
+    );
+  }
 
   return {
     height,
     isReady,
-    post: (message) => {
-      if (!isReady.value) return;
-      options.frame.value?.contentWindow?.postMessage(
-        message,
-        window.location.origin,
-      );
-    },
+    post,
+    capture: () =>
+      new Promise<Blob>((resolve, reject) => {
+        if (!isReady.value) {
+          reject(new Error("The preview is not ready"));
+          return;
+        }
+        lastCaptureId += 1;
+        const id = lastCaptureId;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error("The preview did not answer"));
+        }, CAPTURE_TIMEOUT_MS);
+        pending.set(id, {
+          resolve: (image) => {
+            clearTimeout(timer);
+            resolve(image);
+          },
+          reject: (reason) => {
+            clearTimeout(timer);
+            reject(reason);
+          },
+        });
+        post(previewCaptureRequestMessage(id));
+      }),
   };
 }

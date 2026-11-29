@@ -11,6 +11,7 @@ import {
 import {
   useBlockPreviewEmbed,
   type BlockPreviewEmbed,
+  type FrameCapture,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import {
@@ -32,14 +33,22 @@ class FakeResizeObserver {
   disconnect(): void {}
 }
 
-function mount(initialState?: PreviewState): HTMLElement {
+function mount(
+  initialState?: PreviewState,
+  capture?: FrameCapture,
+): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
   app = createApp(
     defineComponent({
       setup() {
         const root = shallowRef<HTMLElement | null>(null);
-        embed = useBlockPreviewEmbed({ root, initialState, setLocale });
+        embed = useBlockPreviewEmbed({
+          root,
+          initialState,
+          setLocale,
+          capture,
+        });
         return () => h("div", { ref: root });
       },
     }),
@@ -207,6 +216,42 @@ describe("embedded block preview", () => {
       channel: PREVIEW_CHANNEL,
       type: "error",
       message: "Nope is not a registered block type.",
+    });
+  });
+});
+
+describe("embedded block preview captures", () => {
+  it("answers a capture request with the image of the preview's frame, under the request's id (fails when the answer carries another id or the blocks alone are drawn)", async () => {
+    const image = new Blob(["webp"], { type: "image/webp" });
+    const capture = vi.fn<FrameCapture>(async () => image);
+    const host = mount(undefined, capture);
+    host.setAttribute("data-dms-preview-frame", "");
+
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "capture", id: 7 });
+    await vi.waitFor(() => expect(sent()).toHaveLength(2));
+
+    expect(capture).toHaveBeenCalledWith(host);
+    expect(sent()).toContainEqual({
+      channel: PREVIEW_CHANNEL,
+      type: "capture",
+      id: 7,
+      image,
+    });
+  });
+
+  it("answers a capture it could not draw with why, so the parent never waits for an image that is not coming (fails when a failed capture stays silent)", async () => {
+    mount(undefined, async () => {
+      throw new Error("The page is still loading");
+    });
+
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "capture", id: 8 });
+    await vi.waitFor(() => expect(sent()).toHaveLength(2));
+
+    expect(sent()).toContainEqual({
+      channel: PREVIEW_CHANNEL,
+      type: "capture",
+      id: 8,
+      error: "The page is still loading",
     });
   });
 });

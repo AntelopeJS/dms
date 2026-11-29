@@ -2,7 +2,6 @@ import type { JsonValue } from "../../../../dms-core/app/types/json";
 import {
   isBoolean,
   isNumber,
-  isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import { ButtonVariant } from "../../../../dms-core/app/types/button";
@@ -17,8 +16,16 @@ import {
 } from "./blockPreview";
 import type { MockupSectionEdit } from "./mockupSections";
 import { parseSectionEdit } from "./mockupSectionEdits";
+import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
+import {
+  isCaptureRequestMessage,
+  parseCaptureAnswer,
+  type PreviewCaptureAnswer,
+  type PreviewCaptureRequestMessage,
+} from "./blockPreviewCapture";
 
-export const PREVIEW_CHANNEL = "dms-preview";
+export * from "./blockPreviewChannel";
+export * from "./blockPreviewCapture";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -164,7 +171,8 @@ export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
-  | PreviewMinHeightMessage;
+  | PreviewMinHeightMessage
+  | PreviewCaptureRequestMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -272,13 +280,8 @@ export type PreviewOutboundMessage =
   | PreviewNavigateMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
-  | PreviewPressMessage;
-
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
+  | PreviewPressMessage
+  | PreviewCaptureAnswer;
 
 function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
   return value === undefined || isString(value);
@@ -475,7 +478,8 @@ export function parsePreviewMessage(
   return isRenderMessage(data) ||
     isThemeMessage(data) ||
     isInspectMessage(data) ||
-    isMinHeightMessage(data)
+    isMinHeightMessage(data) ||
+    isCaptureRequestMessage(data)
     ? data
     : undefined;
 }
@@ -609,6 +613,7 @@ const OUTBOUND_PARSERS: Record<
     isNumber(button) && Number.isInteger(button)
       ? previewPressMessage(button)
       : undefined,
+  capture: parseCaptureAnswer,
 };
 
 /**
