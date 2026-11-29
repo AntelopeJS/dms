@@ -6,6 +6,7 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import { viewerQueryKeys as keys } from "../../helpers/viewer-query-keys";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -132,6 +133,30 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
         message:
           'the viewer reads "?page=" itself, so no filter sees it: name the parameter otherwise, or filter by the open row with routeParamFilters',
       },
+    ]);
+  });
+
+  it("refuses exactly the query keys the viewer strips (fails when the backend and mockupLinks.ts keep different lists)", () => {
+    const refused = [...keys.viewerOwned, ...keys.pageOwned].filter(
+      (key) =>
+        compile(
+          linesTable({ queryParamFilters: { [key]: { field: "orderId" } } }),
+        ).issues.length > 0,
+    );
+
+    expect(refused).to.deep.equal(keys.viewerOwned);
+  });
+
+  it("refuses queryParamFilters on a table whose capabilities turn filter off (fails when only routeParamFilters is checked)", () => {
+    const compiled = compile(
+      linesTable({
+        queryParamFilters: { q: { field: "ref" } },
+        capabilities: { search: true, sort: true, paginate: true },
+      }),
+    );
+
+    expect(compiled.issues.map((issue) => issue.path)).to.deep.equal([
+      `${TABLE_OPTIONS}/queryParamFilters`,
     ]);
   });
 
