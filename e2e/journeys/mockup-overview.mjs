@@ -9,6 +9,8 @@ const POLL_MS = 500;
 const SHOP_MOCKUP = "overview-shop";
 /** Pages of the shop mockup: more than the Overview draws live. */
 const SHOP_PAGES = 12;
+/** Blocks of each shop page: three KPIs and a table. */
+const SHOP_BLOCKS = 4;
 /** How many frames the Overview draws live at once, `LIVE_FRAMES` of `useMockupOverview`. */
 const LIVE_FRAMES = 5;
 /** How long the Overview has to draw every page of the shop mockup live once and capture it. */
@@ -51,13 +53,15 @@ function shopPage(index, category) {
 }
 
 /**
- * How many iframes the Overview has live, and how many of its frames show a
- * page: a decoded capture image, or a live frame that drew its page.
+ * How many iframes the Overview has live, how many of its frames show a
+ * page (a decoded capture image, or a live frame that drew its page), and
+ * how many live frames drew their page show all `blocks` of it with data.
  *
  * @param {import("playwright-core").Page} page
+ * @param {number} blocks
  */
-function overviewState(page) {
-  return page.evaluate(() => {
+function overviewState(page, blocks) {
+  return page.evaluate((count) => {
     const frames = [...document.querySelectorAll("[data-dms-mockup-overview-frame]")];
     const shown = frames.filter((frame) => {
       const image = frame.querySelector("[data-dms-mockup-overview-capture]");
@@ -65,8 +69,15 @@ function overviewState(page) {
       const id = frame.getAttribute("data-dms-mockup-overview-frame");
       return document.querySelector(`[data-dms-mockup-overview-slot="${id}"] [data-dms-mockup-overview-preview][data-drawn]`) !== null;
     });
-    return { frames: frames.length, shown: shown.length, live: document.querySelectorAll("[data-dms-mockup-overview-preview]").length };
-  });
+    const drawn = [...document.querySelectorAll("[data-dms-mockup-overview-preview][data-drawn]")];
+    const withData = drawn.filter((frame) => {
+      const states = [...(frame instanceof HTMLIFrameElement ? (frame.contentDocument?.querySelectorAll("[data-dms-block-state]") ?? []) : [])].map((block) =>
+        block.getAttribute("data-dms-block-state"),
+      );
+      return states.length === count && states.every((state) => state === "ok");
+    });
+    return { frames: frames.length, shown: shown.length, live: document.querySelectorAll("[data-dms-mockup-overview-preview]").length, drawn: drawn.length, withData: withData.length };
+  }, blocks);
 }
 
 /** The Overview of a mockup with more pages than it draws live. */
@@ -93,19 +104,20 @@ export const journeys = [
       });
       await admin.goto(`/mockup?name=${SHOP_MOCKUP}`);
       const deadline = Date.now() + SHOP_DRAW_TIMEOUT_MS;
-      let state = await overviewState(viewer);
+      let state = await overviewState(viewer, SHOP_BLOCKS);
       let most = state.live;
-      while (Date.now() < deadline && state.shown < SHOP_PAGES) {
+      while (Date.now() < deadline && (state.shown < SHOP_PAGES || state.drawn === 0 || state.withData < state.drawn)) {
         await viewer.waitForTimeout(POLL_MS);
-        state = await overviewState(viewer);
+        state = await overviewState(viewer, SHOP_BLOCKS);
         most = Math.max(most, state.live);
       }
       await viewer.waitForTimeout(POLL_MS);
-      const settled = await overviewState(viewer);
+      const settled = await overviewState(viewer, SHOP_BLOCKS);
       most = Math.max(most, settled.live);
       await ctx.verify("the Overview shows every page, drawn live or as a capture, with no more live frames than its cap", [
         ctx.holds(`no more than ${LIVE_FRAMES} frames are ever live`, most <= LIVE_FRAMES, `${most} live at most`),
         ctx.equal(`all ${SHOP_PAGES} frames show a capture or a drawn live frame within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`, { frames: settled.frames, shown: settled.shown }, { frames: SHOP_PAGES, shown: SHOP_PAGES }),
+        ctx.holds(`every live frame that drew its page shows its ${SHOP_BLOCKS} blocks with data`, settled.drawn > 0 && settled.withData === settled.drawn, `${settled.withData} of ${settled.drawn} drawn live frames have data`),
       ]);
     },
   },
