@@ -22,7 +22,8 @@ const GROUP_ORDER_KEY = "groupOrder";
 const HTTP_BAD_REQUEST = 400;
 const DESCENDING = "desc";
 
-const groupOrderSchema = z
+/** The values a group order lists: 1 to {@link MAX_GROUP_ORDER_VALUES} scalars. */
+export const groupOrderSchema = z
   .array(z.union([z.string(), z.number(), z.boolean()]))
   .min(1)
   .max(MAX_GROUP_ORDER_VALUES);

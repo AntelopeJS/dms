@@ -15,9 +15,9 @@ import type {
 } from "../../../../composables/table-view/types";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { compareValues } from "./compareValues";
+import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
 import {
-  isBoolean,
   isNumber,
   isObject,
   isString,
@@ -305,9 +305,6 @@ export function groupValueOrder(
   const items = column?.type.id === "select" ? selectItems(column) : [];
   return items.length > 0 ? items : undefined;
 }
-
-const isGroupValue = (value: unknown): value is string | number | boolean =>
-  isString(value) || isNumber(value) || isBoolean(value);
 
 function selectItems(column: TableViewColumn): (string | number | boolean)[] {
   const options = column.type.inputComponent?.options;

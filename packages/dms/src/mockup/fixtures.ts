@@ -6,6 +6,7 @@ import type {
   MockupName,
   MockupNode,
 } from "./model";
+import { groupOrderSchema } from "../implementations/dms-base/group-order";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { archiveSide } from "./table-archive";
@@ -255,10 +256,6 @@ export function rewriteObject(
     ]),
   );
 }
-
-const groupOrderSchema = z.array(
-  z.union([z.string(), z.number(), z.boolean()]),
-);
 
 /** A list query's `groupOrder`, or `undefined` when it is no JSON list of values. */
 function readGroupOrder(

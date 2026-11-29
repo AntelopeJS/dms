@@ -20,7 +20,7 @@ const isGroupBy = (value: unknown): value is TableViewGroupBy => {
   return groupBys.includes(value);
 };
 
-const isGroupValue = (value: unknown): value is string | number | boolean =>
+export const isGroupValue = (value: unknown): value is string | number | boolean =>
   isString(value) || isNumber(value) || isBoolean(value);
 
 /** `"items"`, or a list of the values a group holds. */
