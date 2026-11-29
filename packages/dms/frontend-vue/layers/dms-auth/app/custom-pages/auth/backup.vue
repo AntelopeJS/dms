@@ -15,10 +15,12 @@ import {
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 const token = computed(() => route.query.token || "");
 
@@ -111,6 +113,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
       <UButton
         :loading="isLoading"
+        :disabled="!hydrated"
         :label="$t('page.2fa.verify')"
         type="submit"
         size="lg"

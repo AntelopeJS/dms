@@ -1,3 +1,4 @@
+export * from "./settings/overview/account-summary";
 export * from "./settings/users/account-activity-feed";
 export * from "./settings/users/account-activity";
 export * from "./settings/users/account-credentials";

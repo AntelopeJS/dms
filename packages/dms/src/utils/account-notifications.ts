@@ -106,7 +106,9 @@ function newLoginTitle(device: SignInDevice): NotificationDelivery {
 
 /**
  * Warns an account of a sign-in from a device — or a country — it never signed
- * in from. Names the country, never the address.
+ * in from. Names the country, never the address: by its name in the account's
+ * language of the moment, and by its code, which the dashboard names in the
+ * language it reads the notification in.
  */
 export function notifyNewLogin(
   user: Pick<User, "_id" | "language">,
@@ -117,6 +119,7 @@ export function notifyNewLogin(
   const params = { ...delivery.params };
   if (device.country) {
     params.country = countryDisplayName(device.country, user.language);
+    params.countryCode = device.country;
   }
   return emitNotification(
     user._id,

@@ -82,6 +82,7 @@ describe("[integration] auth/sign-in country", () => {
     await signIn("FR");
     const [first] = await waitForNotices(1);
     expect(first.params?.country).to.equal("France");
+    expect(first.params?.countryCode).to.equal("FR");
     expect(first.params).to.not.have.property("ip");
   });
 
