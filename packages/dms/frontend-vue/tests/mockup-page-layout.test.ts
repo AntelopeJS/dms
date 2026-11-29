@@ -419,6 +419,30 @@ describe("the preview's layout around a page", () => {
     expect(host.querySelector("output")?.textContent).toBe("false");
   });
 
+  it("draws the settings navigation of the real settings shell, inert, beside the page (fails when the preview leaves its navigation live, or the shell makes every navigation inert)", async () => {
+    const settingsNav = () =>
+      host.querySelector('nav[aria-label="page.settings.title"]');
+    vi.stubGlobal("useSiteLayout", () => ({
+      siteLayoutTree: ref({ fullId: "", children: {}, childrenOrders: [] }),
+    }));
+    vi.stubGlobal("useDmsRoute", () => ({ path: "/settings", query: {} }));
+    vi.stubGlobal("defineShortcuts", () => {});
+
+    await mountLayout({ type: "settings" });
+    expect(settingsNav()?.hasAttribute("inert")).toBe(true);
+    expect(
+      settingsNav()?.nextElementSibling?.querySelector("[data-page]"),
+    ).not.toBeNull();
+    app?.unmount();
+
+    const { default: SettingsShell } =
+      await import("../layers/dms-layout/app/build/components/pages/settings/shell/SettingsShell.vue");
+    app = createApp(() => h(SettingsShell));
+    install(app);
+    app.mount(host);
+    expect(settingsNav()?.hasAttribute("inert")).toBe(false);
+  });
+
   it("keeps the page mounted when its layout changes, so its blocks are not drawn again from scratch (fails when each layout draws its own slot)", async () => {
     await mountLayout();
     const page = host.querySelector("[data-page]");

@@ -3,7 +3,7 @@ import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
-import SettingsNav from "../build/components/pages/settings/shell/SettingsNav.vue";
+import SettingsShell from "../build/components/pages/settings/shell/SettingsShell.vue";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
@@ -33,10 +33,10 @@ const { t } = useI18n();
 const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
 
 /**
- * The page's layout, drawn around the same slot whatever it is, so a page
- * that changes layout keeps its blocks mounted. The logo, the theme toggle,
- * the footer and the settings navigation are drawn as the layout draws them,
- * and inert: a mockup changes no preference and opens no other page.
+ * The page's layout, drawn around the same slot outside the settings shell, so
+ * a page that changes layout keeps its blocks mounted. The logo, the theme
+ * toggle, the footer and the settings navigation are the layout's own, and
+ * inert: a mockup changes no preference and opens no other page.
  */
 const frame = computed(() => previewFrameOf(previewPageLayout.value));
 providePageFillHeight(computed(() => frame.value.fillHeight));
@@ -46,10 +46,6 @@ const FLEX_COLUMN_CLASS = "flex flex-col";
 const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
 /** `FormPageLayout`'s readable column, the width of `UContainer`. */
 const READABLE_COLUMN_CLASS = "mx-auto w-full max-w-(--ui-container)";
-/** `SettingsShell`'s grid: the settings navigation, then the page. */
-const SETTINGS_SHELL_CLASS =
-  "mx-auto grid w-full max-w-[1200px] gap-4 lg:grid-cols-[216px_minmax(0,1fr)] lg:gap-6 xl:gap-10";
-const SETTINGS_PAGE_CLASS = "@container/settings min-w-0";
 
 const mainClass = computed(() =>
   frame.value.fillHeight || !frame.value.dashboard
@@ -64,14 +60,9 @@ const columnClass = computed(() => [
   !frame.value.fullWidth && READABLE_COLUMN_CLASS,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
 ]);
-const shellClass = computed(() => [
-  frame.value.settings && SETTINGS_SHELL_CLASS,
-  frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
-]);
-const pageClass = computed(() => [
-  frame.value.settings && SETTINGS_PAGE_CLASS,
-  frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
-]);
+const pageClass = computed(() =>
+  frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined,
+);
 </script>
 
 <template>
@@ -119,23 +110,18 @@ const pageClass = computed(() => [
           </header>
         </div>
         <div :class="columnClass">
-          <div :class="shellClass">
-            <SettingsNav
-              v-if="frame.settings"
-              inert
-              class="lg:sticky lg:top-0 lg:self-start"
-            />
-            <div :class="pageClass">
-              <slot />
-            </div>
+          <SettingsShell
+            v-if="frame.settings"
+            inert-nav
+            :fill-height="frame.fillHeight"
+          >
+            <slot />
+          </SettingsShell>
+          <div v-else :class="pageClass">
+            <slot />
           </div>
         </div>
-        <div
-          v-if="frame.footer"
-          inert
-          class="mt-auto"
-          data-dms-preview-footer
-        >
+        <div v-if="frame.footer" inert class="mt-auto" data-dms-preview-footer>
           <LayoutFooter />
         </div>
       </div>
