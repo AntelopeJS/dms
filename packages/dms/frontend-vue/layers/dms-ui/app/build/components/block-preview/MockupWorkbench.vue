@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
+import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
 import { useMockupEditing } from "../../composables/block-preview/useMockupEditing";
 import { useMockupGridLayout } from "../../composables/block-preview/useMockupGridLayout";
@@ -33,6 +34,7 @@ import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 
@@ -56,7 +58,10 @@ import MockupTopBar from "./MockupTopBar.vue";
  * page opened from it shows a ✕, which, as Escape once nothing else takes it,
  * goes back to the Overview where it was. Preview hands every click to the
  * page, as the dashboard runs it; Escape leaves it. Each page opened, from
- * the Overview or a link, is a new entry of the browser's history.
+ * the Overview or a link, is a new entry of the browser's history. The
+ * Database button of the top bar, there while the spec has entities or a
+ * connection, puts the DB explorer over the canvas, and no key but its Escape
+ * reaches the page behind it.
  */
 const props = defineProps<{
   name: string;
@@ -107,6 +112,7 @@ const {
   isVirtual,
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
+const database = useMockupDatabase({ shown, openPage });
 const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   currentPage,
   pages,
@@ -198,6 +204,7 @@ const canEdit = computed(
     !!spec.value &&
     !isReadOnly.value &&
     !isOverview.value &&
+    !database.isOpen.value &&
     !isPreviewing.value &&
     !isVirtual.value,
 );
@@ -225,10 +232,12 @@ const shortcuts = useMockupViewerShortcuts({
   history,
   overview,
   isOverview,
+  isDatabase: database.isOpen,
   isReadOnly,
   isPreviewing,
   showsShortcuts,
   closePage,
+  closeDatabase: database.close,
 });
 
 const {
@@ -278,12 +287,15 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :can-undo="editor.canUndo.value && canEdit"
       :can-redo="editor.canRedo.value && canEdit"
       :is-overview="isOverview"
+      :has-database="database.isAvailable.value"
+      :is-database-open="database.isOpen.value"
       :issue-count="issues.length"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
       @history="history.toggle"
+      @database="database.toggle"
       @undo="shortcuts.undo"
       @redo="shortcuts.redo"
       @build="build"
@@ -401,6 +413,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :navigation-title="title"
           :data-mode="choice"
           @open="openPage"
+        />
+        <MockupDatabase
+          v-if="database.isOpen.value"
+          class="absolute inset-0 z-50"
+          :database="database"
         />
         <div
           v-if="state && !isConnected"
