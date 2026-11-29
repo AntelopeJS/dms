@@ -2,11 +2,14 @@ import { isPreviewTheme, type PreviewNode } from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
+  type PreviewNavigationModule,
+  type PreviewNavigationSection,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
 } from "./blockPreviewMessages";
 import type {
   MockupCategory,
+  MockupModule,
   MockupPageState,
   MockupSidebarWidget,
 } from "./mockup";
@@ -80,6 +83,8 @@ export interface MockupNavigationSource {
   editable?: boolean;
   /** Sketches the sidebar draws among its widgets. */
   widgets?: readonly MockupSidebarWidget[];
+  /** The modules under the app's menu, each listing the pages it holds. */
+  modules?: readonly MockupModule[];
 }
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
@@ -114,17 +119,74 @@ function menuEntryOf(
 }
 
 /**
+ * A module as the sidebar lists it: its root pages as a section with no
+ * category, then each category that holds a page. A page the module lists
+ * and the mockup lacks, or with `menu: false`, is left out.
+ */
+function moduleNavigation(
+  module: MockupModule,
+  pages: ReadonlyMap<string, NavigationPage>,
+): PreviewNavigationModule {
+  const listed = module.pages.flatMap((id) => {
+    const page = pages.get(id);
+    return page && page.menu !== false ? [page] : [];
+  });
+  const sectionOf = (
+    pagesIn: readonly NavigationPage[],
+    category?: MockupCategory,
+  ): PreviewNavigationSection[] =>
+    pagesIn.length === 0
+      ? []
+      : [
+          {
+            ...(category && { category }),
+            items: pagesIn.map((page) => ({
+              id: page.id,
+              label: page.title,
+              icon: page.icon,
+            })),
+          },
+        ];
+  return {
+    id: module.id,
+    title: module.title,
+    icon: module.icon,
+    sections: [
+      ...sectionOf(
+        listed.filter(
+          (page) =>
+            !module.categories.some(
+              (category) => category.id === page.category,
+            ),
+        ),
+      ),
+      ...module.categories.flatMap((category) =>
+        sectionOf(
+          listed.filter((page) => page.category === category.id),
+          category,
+        ),
+      ),
+    ],
+  };
+}
+
+/**
  * The mockup's pages as the preview's sidebar lists them: under their
  * sections, each page with its icon, and `active` as the current one. A page with `menu: false`
  * is left out, and while it is the current one, its nearest listed parent is.
- * The mockup's sidebar widgets follow, each `title` the caption over it.
+ * A page a module lists belongs to that module: it leaves the sections and
+ * is listed under the module, which follows them in `modules` order. The
+ * mockup's sidebar widgets follow, each `title` the caption over it.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
 ): PreviewNavigation {
+  const modules = source.modules ?? [];
+  const byId = new Map(source.pages.map((page) => [page.id, page]));
+  const inModule = new Set(modules.flatMap((module) => module.pages));
   const indexed = source.pages
     .map((page, index) => ({ page, index }))
-    .filter(({ page }) => page.menu !== false);
+    .filter(({ page }) => page.menu !== false && !inModule.has(page.id));
   const sections = groupSections(
     source.categories,
     indexed,
@@ -140,6 +202,9 @@ export function mockupNavigation(
         icon: sidebarIcon(page, index),
       })),
     })),
+    ...(modules.length > 0 && {
+      modules: modules.map((module) => moduleNavigation(module, byId)),
+    }),
     active: menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
     ...(source.widgets &&

@@ -3,6 +3,7 @@ import type {
   PreviewNavigation,
   PreviewNavigationCategory,
   PreviewNavigationItem,
+  PreviewNavigationModule,
 } from "#dms-ui/app/entries/utils/blockPreview";
 import { DEFAULT_PAGE_ICON } from "../../../utils/dms-icons";
 
@@ -12,8 +13,16 @@ export const MOCKUP_SECTION_SLOT = "mockup-section";
 /** The menu slot drawing a mockup page's row. */
 export const MOCKUP_PAGE_SLOT = "mockup-page";
 
+/** The menu slot drawing a module's root header and the labels of its sub-sections. */
+export const MOCKUP_MODULE_SLOT = "mockup-module";
+
 const SECTION_ID_PREFIX = "mockup-section:";
 const PAGE_ID_PREFIX = "mockup-page:";
+const MODULE_ID_PREFIX = "mockup-module:";
+/** Sets a module's sub-section, its label and its rows, in from the module's root. */
+const MODULE_NESTED_CLASS = "ps-6";
+/** Spaces a sub-section's label from the rows above it. */
+const MODULE_SECTION_LABEL_CLASS = `${MODULE_NESTED_CLASS} pt-3`;
 
 /** A mockup section's header: the default section's has no category. */
 export interface MockupMenuSection {
@@ -37,7 +46,11 @@ export interface MockupMenuPage {
 
 export type MockupMenuEntry = MockupMenuSection | MockupMenuPage;
 
-/** A mockup's sections as the sidebar's menu lists them, and what each entry stands for. */
+/**
+ * A mockup's menu: the groups the sidebar draws, and what each entry of the
+ * spec's own sections stands for. A module's header and rows are in `groups`
+ * alone: they are read-only, so no entry stands for them.
+ */
 export interface MockupMenu {
   groups: NavigationMenuItem[][];
   entries: ReadonlyMap<string, MockupMenuEntry>;
@@ -86,14 +99,94 @@ function pageItem(
   };
 }
 
+/** A module's header: its icon and title, a menu root under the app's own menu. */
+function moduleHeader(module: PreviewNavigationModule): NavigationMenuItem {
+  return {
+    id: `${MODULE_ID_PREFIX}${module.id}`,
+    type: "label",
+    label: module.title,
+    icon: module.icon,
+    slot: MOCKUP_MODULE_SLOT,
+    "data-dms-preview-module": module.id,
+  };
+}
+
+/** The label of a module's sub-section: its category's title and icon. */
+function moduleSectionLabel(
+  module: PreviewNavigationModule,
+  category: PreviewNavigationCategory,
+): NavigationMenuItem {
+  return {
+    id: `${MODULE_ID_PREFIX}${module.id}:${category.id}`,
+    type: "label",
+    label: category.title,
+    icon: category.icon,
+    slot: MOCKUP_MODULE_SLOT,
+    class: MODULE_SECTION_LABEL_CLASS,
+    "data-dms-preview-module-section": category.id,
+  };
+}
+
 /**
- * The sidebar's menu of a mockup: the spec's own sections alone, none of the
- * app's entries, so a mockup of an existing app starts empty and lists only
- * its own pages. Each section is a label over its pages, the default one
- * (pages without category) under the real menu's Pages header, and each page
- * a row with its icon, the active one highlighted. A section with no page is
- * left out, except while editing, when every category is listed, and the
- * default section too once there are categories to drag its pages from.
+ * A module page's row: it picks the page like a spec page's, but is no
+ * entry, so it is never dragged or edited. A row of a sub-section is set in
+ * under its label.
+ */
+function modulePageItem(
+  item: PreviewNavigationItem,
+  isActive: boolean,
+  isNested: boolean,
+  select: (id: string) => void,
+): NavigationMenuItem {
+  return {
+    ...(isNested && { class: MODULE_NESTED_CLASS }),
+    label: item.label,
+    icon: item.icon ?? DEFAULT_PAGE_ICON,
+    active: isActive,
+    "aria-label": item.label,
+    "aria-current": isActive ? "page" : undefined,
+    "data-dms-preview-page": item.id,
+    onSelect: () => select(item.id),
+  };
+}
+
+/** A module's group: its header, then its root pages, then each sub-section as a label over its pages. */
+function moduleGroup(
+  module: PreviewNavigationModule,
+  active: string | undefined,
+  select: (id: string) => void,
+): NavigationMenuItem[] {
+  const group = [moduleHeader(module)];
+  for (const section of module.sections) {
+    if (section.category) {
+      group.push(moduleSectionLabel(module, section.category));
+    }
+    for (const item of section.items) {
+      group.push(
+        modulePageItem(
+          item,
+          item.id === active,
+          section.category !== undefined,
+          select,
+        ),
+      );
+    }
+  }
+  return group;
+}
+
+/**
+ * The sidebar's menu of a mockup, drawn after the app's own menu: first the
+ * spec's own sections, then one group per module, in the spec's order. A
+ * section is a label over its pages, the default one (pages without
+ * category) under the real menu's Pages header, and each page a row with its
+ * icon, the active one highlighted. A section with no page is left out,
+ * except while editing, when every category is listed, and the default
+ * section too once there are categories to drag its pages from. A module is
+ * a root header with its icon and title, then its root pages, then each of
+ * its categories as a label over its pages. Its header and rows are
+ * read-only: a row picks its page and highlights while active, but is not
+ * draggable, and no editing entry stands for it.
  */
 export function mockupMenu(
   navigation: PreviewNavigation,
@@ -134,5 +227,8 @@ export function mockupMenu(
     });
     groups.push(group);
   });
+  for (const module of navigation.modules ?? []) {
+    groups.push(moduleGroup(module, navigation.active, options.select));
+  }
   return { groups, entries };
 }

@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import type { MockupModule } from "../../utils/mockup";
 
-defineProps<{
+const props = defineProps<{
   /**
-   * What the mockup's app needs: nothing is drawn while the spec lists none.
-   * Drawn as a strip under the top bar in every view, the Overview included,
-   * so a reviewer sees them before any page.
+   * The mockup's modules: the strip lists the ones with an npm package, the
+   * catalog modules building the mockup installs, and nothing is drawn while
+   * there are none. Drawn as a strip under the top bar in every view, the
+   * Overview included, so a reviewer sees them before any page.
    */
   modules: readonly MockupModule[];
 }>();
+
+const installed = computed(() =>
+  props.modules.filter((module) => module.package !== undefined),
+);
 
 const { t, te } = useI18n();
 
@@ -21,7 +26,7 @@ function nameOf(module: MockupModule): string {
 
 <template>
   <div
-    v-if="modules.length"
+    v-if="installed.length"
     class="border-default bg-default flex flex-wrap items-center gap-2 border-b px-3 py-1.5"
     role="group"
     :aria-label="t('dms.mockup.modules_hint')"
@@ -34,7 +39,7 @@ function nameOf(module: MockupModule): string {
       {{ t("dms.mockup.modules") }}
     </span>
     <span
-      v-for="module in modules"
+      v-for="module in installed"
       :key="module.id"
       class="bg-elevated text-default inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs"
       :title="module.package"

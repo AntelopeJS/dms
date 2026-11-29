@@ -1,13 +1,13 @@
 import { bundledCatalog } from "../store/catalog";
+import type { MockupModule, MockupSpecModule, MockupSpecPage } from "./model";
+import { manifestOf } from "./module-manifests";
 
-/** A DMS module a mockup's app needs, as the viewer draws it: its catalog entry. */
-export interface MockupModule {
-  /** The module's id in the store catalog. */
-  id: string;
-  /** The npm package building the mockup installs. */
-  package: string;
-  /** The module's Iconify icon. */
-  icon: string;
+/** The icon of a custom module that names none. */
+export const DEFAULT_MODULE_ICON = "i-ph-squares-four";
+
+/** Whether a spec's `modules` entry names a catalog module, as a custom module is an object. */
+export function isCatalogModule(entry: MockupSpecModule): entry is string {
+  return typeof entry === "string";
 }
 
 /** The ids of the bundled store catalog, the modules a spec may list. */
@@ -15,39 +15,180 @@ export function knownModuleIds(): string[] {
   return bundledCatalog().map((entry) => entry.id);
 }
 
-/**
- * The problems of a spec's `modules`: an id the bundled catalog does not
- * list, and an id listed twice, each at its index.
- */
-export function moduleIssues(
-  modules: readonly string[],
-): Array<{ index: number; message: string }> {
-  const known = knownModuleIds();
-  const seen = new Set<string>();
-  return modules.flatMap((id, index) => {
-    if (!known.includes(id)) {
-      return [
-        {
-          index,
-          message: `no module has the id "${id}": the modules are ${known.join(", ")}`,
-        },
-      ];
-    }
-    const duplicate = seen.has(id);
-    seen.add(id);
-    return duplicate
-      ? [{ index, message: `the module "${id}" is already listed` }]
-      : [];
-  });
+/** A problem of a spec's `modules` or of a page a module lists, at its path into the spec. */
+export interface ModuleIssue {
+  path: Array<string | number>;
+  message: string;
 }
 
-/** The listed modules as the viewer draws them, in the spec's order; an id the catalog lacks is left out. */
-export function compileModules(modules: readonly string[]): MockupModule[] {
-  const entries = bundledCatalog();
-  return modules.flatMap((id) => {
-    const entry = entries.find((candidate) => candidate.id === id);
-    return entry
-      ? [{ id: entry.id, package: entry.package, icon: entry.icon }]
-      : [];
+/**
+ * The problems of a spec's `modules`, each at its path: an id the bundled
+ * catalog does not list, a module listed twice, a custom module that takes a
+ * catalog id, a custom module page that no spec page has, a page that two
+ * modules list (a custom listing, or an override of a listed catalog
+ * module's manifest page), and a listed page that sets its own `category`.
+ */
+export function moduleIssues(
+  modules: readonly MockupSpecModule[],
+  pages: readonly Pick<MockupSpecPage, "id" | "category">[],
+): ModuleIssue[] {
+  const known = knownModuleIds();
+  const specIds = new Set(pages.map((page) => page.id));
+  const issues: ModuleIssue[] = [];
+  const listedBy = new Map<string, string>();
+  const catalogListed = new Set<string>();
+  for (const entry of modules) {
+    if (!isCatalogModule(entry) || catalogListed.has(entry)) continue;
+    if (!known.includes(entry)) continue;
+    catalogListed.add(entry);
+    for (const page of manifestOf(entry)?.pages ?? []) {
+      if (specIds.has(page.id)) listedBy.set(page.id, entry);
+    }
+  }
+  const seen = new Set<string>();
+  modules.forEach((entry, index) => {
+    if (isCatalogModule(entry)) {
+      if (!known.includes(entry)) {
+        issues.push({
+          path: ["modules", index],
+          message: `no module has the id "${entry}": the modules are ${known.join(", ")}`,
+        });
+        return;
+      }
+      if (seen.has(entry)) {
+        issues.push({
+          path: ["modules", index],
+          message: `the module "${entry}" is already listed`,
+        });
+      }
+      seen.add(entry);
+      return;
+    }
+    if (known.includes(entry.id)) {
+      issues.push({
+        path: ["modules", index, "id"],
+        message: `"${entry.id}" is the catalog module's id: give the custom module another one`,
+      });
+    } else if (seen.has(entry.id)) {
+      issues.push({
+        path: ["modules", index, "id"],
+        message: `the module "${entry.id}" is already listed`,
+      });
+    }
+    seen.add(entry.id);
+    entry.pages.forEach((id, at) => {
+      const path = ["modules", index, "pages", at];
+      if (!specIds.has(id)) {
+        issues.push({ path, message: `no page has the id "${id}"` });
+        return;
+      }
+      const owner = listedBy.get(id);
+      if (owner !== undefined) {
+        issues.push({
+          path,
+          message: `the page "${id}" is already listed by the module "${owner}"`,
+        });
+        return;
+      }
+      listedBy.set(id, entry.id);
+    });
   });
+  pages.forEach((page, index) => {
+    if (page.category !== undefined && listedBy.has(page.id)) {
+      issues.push({
+        path: ["pages", index, "category"],
+        message:
+          "a module's page is listed under the module: leave category out",
+      });
+    }
+  });
+  return issues;
+}
+
+/** A page of the app as the compiler places it: a spec page, or a catalog module's manifest page. */
+export interface PagePlacement {
+  page: MockupSpecPage;
+  /** Where the page is in the spec: `/pages/<index>`, or `/modules/<index>` of the catalog module that brings it. */
+  pointer: string;
+  /** The page comes from a manifest: no spec page holds it. */
+  manifest: boolean;
+  /** Set when a module lists the page: the module category it sits under, none at the module's root. */
+  placed?: { category: string | undefined };
+}
+
+/** What a spec's `modules` make of the app: the modules as drawn and every page the app holds. */
+export interface ModulePlan {
+  modules: MockupModule[];
+  /** The spec's pages, then the pages of each listed catalog module that no spec page overrides, in module order. */
+  pages: PagePlacement[];
+}
+
+/**
+ * The modules of a spec as the viewer draws them, in the spec's order, and
+ * the pages they bring. A catalog module takes its title and sub-sections
+ * from its manifest; a spec page with a manifest page's id takes that page's
+ * place. An id the catalog lacks and a catalog id listed again are left out:
+ * a spec holding either is refused, and only a raw spec's strings reach here
+ * that way.
+ */
+export function planModules(
+  modules: readonly MockupSpecModule[],
+  pages: readonly MockupSpecPage[],
+): ModulePlan {
+  const catalog = bundledCatalog();
+  const specIds = new Set(pages.map((page) => page.id));
+  const built: MockupModule[] = [];
+  const manifestPages: PagePlacement[] = [];
+  const placed = new Map<string, { category: string | undefined }>();
+  const seen = new Set<string>();
+  modules.forEach((entry, moduleIndex) => {
+    if (!isCatalogModule(entry)) {
+      for (const id of entry.pages) placed.set(id, { category: undefined });
+      built.push({
+        id: entry.id,
+        title: entry.title,
+        icon: entry.icon ?? DEFAULT_MODULE_ICON,
+        categories: [],
+        pages: entry.pages,
+      });
+      return;
+    }
+    const found = catalog.find((candidate) => candidate.id === entry);
+    const manifest = manifestOf(entry);
+    if (!found || !manifest || seen.has(entry)) return;
+    seen.add(entry);
+    for (const page of manifest.pages) {
+      placed.set(page.id, { category: page.category });
+      if (specIds.has(page.id)) continue;
+      manifestPages.push({
+        page,
+        pointer: `/modules/${moduleIndex}`,
+        manifest: true,
+      });
+    }
+    built.push({
+      id: found.id,
+      title: manifest.title,
+      icon: found.icon,
+      package: found.package,
+      categories: manifest.categories,
+      pages: manifest.pages.map((page) => page.id),
+    });
+  });
+  const own = pages.map((page, index): PagePlacement => ({
+    page,
+    pointer: `/pages/${index}`,
+    manifest: false,
+    ...(placed.has(page.id) && { placed: placed.get(page.id) }),
+  }));
+  return {
+    modules: built,
+    pages: [
+      ...own,
+      ...manifestPages.map((entry) => ({
+        ...entry,
+        placed: placed.get(entry.page.id),
+      })),
+    ],
+  };
 }

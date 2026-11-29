@@ -41,26 +41,41 @@ const schemaSchema = z.object({
       type: z.literal("array"),
       uniqueItems: z.literal(true),
       description: z.string(),
-      items: z.object({ enum: z.array(z.string()) }),
+      items: z.object({
+        anyOf: z.tuple([
+          z.object({ enum: z.array(z.string()) }),
+          z.object({
+            type: z.literal("object"),
+            required: z.array(z.string()),
+            additionalProperties: z.literal(false),
+          }),
+        ]),
+      }),
     }),
   }),
 });
 
 describe("[unit] mockup modules", () => {
-  it("compiles the listed modules with the id, package and icon of their catalog entry, in the spec's order (fails when the state keeps bare ids or reorders them)", () => {
+  it("compiles the listed catalog modules with the id, title, package and icon of their entry, in the spec's order (fails when the state keeps bare ids or reorders them)", () => {
     const { modules, issues } = compiled(specWith(["media", "mailing"]));
 
     expect(issues).to.deep.equal([]);
     expect(modules).to.deep.equal([
       {
         id: "media",
+        title: "Media",
         package: "@antelopejs/dms-media",
         icon: "i-ph-images",
+        categories: [],
+        pages: [],
       },
       {
         id: "mailing",
+        title: "Mailing",
         package: "@antelopejs/dms-mailing",
         icon: "i-ph-envelope-simple",
+        categories: [],
+        pages: [],
       },
     ]);
   });
@@ -100,9 +115,11 @@ describe("[unit] mockup modules", () => {
   it("describes the modules in the JSON Schema: unique, an enum of the catalog ids, and what building does with them", () => {
     const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes()));
     const { modules } = schema.properties;
+    const [catalog, custom] = modules.items.anyOf;
 
-    expect(modules.items.enum).to.include.members(["mailing", "media", "saas"]);
-    expect(modules.items.enum).to.not.include("billing");
+    expect(catalog.enum).to.include.members(["mailing", "media", "saas"]);
+    expect(catalog.enum).to.not.include("billing");
+    expect(custom.required).to.deep.equal(["id", "title", "pages"]);
     expect(modules.description).to.contain("ajs project modules add");
   });
 

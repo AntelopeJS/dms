@@ -208,13 +208,20 @@ function reachable(): HTMLElement[] {
 }
 
 describe("the dashboard's sidebar around a mockup", () => {
-  it("draws the brand, the widgets, the search and the account but lists only the mockup's pages and lets only them act, and reads nothing for itself (fails when a copied control acts, the app's own pages show or each frame reads the module store)", async () => {
+  it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
     const { readApiData, cleanupFavorites } = stubSidebarRuntime();
     await mountSidebar({ navigation: shopNavigation(false) });
 
     expect(find("[data-widget]")).not.toBeNull();
     expect(host.querySelector("img")).not.toBeNull();
-    expect(host.textContent).not.toContain("Live orders");
+    const appRow = [...host.querySelectorAll("[inert]")].find((element) =>
+      element.textContent?.includes("Live orders"),
+    );
+    const home = find('[data-dms-preview-page="home"]');
+    if (!appRow || !home) throw new Error("no app row or mockup row");
+    expect(
+      appRow.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(reachable().map((element) => element.textContent?.trim())).toEqual([
       "Home",
       "Orders",
@@ -325,5 +332,46 @@ describe("the dashboard's sidebar around a mockup", () => {
     remove();
     await flush();
     expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
+  });
+});
+
+describe("the dashboard's sidebar around a mockup with modules", () => {
+  it("draws each module as a root under the mockup's sections, its pages acting like the mockup's own (fails when a module is left out of the real sidebar or its rows are inert)", async () => {
+    stubSidebarRuntime();
+    await mountSidebar({
+      navigation: {
+        ...shopNavigation(false),
+        modules: [
+          {
+            id: "fleet",
+            title: "Fleet",
+            icon: "i-ph-truck",
+            sections: [
+              {
+                items: [
+                  { id: "vehicles", label: "Vehicles", icon: "i-ph-truck" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    expect(find('[data-dms-preview-module="fleet"]')?.textContent).toContain(
+      "Fleet",
+    );
+    expect(reachable().map((element) => element.textContent?.trim())).toEqual([
+      "Home",
+      "Orders",
+      "Vehicles",
+    ]);
+    const orders = find('[data-dms-preview-page="orders"]');
+    const vehicles = find('[data-dms-preview-page="vehicles"]');
+    if (!orders || !vehicles) throw new Error("no rows");
+    expect(
+      orders.compareDocumentPosition(vehicles) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

@@ -416,14 +416,17 @@ function holdsNode(
  * `PeriodSelector` nodes of their trees, at any depth.
  */
 export function fixtureAnswers(
-  pages: readonly { id: string; tree: readonly MockupNode[] }[],
+  pages: readonly {
+    id: string;
+    tree: readonly MockupNode[];
+    /** Where the page is in the spec: `/pages/<index>`, or the module that brings it. */
+    pointer: string;
+  }[],
   isPeriodSelector: (node: MockupNode) => boolean,
 ): FixtureAnswers {
   return {
     warnings: [],
-    pagePointers: new Map(
-      pages.map((page, index) => [page.id, `/pages/${index}`]),
-    ),
+    pagePointers: new Map(pages.map((page) => [page.id, page.pointer])),
     periodPages: new Set(
       pages.flatMap((page) =>
         holdsNode(page.tree, isPeriodSelector) ? [page.id] : [],

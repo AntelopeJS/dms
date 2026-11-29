@@ -7,7 +7,11 @@ import {
   previewInspectMessage,
   previewMinHeightMessage,
 } from "../../utils/blockPreviewMessages";
-import type { MockupCategory, MockupPageState } from "../../utils/mockup";
+import type {
+  MockupCategory,
+  MockupModule,
+  MockupPageState,
+} from "../../utils/mockup";
 import { mockupNavigation, mockupPageRender } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
@@ -36,6 +40,8 @@ const props = defineProps<{
   pages: readonly MockupPageState[];
   /** The sidebar's sections. */
   categories: readonly MockupCategory[];
+  /** The modules under the app's menu. */
+  modules: readonly MockupModule[];
   /** The mockup's title, at the top of the sidebar. */
   title: string;
   /** Whether `page` is drawn on its live routes, with its live tree. */
@@ -60,6 +66,7 @@ const navigation = computed(() =>
     categories: props.categories,
     pages: props.pages,
     active: props.page.id,
+    modules: props.modules,
   }),
 );
 

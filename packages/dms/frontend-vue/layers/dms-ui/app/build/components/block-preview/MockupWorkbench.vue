@@ -209,6 +209,7 @@ const navigation = computed(() =>
     active: currentPage.value?.id,
     editable: canEdit.value,
     widgets: shown.value?.sidebar?.widgets,
+    modules: modules.value,
   }),
 );
 const sections = useMockupSectionWrites({
@@ -396,6 +397,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :pins="pins"
           :pages="pages"
           :categories="categories"
+          :modules="modules"
           :navigation-title="title"
           :data-mode="choice"
           @open="openPage"

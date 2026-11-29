@@ -3,11 +3,12 @@ import type { ConnectionAccess } from "@antelopejs/interface-dms/connection-acce
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { z } from "zod";
 import { generatedFixtureSchema, holdsGenerate } from "./generate";
-import { type MockupModule, moduleIssues } from "./modules";
+import { moduleIssues } from "./modules";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./route-patterns";
 export * from "./modules";
+export * from "./module-manifests";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
@@ -237,6 +238,24 @@ const pageSchema = z
 /** One page of a spec, as written. */
 export type MockupSpecPage = z.infer<typeof pageSchema>;
 
+/**
+ * A module the spec defines itself: its id, its title, an optional icon and
+ * the ids of the spec pages its menu root lists.
+ */
+const customModuleSchema = z
+  .object({
+    id: pageIdSchema,
+    title: z.string(),
+    icon: z.string().optional(),
+    pages: z.array(pageIdSchema).max(MAX_PAGES),
+  })
+  .strict();
+
+export type MockupCustomModule = z.infer<typeof customModuleSchema>;
+
+/** An entry of a spec's `modules`: a catalog id, or a custom module. */
+export type MockupSpecModule = string | MockupCustomModule;
+
 type Issue = (path: (string | number)[], message: string) => void;
 
 /** The fields of a custom page that make it one sketch, which a page of blocks has none of. */
@@ -364,7 +383,10 @@ export const specSchema = z
     data: specDataSchema.optional(),
     categories: z.array(categorySchema).max(MAX_PAGES).optional(),
     sidebar: sidebarSchema.optional(),
-    modules: z.array(z.string()).max(MAX_PAGES).optional(),
+    modules: z
+      .array(z.union([z.string(), customModuleSchema]))
+      .max(MAX_PAGES)
+      .optional(),
     pages: z.array(pageSchema).max(MAX_PAGES),
   })
   .strict()
@@ -393,8 +415,11 @@ export const specSchema = z
       }
       widgets.add(widget.id);
     });
-    for (const { index, message } of moduleIssues(spec.modules ?? [])) {
-      issue(["modules", index], message);
+    for (const { path, message } of moduleIssues(
+      spec.modules ?? [],
+      spec.pages,
+    )) {
+      issue(path, message);
     }
     const known = categories.size
       ? `the categories are ${[...categories].join(", ")}`
@@ -468,6 +493,24 @@ export interface MockupPageState {
   paths: Record<string, string>;
 }
 
+/**
+ * A module as the viewer draws it: a menu root with its sub-sections under
+ * the app's own menu.
+ */
+export interface MockupModule {
+  /** The module's id: a catalog id, or the id a custom module has. */
+  id: string;
+  title: string;
+  /** The catalog entry's icon; a custom module's own, else a default one. */
+  icon: string;
+  /** The npm package building the mockup installs; a custom module has none. */
+  package?: string;
+  /** The module's sub-sections, in menu order: the manifest's, none for a custom module. */
+  categories: MockupCategory[];
+  /** The ids of the pages its root lists, in menu order: the manifest's with overrides in place, or a custom module's list. */
+  pages: string[];
+}
+
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */
 export interface MockupSidebarWidgetState {
   id: string;
@@ -493,7 +536,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
   sidebar?: MockupSidebarState;
-  /** The DMS modules the app needs, from the store catalog; absent when the spec lists none. */
+  /** The modules under the app's menu: catalog modules with their manifest pages, and the spec's own; absent when the spec lists none. */
   modules?: MockupModule[];
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
