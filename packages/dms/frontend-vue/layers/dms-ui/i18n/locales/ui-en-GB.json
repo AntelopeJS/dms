@@ -854,6 +854,7 @@
       "width_mobile": "Mobile",
       "issues": "Issues: {count}",
       "issues_none": "The spec has no issues.",
+      "warnings": "Warnings: {count}",
       "disconnected": "Disconnected. Reconnecting…",
       "waiting": "Waiting for the spec…",
       "writing": "The AI is writing the mockup…",

@@ -854,6 +854,7 @@
       "width_mobile": "Mobile",
       "issues": "Problèmes : {count}",
       "issues_none": "Le spec ne contient aucun problème.",
+      "warnings": "Avertissements : {count}",
       "disconnected": "Déconnecté. Reconnexion…",
       "waiting": "En attente du spec…",
       "writing": "L’IA écrit la maquette…",

@@ -37,6 +37,7 @@ const props = defineProps<{
   selection: string | undefined;
   catalog: ReadonlyMap<string, MockupBlockType>;
   issues: MockupIssue[];
+  warnings: MockupIssue[];
   /** The state the selected sketch, or with none the custom page, is drawn in; undefined for its own `html`. */
   sketchState?: string;
   /** The name of the viewer editing the selected block, when another does: its fields are read-only. */
@@ -218,7 +219,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
         @edit="(edit, key) => emit('edit', edit, key)"
       />
       <div class="px-4 pb-4">
-        <MockupIssues :issues="issues" />
+        <MockupIssues :issues="issues" :warnings="warnings" />
       </div>
     </template>
   </aside>

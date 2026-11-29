@@ -1,4 +1,5 @@
 export * from "./account-deletion.schema";
+export * from "./allowed-keys";
 export * from "./auth.schema";
 export * from "./file.schema";
 export * from "./issue-message";

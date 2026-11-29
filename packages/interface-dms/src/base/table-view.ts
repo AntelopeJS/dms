@@ -90,6 +90,7 @@ export {
   type TableViewColumnsState,
   type TableViewDensity,
   type TableViewGroupBy,
+  type TableViewGroupOrder,
   type TableViewSort,
   type TableViewView,
   type TableViewViewSerialized,

@@ -285,6 +285,63 @@ function pinsGroupedRows(): void {
   });
 }
 
+function ordersGroups(): void {
+  it("keeps a grouped display's order, the badge's items or values listed (fails when order is refused or dropped)", () => {
+    const byItems = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "status", order: "items" },
+        }),
+      ),
+    );
+    const byValues = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "total", order: [120, 80] },
+        }),
+      ),
+    );
+
+    expect(byItems.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "status", order: "items" },
+    });
+    expect(byValues.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "total", order: [120, 80] },
+    });
+  });
+
+  it('refuses order "items" on a column with no badge, and an order on groups by day (fails when either is let through)', () => {
+    const at = "/pages/0/tree/0/options";
+    const noBadge = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        grouped: { groupByField: "total", order: "items" },
+      }),
+    );
+    const byDay = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: { ...BOARD_COLUMNS, due: { type: "date", sortable: true } },
+        grouped: { groupByField: "due", by: "day", order: ["2026-01-01"] },
+      }),
+    );
+
+    expect(noBadge.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
+    ]);
+    expect(byDay.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
+    ]);
+  });
+}
+
 function buildsTabsAndViews(): void {
   it("draws tabsFrom as the builder writes tabs from a badge column: All, then one tab per value in its tone (fails when tabsFrom is refused or dropped)", () => {
     const compiled = compile(
@@ -445,6 +502,7 @@ describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
   buildsBoardsAndGroups();
   pinsGroupedRows();
+  ordersGroups();
   buildsTabsAndViews();
   refusesUnknownTabKeys();
 });

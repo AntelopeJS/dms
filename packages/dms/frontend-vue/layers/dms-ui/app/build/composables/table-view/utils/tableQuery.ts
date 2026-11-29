@@ -7,6 +7,8 @@ interface QueryConfig {
   columnFilters: TableFilter[];
   hiddenFilters?: TableFilter[];
   globalFilter?: string;
+  /** The values of the sorted field, in the order their groups are listed. */
+  groupOrder?: unknown[];
 }
 
 interface TableDataKeyConfig {
@@ -93,6 +95,9 @@ export const buildTableQuery = (config: QueryConfig): TableQueryParams => {
         ? SortDirection.desc
         : SortDirection.asc
       : undefined,
+    ...(config.groupOrder && {
+      groupOrder: JSON.stringify(config.groupOrder),
+    }),
   };
 };
 

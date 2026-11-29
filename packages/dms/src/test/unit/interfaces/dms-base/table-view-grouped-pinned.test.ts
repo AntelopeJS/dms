@@ -64,4 +64,10 @@ describe("[unit] interfaces/dms-base/table-view — grouped pinned rows", () => 
       /pinnedLabel without pinned: true/,
     );
   });
+
+  it("names the missing pinned: true for a lone pinnedLabel even without pinnedRows (fails when the pinnedRows error comes first)", () => {
+    expect(
+      register({ groupByField: "status", pinnedLabel: "Late" }, false),
+    ).to.throw(/pinnedLabel without pinned: true/);
+  });
 });
