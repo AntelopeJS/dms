@@ -30,6 +30,7 @@ import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
+  previewPageLayout,
   previewNavigation,
 } from "./previewNavigation";
 import { useBlockInspector } from "./useBlockInspector";
@@ -194,6 +195,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       padding.value = message.padding ?? padding.value;
       previewNavigation.value = message.navigation;
       previewHeader.value = message.header;
+      previewPageLayout.value = message.pageLayout;
       params.value = message.params;
       revision.value += 1;
     },

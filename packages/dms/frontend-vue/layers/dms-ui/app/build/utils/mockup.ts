@@ -8,6 +8,7 @@ import {
   isPreviewHeader,
   type PreviewHeaderAction,
 } from "./blockPreviewMessages";
+import { isPreviewPageLayout, type PreviewPageLayout } from "./previewPageLayout";
 
 /** A problem in `spec.json`, at a JSON pointer into it (`""` is the whole file). */
 export interface MockupIssue {
@@ -60,6 +61,8 @@ export interface MockupPageState {
   icon?: string;
   description?: string;
   headerActions?: PreviewHeaderAction[];
+  /** The layout the page is drawn in; the dashboard frame when absent. */
+  layout?: PreviewPageLayout;
   options: MockupPageOptions;
   /** What `DmsBlockPreview` draws: fixtures resolved, sketch nodes passed through. */
   tree: PreviewNode[];
@@ -333,6 +336,7 @@ function isPageState(
       description: value.description,
       actions: value.headerActions,
     }) &&
+    (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
     isRecord(value.options) &&
     Array.isArray(value.tree) &&
     isPreviewTree(value.tree) &&

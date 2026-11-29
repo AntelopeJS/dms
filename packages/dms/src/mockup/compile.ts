@@ -390,6 +390,7 @@ function compilePage(
   if (page.icon !== undefined) state.icon = page.icon;
   if (page.description !== undefined) state.description = page.description;
   if (page.headerActions) state.headerActions = page.headerActions;
+  if (page.layout) state.layout = page.layout;
   if (page.livePage) state.livePage = { ref: page.livePage.ref };
   return state;
 }
