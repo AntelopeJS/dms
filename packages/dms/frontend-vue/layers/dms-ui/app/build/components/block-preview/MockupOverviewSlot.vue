@@ -198,7 +198,7 @@ watch(bridge.height, (height) => {
     :title="t('dms.mockup.thumbnail_title', { name: page.title })"
     tabindex="-1"
     aria-hidden="true"
-    :data-drawn="isDrawn || undefined"
+    :data-drawn="isDrawn ? page.id : undefined"
     data-dms-mockup-overview-preview
   />
 </template>

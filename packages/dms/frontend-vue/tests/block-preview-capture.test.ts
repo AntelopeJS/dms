@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   parsePreviewMessage,
-  parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { capturePreviewFrame } from "../layers/dms-ui/app/build/composables/block-preview/previewCapture";
@@ -28,7 +27,7 @@ async function keepSvg(svg: string, width: number, height: number) {
   return new Blob([svg], { type: "image/webp" });
 }
 
-describe("the capture messages", () => {
+describe("the capture request", () => {
   it("parses a capture request with an integer id and nothing else (fails when any capture message is taken for a request)", () => {
     expect(
       parsePreviewMessage({ channel: PREVIEW_CHANNEL, type: "capture", id: 3 }),
@@ -38,54 +37,6 @@ describe("the capture messages", () => {
         parsePreviewMessage({ channel: PREVIEW_CHANNEL, type: "capture", id }),
       ).toBeUndefined();
     }
-  });
-
-  it("parses an answer holding an image Blob, and one holding why the frame could not be drawn (fails when a string or a JSON object stands for the image)", () => {
-    const blob = new Blob(["webp"], { type: "image/webp" });
-    expect(
-      parsePreviewOutboundMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "capture",
-        id: 2,
-        image: blob,
-      }),
-    ).toEqual({
-      channel: PREVIEW_CHANNEL,
-      type: "capture",
-      id: 2,
-      image: blob,
-    });
-    expect(
-      parsePreviewOutboundMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "capture",
-        id: 2,
-        error: "The page is still loading",
-      }),
-    ).toEqual({
-      channel: PREVIEW_CHANNEL,
-      type: "capture",
-      id: 2,
-      error: "The page is still loading",
-    });
-    for (const fake of ["data:image/webp;base64,AAAA", { size: 4 }, null]) {
-      expect(
-        parsePreviewOutboundMessage({
-          channel: PREVIEW_CHANNEL,
-          type: "capture",
-          id: 2,
-          image: fake,
-        }),
-      ).toBeUndefined();
-    }
-    expect(
-      parsePreviewOutboundMessage({
-        channel: PREVIEW_CHANNEL,
-        type: "capture",
-        id: 2,
-        image: new Blob(["<html>"], { type: "text/html" }),
-      }),
-    ).toBeUndefined();
   });
 });
 

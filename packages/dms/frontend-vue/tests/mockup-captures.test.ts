@@ -7,6 +7,10 @@ import {
   pageCapture,
   storePageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import {
+  deleteMockup,
+  renameMockup,
+} from "../layers/dms-ui/app/build/mockups/manage";
 import { mockupPage } from "./helpers/mockup-runtime";
 import { stubObjectUrls } from "./helpers/object-urls";
 
@@ -91,5 +95,26 @@ describe("the captures of a mockup", () => {
     expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
     expect(pageCapture("demo", "p1")).toBeUndefined();
     expect(pageCapture("other", "p1")?.url).toBe("blob:test-3");
+  });
+});
+
+describe("the captures of a mockup that is deleted or renamed", () => {
+  it("are released with the mockup, and a rename of the title alone keeps them (fails when the images of a mockup that is gone stay in memory, or a title change drops them)", async () => {
+    storePageCapture("demo", "p1", "k", image("a"));
+    storePageCapture("other", "p1", "k", image("b"));
+
+    await renameMockup(async () => ({ name: "demo" }), "demo", {
+      title: "Demo",
+    });
+    expect(pageCapture("demo", "p1")?.url).toBe("blob:test-1");
+
+    await renameMockup(async () => ({ name: "demo-2" }), "demo", {
+      name: "demo-2",
+    });
+    expect(pageCapture("demo", "p1")).toBeUndefined();
+
+    await deleteMockup(async () => ({}), "other");
+    expect(pageCapture("other", "p1")).toBeUndefined();
+    expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
   });
 });

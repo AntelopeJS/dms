@@ -125,6 +125,26 @@ describe("capturing a preview", () => {
     await expect(capture).rejects.toThrow("The page is still loading");
   });
 
+  it("settles on an image Blob alone: a string, a JSON object or a Blob of another type in its place is no answer (fails when a data URL or a file that is no image is handed on as the capture)", async () => {
+    say(target, { type: "ready" });
+    const capture = bridge.capture();
+    const [id] = requestIds();
+
+    say(target, {
+      type: "capture",
+      id: defined(id),
+      image: "data:image/webp;base64,AAAA",
+    });
+    say(target, {
+      type: "capture",
+      id: defined(id),
+      image: new Blob(["<html>"], { type: "text/html" }),
+    });
+    say(target, { type: "capture", id: defined(id), image: png("image") });
+
+    expect(await (await capture).text()).toBe("image");
+  });
+
   it("rejects a capture asked before the preview said ready, without posting it (fails when the request is posted to a document that is not listening)", async () => {
     await expect(bridge.capture()).rejects.toThrow("not ready");
     expect(requestIds()).toEqual([]);
