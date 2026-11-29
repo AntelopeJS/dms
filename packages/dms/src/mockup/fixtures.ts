@@ -6,7 +6,7 @@ import type {
   MockupName,
   MockupNode,
 } from "./model";
-import { groupOrderSchema } from "../implementations/dms-base/group-order";
+import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { archiveSide } from "./table-archive";

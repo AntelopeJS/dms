@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { GroupedOptions } from "../options";
 
 /**
@@ -7,6 +8,16 @@ import type { GroupedOptions } from "../options";
  * @internal
  */
 export const MAX_GROUP_ORDER_VALUES = 50;
+
+/**
+ * The values a group order lists: 1 to {@link MAX_GROUP_ORDER_VALUES} scalars.
+ *
+ * @internal
+ */
+export const groupOrderSchema = z
+  .array(z.union([z.string(), z.number(), z.boolean()]))
+  .min(1)
+  .max(MAX_GROUP_ORDER_VALUES);
 
 /**
  * `grouped.order` orders the groups of one value each: `"items"` on a single
