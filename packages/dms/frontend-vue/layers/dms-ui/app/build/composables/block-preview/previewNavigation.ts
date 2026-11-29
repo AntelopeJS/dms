@@ -2,9 +2,9 @@ import { shallowRef } from "vue";
 import {
   previewNavigateMessage,
   previewSectionEditMessage,
-  type PreviewHeader,
   type PreviewNavigation,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewHeader } from "../../utils/previewHeader";
 import type { PreviewPageLayout } from "../../utils/previewPageLayout";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 

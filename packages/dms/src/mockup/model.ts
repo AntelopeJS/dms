@@ -1,13 +1,13 @@
-import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import type { ConnectionAccess } from "@antelopejs/interface-dms/connection-access";
-import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { z } from "zod";
 import { generatedFixtureSchema, holdsGenerate } from "./generate";
 import { type MockupModule, moduleIssues } from "./modules";
+import { headerActionSchema, type MockupHeaderAction } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./route-patterns";
 export * from "./modules";
+export * from "./header-action";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
@@ -189,22 +189,6 @@ const livePageSchema = z
   .strict();
 
 export type MockupLivePage = z.infer<typeof livePageSchema>;
-
-/**
- * A button right of a page's title: the look of a `PageHeaderButton` of
- * `DefaultLayout({ headerActions })`. Where it goes is code, so a mockup holds
- * none.
- */
-const headerActionSchema = z
-  .object({
-    label: z.string(),
-    icon: z.string().optional(),
-    color: z.enum(TONES).optional(),
-    variant: z.nativeEnum(ButtonVariant).optional(),
-  })
-  .strict();
-
-export type MockupHeaderAction = z.infer<typeof headerActionSchema>;
 
 /**
  * A section of the sidebar, as a category of the dashboard's menu groups its
@@ -517,6 +501,7 @@ export interface MockupPageState {
   links: string[];
   icon?: string;
   description?: string;
+  /** The header buttons, each target's `page:<id>` link the viewer's URL of that page. */
   headerActions?: MockupHeaderAction[];
   /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. */
   layout?: MockupPageLayout;

@@ -114,6 +114,8 @@ function stubRuntime(): void {
     siteLayoutTree: ref({ fullId: "", children: {}, childrenOrders: [] }),
   }));
   vi.stubGlobal("defineShortcuts", () => {});
+  vi.stubGlobal("useConfirm", () => ({ confirm: vi.fn(async () => true) }));
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
   vi.stubGlobal("resolveDmsComponent", (name: string) =>
     name === "DmsPreviewPageHeader"
       ? PreviewPageHeader

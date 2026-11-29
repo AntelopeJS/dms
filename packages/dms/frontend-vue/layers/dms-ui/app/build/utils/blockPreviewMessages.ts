@@ -4,9 +4,8 @@ import {
   isNumber,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import { ButtonVariant } from "../../../../dms-core/app/types/button";
-import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
 import { isObjectValue } from "./json";
+import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
   isPreviewTheme,
@@ -70,41 +69,6 @@ export interface PreviewNavigation {
 /** A sketch the sidebar draws among its widgets, `caption` over it. */
 export interface PreviewSidebarWidget extends PreviewSketch {
   id: string;
-}
-
-type ButtonVariantValue = `${ButtonVariant}`;
-
-const HEADER_COLORS = new Set<string>(Object.values(Color));
-const HEADER_VARIANTS = new Set<string>(Object.values(ButtonVariant));
-
-/** Whether `value` is a color a header button takes. */
-export function isHeaderColor(
-  value: Parameters<typeof isString>[0],
-): value is ColorValue {
-  return isString(value) && HEADER_COLORS.has(value);
-}
-
-/** Whether `value` is a variant a header button takes. */
-export function isHeaderVariant(
-  value: Parameters<typeof isString>[0],
-): value is ButtonVariantValue {
-  return isString(value) && HEADER_VARIANTS.has(value);
-}
-
-/** A button right of the page title, as the header draws it. */
-export interface PreviewHeaderAction {
-  label: string;
-  icon?: string;
-  color?: ColorValue;
-  variant?: ButtonVariantValue;
-}
-
-/** The page header the preview draws above the blocks, as the dashboard draws a page's. */
-export interface PreviewHeader {
-  title: string;
-  icon?: string;
-  description?: string;
-  actions?: PreviewHeaderAction[];
 }
 
 /** A box in the preview's document, in CSS pixels from its top-left corner. */
@@ -353,28 +317,6 @@ export function isPreviewNavigation(
     value.sections.every(isNavigationSection) &&
     (value.widgets === undefined ||
       (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
-  );
-}
-
-function isHeaderAction(value: unknown): value is PreviewHeaderAction {
-  return (
-    isRecord(value) &&
-    isString(value.label) &&
-    isOptionalString(value.icon) &&
-    (value.color === undefined || isHeaderColor(value.color)) &&
-    (value.variant === undefined || isHeaderVariant(value.variant))
-  );
-}
-
-/** Whether `value` is a page header a `render` may carry, every button checked. */
-export function isPreviewHeader(value: unknown): value is PreviewHeader {
-  return (
-    isRecord(value) &&
-    isString(value.title) &&
-    isOptionalString(value.icon) &&
-    isOptionalString(value.description) &&
-    (value.actions === undefined ||
-      (Array.isArray(value.actions) && value.actions.every(isHeaderAction)))
   );
 }
 

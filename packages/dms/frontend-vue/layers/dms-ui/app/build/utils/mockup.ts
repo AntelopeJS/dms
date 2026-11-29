@@ -4,11 +4,11 @@ import {
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import { isPreviewTree, type PreviewNode } from "./blockPreview";
+import { isPreviewHeader, type PreviewHeaderAction } from "./previewHeader";
 import {
-  isPreviewHeader,
-  type PreviewHeaderAction,
-} from "./blockPreviewMessages";
-import { isPreviewPageLayout, type PreviewPageLayout } from "./previewPageLayout";
+  isPreviewPageLayout,
+  type PreviewPageLayout,
+} from "./previewPageLayout";
 
 /** A problem in `spec.json`, at a JSON pointer into it (`""` is the whole file). */
 export interface MockupIssue {
