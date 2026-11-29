@@ -463,7 +463,7 @@ describe("the preview's layout around a page", () => {
     app?.unmount();
 
     const { default: SettingsShell } =
-      await import("../layers/dms-layout/app/build/components/pages/settings/shell/SettingsShell.vue");
+      await import("../layers/dms-layout/app/entries/components/pages/settings/shell/SettingsShell");
     app = createApp(() => h(SettingsShell));
     install(app);
     app.mount(host);
