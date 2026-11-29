@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { FormComponents } from "../../form-schema";
 import { DataType, RegisterDataType } from "../core";
+import type { ValueProxyOrValue } from "@antelopejs/interface-database";
 import { DefaultDataCompareTypes } from "../compare-types";
 import {
   BicTypeOptions,
@@ -10,6 +11,7 @@ import {
   VatNumberTypeOptions,
 } from "./options";
 import {
+  identifierFilterText,
   isCompanyNumberCountry,
   readBic,
   readCompanyNumber,
@@ -25,6 +27,33 @@ const IDENTIFIER_COMPARE_TYPES = [
   DefaultDataCompareTypes.IsEmpty,
   DefaultDataCompareTypes.IsNotEmpty,
 ];
+
+type FilterArguments = Parameters<DataType["filter"]>;
+
+/**
+ * Filters an identifier column on the text `read` makes of the typed value,
+ * so `is` and `contains` find the stored compact identifier. `is` and
+ * `is_not` compare that text as text: a company number's digits are not a
+ * number.
+ */
+function filterIdentifier(
+  type: DataType,
+  read: (value: string) => string | undefined,
+  [context, proxy, key, value, mode, row]: FilterArguments,
+): ValueProxyOrValue<boolean> {
+  const text = identifierFilterText(String(value), read);
+  if (mode === "is") return proxy.eq(text);
+  if (mode === "is_not") return proxy.ne(text);
+  return DataType.prototype.filter.call(
+    type,
+    context,
+    proxy,
+    key,
+    text,
+    mode,
+    row,
+  );
+}
 
 /**
  * A string schema that stores what `read` returns and refuses, with
@@ -62,6 +91,10 @@ export class IbanType extends DataType {
     });
   }
 
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterIdentifier(this, readIban, args);
+  }
+
   getValidation() {
     return identifierSchema(readIban, "$dms.field_errors.invalid_iban");
   }
@@ -84,6 +117,10 @@ export class BicType extends DataType {
       identifier: "bic",
       placeholder: this.options.placeholder,
     });
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterIdentifier(this, readBic, args);
   }
 
   getValidation() {
@@ -109,6 +146,14 @@ export class VatNumberType extends DataType {
       placeholder: this.options.placeholder,
       defaultCountry: this.options.defaultCountry,
     });
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterIdentifier(
+      this,
+      (value) => readVatNumber(value, this.options.defaultCountry),
+      args,
+    );
   }
 
   getValidation() {
@@ -144,6 +189,14 @@ export class CompanyNumberType extends DataType {
       placeholder: this.options.placeholder,
       country: this.options.country,
     });
+  }
+
+  override filter(...args: FilterArguments): ValueProxyOrValue<boolean> {
+    return filterIdentifier(
+      this,
+      (value) => readCompanyNumber(value, this.options.country),
+      args,
+    );
   }
 
   getValidation() {

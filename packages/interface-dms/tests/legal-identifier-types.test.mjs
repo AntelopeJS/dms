@@ -142,3 +142,50 @@ await test("each identifier type registers under its id and draws the identifier
   }
   assert.equal(types.company_number.inputComponent().options.country, "BE");
 });
+
+/**
+ * What a filter of `type` asks the database for, read off a proxy that
+ * records the comparison instead of running it.
+ *
+ * @param {import("../dist/component-options/data-type.js").DataType} type
+ * @param {string} mode
+ * @param {string} value
+ */
+function filterQuery(type, mode, value) {
+  const proxy = {
+    /** @param {unknown} compared */
+    eq: (compared) => ({ eq: compared }),
+    /** @param {unknown} compared */
+    ne: (compared) => ({ ne: compared }),
+    /** @param {string} pattern */
+    match: (pattern) => ({ match: pattern }),
+  };
+  return type.filter({}, proxy, "field", value, mode, {});
+}
+
+await test("a filter typed as printed looks for the stored compact identifier (fails when the typed text reaches the database as typed)", () => {
+  const iban = new DefaultDataTypes.IbanType();
+  assert.deepEqual(filterQuery(iban, "contains", "be68 5390"), {
+    match: "(?i)BE685390",
+  });
+  assert.deepEqual(filterQuery(iban, "is", "be68 5390 0754 7034"), {
+    eq: "BE68539007547034",
+  });
+  const vat = new DefaultDataTypes.VatNumberType({ defaultCountry: "BE" });
+  assert.deepEqual(filterQuery(vat, "is_not", "0123.456.749"), {
+    ne: "BE0123456749",
+  });
+});
+
+await test("a company number filter compares text, not the number its digits spell (fails when 0123456749 is read as 123456749)", () => {
+  const belgian = new DefaultDataTypes.CompanyNumberType({ country: "BE" });
+  assert.deepEqual(filterQuery(belgian, "is", "0123456749"), {
+    eq: "0123456749",
+  });
+  assert.deepEqual(filterQuery(belgian, "is", "0123.456.749"), {
+    eq: "0123456749",
+  });
+  assert.deepEqual(filterQuery(belgian, "contains", "0123.456"), {
+    match: "(?i)0123456",
+  });
+});

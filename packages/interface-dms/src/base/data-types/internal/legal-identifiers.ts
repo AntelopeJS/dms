@@ -1,11 +1,20 @@
 import type { CompanyNumberCountry } from "../default/options";
 
-/**
- * @internal What a person types, without its spaces, dots, dashes and
- * slashes, in upper case.
- */
-export function compactIdentifier(value: string): string {
+/** What a person types, without its spaces, dots, dashes and slashes, in upper case. */
+function compactIdentifier(value: string): string {
   return value.replace(/[\s.\-/]/g, "").toUpperCase();
+}
+
+/**
+ * @internal What a filter of an identifier column looks for: the identifier
+ * `read` makes of the typed text, or else that text compacted, so a part of
+ * an identifier typed as printed (`BE68 5390`) finds the stored one.
+ */
+export function identifierFilterText(
+  value: string,
+  read: (value: string) => string | undefined,
+): string {
+  return read(value) ?? compactIdentifier(value);
 }
 
 /** The remainder of a digit string of any length divided by 97. */
@@ -42,11 +51,6 @@ export function readIban(value: string): string | undefined {
     (letter) => String(letter.charCodeAt(0) - 55),
   );
   return mod97(numeric) === 1 ? iban : undefined;
-}
-
-/** @internal An IBAN as printed, in groups of four: `BE68 5390 0754 7034`. */
-export function formatIban(iban: string): string {
-  return iban.replace(/(.{4})(?=.)/g, "$1 ");
 }
 
 const BIC = /^[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?$/;
@@ -104,20 +108,6 @@ export function readCompanyNumber(
     ? compact.slice(country.length)
     : compact;
   return COMPANY_NUMBER_READERS.get(country)?.(digits);
-}
-
-/**
- * @internal A company registration number as its country prints it:
- * `0123.456.749` in Belgium, `123 456 782` in France.
- */
-export function formatCompanyNumber(
-  number: string,
-  country: CompanyNumberCountry,
-): string {
-  if (country === "BE") {
-    return `${number.slice(0, 4)}.${number.slice(4, 7)}.${number.slice(7)}`;
-  }
-  return number.replace(/(\d{3})(?=\d)/g, "$1 ");
 }
 
 /**
