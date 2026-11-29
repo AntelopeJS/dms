@@ -10,6 +10,7 @@ import {
   builtPageSync,
   type PageReader,
 } from "./built-sync";
+import { captureUpdatedAt } from "./capture";
 import { compileSpec, parseSpec } from "./compile";
 import type { Clock } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
@@ -81,6 +82,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
+  /** When the image of the first page was last written, ISO 8601; absent when the mockup has none. */
+  capturedAt?: string;
 }
 
 /** One mockup as `GET /api/mockup` lists it. */
@@ -230,6 +233,8 @@ export class MockupStore {
       openComments: await this.openComments(name),
       updatedAt: file.updatedAt,
     };
+    const capturedAt = await captureUpdatedAt(this.mockupsDir, name);
+    if (capturedAt) base.capturedAt = capturedAt.toISOString();
     if (title !== undefined) base.title = title;
     if (source !== undefined) base.source = source;
     if (!built) return { ...base, status: "draft" };
