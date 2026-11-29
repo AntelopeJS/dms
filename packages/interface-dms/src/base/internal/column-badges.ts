@@ -101,8 +101,9 @@ function tabId(column: string, value: string): string {
 }
 
 /**
- * "All", then a tab per badge of `column` in its order, filtering the rows
- * that hold its value and drawn in its tone.
+ * A tab per badge of `column` in its order, filtering the rows that hold its
+ * value and drawn in its tone. The dashboard draws the "all" tab before them
+ * in its own locale.
  *
  * @internal
  */
@@ -122,5 +123,5 @@ export function badgeTabs(
       textColor: badge.tone,
     };
   });
-  return [{ id: ALL_TAB_ID, label: "All" }, ...tabs];
+  return tabs;
 }

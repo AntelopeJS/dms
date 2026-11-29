@@ -310,7 +310,7 @@ function ordersGroups(): void {
 }
 
 function buildsTabsAndViews(): void {
-  it("draws tabsFrom as the builder writes tabs from a badge column: All, then one tab per value in its tone (fails when tabsFrom is refused or dropped)", () => {
+  it("draws tabsFrom as the builder writes tabs from a badge column: one tab per value in its tone, after the dashboard's own translated All (fails when tabsFrom is refused or dropped, or writes an English All)", () => {
     const compiled = compile(
       tableOf({
         fetchUrl: "fixture:orders",
@@ -321,7 +321,6 @@ function buildsTabsAndViews(): void {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(compiledTable(compiled).tabs).to.deep.equal([
-      { id: "all", label: "All" },
       {
         id: "status-paid",
         label: "Paid",
