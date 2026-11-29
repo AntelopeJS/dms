@@ -64,6 +64,13 @@ export default defineConfig({
       importOverrides: [],
       disabledExports: [],
     },
+    "dms-database": {
+      source: {
+        type: "package",
+        package: "@antelopejs/dms-database",
+        version: "0.7.1-next.238.g1a5372f",
+      },
+    },
     "auth-jwt": {
       source: {
         type: "package",
