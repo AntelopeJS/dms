@@ -132,10 +132,45 @@ function offersQuickFilterValues(type: DataType): boolean {
 const warnedValuelessQuickFilters = new Set<string>();
 
 /**
- * Warns, once per table and field, about a quick filter whose column offers
- * nothing to pick — a free-text string, a number, a date, a select without
- * items: the browser leaves it out of the toolbar. Not thrown, so that an
- * application already declaring one keeps starting.
+ * A quick filter whose column offers nothing to pick — a free-text string, a
+ * number, a date, a select without items: its position in `quickFilters`, its
+ * field, and why the browser leaves it out of the toolbar.
+ *
+ * @internal
+ */
+export interface ValuelessQuickFilter {
+  index: number;
+  field: string;
+  message: string;
+}
+
+/**
+ * The quick filters of `quickFilters` whose column offers nothing to pick. A
+ * field naming no column is not one of them.
+ *
+ * @internal
+ */
+export function valuelessQuickFilters(
+  columns: Record<string, Pick<ColumnOptions, "type"> | undefined>,
+  quickFilters: readonly TableViewQuickFilter[] | undefined,
+): ValuelessQuickFilter[] {
+  return (quickFilters ?? []).flatMap(({ field }, index) => {
+    const column = Object.hasOwn(columns, field) ? columns[field] : undefined;
+    if (!column || offersQuickFilterValues(column.type)) return [];
+    return [
+      {
+        index,
+        field,
+        message: `column "${field}" (${getDataTypeId(column.type) ?? "custom type"}) has no values to pick, so the toolbar leaves it out. A quick filter needs a select with items, a boolean, a status or a relation column; filter a free-text column from the filters row or the search instead.`,
+      },
+    ];
+  });
+}
+
+/**
+ * Warns, once per table and field, about each of
+ * {@link valuelessQuickFilters}. Not thrown, so that an application already
+ * declaring one keeps starting.
  *
  * @internal
  */
@@ -144,14 +179,15 @@ export function warnIfQuickFiltersLackValues(
   columns: Record<string, Pick<ColumnOptions, "type"> | undefined>,
   quickFilters: TableViewQuickFilter[] | undefined,
 ): void {
-  for (const { field } of quickFilters ?? []) {
-    const column = Object.hasOwn(columns, field) ? columns[field] : undefined;
-    if (!column || offersQuickFilterValues(column.type)) continue;
+  for (const { field, message } of valuelessQuickFilters(
+    columns,
+    quickFilters,
+  )) {
     const key = `${controllerName} ${field}`;
     if (warnedValuelessQuickFilters.has(key)) continue;
     warnedValuelessQuickFilters.add(key);
     Logging.Warn(
-      `[DMS] TableView quickFilters on ${controllerName}: column "${field}" (${getDataTypeId(column.type) ?? "custom type"}) has no values to pick, so the toolbar leaves it out. A quick filter needs a select with items, a boolean, a status or a relation column; filter a free-text column from the filters row or the search instead.`,
+      `[DMS] TableView quickFilters on ${controllerName}: ${message}`,
     );
   }
 }

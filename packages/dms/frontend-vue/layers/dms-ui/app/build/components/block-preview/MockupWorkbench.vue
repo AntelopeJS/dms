@@ -98,6 +98,7 @@ const {
   categories,
   modules,
   issues,
+  warnings,
   requestedPage,
   record,
   open: openPage,
@@ -440,6 +441,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :selection="editing.selection.value"
         :catalog="catalog.byType.value"
         :issues="issues"
+        :warnings="warnings"
         :locked-by="locks.blocker.value?.name"
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')

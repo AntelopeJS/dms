@@ -1,12 +1,14 @@
 import {
   type BlockOptionSchema,
   type BlockTypeDescriptor,
+  GetBlockSchema,
   ValidateBlockOptions,
 } from "@antelopejs/interface-dms/base/block-types";
 import { DEFAULT_PERIOD_SCOPE } from "@antelopejs/interface-dms/base/period-selector";
 import { z } from "zod";
 import type { Json, JsonObject, MockupIssue, MockupNode } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
+import { unknownKeyWarnings } from "./unknown-keys";
 
 type OptionsDescription = Record<string, BlockOptionSchema>;
 
@@ -145,7 +147,8 @@ const formSections: PreviewAdapter = {
           message: `no field of the form has the id "${id}"`,
         });
       });
-      return { ...section, fields: [] };
+      const { fieldIds: _fieldIds, ...rest } = section;
+      return { ...rest, fields: [] };
     });
     return { ...options, sections: adapted };
   },
@@ -172,6 +175,57 @@ const formSections: PreviewAdapter = {
   },
 };
 
+/**
+ * A field as its factory takes it: a field written as the form component
+ * reads it holds its input in `component`, which the factory takes as
+ * `inputComponent`. A group's fields go the same way.
+ */
+function factoryField(entry: Json): Json {
+  const parsed = jsonObjectSchema.safeParse(entry);
+  if (!parsed.success) return entry;
+  const { component, ...field } = parsed.data;
+  const group = entriesSchema.safeParse(field.fields);
+  if (group.success) {
+    return { ...parsed.data, fields: group.data.map(factoryField) };
+  }
+  if (component === undefined) return entry;
+  return Object.hasOwn(field, "inputComponent")
+    ? field
+    : { ...field, inputComponent: component };
+}
+
+function factoryFields(entries: Json | undefined): Json | undefined {
+  const parsed = entriesSchema.safeParse(entries);
+  return parsed.success ? parsed.data.map(factoryField) : entries;
+}
+
+/**
+ * A spec may write a form as its component reads it: each field's input in
+ * `component`, and the `schema` the factory derives from the fields. Both
+ * go back to the factory's input, which has no key for either.
+ */
+const formComponentLayout: PreviewAdapter = {
+  applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
+  toComponentOptions: (options) => options,
+  toFactoryInput(_descriptor, options) {
+    const { schema: _schema, fields, sections, ...rest } = options;
+    const parsedSections = z.array(jsonObjectSchema).safeParse(sections);
+    const factorySections = parsedSections.success
+      ? parsedSections.data.map((section) => {
+          const held = factoryFields(section.fields);
+          return held === undefined ? section : { ...section, fields: held };
+        })
+      : sections;
+    const factoryFieldList = factoryFields(fields);
+    return {
+      ...rest,
+      ...(factoryFieldList !== undefined && { fields: factoryFieldList }),
+      ...(factorySections !== undefined && { sections: factorySections }),
+    };
+  },
+  describe: (config) => config,
+};
+
 const PERIOD_SELECTOR_TYPE = "PeriodSelector";
 
 /**
@@ -192,6 +246,7 @@ const periodScopeId: PreviewAdapter = {
 const PREVIEW_ADAPTERS: readonly PreviewAdapter[] = [
   blockChildren,
   formSections,
+  formComponentLayout,
   periodScopeId,
 ];
 
@@ -262,23 +317,52 @@ export function validateBlockChildren(
 }
 
 /**
+ * Where a check of a node's options files what it finds: what breaks the
+ * spec, and what it likely does not show as meant. A node a mockup checks as
+ * another block type names its own in `blockType`, and `skip` names the
+ * top-level keys the mockup reads itself.
+ */
+interface OptionsReport {
+  issues: MockupIssue[];
+  warnings: MockupIssue[];
+  blockType?: string;
+  skip?: ReadonlySet<string>;
+}
+
+/**
  * Checks the options of a block node against its registered schema, each
- * issue at its pointer into the spec (`pointer` is the node's options).
+ * issue at its pointer into the spec (`pointer` is the node's options). A
+ * key the schema does not declare is a warning: the block draws nothing from
+ * it.
  */
 export function validateBlockOptions(
   descriptor: BlockTypeDescriptor,
   node: MockupNode,
   options: JsonObject,
   pointer: string,
-  issues: MockupIssue[],
+  report: OptionsReport,
 ): void {
+  const { issues } = report;
   const input = adaptersOf(descriptor).reduce(
     (current, adapter) =>
       adapter.toFactoryInput(descriptor, current, node, pointer, issues),
     options,
   );
   const result = ValidateBlockOptions(descriptor.type, input);
-  if (result.valid) return;
+  if (result.valid) {
+    const schema = GetBlockSchema(descriptor.type);
+    if (!schema) return;
+    report.warnings.push(
+      ...unknownKeyWarnings(
+        report.blockType ?? descriptor.type,
+        input,
+        schema,
+        pointer,
+        report.skip,
+      ),
+    );
+    return;
+  }
   issues.push(
     ...result.issues.map((issue) => ({
       path: `${pointer}${issue.pointer}`,

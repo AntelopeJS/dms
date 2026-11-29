@@ -33,11 +33,19 @@ function isRecord(
   return isObject(value) && value !== null;
 }
 
-/** The URL an Inertia visit goes to, as its `before` event carries it. */
-function visitUrlOf(event: Event): URL | undefined {
+/** The part of an Inertia visit the frame reads, from its `before` event. */
+interface PendingVisit {
+  url: URL;
+  /** Set when the router fetches the page ahead, on hover, without opening it. */
+  prefetch: boolean;
+}
+
+/** The visit an Inertia `before` event announces. */
+function visitOf(event: Event): PendingVisit | undefined {
   if (!(event instanceof CustomEvent) || !isRecord(event.detail)) return;
   const visit = event.detail.visit;
-  return isRecord(visit) && visit.url instanceof URL ? visit.url : undefined;
+  if (!isRecord(visit) || !(visit.url instanceof URL)) return;
+  return { url: visit.url, prefetch: visit.prefetch === true };
 }
 
 /** The page of the mockup the link under `target` opens, when it is one. */
@@ -61,7 +69,8 @@ function isPlainClick(event: MouseEvent): boolean {
 /**
  * Keeps the preview on its page, as a frame of the mockup viewer: a visit to
  * another page is cancelled, and when it goes to a page of the mockup, the
- * embedding page opens that page instead. A plain click on a link to a page of
+ * embedding page opens that page instead. A prefetch of a hovered link is
+ * cancelled and opens nothing. A plain click on a link to a page of
  * the mockup does the same while the page is not inspected; an Inertia link
  * would visit it, a plain anchor would load it in the frame. Escape is handed
  * to the embedding page when no menu or dialog of the page is open.
@@ -72,10 +81,11 @@ export function usePreviewLinks(options: PreviewLinksOptions): PreviewLinks {
   }
 
   function onVisit(event: Event): void {
-    const url = visitUrlOf(event);
-    if (!url || url.pathname === window.location.pathname) return;
+    const visit = visitOf(event);
+    if (!visit || visit.url.pathname === window.location.pathname) return;
     event.preventDefault();
-    const link = mockupLinkOf(url.href, window.location.href);
+    if (visit.prefetch) return;
+    const link = mockupLinkOf(visit.url.href, window.location.href);
     if (link) follow(link);
   }
 
