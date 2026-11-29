@@ -19,6 +19,10 @@ export const MOCKUP_MODULE_SLOT = "mockup-module";
 const SECTION_ID_PREFIX = "mockup-section:";
 const PAGE_ID_PREFIX = "mockup-page:";
 const MODULE_ID_PREFIX = "mockup-module:";
+/** Sets a module's sub-section, its label and its rows, in from the module's root. */
+const MODULE_NESTED_CLASS = "ps-6";
+/** Spaces a sub-section's label from the rows above it. */
+const MODULE_SECTION_LABEL_CLASS = `${MODULE_NESTED_CLASS} pt-3`;
 
 /** A mockup section's header: the default section's has no category. */
 export interface MockupMenuSection {
@@ -118,17 +122,24 @@ function moduleSectionLabel(
     label: category.title,
     icon: category.icon,
     slot: MOCKUP_MODULE_SLOT,
+    class: MODULE_SECTION_LABEL_CLASS,
     "data-dms-preview-module-section": category.id,
   };
 }
 
-/** A module page's row: it picks the page like a spec page's, but is no entry, so it is never dragged or edited. */
+/**
+ * A module page's row: it picks the page like a spec page's, but is no
+ * entry, so it is never dragged or edited. A row of a sub-section is set in
+ * under its label.
+ */
 function modulePageItem(
   item: PreviewNavigationItem,
   isActive: boolean,
+  isNested: boolean,
   select: (id: string) => void,
 ): NavigationMenuItem {
   return {
+    ...(isNested && { class: MODULE_NESTED_CLASS }),
     label: item.label,
     icon: item.icon ?? DEFAULT_PAGE_ICON,
     active: isActive,
@@ -151,7 +162,14 @@ function moduleGroup(
       group.push(moduleSectionLabel(module, section.category));
     }
     for (const item of section.items) {
-      group.push(modulePageItem(item, item.id === active, select));
+      group.push(
+        modulePageItem(
+          item,
+          item.id === active,
+          section.category !== undefined,
+          select,
+        ),
+      );
     }
   }
   return group;

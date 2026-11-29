@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { bundledCatalog } from "../store/catalog";
 import type { MockupModule, MockupSpecModule, MockupSpecPage } from "./model";
 import { manifestOf } from "./module-manifests";
@@ -8,7 +7,7 @@ export const DEFAULT_MODULE_ICON = "i-ph-squares-four";
 
 /** Whether a spec's `modules` entry names a catalog module, as a custom module is an object. */
 export function isCatalogModule(entry: MockupSpecModule): entry is string {
-  return z.string().safeParse(entry).success;
+  return typeof entry === "string";
 }
 
 /** The ids of the bundled store catalog, the modules a spec may list. */
