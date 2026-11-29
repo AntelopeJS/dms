@@ -130,6 +130,8 @@ export interface PreviewRenderMessage {
   header?: PreviewHeader;
   /** The route parameters the blocks fill `{{params.X}}` with, as a page's route gives them; none when absent. */
   params?: Record<string, string>;
+  /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
+  query?: Record<string, string>;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -411,6 +413,11 @@ function parseBlockRects(
   return blocks.every((block) => block !== undefined) ? blocks : undefined;
 }
 
+/** Whether `value` is absent, or an object of strings, as a render's `params` and `query` are. */
+const isOptionalStringRecord = (value: Parameters<typeof isObject>[0]) =>
+  value === undefined ||
+  (isRecord(value) && Object.values(value).every(isString));
+
 function isRenderMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewRenderMessage {
@@ -425,8 +432,8 @@ function isRenderMessage(
     (value.padding === undefined || isBoolean(value.padding)) &&
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
-    (value.params === undefined ||
-      (isRecord(value.params) && Object.values(value.params).every(isString)))
+    isOptionalStringRecord(value.params) &&
+    isOptionalStringRecord(value.query)
   );
 }
 

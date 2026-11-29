@@ -1,4 +1,4 @@
-import type { MockupPageState } from "./mockup";
+import { type MockupPageState, readQueryValue } from "./mockup";
 
 /** Where the viewer draws a mockup: a spec's `page:<id>` link compiles to it. */
 export const MOCKUP_VIEWER_PATH = "/mockup";
@@ -7,6 +7,40 @@ const PAGE_QUERY = "page";
 
 /** The viewer's query naming the row a page with a route shows. */
 export const RECORD_QUERY = "record";
+
+/**
+ * The query parameters the viewer and its preview read themselves: the
+ * mockup, the page, the canvas width, the data shown, the preview's state and
+ * its fixtures-only switch.
+ */
+const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
+  "name",
+  PAGE_QUERY,
+  "width",
+  "data",
+  "state",
+  "fixtures",
+]);
+
+/**
+ * The query of the page the viewer shows, which its tables'
+ * `queryParamFilters` and its `{{query.X}}` tokens read: the viewer's URL
+ * query, `?record=` included, without the parameters the viewer reads
+ * itself. None when nothing is left.
+ */
+export function mockupPageQuery(
+  query: Readonly<
+    Record<string, string | null | readonly (string | null)[] | undefined>
+  >,
+): Record<string, string> | undefined {
+  const entries = Object.entries(query).flatMap(([key, value]) => {
+    const read = readQueryValue(value);
+    return VIEWER_QUERY_KEYS.has(key) || read === undefined
+      ? []
+      : [[key, read] as const];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
 
 /** A page of the mockup a link opens, and the row it shows there. */
 export interface MockupLink {

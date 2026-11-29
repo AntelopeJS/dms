@@ -18,6 +18,11 @@ import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
 } from "../../build/utils/previewFixturesOnly";
+import {
+  previewRouteQuery,
+  STATE_QUERY,
+} from "../../build/utils/previewPageQuery";
+import { detach } from "../../build/composables/detach";
 import { childComponentId } from "../../utils/componentId";
 
 const { resolveError } = useApiErrorPresenter();
@@ -57,7 +62,6 @@ const props = withDefaults(
 );
 
 const BLOCK_TYPES_ENDPOINT = "/api/block-preview/types";
-const STATE_QUERY = "state";
 
 const { t, locale, locales, setLocale } = useI18n();
 const route = useDmsRoute();
@@ -101,6 +105,14 @@ const routeParams = computed(() => embed?.params.value);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
 const isPadded = computed(
   () => embed?.padding.value ?? (props.embed || props.padding),
+);
+
+watch(
+  () => embed?.query.value,
+  (pageQuery) => {
+    const next = previewRouteQuery(route.query, pageQuery);
+    if (next) detach(useDmsRouter().replace({ query: next }));
+  },
 );
 
 const resolved = computed<PreviewResolvedNode[]>(() =>

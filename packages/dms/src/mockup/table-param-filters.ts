@@ -1,0 +1,92 @@
+import type { TableViewOptions } from "@antelopejs/interface-dms/base/table-view";
+import type { FixtureScope } from "./fixtures";
+import type { MockupIssue } from "./model";
+
+/**
+ * The query parameters the viewer and its preview read themselves: the
+ * mockup, the page, the canvas width, the data shown, and the preview's state
+ * and fixtures-only switch. The preview hands a page every other parameter of
+ * the viewer's URL, `?record=` included.
+ */
+const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
+  "name",
+  "page",
+  "width",
+  "data",
+  "state",
+  "fixtures",
+]);
+
+interface ParamFilterOptions {
+  queryParamFilters?: TableViewOptions["queryParamFilters"];
+  routeParamFilters?: TableViewOptions["routeParamFilters"];
+  capabilities?: { filter?: boolean };
+}
+
+function routeParamIssue(
+  param: string,
+  route: FixtureScope["route"],
+): string | undefined {
+  if (!route) {
+    return `the page has no route, so it has no parameter "${param}": give it a parent and "route": ":${param}"`;
+  }
+  if (route.param === param) return undefined;
+  return `the page's route has no parameter "${param}": its parameter is "${route.param}"`;
+}
+
+/**
+ * What keeps a mockup table's `routeParamFilters` and `queryParamFilters`
+ * from filtering its rows in the preview: a route parameter the page's route
+ * does not name, a query parameter the viewer reads itself, or route filters
+ * on a table whose rows route is not asked to filter.
+ */
+export function paramFilterIssues(
+  options: ParamFilterOptions,
+  pointer: string,
+  route: FixtureScope["route"],
+): MockupIssue[] {
+  const issues: MockupIssue[] = [];
+  const routeParams = Object.keys(options.routeParamFilters ?? {});
+  const filters = options.capabilities?.filter ?? !options.capabilities;
+  if (routeParams.length > 0 && !filters) {
+    issues.push({
+      path: `${pointer}/routeParamFilters`,
+      message:
+        "routeParamFilters needs capabilities.filter: the rows route applies the filters",
+    });
+  }
+  for (const param of routeParams) {
+    const message = routeParamIssue(param, route);
+    if (message) {
+      issues.push({ path: `${pointer}/routeParamFilters/${param}`, message });
+    }
+  }
+  for (const param of Object.keys(options.queryParamFilters ?? {})) {
+    if (!VIEWER_QUERY_KEYS.has(param)) continue;
+    issues.push({
+      path: `${pointer}/queryParamFilters/${param}`,
+      message: `the viewer reads "?${param}=" itself, so no filter sees it: name the parameter otherwise, or filter by the open row with routeParamFilters`,
+    });
+  }
+  return issues;
+}
+
+/** The `?` that starts a query a fixture key cannot carry. */
+const QUERY_START = "?";
+
+/**
+ * The issue of a fixture key written with a query, such as
+ * `lines?orderId={{params.id}}`: a fixture key names its rows whole, and a
+ * table filters them by the URL with its parameter filters.
+ */
+export function fixtureQueryIssue(
+  key: string,
+  pointer: string,
+): MockupIssue | undefined {
+  const start = key.indexOf(QUERY_START);
+  if (start === -1) return undefined;
+  return {
+    path: pointer,
+    message: `a fixture key takes no query: read "fixture:${key.slice(0, start)}" and filter its rows with routeParamFilters or queryParamFilters`,
+  };
+}
