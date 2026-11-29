@@ -99,6 +99,13 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   watch(source, () => {
     table.value = undefined;
   });
+  watch(entities, (now) => {
+    const open = table.value;
+    if (source.value !== "spec" || open === undefined) return;
+    if (!now.some((candidate) => candidate.name === open)) {
+      table.value = undefined;
+    }
+  });
 
   const tabs = computed((): MockupDatabaseTab[] =>
     hasEntities.value ? ["diagram", "data", "json"] : ["diagram", "data"],

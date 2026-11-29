@@ -416,7 +416,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         />
         <MockupDatabase
           v-if="database.isOpen.value"
-          class="absolute inset-0 z-50"
+          class="absolute inset-0 z-30"
           :database="database"
         />
         <div

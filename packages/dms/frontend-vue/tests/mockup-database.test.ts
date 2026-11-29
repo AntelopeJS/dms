@@ -332,6 +332,21 @@ describe("the DB explorer's source", () => {
     await click("[data-explorer-table=orders]");
     expect(find("[data-dms-mockup-database-bar]")).not.toBeNull();
   });
+
+  it("forgets the open table when the state on screen no longer has its entity (fails when the explorer keeps a table its schema lacks)", async () => {
+    await openExplorer({ entities: ENTITIES });
+    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-table=orders]");
+    expect(find("[data-explorer]")?.dataset.table).toBe("orders");
+
+    await viewer.publish(
+      "state",
+      mockupState({ pages: PAGES, entities: [CUSTOMERS] }),
+    );
+
+    expect(find("[data-explorer]")?.dataset.table).toBe("");
+    expect(find("[data-dms-mockup-database-bar]")).toBeNull();
+  });
 });
 
 describe("the DB explorer without dms-database", () => {
