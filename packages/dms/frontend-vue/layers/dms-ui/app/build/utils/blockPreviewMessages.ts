@@ -2,12 +2,18 @@ import type { JsonValue } from "../../../../dms-core/app/types/json";
 import {
   isBoolean,
   isNumber,
-  isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import { ButtonVariant } from "../../../../dms-core/app/types/button";
 import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
+import {
+  isNavigationModule,
+  isNavigationSection,
+  type PreviewNavigationModule,
+  type PreviewNavigationSection,
+} from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
+import { isOptionalString, isRecord } from "./recordGuards";
 import {
   isPreviewTheme,
   isPreviewTree,
@@ -18,34 +24,22 @@ import {
 import type { MockupSectionEdit } from "./mockupSections";
 import { parseSectionEdit } from "./mockupSectionEdits";
 
+export type {
+  PreviewNavigationCategory,
+  PreviewNavigationItem,
+  PreviewNavigationModule,
+  PreviewNavigationSection,
+} from "./blockPreviewNavigation";
+
 export const PREVIEW_CHANNEL = "dms-preview";
-
-/** One entry of the sidebar the preview draws around the blocks. */
-export interface PreviewNavigationItem {
-  id: string;
-  label: string;
-  icon?: string;
-}
-
-/** A category of the sidebar: the header its entries are listed under. */
-export interface PreviewNavigationCategory {
-  id: string;
-  title: string;
-  icon?: string;
-}
-
-/** A section of the sidebar: a category and its entries, or the default section's entries. */
-export interface PreviewNavigationSection {
-  /** None for the default section, which holds the pages without a category. */
-  category?: PreviewNavigationCategory;
-  items: PreviewNavigationItem[];
-}
 
 /** The sidebar the preview draws around the blocks, as a dashboard does. */
 export interface PreviewNavigation {
   title?: string;
   /** The default section first, then each category in the menu's order. */
   sections: PreviewNavigationSection[];
+  /** The modules drawn under the sections, in the spec's order; read-only, never edited. */
+  modules?: PreviewNavigationModule[];
   /** The id of the entry drawn as the current one. */
   active?: string;
   /** The sidebar edits its sections, each change posted as a `section-edit`. */
@@ -274,25 +268,6 @@ export type PreviewOutboundMessage =
   | PreviewSectionEditMessage
   | PreviewPressMessage;
 
-function isRecord(
-  value: Parameters<typeof isObject>[0],
-): value is Record<string, unknown> {
-  return isObject(value) && value !== null && !Array.isArray(value);
-}
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
-}
-
-function isNavigationItem(value: unknown): value is PreviewNavigationItem {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.label) &&
-    isOptionalString(value.icon)
-  );
-}
-
 function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
   return (
     isRecord(value) &&
@@ -302,28 +277,6 @@ function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
     isOptionalString(value.caption) &&
     isNumber(value.height) &&
     Number.isFinite(value.height)
-  );
-}
-
-function isNavigationCategory(
-  value: unknown,
-): value is PreviewNavigationCategory {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.title) &&
-    isOptionalString(value.icon)
-  );
-}
-
-function isNavigationSection(
-  value: unknown,
-): value is PreviewNavigationSection {
-  return (
-    isRecord(value) &&
-    (value.category === undefined || isNavigationCategory(value.category)) &&
-    Array.isArray(value.items) &&
-    value.items.every(isNavigationItem)
   );
 }
 
@@ -338,6 +291,9 @@ export function isPreviewNavigation(
     (value.editable === undefined || isBoolean(value.editable)) &&
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
+    (value.modules === undefined ||
+      (Array.isArray(value.modules) &&
+        value.modules.every(isNavigationModule))) &&
     (value.widgets === undefined ||
       (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
   );

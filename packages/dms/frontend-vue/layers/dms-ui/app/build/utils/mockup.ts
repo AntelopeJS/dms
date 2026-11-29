@@ -89,13 +89,21 @@ export interface MockupSidebar {
   widgets: MockupSidebarWidget[];
 }
 
-/** A DMS module the mockup's app needs: its entry in the module store catalog. */
+/**
+ * A module of the mockup's app, a menu root under the app's own menu: a
+ * catalog module with its manifest pages, or one the spec defines.
+ */
 export interface MockupModule {
-  /** The module's id in the catalog. */
+  /** The catalog id, or the id of the module the spec defines. */
   id: string;
-  /** The npm package building the mockup installs. */
-  package: string;
+  title: string;
   icon: string;
+  /** The npm package building the mockup installs; a spec's own module has none. */
+  package?: string;
+  /** The module's sub-sections, in menu order. */
+  categories: MockupCategory[];
+  /** The ids of the pages its root lists, in menu order. */
+  pages: string[];
 }
 
 export interface MockupState {
@@ -374,8 +382,13 @@ function isModule(
   return (
     isRecord(value) &&
     isString(value.id) &&
-    isString(value.package) &&
-    isString(value.icon)
+    isString(value.title) &&
+    isString(value.icon) &&
+    isOptionalString(value.package) &&
+    Array.isArray(value.categories) &&
+    value.categories.every(isMockupCategory) &&
+    Array.isArray(value.pages) &&
+    value.pages.every(isString)
   );
 }
 

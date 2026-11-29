@@ -66,6 +66,7 @@ const navigation = computed(() =>
     pages: state.value?.pages ?? [],
     active: page.value?.id,
     widgets: state.value?.sidebar?.widgets,
+    modules: state.value?.modules,
   }),
 );
 

@@ -21,10 +21,11 @@ import { PREVIEW_NAVIGATION_ATTRIBUTE } from "#dms-ui/app/entries/composables/bl
 
 /**
  * The dashboard's sidebar: the brand, the sidebar widgets, the search, the
- * menu and the account. Given a mockup's `navigation`, its menu is the
- * mockup's own sections, none of the app's entries or favorites, and the
- * mockup's widget sketches follow the app's widgets; everything else
- * is drawn as in the dashboard and acts on nothing. With `lockedCollapsed` it
+ * menu and the account. Given a mockup's `navigation`, the app's own menu is
+ * drawn first and acts on nothing, then the mockup's menu: its sections and
+ * its modules, each a menu root with its sub-sections. The app's favorites
+ * stay out, and the mockup's widget sketches follow the app's widgets;
+ * everything else is drawn as in the dashboard and acts on nothing. With `lockedCollapsed` it
  * is the real sidebar fixed to its icon rail: no fold control, the size and
  * the mobile menu ignored, and the dashboard's persisted collapsed state read
  * and written by no one.
@@ -250,7 +251,7 @@ const moduleCount = isMockup.value
   ? computed(() => 0)
   : useInstalledModuleCount();
 
-/** A mockup's sidebar is the spec's own menu: the app's favorites stay out of it. */
+/** A mockup's sidebar draws the app's menu but not its favorites, which belong to the dashboard's user. */
 const shownFavoriteItems = computed(() =>
   isMockup.value ? [] : favoriteItems.value,
 );
@@ -425,18 +426,18 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         orientation="vertical"
       />
 
+      <DmsNavigationMenu
+        v-model="openCategories"
+        v-bind="chromeAttrs"
+        :collapsed="isRail(sidebarRail)"
+        :items="items"
+        orientation="vertical"
+      />
       <MockupSidebarMenu
         v-if="navigation"
         v-model:open="openCategories"
         :navigation="navigation"
         :collapsed="isRail(sidebarRail)"
-      />
-      <DmsNavigationMenu
-        v-else
-        v-model="openCategories"
-        :collapsed="isRail(sidebarRail)"
-        :items="items"
-        orientation="vertical"
       />
     </template>
 

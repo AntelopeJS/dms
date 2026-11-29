@@ -14,6 +14,7 @@ import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
   MockupDataMode,
+  MockupModule,
   MockupPageState,
 } from "../../utils/mockup";
 import { mockupPageIcon } from "../../utils/mockupFrame";
@@ -53,6 +54,8 @@ const props = defineProps<{
   pages: readonly MockupPageState[];
   /** The sidebar's sections. */
   categories: readonly MockupCategory[];
+  /** The modules under the app's menu. */
+  modules: readonly MockupModule[];
   /** The mockup's title, which each preview's top bar shows when a page has none. */
   navigationTitle: string;
   /** The developer's Real data choice, if any: each page draws by it. */
@@ -469,6 +472,7 @@ onBeforeUnmount(() => {
             :page="slot.page"
             :pages="pages"
             :categories="categories"
+            :modules="modules"
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
             :height="slot.frame.rect.height"
