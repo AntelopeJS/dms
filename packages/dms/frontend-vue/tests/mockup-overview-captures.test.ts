@@ -332,8 +332,8 @@ describe("storing the image of the first page", () => {
     await openBoard(3);
 
     await captureEveryPage(3);
+    await vi.waitFor(() => expect(sentPages()).toEqual(["p1"]));
 
-    expect(sentPages()).toEqual(["p1"]);
     expect(await sentImages()[0]?.text()).toMatch(/^p1-/);
   });
 
@@ -370,6 +370,7 @@ describe("storing the image of the first page", () => {
     await bootLive();
     await sayFrom("p1", { type: "layout", blocks: LAYOUT });
     await answerCapture("p1", webp("edited"));
+    await vi.waitFor(() => expect(sentPages()).toEqual(["p1", "p1"]));
 
     expect(sentPages()).toEqual(["p1", "p1"]);
     expect(await sentImages()[1]?.text()).toBe("edited");
@@ -391,9 +392,11 @@ describe("storing the image of the first page", () => {
     };
 
     await reorder(2, ["p3", "p1", "p2"]);
+    await vi.waitFor(() => expect(sentPages()).toHaveLength(2));
     expect(sentPages()).toEqual(["p1", "p3"]);
 
     await reorder(3, ["p1", "p2", "p3"]);
+    await vi.waitFor(() => expect(sentPages()).toHaveLength(3));
     expect(sentPages()).toEqual(["p1", "p3", "p1"]);
   });
 
