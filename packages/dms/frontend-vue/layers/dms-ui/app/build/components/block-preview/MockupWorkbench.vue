@@ -16,6 +16,7 @@ import { useMockupToolModes } from "../../composables/block-preview/useMockupToo
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
+import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
@@ -320,7 +321,8 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           v-show="!isOverview"
           ref="canvas"
           tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto p-6 pe-20 outline-none"
+          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+          :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
         >

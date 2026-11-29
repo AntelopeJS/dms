@@ -15,6 +15,7 @@ import type {
   MockupDataMode,
   MockupPageState,
 } from "../../utils/mockup";
+import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
@@ -92,6 +93,7 @@ const labelStyle = computed(() => ({
   transformOrigin: "bottom left",
 }));
 const lineStyle = computed(() => ({ "--dms-line": `${1 / zoom.value}px` }));
+const gridStyle = computed(() => dotGridStyle(camera.value));
 /** Draws a section's title at its own size on the screen, above its first row's page titles. */
 const sectionStyle = computed(() => {
   const scale = sectionLabelScale(zoom.value);
@@ -288,6 +290,7 @@ onBeforeUnmount(() => {
     role="region"
     class="bg-muted touch-none overflow-clip outline-none select-none"
     :aria-label="t('dms.mockup.overview_canvas')"
+    :style="gridStyle"
     data-dms-mockup-overview
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
