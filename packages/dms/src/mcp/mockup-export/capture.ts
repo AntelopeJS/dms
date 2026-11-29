@@ -9,8 +9,12 @@ const VIEWPORT = { width: 2400, height: 1000 };
 const DEVICE_SCALE = 2;
 /** The frame the viewer draws the page in, its sidebar and header included. */
 const FRAME_SELECTOR = "[data-dms-mockup-canvas] iframe";
-/** Hides what the viewer draws over the frame: the edit overlay and the pins. */
-const HIDE_OVERLAYS = `${FRAME_SELECTOR} ~ * { visibility: hidden !important; }`;
+/** Hides what the viewer draws over the frame: the edit overlay, the pins and the comment bar. */
+const HIDE_OVERLAYS = `${FRAME_SELECTOR} ~ *, [data-dms-mockup-canvas] ~ * { visibility: hidden !important; }`;
+/** Room left below a frame taller than the window once the window grows to show it whole. */
+const BOTTOM_MARGIN_PX = 80;
+/** How long the frame takes to settle at a new window height. */
+const SETTLE_MS = 500;
 
 /** What a capture draws: the mockup, its pages, and the tenant SaaS mode shows. */
 export interface CaptureRequest {
@@ -44,10 +48,18 @@ async function capturePage(
     await page.setViewportSize(VIEWPORT);
     await page.goto(viewerUrl(request, pageId), { waitUntil: "load" });
     if ((await drawnPreview(page)) === undefined) return undefined;
-    return await page
-      .locator(FRAME_SELECTOR)
-      .first()
-      .screenshot({ type: "png", style: HIDE_OVERLAYS });
+    const frame = page.locator(FRAME_SELECTOR).first();
+    const bottom = await frame.evaluateAll(
+      (elements) => elements[0]?.getBoundingClientRect().bottom ?? 0,
+    );
+    if (bottom > VIEWPORT.height) {
+      await page.setViewportSize({
+        width: VIEWPORT.width,
+        height: Math.ceil(bottom + BOTTOM_MARGIN_PX),
+      });
+      await page.waitForTimeout(SETTLE_MS);
+    }
+    return await frame.screenshot({ type: "png", style: HIDE_OVERLAYS });
   } finally {
     await page.close();
   }

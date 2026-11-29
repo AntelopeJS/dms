@@ -175,21 +175,38 @@ ${rows.join("\n")}
 </g>`;
 }
 
-/** A line from each `ref` field's entity to the entity it points at, centre to centre, under the boxes. */
+interface Point {
+  x: number;
+  y: number;
+}
+
+function centre(box: Box): Point {
+  return { x: box.x + BOX_WIDTH / 2, y: box.y + box.height / 2 };
+}
+
+/** Where the line from `box`'s centre towards `toward` leaves the box. */
+function borderPoint(box: Box, toward: Point): Point {
+  const from = centre(box);
+  const dx = toward.x - from.x;
+  const dy = toward.y - from.y;
+  const scale = Math.min(
+    dx === 0 ? Infinity : BOX_WIDTH / 2 / Math.abs(dx),
+    dy === 0 ? Infinity : box.height / 2 / Math.abs(dy),
+  );
+  return { x: from.x + dx * scale, y: from.y + dy * scale };
+}
+
+/** An arrow from each `ref` field's entity to the entity it points at, border to border. */
 function edgesSvg(boxes: readonly Box[]): string {
   const byName = new Map(boxes.map((box) => [box.entity.name, box]));
-  const centre = (box: Box) => ({
-    x: box.x + BOX_WIDTH / 2,
-    y: box.y + box.height / 2,
-  });
   return boxes
     .flatMap((box) =>
       box.entity.fields.flatMap((field) => {
         const target =
           field.to === undefined ? undefined : byName.get(field.to);
         if (!target || target === box) return [];
-        const from = centre(box);
-        const to = centre(target);
+        const from = borderPoint(box, centre(target));
+        const to = borderPoint(target, centre(box));
         return [
           `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#6366f1" stroke-width="1.5" marker-end="url(#arrow)"/>`,
         ];
