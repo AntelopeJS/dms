@@ -422,10 +422,9 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     expect(switcher?.closest("[inert]")).toBeNull();
     expect(find("[data-saas-widget]")).toBeNull();
     expect(find("[data-widget]")).not.toBeNull();
-    expect(
-      switcher?.compareDocumentPosition(find("[data-widget]") ?? host) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const position =
+      switcher?.compareDocumentPosition(find("[data-widget]") ?? host) ?? 0;
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("draws dms-saas's own widget and no mockup switcher outside SaaS mode (fails when the mockup hides the real widget in single-tenant mode)", async () => {
