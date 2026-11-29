@@ -36,6 +36,8 @@ const props = defineProps<{
   isDatabaseOpen: boolean;
   /** Whether the assistant builds the mockup now: "Build it" then leads to its conversation. */
   isBuilding: boolean;
+  /** Whether the PDF export runs now. */
+  isExporting: boolean;
 }>();
 const width = defineModel<MockupWidth>("width", { required: true });
 const realData = defineModel<boolean>("realData", { required: true });
@@ -46,6 +48,7 @@ const emit = defineEmits<{
   undo: [];
   redo: [];
   build: [];
+  export: [];
   panel: [side: MockupPanelSide];
   rename: [title: string];
   shortcuts: [];
@@ -269,6 +272,21 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
           data-dms-mockup-shortcuts-open
           @click="emit('shortcuts')"
         />
+      </MockupShortcutTip>
+      <MockupShortcutTip :label="t('dms.mockup.export_pdf_hint')">
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-file-pdf"
+          :loading="isExporting"
+          data-dms-mockup-export-pdf
+          @click="emit('export')"
+        >
+          {{
+            t(isExporting ? "dms.mockup.export_pdf_running" : "dms.mockup.export_pdf")
+          }}
+        </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip
         :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"

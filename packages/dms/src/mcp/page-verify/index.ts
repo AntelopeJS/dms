@@ -1,5 +1,5 @@
 import type { Role } from "@antelopejs/interface-dms/db";
-import type { Browser, BrowserContext } from "./playwright";
+import type { Browser, BrowserContext, ContextOptions } from "./playwright";
 import {
   closeSession,
   findRole,
@@ -63,13 +63,17 @@ export interface VerifyRequest {
 }
 
 /** The browser contexts of a run and the sessions they hold, closed together. */
-class Sessions {
+export class Sessions {
   private readonly opened: OpenedSession[] = [];
   private readonly contexts = new Map<string, Promise<BrowserContext>>();
 
   constructor(
     private readonly browser: Browser,
     readonly origin: string,
+    private readonly options: ContextOptions = {
+      locale: "en-US",
+      colorScheme: "light",
+    },
   ) {}
 
   /** The context signed in as `account`, opened once per account. */
@@ -92,10 +96,7 @@ class Sessions {
   ): Promise<BrowserContext> {
     const session = await openSession(account);
     this.opened.push(session);
-    const context = await this.browser.newContext({
-      locale: "en-US",
-      colorScheme: "light",
-    });
+    const context = await this.browser.newContext(this.options);
     const response = await context.request.post(
       new URL(ESTABLISH_PATH, this.origin).href,
       { data: session.ticket, headers: { origin: this.origin } },

@@ -494,6 +494,7 @@ function describesSafeMode(): void {
         mockup_patch_spec: "builder",
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
+        mockup_export_pdf: "builder",
       });
     });
 

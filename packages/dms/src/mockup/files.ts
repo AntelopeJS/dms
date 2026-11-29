@@ -10,6 +10,9 @@ export const SPEC_FILE = "spec.json";
 /** The annotations of a mockup, in its directory. */
 export const ANNOTATIONS_FILE = "annotations.json";
 
+/** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
+export const EXPORT_PDF_FILE = "export.pdf";
+
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
   return join(process.cwd(), "mockups");
@@ -42,11 +45,11 @@ export const MISSING_FILE = "ENOENT";
  */
 export async function writeAtomically(
   path: string,
-  content: string,
+  content: string | Uint8Array,
 ): Promise<void> {
   const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
   try {
-    await writeFile(temporary, content, "utf8");
+    await writeFile(temporary, content);
     await rename(temporary, path);
   } catch (error) {
     await rm(temporary, { force: true });

@@ -5,6 +5,11 @@ import { NAMED_VIEWPORTS } from "../page-verify/report";
 import { defineTool, textResult } from "../tool";
 
 const MAX_PAGES = 10;
+
+/** The dashboard the headless browser opens pages in, without a trailing slash. */
+export function dashboardOrigin(): string {
+  return (getClientBaseUrl() ?? DEFAULT_CLIENT_BASE_URL).replace(/\/+$/, "");
+}
 const MAX_VIEWPORTS = 4;
 const MIN_SIDE_PX = 240;
 const MAX_SIDE_PX = 3_840;
@@ -82,10 +87,7 @@ const verifyPageTool = defineTool({
           },
         }),
         submit: args.submit ?? false,
-        origin: (getClientBaseUrl() ?? DEFAULT_CLIENT_BASE_URL).replace(
-          /\/+$/,
-          "",
-        ),
+        origin: dashboardOrigin(),
       });
       return textResult(JSON.stringify(redactVerifyReport(report)), !report.ok);
     } catch (error) {
