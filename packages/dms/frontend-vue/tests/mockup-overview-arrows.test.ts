@@ -109,6 +109,24 @@ describe("Overview arrows", () => {
   });
 });
 
+/** Each arrow layer the Overview in `host` draws, as `<layer>:<its arrows>`. */
+const layers = (host: HTMLElement | undefined) =>
+  [...(host?.querySelectorAll("[data-dms-mockup-overview-arrows]") ?? [])].map(
+    (svg) =>
+      `${svg.getAttribute("data-layer")}:${[
+        ...svg.querySelectorAll("[data-dms-mockup-overview-arrow]"),
+      ]
+        .map((path) => path.getAttribute("data-dms-mockup-overview-arrow"))
+        .join(",")}`,
+  );
+/** The pages the Overview in `host` marks as joined to the page in focus. */
+const linked = (host: HTMLElement | undefined) =>
+  [
+    ...(host?.querySelectorAll(
+      "[data-dms-mockup-overview-frame][data-linked]",
+    ) ?? []),
+  ].map((element) => element.getAttribute("data-dms-mockup-overview-frame"));
+
 describe("Overview arrows in the viewer", () => {
   let viewer: MountedViewer | undefined;
 
@@ -199,5 +217,38 @@ describe("Overview arrows in the viewer", () => {
       "dimmed:link:orders>order",
       "focused:link:report>orders",
     ]);
+  });
+
+  it("draws the quiet arrows under the frames, lights the arrows of a picked or focused page and outlines the pages they join, and goes quiet again once deselected (fails when the quiet arrows are drawn over the frames, a page's arrows stay quiet, or its linked pages are not marked)", async () => {
+    const quiet = viewer?.host.querySelector('[data-layer="quiet"]');
+    const orders = frame("orders");
+    expect(
+      quiet &&
+        orders &&
+        quiet.compareDocumentPosition(orders) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(layers(viewer?.host)).toEqual(["quiet:orders>order,report>orders"]);
+    expect(linked(viewer?.host)).toEqual([]);
+
+    frame("orders")?.click();
+    await flush();
+    expect(layers(viewer?.host)).toEqual(["lit:orders>order,report>orders"]);
+    expect(linked(viewer?.host)).toEqual(["order", "report"]);
+
+    frame("report")?.dispatchEvent(new FocusEvent("focus"));
+    await flush();
+    expect(layers(viewer?.host)).toEqual([
+      "quiet:orders>order",
+      "lit:report>orders",
+    ]);
+    expect(linked(viewer?.host)).toEqual(["orders"]);
+
+    viewer?.host
+      .querySelector("[data-dms-mockup-overview]")
+      ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await flush();
+    expect(layers(viewer?.host)).toEqual(["quiet:orders>order,report>orders"]);
+    expect(linked(viewer?.host)).toEqual([]);
   });
 });
