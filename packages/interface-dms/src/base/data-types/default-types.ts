@@ -18,6 +18,7 @@ import * as defaultStrings from "./default/strings";
 import * as defaultRelations from "./default/relations";
 import * as defaultAddress from "./default/address";
 import * as defaultFiles from "./default/files";
+import * as defaultIdentifiers from "./default/identifiers";
 /** How a `SelectType` shows its options. */
 export const SELECT_DISPLAYS = [
   "dropdown",
@@ -45,6 +46,11 @@ export namespace DefaultDataTypes {
   export import PhoneTypeOptions = defaultOptions.PhoneTypeOptions;
   export import RichTextTypeOptions = defaultOptions.RichTextTypeOptions;
   export import StringTimeTypeOptions = defaultOptions.StringTimeTypeOptions;
+  export import IbanTypeOptions = defaultOptions.IbanTypeOptions;
+  export import BicTypeOptions = defaultOptions.BicTypeOptions;
+  export import VatNumberTypeOptions = defaultOptions.VatNumberTypeOptions;
+  export import CompanyNumberCountry = defaultOptions.CompanyNumberCountry;
+  export import CompanyNumberTypeOptions = defaultOptions.CompanyNumberTypeOptions;
   export import NumberType = defaultNumbers.NumberType;
   export import StringType = defaultNumbers.StringType;
   export import DateType = defaultNumbers.DateType;
@@ -57,6 +63,10 @@ export namespace DefaultDataTypes {
   export import PasswordType = defaultStrings.PasswordType;
   export import UrlType = defaultStrings.UrlType;
   export import PhoneType = defaultStrings.PhoneType;
+  export import IbanType = defaultIdentifiers.IbanType;
+  export import BicType = defaultIdentifiers.BicType;
+  export import VatNumberType = defaultIdentifiers.VatNumberType;
+  export import CompanyNumberType = defaultIdentifiers.CompanyNumberType;
   export import RelationFilterBy = defaultRelations.RelationFilterBy;
   export import RelationType = defaultRelations.RelationType;
   export import CascaderRelationType = defaultRelations.CascaderRelationType;

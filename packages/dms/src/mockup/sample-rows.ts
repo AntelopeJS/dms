@@ -27,6 +27,10 @@ const SAMPLES = new Map<string, SampleValue>([
     (row, _label, today) => new Date(today - row * SAMPLE_DAY_MS).toISOString(),
   ],
   ["email", (row) => `sample${row}@example.com`],
+  ["iban", () => "BE68539007547034"],
+  ["bic", () => "EXAMBEBB"],
+  ["vat_number", () => "BE0123456749"],
+  ["company_number", () => "0123456749"],
 ]);
 
 /**
