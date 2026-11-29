@@ -33,6 +33,7 @@ import {
   parseRowsQuery,
   type RowsPage,
 } from "./fixtures";
+import { startKeepalive } from "../realtime/sse";
 import { readExampleSpec } from "./example";
 import { buildMockupSchema } from "./json-schema";
 import type { Json, JsonObject, MockupName, MockupState } from "./model";
@@ -209,10 +210,12 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const id = parseViewerId(context.url.searchParams.get("viewer"));
       let unsubscribe: (() => void) | undefined;
       let leave: (() => void) | undefined;
+      let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
+        clearInterval(keepalive);
         engine.streams.delete(out);
         unsubscribe?.();
         leave?.();
@@ -232,6 +235,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       }
       engine.streams.add(out);
       write(out, SSE_HELLO);
+      keepalive = startKeepalive(out);
       unsubscribe = await store.subscribe(name, (event) =>
         write(out, formatEvent(event)),
       );
@@ -309,10 +313,12 @@ function registerCreatedRoute(engine: MockupEngine) {
     ): Promise<void> {
       await this.assertOwner();
       let unsubscribe: (() => void) | undefined;
+      let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
         if (!open) return;
         open = false;
+        clearInterval(keepalive);
         engine.streams.delete(out);
         unsubscribe?.();
         out.end();
@@ -329,7 +335,10 @@ function registerCreatedRoute(engine: MockupEngine) {
         write(out, formatCreated(created)),
       );
       if (!open) unsubscribe();
-      else write(out, SSE_HELLO);
+      else {
+        write(out, SSE_HELLO);
+        keepalive = startKeepalive(out);
+      }
     }
   }
   return MockupCreatedController;

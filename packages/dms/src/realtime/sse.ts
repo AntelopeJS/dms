@@ -31,7 +31,14 @@ const applyHeaders = (ctx: RequestContext): void => {
   }
 };
 
-const startKeepalive = (writer: SseStreamWriter): NodeJS.Timeout =>
+/**
+ * Writes a comment frame to `writer` every 20 s until the returned timer is
+ * cleared. A stream with nothing to say stays under the 300 s body timeout of
+ * undici, which the dashboard's dev server relays backend answers through.
+ */
+export const startKeepalive = (
+  writer: Pick<SseStreamWriter, "write">,
+): NodeJS.Timeout =>
   setInterval(() => writer.write(KEEPALIVE_FRAME), SSE_KEEPALIVE_INTERVAL_MS);
 
 const runHandlers = async (
