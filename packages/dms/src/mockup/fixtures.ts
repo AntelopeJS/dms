@@ -1,5 +1,12 @@
 import { z } from "zod";
-import type { Json, JsonObject, MockupName, MockupNode } from "./model";
+import type {
+  Json,
+  JsonObject,
+  MockupIssue,
+  MockupName,
+  MockupNode,
+} from "./model";
+import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
 import { archiveSide } from "./table-archive";
@@ -51,6 +58,8 @@ export interface GeneratedPage {
 
 /** The page a node is compiled on: where its fixture references and its links point. */
 export interface FixtureScope extends LinkScope {
+  /** What the page's nodes likely do not show as meant, filled as they compile. */
+  warnings: MockupIssue[];
   fixtures: JsonObject;
   /** The generated form pages the page's tables open, filled as its nodes compile. */
   generatedPages: GeneratedPage[];
@@ -248,6 +257,18 @@ export function rewriteObject(
   );
 }
 
+/** A list query's `groupOrder`, or `undefined` when it is no JSON list of values. */
+function readGroupOrder(
+  raw: string,
+): z.infer<typeof groupOrderSchema> | undefined {
+  try {
+    const parsed = groupOrderSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const rowsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).catch(0),
   limit: z.coerce.number().int().min(1).optional().catch(undefined),
@@ -259,6 +280,7 @@ const rowsQuerySchema = z.object({
     .transform((side) => side === "true")
     .optional()
     .catch(undefined),
+  groupOrder: z.string().transform(readGroupOrder).optional().catch(undefined),
 });
 
 /** The list query a table sends its `fetchUrl`. */
@@ -277,6 +299,7 @@ export function parseRowsQuery(params: URLSearchParams): RowsQuery {
       sortKey: params.get("sortKey") ?? undefined,
       sortDirection: params.get("sortDirection") ?? undefined,
       showArchived: params.get("showArchived") ?? undefined,
+      groupOrder: params.get("groupOrder") ?? undefined,
     }),
     filters: parseColumnFilters(params),
   };
@@ -359,6 +382,22 @@ function compareRows(
 }
 
 /**
+ * Where a value's group stands in a list query's `groupOrder`, reversed on a
+ * descending sort; a value it leaves out, or none, after every listed one.
+ */
+function groupRank(
+  order: RowsQuery["groupOrder"],
+  direction: number,
+): (value: Json | undefined) => number {
+  if (!order) return () => 0;
+  const listed = direction < 0 ? [...order].reverse() : order;
+  return (value) => {
+    const rank = listed.findIndex((entry) => entry === value);
+    return rank < 0 ? listed.length : rank;
+  };
+}
+
+/**
  * Filters, searches, sorts and pages `rows` as the list query asks. A table in
  * archive mode sends `showArchived`: it lists the archived rows, or the others,
  * each row carrying its archived state.
@@ -373,12 +412,17 @@ export function listRows(rows: JsonObject[], query: RowsQuery): RowsPage {
       passesFilters(row, query.filters) &&
       (!query.search || matches(row, query.search)),
   );
-  const { sortKey } = query;
+  const { sortKey, groupOrder } = query;
   if (sortKey) {
     const direction = query.sortDirection === "desc" ? -1 : 1;
     const valueOf = (row: JsonObject) =>
       Object.hasOwn(row, sortKey) ? row[sortKey] : undefined;
-    found.sort((a, b) => compareRows(valueOf(a), valueOf(b), direction));
+    const groupOf = groupRank(groupOrder, direction);
+    found.sort(
+      (a, b) =>
+        groupOf(valueOf(a)) - groupOf(valueOf(b)) ||
+        compareRows(valueOf(a), valueOf(b), direction),
+    );
   }
   const end =
     query.limit === undefined ? undefined : query.offset + query.limit;

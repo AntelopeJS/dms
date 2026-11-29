@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit, ROLES, MEMBERS, PAGES_API, EXPORT_PERMISSION, PLAYGROUND_ONLY, TOTAL_PERMISSIONS, LONG_NAME, createRole, storedRoles, listMembers, openRoles, newRole, selectRole, signupLink, invite, acceptInvitation, joinedMember, previewHidden } from "./settings-roles/steps.mjs";
+import { byCodeUnit, ROLES, MEMBERS, PAGES_API, EXPORT_PERMISSION, PLAYGROUND_ONLY, TOTAL_PERMISSIONS, permissionCount, LONG_NAME, createRole, storedRoles, listMembers, openRoles, newRole, selectRole, signupLink, invite, acceptInvitation, joinedMember, previewHidden } from "./settings-roles/steps.mjs";
 import { roleDeletionJourneys } from "./settings-roles/deletion.mjs";
 import { roleGrantJourneys } from "./settings-roles/grants.mjs";
 import { isRoleOverviewRow, listIn } from "../rows.mjs";
@@ -54,13 +54,13 @@ export const journeys = [
       await tab.fill({ role: "textbox", name: "Description" }, "Answers tickets");
       await ctx.verify("the editor shows the draft as unsaved with one permission", [
         tab.shows(/Not saved yet/),
-        tab.shows(/1 of 1259 selected/),
+        tab.shows(permissionCount(1, "selected")),
         tab.visible({ role: "option", name: new RegExp(`^${name}`) }),
       ]);
       await tab.click({ role: "button", name: "Save changes" });
       await ctx.verify("the role is created", [
         tab.shows(/Role created/),
-        tab.shows(/1 of 1259 permissions/),
+        tab.shows(permissionCount(1, "permissions")),
         tab.shows(/no member/),
       ]);
       await openRoles(tab);
@@ -72,7 +72,7 @@ export const journeys = [
       await ctx.verify("its name, description and permission are kept", [
         ctx.equal("name", await tab.value({ role: "textbox", name: "Role name*" }), name),
         ctx.equal("description", await tab.value({ role: "textbox", name: "Description" }), "Answers tickets"),
-        tab.shows(/1 of 1259 selected/),
+        tab.shows(permissionCount(1, "selected")),
         tab.visible({ role: "checkbox", name: "Export reports", exact: true }),
       ]);
       const stored = await storedRoles(ctx, "list the roles");

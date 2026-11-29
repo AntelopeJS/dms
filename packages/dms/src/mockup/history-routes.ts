@@ -161,7 +161,13 @@ function compileVersion(
   if (!read.ok) {
     return {
       version,
-      state: { name, revision: 0, pages: [], issues: read.issues },
+      state: {
+        name,
+        revision: 0,
+        pages: [],
+        issues: read.issues,
+        warnings: [],
+      },
       fixtures: new Map(),
     };
   }
@@ -171,6 +177,7 @@ function compileVersion(
     revision: 0,
     pages: readingVersion(compiled.pages, name, version.seq),
     issues: compiled.issues,
+    warnings: compiled.warnings,
   };
   if (compiled.title !== undefined) state.title = compiled.title;
   if (compiled.categories !== undefined) {

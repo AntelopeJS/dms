@@ -16,6 +16,11 @@ import {
   type PreviewTree,
 } from "./blockPreview";
 import type { MockupSectionEdit } from "./mockupSections";
+import {
+  isOptionalPreviewPageLayout,
+  isOptionalStringRecord,
+  type PreviewPageLayout,
+} from "./previewPageLayout";
 import { parseSectionEdit } from "./mockupSectionEdits";
 
 export const PREVIEW_CHANNEL = "dms-preview";
@@ -128,6 +133,8 @@ export interface PreviewRenderMessage {
   navigation?: PreviewNavigation;
   /** Draws this page header, and the dashboard's top bar over it, above the blocks; none when absent. */
   header?: PreviewHeader;
+  /** Draws the page in this layout, which may leave out the sidebar, the top bar and the header; the dashboard frame when absent. */
+  pageLayout?: PreviewPageLayout;
   /** The route parameters the blocks fill `{{params.X}}` with, as a page's route gives them; none when absent. */
   params?: Record<string, string>;
   /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
@@ -413,11 +420,6 @@ function parseBlockRects(
   return blocks.every((block) => block !== undefined) ? blocks : undefined;
 }
 
-/** Whether `value` is absent, or an object of strings, as a render's `params` and `query` are. */
-const isOptionalStringRecord = (value: Parameters<typeof isObject>[0]) =>
-  value === undefined ||
-  (isRecord(value) && Object.values(value).every(isString));
-
 function isRenderMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewRenderMessage {
@@ -432,8 +434,8 @@ function isRenderMessage(
     (value.padding === undefined || isBoolean(value.padding)) &&
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
-    isOptionalStringRecord(value.params) &&
-    isOptionalStringRecord(value.query)
+    isOptionalPreviewPageLayout(value.pageLayout) &&
+    [value.params, value.query].every(isOptionalStringRecord)
   );
 }
 

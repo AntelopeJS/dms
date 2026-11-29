@@ -1,3 +1,4 @@
+import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import type { TableViewOptions } from "@antelopejs/interface-dms/base/table-view";
 import type { FixtureScope } from "./fixtures";
 import type { MockupIssue } from "./model";
@@ -47,13 +48,19 @@ export function paramFilterIssues(
 ): MockupIssue[] {
   const issues: MockupIssue[] = [];
   const routeParams = Object.keys(options.routeParamFilters ?? {});
+  const queryParams = Object.keys(options.queryParamFilters ?? {});
   const filters = options.capabilities?.filter ?? !options.capabilities;
-  if (routeParams.length > 0 && !filters) {
-    issues.push({
-      path: `${pointer}/routeParamFilters`,
-      message:
-        "routeParamFilters needs capabilities.filter: the rows route applies the filters",
-    });
+  if (!filters) {
+    for (const [name, params] of [
+      ["routeParamFilters", routeParams],
+      ["queryParamFilters", queryParams],
+    ] as const) {
+      if (params.length === 0) continue;
+      issues.push({
+        path: `${pointer}/${name}`,
+        message: `${name} needs capabilities.filter: the rows route applies the filters`,
+      });
+    }
   }
   for (const param of routeParams) {
     const message = routeParamIssue(param, route);
@@ -61,7 +68,7 @@ export function paramFilterIssues(
       issues.push({ path: `${pointer}/routeParamFilters/${param}`, message });
     }
   }
-  for (const param of Object.keys(options.queryParamFilters ?? {})) {
+  for (const param of queryParams) {
     if (!VIEWER_QUERY_KEYS.has(param)) continue;
     issues.push({
       path: `${pointer}/queryParamFilters/${param}`,
@@ -88,5 +95,29 @@ export function fixtureQueryIssue(
   return {
     path: pointer,
     message: `a fixture key takes no query: read "fixture:${key.slice(0, start)}" and filter its rows with routeParamFilters or queryParamFilters`,
+  };
+}
+
+/**
+ * The `routeParamFilters` and `queryParamFilters` options a mockup table
+ * takes, described for an author, from the block type's own schemas.
+ */
+export function paramFilterOptions(config: BlockTypeDescriptor["config"]) {
+  const { routeParamFilters, queryParamFilters } = config;
+  return {
+    ...(routeParamFilters && {
+      routeParamFilters: {
+        ...routeParamFilters,
+        description:
+          'Filters the rows by a route parameter of the page, as on a real TableView: { "<param>": { field, mode? } }, mode "is" by default. On a page with "route": ":id", { "id": { "field": "orderId" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page\'s route parameter.',
+      },
+    }),
+    ...(queryParamFilters && {
+      queryParamFilters: {
+        ...queryParamFilters,
+        description:
+          "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters.",
+      },
+    }),
   };
 }

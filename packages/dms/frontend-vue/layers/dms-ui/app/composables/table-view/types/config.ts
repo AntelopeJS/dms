@@ -203,6 +203,8 @@ export type TableViewGroupBy = "value" | "day" | "week";
 export interface TableViewGroupedConfig {
   groupByField: string;
   by?: TableViewGroupBy;
+  /** The order of the groups (backend `TableViewGroupOrder`). */
+  order?: "items" | (string | number | boolean)[];
   collapsible?: boolean;
   count?: boolean;
 }

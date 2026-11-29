@@ -15,6 +15,7 @@ describe("resolveFieldErrors", () => {
   registerMappedFieldErrorTests();
   registerZod3IssueTests();
   registerStructuredFieldErrorTests();
+  registerServerSentenceTests();
   registerUnmatchedFieldErrorTests();
 });
 
@@ -303,5 +304,63 @@ function registerUnmatchedFieldErrorTests() {
         { fields: FIELDS },
       ),
     ).toEqual({ fields: [], hasUnmatched: true });
+  });
+}
+
+function registerServerSentenceTests() {
+  it("keeps the server's own sentence of a { field, text } body, a key or not", () => {
+    const sentence = "DE89 3704 is not a valid IBAN.";
+    expect(
+      resolveFieldErrors(
+        { statusCode: 400, data: { field: "iban", text: ` ${sentence} ` } },
+        { fields: ["iban"] },
+      ).fields,
+    ).toEqual([
+      {
+        field: "iban",
+        message: "$dms.field_errors.invalid",
+        text: sentence,
+        values: undefined,
+      },
+    ]);
+    expect(
+      resolveFieldErrors(
+        {
+          statusCode: 409,
+          data: { field: "iban", message: "$app.iban_taken", text: sentence },
+        },
+        { fields: ["iban"] },
+      ).fields,
+    ).toEqual([
+      {
+        field: "iban",
+        message: "$app.iban_taken",
+        text: sentence,
+        values: undefined,
+      },
+    ]);
+  });
+
+  it("refuses a blank text as the only reason of a { field, text } body", () => {
+    expect(
+      resolveFieldErrors(
+        { statusCode: 400, data: { field: "iban", text: "  " } },
+        { fields: ["iban"] },
+      ),
+    ).toEqual({ fields: [], hasUnmatched: true });
+  });
+
+  it("carries the body's text onto a mapped code", () => {
+    expect(
+      resolveFieldErrors(
+        {
+          statusCode: 409,
+          data: { message: "error.name_taken", text: "Sales is taken." },
+        },
+        { fields: ["name"], codes: { "error.name_taken": "name" } },
+      ).fields,
+    ).toEqual([
+      { field: "name", message: "error.name_taken", text: "Sales is taken." },
+    ]);
   });
 }

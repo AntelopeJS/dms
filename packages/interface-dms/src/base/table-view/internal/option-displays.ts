@@ -115,6 +115,13 @@ export interface KanbanOptions {
 export type TableViewGroupBy = "value" | "day" | "week";
 
 /**
+ * The order of the `grouped` display's groups: `"items"`, the order of the
+ * `items` of the column's `SelectType` (the badge), as the kanban's columns
+ * follow it; or the stored values themselves, in the order wanted.
+ */
+export type TableViewGroupOrder = "items" | (string | number | boolean)[];
+
+/**
  * The `grouped` display: the table's own columns, with a header row before
  * each group of rows sharing a value of `groupByField` (a status, a day of a
  * date). The rows are listed sorted on that column and paged as usual, and a
@@ -131,6 +138,16 @@ export interface GroupedOptions {
    * per calendar day or week of a date column.
    */
   by?: TableViewGroupBy;
+  /**
+   * The order of the groups, with `by: "value"` only. Left out, the groups
+   * follow the sort on the stored value (alphabetical for a text). The list
+   * route reads each group's rows in this order across pages, so the first
+   * page opens on the first group; rows holding a value the order leaves
+   * out, or none, follow in the sort's order. Applies to `groupByField`:
+   * grouped on another column from the options menu, the rows follow that
+   * column's badge with `"items"`, its sort with a list of values.
+   */
+  order?: TableViewGroupOrder;
   /** A click on a group header folds its rows. */
   collapsible?: boolean;
   /** Group headers show how many rows the group holds. */
