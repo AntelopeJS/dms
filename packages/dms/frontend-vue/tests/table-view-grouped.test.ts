@@ -17,6 +17,7 @@ import {
   groupedSorting,
   groupFilter,
   groupRows,
+  groupValueOrder,
   isGroupableColumn,
   listTableSorting,
   NO_GROUP_KEY,
@@ -242,6 +243,84 @@ describe("grouped group-by", () => {
         columns,
       ),
     ).toEqual({ groupByField: "status", by: "value", collapsible: true });
+  });
+
+  it("carries the badge's order to another column, never values listed for the configured one", () => {
+    expect(
+      groupedOptionsFor(
+        { groupByField: "title", order: "items" },
+        "status",
+        columns,
+      ),
+    ).toEqual({ groupByField: "status", by: "value", order: "items" });
+    expect(
+      groupedOptionsFor(
+        { groupByField: "title", order: ["b", "a"] },
+        "status",
+        columns,
+      ).order,
+    ).toBeUndefined();
+    expect(
+      groupedOptionsFor(
+        { groupByField: "status", order: "items" },
+        "dueOn",
+        columns,
+      ).order,
+    ).toBeUndefined();
+  });
+});
+
+describe("grouped order", () => {
+  const select = tableViewColumn(
+    "status",
+    {
+      type: {
+        id: "select",
+        compareModes: [],
+        filterComponents: {},
+        inputComponent: {
+          options: {
+            items: [
+              { value: "draft", label: "Draft" },
+              { value: "sent", label: "Sent" },
+              { value: "cancelled", label: "Cancelled" },
+            ],
+          },
+        },
+      },
+    },
+    "select",
+  );
+  const columns = [select, tableViewColumn("title")];
+
+  it("lists the select's values in the order its items declare them (fails when the groups fall back to the stored value's sort)", () => {
+    expect(
+      groupValueOrder({ groupByField: "status", order: "items" }, columns),
+    ).toEqual(["draft", "sent", "cancelled"]);
+  });
+
+  it("takes the values listed as they are", () => {
+    expect(
+      groupValueOrder(
+        { groupByField: "title", order: ["b", 2, true] },
+        columns,
+      ),
+    ).toEqual(["b", 2, true]);
+  });
+
+  it("asks no order without one, on a cut by day, or on a column with no items", () => {
+    expect(
+      groupValueOrder({ groupByField: "status" }, columns),
+    ).toBeUndefined();
+    expect(
+      groupValueOrder(
+        { groupByField: "status", by: "day", order: "items" },
+        columns,
+      ),
+    ).toBeUndefined();
+    expect(
+      groupValueOrder({ groupByField: "title", order: "items" }, columns),
+    ).toBeUndefined();
   });
 });
 

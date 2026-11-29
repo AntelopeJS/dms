@@ -12,6 +12,7 @@ import type {
   ValueProxyOrValue,
 } from "@antelopejs/interface-database";
 import type { ComponentInfoSerialized } from "../component";
+import { dataTypes } from "./internal/data-type-registry";
 import type { z } from "zod";
 
 export type FilterComponent = ComponentInfoSerialized | "noInput";
@@ -27,7 +28,6 @@ const dataCompareModesMetadata = new Map<
   Class<DataCompareMode>,
   DataCompareModeMetadata
 >();
-const dataTypes = new Map<string, Class<DataType>>();
 const dataTypesReverse = new WeakMap<Function, string>();
 
 export interface DataCompareMode {

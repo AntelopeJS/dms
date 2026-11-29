@@ -36,7 +36,8 @@ function install() {
   return i18n.global;
 }
 
-type RefusalData = string | { message: string; severity: string };
+type RefusalData =
+  string | { message?: string; severity?: string; text?: string };
 
 type Envelope = string | { status: number; body: Envelope };
 
@@ -77,6 +78,33 @@ describe("API error presentation", () => {
       message: "Read-only demo",
       severity: "warning",
     });
+  });
+
+  it("shows a refusal's own sentence as it came, over its key, and never a 5xx's", () => {
+    const presenter = useApiErrorPresenter();
+    const sentence = "<b>Quota</b> reached: 10 of 10 seats used.";
+    expect(
+      presenter.resolveError(
+        refusal({ message: "error.read_only_demo", text: sentence }, 409),
+        { fallbackKey: "caller" },
+      ),
+    ).toEqual({ message: sentence, severity: "warning" });
+    expect(
+      presenter.resolveError(
+        { statusCode: 422, data: JSON.stringify({ text: sentence }) },
+        { fallbackKey: "caller" },
+      )?.message,
+    ).toBe(sentence);
+    expect(
+      presenter.resolveError(refusal({ text: sentence }, 500), {
+        fallbackKey: "caller",
+      })?.message,
+    ).toBe("Could not save");
+    expect(
+      presenter.resolveError(refusal({ text: " " }, 400), {
+        fallbackKey: "caller",
+      })?.message,
+    ).toBe("Could not save");
   });
 
   it("does not merge distinct responses or suppress an unmarked 403", () => {

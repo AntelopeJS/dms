@@ -34,7 +34,8 @@ skill (shipped with `@antelopejs/core`).
   `pageRoutePath(slug, route)`); a plain `Controller` the frontend calls sits under
   `/api/<module>/`. A URL names the page's record with `{{params.id}}` /
   `{{query.X}}`; `periodScope` binds a block to a `PeriodSelector`; `realtimeTopic` re-fetches on a
-  `PublishMessage` (publish tenant data with `{ tenantId }`). Texts are `$` i18n keys or `ComposedText`, never formatted server-side.
+  `PublishMessage` (publish tenant data with `{ tenantId }`). Texts are `$` i18n keys or `ComposedText`, never formatted server-side, except a
+  refusal's `text`: an `HTTPResult` 4xx body `{ field?, text }` shows that sentence as it is, under the field or in the toast. Write it in the signed-in user's `users.language` (never English only); a fixed wording stays a `$` key.
 - **It's interfaces all the way down.** Everything you consume is imported from an
   `@antelopejs/interface-dms/...` subpath; a distributable module exposes its own API from a companion
   `@antelopejs/interface-<name>` package listed in `antelopeJs.implements`.

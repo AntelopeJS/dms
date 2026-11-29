@@ -108,6 +108,7 @@ interface Entry {
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   issues: MockupIssue[];
+  warnings: MockupIssue[];
 }
 
 /** A watched mockup: its subscribers, its directory's watcher, and its reads waiting out a burst. */
@@ -157,6 +158,7 @@ function lastGood(
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     issues,
+    warnings: [],
   };
 }
 
@@ -466,6 +468,7 @@ export class MockupStore {
       revision: entry.revision,
       pages: entry.pages,
       issues: entry.issues,
+      warnings: entry.warnings,
     };
     if (entry.title !== undefined) state.title = entry.title;
     if (entry.categories !== undefined) state.categories = entry.categories;
