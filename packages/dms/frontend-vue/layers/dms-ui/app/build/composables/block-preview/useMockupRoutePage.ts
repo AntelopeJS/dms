@@ -1,6 +1,6 @@
 import { computed, type WritableComputedRef, type ComputedRef } from "vue";
 import { readQueryValue } from "../../utils/mockup";
-import { RECORD_QUERY } from "../../utils/mockupLinks";
+import { mockupPageQuery, RECORD_QUERY } from "../../utils/mockupLinks";
 import { detach } from "../detach";
 
 const PAGE_QUERY = "page";
@@ -11,6 +11,8 @@ export interface MockupRoutePage {
   page: WritableComputedRef<string | undefined>;
   /** The row a link from a row passed the page. */
   record: ComputedRef<string | undefined>;
+  /** The query of the page on screen: the URL's, without what the viewer reads itself. */
+  query: ComputedRef<Record<string, string> | undefined>;
   /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. */
   open: (id: string | undefined, record?: string) => void;
 }
@@ -47,6 +49,7 @@ export function useMockupRoutePage(): MockupRoutePage {
       set: (id) => open(id),
     }),
     record: computed(() => readQueryValue(route.query[RECORD_QUERY])),
+    query: computed(() => mockupPageQuery(route.query)),
     open,
   };
 }

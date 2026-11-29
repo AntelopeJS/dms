@@ -252,6 +252,39 @@ function buildsBoardsAndGroups(): void {
   });
 }
 
+function pinsGroupedRows(): void {
+  it("keeps a grouped display's pinned group beside pinnedRows (fails when pinned is refused or dropped)", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        pinnedRows: { field: "status", equals: "late" },
+        grouped: { groupByField: "status", pinned: true, pinnedLabel: "Late" },
+      }),
+    );
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(compiledTable(compiled).displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "status", pinned: true, pinnedLabel: "Late" },
+    });
+  });
+
+  it("refuses a pinned group without pinnedRows", () => {
+    const compiled = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: BOARD_COLUMNS,
+        grouped: { groupByField: "status", pinned: true },
+      }),
+    );
+
+    expect(compiled.issues.map((issue) => issue.path)).to.deep.equal([
+      "/pages/0/tree/0/options/grouped/pinned",
+    ]);
+  });
+}
+
 function ordersGroups(): void {
   it("keeps a grouped display's order, the badge's items or values listed (fails when order is refused or dropped)", () => {
     const byItems = compiledTable(
@@ -310,7 +343,7 @@ function ordersGroups(): void {
 }
 
 function buildsTabsAndViews(): void {
-  it("draws tabsFrom as the builder writes tabs from a badge column: All, then one tab per value in its tone (fails when tabsFrom is refused or dropped)", () => {
+  it("draws tabsFrom as the builder writes tabs from a badge column: one tab per value in its tone, after the dashboard's own translated All (fails when tabsFrom is refused or dropped, or writes an English All)", () => {
     const compiled = compile(
       tableOf({
         fetchUrl: "fixture:orders",
@@ -321,7 +354,6 @@ function buildsTabsAndViews(): void {
 
     expect(compiled.issues).to.deep.equal([]);
     expect(compiledTable(compiled).tabs).to.deep.equal([
-      { id: "all", label: "All" },
       {
         id: "status-paid",
         label: "Paid",
@@ -468,6 +500,7 @@ function refusesUnknownTabKeys(): void {
 describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
   buildsBoardsAndGroups();
+  pinsGroupedRows();
   ordersGroups();
   buildsTabsAndViews();
   refusesUnknownTabKeys();

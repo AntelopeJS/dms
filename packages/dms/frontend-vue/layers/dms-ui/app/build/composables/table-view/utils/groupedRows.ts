@@ -15,6 +15,8 @@ import type {
 } from "../../../../composables/table-view/types";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { compareValues } from "./compareValues";
+import type { RowActionRule } from "#dms-core/app/types/row-action";
+import { evaluateRowActionRule } from "#dms-core/app/utils/row-action-rule-evaluator";
 import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
 import {
@@ -26,6 +28,12 @@ import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/use
 
 /** Key of the group of rows without a value. */
 export const NO_GROUP_KEY = "";
+
+/**
+ * Key of the group of pinned rows (`grouped.pinned`): no value's key, since
+ * a value's key is its text and no text holds a NUL character.
+ */
+export const PINNED_GROUP_KEY = "\u0000pinned";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_PER_WEEK = 7;
@@ -95,6 +103,22 @@ export function rowGroupKey(
 ): string {
   if (!Object.hasOwn(GROUP_KEY_READERS, by)) return NO_GROUP_KEY;
   return GROUP_KEY_READERS[by](value, locale);
+}
+
+/**
+ * The group a row of the grouped display falls in: the pinned group when
+ * `pinnedRows` is given and accepts the row, else its value's.
+ */
+export function groupedRowKey(
+  row: NonNullable<Parameters<typeof get>[0]>,
+  grouped: TableViewGroupedConfig,
+  locale: string,
+  pinnedRows?: RowActionRule,
+): string {
+  if (pinnedRows && evaluateRowActionRule(pinnedRows, row)) {
+    return PINNED_GROUP_KEY;
+  }
+  return rowGroupKey(get(row, grouped.groupByField), grouped.by ?? "value", locale);
 }
 
 /** Texts a date group heading reads. */
@@ -215,6 +239,7 @@ export function listTableSorting(input: TableSortingInput): SortingState {
  * The rows of a page listed on the grouped column, each group's rows in the
  * order `picked` gives them (see {@link withinGroupSort}). The groups keep
  * the order the list gave them; rows the sort cannot tell apart keep theirs.
+ * With `pinnedRows`, the rows it accepts form one group.
  */
 export function orderGroupedRows<
   T extends NonNullable<Parameters<typeof get>[0]>,
@@ -223,13 +248,13 @@ export function orderGroupedRows<
   grouped: TableViewGroupedConfig,
   picked: SortingState,
   locale: string,
+  pinnedRows?: RowActionRule,
 ): T[] {
   const sort = withinGroupSort(picked, grouped);
   if (!sort) return rows;
-  const by = grouped.by ?? "value";
   const groupOf = new Map<string, number>();
   const entries = rows.map((row, index) => {
-    const key = rowGroupKey(get(row, grouped.groupByField), by, locale);
+    const key = groupedRowKey(row, grouped, locale, pinnedRows);
     let group = groupOf.get(key);
     if (group === undefined) {
       group = groupOf.size;

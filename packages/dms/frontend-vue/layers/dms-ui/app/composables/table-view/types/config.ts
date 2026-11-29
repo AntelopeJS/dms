@@ -129,6 +129,10 @@ export interface TableViewExpandableField {
   key: string;
   /** Label shown instead of the column's name (`$`-prefixed: i18n key). */
   label?: string;
+  /** The value takes the whole width, wraps and is shown in full. */
+  fullWidth?: boolean;
+  /** Leaves the field out of a row with no value for it. */
+  hideEmpty?: boolean;
 }
 
 /**
@@ -207,6 +211,10 @@ export interface TableViewGroupedConfig {
   order?: "items" | (string | number | boolean)[];
   collapsible?: boolean;
   count?: boolean;
+  /** The rows `pinnedRows` accepts lead as a group of their own. */
+  pinned?: boolean;
+  /** Heading of the pinned group (`$`: i18n key). */
+  pinnedLabel?: string;
 }
 
 /** Rows ordered by hand on a number column (backend `reorder`). */

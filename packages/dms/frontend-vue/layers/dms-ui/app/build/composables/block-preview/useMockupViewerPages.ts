@@ -22,7 +22,7 @@ interface ViewerPagesOptions {
  * Overview, is a new entry of the browser's history.
  */
 export function useMockupViewerPages(options: ViewerPagesOptions) {
-  const { page: requestedPage, record, open } = useMockupRoutePage();
+  const { page: requestedPage, record, query, open } = useMockupRoutePage();
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
@@ -55,6 +55,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     warnings: computed(() => shown.value?.warnings ?? []),
     requestedPage,
     record,
+    query,
     open,
     currentPage,
     isOverview: computed(

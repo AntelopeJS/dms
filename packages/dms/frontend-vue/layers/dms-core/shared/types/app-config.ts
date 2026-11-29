@@ -62,6 +62,8 @@ export interface DmsFooterConfig {
    * the copyright.
    */
   copyright?: string | false;
+  /** The static "Star" link to the AntelopeJS DMS repository on GitHub. */
+  githubStar?: boolean;
   /** The language picker. */
   localeSwitcher?: boolean;
 }

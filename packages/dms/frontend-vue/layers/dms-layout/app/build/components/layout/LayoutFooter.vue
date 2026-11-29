@@ -17,6 +17,7 @@ const copyright = computed(() =>
     ? null
     : processI18n(footer.value.copyright ?? DEFAULT_COPYRIGHT),
 );
+const showsGithubStar = computed(() => footer.value.githubStar !== false);
 const showsLocaleSwitcher = computed(
   () => footer.value.localeSwitcher !== false,
 );
@@ -67,6 +68,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
     </template>
 
     <a
+      v-if="showsGithubStar"
       :href="GITHUB_REPOSITORY_URL"
       target="_blank"
       rel="noopener noreferrer"

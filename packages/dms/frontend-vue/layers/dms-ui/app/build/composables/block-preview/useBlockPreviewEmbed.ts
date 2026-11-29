@@ -50,6 +50,8 @@ export interface BlockPreviewEmbed {
   inspecting: Ref<boolean>;
   /** The route parameters the last `render` gave the blocks, for their `{{params.X}}` tokens. */
   params: Ref<Record<string, string> | undefined>;
+  /** The query of the page the last `render` drew, for its blocks to read from the route. */
+  query: Ref<Record<string, string> | undefined>;
   /** Tells the embedding page what went wrong. */
   reportError: (message: string) => void;
 }
@@ -150,6 +152,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const revision = ref(0);
   const inspecting = ref(false);
   const params = ref<Record<string, string>>();
+  const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
   let layoutFrame: number | undefined;
@@ -196,7 +199,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       previewNavigation.value = message.navigation;
       previewHeader.value = message.header;
       previewPageLayout.value = message.pageLayout;
-      params.value = message.params;
+      [params.value, query.value] = [message.params, message.query];
       revision.value += 1;
     },
     theme: (message) => {
@@ -265,6 +268,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     padding,
     inspecting,
     params,
+    query,
     reportError: (message) => postToParent(previewErrorMessage(message)),
   };
 }

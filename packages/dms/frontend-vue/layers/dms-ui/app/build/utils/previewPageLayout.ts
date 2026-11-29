@@ -1,4 +1,8 @@
-import { isBoolean, isObject } from "../../../../dms-core/app/utils/type-check";
+import {
+  isBoolean,
+  isObject,
+  isString,
+} from "../../../../dms-core/app/utils/type-check";
 
 /**
  * The layouts a mockup page is drawn in, named after their factories:
@@ -82,7 +86,9 @@ function isLayoutOptions(value: unknown): value is PreviewPageLayoutOptions {
 }
 
 /** Whether `value` is a layout a page is drawn in, each option a boolean the layouts take. */
-export function isPreviewPageLayout(value: unknown): value is PreviewPageLayout {
+export function isPreviewPageLayout(
+  value: unknown,
+): value is PreviewPageLayout {
   return (
     isRecord(value) &&
     isLayoutType(value.type) &&
@@ -97,11 +103,26 @@ export function isOptionalPreviewPageLayout(
   return value === undefined || isPreviewPageLayout(value);
 }
 
+/** Whether `value` is absent, or an object of strings, as a render's `params` and `query` are. */
+export function isOptionalStringRecord(
+  value: Parameters<typeof isObject>[0],
+): boolean {
+  return (
+    value === undefined ||
+    (isObject(value) &&
+      value !== null &&
+      !Array.isArray(value) &&
+      Object.values(value).every(isString))
+  );
+}
+
 /**
  * What the preview draws around a page in `layout`, as the layout draws a
  * real page: the dashboard frame of `DefaultLayout()` when there is none.
  */
-export function previewFrameOf(layout: PreviewPageLayout | undefined): PreviewFrame {
+export function previewFrameOf(
+  layout: PreviewPageLayout | undefined,
+): PreviewFrame {
   const options = layout?.options ?? {};
   const fillHeight = options.fillHeight ?? false;
   if (layout?.type === "empty") {

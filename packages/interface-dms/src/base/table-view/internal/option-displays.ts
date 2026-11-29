@@ -152,4 +152,18 @@ export interface GroupedOptions {
   collapsible?: boolean;
   /** Group headers show how many rows the group holds. */
   count?: boolean;
+  /**
+   * The rows the table's `pinnedRows` accepts lead the display as a group
+   * of their own, before the others, as they lead the grid: within the page
+   * the list route answers. They leave their value's group on that page.
+   * The group folds like the others, and with `count` its header shows how
+   * many rows it holds on the page. Registration throws without
+   * `pinnedRows`.
+   */
+  pinned?: boolean;
+  /**
+   * Heading of the pinned group (`$`: i18n key), "Pinned" when left out:
+   * `"Overdue"`, `"$orders.late"`.
+   */
+  pinnedLabel?: string;
 }

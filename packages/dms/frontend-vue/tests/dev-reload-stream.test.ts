@@ -130,6 +130,41 @@ describe("dev reload stream", () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
+  it("reloads once when the stream comes back after a lost backend, whose reload signal it sent while no stream was open (catches a reconnect that trusts the next reload event)", () => {
+    const onReload = vi.fn();
+    openDevReloadStream({ endpoint: ENDPOINT, onReload });
+    const source = latestSource();
+    source.emit("open", FakeEventSource.OPEN);
+
+    source.drop();
+    source.drop();
+    source.emit("open", FakeEventSource.OPEN);
+
+    expect(onReload).toHaveBeenCalledOnce();
+  });
+
+  it("reloads once when a source the browser gave up on is reopened (catches a reopen that trusts the next reload event)", () => {
+    const onReload = vi.fn();
+    openDevReloadStream({ endpoint: ENDPOINT, onReload });
+    latestSource().emit("open", FakeEventSource.OPEN);
+
+    latestSource().refuse();
+    vi.advanceTimersByTime(REOPEN_WAIT_MS);
+    latestSource().emit("open", FakeEventSource.OPEN);
+
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(onReload).toHaveBeenCalledOnce();
+  });
+
+  it("reloads nothing when the stream first opens with the page (catches a reload on every page load)", () => {
+    const onReload = vi.fn();
+    openDevReloadStream({ endpoint: ENDPOINT, onReload });
+
+    latestSource().emit("open", FakeEventSource.OPEN);
+
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
   it("stays closed once closed", () => {
     const stream = openDevReloadStream({
       endpoint: ENDPOINT,
@@ -181,6 +216,22 @@ describe("a signed-in tab hears of backend reloads over its user realtime stream
     expect(onReload).toHaveBeenCalledOnce();
     await nextTick();
     expect(FakeEventSource.instances).toHaveLength(0);
+  });
+
+  it("reloads once when the user stream carries the signal again after it was lost, the reload it missed meanwhile included (catches a reconnect that trusts the next reload event)", async () => {
+    const realtime = carrier();
+    const onReload = vi.fn();
+    followDevReload({ endpoint: ENDPOINT, onReload }, realtime, NO_SHARING);
+    realtime.devReloadTopic.value = DEV_RELOAD_TOPIC;
+    await nextTick();
+    expect(onReload).not.toHaveBeenCalled();
+
+    realtime.devReloadTopic.value = undefined;
+    await nextTick();
+    realtime.devReloadTopic.value = DEV_RELOAD_TOPIC;
+    await nextTick();
+
+    expect(onReload).toHaveBeenCalledOnce();
   });
 
   it("holds its own stream only while no user stream carries it", async () => {

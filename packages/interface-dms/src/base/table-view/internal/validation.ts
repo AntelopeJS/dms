@@ -7,6 +7,7 @@ import {
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { validateGroupOrder } from "./group-order";
+import { validateGroupedPinned } from "./grouped-pinned";
 import {
   type FormContainerPages,
   CARDS_DISPLAY_ID,
@@ -628,6 +629,7 @@ export function validateTableViewOptions<T extends object>(
     options.columns?.hidden ?? [],
   );
   validateGroupedOptions(controllerName, meta, options.grouped);
+  validateGroupedPinned(controllerName, options);
   validateDisplayIds(controllerName, options.displays);
   validateDefaultDisplay(controllerName, options);
   validateViews(controllerName, meta, options);

@@ -1,10 +1,10 @@
-import { Send } from "@antelopejs/interface-email";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   GenerateHtml,
   RegisterHtmlTemplate,
 } from "@antelopejs/interface-dms/html-render";
 import { builtInEmailSubject } from "./email-subjects";
+import { sendHtmlEmail } from "./html-email";
 
 interface EmailChangeCodeData {
   userName: string;
@@ -26,7 +26,7 @@ const NoticeTemplate =
   RegisterHtmlTemplate<EmailChangeNoticeData>("EmailChangeNotice");
 
 async function sendOrThrow(to: string, subject: string, html: string) {
-  const result = await Send({ to, subject, html });
+  const result = await sendHtmlEmail({ to, subject, html });
   if (!result.success) {
     throw new Error(`Failed to send email: ${result.error?.message}`);
   }
