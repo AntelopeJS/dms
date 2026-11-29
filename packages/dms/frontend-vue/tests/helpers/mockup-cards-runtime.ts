@@ -75,6 +75,22 @@ const DmsLink = defineComponent({
       h("a", { ...attrs, href: props.to }, slots.default?.()),
 });
 
+const DmsCardPanel = defineComponent({
+  props: { as: { type: String, default: "div" } },
+  setup:
+    (props, { slots, attrs }) =>
+    () =>
+      h(props.as, attrs, slots.default?.()),
+});
+
+const DmsStatusPill = defineComponent({
+  props: { tone: String, label: String },
+  setup:
+    (props, { attrs }) =>
+    () =>
+      h("span", { ...attrs, "data-color": props.tone }, props.label),
+});
+
 const UBadge = defineComponent({
   props: { color: String },
   setup:
@@ -208,6 +224,9 @@ beforeEach(() => {
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   navigateTo.mockReset();
   vi.stubGlobal("useDmsRouter", () => ({ push: navigateTo }));
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({
+    public: { dms: { baseURL: "http://backend" } },
+  }));
 });
 
 afterEach(() => {
@@ -229,6 +248,8 @@ export async function mountCards(
   });
   app.component("DmsLink", DmsLink);
   app.component("UBadge", UBadge);
+  app.component("DmsCardPanel", DmsCardPanel);
+  app.component("DmsStatusPill", DmsStatusPill);
   app.component("UButton", UButton);
   app.component("UDropdownMenu", UDropdownMenu);
   app.component("UModal", UModal);

@@ -1,8 +1,15 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
-import type { MockupDataMode, MockupPageState } from "../../utils/mockup";
+import {
+  MOCKUP_CAPTURE_SUFFIX,
+  mockupEndpoint,
+  type MockupDataMode,
+  type MockupPageState,
+} from "../../utils/mockup";
 import {
   captureKey,
+  claimCaptureUpload,
   mockupCaptures,
+  releaseCaptureUpload,
   storePageCapture,
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
@@ -31,13 +38,20 @@ export interface OverviewCaptureOptions {
  * current while its key is the page's own, which leaves out the sidebar, so
  * changing one page recaptures that page alone. A page whose live frame could
  * not draw its image is not asked again for the same key until
- * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again.
+ * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The capture
+ * of the first page, once current and drawn from fixtures, is also sent to
+ * the server, which keeps it beside the spec for the cards of the Mockups
+ * page. A drawing of real rows is never sent, since `mockups/` is committed
+ * and read by the AI. A newer capture cancels the send of an older one, a
+ * failed send is dropped, and a send outlives the Overview.
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
   drawnOf: (page: string) => CapturedLayout,
 ) {
   const captures = mockupCaptures(options.name);
+  const { $authFetch } = useAuthFetch();
+  let upload: AbortController | undefined;
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
   const retries = new Set<ReturnType<typeof setTimeout>>();
   function forget(page: string, key: string): void {
@@ -60,6 +74,44 @@ export function useOverviewCaptures(
           captureKey(page, readsRealData(page, options.dataMode.value)),
         ]),
       ),
+  );
+  const firstCapture = computed(() => {
+    const first = options.pages.value[0];
+    if (!first || readsRealData(first, options.dataMode.value)) return undefined;
+    const page = first.id;
+    const key = keys.value.get(page);
+    return key !== undefined && captures.value.get(page)?.key === key
+      ? { page, key }
+      : undefined;
+  });
+  function send(page: string, key: string): void {
+    const url = captures.value.get(page)?.url;
+    if (!url || !claimCaptureUpload(options.name, page, key)) return;
+    upload?.abort();
+    const current = new AbortController();
+    upload = current;
+    fetch(url, { signal: current.signal })
+      .then((response) => response.blob())
+      .then((image) =>
+        $authFetch(mockupEndpoint(options.name, MOCKUP_CAPTURE_SUFFIX), {
+          method: "PUT",
+          query: { page },
+          body: image,
+          signal: current.signal,
+        }),
+      )
+      .catch(() => releaseCaptureUpload(options.name, page, key));
+  }
+  watch(
+    () => {
+      const first = firstCapture.value;
+      return first && JSON.stringify([first.page, first.key]);
+    },
+    () => {
+      const first = firstCapture.value;
+      if (first) send(first.page, first.key);
+    },
+    { immediate: true },
   );
   return {
     captures,

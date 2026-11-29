@@ -2,7 +2,6 @@ import { type FSWatcher, watch } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { z } from "zod";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import {
   BuilderReads,
@@ -10,6 +9,7 @@ import {
   builtPageSync,
   type PageReader,
 } from "./built-sync";
+import { captureUpdatedAt } from "./capture";
 import { compileSpec, parseSpec } from "./compile";
 import type { Clock } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
@@ -31,13 +31,10 @@ import type {
   MockupSource,
   MockupState,
 } from "./model";
-import {
-  mockupBuiltSchema,
-  mockupSourceSchema,
-  parseMockupName,
-} from "./model";
+import { parseMockupName } from "./model";
 import type { PresenceSnapshot } from "./presence";
 import { readSpecText, withSpecLock } from "./source";
+import { readSummaryFields } from "./summary-fields";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
@@ -81,6 +78,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
+  /** When the image of the first page was last written, ISO 8601; absent when the mockup has none. */
+  capturedAt?: string;
 }
 
 /** One mockup as `GET /api/mockup` lists it. */
@@ -116,26 +115,6 @@ interface Watch {
   listeners: Set<MockupListener>;
   timers: Map<string, NodeJS.Timeout>;
   watcher?: FSWatcher;
-}
-
-const summarySchema = z
-  .object({
-    title: z.string().optional().catch(undefined),
-    pages: z.array(z.unknown()).catch([]),
-    source: mockupSourceSchema.optional().catch(undefined),
-    built: mockupBuiltSchema.optional().catch(undefined),
-  })
-  .catch({ pages: [] });
-
-type SummaryFields = z.infer<typeof summarySchema>;
-
-/** What a spec's text reads cleanly of its summary: nothing when it is not JSON. */
-function readSummaryFields(text: string): SummaryFields {
-  try {
-    return summarySchema.parse(JSON.parse(text));
-  } catch {
-    return summarySchema.parse(undefined);
-  }
 }
 
 const MISSING_SPEC: MockupIssue = {
@@ -230,6 +209,8 @@ export class MockupStore {
       openComments: await this.openComments(name),
       updatedAt: file.updatedAt,
     };
+    const capturedAt = await captureUpdatedAt(this.mockupsDir, name);
+    if (capturedAt) base.capturedAt = capturedAt.toISOString();
     if (title !== undefined) base.title = title;
     if (source !== undefined) base.source = source;
     if (!built) return { ...base, status: "draft" };

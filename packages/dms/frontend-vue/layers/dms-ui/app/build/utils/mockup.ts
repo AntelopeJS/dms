@@ -213,6 +213,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
+  /** When the stored image of the first page was last written, ISO 8601; absent when the mockup has none. */
+  capturedAt?: string;
 }
 
 /** One row of `GET /api/mockup`: a draft, or a mockup built into real pages. */
@@ -248,6 +250,9 @@ export const MOCKUP_WIDTHS: Record<MockupWidth, number> = {
 
 export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 
+/** The path under a mockup's endpoint of the stored image of its first page. */
+export const MOCKUP_CAPTURE_SUFFIX = "/capture";
+
 /** Event of the state stream carrying a {@link MockupState}. */
 export const MOCKUP_STATE_EVENT = "state";
 
@@ -257,6 +262,21 @@ export const MOCKUP_ANNOTATIONS_EVENT = "annotations";
 /** The path of a mockup's API, `suffix` included (`/events`, `/annotations/<id>`). */
 export function mockupEndpoint(name: string, suffix = ""): string {
   return `${MOCKUP_LIST_ENDPOINT}/${encodeURIComponent(name)}${suffix}`;
+}
+
+/**
+ * The URL of the stored image of a mockup's first page. `capturedAt` makes
+ * it a new URL each time the image is written, so a browser that kept the
+ * old one asks again. `baseURL` is the API's own, which the session cookie
+ * authenticates an image request on.
+ */
+export function mockupCaptureUrl(
+  baseURL: string | undefined,
+  name: string,
+  capturedAt: string,
+): string {
+  const origin = baseURL?.replace(/\/+$/, "") ?? "";
+  return `${origin}${mockupEndpoint(name, MOCKUP_CAPTURE_SUFFIX)}?v=${encodeURIComponent(capturedAt)}`;
 }
 
 export function isMockupWidth(value: string | undefined): value is MockupWidth {
@@ -516,7 +536,8 @@ function isSummaryBase(
     isNumber(value.pages) &&
     isNumber(value.openComments) &&
     (value.source === undefined || isSource(value.source)) &&
-    isString(value.updatedAt)
+    isString(value.updatedAt) &&
+    isOptionalString(value.capturedAt)
   );
 }
 
