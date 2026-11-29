@@ -327,8 +327,8 @@ const SAAS_WORKSPACE_GENERAL: MockupSpecPage = {
           options: {
             columns: 2,
             items: [
-              { label: "Name", value: "Acme Logistics" },
-              { label: "Slug", value: "acme-logistics" },
+              { label: "Name", value: "My workspace" },
+              { label: "Slug", value: "my-workspace" },
               { label: "Owner", value: "Dana Whitfield" },
               { label: "Time zone", value: "Europe/Paris" },
               { label: "Language", value: "English" },
@@ -350,28 +350,28 @@ const SAAS_WORKSPACE_MEMBERS: MockupSpecPage = {
       {
         _id: "mem-1",
         name: "Dana Whitfield",
-        email: "dana@acme.example",
+        email: "dana@example.com",
         role: "Owner",
         status: "Active",
       },
       {
         _id: "mem-2",
         name: "Luis Moreno",
-        email: "luis@acme.example",
+        email: "luis@example.com",
         role: "Admin",
         status: "Active",
       },
       {
         _id: "mem-3",
         name: "Priya Nair",
-        email: "priya@acme.example",
+        email: "priya@example.com",
         role: "Member",
         status: "Active",
       },
       {
         _id: "mem-4",
         name: "Tom Becker",
-        email: "tom@acme.example",
+        email: "tom@example.com",
         role: "Member",
         status: "Trial",
       },
