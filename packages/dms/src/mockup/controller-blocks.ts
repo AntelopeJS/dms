@@ -11,6 +11,7 @@ import {
   TableViewSchema,
   type TableViewSourceOptions,
 } from "@antelopejs/interface-dms/base/table-view";
+import { allowedKeysError } from "../validation";
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
 import { RESOURCE_FORM_MODES } from "@antelopejs/interface-dms/base/resource-form-schema";
 import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
@@ -34,6 +35,7 @@ import {
   ruleArchiveMode,
 } from "./table-archive";
 import { type FormGroups, tableFormOptions } from "./table-forms";
+import { customRowActionIssues } from "./table-row-actions";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
@@ -437,7 +439,9 @@ const tableView: ControllerBlock = {
     const optionsAt = `${pointer}/options`;
     const written = linkedTableOptions(node.options ?? {}, optionsAt, scope);
     const rows = rowsOf(node, optionsAt, scope);
-    const parsed = tableSourceSchema.safeParse(written);
+    const parsed = tableSourceSchema.safeParse(written, {
+      error: allowedKeysError,
+    });
     if (parsed.success) {
       scope.warnings.push(
         ...unknownKeyWarnings(
@@ -448,8 +452,10 @@ const tableView: ControllerBlock = {
         ),
       );
     } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    const actions = customRowActionIssues(written.rowActions, optionsAt);
+    scope.issues.push(...actions);
     const options =
-      rows && parsed.success
+      rows && parsed.success && actions.length === 0
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };

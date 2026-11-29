@@ -175,29 +175,78 @@ const formSections: PreviewAdapter = {
   },
 };
 
-/**
- * A field as its factory takes it: a field written as the form component
- * reads it holds its input in `component`, which the factory takes as
- * `inputComponent`. A group's fields go the same way.
- */
-function factoryField(entry: Json): Json {
-  const parsed = jsonObjectSchema.safeParse(entry);
-  if (!parsed.success) return entry;
-  const { component, ...field } = parsed.data;
-  const group = entriesSchema.safeParse(field.fields);
-  if (group.success) {
-    return { ...parsed.data, fields: group.data.map(factoryField) };
-  }
-  if (component === undefined) return entry;
-  return Object.hasOwn(field, "inputComponent")
-    ? field
-    : { ...field, inputComponent: component };
+type FieldVisitor = (field: JsonObject, at: string) => Json;
+
+function mapEntry(entry: Json, at: string, visit: FieldVisitor): Json {
+  const field = jsonObjectSchema.safeParse(entry);
+  if (!field.success) return entry;
+  const group = entriesSchema.safeParse(field.data.fields);
+  if (!group.success) return visit(field.data, at);
+  return {
+    ...field.data,
+    fields: mapEntries(group.data, `${at}/fields`, visit),
+  };
 }
 
-function factoryFields(entries: Json | undefined): Json | undefined {
-  const parsed = entriesSchema.safeParse(entries);
-  return parsed.success ? parsed.data.map(factoryField) : entries;
+function mapEntries(
+  entries: readonly Json[],
+  at: string,
+  visit: FieldVisitor,
+): Json[] {
+  return entries.map((entry, index) =>
+    mapEntry(entry, `${at}/${index}`, visit),
+  );
 }
+
+/**
+ * Each field of a form, in `fields`, in each section's `fields` and in a
+ * group's `fields`, replaced by what `visit` returns for it at its pointer.
+ */
+function mapFormFields(
+  options: JsonObject,
+  pointer: string,
+  visit: FieldVisitor,
+): JsonObject {
+  const fields = entriesSchema.safeParse(options.fields);
+  const sections = z.array(jsonObjectSchema).safeParse(options.sections);
+  return {
+    ...options,
+    ...(fields.success && {
+      fields: mapEntries(fields.data, `${pointer}/fields`, visit),
+    }),
+    ...(sections.success && {
+      sections: sections.data.map((section, index) => {
+        const held = entriesSchema.safeParse(section.fields);
+        if (!held.success) return section;
+        const at = `${pointer}/sections/${index}/fields`;
+        return { ...section, fields: mapEntries(held.data, at, visit) };
+      }),
+    }),
+  };
+}
+
+/** What stands for a missing field type once it is refused, so the field is refused once. */
+const REFUSED_TYPE: Json = null;
+
+/**
+ * A form field with no `type` is refused at its `type`, which the `Form`
+ * factory reads, whether or not it writes its component.
+ */
+const formFieldTypes: PreviewAdapter = {
+  applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
+  toComponentOptions: (options) => options,
+  toFactoryInput: (_descriptor, options, _node, pointer, issues) =>
+    mapFormFields(options, pointer, (field, at) => {
+      if (Object.hasOwn(field, "type")) return field;
+      issues.push({
+        path: `${at}/type`,
+        message:
+          'a form field needs its type, a data type id such as "string", even beside its component',
+      });
+      return { ...field, type: REFUSED_TYPE };
+    }),
+  describe: (config) => config,
+};
 
 /**
  * A spec may write a form as its component reads it: each field's input in
@@ -207,21 +256,14 @@ function factoryFields(entries: Json | undefined): Json | undefined {
 const formComponentLayout: PreviewAdapter = {
   applies: (descriptor) => descriptor.componentName === FORM_COMPONENT,
   toComponentOptions: (options) => options,
-  toFactoryInput(_descriptor, options) {
-    const { schema: _schema, fields, sections, ...rest } = options;
-    const parsedSections = z.array(jsonObjectSchema).safeParse(sections);
-    const factorySections = parsedSections.success
-      ? parsedSections.data.map((section) => {
-          const held = factoryFields(section.fields);
-          return held === undefined ? section : { ...section, fields: held };
-        })
-      : sections;
-    const factoryFieldList = factoryFields(fields);
-    return {
-      ...rest,
-      ...(factoryFieldList !== undefined && { fields: factoryFieldList }),
-      ...(factorySections !== undefined && { sections: factorySections }),
-    };
+  toFactoryInput(_descriptor, options, _node, pointer) {
+    const { schema: _schema, ...rest } = options;
+    return mapFormFields(rest, pointer, (written) => {
+      const { component, ...field } = written;
+      if (component === undefined || Object.hasOwn(field, "inputComponent"))
+        return field;
+      return { ...field, inputComponent: component };
+    });
   },
   describe: (config) => config,
 };
@@ -245,6 +287,7 @@ const periodScopeId: PreviewAdapter = {
 
 const PREVIEW_ADAPTERS: readonly PreviewAdapter[] = [
   blockChildren,
+  formFieldTypes,
   formSections,
   formComponentLayout,
   periodScopeId,

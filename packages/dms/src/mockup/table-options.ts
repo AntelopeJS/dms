@@ -17,6 +17,7 @@ import {
 } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { serializeTableViewViews } from "@antelopejs/interface-dms/base/table-view/internal/views";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TabsChoice } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { badgeTabs } from "./display-values";
@@ -161,7 +162,14 @@ export function describeTableOptions(): Record<string, BlockOptionSchema> {
 export type TableOptions = z.infer<typeof tableOptionsSchema> &
   Pick<
     TableViewSourceOptions,
-    "displays" | "card" | "tabs" | "defaultDisplay" | "mobileDisplay"
+    | "displays"
+    | "card"
+    | "expandable"
+    | "labelKey"
+    | "quickFilters"
+    | "tabs"
+    | "defaultDisplay"
+    | "mobileDisplay"
   >;
 
 /** What a mockup table adds to the options `TableView.fromSource` serialized. */
@@ -298,6 +306,35 @@ class ColumnCheck {
     }
   }
 
+  /** The columns the card, the expanded row, the row label, the quick filters and the written tabs name. */
+  references({
+    card,
+    expandable,
+    labelKey,
+    quickFilters,
+    tabs,
+  }: TableOptions): void {
+    (card?.fields ?? []).forEach((name, index) =>
+      this.column(`/card/fields/${index}`, name),
+    );
+    const detail =
+      expandable && "fields" in expandable ? expandable.fields : [];
+    (detail ?? []).forEach((field, index) => {
+      if (isString(field)) {
+        this.column(`/expandable/fields/${index}`, field);
+      } else this.column(`/expandable/fields/${index}/key`, field.key);
+    });
+    if (labelKey !== undefined) this.column("/labelKey", labelKey);
+    (quickFilters ?? []).forEach(({ field }, index) =>
+      this.column(`/quickFilters/${index}/field`, field),
+    );
+    (tabs ?? []).forEach(({ filter }, index) => {
+      if (filter) {
+        this.column(`/tabs/${index}/filter/accessorKey`, filter.accessorKey);
+      }
+    });
+  }
+
   /** "All", then a tab per value of the badge column, as the builder writes them. */
   tabsFrom({ column: name }: TabsChoice): TableViewTab[] {
     const column = this.column("/tabsFrom/column", name);
@@ -320,7 +357,10 @@ export interface CheckedTableOptions {
   tabs: TableViewTab[] | undefined;
 }
 
-/** Checks the options a mockup table adds against its columns; `tabsFrom` writes the tabs. */
+/**
+ * Checks the options of a mockup table that name its columns, each refusal at
+ * the option naming the column; `tabsFrom` writes the tabs.
+ */
 export function checkTableOptions(
   options: TableOptions,
   columns: TableColumns,
@@ -331,6 +371,7 @@ export function checkTableOptions(
   if (tabsFrom && options.tabs) {
     check.refuse("/tabsFrom", "tabsFrom writes the tabs: leave tabs out");
   }
+  check.references(options);
   if (kanban) check.kanban(kanban.groupByField);
   if (grouped) check.grouped(grouped);
   if (views) check.views(views, offeredDisplayIds(options));
