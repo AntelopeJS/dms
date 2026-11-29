@@ -1,5 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import type { FormComponents } from "@antelopejs/interface-dms/base/form-schema";
 import {
   type App,
   computed,
@@ -24,6 +33,7 @@ import { formFieldInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { FORM_CONTROL_ERRORS_KEY } from "../layers/dms-ui/app/entries/composables/form/formControlErrors";
 import {
   formatIdentifier,
+  type IdentifierKind,
   type IdentifierRule,
   readIdentifier,
 } from "../layers/dms-ui/app/entries/utils/legalIdentifier";
@@ -35,7 +45,39 @@ const i18n = createI18n({
   messages: { "en-GB": defu(uiEn, coreEn), "fr-FR": defu(uiFr, coreFr) },
 });
 
-describe("the identifier rules the input checks with (the same values as the server's tests)", () => {
+describe("the identifier input's options", () => {
+  it("need a country for a company number, and take a defaultCountry only for a VAT number (fails on one options shape for every identifier)", () => {
+    type Options = FormComponents.InputIdentifierOptions;
+    expectTypeOf<{ identifier: "company_number" }>().not.toExtend<Options>();
+    expectTypeOf<{
+      identifier: "company_number";
+      country: "XX";
+    }>().not.toExtend<Options>();
+    expectTypeOf<{
+      identifier: "company_number";
+      country: "BE";
+    }>().toExtend<Options>();
+    expectTypeOf<{
+      identifier: "iban";
+      defaultCountry: string;
+    }>().not.toExtend<Options>();
+    expectTypeOf<{
+      identifier: "bic";
+      country: "BE";
+    }>().not.toExtend<Options>();
+    expectTypeOf<{
+      identifier: "vat_number";
+      defaultCountry: string;
+    }>().toExtend<Options>();
+  });
+
+  it("are what the browser reads a value with (fails when the server and the browser name the identifiers apart)", () => {
+    expectTypeOf<IdentifierKind>().toEqualTypeOf<FormComponents.IdentifierKind>();
+    expectTypeOf<FormComponents.InputIdentifierOptions>().toExtend<IdentifierRule>();
+  });
+});
+
+describe("the identifier rules the input checks with", () => {
   const cases: [IdentifierRule, string, string | undefined][] = [
     [{ identifier: "iban" }, "be68 5390 0754 7034", "BE68539007547034"],
     [
