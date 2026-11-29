@@ -23,7 +23,21 @@ interface StreamState {
   source: EventSource | null;
   reopenTimer: ReturnType<typeof setTimeout> | null;
   isConnectionLost: boolean;
+  /** Whether the stream has opened once: a later opening is a reconnect. */
+  hasOpened: boolean;
   isClosed: boolean;
+}
+
+/**
+ * The backend sends its reload signal to the streams open when it reloads,
+ * and a restart sends it before any stream is back. A reconnect therefore
+ * counts as a reload: the change it missed may be on the page.
+ */
+function handleOpen(state: StreamState): void {
+  const isReconnect = state.hasOpened;
+  state.hasOpened = true;
+  state.isConnectionLost = false;
+  if (isReconnect) state.options.onReload();
 }
 
 function handleError(state: StreamState): void {
@@ -51,16 +65,15 @@ function open(state: StreamState): void {
   state.source?.close();
   const source = new EventSource(state.options.endpoint);
   state.source = source;
-  source.addEventListener("open", () => {
-    state.isConnectionLost = false;
-  });
+  source.addEventListener("open", () => handleOpen(state));
   source.addEventListener("error", () => handleError(state));
   source.addEventListener(RELOAD_EVENT_NAME, () => state.options.onReload());
 }
 
 /**
  * Keeps one `reload` stream open to the backend for as long as the page lives,
- * across backend restarts, and warns once per lost connection.
+ * across backend restarts, and warns once per lost connection. Each reconnect
+ * calls `onReload`, as a `reload` event does; the first opening does not.
  */
 export function openDevReloadStream(
   options: DevReloadStreamOptions,
@@ -70,6 +83,7 @@ export function openDevReloadStream(
     source: null,
     reopenTimer: null,
     isConnectionLost: false,
+    hasOpened: false,
     isClosed: false,
   };
   open(state);
@@ -122,6 +136,8 @@ export interface DevReloadCarrier {
  * is open and carries them, and over the reload stream the browser's tabs
  * share only while it does not (signed out, reconnecting): a tab adds no
  * long-lived connection of its own to the six HTTP/1.1 allows per host.
+ * The connection carrying the signal again after it was lost counts as a
+ * reload, as a reconnect of the reload stream does.
  */
 export function followDevReload(
   options: DevReloadStreamOptions,
@@ -130,6 +146,7 @@ export function followDevReload(
 ): DevReloadStream {
   let stream: DevReloadStream | undefined;
   let unsubscribe: (() => void) | undefined;
+  let hasCarried = false;
   const stopWatching = watch(
     carrier.devReloadTopic,
     (topic) => {
@@ -139,6 +156,8 @@ export function followDevReload(
         unsubscribe = carrier.subscribe(topic, () => options.onReload());
         stream?.close();
         stream = undefined;
+        if (hasCarried) options.onReload();
+        hasCarried = true;
         return;
       }
       stream ??= openSharedDevReloadStream(options, environment);
