@@ -241,3 +241,38 @@ export class EmptyLayoutPage extends PageController(
     },
   ]);
 }
+
+@RegisterPage()
+export class FullScreenLayoutPage extends PageController(
+  "access-full-screen-layout",
+  {
+    displayName: "Full-screen layout",
+    icon: "i-ph-frame-corners",
+    category: pageAccessCategory,
+    order: 61,
+    description:
+      "Demonstrates: EmptyLayout({ hideBrand, hideFooter, fillHeight }). The page takes the whole window, as a kiosk does.",
+  },
+  EmptyLayout({ hideBrand: true, hideFooter: true, fillHeight: true }),
+) {
+  static explain = accessList([
+    {
+      label: "hideBrand",
+      value: "true",
+      type: "mono",
+      detail: "No logo and no theme toggle above the page.",
+    },
+    {
+      label: "hideFooter",
+      value: "true",
+      type: "mono",
+      detail: "No copyright, links or language switcher under it.",
+    },
+    {
+      label: "fillHeight",
+      value: "true",
+      type: "mono",
+      detail: "The last block takes the height of the window left.",
+    },
+  ]);
+}

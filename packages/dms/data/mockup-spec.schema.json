@@ -11293,6 +11293,32 @@
                         "week"
                       ]
                     },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "items"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "collapsible": {
                       "type": "boolean"
                     },
@@ -11303,7 +11329,7 @@
                   "required": [
                     "groupByField"
                   ],
-                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column."
+                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: \"items\" lists the groups in the order of the badge's items, or a list of values gives that order."
                 },
                 "views": {
                   "type": "object",
@@ -11455,15 +11481,12 @@
                   "properties": {
                     "column": {
                       "type": "string"
-                    },
-                    "allLabel": {
-                      "type": "string"
                     }
                   },
                   "required": [
                     "column"
                   ],
-                  "description": "Tabs read from a filterable badge column, as the builder writes them: \"All\" in the dashboard locale, or allLabel, then one per badge item in its tone. Leave tabs out."
+                  "description": "Tabs read from a filterable badge column, as the builder writes them: \"All\", then one per badge item in its tone. Leave tabs out."
                 }
               },
               "required": [

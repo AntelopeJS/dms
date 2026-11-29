@@ -92,9 +92,9 @@ export function tabsColumnOf(
   return [...displays].find(
     ([column, display]) =>
       display.kind === "badge" &&
-      isDeepStrictEqual(
-        stored,
-        badgeTabs(column, display.items, LEGACY_ALL_TAB_LABEL),
-      ),
+      isDeepStrictEqual(stored, [
+        { id: "all", label: LEGACY_ALL_TAB_LABEL },
+        ...badgeTabs(column, display.items),
+      ]),
   )?.[0];
 }

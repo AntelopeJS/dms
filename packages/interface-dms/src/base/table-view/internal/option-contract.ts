@@ -273,11 +273,8 @@ export interface TableViewOptions<
    * and drawn in the tone the DMS's status rules give it. Read when the page
    * is served; no tabs show when the column holds none, more than 10 values,
    * or cannot be read. Registration refuses it together with `tabs`.
-   *
-   * The "All" tab reads in the dashboard's locale. `allLabel` gives it
-   * another label, translated like a tab's `label` when it is a `$` key.
    */
-  tabsFrom?: { column: string; allLabel?: string };
+  tabsFrom?: { column: string };
   /**
    * When false, disables realtime broadcast/presence for this resource.
    * Defaults to true (realtime is opt-out).

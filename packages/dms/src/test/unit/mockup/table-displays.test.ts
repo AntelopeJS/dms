@@ -252,31 +252,59 @@ function buildsBoardsAndGroups(): void {
   });
 }
 
-function buildsTabsFromAllLabel(): void {
-  it("opens the tabs of tabsFrom with an all tab labelled allLabel (fails when allLabel is refused or dropped)", () => {
-    const compiled = compile(
+function ordersGroups(): void {
+  it("keeps a grouped display's order, the badge's items or values listed (fails when order is refused or dropped)", () => {
+    const byItems = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "status", order: "items" },
+        }),
+      ),
+    );
+    const byValues = compiledTable(
+      compile(
+        tableOf({
+          fetchUrl: "fixture:orders",
+          columns: BOARD_COLUMNS,
+          grouped: { groupByField: "total", order: [120, 80] },
+        }),
+      ),
+    );
+
+    expect(byItems.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "status", order: "items" },
+    });
+    expect(byValues.displays).to.deep.include({
+      id: "grouped",
+      options: { groupByField: "total", order: [120, 80] },
+    });
+  });
+
+  it('refuses order "items" on a column with no badge, and an order on groups by day (fails when either is let through)', () => {
+    const at = "/pages/0/tree/0/options";
+    const noBadge = compile(
       tableOf({
         fetchUrl: "fixture:orders",
         columns: BOARD_COLUMNS,
-        tabsFrom: { column: "status", allLabel: "Every order" },
+        grouped: { groupByField: "total", order: "items" },
+      }),
+    );
+    const byDay = compile(
+      tableOf({
+        fetchUrl: "fixture:orders",
+        columns: { ...BOARD_COLUMNS, due: { type: "date", sortable: true } },
+        grouped: { groupByField: "due", by: "day", order: ["2026-01-01"] },
       }),
     );
 
-    expect(compiled.issues).to.deep.equal([]);
-    expect(compiledTable(compiled).tabs).to.deep.equal([
-      { id: "all", label: "Every order" },
-      {
-        id: "status-paid",
-        label: "Paid",
-        filter: { accessorKey: "status", value: "paid", mode: "is" },
-        textColor: "success",
-      },
-      {
-        id: "status-late",
-        label: "Late",
-        filter: { accessorKey: "status", value: "late", mode: "is" },
-        textColor: "error",
-      },
+    expect(noBadge.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
+    ]);
+    expect(byDay.issues.map((issue) => issue.path)).to.deep.equal([
+      `${at}/grouped/order`,
     ]);
   });
 }
@@ -439,7 +467,7 @@ function refusesUnknownTabKeys(): void {
 describe("[unit] mockup tables: displays", () => {
   buildsColumnDisplays();
   buildsBoardsAndGroups();
+  ordersGroups();
   buildsTabsAndViews();
-  buildsTabsFromAllLabel();
   refusesUnknownTabKeys();
 });

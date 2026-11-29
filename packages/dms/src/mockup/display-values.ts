@@ -45,13 +45,9 @@ function words(value: string): string[] {
 
 /**
  * A tab per value of the badge, in its order, drawn in its tone. The dashboard draws the "all" tab
- * before them in its own locale; `allLabel` writes that tab with this label instead.
+ * before them in its own locale.
  */
-export function badgeTabs(
-  column: string,
-  display: ColumnDisplay,
-  allLabel?: string,
-): MockupTab[] {
+export function badgeTabs(column: string, display: ColumnDisplay): MockupTab[] {
   if (display.kind !== "badge") return [];
   const taken = new Set<string>(["all"]);
   const tabs = display.items.map((item, index) => {
@@ -65,7 +61,5 @@ export function badgeTabs(
       textColor: item.tone,
     };
   });
-  return allLabel === undefined
-    ? tabs
-    : [{ id: "all", label: allLabel }, ...tabs];
+  return tabs;
 }

@@ -17,6 +17,8 @@ import {
 } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { serializeTableViewViews } from "@antelopejs/interface-dms/base/table-view/internal/views";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import type { TabsChoice } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { badgeTabs } from "./display-values";
 import type { MockupIssue } from "./model";
@@ -63,6 +65,12 @@ const groupedSchema = z
   .object({
     groupByField: z.string(),
     by: z.enum(["value", "day", "week"]).optional(),
+    order: z
+      .union([
+        z.literal("items"),
+        z.array(z.union([z.string(), z.number(), z.boolean()])).min(1),
+      ])
+      .optional(),
     collapsible: z.boolean().optional(),
     count: z.boolean().optional(),
   })
@@ -106,8 +114,6 @@ const viewSchema = z
   })
   .strict();
 
-type TabsFrom = NonNullable<TableViewOptions["tabsFrom"]>;
-
 /** The saved views, as `TableView` takes them; a view's permission is code, so a mockup holds none. */
 const viewsSchema = z
   .object({
@@ -120,8 +126,8 @@ const viewsSchema = z
 
 /** Tabs read from a badge column, as the builder writes them for a mapped relation. */
 const tabsFromSchema = z
-  .object({ column: z.string(), allLabel: z.string().optional() })
-  .strict() satisfies z.ZodType<TabsFrom>;
+  .object({ column: z.string() })
+  .strict() satisfies z.ZodType<TabsChoice>;
 
 /** What a mockup table takes beyond `TableView.fromSource`, which the real `TableView` has. */
 export const tableOptionsSchema = z.object({
@@ -133,7 +139,7 @@ export const tableOptionsSchema = z.object({
   grouped: groupedSchema
     .optional()
     .describe(
-      "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column.",
+      'The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: "items" lists the groups in the order of the badge\'s items, or a list of values gives that order.',
     ),
   views: viewsSchema
     .optional()
@@ -143,7 +149,7 @@ export const tableOptionsSchema = z.object({
   tabsFrom: tabsFromSchema
     .optional()
     .describe(
-      'Tabs read from a filterable badge column, as the builder writes them: "All" in the dashboard locale, or allLabel, then one per badge item in its tone. Leave tabs out.',
+      'Tabs read from a filterable badge column, as the builder writes them: "All", then one per badge item in its tone. Leave tabs out.',
     ),
 });
 
@@ -156,7 +162,14 @@ export function describeTableOptions(): Record<string, BlockOptionSchema> {
 export type TableOptions = z.infer<typeof tableOptionsSchema> &
   Pick<
     TableViewSourceOptions,
-    "displays" | "card" | "tabs" | "defaultDisplay" | "mobileDisplay"
+    | "displays"
+    | "card"
+    | "expandable"
+    | "labelKey"
+    | "quickFilters"
+    | "tabs"
+    | "defaultDisplay"
+    | "mobileDisplay"
   >;
 
 /** What a mockup table adds to the options `TableView.fromSource` serialized. */
@@ -222,7 +235,7 @@ class ColumnCheck {
     }
   }
 
-  grouped({ groupByField, by }: GroupedOptions): void {
+  grouped({ groupByField, by, order }: GroupedOptions): void {
     const column = this.column("/grouped/groupByField", groupByField);
     if (!column) return;
     if (!column.sortable) {
@@ -236,6 +249,18 @@ class ColumnCheck {
       this.refuse(
         "/grouped/by",
         `grouping by ${by} needs a date column, and "${groupByField}" is ${type ?? "unknown"}`,
+      );
+    }
+    if (order !== undefined && by && by !== "value") {
+      this.refuse(
+        "/grouped/order",
+        `order sorts groups of one value each, and "${groupByField}" is grouped by ${by}`,
+      );
+    }
+    if (order === "items" && type !== "select") {
+      this.refuse(
+        "/grouped/order",
+        `order "items" follows the items of a badge, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display, or list its values`,
       );
     }
   }
@@ -281,8 +306,37 @@ class ColumnCheck {
     }
   }
 
-  /** A tab per value of the badge column, as the builder writes them, led by an "all" tab when `allLabel` names it. */
-  tabsFrom({ column: name, allLabel }: TabsFrom): TableViewTab[] {
+  /** The columns the card, the expanded row, the row label, the quick filters and the written tabs name. */
+  references({
+    card,
+    expandable,
+    labelKey,
+    quickFilters,
+    tabs,
+  }: TableOptions): void {
+    (card?.fields ?? []).forEach((name, index) =>
+      this.column(`/card/fields/${index}`, name),
+    );
+    const detail =
+      expandable && "fields" in expandable ? expandable.fields : [];
+    (detail ?? []).forEach((field, index) => {
+      if (isString(field)) {
+        this.column(`/expandable/fields/${index}`, field);
+      } else this.column(`/expandable/fields/${index}/key`, field.key);
+    });
+    if (labelKey !== undefined) this.column("/labelKey", labelKey);
+    (quickFilters ?? []).forEach(({ field }, index) =>
+      this.column(`/quickFilters/${index}/field`, field),
+    );
+    (tabs ?? []).forEach(({ filter }, index) => {
+      if (filter) {
+        this.column(`/tabs/${index}/filter/accessorKey`, filter.accessorKey);
+      }
+    });
+  }
+
+  /** "All", then a tab per value of the badge column, as the builder writes them. */
+  tabsFrom({ column: name }: TabsChoice): TableViewTab[] {
     const column = this.column("/tabsFrom/column", name);
     if (!column) return [];
     const badge = badgeOf(column);
@@ -293,7 +347,7 @@ class ColumnCheck {
       );
       return [];
     }
-    return badgeTabs(name, badge, allLabel);
+    return badgeTabs(name, badge);
   }
 }
 
@@ -303,7 +357,10 @@ export interface CheckedTableOptions {
   tabs: TableViewTab[] | undefined;
 }
 
-/** Checks the options a mockup table adds against its columns; `tabsFrom` writes the tabs. */
+/**
+ * Checks the options of a mockup table that name its columns, each refusal at
+ * the option naming the column; `tabsFrom` writes the tabs.
+ */
 export function checkTableOptions(
   options: TableOptions,
   columns: TableColumns,
@@ -314,6 +371,7 @@ export function checkTableOptions(
   if (tabsFrom && options.tabs) {
     check.refuse("/tabsFrom", "tabsFrom writes the tabs: leave tabs out");
   }
+  check.references(options);
   if (kanban) check.kanban(kanban.groupByField);
   if (grouped) check.grouped(grouped);
   if (views) check.views(views, offeredDisplayIds(options));

@@ -4,6 +4,7 @@ import {
   DefaultDisplays,
 } from "@antelopejs/interface-dms/base/table-view";
 import { displayIds } from "@antelopejs/interface-dms/base/table-view/internal/column-display";
+import { allowedKeysError } from "../../../validation";
 import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { z } from "zod";
 
@@ -228,7 +229,9 @@ export function cellDisplayIssues(
       },
     ];
   }
-  const parsed = entry.options.safeParse(display.options ?? {});
+  const parsed = entry.options.safeParse(display.options ?? {}, {
+    error: allowedKeysError,
+  });
   return parsed.success
     ? []
     : parsed.error.issues.map((issue) => ({

@@ -11,7 +11,10 @@ import {
   TableViewSchema,
   type TableViewSourceOptions,
 } from "@antelopejs/interface-dms/base/table-view";
+import { allowedKeysError } from "../validation";
 import { describeSchema } from "@antelopejs/interface-dms/base/block-registry/internal/describe";
+import { RESOURCE_FORM_MODES } from "@antelopejs/interface-dms/base/resource-form-schema";
+import { valuelessQuickFilters } from "@antelopejs/interface-dms/base/table-view/internal/validation";
 import { z } from "zod";
 import type { FixtureScope } from "./fixtures";
 import { readOnlyForm, withFieldInputs } from "./form-fields";
@@ -22,7 +25,7 @@ import {
   parseRows,
   rewriteObject,
 } from "./fixtures";
-import type { JsonObject, MockupNode } from "./model";
+import type { JsonObject, MockupIssue, MockupNode } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
@@ -32,6 +35,7 @@ import {
   ruleArchiveMode,
 } from "./table-archive";
 import { type FormGroups, tableFormOptions } from "./table-forms";
+import { customRowActionIssues } from "./table-row-actions";
 import {
   buildColumn,
   COLUMN_DISPLAY_OPTION,
@@ -44,6 +48,7 @@ import {
   strictTabsSchema,
   tableOptionsSchema,
 } from "./table-options";
+import { unknownKeyWarnings } from "./unknown-keys";
 import {
   componentOptionsOf,
   previewOptionsOf,
@@ -108,6 +113,8 @@ const columnGroupSchema = z
     order: z.number().optional(),
   })
   .strict() satisfies z.ZodType<ColumnGroupConfig>;
+
+const TABLE_VIEW_TYPE = "TableView";
 
 /** `TableView.fromSource` options as a spec writes them. */
 const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
@@ -290,6 +297,14 @@ function buildTable(
     return undefined;
   }
   if (!archiveMode) scope.issues.push(...archiveActionIssues(actions, pointer));
+  scope.warnings.push(
+    ...valuelessQuickFilters(columns, source.quickFilters).map(
+      ({ index, message }) => ({
+        path: `${pointer}/quickFilters/${index}/field`,
+        message: `TableView quickFilters: ${message}`,
+      }),
+    ),
+  );
   const ruled = archiveMode ? ruleArchiveMode(actions) : actions;
   try {
     const built = TableView.fromSource({
@@ -424,11 +439,23 @@ const tableView: ControllerBlock = {
     const optionsAt = `${pointer}/options`;
     const written = linkedTableOptions(node.options ?? {}, optionsAt, scope);
     const rows = rowsOf(node, optionsAt, scope);
-    const parsed = tableSourceSchema.safeParse(written);
-    if (!parsed.success)
-      scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    const parsed = tableSourceSchema.safeParse(written, {
+      error: allowedKeysError,
+    });
+    if (parsed.success) {
+      scope.warnings.push(
+        ...unknownKeyWarnings(
+          TABLE_VIEW_TYPE,
+          written,
+          tableSourceSchema,
+          optionsAt,
+        ),
+      );
+    } else scope.issues.push(...zodIssues(optionsAt, parsed.error));
+    const actions = customRowActionIssues(written.rowActions, optionsAt);
+    scope.issues.push(...actions);
     const options =
-      rows && parsed.success
+      rows && parsed.success && actions.length === 0
         ? buildTable(parsed.data, written, rows, optionsAt, scope)
         : undefined;
     return { ...node, options: options ?? written };
@@ -437,8 +464,32 @@ const tableView: ControllerBlock = {
 
 const FORM_TYPE = "Form";
 
+const RESOURCE_FORM_TYPE = "ResourceForm";
+
 /** The `ResourceForm` mode that shows a row read-only. */
 const VIEW_MODE = "view";
+
+/** The `ResourceForm` option a mockup reads itself, which a `Form` lacks. */
+const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
+
+const resourceFormModeSchema = z.enum(RESOURCE_FORM_MODES);
+
+/** A warning when `written` sets a `mode` no `ResourceForm` has: the mockup draws the form editable. */
+function modeWarnings(written: JsonObject, pointer: string): MockupIssue[] {
+  if (
+    !Object.hasOwn(written, "mode") ||
+    resourceFormModeSchema.safeParse(written.mode).success
+  ) {
+    return [];
+  }
+  const modes = RESOURCE_FORM_MODES.map((mode) => `"${mode}"`).join(", ");
+  return [
+    {
+      path: `${pointer}/mode`,
+      message: `ResourceForm has no mode ${JSON.stringify(written.mode)}, so the mockup draws the form editable: a mode is one of ${modes}`,
+    },
+  ];
+}
 
 /**
  * A serialized form reading one fixture record and saving nowhere: the
@@ -468,7 +519,13 @@ const resourceForm: ControllerBlock = {
     const options = rewriteObject(written, optionsAt, scope);
     const form = GetBlockType(FORM_TYPE);
     if (!form) return { ...node, options };
-    validateBlockOptions(form, node, options, optionsAt, scope.issues);
+    validateBlockOptions(form, node, options, optionsAt, {
+      issues: scope.issues,
+      warnings: scope.warnings,
+      blockType: RESOURCE_FORM_TYPE,
+      skip: RESOURCE_FORM_OWN_KEYS,
+    });
+    scope.warnings.push(...modeWarnings(written, optionsAt));
     const filled = withFieldInputs(form, options, optionsAt, scope.issues);
     const drawn = written.mode === VIEW_MODE ? readOnlyForm(filled) : filled;
     return { ...node, options: componentOptionsOf(form, drawn) };
@@ -477,6 +534,6 @@ const resourceForm: ControllerBlock = {
 
 /** The controller blocks a mockup can build, keyed by block type. */
 export const CONTROLLER_BLOCKS = new Map<string, ControllerBlock>([
-  ["TableView", tableView],
-  ["ResourceForm", resourceForm],
+  [TABLE_VIEW_TYPE, tableView],
+  [RESOURCE_FORM_TYPE, resourceForm],
 ]);

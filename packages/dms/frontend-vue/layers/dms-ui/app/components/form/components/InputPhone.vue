@@ -38,6 +38,10 @@ const {
   emitFormInput,
 } = useFormField(props);
 
+const countryId = computed(() =>
+  id.value ? `${id.value}-country` : undefined,
+);
+
 const isStrict = computed(
   () => !!props.requiredPrefix || !!props.defaultCountry,
 );
@@ -118,6 +122,7 @@ const selected = computed(() =>
 <template>
   <div class="flex w-full">
     <USelectMenu
+      :id="countryId"
       :model-value="country"
       :items="countryItems"
       value-key="value"
