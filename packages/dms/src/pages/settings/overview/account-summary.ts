@@ -51,7 +51,8 @@ export function roleItem(access: ProfileAccess): KeyValueListItem {
   const isOwner = access.workspaceOwner || access.platformOwner;
   return {
     id: "role",
-    label: access.roles.length > 1 ? `${TEXTS}.roles` : `${TEXTS}.role`,
+    label:
+      !isOwner && access.roles.length > 1 ? `${TEXTS}.roles` : `${TEXTS}.role`,
     type: "status",
     value: isOwner
       ? `${TEXTS}.owner`

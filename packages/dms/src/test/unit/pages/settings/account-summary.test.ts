@@ -45,8 +45,14 @@ describe("[unit] settings overview — the account card's role row", () => {
     for (const access of [
       { roles: ["Admin"], workspaceOwner: true, platformOwner: false },
       { roles: [], workspaceOwner: false, platformOwner: true },
+      {
+        roles: ["Admin", "Finance"],
+        workspaceOwner: true,
+        platformOwner: false,
+      },
     ]) {
       const item = roleItem(access);
+      expect(item.label).to.equal(`${TEXTS}.role`);
       expect(item.value).to.equal(`${TEXTS}.owner`);
       expect(item.tone).to.equal("primary");
     }
