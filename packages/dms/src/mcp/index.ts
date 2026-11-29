@@ -39,3 +39,12 @@ export async function startMcp(dev: boolean): Promise<void> {
   const { serveMcp } = await import("./server");
   await serveMcp(settings);
 }
+
+/**
+ * Serves `POST /api/mockup/:name/export.pdf` beside the mockup engine's
+ * routes, for the viewer's Export PDF button.
+ */
+export async function startMockupExport(mockupsDir: string): Promise<void> {
+  const { registerMockupExportRoute } = await import("./mockup-export/route");
+  registerMockupExportRoute(mockupsDir);
+}

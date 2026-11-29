@@ -42,7 +42,9 @@ async function frameBlocks(frame: Frame): Promise<ProbedBlock[]> {
  * changing: nested blocks mount after their parents, once their own
  * components have loaded.
  */
-async function drawnPreview(page: Page): Promise<ProbedBlock[] | undefined> {
+export async function drawnPreview(
+  page: Page,
+): Promise<ProbedBlock[] | undefined> {
   const deadline = Date.now() + FRAME_TIMEOUT_MS;
   let previous = "";
   while (Date.now() < deadline) {
