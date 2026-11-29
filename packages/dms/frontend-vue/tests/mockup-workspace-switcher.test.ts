@@ -147,6 +147,9 @@ describe("the tenant banner of the frame", () => {
     const banner = host.querySelector("[data-dms-mockup-tenant-banner]");
     expect(banner?.querySelector("b")?.textContent).toBe("Nordic Freight");
     expect(banner?.textContent).toContain("dms.mockup.tenant_banner");
+    expect(banner?.textContent).toMatch(
+      /Nordic Freight\s+dms\.mockup\.tenant_banner_hidden/,
+    );
     expect(banner?.textContent).toContain(
       'dms.mockup.tenant_banner_hidden {"counts":"dms.mockup.tenant_banner_count {\\"shown\\":3,\\"total\\":9,\\"entity\\":\\"orders\\"}, dms.mockup.tenant_banner_count {\\"shown\\":1,\\"total\\":4,\\"entity\\":\\"shipments\\"}"}',
     );

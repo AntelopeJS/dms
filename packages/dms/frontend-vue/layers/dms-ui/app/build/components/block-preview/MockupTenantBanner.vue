@@ -42,7 +42,7 @@ const counts = computed(() =>
       </template>
     </i18n-t>
     <template v-if="workspace.hidden.length > 0">
-      {{ t("dms.mockup.tenant_banner_hidden", { counts }) }}
+      {{ " " }}{{ t("dms.mockup.tenant_banner_hidden", { counts }) }}
     </template>
   </p>
 </template>
