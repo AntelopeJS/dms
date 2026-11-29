@@ -7,6 +7,7 @@ import {
 import { ButtonVariant } from "../../../../dms-core/app/types/button";
 import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
 import { isObjectValue } from "./json";
+import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
   isPreviewTheme,
   isPreviewTree,
@@ -366,52 +367,6 @@ export function isPreviewHeader(value: unknown): value is PreviewHeader {
     (value.actions === undefined ||
       (Array.isArray(value.actions) && value.actions.every(isHeaderAction)))
   );
-}
-
-function isFiniteNumber(value: JsonValue | undefined): value is number {
-  return isNumber(value) && Number.isFinite(value);
-}
-
-function parseRect(value: JsonValue | undefined): PreviewRect | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { x, y, width, height } = value;
-  return isFiniteNumber(x) &&
-    isFiniteNumber(y) &&
-    isFiniteNumber(width) &&
-    isFiniteNumber(height)
-    ? { x, y, width, height }
-    : undefined;
-}
-
-function parseFont(value: JsonValue | undefined): PreviewFont | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { family, size, weight, lineHeight, letterSpacing, color, align } =
-    value;
-  return isString(family) &&
-    isString(size) &&
-    isString(weight) &&
-    isString(lineHeight) &&
-    isString(letterSpacing) &&
-    isString(color) &&
-    isString(align)
-    ? { family, size, weight, lineHeight, letterSpacing, color, align }
-    : undefined;
-}
-
-function parseBlockRect(
-  value: JsonValue | undefined,
-): PreviewBlockRect | undefined {
-  if (!isObjectValue(value) || !isString(value.path)) return undefined;
-  const rect = parseRect(value.rect);
-  return rect ? { path: value.path, rect } : undefined;
-}
-
-function parseBlockRects(
-  value: JsonValue | undefined,
-): PreviewBlockRect[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const blocks = value.map(parseBlockRect);
-  return blocks.every((block) => block !== undefined) ? blocks : undefined;
 }
 
 function isRenderMessage(
