@@ -154,9 +154,15 @@ describe("the preview's navigation of a mockup with modules", () => {
       expect.objectContaining({ type: "render" }),
     );
     expect(render("fleet")).toBeUndefined();
-    expect(render([{ ...module, icon: undefined }])).toBeUndefined();
+    expect(
+      render([
+        { id: module.id, title: module.title, sections: module.sections },
+      ]),
+    ).toBeUndefined();
     expect(render([{ ...module, title: 3 }])).toBeUndefined();
-    expect(render([{ ...module, sections: undefined }])).toBeUndefined();
+    expect(
+      render([{ id: module.id, title: module.title, icon: module.icon }]),
+    ).toBeUndefined();
     expect(
       render([{ ...module, sections: [{ items: [{ id: "vehicles" }] }] }]),
     ).toBeUndefined();

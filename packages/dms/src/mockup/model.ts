@@ -8,6 +8,7 @@ import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./route-patterns";
 export * from "./modules";
+export * from "./module-manifests";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,

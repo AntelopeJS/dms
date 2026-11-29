@@ -7,14 +7,12 @@ import {
   type JsonObject,
   jsonObjectSchema,
   mockupNameSchema,
-  parseSpec,
-} from "../../../mockup";
-import {
+  knownModuleIds,
   type ModuleManifest,
   manifestOf,
   MODULE_MANIFESTS,
-} from "../../../mockup/module-manifests";
-import { knownModuleIds } from "../../../mockup/modules";
+  parseSpec,
+} from "../../../mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
