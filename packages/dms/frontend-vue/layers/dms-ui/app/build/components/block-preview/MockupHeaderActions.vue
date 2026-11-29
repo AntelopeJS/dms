@@ -2,10 +2,7 @@
 import { computed } from "vue";
 import { ButtonVariant } from "../../../../../dms-core/app/types/button";
 import { Color } from "../../../../../dms-core/app/types/color";
-import {
-  isHeaderColor,
-  isHeaderVariant,
-} from "../../utils/blockPreviewMessages";
+import { isHeaderColor, isHeaderVariant } from "../../utils/previewHeader";
 import type { MockupHeaderAction } from "../../utils/mockupSpec";
 
 /**

@@ -1,7 +1,10 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
-import type { PreviewHeaderAction } from "./blockPreviewMessages";
-import { isHeaderColor, isHeaderVariant } from "./blockPreviewMessages";
+import {
+  isHeaderColor,
+  isHeaderVariant,
+  type PreviewHeaderAction,
+} from "./previewHeader";
 import {
   isJsonObject,
   isJsonValue,

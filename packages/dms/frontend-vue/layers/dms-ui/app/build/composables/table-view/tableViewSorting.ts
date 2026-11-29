@@ -13,6 +13,7 @@ import {
 } from "./utils/sortableColumns";
 import {
   groupedOptionsFor,
+  groupValueOrder,
   listTableSorting,
   pickedTableSorting,
   type TableSortingInput,
@@ -137,9 +138,11 @@ export function useTableViewQuerySorting<T extends Data>(
     | "displayOptions"
     | "groupingOptions"
     | "defaultSorting"
+    | "configuration"
   >,
 ) {
   const { activeCapabilities, reorderConfig } = scope.displayComponent;
+  const { allColumns } = scope.configuration;
   const { columnFilters, globalFilterDebounced } = scope.filterState;
   const { activeDisplayId, groupedOptions } = scope.displayOptions;
   const { activeGroupedOptions, sortableIds } = scope.groupingOptions;
@@ -171,8 +174,13 @@ export function useTableViewQuerySorting<T extends Data>(
       ? listed
       : sanitizeSorting(listed, sortableIds.value);
   });
+  const groupOrder = computed(() => {
+    const grouped = sortingInput.value.grouped;
+    return grouped && groupValueOrder(grouped, allColumns);
+  });
   return {
     isGroupedDisplay,
+    groupOrder,
     effectiveSorting,
     effectiveColumnFilters,
     effectiveGlobalFilter,

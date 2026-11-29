@@ -3,6 +3,7 @@ import {
   ListBlockTypes,
   RegisterBlockType,
 } from "@antelopejs/interface-dms/base/block-types";
+import { registeredDataTypeIds } from "@antelopejs/interface-dms/component-options/internal/data-type-registry";
 import { z } from "zod";
 import {
   buildMockupSchema,
@@ -53,13 +54,18 @@ function compilesShippedSpecs(): void {
     );
   });
 
-  it("compiles every docs example of a non-controller block with no option issue", () => {
+  it("compiles every docs example of a non-controller block with no option issue or warning", () => {
     const specs = docsExamplesSpecTexts().map((text) => {
       const read = parseSpec(text);
       if (!read.ok) throw new Error(JSON.stringify(read.issues));
       return read.spec;
     });
 
+    const warnings = specs.flatMap((spec) =>
+      compileSpec(DEMO, spec).warnings.map(
+        ({ path, message }) => `${path} ${message}`,
+      ),
+    );
     const byExample = specs.flatMap((spec) =>
       compileSpec(DEMO, spec).issues.map(({ path, message }) => {
         const page = Number(/^\/pages\/(\d+)/.exec(path)?.[1]);
@@ -69,6 +75,7 @@ function compilesShippedSpecs(): void {
     const examples = specs.flatMap((spec) => spec.pages).length;
 
     expect(byExample).to.deep.equal([]);
+    expect(warnings).to.deep.equal([]);
     expect(examples).to.be.greaterThan(50);
   });
 }
@@ -488,12 +495,11 @@ function validatesTablesAndPageIds(): void {
     expect(issues).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/columns/name/type",
-        message: 'no data type is registered as "no-such-type"',
+        message: `no data type is registered as "no-such-type"; the data types are ${registeredDataTypeIds().join(", ")}`,
       },
       {
-        path: "/pages/0/tree/1/options",
-        message:
-          'TableView.fromSource(/api/mockup/demo/pages/home/fixtures/rows/rows) references unknown column "missing"',
+        path: "/pages/0/tree/1/options/labelKey",
+        message: 'the table has no column "missing"; its columns are name',
       },
     ]);
   });

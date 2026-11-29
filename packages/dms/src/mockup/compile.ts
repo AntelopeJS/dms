@@ -1,3 +1,4 @@
+import { allowedKeysError } from "../validation";
 import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
@@ -131,7 +132,7 @@ const blockKind: NodeKind = {
         node,
         compiled.options,
         `${pointer}/options`,
-        scope.issues,
+        scope,
       );
       validateBlockChildren(
         descriptor,
@@ -305,7 +306,10 @@ function ancestorsOf(id: string, graph: PageGraph): string[] {
 }
 
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
-interface SpecScope extends Pick<PageScope, "catalog" | "issues" | "answers"> {
+interface SpecScope extends Pick<
+  PageScope,
+  "catalog" | "issues" | "warnings" | "answers"
+> {
   name: MockupName;
   graph: PageGraph;
   fixtures: ReadonlyMap<string, JsonObject>;
@@ -317,7 +321,7 @@ interface SpecScope extends Pick<PageScope, "catalog" | "issues" | "answers"> {
 function scopeOf(
   page: MockupSpecPage,
   spec: SpecScope,
-  issues: PageScope["issues"],
+  { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
 ): PageScope {
   const ancestors: AncestorFixtures[] = ancestorsOf(page.id, spec.graph).map(
     (id) => ({ id, fixtures: spec.fixtures.get(id) ?? {} }),
@@ -326,6 +330,7 @@ function scopeOf(
   return {
     catalog: spec.catalog,
     issues,
+    warnings,
     name: spec.name,
     pageId: page.id,
     fixtures: spec.fixtures.get(page.id) ?? {},
@@ -341,14 +346,15 @@ function scopeOf(
 
 /**
  * The page's tree on its fixtures, and on its live routes when it has some.
- * The issues are the fixture side's alone: both sides share every node.
+ * The issues and warnings are the fixture side's alone: both sides share
+ * every node.
  */
 function compilePage(
   page: MockupSpecPage,
   pointer: string,
   spec: SpecScope,
 ): MockupPageState {
-  const pageScope = scopeOf(page, spec, spec.issues);
+  const pageScope = scopeOf(page, spec, spec);
   const isCustom = page.custom === true;
   const tree = isCustom
     ? compileCustomPage(page, pointer, pageScope)
@@ -385,7 +391,7 @@ function compilePage(
   );
   if (page.liveRoutes && !isCustom) {
     state.realTree = compileTree(page, pointer, {
-      ...scopeOf(page, spec, []),
+      ...scopeOf(page, spec, { issues: [], warnings: [] }),
       routes: page.liveRoutes,
     });
   }
@@ -397,6 +403,7 @@ function compilePage(
   if (page.icon !== undefined) state.icon = page.icon;
   if (page.description !== undefined) state.description = page.description;
   if (headerActions) state.headerActions = headerActions;
+  if (page.layout) state.layout = page.layout;
   if (page.livePage) state.livePage = { ref: page.livePage.ref };
   return state;
 }
@@ -447,6 +454,7 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
       const scope: PageScope = {
         catalog,
         issues: [],
+        warnings: [],
         name,
         pageId,
         fixtures,
@@ -502,6 +510,7 @@ export function compileSpec(
   const scope: SpecScope = {
     catalog,
     issues: [],
+    warnings: [],
     name,
     graph: pageGraph(spec.pages),
     fixtures,
@@ -533,7 +542,7 @@ export function compileSpec(
       ...readOnlyConnectionIssues(spec),
       ...stampedIdIssues(spec),
     ],
-    warnings: scope.answers.warnings,
+    warnings: [...scope.warnings, ...scope.answers.warnings],
   };
 }
 
@@ -565,7 +574,7 @@ export function parseSpec(text: string): SpecRead {
       ],
     };
   }
-  const parsed = specSchema.safeParse(raw);
+  const parsed = specSchema.safeParse(raw, { error: allowedKeysError });
   return parsed.success
     ? { ok: true, spec: parsed.data }
     : { ok: false, issues: zodIssues("", parsed.error) };

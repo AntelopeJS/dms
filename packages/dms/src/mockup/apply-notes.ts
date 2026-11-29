@@ -9,7 +9,8 @@ export type WiringReason =
   | "type"
   | "name"
   | "placement"
-  | "header-actions";
+  | "header-actions"
+  | "layout";
 
 /** What each wiring reason asks of whoever builds the rest, as the tool describes it. */
 export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
@@ -31,6 +32,8 @@ export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
     "a slot or colSpan on a block at the page's top level, which the builder lays out in order only: the block was written without it.",
   "header-actions":
     "the page's headerActions, the buttons right of its title: the builder cannot write a page's layout. Declare them in the page's DefaultLayout({ headerActions }), each with the target its button needs and the confirm the spec writes: a 'page:<id>' target opens the live page that spec page is built into.",
+  layout:
+    "the page's layout, the frame it is drawn in: the builder cannot write a page's layout. Declare it as the page's layout argument, the factory the layout names (DefaultLayout, FormPageLayout, SettingsLayout or EmptyLayout) called with its options.",
 };
 
 /**

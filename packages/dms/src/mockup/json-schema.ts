@@ -38,6 +38,7 @@ import {
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
 import { HEADER_ACTION } from "./json-schema-header";
+import { PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -311,6 +312,7 @@ function pageDefinition(): JsonObject {
         description:
           "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them.",
       },
+      layout: PAGE_LAYOUT,
       options: {
         type: "object",
         additionalProperties: false,

@@ -15,9 +15,11 @@ import {
   type PreviewTree,
 } from "./blockPreview";
 import type { MockupSectionEdit } from "./mockupSections";
+import {
+  isOptionalPreviewPageLayout,
+  type PreviewPageLayout,
+} from "./previewPageLayout";
 import { parseSectionEdit } from "./mockupSectionEdits";
-
-export * from "./previewHeader";
 
 export const PREVIEW_CHANNEL = "dms-preview";
 
@@ -94,6 +96,8 @@ export interface PreviewRenderMessage {
   navigation?: PreviewNavigation;
   /** Draws this page header, and the dashboard's top bar over it, above the blocks; none when absent. */
   header?: PreviewHeader;
+  /** Draws the page in this layout, which may leave out the sidebar, the top bar and the header; the dashboard frame when absent. */
+  pageLayout?: PreviewPageLayout;
   /** The route parameters the blocks fill `{{params.X}}` with, as a page's route gives them; none when absent. */
   params?: Record<string, string>;
 }
@@ -369,6 +373,7 @@ function isRenderMessage(
     (value.padding === undefined || isBoolean(value.padding)) &&
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
+    isOptionalPreviewPageLayout(value.pageLayout) &&
     (value.params === undefined ||
       (isRecord(value.params) && Object.values(value.params).every(isString)))
   );
