@@ -48,6 +48,12 @@ export const typeFeatures: PlaygroundFeature[] = [
   },
   {
     area: AREA,
+    feature: "IBAN, BIC, VAT and company numbers, checked as typed and on save",
+    api: "IbanType(), BicType(), VatNumberType({ defaultCountry }), CompanyNumberType({ country })",
+    demo: FIELD_TYPES,
+  },
+  {
+    area: AREA,
     feature: "Online / offline status",
     api: "StatusType()",
     demo: FIELD_TYPES,

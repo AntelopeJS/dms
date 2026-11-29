@@ -13,7 +13,7 @@ const tiers = [
   ["tenant-ownership.ts"],
   ["tenant-members.ts"],
   ["tenant-lifecycle.ts", "tenant-provisioning.ts"],
-  ["component-slots.ts"],
+  ["component-slots.ts", "period-request.ts"],
   ["base/"],
   ["page.ts"],
   ["page/"],

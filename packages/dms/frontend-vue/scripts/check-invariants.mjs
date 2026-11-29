@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
+import ts from "typescript";
 import { z } from "zod";
 import { assertApiErrorPresentation } from "./check-api-error-presentation.mjs";
 import "./test-api-error-presentation.mjs";
@@ -440,6 +441,75 @@ function checkGeistNarrowSpace() {
   }
 }
 
+const commentFreePrinter = ts.createPrinter({ removeComments: true });
+
+/**
+ * @param {string} file
+ * @returns {Map<string, string>} Each top-level declaration of `file` by
+ * name, printed without its comments and its `export`.
+ */
+function topLevelDeclarations(file) {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  /** @type {Map<string, string>} */
+  const declarations = new Map();
+  for (const statement of source.statements) {
+    const name = ts.isVariableStatement(statement)
+      ? statement.declarationList.declarations[0]?.name.getText(source)
+      : ts.isFunctionDeclaration(statement) ||
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isInterfaceDeclaration(statement)
+        ? statement.name?.text
+        : undefined;
+    if (!name) continue;
+    const printed = commentFreePrinter
+      .printNode(ts.EmitHint.Unspecified, statement, source)
+      .replace(/^export /, "");
+    declarations.set(name, printed);
+  }
+  return declarations;
+}
+
+/** What the server's legal identifier rules declare for its filters alone. */
+const SERVER_ONLY_IDENTIFIER_RULES = new Set(["identifierFilterText"]);
+
+/**
+ * The browser reads legal identifiers with the server's rules: every
+ * declaration of the interface's rule file but its filters', and its
+ * `CompanyNumberCountry`, has its exact copy in the Vue layer's.
+ */
+function checkLegalIdentifierParity() {
+  const interfaceDataTypes = resolve(
+    ROOT,
+    "../../interface-dms/src/base/data-types",
+  );
+  const browser = topLevelDeclarations(
+    join(LAYERS_DIR, "dms-ui/app/build/utils/legalIdentifier.ts"),
+  );
+  const server = topLevelDeclarations(
+    join(interfaceDataTypes, "internal/legal-identifiers.ts"),
+  );
+  server.set(
+    "CompanyNumberCountry",
+    topLevelDeclarations(join(interfaceDataTypes, "default/options.ts")).get(
+      "CompanyNumberCountry",
+    ),
+  );
+  const drifted = [...server]
+    .filter(([name]) => !SERVER_ONLY_IDENTIFIER_RULES.has(name))
+    .filter(([name, code]) => browser.get(name) !== code)
+    .map(([name]) => name);
+  assert.deepEqual(
+    drifted,
+    [],
+    "Copy each legal identifier rule of interface-dms into the Vue layer's legalIdentifier.ts as is",
+  );
+}
+
 /** Every `@vitest-environment` pragma is its own comment, outside any doc block. */
 function checkVitestPragmas() {
   const misplaced = [
@@ -480,6 +550,7 @@ const CHECKS = [
   ["font asset URLs", checkFontAssetUrls],
   ["onboarding page meta", checkOnboardingPageMeta],
   ["vitest environment pragmas", checkVitestPragmas],
+  ["legal identifier rule parity", checkLegalIdentifierParity],
 ];
 
 for (const [name, check] of CHECKS) {

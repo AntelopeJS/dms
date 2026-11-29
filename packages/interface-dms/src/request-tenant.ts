@@ -10,7 +10,8 @@ import { isBoolean } from "./utils/internal/type-check";
 /**
  * The tenant of the request's verified credential: the one bound by the DMS
  * auth decorators (`AuthUser`, `AuthUserWithPermission`, `IfAuthUser` with a
- * valid token…), the tenant guards or `authenticateRequestPrincipal`.
+ * valid token…), the tenant guards, `authenticateRequestPrincipal` or
+ * `bindVerifiedRequestIdentity`.
  * Without a verified credential, `DEFAULT_TENANT_ID`: a token is never read
  * for its tenant before its signature, user and session are checked.
  *

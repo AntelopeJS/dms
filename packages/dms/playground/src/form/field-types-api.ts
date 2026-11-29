@@ -62,6 +62,10 @@ const ValuesSchema = z.object({
   reviewers: z.array(z.string()).nullable(),
   team: z.string().nullable().optional(),
   maintenanceWindow: z.number().nullable(),
+  iban: z.string().nullable(),
+  bic: z.string().nullable(),
+  vatNumber: z.string().nullable(),
+  companyNumber: z.string().nullable(),
   retention: z.number().nullable(),
   billingEmail: z.string().nullable(),
 });
@@ -97,6 +101,10 @@ const values: z.infer<typeof ValuesSchema> = {
   hook: "export default (event) => event.id;",
   reviewers: [],
   maintenanceWindow: 5_400_000,
+  iban: "BE68539007547034",
+  bic: null,
+  vatNumber: "BE0123456749",
+  companyNumber: "0123456749",
   retention: 90,
   billingEmail: "billing@acme.io",
 };

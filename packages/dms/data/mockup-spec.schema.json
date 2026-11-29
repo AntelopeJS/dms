@@ -341,6 +341,132 @@
           },
           "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them."
         },
+        "layout": {
+          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. Absent, the page takes the dashboard frame.",
+          "oneOf": [
+            {
+              "enum": [
+                "default",
+                "form-page",
+                "settings",
+                "empty"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "default"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fullWidth": {
+                      "type": "boolean",
+                      "default": true,
+                      "description": "The blocks span the whole panel; false keeps them in a readable column."
+                    },
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "form-page"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "settings"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "empty"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideBrand": {
+                      "type": "boolean",
+                      "description": "Leaves out the app logo and the theme toggle above the page."
+                    },
+                    "hideFooter": {
+                      "type": "boolean",
+                      "description": "Leaves out the footer under the page."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the window, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
         "options": {
           "type": "object",
           "additionalProperties": false,
