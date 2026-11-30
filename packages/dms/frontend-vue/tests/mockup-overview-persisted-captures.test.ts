@@ -9,6 +9,7 @@ import { defined } from "./helpers/defined";
 import {
   flush,
   mockupPage,
+  VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -51,7 +52,7 @@ function held(
   overrides: Partial<StoredPageCapture> = {},
 ): StoredPageCapture {
   return {
-    key: captureKey(page, false),
+    key: captureKey(page, false, VIEWER_LOCALE),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -132,6 +133,30 @@ describe("the Overview of a mockup whose captures the server holds", () => {
     expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
   });
 
+  it("draws live the page whose stored capture was taken in another language than the viewer's, which the frame follows for a page that names none (fails when a capture is current whatever language it was drawn in)", async () => {
+    const unnamed = PAGES.map((page) => ({
+      ...page,
+      options: { theme: "dark" },
+    }));
+    await openBoard(
+      {
+        stored: {
+          p1: held(defined(unnamed[0]), {
+            key: captureKey(defined(unnamed[0]), false, "fr-FR"),
+          }),
+          p2: held(defined(unnamed[1])),
+          p3: held(defined(unnamed[2])),
+        },
+      },
+      unnamed,
+    );
+
+    expect(livePages()).toEqual(["p1"]);
+    expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
+  });
+});
+
+describe("the Overview of a mockup that takes captures the server lacks", () => {
   it("draws live the pages the server holds nothing of, and sends each image once it is captured, with the page's key, blocks and image (fails when a capture stays in this browser)", async () => {
     await openBoard({
       stored: {
@@ -149,7 +174,7 @@ describe("the Overview of a mockup whose captures the server holds", () => {
         {
           page: "p3",
           body: {
-            key: captureKey(defined(PAGES[2]), false),
+            key: captureKey(defined(PAGES[2]), false, VIEWER_LOCALE),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,
           },

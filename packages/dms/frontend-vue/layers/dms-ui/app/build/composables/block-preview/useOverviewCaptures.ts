@@ -55,6 +55,7 @@ export function useOverviewCaptures(
 ) {
   const captures = mockupCaptures(options.name);
   const { $authFetch } = useAuthFetch();
+  const { locale } = useI18n();
   const persisted = usePersistedCaptures(options.name);
   let upload: AbortController | undefined;
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
@@ -76,7 +77,11 @@ export function useOverviewCaptures(
       new Map(
         options.pages.value.map((page) => [
           page.id,
-          captureKey(page, readsRealData(page, options.dataMode.value)),
+          captureKey(
+            page,
+            readsRealData(page, options.dataMode.value),
+            locale.value,
+          ),
         ]),
       ),
   );

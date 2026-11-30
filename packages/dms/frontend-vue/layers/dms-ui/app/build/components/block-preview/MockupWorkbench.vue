@@ -95,7 +95,7 @@ const props = defineProps<{
   initialTenant?: string;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const toast = useToast();
 const { $authFetch } = useAuthFetch();
 const config = useDmsRuntimeConfig();
@@ -331,7 +331,7 @@ const activation = useMockupActivation({
     if (!page || width.value !== "desktop") return undefined;
     if (tenantOf(tenancy.value) !== undefined) return undefined;
     const capture = captures.value.get(page.id);
-    return capture?.key === captureKey(page, realData.value)
+    return capture?.key === captureKey(page, realData.value, locale.value)
       ? capture
       : undefined;
   }),

@@ -15,11 +15,17 @@ import {
   deleteMockup,
   renameMockup,
 } from "../layers/dms-ui/app/entries/mockups/manage";
-import { mockupPage } from "./helpers/mockup-runtime";
+import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
+import { mockupPage, VIEWER_LOCALE } from "./helpers/mockup-runtime";
 import { stubObjectUrls } from "./helpers/object-urls";
 
 const urls = stubObjectUrls();
 const image = (name: string) => new Blob([name], { type: "image/webp" });
+const keyOf = (
+  page: MockupPageState,
+  realData: boolean,
+  locale = VIEWER_LOCALE,
+) => captureKey(page, realData, locale);
 
 afterEach(() => {
   clearMockupCaptures("demo");
@@ -30,23 +36,20 @@ describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
   it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme or Real data keeps the old image current)", () => {
-    const key = captureKey(page, false);
+    const key = keyOf(page, false);
 
-    expect(captureKey({ ...page }, false)).toBe(key);
+    expect(keyOf({ ...page }, false)).toBe(key);
     expect(
-      captureKey(
+      keyOf(
         { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
         false,
       ),
     ).not.toBe(key);
     expect(
-      captureKey(
-        { ...page, options: { ...page.options, theme: "light" } },
-        false,
-      ),
+      keyOf({ ...page, options: { ...page.options, theme: "light" } }, false),
     ).not.toBe(key);
-    expect(captureKey({ ...page, title: "Renamed" }, false)).not.toBe(key);
-    expect(captureKey(page, true)).not.toBe(key);
+    expect(keyOf({ ...page, title: "Renamed" }, false)).not.toBe(key);
+    expect(keyOf(page, true)).not.toBe(key);
   });
 
   it("changes with the route of the page's fixture batch, whose digest is the rows it draws and which its tree never holds (fails when editing a fixture's rows keeps the old image current)", () => {
@@ -55,14 +58,24 @@ describe("the key of a page's capture", () => {
       fixtures: "/api/mockup/demo/pages/orders/fixtures?v=a1",
     };
 
-    expect(captureKey({ ...rows }, false)).toBe(captureKey(rows, false));
+    expect(keyOf({ ...rows }, false)).toBe(keyOf(rows, false));
     expect(
-      captureKey(
+      keyOf(
         { ...rows, fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2" },
         false,
       ),
-    ).not.toBe(captureKey(rows, false));
-    expect(captureKey(rows, false)).not.toBe(captureKey(page, false));
+    ).not.toBe(keyOf(rows, false));
+    expect(keyOf(rows, false)).not.toBe(keyOf(page, false));
+  });
+
+  it("changes with the language the viewer is shown in for a page that names no locale, which the frame then follows, and with no language for a page that names its own (fails when a viewer in another language takes the image of the first as current, or a page's own locale follows the viewer)", () => {
+    const unnamed = { ...page, options: { theme: "dark" } };
+
+    expect(keyOf(unnamed, false, "fr-FR")).not.toBe(
+      keyOf(unnamed, false, "en-GB"),
+    );
+    expect(keyOf(unnamed, false, "fr-FR")).toBe(keyOf(unnamed, false, "fr-FR"));
+    expect(keyOf(page, false, "fr-FR")).toBe(keyOf(page, false, "en-GB"));
   });
 
   it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree, or the sample drawing follows the live tree)", () => {
@@ -75,8 +88,8 @@ describe("the key of a page's capture", () => {
       realTree: [{ type: "KpiCard", options: { title: "Edited live" } }],
     };
 
-    expect(captureKey(edited, true)).not.toBe(captureKey(live, true));
-    expect(captureKey(edited, false)).toBe(captureKey(live, false));
+    expect(keyOf(edited, true)).not.toBe(keyOf(live, true));
+    expect(keyOf(edited, false)).toBe(keyOf(live, false));
   });
 
   it("is a short name in the alphabet the server keeps it by, however large the page (fails when the key is the page's whole render)", () => {
@@ -88,8 +101,8 @@ describe("the key of a page's capture", () => {
       })),
     };
 
-    expect(captureKey(large, false)).toMatch(/^[\w.~-]{1,128}$/);
-    expect(captureKey(large, false)).not.toBe(captureKey(page, false));
+    expect(keyOf(large, false)).toMatch(/^[\w.~-]{1,128}$/);
+    expect(keyOf(large, false)).not.toBe(keyOf(page, false));
   });
 });
 

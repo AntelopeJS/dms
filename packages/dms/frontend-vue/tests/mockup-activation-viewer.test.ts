@@ -10,6 +10,7 @@ import {
   flush,
   mockupState,
   rendered,
+  VIEWER_LOCALE,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -48,7 +49,7 @@ function held(
   key?: string,
 ): StoredPageCapture {
   return {
-    key: key ?? captureKey(defined(page), false),
+    key: key ?? captureKey(defined(page), false, VIEWER_LOCALE),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
