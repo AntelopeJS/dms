@@ -19,10 +19,20 @@ export function privateSecret(
   key: string,
   variable: string,
 ): string | undefined {
-  const options = event.module.privateOptions[section];
+  const { privateOptions } = event.module;
+  const options = Object.hasOwn(privateOptions, section)
+    ? privateOptions[section]
+    : undefined;
+  const table = z.record(z.string(), z.unknown()).safeParse(options);
   const secret = z
     .string()
-    .safeParse(options == null ? undefined : Object(options)[key]);
+    .safeParse(
+      table.success && Object.hasOwn(table.data, key)
+        ? table.data[key]
+        : undefined,
+    );
   if (secret.success && secret.data) return secret.data;
-  return process.env[variable] || undefined;
+  return (
+    (Object.hasOwn(process.env, variable) && process.env[variable]) || undefined
+  );
 }

@@ -61,7 +61,7 @@ export function findNavigableCategoryBySlug(
 export function findNavigationEntryByFullId(
   fullId: string,
 ): PageInfo | CategoryInfo | undefined {
-  return categoriesByFullId[fullId] ?? findPageByFullId(fullId);
+  return ownValue(categoriesByFullId, fullId) ?? findPageByFullId(fullId);
 }
 
 export const warnedMissingCategories = new Set<string>();

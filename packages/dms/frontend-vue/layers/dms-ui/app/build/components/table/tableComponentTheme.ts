@@ -229,7 +229,8 @@ const theme = tv({
  * to restyle a table component, or none when it sets no object there.
  */
 function themeOverride(key: string) {
-  const override = useDmsAppConfig().ui?.[key];
+  const ui = useDmsAppConfig().ui;
+  const override = ui && Object.hasOwn(ui, key) ? ui[key] : undefined;
   return isObject(override) && !isNull(override) ? override : undefined;
 }
 

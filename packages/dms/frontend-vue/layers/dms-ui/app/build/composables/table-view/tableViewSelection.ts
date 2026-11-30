@@ -82,10 +82,13 @@ export function useTableViewDisplaySelection<T extends Data>(
     return evaluateRowActionRule(normalized.rule, item);
   };
 
+  const isPicked = (id: string): boolean =>
+    Object.hasOwn(rowSelect.value, id) && !!rowSelect.value[id];
+
   const displaySelection = {
-    isSelected: (id: string) => !!rowSelect.value[id],
+    isSelected: isPicked,
     toggle: (id: string, value?: boolean) => {
-      if (value ?? !rowSelect.value[id]) {
+      if (value ?? !isPicked(id)) {
         rowSelect.value = { ...rowSelect.value, [id]: true };
         return;
       }

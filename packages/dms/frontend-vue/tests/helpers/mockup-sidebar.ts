@@ -105,7 +105,7 @@ function textAttribute(
   item: NavigationMenuItem,
   name: string,
 ): string | undefined {
-  const value: unknown = item[name];
+  const value: unknown = Object.hasOwn(item, name) ? item[name] : undefined;
   return isString(value) ? value : undefined;
 }
 

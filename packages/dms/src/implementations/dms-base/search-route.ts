@@ -1,5 +1,5 @@
 import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
-import type { RequestContext } from "@antelopejs/interface-api";
+import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import {
@@ -30,6 +30,7 @@ import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { SearchableMeta } from "@antelopejs/interface-dms/base";
 import { DEFAULT_ROW_ID_FIELD } from "@antelopejs/interface-dms/base/table-view";
+import { ownValue } from "../../utils/own-value";
 import { resolveFilterTokens } from "./filter-tokens";
 import {
   listGroupedPage,
@@ -41,6 +42,7 @@ import {
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 
+const HTTP_BAD_REQUEST = 400;
 const MIN_SEARCH_LENGTH = 2;
 const IDS_KEY = "ids";
 const ID_KEY_KEY = "idKey";
@@ -69,11 +71,14 @@ function resolveSearchFilter(
   field: string,
   target: SearchTarget,
 ): SearchFilter | undefined {
-  const declared = target.meta.filters[field];
+  const declared = ownValue(target.meta.filters, field);
   if (declared) {
     return declared;
   }
-  const columnType = getTableViewMetaFor(target.thisObj).columns[field]?.type;
+  const columnType = ownValue(
+    getTableViewMetaFor(target.thisObj).columns,
+    field,
+  )?.type;
   return columnType?.filter.bind(columnType);
 }
 
@@ -384,11 +389,12 @@ export async function listWithSearch(
   let { query, queryTotal } = built;
 
   const pluck: Set<string> | undefined = meta.pluck[params.pluckMode ?? "list"];
-  assert(
-    params.noPluck || pluck,
-    400,
-    `No fields found for pluckMode '${params.pluckMode ?? "list"}'`,
-  );
+  if (!(params.noPluck || pluck)) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.no_pluck_fields",
+      params: { pluckMode: params.pluckMode ?? "list" },
+    });
+  }
 
   const ids = reqCtx.url.searchParams.getAll(IDS_KEY);
   if (ids.length > 0) {

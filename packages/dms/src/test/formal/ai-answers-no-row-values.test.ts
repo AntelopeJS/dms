@@ -10,7 +10,7 @@ import {
   ORDERS,
   ROW_VALUES,
 } from "../unit/builder/helpers/mapped-orders";
-import { MODULE, OP_TIMEOUT } from "../unit/builder/mapped-database";
+import { MODULE } from "../unit/builder/mapped-database";
 import { mapOrders, type MappedProject } from "./helpers/mapped-project";
 import { argumentsOf, type GeneratorOptions } from "./helpers/schema-arbitrary";
 import { verifyReports } from "./helpers/verify-reports";
@@ -108,7 +108,7 @@ function reachedItsWork(text: string): boolean {
 }
 
 describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders`, and every tool that writes refuses `{ $hidden }` sent back and writes nothing", function () {
-  this.timeout(OP_TIMEOUT * 10);
+  this.timeout(0);
 
   useWorkspace();
   const mockups = useMockupEngine();

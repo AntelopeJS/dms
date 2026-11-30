@@ -116,8 +116,8 @@ export function formatRecordLabel(
   }
   const language = locale?.split("-")[0];
   const candidates = [
-    locale ? value[locale] : undefined,
-    language ? value[language] : undefined,
+    locale && Object.hasOwn(value, locale) ? value[locale] : undefined,
+    language && Object.hasOwn(value, language) ? value[language] : undefined,
     ...Object.values(value),
   ];
   for (const candidate of candidates) {

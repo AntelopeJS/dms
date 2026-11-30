@@ -47,7 +47,9 @@ const instanceId = useId();
 function useColumnRelationRows(columnId: string, source: RelationLabelSource) {
   const ids = computed(() =>
     unlabeledRelationIds(
-      props.rows.flatMap((row) => [row[columnId]].flat()),
+      props.rows.flatMap((row) =>
+        [Object.hasOwn(row, columnId) ? row[columnId] : undefined].flat(),
+      ),
       NO_LABELS,
     ),
   );

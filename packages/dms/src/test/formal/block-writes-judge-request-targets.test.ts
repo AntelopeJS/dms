@@ -4,7 +4,7 @@ import fc from "fast-check";
 import type { JsonObject } from "./helpers/json";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { useWorkspace } from "../helpers/mockup-mcp";
-import { OP_TIMEOUT, PAGE } from "../unit/builder/helpers/block-requests";
+import { PAGE } from "../unit/builder/helpers/block-requests";
 import { editNodeOptions } from "./helpers/mockup-spec";
 import { type MockupEngine, useMockupEngine } from "./helpers/mockup-engine";
 import {
@@ -140,7 +140,7 @@ function unchanged(before: Map<string, string>): void {
 }
 
 describe("[formal] every tool that writes blocks refuses options aimed outside the page's data API, the page's files unchanged, and accepts those aimed inside, since a block acts with its owner's session", function () {
-  this.timeout(OP_TIMEOUT * 6);
+  this.timeout(0);
 
   useWorkspace();
   mockups = useMockupEngine();

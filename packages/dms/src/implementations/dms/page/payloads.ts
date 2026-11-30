@@ -1,5 +1,5 @@
 import type { RequestContext } from "@antelopejs/interface-api";
-import { pagesBySlug } from "../../../utils";
+import { ownValue, pagesBySlug } from "../../../utils";
 import {
   MODULE_URL_PREFIX,
   GetPageLayoutBySlug,
@@ -96,7 +96,7 @@ export function pageParamsOf(
 }
 
 export function resolveRegisteredPageSlug(path: string): string | undefined {
-  if (pagesBySlug[path]) return path;
+  if (ownValue(pagesBySlug, path)) return path;
   return Object.keys(pagesBySlug).find(
     (pattern) => pattern.includes(":") && matchesPagePattern(pattern, path),
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ownValue } from "../utils/own-value";
 import type {
   Json,
   JsonObject,
@@ -96,7 +97,7 @@ const rowIdSchema = z.union([z.string(), z.number()]);
 /** The id of `row`: its `_id`, else its `id`, as text. */
 function rowIdOf(row: JsonObject | undefined): string | undefined {
   for (const key of ROW_ID_KEYS) {
-    const id = rowIdSchema.safeParse(row?.[key]);
+    const id = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
     if (id.success) return String(id.data);
   }
   return undefined;
@@ -108,7 +109,7 @@ export function rowIdAt(
   key?: string,
 ): string | undefined {
   if (key === undefined) return rowIdOf(row);
-  const value = rowIdSchema.safeParse(row?.[key]);
+  const value = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
   return value.success ? String(value.data) : undefined;
 }
 
@@ -142,13 +143,13 @@ export function fixtureSource(
   scope: FixtureScope,
   key: string,
 ): FixtureSource | undefined {
-  if (Object.hasOwn(scope.fixtures, key)) {
-    return { pageId: scope.pageId, value: scope.fixtures[key] };
+  const own = ownValue(scope.fixtures, key);
+  if (own !== undefined) return { pageId: scope.pageId, value: own };
+  for (const page of scope.ancestors) {
+    const inherited = ownValue(page.fixtures, key);
+    if (inherited !== undefined) return { pageId: page.id, value: inherited };
   }
-  const holder = scope.ancestors.find((page) =>
-    Object.hasOwn(page.fixtures, key),
-  );
-  return holder && { pageId: holder.id, value: holder.fixtures[key] };
+  return undefined;
 }
 
 /**

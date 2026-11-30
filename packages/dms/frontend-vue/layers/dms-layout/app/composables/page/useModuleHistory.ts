@@ -81,7 +81,9 @@ export const useModuleHistory = (): ModuleHistoryApi => {
   }
 
   function getLast(moduleId: string): string | null {
-    return history.value[moduleId]?.path ?? null;
+    return Object.hasOwn(history.value, moduleId)
+      ? history.value[moduleId].path
+      : null;
   }
 
   const entries = computed<ModuleHistoryEntry[]>(() =>
