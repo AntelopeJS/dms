@@ -4,9 +4,10 @@ export const ACTIVATION_FADE_MS = 150;
 /**
  * What the page view shows of the page being opened. The frame is `idle`
  * while the Overview shows, and `rendering` from the moment a page is opened
- * until the frame reported that page laid out, during which the page's
- * capture, when it has one, shows in the frame's place and the frame itself
- * is not seen, so the page it drew before never is. It is `drawn` from then.
+ * until the frame acknowledged that page's render drawn, during which the
+ * page's capture, when it has one, shows in the frame's place and the frame
+ * itself is not seen, so the page it drew before never is. It is `drawn` from
+ * then.
  */
 export type Activation =
   | { phase: "idle" }
@@ -16,17 +17,19 @@ export type Activation =
 /**
  * What moves the page view from one {@link Activation} to the next: a page is
  * opened, or what the frame draws changed (`open`, which `scope` names); the
- * frame reported the page it was handed laid out (`laid-out`); the Overview
- * shows again (`close`).
+ * frame acknowledged the render of the page `scope` names drawn (`drawn`); the
+ * Overview shows again (`close`).
  */
 export type ActivationEvent =
-  { type: "open"; scope: string } | { type: "laid-out" } | { type: "close" };
+  | { type: "open"; scope: string }
+  | { type: "drawn"; scope: string }
+  | { type: "close" };
 
 /**
  * The identity of what the page view's frame draws: the page, the tenant it
  * is drawn for and whether it reads real data. A render of the same scope
  * redraws the page in place, so it fades nothing; another scope draws
- * something else, so the frame is hidden until it reported it laid out.
+ * something else, so the frame is hidden until it acknowledged that render.
  */
 export function activationScope(
   page: string,
@@ -38,9 +41,9 @@ export function activationScope(
 
 /**
  * The activation after `event`. Opening the scope already open leaves it as
- * it is, and opening another while one renders replaces it, so the layout
- * the frame reports next is the new scope's. A layout reported while nothing
- * renders changes nothing.
+ * it is, and opening another while one renders replaces it, so only the
+ * render of the new scope draws the page. An acknowledgment of another scope
+ * than the one rendering, or while nothing renders, changes nothing.
  */
 export function nextActivation(
   state: Activation,
@@ -51,11 +54,45 @@ export function nextActivation(
       return state.phase !== "idle" && state.scope === event.scope
         ? state
         : { phase: "rendering", scope: event.scope };
-    case "laid-out":
-      return state.phase === "rendering"
+    case "drawn":
+      return state.phase === "rendering" && state.scope === event.scope
         ? { phase: "drawn", scope: state.scope }
         : state;
     case "close":
       return { phase: "idle" };
   }
+}
+
+/** What {@link renderAcknowledgments} tells an activation. */
+export interface RenderAcknowledgments {
+  /** A render of the scope `scope` was posted to the frame, for the page, tenant and data mode of an {@link activationScope}. */
+  posted: (
+    page: string,
+    tenant: string | undefined,
+    realData: boolean,
+    scope: string,
+  ) => void;
+  /** The frame says it drew the render of the scope `scope`. */
+  drawn: (scope: string) => void;
+}
+
+/**
+ * Turns what the frame acknowledges, the scope of a render it drew, into the
+ * activation that render belongs to, which `onDrawn` is told. Only the render
+ * posted last counts: the acknowledgment of one the frame was handed before
+ * it, which names another scope, tells nothing, so a page that was open
+ * before never shows the frame of the page opened after it.
+ */
+export function renderAcknowledgments(
+  onDrawn: (activation: string) => void,
+): RenderAcknowledgments {
+  let last: { activation: string; scope: string } | undefined;
+  return {
+    posted: (page, tenant, realData, scope) => {
+      last = { activation: activationScope(page, tenant, realData), scope };
+    },
+    drawn: (scope) => {
+      if (last?.scope === scope) onDrawn(last.activation);
+    },
+  };
 }

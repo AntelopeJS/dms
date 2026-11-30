@@ -18,6 +18,7 @@ import {
   parsePreviewMessage,
   previewCaptureFailedMessage,
   previewCaptureMessage,
+  previewDrawnMessage,
   previewErrorMessage,
   previewLayoutMessage,
   previewPressMessage,
@@ -31,7 +32,7 @@ import {
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
-import { capturePreviewFrame } from "./previewCapture";
+import { capturePreviewFrame, whenSettled } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
@@ -101,10 +102,15 @@ interface EmbedOptions {
   isMockupPage?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
+  /** Waits for the preview's frame to settle, before a render is said to be drawn; {@link whenSettled} by default. */
+  settle?: FrameSettle;
 }
 
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
+
+/** Resolves once a frame's blocks have loaded and its fonts and size are steady, and rejects when they never are. */
+export type FrameSettle = (frame: HTMLElement) => Promise<void>;
 
 function postToParent(message: PreviewOutboundMessage): void {
   if (window.parent === window) return;
@@ -160,6 +166,41 @@ function answerCapture(
         ),
       ),
   );
+}
+
+/**
+ * Tells the parent that a render it named a scope of is drawn, once the frame
+ * has settled, which is also what a `capture` waits for. It tells so whether
+ * the preview inspects or not. A render that another replaced before it
+ * settled is not told, nor is one the frame could not settle: the parent
+ * bounds its wait for those.
+ */
+function createDrawnReport({ root, settle = whenSettled }: EmbedOptions) {
+  let latest = 0;
+  let isStopped = false;
+  async function report(scope: string, turn: number): Promise<void> {
+    await nextTick();
+    const frame = root.value ? frameOf(root.value) : undefined;
+    if (!frame) return;
+    try {
+      await settle(frame);
+    } catch {
+      return;
+    }
+    if (turn === latest && !isStopped) {
+      postToParent(previewDrawnMessage(scope));
+    }
+  }
+  return {
+    /** A render came, which names `scope` or none: it replaces the one before. */
+    after(scope: string | undefined): void {
+      latest += 1;
+      if (scope !== undefined) report(scope, latest).catch(() => undefined);
+    },
+    stop(): void {
+      isStopped = true;
+    },
+  };
 }
 
 /** Reports the height of the preview's frame on each change. */
@@ -356,6 +397,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const transparent = ref(options.initialState?.transparent ?? false);
   const padding = ref(options.initialState?.padding);
   const renderScope = createRenderScope();
+  const drawn = createDrawnReport(options);
   const inspecting = ref(false);
   const params = ref<Record<string, string>>();
   const query = ref<Record<string, string>>();
@@ -392,6 +434,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       previewPageLayout.value = message.pageLayout;
       [params.value, query.value] = [message.params, message.query];
       renderScope.enter(message);
+      drawn.after(message.scope);
     },
     theme: (message) => {
       if (message.type !== "theme") return;
@@ -452,6 +495,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     window.removeEventListener("resize", onObserved);
     window.removeEventListener("pointerdown", onPress, true);
     layout.cancel();
+    drawn.stop();
     observer?.disconnect();
     stopObservingBlocks?.();
   });

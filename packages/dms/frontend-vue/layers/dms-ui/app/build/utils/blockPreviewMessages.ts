@@ -150,6 +150,20 @@ export interface PreviewReadyMessage {
   type: "ready";
 }
 
+/**
+ * Iframe → parent: the render that named this `scope` is drawn: no block of it
+ * is still loading its first answer and the fonts are loaded. Posted once per
+ * render that names a scope, whether the preview inspects or not, and not for
+ * a render another replaced before it settled; a frame that cannot draw says
+ * nothing, which the parent bounds with a time limit.
+ */
+export interface PreviewDrawnMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "drawn";
+  /** The `scope` of the render this acknowledges. */
+  scope: string;
+}
+
 /** Iframe → parent: the content is now this tall, in CSS pixels. */
 export interface PreviewResizeMessage {
   channel: typeof PREVIEW_CHANNEL;
@@ -272,6 +286,7 @@ export interface PreviewZoomMessage {
 
 export type PreviewOutboundMessage =
   | PreviewReadyMessage
+  | PreviewDrawnMessage
   | PreviewResizeMessage
   | PreviewErrorMessage
   | PreviewSelectMessage
@@ -373,6 +388,10 @@ export function previewReadyMessage(): PreviewReadyMessage {
   return { channel: PREVIEW_CHANNEL, type: "ready" };
 }
 
+export function previewDrawnMessage(scope: string): PreviewDrawnMessage {
+  return { channel: PREVIEW_CHANNEL, type: "drawn", scope };
+}
+
 export function previewResizeMessage(height: number): PreviewResizeMessage {
   return {
     channel: PREVIEW_CHANNEL,
@@ -461,6 +480,7 @@ export function previewMinHeightMessage(
 
 /** The fields of a posted message the outbound parsers read, unchecked. */
 interface PostedFields {
+  scope?: JsonValue;
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
@@ -491,6 +511,8 @@ const OUTBOUND_PARSERS: Record<
   (data: PostedFields) => PreviewOutboundMessage | undefined
 > = {
   ready: () => previewReadyMessage(),
+  drawn: ({ scope }) =>
+    isString(scope) ? previewDrawnMessage(scope) : undefined,
   resize: ({ height }) =>
     isNumber(height) && Number.isFinite(height)
       ? { channel: PREVIEW_CHANNEL, type: "resize", height }

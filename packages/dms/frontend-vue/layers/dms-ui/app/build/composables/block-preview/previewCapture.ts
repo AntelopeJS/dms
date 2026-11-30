@@ -48,9 +48,10 @@ function nextFrame(): Promise<void> {
  * and its height for {@link QUIET_MS}, since a block that mounts late has not
  * said it is loading yet. A frame that never stays still, such as one with a
  * running animation, is drawn as it is at {@link SETTLE_TIMEOUT_MS}; it
- * rejects when blocks are still loading then.
+ * rejects when blocks are still loading then. The capture draws the frame
+ * once it resolves, and the preview tells its parent a render is drawn then.
  */
-async function settled(frame: HTMLElement): Promise<void> {
+export async function whenSettled(frame: HTMLElement): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let changedAt = Date.now();
   let height = frame.getBoundingClientRect().height;
@@ -238,7 +239,7 @@ export async function capturePreviewFrame(
   frame: HTMLElement,
   draw: Rasterizer = rasterize,
 ): Promise<Blob> {
-  await settled(frame);
+  await whenSettled(frame);
   const rect = frame.getBoundingClientRect();
   const width = Math.ceil(rect.width);
   const height = Math.ceil(rect.height);

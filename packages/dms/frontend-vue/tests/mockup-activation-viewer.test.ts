@@ -99,6 +99,13 @@ async function openPage(page: string): Promise<void> {
   await flush();
 }
 
+const lastRenderScope = () => rendered(viewer.posted).at(-1)?.scope;
+
+/** Has the frame say it drew the render it was handed last. */
+async function acknowledge(): Promise<void> {
+  await viewer.say({ type: "drawn", scope: defined(lastRenderScope()) });
+}
+
 describe("the page view's frame while the Overview shows", () => {
   it("boots in idle time once the Overview has every page, and is handed no page while the Overview shows (fails when it boots with the viewer, or draws the first page behind the Overview)", async () => {
     await openBoard(ALL_HELD);
@@ -133,7 +140,7 @@ function allowMotion(): void {
 }
 
 describe("opening a page", () => {
-  it("shows the page's capture in the frame's place, the frame unseen and handed one render, until the frame laid the page out, and fades the frame in over it (fails when the previous page or a blank shows, or the image goes as the frame starts to fade in)", async () => {
+  it("shows the page's capture in the frame's place, the frame unseen and handed one render, until the frame says it drew that render, and fades the frame in over it (fails when the previous page or a blank shows, or the image goes as the frame starts to fade in)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     allowMotion();
@@ -148,7 +155,7 @@ describe("opening a page", () => {
     expect(isHidden()).toBe(true);
     expect(rendered(viewer.posted)).toHaveLength(1);
 
-    await viewer.say({ type: "layout", blocks: LAYOUT });
+    await acknowledge();
 
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
@@ -160,72 +167,112 @@ describe("opening a page", () => {
     expect(isHidden()).toBe(false);
   });
 
-  it("shows the frame only for a layout that lists blocks and is not the one it reported for the page before, since a frame still loading its components reports an empty one and a late report of the last page is not the new page's (fails when any layout draws the page)", async () => {
-    const OTHER = [
-      { path: "block-0", rect: { x: 0, y: 40, width: 800, height: 300 } },
-    ];
+  it("shows the frame on the acknowledgment of the render it was handed, whatever layout it reports, so the same page reopened and a page laid out as the one before show at once (fails when the frame waits for a layout that differs from the last, which neither reports, and hides the page for the time limit)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
 
     await openPage("p2");
-    await viewer.say({ type: "layout", blocks: [] });
-    expect(phase()).toBe("rendering");
     await viewer.say({ type: "layout", blocks: LAYOUT });
+    expect(phase()).toBe("rendering");
+    await acknowledge();
     expect(phase()).toBe("drawn");
+
+    await openOverview({ boot: false });
+    await openPage("p2");
+    await viewer.say({ type: "layout", blocks: LAYOUT });
+    expect(phase()).toBe("rendering");
+    expect(isHidden()).toBe(true);
+    await acknowledge();
+    expect(phase()).toBe("drawn");
+    expect(isHidden()).toBe(false);
 
     runtime.route.query = { name: "demo", page: "p3" };
     await flush();
     await viewer.say({ type: "layout", blocks: LAYOUT });
     expect(phase()).toBe("rendering");
-    expect(isHidden()).toBe(true);
-    await viewer.say({ type: "layout", blocks: OTHER });
+    await acknowledge();
     expect(phase()).toBe("drawn");
   });
 
-  it("shows the frame anyway when it reports no layout of blocks in time, as a page with no block does (fails when such a page stays hidden for good)", async () => {
+  it("shows the frame of a page followed in Preview, which reports no layout, once it says it drew the render (fails when the frame waits for a layout report that Preview never makes)", async () => {
+    await openBoard(ALL_HELD);
+    await warmFrame();
+    await openPage("p2");
+    await acknowledge();
+    find("[data-dms-mockup-preview-toggle]")?.click();
+    await flush();
+
+    await viewer.say({ type: "navigate", id: "p3" });
+
+    expect(phase()).toBe("rendering");
+    expect(isHidden()).toBe(true);
+    await acknowledge();
+    expect(phase()).toBe("drawn");
+    expect(isHidden()).toBe(false);
+  });
+
+  it("keeps the frame unseen for the acknowledgment of the page opened before, which names that page's render (fails when any acknowledgment shows the frame)", async () => {
+    await openBoard(ALL_HELD);
+    await warmFrame();
+    await openPage("p2");
+    const before = defined(lastRenderScope());
+
+    runtime.route.query = { name: "demo", page: "p3" };
+    await flush();
+    await viewer.say({ type: "drawn", scope: before });
+
+    expect(phase()).toBe("rendering");
+    expect(isHidden()).toBe(true);
+    await acknowledge();
+    expect(phase()).toBe("drawn");
+  });
+
+  it("shows the frame anyway when it never acknowledges the render in time, as a frame that failed to draw it (fails when such a page stays hidden for good)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     await openPage("p2");
-    await viewer.say({ type: "layout", blocks: [] });
     expect(phase()).toBe("rendering");
     await vi.advanceTimersByTimeAsync(2_100);
 
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
   });
+});
 
+describe("the image shown in the frame's place", () => {
   it("takes the image away as the frame is shown when the visitor reduces motion, since nothing fades (fails when the image waits for a fade that does not happen)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
 
     await openPage("p2");
-    await viewer.say({ type: "layout", blocks: LAYOUT });
+    await acknowledge();
 
     expect(phase()).toBe("drawn");
     expect(image()).toBeNull();
     expect(isHidden()).toBe(false);
   });
 
-  it("shows no image and keeps the frame unseen for a page that was never captured, until the frame laid it out (fails when the frame shows the page it drew before)", async () => {
+  it("shows no image and keeps the frame unseen for a page that was never captured, until the frame says it drew it (fails when the frame shows the page it drew before)", async () => {
     await openBoard({ p1: held(PAGES[0]), p3: held(PAGES[2]) });
     await warmFrame();
     await bootLive();
     expect(live("p2")).not.toBeNull();
 
     await openPage("p2");
+    await viewer.say({ type: "ready" });
 
     expect(phase()).toBe("rendering");
     expect(image()).toBeNull();
     expect(isHidden()).toBe(true);
 
-    await viewer.say({ type: "layout", blocks: LAYOUT });
+    await acknowledge();
 
     expect(isHidden()).toBe(false);
   });
 
-  it("shows the capture of the second page, and draws that page, when it is opened while the first still renders (fails when the first page's layout draws the second)", async () => {
+  it("shows the capture of the second page, and draws that page, when it is opened while the first still renders (fails when the first page's render, drawn first, shows the frame of the second)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     await openPage("p1");
@@ -242,7 +289,7 @@ describe("opening a page", () => {
     expect(phase()).toBe("rendering");
     expect(isHidden()).toBe(true);
 
-    await viewer.say({ type: "layout", blocks: LAYOUT });
+    await acknowledge();
 
     expect(phase()).toBe("drawn");
     expect(rendered(viewer.posted).at(-1)?.header?.title).toBe("Page 3");
@@ -257,7 +304,8 @@ describe("opening a page", () => {
     await warmFrame();
 
     await openPage("p3");
-    await viewer.say({ type: "layout", blocks: LAYOUT });
+    await viewer.say({ type: "ready" });
+    await acknowledge();
     await wait(FADE_WAIT_MS);
     await openOverview({ boot: false });
     await openPage("p2");

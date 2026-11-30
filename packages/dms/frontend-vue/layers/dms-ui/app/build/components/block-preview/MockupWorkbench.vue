@@ -70,7 +70,7 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * stays mounted, hidden, while one is, so coming back to it boots nothing.
  * The page's own frame boots once the Overview settled and stays, drawing
  * nothing while the Overview shows; opening a page shows its capture in the
- * frame's place until the frame laid the page out, and fades the frame in. A
+ * frame's place until the frame says it drew the page, and fades the frame in. A
  * page opened from it shows a ✕, which, as Escape once nothing else takes it,
  * goes back to the Overview where it was. A page fits the canvas's width
  * until it is zoomed, with Ctrl or ⌘ and the wheel, a pinch, or the buttons
@@ -325,7 +325,6 @@ const activation = useMockupActivation({
         )
       : undefined,
   ),
-  layout: editing.rects,
   capture: computed(() => {
     const page = framePage.value;
     if (!page || width.value !== "desktop") return undefined;
@@ -367,6 +366,7 @@ const {
   isStoreOpen,
   isPreviewing,
   openPage,
+  onDrawn: activation.acknowledge,
   onTenant: pickTenant,
   onModules: openStore,
   onSectionEdit: (edit) => sections.write(edit),

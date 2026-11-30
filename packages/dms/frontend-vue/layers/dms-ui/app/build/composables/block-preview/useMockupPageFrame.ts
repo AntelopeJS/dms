@@ -9,6 +9,7 @@ import type {
   MockupState,
   MockupWidth,
 } from "../../utils/mockup";
+import { renderAcknowledgments } from "../../utils/mockupActivation";
 import {
   mockupPageRender,
   mockupRenderScope,
@@ -54,6 +55,8 @@ interface PageFrameOptions {
   isPreviewing: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
+  /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
+  onDrawn: (activation: string) => void;
   /** The preview's workspace switcher picked the tenant `id`. */
   onTenant: (id: string) => void;
   /** The preview's Modules button, or its Back entry inside a module, was picked. */
@@ -93,6 +96,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const sketchStates = useMockupSketchStates(() => void sync());
 
   const storeHeader = useStoreHeader();
+  const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
 
   async function sync(): Promise<void> {
@@ -110,7 +114,14 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       ? { fixtures: undefined }
       : await fixturesForRender(batches, page, tenant, reportFailure);
     if (turn !== syncing || !read) return;
-    const { fixtures } = read;
+    const scope = mockupRenderScope(
+      page.id,
+      tenant,
+      options.realData.value,
+      tree,
+      params,
+    );
+    acks.posted(page.id, tenant, options.realData.value, scope);
     bridge.post(
       options.isStoreOpen.value
         ? mockupStoreRender(page, options.navigation.value, storeHeader.value)
@@ -122,16 +133,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
               params,
               options.query.value,
             ),
-            {
-              scope: mockupRenderScope(
-                page.id,
-                tenant,
-                options.realData.value,
-                tree,
-                params,
-              ),
-              fixtures,
-            },
+            { scope, fixtures: read.fixtures },
           ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
@@ -150,6 +152,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const bridge = usePreviewFrame({
     frame: previewElement,
     onReady: () => void sync(),
+    onDrawn: acks.drawn,
     onSelect: (layoutPath) => {
       editing.selectPath(layoutPath);
       focusCanvas();
@@ -221,17 +224,30 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
-    toFrame(client: ClientPoint): PagePoint | undefined {
-      const stage = stageElement.value?.getBoundingClientRect();
-      const page = options.currentPage.value?.id;
-      if (!stage || page === undefined) return undefined;
-      return {
-        page,
-        point: {
-          x: (client.x - stage.left) / size.scale.value,
-          y: (client.y - stage.top) / size.scale.value,
-        },
-      };
+    toFrame: (client: ClientPoint): PagePoint | undefined =>
+      framePoint(
+        stageElement.value,
+        options.currentPage.value?.id,
+        size.scale.value,
+        client,
+      ),
+  };
+}
+
+/** The page in view, and the point of its frame's document, under the point `client` of the screen, when the frame is drawn in `stage` at `scale`. */
+function framePoint(
+  stage: HTMLElement | null,
+  page: string | undefined,
+  scale: number,
+  client: ClientPoint,
+): PagePoint | undefined {
+  const box = stage?.getBoundingClientRect();
+  if (!box || page === undefined) return undefined;
+  return {
+    page,
+    point: {
+      x: (client.x - box.left) / scale,
+      y: (client.y - box.top) / scale,
     },
   };
 }
