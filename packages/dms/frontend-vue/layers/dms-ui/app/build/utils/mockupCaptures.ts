@@ -56,16 +56,18 @@ function hashOf(text: string): string {
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
- * it, minus the sidebar, and of whether it reads real data. Another page
- * changing, or the pages' order or titles, leaves the key as it was;
- * changing the page itself, its theme or locale, or Real data does not. It is
- * short, and made of letters, digits and dashes, so the server keeps it as
- * the name of what its image was drawn from.
+ * it, minus the sidebar, of the route of its fixture batch, which holds the
+ * digest of the rows it draws, and of whether it reads real data. Another
+ * page changing, or the pages' order or titles, leaves the key as it was;
+ * changing the page itself, its theme or locale, its fixtures, or Real data
+ * does not. It is short, and made of letters, digits and dashes, so the
+ * server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(page: MockupPageState, realData: boolean): string {
   return `c${CAPTURE_VERSION}-${hashOf(
     JSON.stringify([
       realData,
+      page.fixtures ?? null,
       mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
     ]),
   )}`;

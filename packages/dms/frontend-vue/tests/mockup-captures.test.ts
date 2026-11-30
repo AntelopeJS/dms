@@ -49,6 +49,22 @@ describe("the key of a page's capture", () => {
     expect(captureKey(page, true)).not.toBe(key);
   });
 
+  it("changes with the route of the page's fixture batch, whose digest is the rows it draws and which its tree never holds (fails when editing a fixture's rows keeps the old image current)", () => {
+    const rows = {
+      ...page,
+      fixtures: "/api/mockup/demo/pages/orders/fixtures?v=a1",
+    };
+
+    expect(captureKey({ ...rows }, false)).toBe(captureKey(rows, false));
+    expect(
+      captureKey(
+        { ...rows, fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2" },
+        false,
+      ),
+    ).not.toBe(captureKey(rows, false));
+    expect(captureKey(rows, false)).not.toBe(captureKey(page, false));
+  });
+
   it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree, or the sample drawing follows the live tree)", () => {
     const live = {
       ...page,
