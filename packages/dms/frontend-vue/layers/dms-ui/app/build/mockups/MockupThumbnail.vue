@@ -22,7 +22,9 @@ const url = computed(() =>
     ? mockupCaptureUrl(baseURL, props.name, props.capturedAt)
     : undefined,
 );
-const shown = computed(() => (url.value === failedUrl.value ? undefined : url.value));
+const shown = computed(() =>
+  url.value === failedUrl.value ? undefined : url.value,
+);
 </script>
 
 <template>

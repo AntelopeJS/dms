@@ -19,11 +19,7 @@ import type { RowActionRule } from "#dms-core/app/types/row-action";
 import { evaluateRowActionRule } from "#dms-core/app/utils/row-action-rule-evaluator";
 import { isGroupValue } from "./displayOptions";
 import { sortValueKind } from "./sortableColumns";
-import {
-  isNumber,
-  isObject,
-  isString,
-} from "#dms-core/app/utils/type-check";
+import { isNumber, isObject, isString } from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 
 /** Key of the group of rows without a value. */
@@ -118,7 +114,11 @@ export function groupedRowKey(
   if (pinnedRows && evaluateRowActionRule(pinnedRows, row)) {
     return PINNED_GROUP_KEY;
   }
-  return rowGroupKey(get(row, grouped.groupByField), grouped.by ?? "value", locale);
+  return rowGroupKey(
+    get(row, grouped.groupByField),
+    grouped.by ?? "value",
+    locale,
+  );
 }
 
 /** Texts a date group heading reads. */

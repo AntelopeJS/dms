@@ -77,7 +77,8 @@ export function useOverviewCaptures(
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
-    if (!first || readsRealData(first, options.dataMode.value)) return undefined;
+    if (!first || readsRealData(first, options.dataMode.value))
+      return undefined;
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && captures.value.get(page)?.key === key
