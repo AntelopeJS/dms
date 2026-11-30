@@ -1,7 +1,22 @@
 import type { MockupPageState, MockupState } from "./state";
 
 /** The keys of a {@link MockupState} besides its name, its revision and its pages: each is sent whole when it changed. */
-export const STATE_FIELDS = [
+type FieldKey = Exclude<keyof MockupState, "name" | "revision" | "pages">;
+
+/**
+ * `fields` as the tuple it is, when it lists every {@link FieldKey}: a key
+ * added to {@link MockupState} and left out of the list is an argument of
+ * type `never`, so the file stops compiling.
+ */
+function allFields<const Listed extends readonly FieldKey[]>(
+  fields: Listed &
+    ([Exclude<FieldKey, Listed[number]>] extends [never] ? unknown : never),
+): Listed {
+  return fields;
+}
+
+/** The keys of a {@link MockupState} besides its name, its revision and its pages: each is sent whole when it changed. */
+export const STATE_FIELDS = allFields([
   "title",
   "categories",
   "sidebar",
@@ -11,7 +26,7 @@ export const STATE_FIELDS = [
   "connection",
   "issues",
   "warnings",
-] as const;
+]);
 
 export type StateField = (typeof STATE_FIELDS)[number];
 

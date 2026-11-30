@@ -87,7 +87,7 @@ describe("[unit] mockup routes: listing and fixtures", () => {
     expect(after.data).to.deep.equal(ORDERS);
   });
 
-  it("serves a fixture as JSON and refuses a save over one that is not an array of rows", async () => {
+  it("serves a fixture as JSON and refuses a save over one that is not an array of rows (fails when a fixture is not served as it is written, or a save over a fixture that holds no rows is taken)", async () => {
     const fixture = await owner.get(`${BASE}/desk/pages/home/fixtures/revenue`);
     const save = await owner.put(
       `${BASE}/desk/pages/home/fixtures/revenue/rows`,

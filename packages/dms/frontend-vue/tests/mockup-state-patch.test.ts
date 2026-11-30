@@ -167,7 +167,7 @@ describe("reading the patch of a stream event", () => {
     },
   };
 
-  it("reads a patch whose every part is well formed, as the JSON of the stream carries it", () => {
+  it("reads a patch whose every part is well formed, as the JSON of the stream carries it (fails when a part of a patch, its base revision, fields, dropped fields, pages or order, is lost on the way through JSON)", () => {
     expect(parseStatePatch(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
     expect(parseStatePatch({ from: 3, revision: 4 })).toEqual({
       from: 3,

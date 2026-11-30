@@ -8,8 +8,23 @@ import {
 } from "./mockup";
 import { isRecord } from "./recordGuards";
 
+/** The keys of a state besides its name, revision and pages. */
+type FieldKey = Exclude<keyof MockupState, "name" | "revision" | "pages">;
+
+/**
+ * `fields` as the tuple it is, when it lists every {@link FieldKey}: a key
+ * added to {@link MockupState} and left out of the list is an argument of
+ * type `never`, so the file stops compiling.
+ */
+function allFields<const Listed extends readonly FieldKey[]>(
+  fields: Listed &
+    ([Exclude<FieldKey, Listed[number]>] extends [never] ? unknown : never),
+): Listed {
+  return fields;
+}
+
 /** The keys of a state besides its name, revision and pages: each is sent whole when it changed. */
-const STATE_FIELDS = [
+const STATE_FIELDS = allFields([
   "title",
   "categories",
   "sidebar",
@@ -19,7 +34,7 @@ const STATE_FIELDS = [
   "connection",
   "issues",
   "warnings",
-] as const;
+]);
 
 type StateField = (typeof STATE_FIELDS)[number];
 

@@ -151,7 +151,7 @@ describe("the rows a table in archive mode lists", () => {
     });
   });
 
-  it("reads the archived state a fixture writes, a row without one not archived", () => {
+  it("reads the archived state a fixture writes, a row without one not archived (fails when a row with no archived state is listed with the archived rows, or archived rows are listed with the others)", () => {
     expect(listed("showArchived=false", ARCHIVED_ORDERS)).toMatchObject({
       ids: ["a2", "a3"],
       states: [undefined, false],
@@ -162,7 +162,7 @@ describe("the rows a table in archive mode lists", () => {
     });
   });
 
-  it("lists every row as written when the table sends no showArchived", () => {
+  it("lists every row as written when the table sends no showArchived (fails when a table that does not ask for the archive loses the rows a fixture archived)", () => {
     expect(listed("")).toMatchObject({
       ids: ORDERS.map((row) => row._id),
       states: ORDERS.map(() => undefined),

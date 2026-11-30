@@ -157,7 +157,7 @@ describe("[unit] mockup fixture batch route: what a page's batch holds", () => {
     ]);
   });
 
-  it("answers an empty batch to a page that reads no fixture, and 404 to a page the mockup lacks", async () => {
+  it("answers an empty batch to a page that reads no fixture, and 404 to a page the mockup lacks (fails when a page with no fixture answers 404 or another page's fixtures, or a page or mockup that does not exist answers 200)", async () => {
     const empty = await owner.get(`${PLAIN}/empty/fixtures`);
     const missing = await owner.get(`${PLAIN}/nowhere/fixtures`, NOT_THERE);
     const mockup = await owner.get(
