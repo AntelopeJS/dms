@@ -97,8 +97,9 @@ export interface MockupPageState {
    */
   realTree?: PreviewNode[];
   /**
-   * The route of the page's fixture batch, `?v=` the digest of its content:
-   * it changes with the fixtures the page reads, so a page whose fixtures
+   * The route of the page's fixture batch, `?v=` the digest of its content
+   * and of which fixtures a tenant sees only its own rows of: it changes with
+   * the fixtures the page reads, for every tenant, so a page whose fixtures
    * changed is another page object. Absent when the page reads no fixture.
    */
   fixtures?: string;

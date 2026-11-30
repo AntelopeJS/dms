@@ -24,8 +24,8 @@ const ORDERS = [
 
 const PEOPLE = [{ id: "u1", name: "Ada" }];
 
-/** The mockup of the suites below, its revenue fixture holding `revenue`. */
-const specOf = (revenue: number) => ({
+/** The mockup of the suites below, its revenue fixture holding `revenue`, its orders tenant-scoped unless `isScoped` is false. */
+const specOf = (revenue: number, isScoped = true) => ({
   version: 1,
   fixtures: {
     tenants: [
@@ -35,7 +35,7 @@ const specOf = (revenue: number) => ({
     ],
   },
   entities: {
-    orders: { tenantScoped: true, fields: { total: { type: "number" } } },
+    orders: { tenantScoped: isScoped, fields: { total: { type: "number" } } },
     people: { fields: { name: { type: "string" } } },
   },
   pages: [
@@ -259,7 +259,9 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
     const restored = await routes();
     const digest = String(batch.headers.etag).replaceAll('"', "");
 
-    expect(before.orders).to.equal(`${PLAIN}/orders/fixtures?v=${digest}`);
+    expect(before.orders).to.match(
+      new RegExp(`^${PLAIN}/orders/fixtures\\?v=${digest}\\.\\S+$`),
+    );
     expect(before.order).to.match(/^\S+\/order\/fixtures\?v=\S+$/);
     expect(before.empty).to.equal(undefined);
     expect(changed.orders).to.not.equal(before.orders);
@@ -298,5 +300,43 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
     ]);
     expect(JSON.stringify(refused.data)).to.not.include("never-read");
     expect(JSON.stringify(refused.data)).to.not.include("Ada");
+  });
+});
+
+describe("[unit] mockup fixture batch route: the version of a page's batch route", () => {
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  let owner: AxiosInstance;
+
+  before(() => {
+    ({ owner } = served());
+  });
+
+  it("moves the batch route of a page when an entity it reads becomes tenant-scoped, though the batch no tenant is given does not change, so a tenant's batch read at the old route is read again (fails when the version is the digest of the plain batch alone)", async () => {
+    const specFile = join(served().dir, "mockups", "desk", "spec.json");
+    const read = async () => {
+      const state = stateSchema.parse((await owner.get(`${BASE}/desk`)).data);
+      const page = (id: string) =>
+        state.pages.find((candidate) => candidate.id === id)?.fixtures;
+      const plain = await owner.get(`${PLAIN}/orders/fixtures`);
+      const acme = batchOf(await owner.get(`${ACME}/orders/fixtures`));
+      return {
+        orders: page("orders"),
+        order: page("order"),
+        people: page("people"),
+        plain: String(plain.headers.etag),
+        acme: acme[keyOf("orders", "orders", ACME)],
+      };
+    };
+    await writeFile(specFile, JSON.stringify(specOf(9, false)));
+    const open = await read();
+    await writeFile(specFile, JSON.stringify(SPEC));
+    const scoped = await read();
+
+    expect(scoped.plain).to.equal(open.plain);
+    expect(open.acme).to.deep.equal(ORDERS);
+    expect(scoped.acme).to.deep.equal([ORDERS[0], ORDERS[2]]);
+    expect(scoped.orders).to.not.equal(open.orders);
+    expect(scoped.order).to.not.equal(open.order);
+    expect(scoped.people).to.equal(open.people);
   });
 });

@@ -31,6 +31,14 @@ export interface FixtureBatchAnswer {
   body: string;
   digest: string;
   etag: string;
+  /**
+   * What the page's batch route holds after `?v=`: the digest, and, when the
+   * page reads a fixture of a tenant-scoped entity, the digest of which
+   * fixtures those are. A tenant sees another batch when an entity becomes
+   * tenant-scoped or stops being so, though the rows, and so the digest of
+   * the batch no tenant is given, did not move.
+   */
+  version: string;
 }
 
 /** What a compiled mockup holds that its fixture batches are read from and kept in. */
@@ -130,10 +138,25 @@ export function fixtureOf(
   return fixtureForTenant(fixtures[key], scoped, tenant);
 }
 
-function answerOf(batch: FixtureBatch): FixtureBatchAnswer {
+/** The digest of `text`. */
+function digestOf(text: string): string {
+  return createHash("sha256").update(text).digest("base64url");
+}
+
+/** How much of the digest of the scoped fixtures a route version keeps. */
+const SCOPE_DIGEST_LENGTH = 12;
+
+function answerOf(
+  batch: FixtureBatch,
+  scoped: readonly string[],
+): FixtureBatchAnswer {
   const body = JSON.stringify(batch);
-  const digest = createHash("sha256").update(body).digest("base64url");
-  return { body, digest, etag: `"${digest}"` };
+  const digest = digestOf(body);
+  const version =
+    scoped.length === 0
+      ? digest
+      : `${digest}.${digestOf(JSON.stringify(scoped)).slice(0, SCOPE_DIGEST_LENGTH)}`;
+  return { body, digest, etag: `"${digest}"`, version };
 }
 
 /**
@@ -151,20 +174,25 @@ export function batchOf(
   const cached = source.batches.get(cacheKey);
   if (cached) return cached;
   const batch: FixtureBatch = {};
+  const scoped: string[] = [];
   const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
   for (const ref of fixtureRefsOf(route, trees)) {
     const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
     if (fixture === undefined) continue;
     batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;
+    if (source.tenantFixtures.get(ref.pageId)?.has(ref.key) === true) {
+      scoped.push(`${ref.pageId}/${ref.key}`);
+    }
   }
-  const answer = answerOf(batch);
+  const answer = answerOf(batch, scoped);
   source.batches.set(cacheKey, answer);
   return answer;
 }
 
 /**
  * `pages` with each page that reads a fixture holding the route of its batch,
- * `?v=` the digest of its content: another page object when what it reads
+ * `?v=` the version of its content ({@link FixtureBatchAnswer.version}):
+ * another page object when what it reads, or which of it a tenant sees,
  * changed, and a route a cache can keep for as long as it stays.
  */
 export function withBatchRoutes(
@@ -173,12 +201,12 @@ export function withBatchRoutes(
   pages: readonly MockupPageState[],
 ): MockupPageState[] {
   return pages.map((page) => {
-    const { body, digest } = batchOf(route, source, page);
+    const { body, version } = batchOf(route, source, page);
     return body === "{}"
       ? page
       : {
           ...page,
-          fixtures: `${pagesPrefixOf(route)}${page.id}/fixtures?v=${digest}`,
+          fixtures: `${pagesPrefixOf(route)}${page.id}/fixtures?v=${version}`,
         };
   });
 }
