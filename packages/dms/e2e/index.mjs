@@ -17,10 +17,29 @@ export * from "./fixtures.mjs";
 
 const MINUTE = 60_000;
 const CI = Boolean(process.env.CI);
-const WORKERS = 2;
+const DEFAULT_WORKERS = 2;
 
 /**
- * The Playwright config of a suite: two workers, each against a run of its
+ * The workers a suite runs on: the positive integer `DMS_E2E_WORKERS`
+ * holds, two when it is unset or empty.
+ *
+ * @param {string | undefined} value The value of `DMS_E2E_WORKERS`
+ * @returns {number} The workers
+ * @throws When the value is set and is no positive integer
+ */
+function suiteWorkers(value) {
+  if (!value) return DEFAULT_WORKERS;
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new Error(
+      `DMS_E2E_WORKERS expects a positive integer, got ${JSON.stringify(value)}`,
+    );
+  }
+  return Number(value);
+}
+
+/**
+ * The Playwright config of a suite: two workers, or as many as
+ * `DMS_E2E_WORKERS` says, each against a run of its
  * own that the global setup starts (one worker when `DMS_E2E_RUN` names
  * the run to drive), one retry in a GitHub merge-queue run (`merge_group`),
  * which reports a pass on retry as flaky, and none elsewhere, a test timeout
@@ -37,6 +56,7 @@ const WORKERS = 2;
  *
  * @param {SuiteOptions} [options] The suite
  * @returns {import("@playwright/test").PlaywrightTestConfig} The config
+ * @throws When `DMS_E2E_WORKERS` is set and is no positive integer
  */
 export function e2eConfig(options = {}) {
   const suite = declareSuite(options);
@@ -46,7 +66,9 @@ export function e2eConfig(options = {}) {
     testMatch: /\.spec\.ts$/,
     outputDir: `test-results${suffix}`,
     fullyParallel: true,
-    workers: process.env.DMS_E2E_RUN ? 1 : WORKERS,
+    workers: process.env.DMS_E2E_RUN
+      ? 1
+      : suiteWorkers(process.env.DMS_E2E_WORKERS),
     retries: process.env.GITHUB_EVENT_NAME === "merge_group" ? 1 : 0,
     forbidOnly: CI,
     timeout: 15 * MINUTE,
