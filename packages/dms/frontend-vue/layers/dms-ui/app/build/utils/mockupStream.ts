@@ -3,11 +3,13 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isJsonValue } from "./json";
 import {
   MOCKUP_ANNOTATIONS_EVENT,
+  MOCKUP_PATCH_EVENT,
   MOCKUP_STATE_EVENT,
   parseMockupState,
   type MockupState,
 } from "./mockup";
 import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
+import { type MockupStatePatch, parseStatePatch } from "./mockupStatePatch";
 import {
   MOCKUP_PRESENCE_EVENT,
   parseMockupPresence,
@@ -17,7 +19,10 @@ import {
 const REOPEN_DELAY_MS = 2000;
 
 export interface MockupStreamHandlers {
+  /** The state, whole: on connect, and again when the stream reconnects. */
   onState: (state: MockupState) => void;
+  /** What changed since the last state or patch the stream sent. */
+  onPatch: (patch: MockupStatePatch) => void;
   onAnnotations: (annotations: MockupAnnotation[]) => void;
   /** Who is on the mockup and which blocks they hold, on connect and after each change. */
   onPresence: (presence: MockupPresence) => void;
@@ -70,6 +75,10 @@ function open(state: StreamState): void {
   source.addEventListener(MOCKUP_STATE_EVENT, (event) => {
     const mockup = parseMockupState(readJson(event));
     if (mockup) state.handlers.onState(mockup);
+  });
+  source.addEventListener(MOCKUP_PATCH_EVENT, (event) => {
+    const patch = parseStatePatch(readJson(event));
+    if (patch) state.handlers.onPatch(patch);
   });
   source.addEventListener(MOCKUP_ANNOTATIONS_EVENT, (event) => {
     const annotations = parseAnnotations(readJson(event));

@@ -10,6 +10,7 @@ import { mockupEndpoint, type MockupState } from "../../utils/mockup";
 import {
   parseAnnotation,
   parseAnnotations,
+  parseMockupState,
   upsertAnnotation,
   type MockupAnnotation,
   type MockupAnnotationDraft,
@@ -20,6 +21,7 @@ import {
   NO_PRESENCE,
   type MockupPresence,
 } from "../../utils/mockupPresence";
+import { applyStatePatch } from "../../utils/mockupStatePatch";
 import { openMockupStream, type MockupStream } from "../../utils/mockupStream";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -77,6 +79,13 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
     }
   }
 
+  async function loadState(): Promise<void> {
+    const answer: unknown = await options.authFetch(
+      mockupEndpoint(options.name),
+    );
+    state.value = parseMockupState(answer) ?? state.value;
+  }
+
   async function sendAnnotation(
     endpoint: string,
     init: { method: "POST" | "PATCH"; body: object },
@@ -110,6 +119,11 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
       {
         onState: (next) => {
           state.value = next;
+        },
+        onPatch: (patch) => {
+          const next = state.value && applyStatePatch(state.value, patch);
+          if (next) state.value = next;
+          else loadState().catch(() => undefined);
         },
         onAnnotations: (next) => {
           annotations.value = next;

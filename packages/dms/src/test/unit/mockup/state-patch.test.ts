@@ -1,0 +1,160 @@
+import { expect } from "chai";
+import type { MockupName } from "../../../mockup";
+import { mockupNameSchema } from "../../../mockup";
+import {
+  diffState,
+  digestOf,
+  type MockupStatePatch,
+} from "../../../mockup/state-patch";
+import type { MockupPageState, MockupState } from "../../../mockup/state";
+
+const NAME: MockupName = mockupNameSchema.parse("desk");
+
+function page(id: string, title = id, tree: MockupPageState["tree"] = []) {
+  const state: MockupPageState = {
+    id,
+    title,
+    options: {},
+    links: [],
+    tree,
+    paths: {},
+  };
+  return state;
+}
+
+function stateOf(
+  pages: MockupPageState[],
+  rest: Partial<MockupState> = {},
+): MockupState {
+  return {
+    name: NAME,
+    revision: 1,
+    pages,
+    issues: [],
+    warnings: [],
+    ...rest,
+  };
+}
+
+function patchBetween(previous: MockupState, next: MockupState) {
+  return diffState(digestOf(previous), digestOf(next));
+}
+
+describe("[unit] mockup state patches: what changed between two states", () => {
+  const home = page("home");
+  const orders = page("orders", "Orders", [{ type: "KpiCard" }]);
+  const report = page("report");
+
+  it("sends only the revision when nothing but the revision changed (fails when a patch repeats what the viewer holds)", () => {
+    const previous = stateOf([home, orders]);
+
+    const patch = patchBetween(previous, {
+      ...previous,
+      revision: 2,
+      pages: [{ ...home }, { ...orders }],
+    });
+
+    expect(patch).to.deep.equal({ revision: 2 });
+  });
+
+  it("sends the one page that changed and none of the others, and no order (fails when a change to one page sends every page, or the order)", () => {
+    const previous = stateOf([home, orders, report]);
+    const retitled = page("orders", "Orders, retitled", orders.tree);
+
+    const patch = patchBetween(previous, {
+      ...stateOf([home, retitled, report]),
+      revision: 2,
+    });
+
+    expect(patch).to.deep.equal({
+      revision: 2,
+      pages: { changed: [retitled], removed: [] },
+    });
+  });
+
+  it("sends a page that came whole, and the order it came in", () => {
+    const previous = stateOf([home]);
+
+    const patch = patchBetween(previous, {
+      ...stateOf([home, orders]),
+      revision: 2,
+    });
+
+    expect(patch.pages).to.deep.equal({
+      changed: [orders],
+      removed: [],
+      order: ["home", "orders"],
+    });
+  });
+
+  it("sends the id of a page that went, and the order of those left (fails when a removed page stays on the viewer)", () => {
+    const previous = stateOf([home, orders, report]);
+
+    const patch = patchBetween(previous, {
+      ...stateOf([home, report]),
+      revision: 2,
+    });
+
+    expect(patch.pages).to.deep.equal({
+      changed: [],
+      removed: ["orders"],
+      order: ["home", "report"],
+    });
+  });
+
+  it("sends the new order of pages that only changed places, with no page (fails when a reorder is lost, or resends the pages)", () => {
+    const previous = stateOf([home, orders, report]);
+
+    const patch = patchBetween(previous, {
+      ...stateOf([report, home, orders]),
+      revision: 2,
+    });
+
+    expect(patch.pages).to.deep.equal({
+      changed: [],
+      removed: [],
+      order: ["report", "home", "orders"],
+    });
+  });
+
+  it("sends the fields that changed and the ones that went, and not the ones that stayed", () => {
+    const previous = stateOf([home], {
+      title: "Desk",
+      connection: "crm",
+      categories: [{ id: "a", title: "A" }],
+    });
+
+    const patch: MockupStatePatch = patchBetween(previous, {
+      ...stateOf([home], {
+        title: "Desk, renamed",
+        categories: [{ id: "a", title: "A" }],
+        issues: [{ path: "/pages/0", message: "wrong" }],
+      }),
+      revision: 2,
+    });
+
+    expect(patch).to.deep.equal({
+      revision: 2,
+      set: {
+        title: "Desk, renamed",
+        issues: [{ path: "/pages/0", message: "wrong" }],
+      },
+      unset: ["connection"],
+    });
+  });
+
+  it("compares what a page holds, not the object: a page rebuilt equal is not sent, and a change deep in its tree is", () => {
+    const previous = stateOf([orders]);
+    const rebuilt = structuredClone(orders);
+    const deeper = page("orders", "Orders", [
+      { type: "KpiCard", options: { title: "Revenue" } },
+    ]);
+
+    expect(patchBetween(previous, stateOf([rebuilt])).pages).to.equal(
+      undefined,
+    );
+    expect(
+      patchBetween(previous, stateOf([deeper])).pages?.changed,
+    ).to.deep.equal([deeper]);
+  });
+});

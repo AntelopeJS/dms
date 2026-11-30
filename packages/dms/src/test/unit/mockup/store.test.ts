@@ -106,6 +106,35 @@ describe("[unit] mockup store", () => {
     expect(broken?.revision).to.equal((good?.revision ?? 0) + 1);
   });
 
+  it("compiles a spec once while its text stays the same, watched or not, and again once it changed (fails when each read of the spec compiles it again)", async () => {
+    const first = await store.state(NAME);
+    const second = await store.state(NAME);
+    await writeFile(join(root, NAME, "spec.json"), spec("Changed"));
+    const changed = await store.state(NAME);
+    const again = await store.state(NAME);
+
+    expect(second?.revision).to.equal(first?.revision);
+    expect(second).to.equal(first);
+    expect(changed?.revision).to.equal((first?.revision ?? 0) + 1);
+    expect(changed?.pages[0].title).to.equal("Changed");
+    expect(again).to.equal(changed);
+  });
+
+  it("sends a subscriber the state a read just compiled, not one compiled for it (fails when connecting reads the spec twice)", async () => {
+    const read = await store.state(NAME);
+    const events: MockupEvent[] = [];
+    const unsubscribe = await store.subscribe(NAME, (event) =>
+      events.push(event),
+    );
+    unsubscribe?.();
+
+    expect(events).to.have.length(1);
+    expect(events[0].event).to.equal("state");
+    expect(events[0].event === "state" && events[0].data.revision).to.equal(
+      read?.revision,
+    );
+  });
+
   it("follows a mockup whatever an unreadable sibling directory holds", async () => {
     const locked = join(root, "locked");
     await mkdir(locked);
@@ -115,15 +144,15 @@ describe("[unit] mockup store", () => {
         store,
         NAME,
         (received) =>
-          received.event === "state" &&
-          received.data.pages[0]?.title === "Beside",
+          received.event === "patch" &&
+          received.data.pages?.changed[0]?.title === "Beside",
       );
       const unsubscribe = await ready;
       await writeFile(join(root, NAME, "spec.json"), spec("Beside"));
       const received = await event;
       unsubscribe();
 
-      expect(received.event).to.equal("state");
+      expect(received.event).to.equal("patch");
     } finally {
       await chmod(locked, 0o700);
     }
@@ -134,7 +163,8 @@ describe("[unit] mockup store", () => {
       store,
       NAME,
       (received) =>
-        received.event === "state" && received.data.pages[0]?.title === "Again",
+        received.event === "patch" &&
+        received.data.pages?.changed[0]?.title === "Again",
     );
     const unsubscribe = await ready;
     await rm(join(root, NAME), { recursive: true });
@@ -144,7 +174,7 @@ describe("[unit] mockup store", () => {
     const current = await store.state(NAME);
     unsubscribe();
 
-    expect(received.event).to.equal("state");
+    expect(received.event).to.equal("patch");
     expect(current?.pages[0].title).to.equal("Again");
   });
 
@@ -153,8 +183,8 @@ describe("[unit] mockup store", () => {
       store,
       NAME,
       (received) =>
-        received.event === "state" &&
-        received.data.pages[0]?.title === "Second",
+        received.event === "patch" &&
+        received.data.pages?.changed[0]?.title === "Second",
     );
     const unsubscribe = await ready;
     const saved = Date.now();
@@ -163,7 +193,7 @@ describe("[unit] mockup store", () => {
     const elapsed = Date.now() - saved;
     unsubscribe();
 
-    expect(received.event).to.equal("state");
+    expect(received.event).to.equal("patch");
     expect(elapsed).to.be.below(SAVE_TO_STATE_BUDGET_MS);
   });
 });

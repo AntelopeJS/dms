@@ -217,6 +217,9 @@ export const MOCKUP_CAPTURE_SUFFIX = "/capture";
 /** Event of the state stream carrying a {@link MockupState}. */
 export const MOCKUP_STATE_EVENT = "state";
 
+/** Event of the state stream carrying the patch from the state the stream sent last to the state now. */
+export const MOCKUP_PATCH_EVENT = "patch";
+
 /** Event of the state stream carrying `{ annotations }`. */
 export const MOCKUP_ANNOTATIONS_EVENT = "annotations";
 
@@ -300,7 +303,8 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
-function isPageState(
+/** Whether `value` is a page of a state, every field of it checked. */
+export function isPageState(
   value: Parameters<typeof isObject>[0],
 ): value is MockupPageState {
   return (
