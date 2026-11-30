@@ -35,7 +35,7 @@ export function useMockupRealData(
     },
   });
   const previewSrc = computed(() =>
-    mockupPreviewPath(readsRealData(currentPage.value, choice.value)),
+    mockupPreviewPath(readsRealData(currentPage.value, choice.value), "page"),
   );
   return { choice, hasRealData, realData, previewSrc };
 }

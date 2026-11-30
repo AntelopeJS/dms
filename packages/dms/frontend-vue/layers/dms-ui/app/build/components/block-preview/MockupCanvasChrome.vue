@@ -8,7 +8,7 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
 defineProps<{
   /** A page is on screen: the ✕ shows. */
   hasOpenPage: boolean;
-  /** In Preview or on a past version: only the ✕ stays over the canvas. */
+  /** On a past version: only the ✕ stays over the canvas. */
   isLocked: boolean;
   pins: MockupPins;
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;

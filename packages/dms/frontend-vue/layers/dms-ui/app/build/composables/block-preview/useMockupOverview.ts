@@ -30,6 +30,7 @@ import {
   wantedLivePages,
   zoomAt,
   zoomFloor,
+  ZOOM_STEP,
   type OverviewCamera,
   type OverviewFrame,
   type OverviewSectionLabel,
@@ -53,9 +54,6 @@ const FIT_PADDING_PX = 56;
 
 /** The room a fit keeps once the frames sit under section titles, which stand above their pages' titles. */
 const SECTIONED_FIT_PADDING_PX = 96;
-
-/** How much one step of the zoom buttons zooms. */
-const ZOOM_STEP = 1.5;
 
 /** How long the camera eases to where a control sent it. */
 const EASE_MS = 220;

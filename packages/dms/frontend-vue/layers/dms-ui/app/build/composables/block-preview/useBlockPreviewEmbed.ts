@@ -26,6 +26,7 @@ import {
   previewSelectMessage,
   previewSelectPageMessage,
   previewTextMessage,
+  previewZoomMessage,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../utils/blockPreviewMessages";
@@ -63,15 +64,33 @@ export interface BlockPreviewEmbed {
   reportError: (message: string) => void;
 }
 
+/**
+ * Switches the preview's language for this frame alone: `remember: false`
+ * keeps it from writing the dashboard's locale cookie, which the real
+ * dashboard in another tab reads.
+ */
+export type PreviewLocaleSetter = (
+  locale: string,
+  options: { remember: false },
+) => void;
+
 interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
   initialState: PreviewState | undefined;
-  setLocale: (locale: string) => void;
+  setLocale: PreviewLocaleSetter;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
    * puts on its document a policy that refuses every live route.
    */
   fixturesOnly?: boolean;
+  /**
+   * Draws the mockup viewer's page view, on sample or real data: it hands
+   * the viewer the Ctrl or ⌘ wheel and the pinch turned over it, as a `zoom`
+   * message, keeps the browser from zooming the page itself, and reports
+   * where each block sits while not inspecting too, so a comment dropped in
+   * the viewer's Preview lands on its block.
+   */
+  isMockupPage?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
 }
@@ -186,7 +205,7 @@ function postText(path: string, element: Element): void {
 function usePickedPreferences(
   theme: Readonly<Ref<PreviewTheme | undefined>>,
   locale: Readonly<Ref<string | undefined>>,
-  setLocale: (locale: string) => void,
+  setLocale: PreviewLocaleSetter,
 ) {
   const pickedColorMode = ref<PreviewColorMode>();
   const pickedLocale = ref<string>();
@@ -196,7 +215,7 @@ function usePickedPreferences(
   }, applyTheme);
   watch(
     () => pickedLocale.value ?? locale.value,
-    (next) => next && setLocale(next),
+    (next) => next && setLocale(next, { remember: false }),
     { immediate: true },
   );
   onMounted(() => {
@@ -221,23 +240,23 @@ function usePickedPreferences(
 }
 
 /**
- * Posts where each block sits while `inspecting`, at the next frame, and only
- * when it differs from the last post unless a report forces it.
+ * Posts where each block sits while `isReporting`, at the next frame, and
+ * only when it differs from the last post unless a report forces it.
  */
-function layoutReporter(inspecting: Ref<boolean>) {
+function layoutReporter(isReporting: () => boolean) {
   let frame: number | undefined;
   let lastLayout: string | undefined;
   let isForced = false;
   return {
     report: (force = false): void => {
-      if (!inspecting.value) return;
+      if (!isReporting()) return;
       isForced ||= force;
       if (frame !== undefined) return;
       frame = window.requestAnimationFrame(() => {
         frame = undefined;
         const forced = isForced;
         isForced = false;
-        if (!inspecting.value) return;
+        if (!isReporting()) return;
         const blocks = blockRects();
         const layout = JSON.stringify(blocks);
         if (!forced && layout === lastLayout) return;
@@ -251,11 +270,38 @@ function layoutReporter(inspecting: Ref<boolean>) {
   };
 }
 
+/** Hands the embedding viewer a Ctrl or ⌘ wheel turn, and keeps the browser from zooming the page itself. */
+function forwardZoom(event: WheelEvent): void {
+  if (!event.ctrlKey && !event.metaKey) return;
+  event.preventDefault();
+  postToParent(
+    previewZoomMessage({
+      deltaX: event.deltaX,
+      deltaY: event.deltaY,
+      deltaMode: event.deltaMode,
+      x: event.pageX,
+      y: event.pageY,
+    }),
+  );
+}
+
+/** Forwards the zoom wheel while the preview is mounted, when `isEnabled`. */
+function useZoomForwarding(isEnabled: boolean): void {
+  const listener = { capture: true, passive: false } as const;
+  onMounted(() => {
+    if (isEnabled) window.addEventListener("wheel", forwardZoom, listener);
+  });
+  onBeforeUnmount(() => {
+    window.removeEventListener("wheel", forwardZoom, listener);
+  });
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, it also reports
- * where each block sits and the text a double-click lands on. A theme or a
+ * height change and errors back to it. While inspecting, or always for the
+ * mockup viewer's page frame, it also reports where each block sits; while inspecting,
+ * the text a double-click lands on. A theme or a
  * language the preview's user menu picks ({@link previewPreferences}) wins
  * over the parent's, in the preview alone.
  *
@@ -276,7 +322,9 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
-  const layout = layoutReporter(inspecting);
+  const layout = layoutReporter(
+    () => inspecting.value || options.isMockupPage === true,
+  );
   const reportLayout = layout.report;
 
   const picks = usePickedPreferences(theme, locale, options.setLocale);
@@ -338,6 +386,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     const message = parsePreviewMessage(event.data);
     if (message) handlers[message.type](message);
   }
+
+  useZoomForwarding(options.isMockupPage ?? false);
 
   watch(revision, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));

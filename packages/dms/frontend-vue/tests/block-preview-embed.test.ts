@@ -14,6 +14,7 @@ import {
   type FrameCapture,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { previewPreferences } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import {
   PREVIEW_CHANNEL,
   type PreviewState,
@@ -36,6 +37,7 @@ class FakeResizeObserver {
 function mount(
   initialState?: PreviewState,
   capture?: FrameCapture,
+  flags: { fixturesOnly?: boolean; isMockupPage?: boolean } = {},
 ): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
@@ -48,6 +50,7 @@ function mount(
           initialState,
           setLocale,
           capture,
+          ...flags,
         });
         return () => h("div", { ref: root });
       },
@@ -91,13 +94,109 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a mockup's frame hands its zoom wheel to the viewer", () => {
+  const turn = (init: WheelEventInit) => {
+    const event = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it("posts a Ctrl or ⌘ wheel turn with the pointer's point in the frame's document, and keeps the browser from zooming the page (fails when the turn is not forwarded, is posted in screen coordinates, or the page zooms itself)", () => {
+    mount(undefined, undefined, { isMockupPage: true });
+    parentWindow.postMessage.mockClear();
+
+    const event = turn({
+      ctrlKey: true,
+      deltaX: 1,
+      deltaY: -20,
+      deltaMode: 1,
+      clientX: 30,
+      clientY: 40,
+    });
+    const pinch = turn({ metaKey: true, deltaY: 5 });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(pinch.defaultPrevented).toBe(true);
+    expect(sent()).toEqual([
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "zoom",
+        deltaX: 1,
+        deltaY: -20,
+        deltaMode: 1,
+        x: 30,
+        y: 40,
+      },
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "zoom",
+        deltaX: 0,
+        deltaY: 5,
+        deltaMode: 0,
+        x: 0,
+        y: 0,
+      },
+    ]);
+  });
+
+  it("leaves a plain wheel to the page's own scroll (fails when the wheel alone is swallowed or forwarded)", () => {
+    mount(undefined, undefined, { isMockupPage: true });
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ deltaY: 40 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("does not take the zoom wheel of a preview that is not a mockup's, which the browser zooms as it always did (fails when every embedded preview loses the browser's zoom)", () => {
+    mount();
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("does not take the zoom wheel of an Overview frame on sample data, which is not the page view's (fails when fixtures-only frames are taken for the page frame)", () => {
+    mount(undefined, undefined, { fixturesOnly: true });
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("stops forwarding once the preview unmounts (fails when the listener outlives the preview)", () => {
+    mount(undefined, undefined, { isMockupPage: true });
+    app?.unmount();
+    app = undefined;
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe("the language an embedded preview switches to", () => {
+  it("switches the language a preview's user menu picks without remembering it, so the dashboard's locale cookie stays as it was (fails when the preview's language is saved for the real dashboard)", async () => {
+    mount({ tree: { type: "KpiCard" }, locale: "en-GB" });
+    setLocale.mockClear();
+
+    previewPreferences.value?.setLocale("fr-FR");
+    await nextTick();
+
+    expect(setLocale.mock.calls).toEqual([["fr-FR", { remember: false }]]);
+  });
+});
+
 describe("embedded block preview", () => {
   it("starts from ?state= and tells the parent it is ready", () => {
     mount({ tree: { type: "KpiCard" }, theme: "dark", locale: "fr-FR" });
     expect(embed.tree.value).toEqual({ type: "KpiCard" });
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.classList.contains("light")).toBe(false);
-    expect(setLocale).toHaveBeenCalledWith("fr-FR");
+    expect(setLocale).toHaveBeenCalledWith("fr-FR", { remember: false });
     expect(sent()).toContainEqual({ channel: PREVIEW_CHANNEL, type: "ready" });
   });
 

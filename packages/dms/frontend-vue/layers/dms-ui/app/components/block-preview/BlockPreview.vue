@@ -7,7 +7,10 @@ import {
   previewHeader,
   previewPageLayout,
 } from "../../build/composables/block-preview/previewNavigation";
-import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
+import {
+  type PreviewLocaleSetter,
+  useBlockPreviewEmbed,
+} from "../../build/composables/block-preview/useBlockPreviewEmbed";
 import {
   collectPreviewIssues,
   decodePreviewState,
@@ -21,6 +24,8 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  MOCKUP_PAGE_FRAME_QUERY,
+  MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
 import {
   previewRouteQuery,
@@ -78,10 +83,10 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
-function switchLocale(code: string): void {
+const switchLocale: PreviewLocaleSetter = (code, options) => {
   const known = locales.value.some((entry) => entry.code === code);
-  if (known && code !== locale.value) void setLocale(code);
-}
+  if (known && code !== locale.value) void setLocale(code, options);
+};
 
 const embed = props.embed
   ? useBlockPreviewEmbed({
@@ -89,6 +94,8 @@ const embed = props.embed
       initialState,
       setLocale: switchLocale,
       fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
+      isMockupPage:
+        route.query[MOCKUP_PAGE_FRAME_QUERY] === MOCKUP_PAGE_FRAME_VALUE,
     })
   : undefined;
 

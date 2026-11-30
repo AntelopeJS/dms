@@ -8,6 +8,7 @@ import {
   Route,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { type CreateRefusal, createMockup, MOCKUP_TEMPLATES } from "./create";
 import { MOCKUP_API } from "./fixtures";
 import {
   deleteMockup,
@@ -38,6 +39,24 @@ const duplicateBodySchema = z
   .object({ name: mockupNameSchema.optional() })
   .strict();
 
+const createBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+    template: z.enum(MOCKUP_TEMPLATES),
+  })
+  .strict();
+
+function createRefusal(refused: CreateRefusal): HTTPResult {
+  switch (refused.kind) {
+    case "no_template":
+      return notFound("example");
+    case "no_free_name":
+      return new HTTPResult(HTTP_CONFLICT, {
+        message: "$dms.refusals.mockup.no_free_title",
+      });
+  }
+}
+
 function refusal(
   refused: ManageRefusal | { kind: "no_free_name" },
 ): HTTPResult {
@@ -60,9 +79,9 @@ function badBody(error: z.ZodError): HTTPResult {
 }
 
 /**
- * The routes that rename, copy and delete a mockup's folder, which the
- * Mockups page's card menu calls. Development only, and platform owners
- * only, like the rest of the mockup API.
+ * The routes that create, rename, copy and delete a mockup's folder, which
+ * the Mockups page's "New mockup" card and card menu call. Development
+ * only, and platform owners only, like the rest of the mockup API.
  */
 export function registerManageRoutes(mockupsDir: string) {
   function nameOf(raw: string) {
@@ -75,6 +94,16 @@ export function registerManageRoutes(mockupsDir: string) {
     MOCKUP_API,
     MockupOwnerController,
   ) {
+    @Post("/")
+    async create(@JSONBody() body: unknown): Promise<MockupNamed> {
+      await this.assertOwner();
+      const request = createBodySchema.safeParse(body);
+      if (!request.success) throw badBody(request.error);
+      const created = await createMockup(mockupsDir, request.data);
+      if (created.kind !== "done") throw createRefusal(created);
+      return { name: created.name };
+    }
+
     @Route("handler", "patch", ":name")
     async rename(
       @Parameter("name") rawName: string,

@@ -2,6 +2,14 @@
 export const FIXTURES_ONLY_QUERY = "fixtures";
 export const FIXTURES_ONLY_VALUE = "only";
 
+/**
+ * The query that marks `/dms-preview` as the mockup viewer's page frame, on
+ * sample or real data alike, and its value: that frame hands the viewer its
+ * zoom wheel and reports where its blocks sit while not inspecting.
+ */
+export const MOCKUP_PAGE_FRAME_QUERY = "frame";
+export const MOCKUP_PAGE_FRAME_VALUE = "page";
+
 /** The routes answering a mockup's fixtures and its own state. */
 const MOCKUP_ROUTES = "/api/mockup/";
 
