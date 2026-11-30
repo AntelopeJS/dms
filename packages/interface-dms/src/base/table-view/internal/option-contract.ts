@@ -1,4 +1,5 @@
 /** @internal @packageDocumentation */
+import type { TableViewAuditOptions } from "../../../audit-trail";
 import type {
   CustomButtonSerialized,
   CustomButton,
@@ -430,4 +431,9 @@ export interface TableViewOptions<
    * they are rendered. Permission checks still apply.
    */
   bypassTenantAccessGate?: boolean;
+  /**
+   * What the table view's writes record in the audit trail. Without it, each
+   * write records the names of the fields it changed and no values.
+   */
+  audit?: TableViewAuditOptions;
 }

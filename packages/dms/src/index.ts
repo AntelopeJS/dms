@@ -48,6 +48,7 @@ import {
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
+  registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
 } from "./hooks";
@@ -110,6 +111,7 @@ export async function construct(config: Config): Promise<void> {
   await setupFrontendBootstrap(dev);
 
   registerTenantDeletedCleanup();
+  registerAuditTrailExport();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -235,6 +237,10 @@ async function implementInterfaces(): Promise<void> {
   void ImplementInterface(
     await import("@antelopejs/interface-dms/api-base-url"),
     await import("./implementations/dms/api-base-url"),
+  );
+  void ImplementInterface(
+    await import("@antelopejs/interface-dms/audit-trail"),
+    await import("./implementations/dms/audit-trail"),
   );
   void ImplementInterface(
     await import("@antelopejs/interface-dms/client-ip"),

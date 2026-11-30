@@ -22,6 +22,11 @@ import type { GuardFn } from "../../types/guards";
 import { fetchRowForGuard } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
+import {
+  beginAuditedRowWrite,
+  CREATED_ROW,
+  recordAuditedRowsWrite,
+} from "./audit";
 import { getTableViewMetaFor } from "./meta";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
@@ -281,6 +286,18 @@ export const guardedGetRoute = DefaultRoutes.WithGetGuard(
   },
 );
 
+function confirmedRowIds(
+  params: GuardedActionParams["delete" | "archive" | "restore"],
+): string[] {
+  return Array.isArray(params) ? params : normalizeToArray(params.id);
+}
+
+function editedRowId(
+  params: GuardedActionParams["new" | "edit"],
+): string | undefined {
+  return isObject(params) && "id" in params ? String(params.id) : undefined;
+}
+
 async function runAfterWrite(
   afterWrite: () => void | Promise<void>,
   actionName: GuardedActionName,
@@ -331,6 +348,7 @@ export const createGuardedConfirmRoute = <
         ? await config.invokeGuard(this, ctx, params, confirmBody, guard)
         : undefined;
       const result = await baseRoute.func.call(this, ctx, params);
+      recordAuditedRowsWrite(this, ctx, actionName, confirmedRowIds(params));
       if (afterWrite) await runAfterWrite(afterWrite, actionName);
       return result;
     },
@@ -378,8 +396,24 @@ export const createGuardedWriteRoute = <
       ...rest: Rest
     ) {
       await AssertConnectionWritable(this.constructor);
+      const audit = await beginAuditedRowWrite(
+        this,
+        ctx,
+        actionName === "new" ? "create" : "update",
+        editedRowId(params),
+      );
       const guard = getGuardForAction(this, actionName);
-      if (!guard) return baseRoute.func.call(this, ctx, params, body, ...rest);
+      if (!guard) {
+        const result = await baseRoute.func.call(
+          this,
+          ctx,
+          params,
+          body,
+          ...rest,
+        );
+        audit.written(CREATED_ROW.safeParse(result).data?._id);
+        return result;
+      }
       const writtenBody = Validation.ParseBody(body);
       const afterWrite = await config.invokeGuard(
         this,
@@ -395,6 +429,7 @@ export const createGuardedWriteRoute = <
         writtenBody,
         ...rest,
       );
+      audit.written(CREATED_ROW.safeParse(result).data?._id);
       if (afterWrite) await runAfterWrite(() => afterWrite(result), actionName);
       return result;
     },

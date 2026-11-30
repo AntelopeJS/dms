@@ -473,6 +473,16 @@ export const TableViewSchema = z.object({
     group: "advanced",
     widget: "switch",
   }),
+  audit: ui(
+    z
+      .object({
+        fields: z
+          .union([z.array(z.string()), z.enum(["all", "none"])])
+          .optional(),
+      })
+      .optional(),
+    { label: "Audit trail", group: "advanced" },
+  ),
 }) satisfies BlockOptionsFor<TableViewOptions>;
 
 RegisterBlockType({

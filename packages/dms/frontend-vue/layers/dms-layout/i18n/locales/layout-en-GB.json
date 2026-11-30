@@ -40,7 +40,8 @@
       "modules": "Modules",
       "settings": "Settings"
     },
-    "security": "Security"
+    "security": "Security",
+    "audit_log": "Audit log"
   },
   "footer": {
     "french": "French",
@@ -123,7 +124,8 @@
         "region": "The language the dashboard speaks to you in, your time zone and how dates and times are written. Follows you on every device.",
         "preset_store": "Discover available presets",
         "module_store": "Discover available modules",
-        "component_store": "Discover available components"
+        "component_store": "Discover available components",
+        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -703,6 +705,22 @@
         "roles": "Roles",
         "member": "Member",
         "two_factor_on_short": "On"
+      },
+      "audit_log": {
+        "caption": "Audit log",
+        "columns": {
+          "at": "When",
+          "actor": "By",
+          "actor_kind": "Kind",
+          "action": "Action",
+          "table": "Table",
+          "record": "Record",
+          "changed_fields": "Changed fields",
+          "surface": "From",
+          "client": "Client",
+          "ip": "IP address",
+          "actor_id": "Member ID"
+        }
       }
     },
     "dms_preview": {
