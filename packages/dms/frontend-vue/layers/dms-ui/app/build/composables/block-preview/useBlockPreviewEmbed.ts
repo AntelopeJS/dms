@@ -73,7 +73,9 @@ interface EmbedOptions {
    * puts on its document a policy that refuses every live route. A mockup's
    * frame also hands the embedding viewer the Ctrl or ⌘ wheel and the pinch
    * turned over it, as a `zoom` message, and keeps the browser from zooming
-   * the page itself.
+   * the page itself, and reports where each block sits while not
+   * inspecting too, so a comment dropped in the viewer's Preview lands on
+   * its block.
    */
   fixturesOnly?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
@@ -225,22 +227,23 @@ function usePickedPreferences(
 }
 
 /**
- * Posts where each block sits, at the next frame, and only when it differs
- * from the last post unless a report forces it. It reports while the page is
- * previewed too, so a comment dropped in Preview still lands on its block.
+ * Posts where each block sits while `isReporting`, at the next frame, and
+ * only when it differs from the last post unless a report forces it.
  */
-function layoutReporter() {
+function layoutReporter(isReporting: () => boolean) {
   let frame: number | undefined;
   let lastLayout: string | undefined;
   let isForced = false;
   return {
     report: (force = false): void => {
+      if (!isReporting()) return;
       isForced ||= force;
       if (frame !== undefined) return;
       frame = window.requestAnimationFrame(() => {
         frame = undefined;
         const forced = isForced;
         isForced = false;
+        if (!isReporting()) return;
         const blocks = blockRects();
         const layout = JSON.stringify(blocks);
         if (!forced && layout === lastLayout) return;
@@ -283,8 +286,9 @@ function useZoomForwarding(isEnabled: boolean): void {
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
- * height change, where each block sits, and errors back to it. While
- * inspecting, it also reports the text a double-click lands on. A theme or a
+ * height change and errors back to it. While inspecting, or always for a
+ * mockup's frame, it also reports where each block sits; while inspecting,
+ * the text a double-click lands on. A theme or a
  * language the preview's user menu picks ({@link previewPreferences}) wins
  * over the parent's, in the preview alone.
  *
@@ -305,7 +309,9 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
-  const layout = layoutReporter();
+  const layout = layoutReporter(
+    () => inspecting.value || options.fixturesOnly === true,
+  );
   const reportLayout = layout.report;
 
   const picks = usePickedPreferences(theme, locale, options.setLocale);
