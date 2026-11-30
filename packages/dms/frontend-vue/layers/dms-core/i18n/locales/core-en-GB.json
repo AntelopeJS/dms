@@ -648,11 +648,16 @@
         "invalid_session_token": "Invalid session token",
         "no_token_provided": "No JWT token provided",
         "email_not_validated": "Email not validated",
-        "owner_only": "Owner-only"
+        "owner_only": "Owner-only",
+        "authentication_required": "Authentication required"
       },
       "export": {
         "not_accessible": "Export not accessible",
-        "not_found": "Export not found"
+        "not_found": "Export not found",
+        "unknown_format": "Unknown export format: {format}",
+        "unknown_delivery": "Unknown export delivery: {delivery}",
+        "email_requires_delivery_path": "Email delivery requires a deliveryPath to build the download link",
+        "not_ready": "Export not ready"
       },
       "archive": {
         "cannot_view_archived": "Forbidden: cannot view archived rows"
@@ -664,7 +669,20 @@
       },
       "table": {
         "row_not_found": "Row not found",
-        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules"
+        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules",
+        "no_pluck_fields": "No fields found for pluckMode '{pluckMode}'",
+        "group_order_not_json": "{key} is not JSON.",
+        "group_order_invalid": "{key} must list 1 to {max} strings, numbers or booleans.",
+        "group_order_needs_sortable_field": "{key} orders the values of the sorted field: sort on a sortable, listed field.",
+        "rule_validation_failed": "Rule validation failed for {count} row(s): {ids}",
+        "too_many_matching_rows": "More than {max} rows match: narrow the filters.",
+        "archive_value_invalid": "Filter the archive field with true or false, not \"{value}\".",
+        "archive_mode_invalid": "Filter the archive field with eq or ne, not \"{mode}\".",
+        "invalid_count_batch_query": "Invalid count batch query.",
+        "count_batch_uri_too_long": "Count batch URI too long.",
+        "too_many_count_batch_queries": "Too many count batch queries.",
+        "missing_ids": "Missing ids.",
+        "unknown_footer_summary": "Unknown footer summary \"{id}\"."
       },
       "file": {
         "not_found": "File not found",
@@ -725,6 +743,9 @@
         "no_free_name": "No free name for the copy: give one",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
+      },
+      "system": {
+        "state_not_found": "System state not found"
       }
     }
   }

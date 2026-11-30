@@ -90,7 +90,10 @@ export function getEnabledOAuthProvider(
   providerId: string,
 ): EnabledOAuthProvider {
   const provider = ownValue(OAUTH_PROVIDERS, providerId);
-  const credentials = getAuthConfig().oauth?.providers?.[providerId];
+  const credentials = ownValue(
+    getAuthConfig().oauth?.providers ?? {},
+    providerId,
+  );
 
   assert(
     provider && hasCredentials(credentials),

@@ -2,6 +2,7 @@ import { ownValue } from "./own-value";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import type { StoredRow } from "@antelopejs/interface-data-api/metadata";
 import { GetModel } from "@antelopejs/interface-database-decorators";
@@ -92,13 +93,20 @@ const csvExporter: Exporter = {
   },
 };
 
+const HTTP_BAD_REQUEST = 400;
+
 const exporters = {
   csv: csvExporter,
 } satisfies Record<string, Exporter>;
 
 export function getExporter(format: string): Exporter {
   const exporter = ownValue(exporters, format);
-  assert(exporter, 400, `Unknown export format: ${format}`);
+  if (!exporter) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.export.unknown_format",
+      params: { format },
+    });
+  }
   return exporter;
 }
 
@@ -182,7 +190,7 @@ const emailDeliverer: Deliverer = {
     assert(
       options.deliveryPath,
       400,
-      "Email delivery requires a deliveryPath to build the download link",
+      "$dms.refusals.export.email_requires_delivery_path",
     );
   },
   async deliver(exportRecord: ExportJob): Promise<void> {
@@ -214,7 +222,12 @@ const deliverers = {
 
 export function getDeliverer(delivery: string): Deliverer {
   const deliverer = ownValue(deliverers, delivery);
-  assert(deliverer, 400, `Unknown export delivery: ${delivery}`);
+  if (!deliverer) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.export.unknown_delivery",
+      params: { delivery },
+    });
+  }
   return deliverer;
 }
 

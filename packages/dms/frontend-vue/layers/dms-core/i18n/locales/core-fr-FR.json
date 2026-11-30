@@ -648,11 +648,16 @@
         "invalid_session_token": "Jeton de session invalide",
         "no_token_provided": "Aucun jeton JWT fourni",
         "email_not_validated": "Adresse e-mail non validée",
-        "owner_only": "Réservé aux propriétaires"
+        "owner_only": "Réservé aux propriétaires",
+        "authentication_required": "Authentification requise"
       },
       "export": {
         "not_accessible": "Export inaccessible",
-        "not_found": "Export introuvable"
+        "not_found": "Export introuvable",
+        "unknown_format": "Format d'export inconnu : {format}",
+        "unknown_delivery": "Mode de livraison d'export inconnu : {delivery}",
+        "email_requires_delivery_path": "La livraison par e-mail exige un deliveryPath pour construire le lien de téléchargement",
+        "not_ready": "Export pas encore prêt"
       },
       "archive": {
         "cannot_view_archived": "Interdit : vous ne pouvez pas voir les lignes archivées"
@@ -664,7 +669,20 @@
       },
       "table": {
         "row_not_found": "Ligne introuvable",
-        "edit_not_allowed": "Modification refusée : la ligne ne respecte pas les règles de l'action"
+        "edit_not_allowed": "Modification refusée : la ligne ne respecte pas les règles de l'action",
+        "no_pluck_fields": "Aucun champ trouvé pour le pluckMode '{pluckMode}'",
+        "group_order_not_json": "{key} n'est pas du JSON.",
+        "group_order_invalid": "{key} doit lister de 1 à {max} chaînes, nombres ou booléens.",
+        "group_order_needs_sortable_field": "{key} ordonne les valeurs du champ trié : triez sur un champ triable et listé.",
+        "rule_validation_failed": "La validation des règles a échoué pour {count} ligne(s) : {ids}",
+        "too_many_matching_rows": "Plus de {max} lignes correspondent : affinez les filtres.",
+        "archive_value_invalid": "Filtrez le champ d'archive avec true ou false, pas \"{value}\".",
+        "archive_mode_invalid": "Filtrez le champ d'archive avec eq ou ne, pas \"{mode}\".",
+        "invalid_count_batch_query": "Requête de comptage groupée invalide.",
+        "count_batch_uri_too_long": "URI de comptage groupé trop longue.",
+        "too_many_count_batch_queries": "Trop de requêtes de comptage groupées.",
+        "missing_ids": "Identifiants manquants.",
+        "unknown_footer_summary": "Résumé de pied de tableau inconnu : \"{id}\"."
       },
       "file": {
         "not_found": "Fichier introuvable",
@@ -725,6 +743,9 @@
         "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
         "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
         "block_held": "{holder} modifie ce bloc"
+      },
+      "system": {
+        "state_not_found": "État du système introuvable"
       }
     }
   }
