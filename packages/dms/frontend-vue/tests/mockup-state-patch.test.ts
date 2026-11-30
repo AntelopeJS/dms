@@ -46,6 +46,7 @@ describe("applying the patch of a state", () => {
     const retitled = page("orders", "Orders, retitled");
 
     const next = applyStatePatch(state, {
+      from: 1,
       revision: 2,
       pages: { changed: [retitled], removed: [] },
     });
@@ -60,7 +61,7 @@ describe("applying the patch of a state", () => {
   it("keeps the state's own page list when the patch brings no pages (fails when a patch with only a revision empties the pages)", () => {
     const state = stateOf([HOME, ORDERS]);
 
-    const next = applyStatePatch(state, { revision: 5 });
+    const next = applyStatePatch(state, { from: 1, revision: 5 });
 
     expect(next?.pages).toBe(state.pages);
     expect(next?.revision).toBe(5);
@@ -71,6 +72,7 @@ describe("applying the patch of a state", () => {
     const added = page("invoices");
 
     const next = applyStatePatch(state, {
+      from: 1,
       revision: 2,
       pages: {
         changed: [added],
@@ -88,6 +90,7 @@ describe("applying the patch of a state", () => {
     const state = stateOf([HOME, ORDERS, REPORT]);
 
     const next = applyStatePatch(state, {
+      from: 1,
       revision: 2,
       pages: { changed: [], removed: [], order: ["report", "home", "orders"] },
     });
@@ -108,6 +111,7 @@ describe("applying the patch of a state", () => {
     });
 
     const next = applyStatePatch(state, {
+      from: 1,
       revision: 2,
       set: { title: "Desk, renamed" },
       unset: ["connection"],
@@ -129,15 +133,30 @@ describe("applying the patch of a state", () => {
 
     expect(
       applyStatePatch(state, {
+        from: 1,
         revision: 2,
         pages: { changed: [], removed: [], order: ["home", "ghost"] },
       }),
     ).toBeUndefined();
   });
+
+  it("applies to nothing a patch that was diffed against another revision than the state holds, whatever else it holds (fails when a patch is applied to a state it does not lead on from, which leaves the pages silently wrong)", () => {
+    const state = stateOf([HOME, ORDERS], { revision: 4 });
+    const patch: MockupStatePatch = {
+      from: 3,
+      revision: 5,
+      pages: { changed: [page("orders", "Orders, retitled")], removed: [] },
+    };
+
+    expect(applyStatePatch(state, patch)).toBeUndefined();
+    expect(applyStatePatch(state, { ...patch, from: 4 })?.revision).toBe(5);
+    expect(applyStatePatch(state, { ...patch, from: 5 })).toBeUndefined();
+  });
 });
 
 describe("reading the patch of a stream event", () => {
   const valid: MockupStatePatch = {
+    from: 2,
     revision: 3,
     set: { title: "Desk" },
     unset: ["connection"],
@@ -150,15 +169,20 @@ describe("reading the patch of a stream event", () => {
 
   it("reads a patch whose every part is well formed, as the JSON of the stream carries it", () => {
     expect(parseStatePatch(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
-    expect(parseStatePatch({ revision: 4 })).toEqual({ revision: 4 });
+    expect(parseStatePatch({ from: 3, revision: 4 })).toEqual({
+      from: 3,
+      revision: 4,
+    });
   });
 
   it("refuses a patch whose revision, field, page or ids are not what a state holds (fails when a malformed patch reaches the viewer's state)", () => {
     const refused = (parts: PatchParts) =>
-      parseStatePatch({ revision: 1, ...parts });
+      parseStatePatch({ from: 0, revision: 1, ...parts });
 
     expect(parseStatePatch({ set: {} })).toBeUndefined();
-    expect(parseStatePatch({ revision: "3" })).toBeUndefined();
+    expect(parseStatePatch({ from: 2, revision: "3" })).toBeUndefined();
+    expect(parseStatePatch({ revision: 3 })).toBeUndefined();
+    expect(parseStatePatch({ from: "2", revision: 3 })).toBeUndefined();
     expect(refused({ set: { pages: [] } })).toBeUndefined();
     expect(refused({ set: { title: 4 } })).toBeUndefined();
     expect(refused({ set: { categories: [{ id: 1 }] } })).toBeUndefined();
@@ -213,6 +237,7 @@ describe("a mockup session following the stream", () => {
     const [home, orders] = session.state.value?.pages ?? [];
 
     stream().emit("patch", {
+      from: 1,
       revision: 2,
       pages: { changed: [page("orders", "Orders, retitled")], removed: [] },
     });
@@ -224,26 +249,65 @@ describe("a mockup session following the stream", () => {
     expect(session.state.value?.pages[1].title).toBe("Orders, retitled");
   });
 
-  it("reads the state whole when a patch does not apply to the one it holds, and ignores a patch that is not one (fails when a patch it cannot apply is dropped, or a malformed one reads the state)", async () => {
-    answers.mockResolvedValue(stateOf([HOME, REPORT], { revision: 9 }));
+  it("opens the stream again when a patch fails to apply, and takes the state the new stream sends, with no read of its own (fails when it reads the state through a request that races the stream, or drops the patch)", async () => {
     stream().emit("state", stateOf([HOME]));
     await nextTick();
     answers.mockClear();
 
-    stream().emit("patch", { revision: "next" });
-    await nextTick();
-    expect(answers).not.toHaveBeenCalled();
-
     stream().emit("patch", {
+      from: 1,
       revision: 2,
       pages: { changed: [], removed: [], order: ["home", "ghost"] },
     });
-    await vi.waitFor(() => expect(session.state.value?.revision).toBe(9));
+    await nextTick();
 
-    expect(answers).toHaveBeenCalledWith("/api/mockup/desk");
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(stream().readyState).toBe(FakeEventSource.CLOSED);
+    expect(answers).not.toHaveBeenCalled();
+    const [, reopened] = FakeEventSource.instances;
+    reopened.emit("state", stateOf([HOME, REPORT], { revision: 9 }));
+    await nextTick();
     expect(session.state.value?.pages.map(({ id }) => id)).toEqual([
       "home",
       "report",
     ]);
+    reopened.emit("patch", {
+      from: 9,
+      revision: 10,
+      pages: { changed: [page("report", "Report, retitled")], removed: [] },
+    });
+    await nextTick();
+    expect(session.state.value?.revision).toBe(10);
+    expect(session.state.value?.pages[1].title).toBe("Report, retitled");
+  });
+
+  it("opens the stream again for a patch diffed against another revision than the state holds, and applies none of it (fails when a patch is applied to a state it was not diffed against)", async () => {
+    stream().emit("state", stateOf([HOME, ORDERS], { revision: 4 }));
+    await nextTick();
+    const before = session.state.value;
+
+    stream().emit("patch", {
+      from: 3,
+      revision: 5,
+      pages: { changed: [page("orders", "Orders, stale")], removed: [] },
+    });
+    await nextTick();
+
+    expect(session.state.value).toBe(before);
+    expect(FakeEventSource.instances).toHaveLength(2);
+    expect(answers).not.toHaveBeenCalledWith("/api/mockup/desk");
+  });
+
+  it("ignores a patch that is not one, and keeps its stream (fails when a malformed patch reopens the stream or changes the state)", async () => {
+    stream().emit("state", stateOf([HOME]));
+    await nextTick();
+    const before = session.state.value;
+
+    stream().emit("patch", { from: 1, revision: "next" });
+    stream().emit("patch", { revision: 2 });
+    await nextTick();
+
+    expect(session.state.value).toBe(before);
+    expect(FakeEventSource.instances).toHaveLength(1);
   });
 });

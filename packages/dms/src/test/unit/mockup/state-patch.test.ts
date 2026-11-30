@@ -54,7 +54,16 @@ describe("[unit] mockup state patches: what changed between two states", () => {
       pages: [{ ...home }, { ...orders }],
     });
 
-    expect(patch).to.deep.equal({ revision: 2 });
+    expect(patch).to.deep.equal({ from: 1, revision: 2 });
+  });
+
+  it("names the revision of the state it was diffed against, however far the revisions are apart (fails when a patch names its own revision, or the one before it, as its base)", () => {
+    const previous = stateOf([home], { revision: 7 });
+
+    const patch = patchBetween(previous, { ...previous, revision: 12 });
+
+    expect(patch.from).to.equal(7);
+    expect(patch.revision).to.equal(12);
   });
 
   it("sends the one page that changed and none of the others, and no order (fails when a change to one page sends every page, or the order)", () => {
@@ -67,6 +76,7 @@ describe("[unit] mockup state patches: what changed between two states", () => {
     });
 
     expect(patch).to.deep.equal({
+      from: 1,
       revision: 2,
       pages: { changed: [retitled], removed: [] },
     });
@@ -134,6 +144,7 @@ describe("[unit] mockup state patches: what changed between two states", () => {
     });
 
     expect(patch).to.deep.equal({
+      from: 1,
       revision: 2,
       set: {
         title: "Desk, renamed",

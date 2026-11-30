@@ -21,7 +21,7 @@ const REOPEN_DELAY_MS = 2000;
 export interface MockupStreamHandlers {
   /** The state, whole: on connect, and again when the stream reconnects. */
   onState: (state: MockupState) => void;
-  /** What changed since the last state or patch the stream sent. */
+  /** What changed since the last state or patch the stream sent, which the patch names by its `from`. */
   onPatch: (patch: MockupStatePatch) => void;
   onAnnotations: (annotations: MockupAnnotation[]) => void;
   /** Who is on the mockup and which blocks they hold, on connect and after each change. */
@@ -32,6 +32,8 @@ export interface MockupStreamHandlers {
 
 export interface MockupStream {
   close: () => void;
+  /** Opens the stream again at once: the server sends the state whole on connect. */
+  reopen: () => void;
 }
 
 interface StreamState {
@@ -111,6 +113,11 @@ export function openMockupStream(
   };
   open(state);
   return {
+    reopen: () => {
+      if (state.reopenTimer) clearTimeout(state.reopenTimer);
+      state.reopenTimer = null;
+      open(state);
+    },
     close: () => {
       state.isClosed = true;
       if (state.reopenTimer) clearTimeout(state.reopenTimer);

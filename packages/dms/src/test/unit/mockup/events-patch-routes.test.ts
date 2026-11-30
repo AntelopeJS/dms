@@ -30,6 +30,7 @@ const stateSchema = z.object({
   pages: z.array(pageSchema),
 });
 const patchSchema = z.object({
+  from: z.number(),
   revision: z.number(),
   set: z.record(z.string(), z.unknown()).optional(),
   pages: z
@@ -115,6 +116,7 @@ describe("[unit] mockup routes: the events stream sends a state once, then patch
     const patch = patchSchema.parse(JSON.parse(second.data));
     expect(frames.map(({ event }) => event)).to.deep.equal(["state", "patch"]);
     expect(state.pages.map(({ id }) => id)).to.deep.equal(["home", "orders"]);
+    expect(patch.from).to.equal(state.revision);
     expect(patch.revision).to.be.greaterThan(state.revision);
     expect(patch.pages?.changed).to.deep.equal([
       { id: "orders", title: "Orders, renamed" },
@@ -167,6 +169,14 @@ describe("[unit] mockup routes: the events stream sends a state once, then patch
     ]);
     expect(renamed.pages?.order).to.equal(undefined);
     expect(lateRenamed.pages).to.deep.equal(renamed.pages);
+    expect(renamed.from).to.equal(added.revision);
+    expect(lateRenamed.from).to.equal(
+      stateSchema.parse(
+        JSON.parse(
+          late.frames().find(({ event }) => event === "state")?.data ?? "",
+        ),
+      ).revision,
+    );
     expect(
       late.frames().find(({ event }) => event === "state")?.data,
     ).to.contain('"id":"report"');

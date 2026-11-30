@@ -21,6 +21,8 @@ export type StateField = (typeof STATE_FIELDS)[number];
  * second, with every page that did not change as the object it already had.
  */
 export interface MockupStatePatch {
+  /** The revision of the state the patch was diffed against: a viewer applies it only to the state of that revision. */
+  from: number;
   /** The revision of the state the patch leads to. */
   revision: number;
   /** The fields whose value changed, each with its new value. A field that did not change has no key. */
@@ -122,6 +124,7 @@ export function diffState(
 ): MockupStatePatch {
   const pages = diffPages(previous, next);
   return {
+    from: previous.state.revision,
     revision: next.state.revision,
     ...diffFields(previous, next),
     ...(pages && { pages }),

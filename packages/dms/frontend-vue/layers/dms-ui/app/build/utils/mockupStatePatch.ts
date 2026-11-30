@@ -28,11 +28,13 @@ type DroppableField = Exclude<StateField, "issues">;
 
 /**
  * What changed from the state the stream sent last to the state now: the
- * revision, the fields that changed, and for the pages the ones that changed
- * or came whole, the ids of the ones that went, and the ids in order when the
- * order changed.
+ * revision it was diffed against, the revision it leads to, the fields that
+ * changed, and for the pages the ones that changed or came whole, the ids of
+ * the ones that went, and the ids in order when the order changed.
  */
 export interface MockupStatePatch {
+  /** The revision of the state the patch applies to, and only to. */
+  from: number;
   revision: number;
   set?: Partial<Pick<MockupState, StateField>>;
   unset?: DroppableField[];
@@ -102,7 +104,9 @@ function parsePages(
 export function parseStatePatch(
   value: Parameters<typeof isObject>[0],
 ): MockupStatePatch | undefined {
-  if (!isRecord(value) || !isNumber(value.revision)) return undefined;
+  if (!isRecord(value) || !isNumber(value.revision) || !isNumber(value.from)) {
+    return undefined;
+  }
   const set = value.set === undefined ? undefined : parseSet(value.set);
   const pages = value.pages === undefined ? undefined : parsePages(value.pages);
   const unset = value.unset;
@@ -112,6 +116,7 @@ export function parseStatePatch(
     (unset === undefined || (Array.isArray(unset) && unset.every(isDroppable)));
   if (!isValid) return undefined;
   return {
+    from: value.from,
     revision: value.revision,
     ...(set && { set }),
     ...(Array.isArray(unset) && { unset: unset.filter(isDroppable) }),
@@ -136,13 +141,16 @@ function patchedPages(
  * `state` as `patch` changes it: the new revision, the fields it sets and
  * drops, and the pages it changes, adds, removes and reorders. Every page the
  * patch leaves alone is the object `state` already held, so nothing that
- * watches it fires. Undefined when the patch names a page `state` has not and
- * the patch does not bring: the viewer then reads the state whole.
+ * watches it fires. Undefined when `state` is not the revision the patch was
+ * diffed against, or the patch names a page `state` has not and the patch does
+ * not bring: the viewer then opens the stream again, which sends the state
+ * whole.
  */
 export function applyStatePatch(
   state: MockupState,
   patch: MockupStatePatch,
 ): MockupState | undefined {
+  if (patch.from !== state.revision) return undefined;
   const pages = patch.pages ? patchedPages(state, patch.pages) : state.pages;
   if (!pages) return undefined;
   const next: MockupState = {
