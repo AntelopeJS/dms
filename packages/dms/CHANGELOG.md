@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.25.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.6...v0.25.7)
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1357](https://github.com/AntelopeJS/dms/pull/1357))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#1355](https://github.com/AntelopeJS/dms/pull/1355))
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+
 ## v0.25.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.5...v0.25.6)
