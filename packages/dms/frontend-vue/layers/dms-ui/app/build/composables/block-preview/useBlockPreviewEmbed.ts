@@ -26,6 +26,7 @@ import {
   previewSelectMessage,
   previewSelectPageMessage,
   previewTextMessage,
+  previewZoomMessage,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../utils/blockPreviewMessages";
@@ -69,7 +70,10 @@ interface EmbedOptions {
   setLocale: (locale: string) => void;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
-   * puts on its document a policy that refuses every live route.
+   * puts on its document a policy that refuses every live route. A mockup's
+   * frame also hands the embedding viewer the Ctrl or ⌘ wheel and the pinch
+   * turned over it, as a `zoom` message, and keeps the browser from zooming
+   * the page itself.
    */
   fixturesOnly?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
@@ -251,6 +255,32 @@ function layoutReporter(inspecting: Ref<boolean>) {
   };
 }
 
+/** Hands the embedding viewer a Ctrl or ⌘ wheel turn, and keeps the browser from zooming the page itself. */
+function forwardZoom(event: WheelEvent): void {
+  if (!event.ctrlKey && !event.metaKey) return;
+  event.preventDefault();
+  postToParent(
+    previewZoomMessage({
+      deltaX: event.deltaX,
+      deltaY: event.deltaY,
+      deltaMode: event.deltaMode,
+      x: event.pageX,
+      y: event.pageY,
+    }),
+  );
+}
+
+/** Forwards the zoom wheel while the preview is mounted, when `isEnabled`. */
+function useZoomForwarding(isEnabled: boolean): void {
+  const listener = { capture: true, passive: false } as const;
+  onMounted(() => {
+    if (isEnabled) window.addEventListener("wheel", forwardZoom, listener);
+  });
+  onBeforeUnmount(() => {
+    window.removeEventListener("wheel", forwardZoom, listener);
+  });
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
@@ -338,6 +368,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     const message = parsePreviewMessage(event.data);
     if (message) handlers[message.type](message);
   }
+
+  useZoomForwarding(options.fixturesOnly ?? false);
 
   watch(revision, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));

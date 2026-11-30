@@ -299,6 +299,49 @@ describe("issues", () => {
     expect(
       viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
     ).toContain("1");
+    expect(
+      viewer.host.querySelector("[data-dms-mockup-warning-count]")?.textContent,
+    ).toContain("1");
+  });
+
+  it("counts the issues and the warnings in two badges, the warning one only while there are warnings (fails when the top bar ignores the warnings, adds them to the issues, or always shows the warning badge)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    const count = (kind: "issue" | "warning") =>
+      viewer?.host
+        .querySelector(`[data-dms-mockup-${kind}-count]`)
+        ?.textContent?.trim();
+    const warning = {
+      path: "/pages/0/tree/0/options/to",
+      message: 'KpiCard does not know the key "to"',
+    };
+
+    const color = () =>
+      viewer?.host
+        .querySelector("[data-dms-mockup-issue-count]")
+        ?.getAttribute("color");
+
+    await viewer.publish(
+      "state",
+      mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
+    );
+    expect(count("issue")).toContain("0");
+    expect(count("warning")).toContain("2");
+    expect(color()).toBe("neutral");
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        issues: [{ path: "", message: "Unreadable JSON" }],
+      }),
+    );
+    expect(color()).toBe("error");
+
+    await viewer.publish("state", mockupState({ revision: 3 }));
+    expect(count("issue")).toContain("0");
+    expect(count("warning")).toBeUndefined();
+    expect(color()).toBe("success");
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {

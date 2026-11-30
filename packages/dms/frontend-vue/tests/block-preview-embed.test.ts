@@ -36,6 +36,7 @@ class FakeResizeObserver {
 function mount(
   initialState?: PreviewState,
   capture?: FrameCapture,
+  fixturesOnly = false,
 ): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
@@ -48,6 +49,7 @@ function mount(
           initialState,
           setLocale,
           capture,
+          fixturesOnly,
         });
         return () => h("div", { ref: root });
       },
@@ -89,6 +91,82 @@ afterEach(() => {
     configurable: true,
   });
   vi.unstubAllGlobals();
+});
+
+describe("a mockup's frame hands its zoom wheel to the viewer", () => {
+  const turn = (init: WheelEventInit) => {
+    const event = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it("posts a Ctrl or ⌘ wheel turn with the pointer's point in the frame's document, and keeps the browser from zooming the page (fails when the turn is not forwarded, is posted in screen coordinates, or the page zooms itself)", () => {
+    mount(undefined, undefined, true);
+    parentWindow.postMessage.mockClear();
+
+    const event = turn({
+      ctrlKey: true,
+      deltaX: 1,
+      deltaY: -20,
+      deltaMode: 1,
+      clientX: 30,
+      clientY: 40,
+    });
+    const pinch = turn({ metaKey: true, deltaY: 5 });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(pinch.defaultPrevented).toBe(true);
+    expect(sent()).toEqual([
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "zoom",
+        deltaX: 1,
+        deltaY: -20,
+        deltaMode: 1,
+        x: 30,
+        y: 40,
+      },
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "zoom",
+        deltaX: 0,
+        deltaY: 5,
+        deltaMode: 0,
+        x: 0,
+        y: 0,
+      },
+    ]);
+  });
+
+  it("leaves a plain wheel to the page's own scroll (fails when the wheel alone is swallowed or forwarded)", () => {
+    mount(undefined, undefined, true);
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ deltaY: 40 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("does not take the zoom wheel of a preview that is not a mockup's, which the browser zooms as it always did (fails when every embedded preview loses the browser's zoom)", () => {
+    mount();
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
+  it("stops forwarding once the preview unmounts (fails when the listener outlives the preview)", () => {
+    mount(undefined, undefined, true);
+    app?.unmount();
+    app = undefined;
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
 });
 
 describe("embedded block preview", () => {
