@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, type App } from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import {
   collectPreviewIssues,
   resolvePreviewTree,
@@ -9,6 +10,8 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   SKETCH_CSP,
+  SKETCH_FRAMED,
+  SKETCH_LINK_RELAY,
   sketchTokensCss,
 } from "../layers/dms-ui/app/entries/utils/sketch";
 import BlockPreviewSketch from "../layers/dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
@@ -106,12 +109,21 @@ let host: HTMLElement;
 function mountSketch(
   sketch: PreviewSketch,
   routeParams?: Record<string, string>,
+  options: { isFramed?: boolean } = {},
 ): void {
   app = createApp({
     render: () => h(BlockPreviewSketch, { sketch, routeParams }),
   });
+  if (options.isFramed !== undefined) {
+    app.provide(SKETCH_FRAMED, ref(options.isFramed));
+  }
   app.mount(host);
 }
+
+const PAGE_LINK_SKETCH: PreviewSketch = {
+  html: '<a href="/mockup?name=demo&amp;page=order-edit&amp;record={{params.id}}" target="_top">Edit</a>',
+  height: 120,
+};
 
 async function settle(): Promise<void> {
   await nextTick();
@@ -161,18 +173,10 @@ describe("sketch frame", () => {
     expect(frame()?.style.height).toBe("200px");
   });
 
-  it("lets a sketch linking to a page of the mockup navigate the dashboard on a click, and nothing more, its link drawn absolute on the row on screen (fails when the link stays relative to about:srcdoc or the sandbox grants more)", async () => {
-    mountSketch(
-      {
-        html: '<a href="/mockup?name=demo&amp;page=order-edit&amp;record={{params.id}}" target="_top">Edit</a>',
-        height: 120,
-      },
-      { id: 'o"2&x' },
-    );
+  it("lets a sketch linking to a page of the mockup run its link relay, and nothing more, its link drawn absolute on the row on screen (fails when the link stays relative to about:srcdoc, the frame may navigate the window, or the sandbox grants more)", async () => {
+    mountSketch(PAGE_LINK_SKETCH, { id: 'o"2&x' });
     await settle();
-    expect(frame()?.getAttribute("sandbox")).toBe(
-      "allow-top-navigation-by-user-activation",
-    );
+    expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts");
     const drawn = new DOMParser().parseFromString(
       frame()?.getAttribute("srcdoc") ?? "",
       "text/html",
@@ -182,7 +186,12 @@ describe("sketch frame", () => {
       `${window.location.origin}/mockup?name=demo&page=order-edit&record=o%222%26x`,
     );
     expect(link?.target).toBe("_top");
-    expect(drawn.querySelectorAll("a, script")).toHaveLength(1);
+    expect(
+      [...drawn.querySelectorAll("a, script")].map(
+        (element) => element.tagName,
+      ),
+    ).toEqual(["SCRIPT", "A"]);
+    expect(drawn.querySelector("script")?.textContent).toBe(SKETCH_LINK_RELAY);
   });
 
   it("leaves a link's row empty when the page shows none, so the page draws its sample row", async () => {
@@ -218,5 +227,71 @@ describe("sketch frame", () => {
     document.documentElement.className = "dark";
     await settle();
     expect(frame()?.getAttribute("srcdoc")).toContain("--sketch-scheme:dark;");
+  });
+});
+
+describe("sketch links and framing", () => {
+  afterEach(() => {
+    Object.defineProperty(window, "parent", {
+      value: window,
+      configurable: true,
+    });
+  });
+
+  it("admits no script in the frame but the link relay, by its hash (fails when the relay changes and the CSP still names its old hash, or the CSP admits another script)", () => {
+    const hash = createHash("sha256")
+      .update(SKETCH_LINK_RELAY)
+      .digest("base64");
+    const scriptSources = /script-src ([^;]*)/.exec(SKETCH_CSP)?.[1];
+    expect(scriptSources).toBe(`'sha256-${hash}'`);
+  });
+
+  it("opens the linked page in the mockup when the frame's relay reports a click, on the row the link names, and ignores the same message from another window (fails when a sketch link reloads the window, or any window can open a page)", async () => {
+    const parent = { postMessage: vi.fn() };
+    Object.defineProperty(window, "parent", {
+      value: parent,
+      configurable: true,
+    });
+    mountSketch(PAGE_LINK_SKETCH, { id: "o-2" });
+    await settle();
+    const data = {
+      type: "dms-sketch-link",
+      href: `${window.location.origin}/mockup?name=demo&page=order-edit&record=o-2`,
+    };
+
+    window.dispatchEvent(new MessageEvent("message", { data, source: window }));
+    expect(parent.postMessage).not.toHaveBeenCalled();
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data,
+        source: frame()?.contentWindow ?? null,
+      }),
+    );
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      {
+        channel: "dms-preview",
+        type: "navigate",
+        id: "order-edit",
+        record: "o-2",
+      },
+      "*",
+    );
+  });
+
+  it("draws a sketch bare when the page is previewed: no hatched frame and no Custom label (fails when Preview still shows the editing frame)", async () => {
+    mountSketch(
+      { html: "<p>x</p>", height: 320, caption: "Hero idea" },
+      undefined,
+      {
+        isFramed: false,
+      },
+    );
+    await settle();
+    const figure = host.querySelector("[data-dms-preview-sketch]");
+    expect(figure?.hasAttribute("data-dms-preview-sketch-framed")).toBe(false);
+    expect(figure?.className).not.toContain("outline-dashed");
+    expect(host.querySelector("[data-dms-preview-sketch-label]")).toBeNull();
+    expect(frame()).not.toBeNull();
   });
 });

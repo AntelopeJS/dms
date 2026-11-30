@@ -28,6 +28,7 @@ import {
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   previewNavigation,
+  previewPreferences,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
@@ -299,6 +300,50 @@ describe("an inspected preview reports what the editor draws over it", () => {
     expect(picked).toHaveBeenCalledTimes(1);
     host.querySelector<HTMLElement>(".probe")?.click();
     expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("lets a menu the sidebar opened take its clicks while inspecting, and a press outside it reach the menu so it closes (fails when the menu the body holds is swallowed, or a press outside never reaches it)", async () => {
+    await mountPreview();
+    postFromParent({ type: "inspect", enabled: true });
+    const menu = document.createElement("div");
+    menu.setAttribute("data-dismissable-layer", "");
+    const item = document.createElement("button");
+    const picked = vi.fn();
+    item.addEventListener("click", picked);
+    menu.append(item);
+    document.body.append(menu);
+    const pressedOutside = vi.fn();
+    document.addEventListener("pointerdown", pressedOutside);
+    const pressHtml = () =>
+      document.documentElement.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true }),
+      );
+
+    item.click();
+    pressHtml();
+    menu.remove();
+    pressHtml();
+    document.removeEventListener("pointerdown", pressedOutside);
+
+    expect(picked).toHaveBeenCalledTimes(1);
+    expect(pressedOutside).toHaveBeenCalledTimes(1);
+    host.querySelector<HTMLElement>(".probe")?.click();
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("applies a theme its user menu picks to the preview alone, over the theme the parent sends (fails when the next render puts the parent's theme back)", async () => {
+    await mountPreview();
+    postFromParent({ type: "render", tree: TREE, theme: "light" });
+    await nextTick();
+
+    previewPreferences.value?.setColorMode("dark");
+    await nextTick();
+    postFromParent({ type: "render", tree: TREE, theme: "light" });
+    await nextTick();
+
+    expect(previewPreferences.value?.colorMode.value).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.classList.contains("light")).toBe(false);
   });
 
   it("picks the preview's own block, not a sub-block a block registers under another anchor (fails on `content` as the path)", async () => {
