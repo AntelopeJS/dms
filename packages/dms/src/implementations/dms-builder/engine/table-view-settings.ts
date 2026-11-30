@@ -6,6 +6,7 @@ import type {
   ConfigValue,
   FileChange,
   FooterSummarySetting,
+  GroupedSetting,
   OpResult,
   OpWarning,
   TableDisplayId,
@@ -162,6 +163,50 @@ function offeredAfter(
   return { displays: onlyTable ? undefined : displays, offered };
 }
 
+/** The options a display holds now: none when the table does not offer it. */
+function optionsOf(display: ConfigValue | undefined): Config {
+  return display !== undefined && isRecord(display) ? display : {};
+}
+
+/** A display's current options with `written` laid over them: an option the settings leave out keeps its value. */
+function laidOver(current: ConfigValue | undefined, written: Config): Config {
+  return { ...optionsOf(current), ...present(written) };
+}
+
+/**
+ * The grouped display's options once `setting` is written. Its `by` and `order` describe the
+ * grouped column: `by` is not kept when the column changes, and `order` goes when the column
+ * changes or the rows group by day or week.
+ */
+function groupedOption(
+  check: Check,
+  current: ConfigValue | undefined,
+  setting: GroupedSetting,
+): Config {
+  const { groupBy, by, collapsible, count } = setting;
+  const kept = optionsOf(current);
+  const sameColumn = kept.groupByField === groupBy;
+  const { by: _previousBy, ...keptWithoutBy } = kept;
+  const grouped = laidOver(sameColumn ? kept : keptWithoutBy, {
+    groupByField: groupBy,
+    by,
+    collapsible,
+    count,
+  });
+  const groupedBy = isString(grouped.by) ? grouped.by : undefined;
+  check.grouped(groupBy, groupedBy, grouped.count === true);
+  const ordersTheSameValues = sameColumn && (groupedBy ?? "value") === "value";
+  if (grouped.order === undefined || ordersTheSameValues) {
+    return grouped;
+  }
+  const { order: _dropped, ...unordered } = grouped;
+  check.warnings.push({
+    code: "setting_dropped",
+    message: `the grouped order lists values of the column it grouped on, so it no longer applies to ${groupBy}${groupedBy && groupedBy !== "value" ? ` by ${groupedBy}` : ""}`,
+  });
+  return unordered;
+}
+
 function displayPatch(
   check: Check,
   current: Config,
@@ -171,7 +216,7 @@ function displayPatch(
   if (settings.kanban !== undefined) {
     if (settings.kanban) {
       check.kanban(settings.kanban.groupBy);
-      patch.kanban = present({
+      patch.kanban = laidOver(current.kanban, {
         groupByField: settings.kanban.groupBy,
         draggable: settings.kanban.draggable,
       });
@@ -180,18 +225,9 @@ function displayPatch(
     }
   }
   if (settings.grouped !== undefined) {
-    if (settings.grouped) {
-      const { groupBy, by, collapsible, count } = settings.grouped;
-      check.grouped(groupBy, by, count === true);
-      patch.grouped = present({
-        groupByField: groupBy,
-        by,
-        collapsible,
-        count,
-      });
-    } else {
-      patch.grouped = undefined;
-    }
+    patch.grouped = settings.grouped
+      ? groupedOption(check, current.grouped, settings.grouped)
+      : undefined;
   }
   if (settings.cards?.fields) {
     check.cardFields(settings.cards.fields);
