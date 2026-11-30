@@ -4,6 +4,7 @@ import {
   Context,
   Controller,
   HTTPResult,
+  IsHTTPResult,
   Parameter,
   Post,
   ReadBody,
@@ -163,9 +164,7 @@ async function sessionOf(
       return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
     }
     const member = await memberOf(bearer, origin);
-    return member instanceof HTTPResult
-      ? member
-      : { member, tools: DATA_TOOLS };
+    return IsHTTPResult(member) ? member : { member, tools: DATA_TOOLS };
   }
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
@@ -209,7 +208,7 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
       authorization,
       requestedAccess,
     );
-    if (session instanceof HTTPResult) return session;
+    if (IsHTTPResult(session)) return session;
     const message = parseMessage(await ReadBody(ctx, MAX_BODY_BYTES));
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);

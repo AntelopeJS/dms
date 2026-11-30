@@ -28,7 +28,7 @@ export function isReservedDatasetName(name: string): boolean {
   return (
     RESERVED_DATASET_NAMES.has(name) ||
     OBJECT_MEMBERS.has(name) ||
-    name in globalThis
+    Object.hasOwn(globalThis, name)
   );
 }
 
