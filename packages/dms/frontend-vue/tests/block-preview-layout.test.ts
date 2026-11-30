@@ -190,8 +190,8 @@ describe("the layout a mockup preview reports while inspecting", () => {
     expect(layouts().length).toBe(before);
   });
 
-  it("keeps sending a mockup frame's layout once inspecting is off, as in Preview, so a comment there lands on its block (fails when the report stops with the inspector)", async () => {
-    vi.stubGlobal("useDmsRoute", () => ({ query: { fixtures: "only" } }));
+  it("keeps sending the page frame's layout once inspecting is off, as in Preview, on real data too, so a comment there lands on its block (fails when the report stops with the inspector or needs fixtures-only)", async () => {
+    vi.stubGlobal("useDmsRoute", () => ({ query: { frame: "page" } }));
     await mountInspected();
     postFromParent({
       channel: PREVIEW_CHANNEL,

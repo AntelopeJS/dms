@@ -37,7 +37,7 @@ class FakeResizeObserver {
 function mount(
   initialState?: PreviewState,
   capture?: FrameCapture,
-  fixturesOnly = false,
+  flags: { fixturesOnly?: boolean; isMockupPage?: boolean } = {},
 ): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
@@ -50,7 +50,7 @@ function mount(
           initialState,
           setLocale,
           capture,
-          fixturesOnly,
+          ...flags,
         });
         return () => h("div", { ref: root });
       },
@@ -106,7 +106,7 @@ describe("a mockup's frame hands its zoom wheel to the viewer", () => {
   };
 
   it("posts a Ctrl or ⌘ wheel turn with the pointer's point in the frame's document, and keeps the browser from zooming the page (fails when the turn is not forwarded, is posted in screen coordinates, or the page zooms itself)", () => {
-    mount(undefined, undefined, true);
+    mount(undefined, undefined, { isMockupPage: true });
     parentWindow.postMessage.mockClear();
 
     const event = turn({
@@ -144,7 +144,7 @@ describe("a mockup's frame hands its zoom wheel to the viewer", () => {
   });
 
   it("leaves a plain wheel to the page's own scroll (fails when the wheel alone is swallowed or forwarded)", () => {
-    mount(undefined, undefined, true);
+    mount(undefined, undefined, { isMockupPage: true });
     parentWindow.postMessage.mockClear();
 
     expect(turn({ deltaY: 40 }).defaultPrevented).toBe(false);
@@ -159,8 +159,16 @@ describe("a mockup's frame hands its zoom wheel to the viewer", () => {
     expect(sent()).toEqual([]);
   });
 
+  it("does not take the zoom wheel of an Overview frame on sample data, which is not the page view's (fails when fixtures-only frames are taken for the page frame)", () => {
+    mount(undefined, undefined, { fixturesOnly: true });
+    parentWindow.postMessage.mockClear();
+
+    expect(turn({ ctrlKey: true, deltaY: -20 }).defaultPrevented).toBe(false);
+    expect(sent()).toEqual([]);
+  });
+
   it("stops forwarding once the preview unmounts (fails when the listener outlives the preview)", () => {
-    mount(undefined, undefined, true);
+    mount(undefined, undefined, { isMockupPage: true });
     app?.unmount();
     app = undefined;
     parentWindow.postMessage.mockClear();

@@ -142,7 +142,7 @@ function sync(): void {
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
 
-const src = computed(() => mockupPreviewPath(props.realData));
+const src = computed(() => mockupPreviewPath(props.realData, "overview"));
 
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 

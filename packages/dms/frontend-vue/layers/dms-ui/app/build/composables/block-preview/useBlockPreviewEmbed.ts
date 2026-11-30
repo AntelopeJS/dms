@@ -80,14 +80,17 @@ interface EmbedOptions {
   setLocale: PreviewLocaleSetter;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
-   * puts on its document a policy that refuses every live route. A mockup's
-   * frame also hands the embedding viewer the Ctrl or ⌘ wheel and the pinch
-   * turned over it, as a `zoom` message, and keeps the browser from zooming
-   * the page itself, and reports where each block sits while not
-   * inspecting too, so a comment dropped in the viewer's Preview lands on
-   * its block.
+   * puts on its document a policy that refuses every live route.
    */
   fixturesOnly?: boolean;
+  /**
+   * Draws the mockup viewer's page view, on sample or real data: it hands
+   * the viewer the Ctrl or ⌘ wheel and the pinch turned over it, as a `zoom`
+   * message, keeps the browser from zooming the page itself, and reports
+   * where each block sits while not inspecting too, so a comment dropped in
+   * the viewer's Preview lands on its block.
+   */
+  isMockupPage?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
 }
@@ -296,8 +299,8 @@ function useZoomForwarding(isEnabled: boolean): void {
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, or always for a
- * mockup's frame, it also reports where each block sits; while inspecting,
+ * height change and errors back to it. While inspecting, or always for the
+ * mockup viewer's page frame, it also reports where each block sits; while inspecting,
  * the text a double-click lands on. A theme or a
  * language the preview's user menu picks ({@link previewPreferences}) wins
  * over the parent's, in the preview alone.
@@ -320,7 +323,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
   const layout = layoutReporter(
-    () => inspecting.value || options.fixturesOnly === true,
+    () => inspecting.value || options.isMockupPage === true,
   );
   const reportLayout = layout.report;
 
@@ -384,7 +387,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     if (message) handlers[message.type](message);
   }
 
-  useZoomForwarding(options.fixturesOnly ?? false);
+  useZoomForwarding(options.isMockupPage ?? false);
 
   watch(revision, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));

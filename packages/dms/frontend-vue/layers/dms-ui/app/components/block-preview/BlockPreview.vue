@@ -24,6 +24,8 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  MOCKUP_PAGE_FRAME_QUERY,
+  MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
 import {
   previewRouteQuery,
@@ -92,6 +94,8 @@ const embed = props.embed
       initialState,
       setLocale: switchLocale,
       fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
+      isMockupPage:
+        route.query[MOCKUP_PAGE_FRAME_QUERY] === MOCKUP_PAGE_FRAME_VALUE,
     })
   : undefined;
 

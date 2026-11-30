@@ -544,7 +544,7 @@ describe("mockup version history: converted pages", () => {
     await preview(1);
     await viewer.say({ type: "ready" });
 
-    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview");
+    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview?frame=page");
     expect(rendered(viewer.posted).at(-1)?.tree).toEqual(realTree);
   });
 });

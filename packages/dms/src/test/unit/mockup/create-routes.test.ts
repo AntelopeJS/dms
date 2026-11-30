@@ -50,7 +50,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
 
   beforeEach(() => resetMockups(served()));
 
-  it("creates a blank mockup that compiles with no issue and carries the given title", async () => {
+  it("creates a blank mockup that compiles with no issue and carries the given title (fails when the blank template breaks the spec or drops the title)", async () => {
     const { owner } = served();
 
     const answer = await owner.post(MOCKUP_API, {
@@ -74,7 +74,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     expect((await owner.get(`${MOCKUP_API}/front-desk`)).status).to.equal(200);
   });
 
-  it("gives a second create of one title the next free number and leaves the first spec as it was", async () => {
+  it("gives a second create of one title the next free number and leaves the first spec as it was (fails when a create overwrites a mockup of the same name)", async () => {
     const { owner } = served();
 
     const answers = [];
@@ -93,7 +93,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
       .with.length.greaterThan(1);
   });
 
-  it("copies the example pages from the example template, under the given title", async () => {
+  it("copies the example pages from the example template, under the given title (fails when the template is ignored or keeps the example's title)", async () => {
     const { owner } = served();
 
     const answer = await owner.post(MOCKUP_API, {
@@ -120,7 +120,7 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     expect([...compiled.issues, ...compiled.warnings]).to.deep.equal([]);
   });
 
-  it("never lets two creates of one title share a folder", async () => {
+  it("never lets two creates of one title share a folder (fails when parallel creates race on one name)", async () => {
     const { owner } = served();
 
     const answers = await Promise.all(
@@ -137,16 +137,21 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     expect(await foldersOf(served())).to.deep.equal(["desk", ...names].sort());
   });
 
-  it("falls back to `mockup` for a title with no letter, and skips a reserved name", async () => {
+  it("falls back to `mockup` for a title with no letter, skips a reserved name, and keeps the letters of an accented title (fails on an empty or reserved name, or a slug that drops accented letters)", async () => {
     const { owner } = served();
 
     const names = [];
-    for (const title of ["???", "Schema", "Example"]) {
+    for (const title of ["???", "Schema", "Example", "Équipe café"]) {
       const answer = await owner.post(MOCKUP_API, { title, template: "blank" });
       names.push(namedSchema.parse(answer.data).name);
     }
 
-    expect(names).to.deep.equal(["mockup", "schema-2", "example-2"]);
+    expect(names).to.deep.equal([
+      "mockup",
+      "schema-2",
+      "example-2",
+      "equipe-cafe",
+    ]);
   });
 });
 
@@ -155,7 +160,7 @@ describe("[unit] POST /api/mockup: refusals", () => {
 
   beforeEach(() => resetMockups(served()));
 
-  it("refuses a bad body and writes nothing", async () => {
+  it("refuses a bad body and writes nothing (fails when an invalid title or template reaches the disk)", async () => {
     const { owner } = served();
 
     const refused = await Promise.all(
@@ -176,7 +181,7 @@ describe("[unit] POST /api/mockup: refusals", () => {
     expect(await foldersOf(served())).to.deep.equal(["desk"]);
   });
 
-  it("refuses a caller that is not signed in, and writes nothing", async () => {
+  it("refuses a caller that is not signed in, and writes nothing (fails when the route skips the owner check)", async () => {
     const answer = await createClient().post(MOCKUP_API, {
       title: "Sneaky",
       template: "blank",

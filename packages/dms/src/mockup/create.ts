@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { link, mkdir, rm, rmdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readExampleSpec } from "./example";
 import { mockupDirectory, parseFsError, SPEC_FILE } from "./files";
@@ -55,10 +55,16 @@ const TEMPLATES: Record<
   },
 };
 
+/** `text` with its accents dropped, so `Équipe café` names `equipe-cafe`. */
+function withoutAccents(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
 /** `<stem>`, `<stem>-2`, `<stem>-3`… the slug of `title` adds a number to, the ones that are valid mockup names. */
 function* candidateNames(title: string): Generator<MockupName> {
   const stem =
-    slugOfText(title.toLowerCase(), MAX_STEM_LENGTH) || FALLBACK_STEM;
+    slugOfText(withoutAccents(title).toLowerCase(), MAX_STEM_LENGTH) ||
+    FALLBACK_STEM;
   for (let attempt = 1; attempt <= MAX_CREATE_ATTEMPTS; attempt++) {
     const name = parseMockupName(attempt === 1 ? stem : `${stem}-${attempt}`);
     if (name) yield name;
@@ -68,9 +74,10 @@ function* candidateNames(title: string): Generator<MockupName> {
 /**
  * Creates the mockup `request.title` names from `request.template`: its name
  * is the slug of the title, or the first free `-2`, `-3`… of it. The spec is
- * written in a staging folder and renamed into a folder made exclusively, so
- * a reader never sees half a spec and two creates of one name never share a
- * folder.
+ * written in a staging folder, then linked into a folder made exclusively:
+ * a reader never sees half a spec, two creates of one name never share a
+ * folder, and a link refuses a spec another mockup moved in meanwhile, by a
+ * rename or a copy onto the empty folder, where a rename would replace it.
  */
 export async function createMockup(
   mockupsDir: string,
@@ -100,9 +107,10 @@ export async function createMockup(
         throw error;
       }
       try {
-        await rename(staged, join(directory, SPEC_FILE));
+        await link(staged, join(directory, SPEC_FILE));
       } catch (error) {
-        await rm(directory, { recursive: true, force: true });
+        if (parseFsError(error).code === EXISTING_DIRECTORY) continue;
+        await rmdir(directory).catch(() => undefined);
         throw error;
       }
       return { kind: "done", name };

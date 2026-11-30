@@ -52,7 +52,7 @@ it("creates the mockup the form describes and opens its viewer under the name th
   expect(root.querySelector("[data-modal]")).toBeNull();
 });
 
-it("starts from the blank template, and does not create until the title has a letter (fails on a default that is not blank, or a create with an empty title that the API would refuse)", async () => {
+it("starts from the blank template, and does not create until the title is not blank (fails on a default that is not blank, or a create with an empty title that the API would refuse)", async () => {
   const root = await mountCards([built]);
   authFetch.mockResolvedValue({ name: "desk" });
   await click(root.querySelector("[data-dms-mockup-new]") ?? root);
