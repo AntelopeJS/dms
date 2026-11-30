@@ -2,6 +2,7 @@ import { onBeforeUnmount, watch, type Ref } from "vue";
 import { blockAnchorAt, blockAnchorElements } from "../page/blockAnchors";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
 import {
+  DISMISSABLE_LAYER,
   PREVIEW_HEADER_ATTRIBUTE,
   PREVIEW_NAVIGATION_ATTRIBUTE,
 } from "./previewNavigation";
@@ -43,10 +44,20 @@ function isFollowClick(event: Event): event is MouseEvent {
   );
 }
 
+/**
+ * Whether the sidebar takes the event: it lands in the sidebar, or in a menu
+ * it opened, which the body holds outside it. A block opens no menu while
+ * inspecting, so an open one is the sidebar's. While a modal menu is open,
+ * the page takes no pointer and a click outside it lands on `<html>`: the
+ * menu closes on it.
+ */
 function isInNavigation(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}], ${DISMISSABLE_LAYER}`))
+    return true;
   return (
-    target instanceof Element &&
-    target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}]`) !== null
+    target === target.ownerDocument.documentElement &&
+    target.ownerDocument.querySelector(DISMISSABLE_LAYER) !== null
   );
 }
 

@@ -389,7 +389,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       />
       <div class="relative min-h-0 min-w-0">
         <main
-          v-show="!isOverview"
+          v-show="!isOverview || !pages.length"
           ref="canvas"
           tabindex="-1"
           class="bg-muted absolute inset-0 overflow-auto p-6 pe-20 outline-none"
@@ -463,7 +463,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           </div>
         </main>
         <MockupOverview
-          v-if="isOverview"
+          v-if="isOverview && pages.length"
           class="absolute inset-0"
           :overview="overview"
           :pins="pins"

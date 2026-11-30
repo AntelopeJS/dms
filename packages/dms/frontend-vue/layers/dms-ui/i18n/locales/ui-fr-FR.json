@@ -1023,8 +1023,6 @@
       "database": "Base de données",
       "database_hint": "Explorer le modèle de données de la maquette : son diagramme et ses données",
       "database_close": "Retour à la maquette",
-      "database_tab_diagram": "Diagramme",
-      "database_tab_data": "Données",
       "database_tab_json": "JSON des entités",
       "tenancy": "Afficher en",
       "tenancy_single": "Mono-tenant",

@@ -17,9 +17,10 @@ interface ViewerPagesOptions {
 /**
  * What the viewer draws, and which page of it. The state is the previewed
  * version's, else the current one's. The URL names the page, none for the
- * Overview, which is the mockup's home: it shows while the URL names no page,
- * once there is a page to lay out. Each page opened, and each return to the
- * Overview, is a new entry of the browser's history.
+ * Overview, which is the mockup's home: it is the mode while the URL names no
+ * page, the pages loading included, so no page's tools show before one is
+ * opened. Each page opened, and each return to the Overview, is a new entry
+ * of the browser's history.
  */
 export function useMockupViewerPages(options: ViewerPagesOptions) {
   const { page: requestedPage, record, open } = useMockupRoutePage();
@@ -56,9 +57,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     record,
     open,
     currentPage,
-    isOverview: computed(
-      () => requestedPage.value === undefined && pages.value.length > 0,
-    ),
+    isOverview: computed(() => requestedPage.value === undefined),
     /** The index of the current page in the spec. */
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),
