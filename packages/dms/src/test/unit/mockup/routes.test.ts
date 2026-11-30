@@ -411,12 +411,20 @@ describe("[unit] mockup routes: events", () => {
     const ended = new Promise<void>((resolve) => {
       response.once("end", resolve);
     });
+    let received = firstChunk;
+    response.on("data", (chunk: Buffer) => {
+      received += chunk.toString("utf8");
+    });
+    response.resume();
+    const sawState = await waitFor(
+      () => received.includes("event: state\ndata: "),
+      CREATED_BUDGET_MS,
+    );
 
     closeMockupStreams(engine);
-    response.resume();
     await ended;
 
-    expect(firstChunk).to.contain("event: state\ndata: ");
+    expect(sawState).to.equal(true);
     expect(engine.streams.size).to.equal(0);
   });
 
