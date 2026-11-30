@@ -705,6 +705,7 @@
         "row_not_found": "Row not found",
         "route_not_found": "Route not found",
         "lock_not_found": "Lock not found",
+        "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
         "spec_not_object": "spec.json holds no JSON object",
         "spec_changed": "spec.json changed since it was read",
         "lock_spec_changed": "spec.json changed since it was read, so the pointer may name another block: read it again and retake the lock",

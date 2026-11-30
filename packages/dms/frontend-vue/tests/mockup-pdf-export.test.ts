@@ -1,85 +1,170 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope, ref } from "vue";
 import {
   type PdfFetch,
+  type PdfJobView,
+  type PdfProgress,
+  type PdfStartAnswer,
   useMockupPdfExport,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupPdfExport";
 import type { MockupTenancy } from "../layers/dms-ui/app/entries/utils/mockupTenancy";
 
 const saved: string[] = [];
+const JOB_URL = "/api/mockup/fleet-crm/export/job-1";
 
-function exporter(tenancy: MockupTenancy, fetchRaw: PdfFetch) {
+/** A backend whose job answers `views` in turn, the last one for every later read. */
+function backend(start: PdfStartAnswer, views: PdfJobView[]) {
+  const reads = [...views];
+  return {
+    start: vi.fn<PdfFetch["start"]>(() => Promise.resolve(start)),
+    status: vi.fn<PdfFetch["status"]>(() => {
+      const view = reads.length > 1 ? reads.shift() : reads[0];
+      return view === undefined
+        ? Promise.reject(new Error("no job"))
+        : Promise.resolve(view);
+    }),
+    download: vi.fn<PdfFetch["download"]>((_url, filename) => {
+      saved.push(filename);
+      return Promise.resolve();
+    }),
+  };
+}
+
+function exporter(
+  tenancy: MockupTenancy,
+  fetch: PdfFetch,
+  wait: (ms: number) => Promise<void> = () => Promise.resolve(),
+) {
   const failures: unknown[] = [];
-  const pdf = useMockupPdfExport({
-    name: "fleet-crm",
-    tenancy: ref(tenancy),
-    fetchRaw,
-    save: (_url, filename) => saved.push(filename),
-    onFailure: (error) => failures.push(error),
-  });
-  return { pdf, failures };
+  const refusals: string[] = [];
+  const scope = effectScope();
+  const pdf = scope.run(() =>
+    useMockupPdfExport({
+      name: "fleet-crm",
+      tenancy: ref(tenancy),
+      fetch,
+      onRefused: (message) => refusals.push(message),
+      onFailure: (error) => failures.push(error),
+      wait,
+    }),
+  );
+  if (pdf === undefined) throw new Error("the scope ran nothing");
+  return { pdf, failures, refusals, scope };
 }
 
 describe("the viewer's Export PDF button", () => {
   beforeEach(() => {
     saved.length = 0;
-    vi.stubGlobal("URL", {
-      createObjectURL: () => "blob:pdf",
-      revokeObjectURL: () => undefined,
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
-  it("posts the export with annotations, the schema and the tenant on screen, then saves <name>.pdf (fails when it downloads without asking the backend, or drops the SaaS tenant)", async () => {
-    const fetchRaw = vi.fn<PdfFetch>(() =>
-      Promise.resolve({ _data: new Blob(["%PDF"]) }),
-    );
-    const { pdf } = exporter({ mode: "saas", tenant: "acme" }, fetchRaw);
-    await pdf.run();
-    expect(fetchRaw).toHaveBeenCalledWith("/api/mockup/fleet-crm/export.pdf", {
-      method: "POST",
-      body: { annotations: true, includeSchema: true, saasTenant: "acme" },
-      responseType: "blob",
+  it("starts the job with annotations, the schema and the tenant on screen, reads its progress, then saves <name>.pdf (fails when it waits on one request or drops the SaaS tenant)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [
+      { status: "running", drawn: 0, total: 77 },
+      { status: "running", drawn: 40, total: 77 },
+      { status: "done" },
+    ]);
+    const seen: (PdfProgress | undefined)[] = [];
+    const { pdf } = exporter({ mode: "saas", tenant: "acme" }, api, () => {
+      seen.push(pdf.progress.value);
+      return Promise.resolve();
     });
+    await pdf.run();
+    expect(api.start).toHaveBeenCalledWith("/api/mockup/fleet-crm/export", {
+      annotations: true,
+      includeSchema: true,
+      saasTenant: "acme",
+    });
+    expect(api.status).toHaveBeenCalledWith(JOB_URL);
+    expect(seen).toEqual([
+      { drawn: 0, total: 77 },
+      { drawn: 40, total: 77 },
+    ]);
+    expect(api.download).toHaveBeenCalledWith(
+      `${JOB_URL}/pdf`,
+      "fleet-crm.pdf",
+    );
     expect(saved).toEqual(["fleet-crm.pdf"]);
     expect(pdf.isExporting.value).toBe(false);
+    expect(pdf.progress.value).toBeUndefined();
   });
 
   it("sends no tenant in single-tenant mode (fails when a stale tenant draws the pages in SaaS mode)", async () => {
-    const fetchRaw = vi.fn<PdfFetch>(() => Promise.resolve({}));
-    const { pdf } = exporter({ mode: "single" }, fetchRaw);
+    const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
+    const { pdf } = exporter({ mode: "single" }, api);
     await pdf.run();
-    expect(fetchRaw.mock.calls[0]?.[1].body).toEqual({
+    expect(api.start.mock.calls[0]?.[1]).toEqual({
       annotations: true,
       includeSchema: true,
     });
   });
 
-  it("reports a refused export and saves nothing (fails when an error answer is saved as the PDF)", async () => {
-    const { pdf, failures } = exporter({ mode: "single" }, () =>
-      Promise.reject(new Error("400")),
+  it("shows the reason the backend refused the export, and saves nothing (fails when the toast shows a generic error)", async () => {
+    const reason =
+      'No tenant of the spec\'s fixtures.tenants has the id "nope". Its tenants: acme, globex.';
+    const api = backend({ ok: false, message: reason }, []);
+    const { pdf, refusals, failures } = exporter(
+      { mode: "saas", tenant: "nope" },
+      api,
     );
+    await pdf.run();
+    expect(refusals).toEqual([reason]);
+    expect(failures).toEqual([]);
+    expect(api.status).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+  });
+
+  it("shows the reason the job failed, and saves nothing (fails when a failed job downloads an error as the PDF)", async () => {
+    const reason = "The export could not run: Chromium is not installed";
+    const api = backend({ ok: true, id: "job-1" }, [
+      { status: "running", drawn: 3, total: 77 },
+      { status: "failed", message: reason },
+    ]);
+    const { pdf, refusals } = exporter({ mode: "single" }, api);
+    await pdf.run();
+    expect(refusals).toEqual([reason]);
+    expect(api.download).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+    expect(pdf.isExporting.value).toBe(false);
+  });
+
+  it("reports a request that failed and saves nothing (fails when an unreachable job leaves the button spinning)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, []);
+    api.status.mockRejectedValue(new Error("404"));
+    const { pdf, failures } = exporter({ mode: "single" }, api);
     await pdf.run();
     expect(failures).toHaveLength(1);
     expect(saved).toEqual([]);
     expect(pdf.isExporting.value).toBe(false);
   });
 
+  it("stops reading the job once the viewer is left (fails when a closed viewer still downloads the PDF)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [
+      { status: "running", drawn: 1, total: 77 },
+      { status: "done" },
+    ]);
+    const { pdf, scope } = exporter({ mode: "single" }, api, () => {
+      scope.stop();
+      return Promise.resolve();
+    });
+    await pdf.run();
+    expect(api.status).toHaveBeenCalledTimes(1);
+    expect(saved).toEqual([]);
+  });
+
   it("runs one export at a time (fails when a double click prints twice)", async () => {
     let finish: () => void = () => undefined;
-    const fetchRaw = vi.fn<PdfFetch>(
+    const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
+    api.start.mockImplementation(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({});
+          finish = () => resolve({ ok: true, id: "job-1" });
         }),
     );
-    const { pdf } = exporter({ mode: "single" }, fetchRaw);
+    const { pdf } = exporter({ mode: "single" }, api);
     const first = pdf.run();
     await pdf.run();
     finish();
     await first;
-    expect(fetchRaw).toHaveBeenCalledTimes(1);
+    expect(api.start).toHaveBeenCalledTimes(1);
   });
 });

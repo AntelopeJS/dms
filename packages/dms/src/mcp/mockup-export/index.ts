@@ -9,6 +9,7 @@ import {
   writeAtomically,
 } from "../../mockup";
 import { captureAndPrint } from "./capture";
+import { exportJobs, type StartedJob } from "./jobs";
 import { exportDocument, exportFooter } from "./document";
 import {
   describeRefusal,
@@ -18,6 +19,7 @@ import {
 } from "./plan";
 
 export * from "./document";
+export * from "./jobs";
 export * from "./plan";
 
 /** What an export asks: the mockup, where mockups live, the dashboard to draw it in, and the options. */
@@ -29,31 +31,23 @@ export interface ExportRequest {
   options: ExportOptions;
 }
 
-/** What an export answers: the PDF written, or why there is none. */
-export type ExportOutcome =
-  | {
-      ok: true;
-      /** `mockups/<name>/export.pdf`, relative to the mockups' parent. */
-      path: string;
-      pdf: Buffer;
-      /** Page ids in print order. */
-      screens: string[];
-      /** Page ids the viewer did not draw in time, printed without a picture. */
-      undrawn: string[];
-      schema: boolean;
-    }
-  | { ok: false; reason: "no_mockup" | "invalid"; message: string };
+/** What starting an export answers: its job, or why there is none. */
+export type ExportStart =
+  | ({ ok: true } & StartedJob)
+  | { ok: false; reason: "no_mockup" | "invalid" | "running"; message: string };
 
 /**
- * Prints the mockup `name` to `mockups/<name>/export.pdf`: a cover with its
- * title, the date, its counts and contents grouped by module, one sheet per
- * screen drawn in the dashboard's `/mockup` viewer with its menu path, mode,
- * blocks and, when asked, its open annotations, then its data model when
- * asked and the spec has entities. Answers the PDF and where it was written.
+ * Starts printing the mockup `name` to `mockups/<name>/export.pdf` as a job
+ * of `exportJobs`: a cover with its title, the date, its counts and contents
+ * grouped by module, one sheet per screen drawn in the dashboard's `/mockup`
+ * viewer with its menu path, mode, blocks and, when asked, its open
+ * annotations, then its data model when asked and the spec has entities.
+ * Refuses before the job starts a mockup that is missing, a spec or options
+ * it cannot print, and a mockup whose export already runs.
  */
-export async function exportMockupPdf(
+export async function startExport(
   request: ExportRequest,
-): Promise<ExportOutcome> {
+): Promise<ExportStart> {
   const { name, mockupsDir, options } = request;
   const text = await readSpecText(mockupsDir, name);
   if (text === undefined) {
@@ -83,44 +77,57 @@ export async function exportMockupPdf(
   const { plan } = planned;
   const printed = planScreens(plan);
   const screens = printed.map((screen) => screen.pageId);
-  let drawn: ReadonlySet<string> = new Set();
-  const pdf = await captureAndPrint(
-    {
-      name,
-      pages: printed.map((screen) => ({
-        id: screen.pageId,
-        hasBlocks: screen.blocks.length > 0,
-      })),
-      ...(options.saasTenant !== undefined && {
-        saasTenant: options.saasTenant,
-      }),
-      origin: request.origin,
-    },
-    (shots) => {
-      drawn = new Set(shots.keys());
-      return {
-        html: exportDocument(plan, name, shots),
-        pdf: {
-          format: "A4",
-          printBackground: true,
-          displayHeaderFooter: true,
-          headerTemplate: "<span></span>",
-          footerTemplate: exportFooter(plan),
-          preferCSSPageSize: true,
+  const job = exportJobs.start(
+    name,
+    screens.length,
+    async (onDrawn, signal) => {
+      let drawn: ReadonlySet<string> = new Set();
+      const pdf = await captureAndPrint(
+        {
+          name,
+          pages: printed.map((screen) => ({
+            id: screen.pageId,
+            hasBlocks: screen.blocks.length > 0,
+          })),
+          ...(options.saasTenant !== undefined && {
+            saasTenant: options.saasTenant,
+          }),
+          origin: request.origin,
         },
+        (shots) => {
+          drawn = new Set(shots.keys());
+          return {
+            html: exportDocument(plan, name, shots),
+            pdf: {
+              format: "A4",
+              printBackground: true,
+              displayHeaderFooter: true,
+              headerTemplate: "<span></span>",
+              footerTemplate: exportFooter(plan),
+              preferCSSPageSize: true,
+            },
+          };
+        },
+        { onDrawn, signal },
+      );
+      await writeAtomically(
+        join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
+        pdf,
+      );
+      return {
+        pdf,
+        screens,
+        undrawn: screens.filter((id) => !drawn.has(id)),
+        schema: plan.schema !== undefined,
       };
     },
   );
-  await writeAtomically(
-    join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
-    pdf,
-  );
-  return {
-    ok: true,
-    path: `mockups/${name}/${EXPORT_PDF_FILE}`,
-    pdf,
-    screens,
-    undrawn: screens.filter((id) => !drawn.has(id)),
-    schema: plan.schema !== undefined,
-  };
+  if (job === undefined) {
+    return {
+      ok: false,
+      reason: "running",
+      message: `An export of "${name}" already runs. Wait for it to end, then export again.`,
+    };
+  }
+  return { ok: true, ...job };
 }

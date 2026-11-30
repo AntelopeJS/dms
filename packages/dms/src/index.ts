@@ -347,5 +347,6 @@ export async function stop(): Promise<void> {
     cancelDeferredNotifications();
     closeDevReloadStreams();
     stopMockupEngine();
+    await (await import("./mcp")).stopMockupExport();
   }
 }
