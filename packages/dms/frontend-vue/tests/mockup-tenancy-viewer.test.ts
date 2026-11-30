@@ -11,7 +11,6 @@ import type {
   PreviewRenderMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
-  flush,
   mockupPage,
   mockupSpec,
   mockupState,
@@ -30,31 +29,29 @@ const ORDERS_TREE: PreviewNode[] = [
   },
 ];
 
-const PAGES = [
-  mockupPage({ tree: ORDERS_TREE }),
-  mockupPage({ id: "saas-overview", title: "Overview", tree: [] }),
-  mockupPage({ id: "saas-workspace-general", title: "General", tree: [] }),
-];
+const PAGES = [mockupPage({ tree: ORDERS_TREE })];
 
 const SAAS: MockupModule = {
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
-  categories: [],
-  pages: ["saas-overview"],
-  tenant: {
-    title: "Workspace",
-    categories: [],
-    pages: ["saas-workspace-general"],
-  },
+  tenancy: true,
+  widgets: [
+    {
+      id: "saas:workspace-switcher",
+      kind: "workspace-switcher",
+      position: "above-search",
+    },
+  ],
+  settings: [],
 };
 const FLEET: MockupModule = {
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  categories: [],
-  pages: [],
+  widgets: [],
+  settings: [],
 };
 
 const TENANTS = [
@@ -86,16 +83,14 @@ let viewer: MountedViewer;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 
-async function mount(state: Partial<MockupState>): Promise<void> {
-  stubMockupRuntime({ spec: mockupSpec(), blocks: [] });
+async function mount(
+  state: Partial<MockupState>,
+  query?: Record<string, string>,
+): Promise<void> {
+  stubMockupRuntime({ spec: mockupSpec(), blocks: [], query });
   viewer = await mountViewer();
   await viewer.publish("state", mockupState(state));
   await viewer.say({ type: "ready" });
-}
-
-async function chooseMode(mode: "single" | "saas"): Promise<void> {
-  find(`[data-dms-mockup-tenancy-mode="${mode}"]`)?.click();
-  await flush();
 }
 
 function lastRender(): PreviewRenderMessage {
@@ -124,45 +119,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the Single-tenant / SaaS toggle of the top bar", () => {
-  it("shows while the state lists the saas module, and not for a mockup that lists others (fails when it shows for any module, or hides for saas next to another module)", async () => {
-    await mount({ pages: PAGES, modules: [FLEET] });
+describe("SaaS mode of a mockup that installs a module with tenancy", () => {
+  it("has no Single-tenant / SaaS toggle in the top bar, whatever modules the state lists (fails when a toggle comes back for saas, or for any module)", async () => {
+    await mount(SAAS_STATE);
     expect(find("[data-dms-mockup-tenancy]")).toBeNull();
+    expect(find("[data-dms-mockup-tenancy-mode]")).toBeNull();
 
     await viewer.publish(
       "state",
-      mockupState({ pages: PAGES, modules: [FLEET, SAAS] }),
+      mockupState({ pages: PAGES, modules: [FLEET] }),
     );
-    expect(find("[data-dms-mockup-tenancy]")).not.toBeNull();
-
-    await viewer.publish("state", mockupState({ pages: PAGES }));
     expect(find("[data-dms-mockup-tenancy]")).toBeNull();
   });
 
-  it("starts in single-tenant mode: the frame draws the platform side, the plain fixture URLs and no workspace (fails when SaaS mode is the default)", async () => {
+  it("draws the page for the first tenant at once: its fixture URLs, the workspace with the hidden rows, and the switcher widget of the module (fails when SaaS mode waits for a choice, or a part of the redraw still reads every tenant's rows)", async () => {
     await mount(SAAS_STATE);
-
-    const message = lastRender();
-    expect(fetchUrlOf(message)).toBe(`${FIXTURES}/rows`);
-    expect(navigationOf(message).workspace).toBeUndefined();
-    expect(
-      navigationOf(message).modules?.[0]?.sections[0]?.items.map(
-        (item) => item.id,
-      ),
-    ).toEqual(["saas-overview"]);
-    expect(
-      find('[data-dms-mockup-tenancy-mode="single"]')?.getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
-  });
-});
-
-describe("SaaS mode in the viewer", () => {
-  it("redraws the page for the first tenant: its fixture URLs, the tenant side of the menu and the workspace with the hidden rows (fails when a part of the redraw still reads the platform side or every tenant's rows)", async () => {
-    await mount(SAAS_STATE);
-
-    await chooseMode("saas");
 
     const message = lastRender();
     expect(fetchUrlOf(message)).toBe(
@@ -173,32 +144,43 @@ describe("SaaS mode in the viewer", () => {
       active: "acme",
       hidden: [{ entity: "orders", shown: 2, total: 3 }],
     });
-    expect(navigationOf(message).modules?.[0]).toMatchObject({
-      id: "saas",
-      title: "Workspace",
-      sections: [{ items: [{ id: "saas-workspace-general" }] }],
-    });
-    expect(
-      find('[data-dms-mockup-tenancy-mode="saas"]')?.getAttribute(
-        "aria-pressed",
-      ),
-    ).toBe("true");
+    expect(navigationOf(message).moduleWidgets).toEqual([
+      {
+        id: "saas:workspace-switcher",
+        kind: "workspace-switcher",
+        position: "above-search",
+      },
+    ]);
   });
 
-  it("goes back to the page as written when single-tenant mode is chosen again (fails when the tenant URLs stay)", async () => {
-    await mount(SAAS_STATE);
-    await chooseMode("saas");
-
-    await chooseMode("single");
+  it("selects the first tenant while no page is open, on the Overview that opens the viewer (fails when SaaS mode needs a page to be open)", async () => {
+    await mount(SAAS_STATE, { name: "demo" });
 
     const message = lastRender();
-    expect(fetchUrlOf(message)).toBe(`${FIXTURES}/rows`);
-    expect(navigationOf(message).workspace).toBeUndefined();
+    expect(navigationOf(message).workspace?.active).toBe("acme");
+    expect(navigationOf(message).moduleWidgets).toHaveLength(1);
+  });
+
+  it("starts on the tenant the page's query names, and on the first when it names none the spec lists (fails when the query is ignored or an unknown id stays active)", async () => {
+    await mount(SAAS_STATE, { name: "demo", page: "orders", tenant: "nordic" });
+    expect(navigationOf(lastRender()).workspace?.active).toBe("nordic");
+    viewer.unmount();
+
+    await mount(SAAS_STATE, { name: "demo", page: "orders", tenant: "ghost" });
+    expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
+  });
+
+  it("is not tied to the saas id: any installed module with tenancy turns it on (fails when the viewer looks for one module id)", async () => {
+    await mount({
+      ...SAAS_STATE,
+      modules: [{ ...FLEET, tenancy: true as const }],
+    });
+
+    expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
   });
 
   it("switches tenant on the frame's message and redraws for it, counting that tenant's rows (fails when the message is ignored, or the counts stay the first tenant's)", async () => {
     await mount(SAAS_STATE);
-    await chooseMode("saas");
 
     await viewer.say({ type: "tenant", id: "nordic" });
 
@@ -212,9 +194,20 @@ describe("SaaS mode in the viewer", () => {
     });
   });
 
+  it("hides no row while the module store is open, which no page's rows belong to, and keeps the active tenant (fails when the store reports the first page's hidden rows)", async () => {
+    await mount(SAAS_STATE);
+
+    await viewer.say({ type: "modules" });
+
+    expect(navigationOf(lastRender()).workspace).toEqual({
+      tenants: TENANTS,
+      active: "acme",
+      hidden: [],
+    });
+  });
+
   it("falls back to the first tenant once the active one leaves the spec (fails when a tenant that no longer exists stays active)", async () => {
     await mount(SAAS_STATE);
-    await chooseMode("saas");
     await viewer.say({ type: "tenant", id: "nordic" });
 
     await viewer.publish(
@@ -225,20 +218,17 @@ describe("SaaS mode in the viewer", () => {
     expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
   });
 
-  it("draws the tenant side without a switcher or tenant URLs for a spec that lists no tenant (fails when SaaS mode needs tenants to draw its menu)", async () => {
+  it("draws the module's widgets without a switcher feed or tenant URLs for a spec that lists no tenant (fails when SaaS mode needs tenants to draw the widgets)", async () => {
     await mount({ ...SAAS_STATE, tenants: undefined });
-
-    await chooseMode("saas");
 
     const message = lastRender();
     expect(fetchUrlOf(message)).toBe(`${FIXTURES}/rows`);
     expect(navigationOf(message).workspace).toBeUndefined();
-    expect(navigationOf(message).modules?.[0]?.title).toBe("Workspace");
+    expect(navigationOf(message).moduleWidgets).toHaveLength(1);
   });
 
-  it("leaves SaaS mode when the spec stops listing the saas module (fails when the mode outlives the module)", async () => {
+  it("leaves SaaS mode when no installed module has tenancy any more (fails when the mode outlives the module)", async () => {
     await mount(SAAS_STATE);
-    await chooseMode("saas");
 
     await viewer.publish(
       "state",

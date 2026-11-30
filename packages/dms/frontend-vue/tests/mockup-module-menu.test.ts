@@ -2,8 +2,7 @@ import type { NavigationMenuItem } from "@nuxt/ui";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { describe, expect, it, vi } from "vitest";
 import {
-  MOCKUP_MODULE_SLOT,
-  MOCKUP_PAGE_SLOT,
+  MOCKUP_SETTINGS_SLOT,
   mockupMenu,
 } from "../layers/dms-layout/app/entries/components/layout/mockupMenu";
 import {
@@ -11,50 +10,85 @@ import {
   PREVIEW_CHANNEL,
   type PreviewNavigation,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import type { MockupModule } from "../layers/dms-ui/app/entries/utils/mockup";
+import type {
+  MockupModule,
+  MockupPageState,
+} from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
 
 const SALES = { id: "sales", title: "Sales" };
-const CATALOG = { id: "saas-catalog", title: "Catalog", icon: "i-ph-stack" };
 
 const SAAS: MockupModule = {
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
-  categories: [CATALOG, { id: "saas-settings", title: "Settings" }],
-  pages: ["saas-overview", "saas-plans", "saas-configuration"],
+  widgets: [],
+  settings: [],
 };
 const FLEET: MockupModule = {
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  categories: [],
-  pages: ["vehicles"],
+  widgets: [],
+  settings: [],
 };
 
-const PAGES = [
-  { id: "home", title: "Home" },
-  { id: "orders", title: "Orders", category: "sales", icon: "i-ph-cart" },
-  { id: "vehicles", title: "Vehicles", icon: "i-ph-truck" },
-  { id: "saas-overview", title: "Overview", icon: "i-ph-gauge" },
+type NavigationPage = Pick<
+  MockupPageState,
+  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
+>;
+
+const PAGES: NavigationPage[] = [
+  { id: "home", title: "Home", place: { kind: "app" } },
   {
-    id: "saas-plans",
-    title: "Plans",
-    category: "saas-catalog",
-    icon: "i-ph-stack",
+    id: "orders",
+    title: "Orders",
+    category: "sales",
+    icon: "i-ph-cart",
+    place: { kind: "app" },
   },
   {
-    id: "saas-configuration",
-    title: "Configuration",
-    category: "saas-settings",
+    id: "vehicles",
+    title: "Vehicles",
+    icon: "i-ph-truck",
+    place: { kind: "module", module: "fleet" },
+  },
+  {
+    id: "drivers",
+    title: "Drivers",
+    place: { kind: "module", module: "fleet" },
+  },
+  {
+    id: "billing-extra",
+    title: "Invoice notes",
+    icon: "i-ph-note",
+    place: {
+      kind: "extension",
+      target: "saas.billing",
+      menu: { module: "saas" },
+    },
+  },
+  {
+    id: "members-extra",
+    title: "Seat quota",
+    place: {
+      kind: "extension",
+      target: "settings.workspace.members",
+      menu: "settings",
+    },
+  },
+  {
+    id: "orders-extra",
+    title: "Order tags",
+    place: { kind: "extension", target: "orders.list", menu: "app" },
   },
 ];
 
 function navigationOf(
-  modules: readonly MockupModule[],
-  active = "saas-plans",
-  pages = PAGES,
+  active: string | undefined,
+  modules: readonly MockupModule[] = [SAAS, FLEET],
+  pages: readonly NavigationPage[] = PAGES,
 ): PreviewNavigation {
   return mockupNavigation({
     title: "Fleet CRM",
@@ -66,106 +100,168 @@ function navigationOf(
 }
 
 describe("the preview's navigation of a mockup with modules", () => {
-  it("takes every page a module lists out of the spec's sections and lists it under its module, in the spec's module order, root pages first and then each category holding a page (fails when a module page stays in the default section or a category keeps an empty section)", () => {
-    const navigation = navigationOf([SAAS, FLEET]);
+  it("lists only the app's pages and the pages that extend an app page under the sections, and never a module page (fails when a module page stays in the app's menu or an extended app page is lost)", () => {
+    const navigation = navigationOf("home");
 
     expect(navigation.sections).toEqual([
-      { items: [{ id: "home", label: "Home", icon: "i-ph-house-light" }] },
+      {
+        items: [
+          { id: "home", label: "Home", icon: "i-ph-house-light" },
+          { id: "orders-extra", label: "Order tags", icon: undefined },
+        ],
+      },
       {
         category: SALES,
         items: [{ id: "orders", label: "Orders", icon: "i-ph-cart" }],
       },
     ]);
-    expect(navigation.modules).toEqual([
-      {
-        id: "saas",
-        title: "SaaS",
-        icon: "i-ph-buildings",
-        sections: [
-          {
-            items: [
-              { id: "saas-overview", label: "Overview", icon: "i-ph-gauge" },
-            ],
-          },
-          {
-            category: CATALOG,
-            items: [{ id: "saas-plans", label: "Plans", icon: "i-ph-stack" }],
-          },
-          {
-            category: { id: "saas-settings", title: "Settings" },
-            items: [
-              {
-                id: "saas-configuration",
-                label: "Configuration",
-                icon: undefined,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "fleet",
-        title: "Fleet",
-        icon: "i-ph-truck",
-        sections: [
-          {
-            items: [{ id: "vehicles", label: "Vehicles", icon: "i-ph-truck" }],
-          },
-        ],
-      },
-    ]);
-    expect(navigation.active).toBe("saas-plans");
+    expect(navigation.module).toBeUndefined();
   });
 
-  it("leaves a module's page with menu false out and a module without a listed page empty, and adds no modules key for none (fails when a hidden page is listed or an empty module key stays)", () => {
+  it("lists the pages that extend a Settings page apart, after the sections (fails when a settings extension joins the sections or the Settings list is dropped)", () => {
+    expect(navigationOf("home").settings).toEqual([
+      { id: "members-extra", label: "Seat quota", icon: undefined },
+    ]);
+    expect(navigationOf("home", [], []).settings).toBeUndefined();
+  });
+
+  it("draws the sidebar as inside the module the current page belongs to, with that module's pages: its own and the ones that extend one of its pages (fails when a page of another module is listed or the module is only a root)", () => {
+    expect(navigationOf("drivers").module).toEqual({
+      id: "fleet",
+      title: "Fleet",
+      icon: "i-ph-truck",
+      items: [
+        { id: "vehicles", label: "Vehicles", icon: "i-ph-truck" },
+        { id: "drivers", label: "Drivers", icon: undefined },
+      ],
+    });
+    expect(navigationOf("billing-extra").module).toEqual({
+      id: "saas",
+      title: "SaaS",
+      icon: "i-ph-buildings",
+      items: [
+        { id: "billing-extra", label: "Invoice notes", icon: "i-ph-note" },
+      ],
+    });
+  });
+
+  it("derives module mode from the current page alone: another page of the app, a Settings extension, no page and an open store leave it (fails when module mode sticks after leaving the module)", () => {
+    expect(navigationOf("orders").module).toBeUndefined();
+    expect(navigationOf("members-extra").module).toBeUndefined();
+    expect(navigationOf(undefined).module).toBeUndefined();
+    const store = mockupNavigation({
+      title: "Fleet CRM",
+      categories: [SALES],
+      pages: PAGES,
+      active: "drivers",
+      modules: [SAAS, FLEET],
+      isStoreOpen: true,
+    });
+    expect(store.module).toBeUndefined();
+    expect(store.active).toBeUndefined();
+    expect(store.store).toBe(true);
+  });
+
+  it("keeps a module page with menu false out of the module's pages, and its listed parent lit (fails when a hidden page is listed)", () => {
     const hidden = PAGES.map((page) =>
-      page.id === "vehicles" ? { ...page, menu: false as const } : page,
+      page.id === "drivers" ? { ...page, menu: false as const } : page,
     );
+    const navigation = navigationOf("drivers", [SAAS, FLEET], hidden);
 
-    expect(navigationOf([FLEET], "home", hidden).modules).toEqual([
-      { id: "fleet", title: "Fleet", icon: "i-ph-truck", sections: [] },
-    ]);
-    expect(navigationOf([]).modules).toBeUndefined();
-    expect(navigationOf([]).sections[0]?.items.map((item) => item.id)).toEqual([
-      "home",
+    expect(navigation.module?.items.map((item) => item.id)).toEqual([
       "vehicles",
-      "saas-overview",
-      "saas-plans",
-      "saas-configuration",
     ]);
   });
 
-  it("accepts modules in a render and refuses one whose sections hold a malformed entry (fails when the guard skips the modules)", () => {
-    const render = (modules: JsonValue) =>
+  it("hands the store one card per installed module, in the spec's order, with the pages each adds (fails when a module with no page has no card or a card lists another module's pages)", () => {
+    const { modules } = navigationOf("home", [SAAS, FLEET]);
+
+    expect(modules?.map((entry) => entry.id)).toEqual(["saas", "fleet"]);
+    expect(modules?.[0]?.pages.map((item) => item.id)).toEqual([
+      "billing-extra",
+    ]);
+    expect(modules?.[1]?.pages.map((item) => item.id)).toEqual([
+      "vehicles",
+      "drivers",
+    ]);
+    expect(modules?.[0]?.package).toBe("@antelopejs/dms-saas");
+    expect(modules?.[1]?.package).toBeUndefined();
+    expect(navigationOf("home", []).modules).toBeUndefined();
+  });
+
+  it("accepts a module, the installed modules and the store flag in a render and refuses a malformed one (fails when the guard skips them)", () => {
+    const render = (navigation: Record<string, JsonValue>) =>
       parsePreviewMessage({
         channel: PREVIEW_CHANNEL,
         type: "render",
         tree: [],
-        navigation: { sections: [], modules },
+        navigation: { sections: [], ...navigation },
       });
     const module = {
       id: "fleet",
       title: "Fleet",
       icon: "i-ph-truck",
-      sections: [{ items: [{ id: "vehicles", label: "Vehicles" }] }],
+      items: [{ id: "vehicles", label: "Vehicles" }],
+    };
+    const card = {
+      id: "fleet",
+      title: "Fleet",
+      icon: "i-ph-truck",
+      pages: [],
+      settings: [],
+      widgets: [],
     };
 
-    expect(render([module])).toEqual(
+    expect(render({ module, modules: [card], store: true })).toEqual(
       expect.objectContaining({ type: "render" }),
     );
-    expect(render("fleet")).toBeUndefined();
+    expect(render({ module: "fleet" })).toBeUndefined();
     expect(
-      render([
-        { id: module.id, title: module.title, sections: module.sections },
-      ]),
+      render({ module: { ...module, items: [{ id: "x" }] } }),
     ).toBeUndefined();
-    expect(render([{ ...module, title: 3 }])).toBeUndefined();
+    expect(render({ module: { ...module, icon: 3 } })).toBeUndefined();
+    expect(render({ modules: [{ ...card, widgets: [3] }] })).toBeUndefined();
+    expect(render({ modules: [{ ...card, pages: "all" }] })).toBeUndefined();
+    expect(render({ store: false })).toBeUndefined();
+  });
+});
+
+describe("the module store's pages", () => {
+  it("marks a page owner only when the module's root holds it, not when it extends a page the module has elsewhere (fails when every page of a card is owner only)", () => {
+    const { modules } = navigationOf("home", [SAAS, FLEET]);
+
+    expect(modules?.[0]?.pages.map((item) => item.ownerOnly)).toEqual([false]);
+    expect(modules?.[1]?.pages.map((item) => item.ownerOnly)).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it("refuses a render whose store page carries no owner-only flag (fails when the guard reads a page as a bare sidebar entry)", () => {
+    const render = (page: Record<string, JsonValue>) =>
+      parsePreviewMessage({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [],
+        navigation: {
+          sections: [],
+          modules: [
+            {
+              id: "fleet",
+              title: "Fleet",
+              icon: "i-ph-truck",
+              pages: [page],
+              settings: [],
+              widgets: [],
+            },
+          ],
+        },
+      });
+
     expect(
-      render([{ id: module.id, title: module.title, icon: module.icon }]),
-    ).toBeUndefined();
-    expect(
-      render([{ ...module, sections: [{ items: [{ id: "vehicles" }] }] }]),
-    ).toBeUndefined();
+      render({ id: "vehicles", label: "Vehicles", ownerOnly: true }),
+    ).toEqual(expect.objectContaining({ type: "render" }));
+    expect(render({ id: "vehicles", label: "Vehicles" })).toBeUndefined();
   });
 });
 
@@ -178,65 +274,72 @@ function rows(groups: NavigationMenuItem[][]): string[][] {
   );
 }
 
+const OPTIONS = {
+  defaultSection: "Pages",
+  settingsSection: "Settings",
+};
+
 describe("the mockup's menu with modules", () => {
-  it("draws one group per module after the spec's sections: a header, the root pages, then each category as a label over its pages, the active page marked (fails when a module comes before the sections or loses its sub-section labels)", () => {
+  it("draws the sections then a Settings group of read-only rows, and no module root (fails when a module header comes back under the app's menu)", () => {
     const select = vi.fn<(id: string) => void>();
-    const { groups } = mockupMenu(navigationOf([SAAS, FLEET]), {
-      defaultSection: "Pages",
+    const { groups, entries } = mockupMenu(navigationOf("members-extra"), {
+      ...OPTIONS,
       select,
     });
 
     expect(rows(groups)).toEqual([
-      ["#Pages", "Home"],
+      ["#Pages", "Home", "Order tags"],
       ["#Sales", "Orders"],
-      ["#SaaS", "Overview", "#Catalog", "Plans", "#Settings", "Configuration"],
-      ["#Fleet", "Vehicles"],
+      ["#Settings", "Seat quota"],
     ]);
-    const saas = groups[2] ?? [];
-    expect(saas[0]?.icon).toBe("i-ph-buildings");
-    expect(saas[0]?.slot).toBe(MOCKUP_MODULE_SLOT);
-    expect(saas.map((item) => item.active)).toEqual([
-      undefined,
-      false,
-      undefined,
-      true,
-      undefined,
-      false,
-    ]);
-    saas[1]?.onSelect?.(new Event("select"));
-    expect(select).toHaveBeenCalledWith("saas-overview");
+    const settings = groups[2] ?? [];
+    expect(settings[0]?.slot).toBe(MOCKUP_SETTINGS_SLOT);
+    expect(settings[0]?.icon).toBe("i-ph-gear-light");
+    expect(settings.map((item) => item.active)).toEqual([undefined, true]);
+    settings[1]?.onSelect?.(new Event("select"));
+    expect(select).toHaveBeenCalledWith("members-extra");
+    expect(entries.has(String(settings[1]?.id))).toBe(false);
   });
 
-  it("keeps module rows out of the editing entries and gives them no draggable page slot, while the spec's rows stay entries (fails when a module page can be dragged or renamed like a spec page)", () => {
+  it("draws the current module's pages alone as one group of read-only rows, the active one marked, with no header and no app section (fails when the app's sections stay beside a module's pages)", () => {
+    const select = vi.fn<(id: string) => void>();
     const { groups, entries } = mockupMenu(
-      { ...navigationOf([SAAS, FLEET]), editable: true },
-      { defaultSection: "Pages", select: () => {} },
+      { ...navigationOf("drivers"), editable: true },
+      { ...OPTIONS, select },
     );
 
-    const moduleItems = groups.slice(2).flat();
-    expect(moduleItems.length).toBeGreaterThan(0);
-    for (const item of moduleItems) {
-      expect(entries.has(String(item.id))).toBe(false);
-      expect(item.slot).not.toBe(MOCKUP_PAGE_SLOT);
-    }
-    expect([...entries.keys()].filter((id) => id.includes("saas"))).toEqual([]);
-    const spec = groups.slice(0, 2).flat();
-    expect(spec.filter((item) => item.slot === MOCKUP_PAGE_SLOT)).toHaveLength(
-      2,
-    );
-    expect(spec.every((item) => entries.has(String(item.id)))).toBe(true);
+    expect(rows(groups)).toEqual([["Vehicles", "Drivers"]]);
+    expect(groups[0]?.map((item) => item.active)).toEqual([false, true]);
+    groups[0]?.[0]?.onSelect?.(new Event("select"));
+    expect(select).toHaveBeenCalledWith("vehicles");
+    expect(entries.size).toBe(0);
   });
 
-  it("lists a mockup of modules alone, with an empty default section left out (fails when an empty Pages header shows above the modules)", () => {
+  it("keeps the Settings rows out of the editing entries while the spec's rows stay entries (fails when a settings page can be dragged or renamed like a spec page)", () => {
+    const { groups, entries } = mockupMenu(
+      { ...navigationOf("home"), editable: true },
+      { ...OPTIONS, select: () => {} },
+    );
+
+    for (const item of groups[groups.length - 1] ?? []) {
+      expect(entries.has(String(item.id))).toBe(false);
+    }
+    expect([...entries.keys()].filter((id) => id.includes("members"))).toEqual(
+      [],
+    );
+    expect(entries.has("mockup-page:orders")).toBe(true);
+  });
+
+  it("lists a mockup that only extends Settings pages with an empty default section left out (fails when an empty Pages header shows above Settings)", () => {
     const { groups } = mockupMenu(
       navigationOf(
-        [FLEET],
-        "vehicles",
-        PAGES.filter((page) => page.id === "vehicles"),
+        "members-extra",
+        [],
+        PAGES.filter((page) => page.id === "members-extra"),
       ),
-      { defaultSection: "Pages", select: () => {} },
+      { ...OPTIONS, select: () => {} },
     );
 
-    expect(rows(groups)).toEqual([["#Fleet", "Vehicles"]]);
+    expect(rows(groups)).toEqual([["#Settings", "Seat quota"]]);
   });
 });

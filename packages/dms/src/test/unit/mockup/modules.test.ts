@@ -56,7 +56,7 @@ const schemaSchema = z.object({
 });
 
 describe("[unit] mockup modules", () => {
-  it("compiles the listed catalog modules with the id, title, package and icon of their entry, in the spec's order (fails when the state keeps bare ids or reorders them)", () => {
+  it("compiles the listed catalog modules with the id, title, package, icon and manifest of their entry, in the spec's order (fails when the state keeps bare ids or reorders them)", () => {
     const { modules, issues } = compiled(specWith(["media", "mailing"]));
 
     expect(issues).to.deep.equal([]);
@@ -64,18 +64,26 @@ describe("[unit] mockup modules", () => {
       {
         id: "media",
         title: "Media",
+        description: "A library of images and files.",
         package: "@antelopejs/dms-media",
         icon: "i-ph-images",
-        categories: [],
-        pages: [],
+        widgets: [],
+        settings: [],
       },
       {
         id: "mailing",
         title: "Mailing",
+        description: "Transactional and campaign emails.",
         package: "@antelopejs/dms-mailing",
         icon: "i-ph-envelope-simple",
-        categories: [],
-        pages: [],
+        widgets: [],
+        settings: [
+          {
+            id: "settings.mailing.senders",
+            title: "Senders",
+            icon: "i-ph-paper-plane-tilt",
+          },
+        ],
       },
     ]);
   });
@@ -119,7 +127,7 @@ describe("[unit] mockup modules", () => {
 
     expect(catalog.enum).to.include.members(["mailing", "media", "saas"]);
     expect(catalog.enum).to.not.include("billing");
-    expect(custom.required).to.deep.equal(["id", "title", "pages"]);
+    expect(custom.required).to.deep.equal(["id", "title"]);
     expect(modules.description).to.contain("ajs project modules add");
   });
 

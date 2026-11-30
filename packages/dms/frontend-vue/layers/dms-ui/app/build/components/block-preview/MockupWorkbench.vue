@@ -18,10 +18,7 @@ import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
-import {
-  type InitialTenancy,
-  useMockupTenancy,
-} from "../../composables/block-preview/useMockupTenancy";
+import { useMockupTenancy } from "../../composables/block-preview/useMockupTenancy";
 import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
@@ -37,7 +34,6 @@ import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupInspector from "./MockupInspector.vue";
-import MockupModules from "./MockupModules.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupPlacementChip from "./MockupPlacementChip.vue";
@@ -79,18 +75,23 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * the Overview or a link, is a new entry of the browser's history. The
  * Database button of the top bar, there while the spec has entities or a
  * connection, puts the DB explorer over the canvas, and no key but its Escape
- * reaches the page behind it. A mockup that lists the `saas` module gets a
- * Single-tenant / SaaS toggle in the top bar: in SaaS mode the frame draws
- * the modules' tenant side in its menu, a workspace switcher over the spec's
- * tenants, and the page's fixtures as the active tenant reads them. Export
- * PDF downloads the mockup printed as `mockup_export_pdf` prints it, with
- * its open annotations, its data model, and the tenant on screen in SaaS mode.
+ * reaches the page behind it. The sidebar's Modules button opens the module
+ * store over the page: a card for each module the mockup installs, which a
+ * click on opens the first page the module adds. While the page on screen
+ * belongs to a module, the sidebar draws as the dashboard does inside one.
+ * A mockup that installs a module with tenancy, such as `saas`, is in SaaS
+ * mode: the frame draws the workspace switcher the module brings over the
+ * spec's tenants, and the page's fixtures as the active tenant reads them,
+ * the first until another is picked. Export PDF downloads the mockup printed
+ * as `mockup_export_pdf` prints it, with its open annotations, its data
+ * model, and the tenant on screen in SaaS mode.
  */
 const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
   initialData?: MockupDataMode;
-  initialTenancy?: InitialTenancy;
+  /** The tenant SaaS mode starts on, when the page's query names one. */
+  initialTenant?: string;
 }>();
 
 const { t } = useI18n();
@@ -133,7 +134,10 @@ const {
   record,
   query,
   open: openPage,
+  openStore,
+  isStoreOpen,
   currentPage,
+  viewedPage,
   isOverview,
   pageIndex,
   isVirtual,
@@ -146,15 +150,20 @@ const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   isOverview,
   props.initialData,
 );
-const { hasSaas, isSaas, tenancy, pickTenant } = useMockupTenancy(
+const { tenant, pickTenant } = useMockupTenancy(
   modules,
   computed(() => shown.value?.tenants),
-  props.initialTenancy,
+  props.initialTenant,
 );
+const storeHeader = computed(() => ({
+  title: t("dms.mockup.store_title"),
+  icon: "i-ph-squares-four",
+  description: t("dms.mockup.store_description"),
+}));
 const presenter = useApiErrorPresenter();
 const pdf = useMockupPdfExport({
   name: props.name,
-  tenancy,
+  tenant,
   fetch: {
     start: (url, body) =>
       $authFetch<PdfStartAnswer>(url, { method: "POST", body }),
@@ -178,7 +187,7 @@ const { handoff, runs, handOff, build, resolveComments } =
     name: props.name,
     title: () => title.value,
     spec,
-    currentPage,
+    currentPage: viewedPage,
     pages,
     catalog,
     isOverview,
@@ -201,7 +210,7 @@ const locks = useMockupLocks({
 const editing = useMockupEditing({
   editor,
   catalog,
-  page: currentPage,
+  page: viewedPage,
   pageIndex,
   openPage: (id) => (requestedPage.value = id),
   revision: computed(() => state.value?.revision),
@@ -214,12 +223,13 @@ const overview = useMockupOverview({
   pages,
   categories,
   dataMode: choice,
+  modules,
 });
 const pins = useMockupPins({
   session,
   canvases: computed(() => {
     if (isOverview.value) return overview.canvases.value;
-    const page = currentPage.value;
+    const page = viewedPage.value;
     if (!page) return [];
     return [
       {
@@ -272,12 +282,12 @@ const navigation = computed(() =>
     editable: canEdit.value,
     widgets: shown.value?.sidebar?.widgets,
     modules: modules.value,
-    tenancy: tenancy.value,
+    isStoreOpen: isStoreOpen.value,
     workspace: mockupWorkspace(
       shown.value?.tenants,
-      tenancy.value,
+      tenant.value,
       shown.value?.entities,
-      currentPage.value?.id,
+      viewedPage.value?.id,
     ),
   }),
 );
@@ -326,11 +336,14 @@ const {
   record,
   query,
   realData,
-  tenancy,
+  tenant,
   navigation,
+  isStoreOpen,
+  storeHeader,
   isPreviewing,
   openPage,
   onTenant: pickTenant,
+  onModules: openStore,
   onSectionEdit: (edit) => sections.write(edit),
   onEscape: () =>
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
@@ -350,9 +363,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       v-model:real-data="realData"
       v-model:placing="pins.isPlacing.value"
       v-model:previewing="isPreviewing"
-      v-model:saas="isSaas"
       :has-real-data="hasRealData"
-      :has-saas="hasSaas"
       :title="title"
       :can-undo="editor.canUndo.value && canEdit"
       :can-redo="editor.canRedo.value && canEdit"
@@ -382,7 +393,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
-    <MockupModules :modules="modules" />
     <div class="grid min-h-0 flex-1" :class="gridClass">
       <MockupEditPanel
         v-if="showsLeft && spec"
@@ -392,7 +402,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :selection="editing.selection.value"
         :pages="spec.pages"
         :categories="specCategories(spec)"
-        :current-page="currentPage?.id"
+        :current-page="viewedPage?.id"
         @arm="editing.armPlacing"
         @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
         @drag-end="editing.drag.value = undefined"

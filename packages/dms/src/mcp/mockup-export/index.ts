@@ -106,9 +106,7 @@ async function startPrinting(request: ExportRequest): Promise<ExportStart> {
             id: screen.pageId,
             hasBlocks: screen.blocks.length > 0,
           })),
-          ...(options.saasTenant !== undefined && {
-            saasTenant: options.saasTenant,
-          }),
+          ...(plan.tenant && { saasTenant: plan.tenant.id }),
           origin: request.origin,
         },
         (shots) => {

@@ -14,24 +14,6 @@ import type { MockupEntityState } from "./mockupEntities";
 import type { MockupTenant } from "./mockupTenants";
 
 /**
- * How the viewer shows the mockup: as written, or as one workspace of a SaaS
- * app sees it. `tenant` is the id of that workspace, and is absent when the
- * spec lists no tenant.
- */
-export type MockupTenancy =
-  { mode: "single" } | { mode: "saas"; tenant?: string };
-
-/** The id of the module whose presence in a spec turns SaaS mode on. */
-export const SAAS_MODULE_ID = "saas";
-
-export const SINGLE_TENANCY: MockupTenancy = { mode: "single" };
-
-/** The tenant `tenancy` shows: none in single-tenant mode, and in SaaS mode for a spec that lists no tenant. */
-export function tenantOf(tenancy: MockupTenancy): string | undefined {
-  return tenancy.mode === "saas" ? tenancy.tenant : undefined;
-}
-
-/**
  * The tenant SaaS mode shows: `preferred` while the spec still lists it, else
  * the first one; undefined when the spec lists none.
  */
@@ -127,25 +109,20 @@ export function hiddenRows(
 
 /**
  * What the preview's sidebar and banner draw of SaaS mode: the tenants, the
- * active one and the rows hidden on `page`. Undefined in single-tenant mode
- * and for a spec that lists no tenant.
+ * active one and the rows hidden on `page`. Undefined when there is no active
+ * tenant, which is the case in single-tenant mode and for a spec that lists
+ * no tenant.
  */
 export function mockupWorkspace(
   tenants: readonly MockupTenant[] | undefined,
-  tenancy: MockupTenancy,
+  tenant: string | undefined,
   entities: readonly MockupEntityState[] | undefined,
   page: string | undefined,
 ): PreviewWorkspace | undefined {
-  if (
-    tenancy.mode !== "saas" ||
-    tenancy.tenant === undefined ||
-    !tenants?.length
-  ) {
-    return undefined;
-  }
+  if (tenant === undefined || !tenants?.length) return undefined;
   return {
     tenants: [...tenants],
-    active: tenancy.tenant,
-    hidden: hiddenRows(entities, page, tenancy.tenant),
+    active: tenant,
+    hidden: hiddenRows(entities, page, tenant),
   };
 }

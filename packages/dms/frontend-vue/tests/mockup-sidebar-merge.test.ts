@@ -21,6 +21,7 @@ function menuOf(
   };
   return mockupMenu(navigation, {
     defaultSection: DEFAULT_SECTION,
+    settingsSection: "Settings",
     select: () => {},
   }).groups;
 }

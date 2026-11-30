@@ -1,48 +1,128 @@
-import { DATABASE_MANIFEST } from "./database-manifest";
-import type { MockupCategory, MockupSpecPage } from "./model";
-import { SAAS_MANIFEST } from "./saas-manifest";
-
-/** One side of a catalog module's menu: its title, its sub-sections and its pages. */
-export interface ModuleSide {
+/** A settings page a module adds under `/settings`: its full page id, its title and its icon. */
+export interface ModuleSettingsPage {
+  id: string;
   title: string;
-  /** The side's sub-sections, in menu order. */
-  categories: MockupCategory[];
-  /** Spec pages, fixtures included, as a spec writes them. `category` names one of `categories`; none lists the page at the side's root. */
-  pages: MockupSpecPage[];
+  icon: string;
 }
 
 /**
- * What a catalog module brings to a mockup that lists it: its platform side
- * and, for a module that has one, the tenant side SaaS mode draws in its place.
+ * A widget a module puts in the sidebar. Its `id` is `<module>:<widget>`, the
+ * id of the real widget it stands for, so the viewer hides that one.
  */
-export interface ModuleManifest extends ModuleSide {
-  tenant?: ModuleSide;
-}
+export type ModuleWidget =
+  | { id: string; kind: "workspace-switcher"; position: "above-search" }
+  | {
+      id: string;
+      kind: "sketch";
+      title?: string;
+      html: string;
+      css?: string;
+      height?: number;
+      position: "above-search" | "below-search";
+    };
 
-/** Every page of `manifest`, the platform side's then the tenant side's. */
-export function manifestPages(manifest: ModuleManifest): MockupSpecPage[] {
-  return [...manifest.pages, ...(manifest.tenant?.pages ?? [])];
-}
-
-function empty(title: string): ModuleManifest {
-  return { title, categories: [], pages: [] };
+/** What a catalog module shows in a mockup that installs it: its store card, its widgets and its settings pages. */
+export interface ModuleManifest {
+  title: string;
+  description: string;
+  /** Installing the module makes the app multi-tenant: the viewer shows it in SaaS mode. */
+  tenancy?: true;
+  widgets: ModuleWidget[];
+  /** What the module adds under `/settings`. */
+  settings: ModuleSettingsPage[];
 }
 
 /**
- * The pages each bundled catalog module brings to a mockup that lists it,
- * keyed by catalog id. A page id is `<module>-<page>`, so it never meets an
- * app page's id: a spec page with the same id overrides it.
+ * What each bundled catalog module shows in a mockup that installs it, keyed
+ * by catalog id. A module draws no page of its own: a mockup shows the pages
+ * it adds or extends, never a catalog module's unchanged ones.
  */
 export const MODULE_MANIFESTS = {
-  ai: empty("AI"),
-  api: empty("API"),
-  automation: empty("Automation"),
-  database: DATABASE_MANIFEST,
-  lang: empty("Languages"),
-  mailing: empty("Mailing"),
-  marketing: empty("Marketing"),
-  media: empty("Media"),
-  saas: SAAS_MANIFEST,
+  ai: {
+    title: "AI",
+    description: "An assistant that reads and edits the dashboard.",
+    widgets: [],
+    settings: [],
+  },
+  api: {
+    title: "API",
+    description: "Keys and documentation to call the app from outside.",
+    widgets: [],
+    settings: [
+      { id: "settings.api.keys", title: "API keys", icon: "i-ph-key" },
+    ],
+  },
+  automation: {
+    title: "Automation",
+    description: "Workflows that run on events and schedules.",
+    widgets: [],
+    settings: [],
+  },
+  database: {
+    title: "Database",
+    description: "Connects an external database and explores its schema.",
+    widgets: [],
+    settings: [],
+  },
+  lang: {
+    title: "Languages",
+    description: "Translated fields and a language picker.",
+    widgets: [],
+    settings: [],
+  },
+  mailing: {
+    title: "Mailing",
+    description: "Transactional and campaign emails.",
+    widgets: [],
+    settings: [
+      {
+        id: "settings.mailing.senders",
+        title: "Senders",
+        icon: "i-ph-paper-plane-tilt",
+      },
+    ],
+  },
+  marketing: {
+    title: "Marketing",
+    description: "Campaigns, audiences and their analytics.",
+    widgets: [],
+    settings: [],
+  },
+  media: {
+    title: "Media",
+    description: "A library of images and files.",
+    widgets: [],
+    settings: [],
+  },
+  saas: {
+    title: "SaaS",
+    description: "Workspaces, plans and subscription billing.",
+    tenancy: true,
+    widgets: [
+      {
+        id: "saas:workspace-switcher",
+        kind: "workspace-switcher",
+        position: "above-search",
+      },
+    ],
+    settings: [
+      {
+        id: "settings.workspace.general",
+        title: "General",
+        icon: "i-ph-sliders-horizontal",
+      },
+      {
+        id: "settings.workspace.billing",
+        title: "Billing",
+        icon: "i-ph-currency-eur",
+      },
+      {
+        id: "settings.workspace.data-export",
+        title: "Data export",
+        icon: "i-ph-download-simple",
+      },
+    ],
+  },
 } satisfies Readonly<Record<string, ModuleManifest>>;
 
 /** The manifest of catalog module `id`; none for an id that is no catalog module. */

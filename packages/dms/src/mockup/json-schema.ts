@@ -19,6 +19,7 @@ import {
 } from "./json-schema-entities";
 import { modulesSchema } from "./modules-schema";
 import {
+  DOTTED_ID_PATTERN,
   jsonSchema,
   KEY_PATTERN,
   LIVE_ROUTE_PATTERN,
@@ -264,6 +265,39 @@ function generateDefinition(): JsonObject {
   };
 }
 
+/** The properties of a page that place it in a module or on an existing page. */
+const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
+  module: {
+    type: "string",
+    pattern: SLUG_PATTERN.source,
+    description:
+      "The id of a module the spec's modules list, a catalog id or a custom one: the page is added to that module's owner-only root, /modules/<id>, as a page declared with `module` under RegisterModule. Not with `extends`.",
+  },
+  extends: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup shows only them, around a placeholder for the page's own blocks. Several pages may extend one target. Not with `module`, and not a page of this spec.",
+  },
+  before: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "Needs `extends`. The anchor on the target page the blocks go before, a static field name or a dotted path such as table or content.tasks, as .before(anchor). Not with `after`.",
+  },
+  after: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "Needs `extends`. The anchor on the target page the blocks go after, as .after(anchor). Not with `before`. With neither, the blocks are appended after the target's own.",
+  },
+  order: {
+    type: "number",
+    description:
+      "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order.",
+  },
+};
+
 function pageDefinition(): JsonObject {
   return {
     type: "object",
@@ -281,8 +315,9 @@ function pageDefinition(): JsonObject {
       category: {
         type: "string",
         description:
-          'The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default "Pages" section.',
+          'The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default "Pages" section. A page with a module sits at its module\'s root: it sets no category.',
       },
+      ...PAGE_PLACEMENT_PROPERTIES,
       menu: {
         type: "boolean",
         default: true,

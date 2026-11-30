@@ -10,9 +10,23 @@ import {
   type PreviewPageLayout,
 } from "./previewPageLayout";
 import { isMockupEntities, type MockupEntityState } from "./mockupEntities";
+import {
+  isMockupModules,
+  isPagePlace,
+  type MockupModule,
+  type MockupPagePlace,
+} from "./mockupModules";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
+export type {
+  MockupExtensionMenu,
+  MockupModule,
+  MockupModuleSettingsPage,
+  MockupModuleWidget,
+  MockupPagePlace,
+  MockupWidgetPosition,
+} from "./mockupModules";
 export type {
   MockupEntityField,
   MockupEntityState,
@@ -52,7 +66,9 @@ export interface MockupPageRoute {
 export interface MockupPageState {
   id: string;
   title: string;
-  /** The id of the section the page is listed under; none for the default one. */
+  /** Where the page lives: the app's menu, a module's root, or an existing page the spec extends. */
+  place: MockupPagePlace;
+  /** The id of the section the page is listed under; none for the default one, and for a page of a module. */
   category?: string;
   /** The sidebar leaves the page out: a detail or form page another page opens. */
   menu?: false;
@@ -99,32 +115,6 @@ export interface MockupSidebarWidget {
 /** What the mockup adds to the sidebar beside its pages. */
 export interface MockupSidebar {
   widgets: MockupSidebarWidget[];
-}
-
-/** One side of a module's menu: its title, its sub-sections and the ids of its pages. */
-export interface MockupModuleSide {
-  title: string;
-  categories: MockupCategory[];
-  pages: string[];
-}
-
-/**
- * A module of the mockup's app, a menu root under the app's own menu: a
- * catalog module with its manifest pages, or one the spec defines.
- */
-export interface MockupModule {
-  /** The catalog id, or the id of the module the spec defines. */
-  id: string;
-  title: string;
-  icon: string;
-  /** The npm package building the mockup installs; a spec's own module has none. */
-  package?: string;
-  /** The module's sub-sections, in menu order. */
-  categories: MockupCategory[];
-  /** The ids of the pages its root lists, in menu order. */
-  pages: string[];
-  /** What the menu draws in SaaS mode in place of the sections and pages above; absent for a module with no tenant side. */
-  tenant?: MockupModuleSide;
 }
 
 export interface MockupState {
@@ -311,6 +301,7 @@ function isPageState(
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
+    isPagePlace(value.place) &&
     isOptionalString(value.category) &&
     hasPagePlace(value) &&
     isPreviewHeader({
@@ -355,39 +346,12 @@ function isSidebar(
   );
 }
 
-function isModuleSide(
-  value: Parameters<typeof isObject>[0],
-): value is MockupModuleSide {
-  return (
-    isRecord(value) &&
-    isString(value.title) &&
-    Array.isArray(value.categories) &&
-    value.categories.every(isMockupCategory) &&
-    Array.isArray(value.pages) &&
-    value.pages.every(isString)
-  );
-}
-
-function isModule(
-  value: Parameters<typeof isObject>[0],
-): value is MockupModule {
-  return (
-    isModuleSide(value) &&
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.icon) &&
-    isOptionalString(value.package) &&
-    (value.tenant === undefined || isModuleSide(value.tenant))
-  );
-}
-
 /** Whether the parts of a state a spec may leave out are each absent or well-formed. */
 function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
   return (
     isRecord(value) &&
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
-    (value.modules === undefined ||
-      (Array.isArray(value.modules) && value.modules.every(isModule))) &&
+    (value.modules === undefined || isMockupModules(value.modules)) &&
     (value.entities === undefined || isMockupEntities(value.entities)) &&
     (value.tenants === undefined || isMockupTenants(value.tenants))
   );

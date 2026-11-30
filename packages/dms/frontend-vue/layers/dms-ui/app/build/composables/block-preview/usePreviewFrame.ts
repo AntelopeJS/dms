@@ -34,6 +34,8 @@ interface PreviewFrameOptions {
   onNavigate?: (id: string, record?: string) => void;
   /** The preview's workspace switcher picked a tenant, by its id. */
   onTenant?: (id: string) => void;
+  /** The preview's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
+  onModules?: () => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
   /** The preview's sidebar changed its sections. */
@@ -122,6 +124,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     tenant: (message) => {
       if (message.type === "tenant") options.onTenant?.(message.id);
     },
+    modules: () => options.onModules?.(),
     escape: () => options.onEscape?.(),
     "section-edit": (message) => {
       if (message.type === "section-edit")

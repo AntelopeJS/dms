@@ -30,8 +30,6 @@ const props = defineProps<{
   panels: MockupPanelsOpen;
   /** Whether the version history panel is open. */
   isHistoryOpen: boolean;
-  /** Whether the mockup lists the `saas` module: the Single-tenant / SaaS toggle shows only then. */
-  hasSaas: boolean;
   /** Whether the Overview is on screen in place of a page. */
   isOverview: boolean;
   /** Whether the mockup has a data model to explore: the Database button shows only then. */
@@ -49,7 +47,6 @@ const width = defineModel<MockupWidth>("width", { required: true });
 const realData = defineModel<boolean>("realData", { required: true });
 const isPlacing = defineModel<boolean>("placing", { required: true });
 const isPreviewing = defineModel<boolean>("previewing", { required: true });
-const isSaas = defineModel<boolean>("saas", { required: true });
 const emit = defineEmits<{
   undo: [];
   redo: [];
@@ -230,29 +227,6 @@ const issueColor = computed(() => {
           {{ t("dms.mockup.history") }}
         </UButton>
       </MockupShortcutTip>
-      <div
-        v-if="hasSaas"
-        class="border-default flex gap-0.5 rounded-full border p-0.5"
-        role="group"
-        :aria-label="t('dms.mockup.tenancy')"
-        data-dms-mockup-tenancy
-      >
-        <UButton
-          v-for="saas in [false, true]"
-          :key="String(saas)"
-          size="xs"
-          color="neutral"
-          class="rounded-full"
-          :variant="saas === isSaas ? 'soft' : 'ghost'"
-          :aria-pressed="saas === isSaas"
-          :data-dms-mockup-tenancy-mode="saas ? 'saas' : 'single'"
-          @click="isSaas = saas"
-        >
-          {{
-            t(saas ? "dms.mockup.tenancy_saas" : "dms.mockup.tenancy_single")
-          }}
-        </UButton>
-      </div>
       <MockupShortcutTip
         v-if="hasRealData"
         :label="t('dms.mockup.real_data_hint')"

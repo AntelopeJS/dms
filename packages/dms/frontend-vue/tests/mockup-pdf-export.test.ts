@@ -7,7 +7,6 @@ import {
   type PdfStartAnswer,
   useMockupPdfExport,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupPdfExport";
-import type { MockupTenancy } from "../layers/dms-ui/app/entries/utils/mockupTenancy";
 
 const saved: string[] = [];
 const JOB_URL = "/api/mockup/fleet-crm/export/job-1";
@@ -31,7 +30,7 @@ function backend(start: PdfStartAnswer, views: PdfJobView[]) {
 }
 
 function exporter(
-  tenancy: MockupTenancy,
+  tenant: string | undefined,
   fetch: PdfFetch,
   wait: (ms: number) => Promise<void> = () => Promise.resolve(),
 ) {
@@ -41,7 +40,7 @@ function exporter(
   const pdf = scope.run(() =>
     useMockupPdfExport({
       name: "fleet-crm",
-      tenancy: ref(tenancy),
+      tenant: ref(tenant),
       fetch,
       onRefused: (message) => refusals.push(message),
       onFailure: (error) => failures.push(error),
@@ -64,7 +63,7 @@ describe("the viewer's Export PDF button", () => {
       { status: "done" },
     ]);
     const seen: (PdfProgress | undefined)[] = [];
-    const { pdf } = exporter({ mode: "saas", tenant: "acme" }, api, () => {
+    const { pdf } = exporter("acme", api, () => {
       seen.push(pdf.progress.value);
       return Promise.resolve();
     });
@@ -90,7 +89,7 @@ describe("the viewer's Export PDF button", () => {
 
   it("sends no tenant in single-tenant mode (fails when a stale tenant draws the pages in SaaS mode)", async () => {
     const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
-    const { pdf } = exporter({ mode: "single" }, api);
+    const { pdf } = exporter(undefined, api);
     await pdf.run();
     expect(api.start.mock.calls[0]?.[1]).toEqual({
       annotations: true,
@@ -102,10 +101,7 @@ describe("the viewer's Export PDF button", () => {
     const reason =
       'No tenant of the spec\'s fixtures.tenants has the id "nope". Its tenants: acme, globex.';
     const api = backend({ ok: false, message: reason }, []);
-    const { pdf, refusals, failures } = exporter(
-      { mode: "saas", tenant: "nope" },
-      api,
-    );
+    const { pdf, refusals, failures } = exporter("nope", api);
     await pdf.run();
     expect(refusals).toEqual([reason]);
     expect(failures).toEqual([]);
@@ -119,7 +115,7 @@ describe("the viewer's Export PDF button", () => {
       { status: "running", drawn: 3, total: 77 },
       { status: "failed", message: reason },
     ]);
-    const { pdf, refusals } = exporter({ mode: "single" }, api);
+    const { pdf, refusals } = exporter(undefined, api);
     await pdf.run();
     expect(refusals).toEqual([reason]);
     expect(api.download).not.toHaveBeenCalled();
@@ -130,7 +126,7 @@ describe("the viewer's Export PDF button", () => {
   it("reports a request that failed and saves nothing (fails when an unreachable job leaves the button spinning)", async () => {
     const api = backend({ ok: true, id: "job-1" }, []);
     api.status.mockRejectedValue(new Error("404"));
-    const { pdf, failures } = exporter({ mode: "single" }, api);
+    const { pdf, failures } = exporter(undefined, api);
     await pdf.run();
     expect(failures).toHaveLength(1);
     expect(saved).toEqual([]);
@@ -142,7 +138,7 @@ describe("the viewer's Export PDF button", () => {
       { status: "running", drawn: 1, total: 77 },
       { status: "done" },
     ]);
-    const { pdf, scope } = exporter({ mode: "single" }, api, () => {
+    const { pdf, scope } = exporter(undefined, api, () => {
       scope.stop();
       return Promise.resolve();
     });
@@ -153,7 +149,7 @@ describe("the viewer's Export PDF button", () => {
 
   it("saves nothing when the viewer is left while the last read is in flight (fails when a closed viewer downloads the PDF the job just ended with)", async () => {
     const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
-    const { pdf, scope } = exporter({ mode: "single" }, api);
+    const { pdf, scope } = exporter(undefined, api);
     api.status.mockImplementation(() => {
       scope.stop();
       return Promise.resolve({ status: "done" });
@@ -171,7 +167,7 @@ describe("the viewer's Export PDF button", () => {
           finish = () => resolve({ ok: true, id: "job-1" });
         }),
     );
-    const { pdf } = exporter({ mode: "single" }, api);
+    const { pdf } = exporter(undefined, api);
     const first = pdf.run();
     await pdf.run();
     finish();

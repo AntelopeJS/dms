@@ -5,21 +5,15 @@ import {
   isString,
 } from "../../../../dms-core/app/utils/type-check";
 import {
-  isNavigationModule,
-  isNavigationSection,
-  isPreviewWorkspace,
-  type PreviewNavigationModule,
-  type PreviewNavigationSection,
-  type PreviewWorkspace,
+  isPreviewNavigation,
+  type PreviewNavigation,
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
-import { isOptionalString } from "./recordGuards";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
   isPreviewTheme,
   isPreviewTree,
-  type PreviewSketch,
   type PreviewTheme,
   type PreviewTree,
 } from "./blockPreview";
@@ -41,36 +35,21 @@ import {
 export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
 
+export { isPreviewNavigation } from "./blockPreviewNavigation";
 export type {
+  PreviewHiddenRows,
+  PreviewModuleWidget,
+  PreviewNavigation,
   PreviewNavigationCategory,
   PreviewNavigationItem,
   PreviewNavigationModule,
   PreviewNavigationSection,
-  PreviewHiddenRows,
+  PreviewSidebarWidget,
+  PreviewStoreModule,
+  PreviewStoreSetting,
+  PreviewWidgetPosition,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
-
-/** The sidebar the preview draws around the blocks, as a dashboard does. */
-export interface PreviewNavigation {
-  title?: string;
-  /** The default section first, then each category in the menu's order. */
-  sections: PreviewNavigationSection[];
-  /** The modules drawn under the sections, in the spec's order; read-only, never edited. */
-  modules?: PreviewNavigationModule[];
-  /** The id of the entry drawn as the current one. */
-  active?: string;
-  /** The sidebar edits its sections, each change posted as a `section-edit`. */
-  editable?: boolean;
-  /** Sketches drawn below the sidebar's own widgets. */
-  widgets?: PreviewSidebarWidget[];
-  /** SaaS mode: the workspace switcher above the menu, and a banner above the page. */
-  workspace?: PreviewWorkspace;
-}
-
-/** A sketch the sidebar draws among its widgets, `caption` over it. */
-export interface PreviewSidebarWidget extends PreviewSketch {
-  id: string;
-}
 
 /** A box in the preview's document, in CSS pixels from its top-left corner. */
 export interface PreviewRect {
@@ -227,6 +206,12 @@ export interface PreviewTenantMessage {
   id: string;
 }
 
+/** Iframe → parent: the sidebar's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
+export interface PreviewModulesMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "modules";
+}
+
 /** Iframe → parent: Escape was pressed in the page, and no menu or dialog of its own took it. */
 export interface PreviewEscapeMessage {
   channel: typeof PREVIEW_CHANNEL;
@@ -279,43 +264,12 @@ export type PreviewOutboundMessage =
   | PreviewSelectPageMessage
   | PreviewNavigateMessage
   | PreviewTenantMessage
+  | PreviewModulesMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage
   | PreviewZoomMessage
   | PreviewCaptureAnswer;
-
-function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.html) &&
-    isOptionalString(value.css) &&
-    isOptionalString(value.caption) &&
-    isNumber(value.height) &&
-    Number.isFinite(value.height)
-  );
-}
-
-/** Whether `value` is a sidebar a `render` may carry, every entry checked. */
-export function isPreviewNavigation(
-  value: unknown,
-): value is PreviewNavigation {
-  return (
-    isRecord(value) &&
-    isOptionalString(value.title) &&
-    isOptionalString(value.active) &&
-    (value.editable === undefined || isBoolean(value.editable)) &&
-    Array.isArray(value.sections) &&
-    value.sections.every(isNavigationSection) &&
-    (value.modules === undefined ||
-      (Array.isArray(value.modules) &&
-        value.modules.every(isNavigationModule))) &&
-    (value.widgets === undefined ||
-      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget))) &&
-    (value.workspace === undefined || isPreviewWorkspace(value.workspace))
-  );
-}
 
 function isRenderMessage(
   value: Parameters<typeof isRecord>[0],
@@ -436,6 +390,10 @@ export function previewTenantMessage(id: string): PreviewTenantMessage {
   return { channel: PREVIEW_CHANNEL, type: "tenant", id };
 }
 
+export function previewModulesMessage(): PreviewModulesMessage {
+  return { channel: PREVIEW_CHANNEL, type: "modules" };
+}
+
 export function previewEscapeMessage(): PreviewEscapeMessage {
   return { channel: PREVIEW_CHANNEL, type: "escape" };
 }
@@ -530,6 +488,7 @@ const OUTBOUND_PARSERS: Record<
       ? previewNavigateMessage(id, record)
       : undefined,
   tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
+  modules: () => previewModulesMessage(),
   escape: () => previewEscapeMessage(),
   "section-edit": ({ edit }) => {
     const parsed = parseSectionEdit(edit);

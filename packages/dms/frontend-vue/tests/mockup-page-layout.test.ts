@@ -282,6 +282,7 @@ describe("the layout a render carries", () => {
     const page = {
       id: "counter",
       title: "Counter",
+      place: { kind: "app" as const },
       options: {},
       tree: [],
       paths: {},
@@ -325,6 +326,7 @@ describe("the layout a render carries", () => {
         {
           id: "counter",
           title: "Counter",
+          place: { kind: "app" },
           options: {},
           tree: [],
           paths: {},

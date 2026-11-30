@@ -1,11 +1,14 @@
 import { z } from "zod";
 import {
   type AnnotationInSpec,
-  isCatalogModule,
+  hasTenancy,
+  leadOf,
+  menuModule,
   type MockupNode,
   type MockupSpec,
   type MockupSpecPage,
-  planModules,
+  moduleStates,
+  placePages,
 } from "../../mockup";
 
 /** What `mockup_export_pdf` and the viewer's Export PDF button ask of an export. */
@@ -24,7 +27,7 @@ export const exportOptionsSchema = z
       .min(1)
       .optional()
       .describe(
-        "The id of a tenant of the spec's fixtures.tenants to draw every page as, in SaaS mode.",
+        "The id of a tenant of the spec's fixtures.tenants to draw every page as, in SaaS mode. Default: the first tenant, when an installed module provides tenancy.",
       ),
     includeSchema: z
       .boolean()
@@ -106,8 +109,8 @@ export type PlanResult =
   | { ok: true; plan: ExportPlan }
   | { ok: false; refusal: PlanRefusal };
 
-const SAAS_MODULE = "saas";
 const APP_GROUP = "App";
+const SETTINGS_SECTION = "Settings";
 const SKETCH_TYPE = "sketch";
 const CUSTOM_PAGE_BLOCK = "Custom page (sketch)";
 
@@ -123,20 +126,28 @@ function nodeLabel(node: MockupNode): string {
   return node.componentName ?? node.type ?? "Block";
 }
 
-/** The blocks of `page`, each label once with `×n` when it repeats, in tree order. */
-function blockList(page: MockupSpecPage): string[] {
-  if (page.custom === true) return [CUSTOM_PAGE_BLOCK];
+/**
+ * The blocks of the spec pages that fill one screen, each label once with
+ * `×n` when it repeats, in tree order: one page, or the pages that extend one
+ * target.
+ */
+function blockList(pages: readonly MockupSpecPage[]): string[] {
   const counts = new Map<string, number>();
+  const count = (label: string): void => {
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  };
   const visit = (nodes: readonly MockupNode[]): void => {
     for (const node of nodes) {
-      const label = nodeLabel(node);
-      counts.set(label, (counts.get(label) ?? 0) + 1);
+      count(nodeLabel(node));
       visit(node.children ?? []);
     }
   };
-  visit(page.tree);
-  return [...counts].map(([label, count]) =>
-    count > 1 ? `${label} ×${count}` : label,
+  for (const page of pages) {
+    if (page.custom === true) count(CUSTOM_PAGE_BLOCK);
+    else visit(page.tree);
+  }
+  return [...counts].map(([label, total]) =>
+    total > 1 ? `${label} ×${total}` : label,
   );
 }
 
@@ -165,6 +176,18 @@ function categoryTitle(
 ): string | undefined {
   return spec.categories?.find((category) => category.id === page.category)
     ?.title;
+}
+
+/** The menu section a screen is under: its module, the Settings of an extended settings page, or the app's category. */
+function sectionTitle(
+  spec: MockupSpec,
+  root: MockupSpecPage,
+  group: Pick<DraftGroup, "kind" | "title">,
+  isSettings: boolean,
+): string {
+  if (group.kind !== "app") return group.title;
+  if (isSettings) return SETTINGS_SECTION;
+  return categoryTitle(spec, root) ?? group.title;
 }
 
 /** The titles of `page`'s parents, outermost first. */
@@ -240,60 +263,80 @@ function menuOrder(
   ];
 }
 
+/** What the PDF prints as one screen: the page the viewer draws, and the spec pages that fill it (several when they extend one target). */
+interface Screened {
+  page: MockupSpecPage;
+  contributors: MockupSpecPage[];
+  /** The module whose root lists the page; none for a page of the app's menu. */
+  module?: string;
+  /** The page extends a page of the dashboard's Settings. */
+  isSettings: boolean;
+}
+
+/** The pages the viewer draws, one per entry, with where each is listed. */
+function screensOf(spec: MockupSpec): Screened[] {
+  return placePages(spec.modules ?? [], spec.pages).map((entry): Screened => {
+    const page = leadOf(entry);
+    if (entry.kind === "page") {
+      return {
+        page,
+        contributors: [page],
+        isSettings: false,
+        ...(entry.place.kind === "module" && { module: entry.place.module }),
+      };
+    }
+    const module = menuModule(entry.menu);
+    return {
+      page,
+      contributors: entry.pages,
+      isSettings: entry.menu === "settings",
+      ...(module !== undefined && { module }),
+    };
+  });
+}
+
 /**
  * The menu groups of `spec`, in contents order: the app's own pages first,
  * then each module in the spec's order, each page followed by its sub-pages.
- * A catalog module with a tenant side lists that side in SaaS mode and its
- * platform side otherwise, as the viewer's menu does.
+ * A module's pages are those added to it and those that extend one of its
+ * pages; a sub-page a module holds prints there, not under its parent.
  */
-function draftGroups(spec: MockupSpec, saas: boolean): DraftGroup[] {
-  const plan = planModules(spec.modules ?? [], spec.pages);
-  const pages = plan.pages.map((placed) => placed.page);
-  const byId = new Map(pages.map((page) => [page.id, page]));
+function draftGroups(
+  spec: MockupSpec,
+  screened: readonly Screened[],
+): DraftGroup[] {
+  const pages = screened.map((entry) => entry.page);
   const roots = rootsOf(pages);
-  const inModule = new Set(
-    plan.modules.flatMap((module) => [
-      ...module.pages,
-      ...(module.tenant?.pages ?? []),
-    ]),
-  );
-  const customIds = new Set(
-    (spec.modules ?? []).flatMap((entry) =>
-      isCatalogModule(entry) ? [] : [entry.id],
-    ),
-  );
-  const listedTops = plan.modules.map((module) => {
-    const side = saas && module.tenant ? module.tenant : module;
-    return {
-      module,
-      side,
-      tops: side.pages.flatMap((id) => byId.get(id) ?? []),
-    };
-  });
+  const tops = (module: string | undefined): MockupSpecPage[] => {
+    const own = screened.filter((entry) => entry.module === module);
+    const ids = new Set(own.map((entry) => entry.page.id));
+    return own
+      .map((entry) => entry.page)
+      .filter((page) => page.parent === undefined || !ids.has(page.parent));
+  };
+  const listed = moduleStates(spec.modules ?? []).map((module) => ({
+    module,
+    tops: tops(module.id),
+  }));
   const placed = new Set(
-    listedTops.flatMap(({ tops }) => tops.map((page) => page.id)),
+    listed.flatMap((entry) => entry.tops.map((page) => page.id)),
   );
   const app: DraftGroup = {
     title: APP_GROUP,
     kind: "app",
     pages: withSubPages(
-      menuOrder(
-        spec.pages.filter(
-          (page) => page.parent === undefined && !inModule.has(page.id),
-        ),
-        spec.categories ?? [],
-      ),
+      menuOrder(tops(undefined), spec.categories ?? []),
       pages,
       roots,
       placed,
     ),
   };
-  for (const { tops } of listedTops)
-    for (const page of tops) placed.delete(page.id);
-  const modules = listedTops.map(({ module, side, tops }): DraftGroup => ({
-    title: side.title,
-    kind: customIds.has(module.id) ? "custom" : "catalog",
-    pages: withSubPages(tops, pages, roots, placed),
+  for (const entry of listed)
+    for (const page of entry.tops) placed.delete(page.id);
+  const modules = listed.map(({ module, tops: moduleTops }): DraftGroup => ({
+    title: module.title,
+    kind: module.package === undefined ? "custom" : "catalog",
+    pages: withSubPages(moduleTops, pages, roots, placed),
   }));
   return [app, ...modules].filter((group) => group.pages.length > 0);
 }
@@ -324,9 +367,16 @@ function tenantOf(
   spec: MockupSpec,
   id: string | undefined,
 ): { ok: true; tenant?: ExportPlan["tenant"] } | PlanRefusal {
-  if (id === undefined) return { ok: true };
-  if (!(spec.modules ?? []).includes(SAAS_MODULE)) return { kind: "no_saas" };
+  const tenancy = hasTenancy(spec.modules ?? []);
+  if (id !== undefined && !tenancy) return { kind: "no_saas" };
+  if (!tenancy) return { ok: true };
   const tenants = spec.fixtures?.tenants ?? [];
+  if (id === undefined) {
+    const first = tenants[0];
+    return first
+      ? { ok: true, tenant: { id: first.id, name: first.name } }
+      : { ok: true };
+  }
   const found = tenants.find((tenant) => tenant.id === id);
   if (!found)
     return {
@@ -353,11 +403,18 @@ export function planExport(
 ): PlanResult {
   const tenant = tenantOf(spec, options.saasTenant);
   if (!("ok" in tenant)) return { ok: false, refusal: tenant };
-  const drafts = draftGroups(spec, tenant.tenant !== undefined);
+  const screened = screensOf(spec);
+  const drafts = draftGroups(spec, screened);
   const unknown = refuseUnknownPages(drafts, options.pages);
   if (unknown) return { ok: false, refusal: unknown };
   const asked = options.pages && new Set(options.pages);
   const byId = new Map(spec.pages.map((page) => [page.id, page]));
+  const contributors = new Map(
+    screened.map((entry) => [entry.page.id, entry.contributors]),
+  );
+  const settings = new Set(
+    screened.flatMap((entry) => (entry.isSettings ? [entry.page.id] : [])),
+  );
   const groups = drafts
     .map((draft) => ({
       ...draft,
@@ -373,9 +430,12 @@ export function planExport(
         pageId: page.id,
         title: page.title,
         path: [
-          draft.kind === "app"
-            ? (categoryTitle(spec, rootPage(page, byId)) ?? draft.title)
-            : draft.title,
+          sectionTitle(
+            spec,
+            rootPage(page, byId),
+            draft,
+            settings.has(page.id),
+          ),
           ...parentTitles(page, byId),
           page.title,
         ],
@@ -388,10 +448,12 @@ export function planExport(
           page.custom === true ? "custom page" : "fixtures",
           ...(tenant.tenant ? [`SaaS mode: ${tenant.tenant.name}`] : []),
         ],
-        blocks: blockList(page),
+        blocks: blockList(contributors.get(page.id) ?? [page]),
         notes: options.annotations
           ? notes.flatMap((note, at) =>
-              note.page === page.id && note.status === "open"
+              (contributors.get(page.id) ?? [page]).some(
+                (own) => own.id === note.page,
+              ) && note.status === "open"
                 ? [{ number: at + 1, text: note.text }]
                 : [],
             )
@@ -428,7 +490,7 @@ export function describeRefusal(refusal: PlanRefusal): string {
     case "unknown_pages":
       return `No page of the mockup has the id ${refusal.ids.map((id) => `"${id}"`).join(", ")}. Its pages: ${refusal.known.join(", ") || "none"}.`;
     case "no_saas":
-      return 'saasTenant draws a page in SaaS mode, which a mockup has once its modules list "saas".';
+      return 'saasTenant draws a page in SaaS mode, which a mockup has once an installed module provides tenancy, such as "saas".';
     case "unknown_tenant":
       return `No tenant of the spec's fixtures.tenants has the id "${refusal.id}". Its tenants: ${refusal.known.join(", ") || "none"}.`;
     case "no_pages":

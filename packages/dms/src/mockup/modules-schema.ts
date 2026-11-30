@@ -8,7 +8,7 @@ export function modulesSchema(): JsonObject {
     type: "array",
     uniqueItems: true,
     description:
-      "The DMS modules the app needs. A string is a catalog module's id in the module store catalog: building the mockup installs it (`ajs project modules add <package>`), the viewer lists it, and it brings the pages of its manifest, drawn from fixtures. A spec page with the id of a manifest page, such as saas-plans, overrides it. An object is a custom module: a menu root grouping spec pages. Each module is a menu root, with its sub-sections, under the app's own menu.",
+      "The DMS modules the app installs. A string is a catalog module's id in the module store catalog: building the mockup installs it (`ajs project modules add <package>`), the viewer's Modules button lists it in the module store, and it brings its sidebar widgets and settings pages, drawn from the spec's fixtures. An installed module's own pages are never drawn: the mockup shows only the pages it adds or extends. An object is a custom module, which a page joins with its `module`. A module that provides tenancy, such as saas, makes the viewer show the mockup in SaaS mode, as the first of fixtures.tenants.",
     items: {
       anyOf: [
         {
@@ -17,10 +17,10 @@ export function modulesSchema(): JsonObject {
         },
         {
           type: "object",
-          required: ["id", "title", "pages"],
+          required: ["id", "title"],
           additionalProperties: false,
           description:
-            "A custom module: a menu root listing spec pages. Its id is no catalog id.",
+            "A custom module, listed in the module store. Spec pages with its id as `module` sit at its owner-only root, /modules/<id>. Its id is no catalog id.",
           properties: {
             id: { type: "string", pattern: SLUG_PATTERN.source },
             title: { type: "string" },
@@ -28,11 +28,9 @@ export function modulesSchema(): JsonObject {
               type: "string",
               description: "An icon name, e.g. i-ph-truck.",
             },
-            pages: {
-              type: "array",
-              description:
-                "The ids of the spec pages the module lists, in menu order. A listed page sets no category.",
-              items: { type: "string", pattern: SLUG_PATTERN.source },
+            description: {
+              type: "string",
+              description: "A line the module store shows on its card.",
             },
           },
         },

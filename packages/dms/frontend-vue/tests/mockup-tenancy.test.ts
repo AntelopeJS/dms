@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import type { isObject } from "../layers/dms-core/app/utils/type-check";
 import {
@@ -197,22 +197,22 @@ describe("the active tenant and the workspace the frame draws", () => {
     expect(activeTenantId([], "acme")).toBeUndefined();
   });
 
-  it("is drawn in SaaS mode alone, with the tenants, the active id and the hidden rows of the page (fails when single-tenant mode draws a switcher, or a spec without tenants does)", () => {
-    const saas = { mode: "saas", tenant: "acme" } as const;
-
-    expect(mockupWorkspace(TENANTS, saas, [SCOPED_ORDERS], "orders")).toEqual({
-      tenants: TENANTS,
-      active: "acme",
-      hidden: [{ entity: "orders", shown: 2, total: 4 }],
-    });
+  it("is drawn for an active tenant alone, with the tenants, the active id and the hidden rows of the page, also while no page is open (fails when single-tenant mode draws a switcher, a spec without tenants does, or no open page loses the workspace)", () => {
+    expect(mockupWorkspace(TENANTS, "acme", [SCOPED_ORDERS], "orders")).toEqual(
+      {
+        tenants: TENANTS,
+        active: "acme",
+        hidden: [{ entity: "orders", shown: 2, total: 4 }],
+      },
+    );
     expect(
-      mockupWorkspace(TENANTS, { mode: "single" }, [SCOPED_ORDERS], "orders"),
+      mockupWorkspace(TENANTS, "acme", [SCOPED_ORDERS], undefined),
+    ).toEqual({ tenants: TENANTS, active: "acme", hidden: [] });
+    expect(
+      mockupWorkspace(TENANTS, undefined, [SCOPED_ORDERS], "orders"),
     ).toBeUndefined();
     expect(
-      mockupWorkspace([], saas, [SCOPED_ORDERS], "orders"),
-    ).toBeUndefined();
-    expect(
-      mockupWorkspace(TENANTS, { mode: "saas" }, [SCOPED_ORDERS], "orders"),
+      mockupWorkspace([], "acme", [SCOPED_ORDERS], "orders"),
     ).toBeUndefined();
   });
 });
@@ -222,103 +222,93 @@ const SAAS: MockupModule = {
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
-  categories: [{ id: "saas-catalog", title: "Catalog" }],
-  pages: ["saas-overview", "saas-plans"],
-  tenant: {
-    title: "Workspace",
-    categories: [],
-    pages: ["saas-workspace-general", "saas-workspace-members"],
-  },
+  tenancy: true,
+  widgets: [
+    {
+      id: "saas:workspace-switcher",
+      kind: "workspace-switcher",
+      position: "above-search",
+    },
+    {
+      id: "saas:usage",
+      kind: "sketch",
+      title: "Usage",
+      html: "<p>8 of 10 seats</p>",
+      position: "below-search",
+    },
+  ],
+  settings: [
+    {
+      id: "settings.workspace.billing",
+      title: "Billing",
+      icon: "i-ph-currency-eur",
+    },
+  ],
 };
 const FLEET: MockupModule = {
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  categories: [],
-  pages: ["vehicles"],
+  widgets: [],
+  settings: [],
 };
 
 const PAGES = [
-  { id: "home", title: "Home" },
-  { id: "vehicles", title: "Vehicles" },
-  { id: "saas-overview", title: "Overview" },
-  { id: "saas-plans", title: "Plans", category: "saas-catalog" },
-  { id: "saas-workspace-general", title: "General", icon: "i-ph-gear" },
-  { id: "saas-workspace-members", title: "Members", icon: "i-ph-users" },
-];
+  { id: "home", title: "Home", place: { kind: "app" } },
+  {
+    id: "vehicles",
+    title: "Vehicles",
+    place: { kind: "module", module: "fleet" },
+  },
+] satisfies Parameters<typeof mockupNavigation>[0]["pages"];
 
 function navigationOf(
-  tenancy?: Parameters<typeof mockupNavigation>[0]["tenancy"],
+  modules: readonly MockupModule[],
+  workspace?: Parameters<typeof mockupNavigation>[0]["workspace"],
 ): PreviewNavigation {
   return mockupNavigation({
     title: "Fleet CRM",
     categories: [],
     pages: PAGES,
     active: "home",
-    modules: [SAAS, FLEET],
-    tenancy,
+    modules,
+    workspace,
   });
 }
 
-const itemIds = (navigation: PreviewNavigation, module: string) =>
-  navigation.modules
-    ?.find((entry) => entry.id === module)
-    ?.sections.flatMap((section) => section.items.map((item) => item.id));
-
-describe("the module menu per mode", () => {
-  it("draws the platform side in single-tenant mode and when no mode is given, and the tenant side in SaaS mode, under the side's title (fails when SaaS mode lists the platform pages, or single-tenant mode lists the workspace pages)", () => {
-    const single = navigationOf({ mode: "single" });
-    const saas = navigationOf({ mode: "saas", tenant: "acme" });
-
-    expect(itemIds(single, "saas")).toEqual(["saas-overview", "saas-plans"]);
-    expect(navigationOf().modules).toEqual(single.modules);
-    expect(single.modules?.[0]?.title).toBe("SaaS");
-    expect(itemIds(saas, "saas")).toEqual([
-      "saas-workspace-general",
-      "saas-workspace-members",
+describe("what the installed modules put in the navigation", () => {
+  it("lists every installed module's widgets in the modules' order, each by its kind and position, the sketch's markup drawn at the default height (fails when a widget is dropped, reordered, or a sketch loses its caption or height)", () => {
+    expect(navigationOf([SAAS, FLEET]).moduleWidgets).toEqual([
+      {
+        id: "saas:workspace-switcher",
+        kind: "workspace-switcher",
+        position: "above-search",
+      },
+      {
+        id: "saas:usage",
+        kind: "sketch",
+        position: "below-search",
+        sketch: { html: "<p>8 of 10 seats</p>", height: 120, caption: "Usage" },
+      },
     ]);
-    expect(saas.modules?.[0]?.title).toBe("Workspace");
-    expect(saas.modules?.[0]?.icon).toBe("i-ph-buildings");
+    expect(navigationOf([FLEET]).moduleWidgets).toBeUndefined();
   });
 
-  it("draws a module without a tenant side as it is in SaaS mode, and draws the SaaS mode menu without a tenant when the spec lists none (fails when SaaS mode empties a module with no tenant side)", () => {
-    const saas = navigationOf({ mode: "saas" });
+  it("carries the workspace it is given, and none otherwise, whatever modules are installed (fails when the workspace is dropped or invented from a module)", () => {
+    const workspace = { tenants: TENANTS, active: "acme", hidden: [] };
 
-    expect(itemIds(saas, "fleet")).toEqual(["vehicles"]);
-    expect(itemIds(saas, "saas")).toEqual([
-      "saas-workspace-general",
-      "saas-workspace-members",
-    ]);
+    expect(navigationOf([SAAS], workspace).workspace).toEqual(workspace);
+    expect(navigationOf([SAAS]).workspace).toBe(undefined);
   });
 
-  it("never lists a page of either side among the spec's sections, in either mode (fails when the side not drawn falls back into the default section)", () => {
-    for (const tenancy of [
-      { mode: "single" },
-      { mode: "saas", tenant: "acme" },
-    ] as const) {
+  it("never lists a module page in the spec's sections, with or without a tenancy module (fails when a module's page falls back into the default section)", () => {
+    for (const modules of [[FLEET], [SAAS, FLEET]]) {
       expect(
-        navigationOf(tenancy).sections.flatMap((section) =>
+        navigationOf(modules).sections.flatMap((section) =>
           section.items.map((item) => item.id),
         ),
       ).toEqual(["home"]);
     }
-  });
-
-  it("carries the workspace it is given, and none otherwise (fails when the workspace is dropped or invented)", () => {
-    const workspace = { tenants: TENANTS, active: "acme", hidden: [] };
-
-    expect(
-      mockupNavigation({
-        title: "Fleet CRM",
-        categories: [],
-        pages: PAGES,
-        active: "home",
-        workspace,
-      }).workspace,
-    ).toEqual(workspace);
-    expect(navigationOf({ mode: "saas", tenant: "acme" }).workspace).toBe(
-      undefined,
-    );
   });
 });
 
@@ -327,11 +317,12 @@ function parsedWith(changes: Record<string, Received>) {
 }
 
 describe("the tenants of a mockup state", () => {
-  it("keeps the tenants and a module's tenant side the contract sends (fails when the guard drops either)", () => {
+  it("keeps the tenants and a module's tenancy and widgets the contract sends (fails when the guard drops any)", () => {
     const parsed = parsedWith({ tenants: TENANTS, modules: [SAAS] });
 
     expect(parsed?.tenants).toEqual(TENANTS);
-    expect(parsed?.modules?.[0]?.tenant).toEqual(SAAS.tenant);
+    expect(parsed?.modules?.[0]?.tenancy).toBe(true);
+    expect(parsed?.modules?.[0]?.widgets).toEqual(SAAS.widgets);
   });
 
   it("keeps a state with no tenants, as the spec without fixtures sends it (fails when the guard requires them)", () => {
@@ -344,21 +335,48 @@ describe("the tenants of a mockup state", () => {
     ["a tenant without an id", { tenants: [{ name: "Acme" }] }],
     ["a tenant without a name", { tenants: [{ id: "acme" }] }],
     ["a plan that is not a string", { tenants: [{ ...TENANTS[0], plan: 3 }] }],
+    ["a tenancy that is not true", { modules: [{ ...SAAS, tenancy: 1 }] }],
+    ["widgets that are not a list", { modules: [{ ...SAAS, widgets: 3 }] }],
     [
-      "a tenant side without a title",
-      { modules: [{ ...SAAS, tenant: { categories: [], pages: [] } }] },
+      "a widget of an unknown kind",
+      {
+        modules: [
+          {
+            ...SAAS,
+            widgets: [{ id: "x", kind: "chart", position: "above-search" }],
+          },
+        ],
+      },
     ],
     [
-      "a tenant side page that is not an id",
-      { modules: [{ ...SAAS, tenant: { ...SAAS.tenant, pages: [3] } }] },
+      "a widget at an unknown position",
+      {
+        modules: [
+          {
+            ...SAAS,
+            widgets: [
+              { id: "x", kind: "workspace-switcher", position: "footer" },
+            ],
+          },
+        ],
+      },
     ],
     [
-      "a tenant side category that is not one",
-      { modules: [{ ...SAAS, tenant: { ...SAAS.tenant, categories: [1] } }] },
+      "a sketch widget without markup",
+      {
+        modules: [
+          {
+            ...SAAS,
+            widgets: [{ id: "x", kind: "sketch", position: "above-search" }],
+          },
+        ],
+      },
     ],
     [
-      "a tenant side that is not an object",
-      { modules: [{ ...SAAS, tenant: 1 }] },
+      "a settings page without an icon",
+      {
+        modules: [{ ...SAAS, settings: [{ id: "settings.a", title: "A" }] }],
+      },
     ],
   ])(
     "refuses a state with %s (fails when the guard skips that part)",
@@ -380,6 +398,7 @@ describe("the workspace of a preview navigation, and the tenant message", () => 
 
   it("accepts a navigation with a workspace, and refuses one whose tenants, active id or hidden rows are malformed (fails when the guard reads the workspace's top level alone)", () => {
     expect(isPreviewNavigation(navigation)).toBe(true);
+    expectTypeOf(isPreviewNavigation).guards.toExtend<PreviewNavigation>();
     expect(isPreviewNavigation({ sections: [] })).toBe(true);
     for (const workspace of [
       3,
