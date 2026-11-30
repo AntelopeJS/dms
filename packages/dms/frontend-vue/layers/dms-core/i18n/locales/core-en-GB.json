@@ -742,6 +742,7 @@
         "row_not_object": "A row is a JSON object",
         "exists": "Another mockup already has this name",
         "no_free_name": "No free name for the copy: give one",
+        "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
       },

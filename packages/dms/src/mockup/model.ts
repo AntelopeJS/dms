@@ -31,6 +31,20 @@ import {
 
 /** A mockup name or a page id. */
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/**
+ * `text` as a run of ASCII letters and digits joined by single dashes, cut at
+ * `max` characters, no dash at either end; empty when `text` has no letter or
+ * digit.
+ */
+export function slugOfText(text: string, max: number): string {
+  return text
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, max)
+    .replace(/-+$/, "");
+}
+
 /** A fixture key or an annotation id. */
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /** The names `/api/mockup/<segment>` routes take before a mockup's own. */
