@@ -3,7 +3,7 @@ import {
   createExportJobs,
   type ExportWork,
   type PrintedExport,
-} from "../../../mcp/mockup-export/jobs";
+} from "../../../mcp/mockup-export";
 import { type MockupName, parseMockupName } from "../../../mockup";
 
 function mockupName(raw: string): MockupName {
