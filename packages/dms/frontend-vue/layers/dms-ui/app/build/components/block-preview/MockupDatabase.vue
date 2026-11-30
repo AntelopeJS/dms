@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type {
-  MockupDatabase,
-  MockupDatabaseTab,
-} from "../../composables/block-preview/useMockupDatabase";
+import type { MockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import {
   SCHEMA_EXPLORER_COMPONENT,
   SCHEMA_EXPLORER_PACKAGE,
@@ -13,7 +10,8 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
 /**
  * The DB explorer, over the canvas: the mockup's data model as an ERD and a
  * data browser, drawn by `dms-database`'s schema explorer when that module is
- * installed, and as the spec's entities in JSON. The explorer reads the
+ * installed, with its own Diagram/Data switch, and as the spec's entities in
+ * JSON. The explorer reads the
  * spec's entities, or the database the spec's connection introspects; a
  * toggle picks one when the mockup has both. Above the data of a spec entity,
  * a bar counts its rows and links to the pages that use it. Without the
@@ -22,14 +20,8 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  */
 const props = defineProps<{ database: MockupDatabase }>();
 
-const TAB_ICONS: Record<MockupDatabaseTab, string> = {
-  diagram: "i-ph-graph",
-  data: "i-ph-table",
-  json: "i-ph-brackets-curly",
-};
-
 const { t } = useI18n();
-const { source, tab, view, table } = props.database;
+const { source, view, table, isJsonShown } = props.database;
 const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
 </script>
 
@@ -46,21 +38,18 @@ const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
       <h2 class="text-highlighted text-sm font-semibold">
         {{ t("dms.mockup.database") }}
       </h2>
-      <div class="flex gap-0.5" role="group">
-        <UButton
-          v-for="id in database.tabs.value"
-          :key="id"
-          size="sm"
-          color="neutral"
-          :variant="id === tab ? 'soft' : 'ghost'"
-          :icon="TAB_ICONS[id]"
-          :aria-pressed="id === tab"
-          :data-dms-mockup-database-tab="id"
-          @click="tab = id"
-        >
-          {{ t(`dms.mockup.database_tab_${id}`) }}
-        </UButton>
-      </div>
+      <UButton
+        v-if="database.hasJson.value"
+        size="sm"
+        color="neutral"
+        :variant="isJsonShown ? 'soft' : 'ghost'"
+        icon="i-ph-brackets-curly"
+        :aria-pressed="isJsonShown"
+        data-dms-mockup-database-json-toggle
+        @click="isJsonShown = !isJsonShown"
+      >
+        {{ t("dms.mockup.database_tab_json") }}
+      </UButton>
       <div class="ms-auto flex items-center gap-2">
         <div
           v-if="database.sources.value.length > 1"
@@ -98,13 +87,13 @@ const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
       </div>
     </header>
     <pre
-      v-if="tab === 'json'"
+      v-if="isJsonShown"
       class="bg-muted text-default m-3 min-h-0 flex-1 overflow-auto rounded-md p-3 font-mono text-xs"
       data-dms-mockup-database-json
       >{{ database.json.value }}</pre>
     <template v-else-if="explorer">
       <div
-        v-if="database.entity.value && tab === 'data'"
+        v-if="database.entity.value && view === 'data'"
         class="border-default bg-muted flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
         data-dms-mockup-database-bar
       >
@@ -139,7 +128,6 @@ const explorer = computed(() => resolveDmsComponent(SCHEMA_EXPLORER_COMPONENT));
           :is="explorer"
           v-model:view="view"
           v-model:table="table"
-          :hide-view-switch="true"
           :source="database.explorerSource.value"
           data-dms-mockup-database-explorer
         />

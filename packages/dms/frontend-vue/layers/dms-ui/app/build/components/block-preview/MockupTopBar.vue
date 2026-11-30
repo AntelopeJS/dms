@@ -150,6 +150,7 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
       </div>
       <div class="flex gap-0.5">
         <MockupShortcutTip
+          v-if="!isPageHidden"
           :label="t('dms.mockup.preview_hint')"
           shortcut="preview"
         >
@@ -158,7 +159,6 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
             color="neutral"
             :variant="isPreviewing ? 'soft' : 'ghost'"
             icon="i-ph-play"
-            :disabled="isPageHidden"
             :aria-pressed="isPreviewing"
             data-dms-mockup-preview-toggle
             @click="isPreviewing = !isPreviewing"

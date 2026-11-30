@@ -10,9 +10,6 @@ import {
 /** Where the explorer reads its schema: the spec's entities, or the database the spec connects to. */
 export type MockupDatabaseSource = "spec" | "connection";
 
-/** A tab of the explorer: the diagram and the data browser are the schema explorer's two views. */
-export type MockupDatabaseTab = SchemaExplorerView | "json";
-
 interface DatabaseOptions {
   /** The state on screen: the previewed version's, else the current one's. */
   shown: Readonly<Ref<MockupState | undefined>>;
@@ -41,11 +38,12 @@ export interface MockupDatabase {
   sources: Readonly<Ref<MockupDatabaseSource[]>>;
   /** The source on screen: the one picked, else the introspected database when the spec has a connection, else the spec's entities. */
   source: WritableComputedRef<MockupDatabaseSource>;
-  /** The tabs, in order: Entities JSON only when the spec has entities. */
-  tabs: Readonly<Ref<MockupDatabaseTab[]>>;
-  tab: WritableComputedRef<MockupDatabaseTab>;
-  /** The explorer's view: the tab, while it is the diagram or the data. */
-  view: WritableComputedRef<SchemaExplorerView>;
+  /** The explorer's view, which its own Diagram/Data switch moves. */
+  view: Ref<SchemaExplorerView>;
+  /** Whether the spec has entities, whose JSON the explorer can show. */
+  hasJson: Readonly<Ref<boolean>>;
+  /** Whether the entities' JSON is on screen in place of the explorer: never while the spec has none. */
+  isJsonShown: WritableComputedRef<boolean>;
   /** The table the explorer has open, by name. */
   table: Ref<string | undefined>;
   explorerSource: Readonly<Ref<SchemaExplorerSource>>;
@@ -60,11 +58,12 @@ export interface MockupDatabase {
 }
 
 /**
- * The state of the DB explorer: whether it is open, the source, the tab and
- * the table it is on. The source defaults to the introspected database when
- * the spec has a connection, else to the spec's entities, and a source or a
- * tab the state on screen no longer offers falls back to the default, so a
- * past version without entities never leaves the explorer on a dead choice.
+ * The state of the DB explorer: whether it is open, the source, the view,
+ * the JSON and the table it is on. The source defaults to the introspected
+ * database when the spec has a connection, else to the spec's entities, and a
+ * source or the JSON the state on screen no longer offers falls back to the
+ * default, so a past version without entities never leaves the explorer on a
+ * dead choice.
  */
 export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   const entities = computed(() => options.shown.value?.entities ?? []);
@@ -107,21 +106,12 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     }
   });
 
-  const tabs = computed((): MockupDatabaseTab[] =>
-    hasEntities.value ? ["diagram", "data", "json"] : ["diagram", "data"],
-  );
-  const pickedTab = ref<MockupDatabaseTab>("diagram");
-  const tab = computed<MockupDatabaseTab>({
-    get: () =>
-      tabs.value.includes(pickedTab.value) ? pickedTab.value : "diagram",
-    set: (next) => {
-      pickedTab.value = next;
-    },
-  });
-  const view = computed<SchemaExplorerView>({
-    get: () => (tab.value === "data" ? "data" : "diagram"),
-    set: (next) => {
-      tab.value = next;
+  const view = ref<SchemaExplorerView>("diagram");
+  const isJsonPicked = ref(false);
+  const isJsonShown = computed({
+    get: () => isJsonPicked.value && hasEntities.value,
+    set: (next: boolean) => {
+      isJsonPicked.value = next;
     },
   });
 
@@ -159,9 +149,9 @@ export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
     close,
     sources,
     source,
-    tabs,
-    tab,
     view,
+    hasJson: hasEntities,
+    isJsonShown,
     table,
     explorerSource,
     json: computed(() => JSON.stringify(entitiesSpec(entities.value), null, 2)),
