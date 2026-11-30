@@ -1,4 +1,4 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import { computed, useTemplateRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -41,8 +41,6 @@ interface PageFrameOptions {
   navigation: Readonly<Ref<PreviewNavigation>>;
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
-  /** The header the module store is drawn under. */
-  storeHeader: Readonly<Ref<PreviewHeader>>;
   isPreviewing: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
@@ -53,6 +51,16 @@ interface PageFrameOptions {
   onSectionEdit: (edit: MockupSectionEdit) => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape: () => void;
+}
+
+/** The header the module store is drawn under, in the viewer's language. */
+function useStoreHeader() {
+  const { t } = useI18n();
+  return computed<PreviewHeader>(() => ({
+    title: t("dms.mockup.store_title"),
+    icon: "i-ph-squares-four",
+    description: t("dms.mockup.store_description"),
+  }));
 }
 
 /**
@@ -72,6 +80,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const stageElement = useTemplateRef<HTMLElement>("stage");
   const sketchStates = useMockupSketchStates(sync);
 
+  const storeHeader = useStoreHeader();
   function sync(): void {
     const page = options.currentPage.value;
     if (!page) return;
@@ -79,11 +88,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     const { tenant } = options;
     bridge.post(
       options.isStoreOpen.value
-        ? mockupStoreRender(
-            page,
-            options.navigation.value,
-            options.storeHeader.value,
-          )
+        ? mockupStoreRender(page, options.navigation.value, storeHeader.value)
         : mockupPageRender(
             page,
             tenant.value === undefined
@@ -154,7 +159,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.tenant,
       options.navigation,
       options.isStoreOpen,
-      options.storeHeader,
+      storeHeader,
       options.record,
       options.query,
     ],

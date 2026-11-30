@@ -75,16 +75,10 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * the Overview or a link, is a new entry of the browser's history. The
  * Database button of the top bar, there while the spec has entities or a
  * connection, puts the DB explorer over the canvas, and no key but its Escape
- * reaches the page behind it. The sidebar's Modules button opens the module
- * store over the page: a card for each module the mockup installs, which a
- * click on opens the first page the module adds. While the page on screen
- * belongs to a module, the sidebar draws as the dashboard does inside one.
- * A mockup that installs a module with tenancy, such as `saas`, is in SaaS
- * mode: the frame draws the workspace switcher the module brings over the
- * spec's tenants, and the page's fixtures as the active tenant reads them,
- * the first until another is picked. Export PDF downloads the mockup printed
- * as `mockup_export_pdf` prints it, with its open annotations, its data
- * model, and the tenant on screen in SaaS mode.
+ * reaches the page behind it. The sidebar's Modules button opens the store
+ * of the installed modules. A module with tenancy, such as `saas`, puts the
+ * mockup in SaaS mode, on the first tenant until another is picked. Export
+ * PDF prints the mockup as `mockup_export_pdf` does.
  */
 const props = defineProps<{
   name: string;
@@ -155,11 +149,6 @@ const { tenant, pickTenant } = useMockupTenancy(
   computed(() => shown.value?.tenants),
   props.initialTenant,
 );
-const storeHeader = computed(() => ({
-  title: t("dms.mockup.store_title"),
-  icon: "i-ph-squares-four",
-  description: t("dms.mockup.store_description"),
-}));
 const presenter = useApiErrorPresenter();
 const pdf = useMockupPdfExport({
   name: props.name,
@@ -339,7 +328,6 @@ const {
   tenant,
   navigation,
   isStoreOpen,
-  storeHeader,
   isPreviewing,
   openPage,
   onTenant: pickTenant,
