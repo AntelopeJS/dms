@@ -1025,8 +1025,6 @@
       "database": "Database",
       "database_hint": "Explore the mockup's data model: its diagram and its data",
       "database_close": "Back to the mockup",
-      "database_tab_diagram": "Diagram",
-      "database_tab_data": "Data",
       "database_tab_json": "Entities JSON",
       "tenancy": "View as",
       "tenancy_single": "Single-tenant",

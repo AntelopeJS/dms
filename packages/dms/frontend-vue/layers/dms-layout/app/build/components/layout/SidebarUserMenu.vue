@@ -2,6 +2,7 @@
 import UserIdentity from "./UserIdentity.vue";
 import { useSidebarState } from "./sidebarState";
 import type { DropdownMenuItem } from "@nuxt/ui";
+import { previewPreferences } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 
 interface Props {
   collapsed?: boolean;
@@ -51,6 +52,21 @@ const isOnSettings = computed(
     route.path.startsWith(`${SETTINGS_ROUTE}/`),
 );
 
+/** In a mockup, a pick changes the preview alone and never the user's settings. */
+const shownColorMode = computed(
+  () => previewPreferences.value?.colorMode.value ?? colorModePreference.value,
+);
+
+function pickColorMode(mode: ColorModePreference): void {
+  if (previewPreferences.value) previewPreferences.value.setColorMode(mode);
+  else colorModePreference.value = mode;
+}
+
+function pickLanguage(code: string): void {
+  if (previewPreferences.value) previewPreferences.value.setLocale(code);
+  else void changeLanguage(code);
+}
+
 const preferenceItems = computed<DropdownMenuItem[]>(() => [
   {
     label: t("page.settings.appearance.theme_title"),
@@ -58,10 +74,8 @@ const preferenceItems = computed<DropdownMenuItem[]>(() => [
     children: COLOR_MODE_ENTRIES.map((entry) => ({
       label: t(entry.labelKey),
       type: "checkbox" as const,
-      checked: colorModePreference.value === entry.value,
-      onSelect: () => {
-        colorModePreference.value = entry.value;
-      },
+      checked: shownColorMode.value === entry.value,
+      onSelect: () => pickColorMode(entry.value),
     })),
   },
   {
@@ -71,9 +85,7 @@ const preferenceItems = computed<DropdownMenuItem[]>(() => [
       label: language.name,
       type: "checkbox" as const,
       checked: locale.value === language.code,
-      onSelect: () => {
-        void changeLanguage(language.code);
-      },
+      onSelect: () => pickLanguage(language.code),
     })),
   },
 ]);

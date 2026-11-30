@@ -1,9 +1,24 @@
-import { computed, type WritableComputedRef, type ComputedRef } from "vue";
+import { router as inertiaRouter } from "@inertiajs/vue3";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  type WritableComputedRef,
+  type ComputedRef,
+} from "vue";
 import { readQueryValue } from "../../utils/mockup";
 import { mockupPageQuery, RECORD_QUERY } from "../../utils/mockupLinks";
 import { detach } from "../detach";
 
 const PAGE_QUERY = "page";
+
+/**
+ * The state of each history entry of the viewer: no `page`, so Inertia has no
+ * page to draw again when back or forward returns to it, which would remount
+ * the viewer and lose its state (Preview, the panels). It finds the entry
+ * missing and visits its URL with `preserveState`, and the viewer stays.
+ */
+const VIEWER_ENTRY_STATE = { dmsMockupViewer: true };
 
 /** The page the viewer shows, and the row it shows it on. */
 export interface MockupRoutePage {
@@ -20,7 +35,9 @@ export interface MockupRoutePage {
 /**
  * The page on screen and its row as the URL's `?page=` and `?record=`: each
  * page opened, and each return to the Overview, is a new entry of the
- * browser's history, so back and forward step through them.
+ * browser's history, so back and forward step through them, in the viewer on
+ * screen: Inertia writes its page in each entry it moves to, and the viewer
+ * takes it out ({@link VIEWER_ENTRY_STATE}).
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
@@ -33,15 +50,31 @@ export function useMockupRoutePage(): MockupRoutePage {
       ),
     );
     detach(
-      router.push({
-        query: {
-          ...kept,
-          ...(id !== undefined && { [PAGE_QUERY]: id }),
-          ...(record !== undefined && { [RECORD_QUERY]: record }),
-        },
-      }),
+      router
+        .push({
+          query: {
+            ...kept,
+            ...(id !== undefined && { [PAGE_QUERY]: id }),
+            ...(record !== undefined && { [RECORD_QUERY]: record }),
+          },
+        })
+        .then(forgetInertiaPage),
     );
   }
+
+  let viewerPath: string | undefined;
+  function forgetInertiaPage(): void {
+    if (window.location.pathname !== viewerPath) return;
+    window.history.replaceState(VIEWER_ENTRY_STATE, "", window.location.href);
+  }
+
+  let stopForgetting: (() => void) | undefined;
+  onMounted(() => {
+    viewerPath = window.location.pathname;
+    forgetInertiaPage();
+    stopForgetting = inertiaRouter.on("finish", forgetInertiaPage);
+  });
+  onBeforeUnmount(() => stopForgetting?.());
 
   return {
     page: computed({

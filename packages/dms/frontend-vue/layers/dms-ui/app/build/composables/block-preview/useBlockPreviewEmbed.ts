@@ -1,4 +1,5 @@
 import {
+  computed,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -35,6 +36,9 @@ import {
   previewHeader,
   previewPageLayout,
   previewNavigation,
+  previewPreferences,
+  previewSketchesFramed,
+  type PreviewColorMode,
 } from "./previewNavigation";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
@@ -90,6 +94,13 @@ function applyTheme(theme: PreviewTheme | undefined): void {
   const classes = document.documentElement.classList;
   classes.remove(...PREVIEW_THEMES);
   classes.add(theme);
+}
+
+/** The theme the system asks for now. */
+function systemTheme(): PreviewTheme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 /** The custom property the layout's frame reads its floor height from. */
@@ -167,10 +178,86 @@ function postText(path: string, element: Element): void {
 }
 
 /**
+ * Applies the theme and the locale: the ones the preview's user menu picked,
+ * else the parent's. The picks are published as {@link previewPreferences}
+ * while the preview is mounted. A theme the parent sends on its own, when its
+ * user switches it, replaces the picked one: `forgetColorMode`.
+ */
+function usePickedPreferences(
+  theme: Readonly<Ref<PreviewTheme | undefined>>,
+  locale: Readonly<Ref<string | undefined>>,
+  setLocale: (locale: string) => void,
+) {
+  const pickedColorMode = ref<PreviewColorMode>();
+  const pickedLocale = ref<string>();
+  watch(() => {
+    const picked = pickedColorMode.value;
+    return picked === "system" ? systemTheme() : (picked ?? theme.value);
+  }, applyTheme);
+  watch(
+    () => pickedLocale.value ?? locale.value,
+    (next) => next && setLocale(next),
+    { immediate: true },
+  );
+  onMounted(() => {
+    previewPreferences.value = {
+      colorMode: computed(() => pickedColorMode.value ?? theme.value),
+      setColorMode: (mode) => {
+        pickedColorMode.value = mode;
+      },
+      setLocale: (next) => {
+        pickedLocale.value = next;
+      },
+    };
+  });
+  onBeforeUnmount(() => {
+    previewPreferences.value = undefined;
+  });
+  return {
+    forgetColorMode: () => {
+      pickedColorMode.value = undefined;
+    },
+  };
+}
+
+/**
+ * Posts where each block sits while `inspecting`, at the next frame, and only
+ * when it differs from the last post unless a report forces it.
+ */
+function layoutReporter(inspecting: Ref<boolean>) {
+  let frame: number | undefined;
+  let lastLayout: string | undefined;
+  let isForced = false;
+  return {
+    report: (force = false): void => {
+      if (!inspecting.value) return;
+      isForced ||= force;
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        const forced = isForced;
+        isForced = false;
+        if (!inspecting.value) return;
+        const blocks = blockRects();
+        const layout = JSON.stringify(blocks);
+        if (!forced && layout === lastLayout) return;
+        lastLayout = layout;
+        postToParent(previewLayoutMessage(blocks));
+      });
+    },
+    cancel: (): void => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+    },
+  };
+}
+
+/**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
  * height change and errors back to it. While inspecting, it also reports
- * where each block sits and the text a double-click lands on.
+ * where each block sits and the text a double-click lands on. A theme or a
+ * language the preview's user menu picks ({@link previewPreferences}) wins
+ * over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
@@ -189,27 +276,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
-  let layoutFrame: number | undefined;
-  let lastLayout: string | undefined;
-  let isForced = false;
+  const layout = layoutReporter(inspecting);
+  const reportLayout = layout.report;
 
-  function reportLayout(force = false): void {
-    if (!inspecting.value) return;
-    isForced ||= force;
-    if (layoutFrame !== undefined) return;
-    layoutFrame = window.requestAnimationFrame(() => {
-      layoutFrame = undefined;
-      const forced = isForced;
-      isForced = false;
-      if (!inspecting.value) return;
-      const blocks = blockRects();
-      const layout = JSON.stringify(blocks);
-      if (!forced && layout === lastLayout) return;
-      lastLayout = layout;
-      postToParent(previewLayoutMessage(blocks));
-    });
-  }
-
+  const picks = usePickedPreferences(theme, locale, options.setLocale);
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
@@ -238,11 +308,13 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     },
     theme: (message) => {
       if (message.type !== "theme") return;
+      picks.forgetColorMode();
       theme.value = message.theme;
     },
     inspect: (message) => {
       if (message.type !== "inspect") return;
       inspecting.value = message.enabled;
+      previewSketchesFramed.value = message.enabled;
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;
@@ -267,10 +339,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     if (message) handlers[message.type](message);
   }
 
-  watch(theme, applyTheme);
   watch(revision, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));
-  watch(locale, (next) => next && options.setLocale(next), { immediate: true });
 
   onMounted(() => {
     if (options.fixturesOnly) {
@@ -287,10 +357,11 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     postToParent(previewReadyMessage());
   });
   onBeforeUnmount(() => {
+    previewSketchesFramed.value = true;
     window.removeEventListener("message", onMessage);
     window.removeEventListener("resize", onObserved);
     window.removeEventListener("pointerdown", onPress, true);
-    if (layoutFrame !== undefined) window.cancelAnimationFrame(layoutFrame);
+    layout.cancel();
     observer?.disconnect();
     stopObservingBlocks?.();
   });

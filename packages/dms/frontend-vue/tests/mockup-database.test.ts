@@ -49,14 +49,16 @@ const Explorer: FunctionalComponent<
         },
         "orders",
       ),
-      h(
-        "button",
-        {
-          type: "button",
-          "data-explorer-view": "diagram",
-          onClick: () => emit("update:view", "diagram"),
-        },
-        "diagram",
+      ...["diagram", "data"].map((view) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "data-explorer-view": view,
+            onClick: () => emit("update:view", view),
+          },
+          view,
+        ),
       ),
     ],
   );
@@ -167,15 +169,10 @@ describe("the Database button of the top bar", () => {
   });
 });
 
-describe("the DB explorer's tabs", () => {
+describe("the DB explorer's views", () => {
   it("mounts the explorer registered as DmsDatabaseSchemaExplorer on the diagram, with the spec's entities as a static source (fails when the source is not the entities' schema and rows, or the component is resolved under another name)", async () => {
     await openExplorer({ entities: ENTITIES });
 
-    expect(
-      all("[data-dms-mockup-database-tab]").map(
-        (tab) => tab.dataset.dmsMockupDatabaseTab,
-      ),
-    ).toEqual(["diagram", "data", "json"]);
     expect(find("[data-explorer]")?.dataset.view).toBe("diagram");
     const source = given();
     expect(source?.kind).toBe("static");
@@ -187,33 +184,36 @@ describe("the DB explorer's tabs", () => {
     expect(source.rows.orders).toHaveLength(3);
   });
 
-  it("hides the explorer's own Diagram/Data switch, which the tabs replace (fails when the viewer shows two switches)", async () => {
+  it("leaves the Diagram/Data switch to the explorer and draws none of its own, so one switch shows whatever dms-database version draws it (fails when the viewer hides the explorer's switch, or draws a second one)", async () => {
     await openExplorer({ entities: ENTITIES });
 
-    expect(find("[data-explorer]")?.dataset.hideViewSwitch).toBe("true");
+    expect(find("[data-explorer]")?.dataset.hideViewSwitch).toBe("false");
+    expect(
+      all("[data-dms-mockup-database] header [aria-pressed]").map((button) =>
+        button.hasAttribute("data-dms-mockup-database-json-toggle"),
+      ),
+    ).toEqual([true]);
   });
 
-  it("passes the view both ways: a tab sets the explorer's view, and the explorer's own switch moves the tab (fails when v-model:view is one way)", async () => {
+  it("follows the explorer's own switch (fails when v-model:view is one way)", async () => {
     await openExplorer({ entities: ENTITIES });
-    const pressed = (tab: string) =>
-      find(`[data-dms-mockup-database-tab=${tab}]`)?.getAttribute(
-        "aria-pressed",
-      );
 
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     expect(find("[data-explorer]")?.dataset.view).toBe("data");
-    expect(pressed("data")).toBe("true");
 
     await click("[data-explorer-view=diagram]");
     expect(find("[data-explorer]")?.dataset.view).toBe("diagram");
-    expect(pressed("diagram")).toBe("true");
-    expect(pressed("data")).toBe("false");
   });
 
   it("prints the spec's entities as spec.json writes them, pretty-printed and read-only, with no explorer (fails when the JSON is the state's flat list, not indented, or an editable field)", async () => {
     await openExplorer({ entities: [CUSTOMERS] });
 
-    await click("[data-dms-mockup-database-tab=json]");
+    await click("[data-dms-mockup-database-json-toggle]");
+    expect(
+      find("[data-dms-mockup-database-json-toggle]")?.getAttribute(
+        "aria-pressed",
+      ),
+    ).toBe("true");
 
     const json = find("[data-dms-mockup-database-json]");
     expect(json?.tagName).toBe("PRE");
@@ -244,7 +244,7 @@ describe("the DB explorer's tabs", () => {
 describe("the DB explorer's data bar", () => {
   it("counts the rows of the table the explorer has open and lists the pages that use it, above Data alone (fails when the bar shows on the diagram or with no table, or counts another entity's rows)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     expect(find("[data-dms-mockup-database-bar]")).toBeNull();
 
     await click("[data-explorer-table=orders]");
@@ -263,13 +263,13 @@ describe("the DB explorer's data bar", () => {
       ["dashboard", "Dashboard"],
     ]);
 
-    await click("[data-dms-mockup-database-tab=diagram]");
+    await click("[data-explorer-view=diagram]");
     expect(find("[data-dms-mockup-database-bar]")).toBeNull();
   });
 
   it("opens a page of the list in the viewer and closes the explorer (fails when the page is not opened, or the explorer stays over it)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     await click("[data-explorer-table=orders]");
 
     await click("[data-dms-mockup-database-page=dashboard]");
@@ -282,7 +282,7 @@ describe("the DB explorer's data bar", () => {
     await openExplorer({
       entities: [{ ...ORDERS, pages: [], rows: [] }],
     });
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     await click("[data-explorer-table=orders]");
 
     expect(find("[data-dms-mockup-database-rows]")?.textContent).toContain("0");
@@ -301,16 +301,12 @@ describe("the DB explorer's source", () => {
     expect(given()?.kind).toBe("static");
   });
 
-  it("offers only the introspected DB with a connection and no entities, with no Entities JSON tab (fails when a toggle or a tab shows for what the spec does not have)", async () => {
+  it("offers only the introspected DB with a connection and no entities, with no Entities JSON toggle (fails when a toggle shows for what the spec does not have)", async () => {
     await openExplorer({ connection: "crm" });
 
     expect(given()).toEqual({ kind: "connection", connection: "crm" });
     expect(find("[data-dms-mockup-database-source]")).toBeNull();
-    expect(
-      all("[data-dms-mockup-database-tab]").map(
-        (tab) => tab.dataset.dmsMockupDatabaseTab,
-      ),
-    ).toEqual(["diagram", "data"]);
+    expect(find("[data-dms-mockup-database-json-toggle]")).toBeNull();
   });
 
   it("starts on the introspected DB when the spec has a connection, and the toggle goes to the spec's entities and back (fails when it starts on the entities, or the toggle does not switch the source)", async () => {
@@ -332,7 +328,7 @@ describe("the DB explorer's source", () => {
 
   it("forgets the open table when the source changes, and shows no rows bar over an introspected table (fails when a table of one source stays open on the other)", async () => {
     await openExplorer({ entities: ENTITIES, connection: "crm" });
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     await click("[data-explorer-table=orders]");
     expect(find("[data-dms-mockup-database-bar]")).toBeNull();
 
@@ -347,7 +343,7 @@ describe("the DB explorer's source", () => {
 
   it("forgets the open table when the state on screen no longer has its entity (fails when the explorer keeps a table its schema lacks)", async () => {
     await openExplorer({ entities: ENTITIES });
-    await click("[data-dms-mockup-database-tab=data]");
+    await click("[data-explorer-view=data]");
     await click("[data-explorer-table=orders]");
     expect(find("[data-explorer]")?.dataset.table).toBe("orders");
 
@@ -362,18 +358,15 @@ describe("the DB explorer's source", () => {
 });
 
 describe("the DB explorer without dms-database", () => {
-  it("draws a notice naming @antelopejs/dms-database in place of the diagram and the data, and keeps Entities JSON (fails when the tabs draw nothing, or the JSON goes with them)", async () => {
+  it("draws a notice naming @antelopejs/dms-database in place of the diagram and the data, and keeps Entities JSON (fails when the explorer draws nothing, or the JSON goes with it)", async () => {
     await openExplorer({ entities: ENTITIES }, { isInstalled: false });
 
-    for (const tab of ["diagram", "data"]) {
-      await click(`[data-dms-mockup-database-tab=${tab}]`);
-      expect(find("[data-explorer]")).toBeNull();
-      expect(find("[data-dms-mockup-database-missing]")?.textContent).toContain(
-        "@antelopejs/dms-database",
-      );
-    }
+    expect(find("[data-explorer]")).toBeNull();
+    expect(find("[data-dms-mockup-database-missing]")?.textContent).toContain(
+      "@antelopejs/dms-database",
+    );
 
-    await click("[data-dms-mockup-database-tab=json]");
+    await click("[data-dms-mockup-database-json-toggle]");
     expect(find("[data-dms-mockup-database-missing]")).toBeNull();
     expect(find("[data-dms-mockup-database-json]")?.textContent).toContain(
       '"orders"',

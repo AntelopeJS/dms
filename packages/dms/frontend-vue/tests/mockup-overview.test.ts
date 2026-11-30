@@ -320,6 +320,25 @@ describe("the Overview as the mockup's home", () => {
       `[data-dms-mockup-overview-frame="${id}"] [data-dms-mockup-overview-open]`,
     );
 
+  it("is on screen from the start, while the pages load, with none of a page's tools until a page opens, Preview included (fails when the viewer shows a page's tools before its pages arrive, or Preview off a page)", async () => {
+    await mount(0, { query: HOME });
+    const previewToggle = () => find("[data-dms-mockup-preview-toggle]");
+    expect(previewToggle()).toBeNull();
+    expect(
+      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
+    ).toBe(true);
+    expect(find("[data-dms-mockup-empty]")).not.toBeNull();
+
+    await viewer.publish("state", mockupState({ pages: overviewPages(3) }));
+    expect(overview()).not.toBeNull();
+    expect(previewToggle()).toBeNull();
+
+    runtime.route.query = { ...HOME, page: "p2" };
+    await flush();
+    expect(overview()).toBeNull();
+    expect(previewToggle()).not.toBeNull();
+  });
+
   it("shows Open on the frame hovered, and on the frame picked with a click, and Open opens its page (fails when Open is missing or opens another page)", async () => {
     await mount(4, { query: HOME });
     await measure();
