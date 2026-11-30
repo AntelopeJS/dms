@@ -41,7 +41,11 @@ import {
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
 
-const MIN_SEARCH_LENGTH = 2;
+/**
+ * The shortest search the list route applies: it reads a shorter one as no
+ * search at all and answers every row.
+ */
+export const MIN_SEARCH_LENGTH = 2;
 const IDS_KEY = "ids";
 const ID_KEY_KEY = "idKey";
 

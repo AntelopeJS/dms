@@ -1,193 +1,170 @@
-import {
-  newQuickJSWASMModule,
-  type QuickJSContext,
-  type QuickJSHandle,
-  type QuickJSRuntime,
-  RELEASE_SYNC,
-  shouldInterruptAfterDeadline,
-} from "quickjs-emscripten";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
 import { z } from "zod";
-import {
-  COMPUTE_MEMORY_BYTES,
-  COMPUTE_RESULT_CHARS,
-  COMPUTE_STACK_BYTES,
-  COMPUTE_TIMEOUT_MS,
-} from "./constants";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { JsonValueSchema } from "../json";
-import type { DataRow } from "./datasets";
+import {
+  COMPUTE_RESULT_CHARS,
+  COMPUTE_TERMINATE_GRACE_MS,
+  COMPUTE_TIMEOUT_MS,
+  COMPUTE_WORKER_IDLE_MS,
+  COMPUTE_WORKERS,
+} from "./constants";
+import {
+  RESULT_SIZE_ERROR,
+  SANDBOX_WORKER_MARK,
+  type SandboxJob,
+  type SandboxReply,
+  TIME_LIMIT_ERROR,
+} from "./sandbox-protocol";
 
 /** What a script run gives back: its JSON result, or why it has none. */
 export type SandboxOutcome =
   | { ok: true; value: JsonValue }
   | { ok: false; error: string };
 
-const DATA_GLOBAL = "__dmsData";
-const CODE_GLOBAL = "__dmsCode";
-
-const SETUP = `(() => {
-  "use strict";
-  const data = JSON.parse(globalThis.${DATA_GLOBAL});
-  delete globalThis.${DATA_GLOBAL};
-  globalThis.datasets = data;
-  for (const name of Object.keys(data)) {
-    if (!(name in globalThis)) globalThis[name] = data[name];
-  }
-})()`;
-
-const NO_RESULT = "The script returned nothing: end it with `return <value>`.";
-
-const RUN = `(() => {
-  "use strict";
-  const stringify = JSON.stringify;
-  const code = globalThis.${CODE_GLOBAL};
-  delete globalThis.${CODE_GLOBAL};
-  const AsyncFunction = (async () => {}).constructor;
-  const script = new AsyncFunction(code);
-  return script().then((value) =>
-    value === undefined
-      ? stringify({ ok: false, error: ${JSON.stringify(NO_RESULT)} })
-      : stringify({ ok: true, value }),
-  );
-})()`;
+const WORKER_FILE = join(__dirname, "sandbox-worker.js");
+const STOPPED_ERROR = "The sandbox stopped before the script finished.";
 
 const EnvelopeSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), value: JsonValueSchema }),
   z.object({ ok: z.literal(false), error: z.string() }),
 ]);
 
-const TIME_LIMIT_ERROR = `The script ran longer than ${COMPUTE_TIMEOUT_MS / 1000} s: compute less, or load fewer rows.`;
-const MEMORY_LIMIT_ERROR = `The script used more than ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB: compute less, or load fewer rows.`;
-const RESULT_SIZE_ERROR = `The result is longer than ${COMPUTE_RESULT_CHARS} characters of JSON: aggregate further and return only what the answer needs.`;
-const PENDING_ERROR =
-  "The script awaited something that never settles: compute synchronously.";
-
-function readString(vm: QuickJSContext, handle: QuickJSHandle) {
-  return vm.typeof(handle) === "string" ? vm.getString(handle) : undefined;
+function sandboxFailure(reason: string): SandboxOutcome {
+  return { ok: false, error: `The sandbox failed: ${reason}` };
 }
 
-function stringProp(vm: QuickJSContext, handle: QuickJSHandle, key: string) {
-  const prop = vm.getProp(handle, key);
+type Envelope = z.infer<typeof EnvelopeSchema>;
+
+function envelopeOf(text: string): Envelope | undefined {
   try {
-    return readString(vm, prop);
-  } finally {
-    prop.dispose();
+    return EnvelopeSchema.safeParse(JSON.parse(text)).data;
+  } catch {
+    return undefined;
   }
 }
 
-function describeError(
-  vm: QuickJSContext,
-  handle: QuickJSHandle,
-  deadline: number,
-): string {
-  const message = stringProp(vm, handle, "message") ?? readString(vm, handle);
-  if (Date.now() >= deadline && message === "interrupted") {
-    return TIME_LIMIT_ERROR;
+function outcomeOf(reply: SandboxReply): SandboxOutcome {
+  if ("error" in reply) return { ok: false, error: reply.error };
+  const envelope = envelopeOf(reply.envelope);
+  if (envelope === undefined) {
+    return sandboxFailure("its answer is not readable.");
   }
-  if (message === "out of memory") return MEMORY_LIMIT_ERROR;
-  const name = stringProp(vm, handle, "name");
-  const text = message ?? "The script failed.";
-  return name === undefined ? text : `${name}: ${text}`;
-}
-
-function fail(
-  vm: QuickJSContext,
-  handle: QuickJSHandle,
-  deadline: number,
-): SandboxOutcome {
-  try {
-    return { ok: false, error: describeError(vm, handle, deadline) };
-  } finally {
-    handle.dispose();
-  }
-}
-
-function readEnvelope(vm: QuickJSContext, handle: QuickJSHandle) {
-  const length = vm.getProp(handle, "length");
-  const tooLong = vm.getNumber(length) > COMPUTE_RESULT_CHARS * 2;
-  length.dispose();
-  if (tooLong) return { ok: false, error: RESULT_SIZE_ERROR } as const;
-  const text = readString(vm, handle);
-  if (text === undefined) return { ok: false, error: NO_RESULT } as const;
-  const envelope = EnvelopeSchema.parse(JSON.parse(text));
   if (!envelope.ok) return envelope;
   return JSON.stringify(envelope.value).length > COMPUTE_RESULT_CHARS
-    ? ({ ok: false, error: RESULT_SIZE_ERROR } as const)
+    ? { ok: false, error: RESULT_SIZE_ERROR }
     : envelope;
 }
 
-function settle(
-  runtime: QuickJSRuntime,
-  vm: QuickJSContext,
-  promise: QuickJSHandle,
-  deadline: number,
-): SandboxOutcome {
-  const jobs = runtime.executePendingJobs();
-  if (jobs.error !== undefined) return fail(vm, jobs.error, deadline);
-  const state = vm.getPromiseState(promise);
-  if (state.type === "pending") return { ok: false, error: PENDING_ERROR };
-  if (state.type === "rejected") return fail(vm, state.error, deadline);
-  try {
-    return readEnvelope(vm, state.value);
-  } finally {
-    state.value.dispose();
-  }
+function stop(worker: Worker): void {
+  worker.terminate().then(
+    () => undefined,
+    () => undefined,
+  );
 }
 
-function setGlobal(vm: QuickJSContext, name: string, value: string): void {
-  const handle = vm.newString(value);
-  vm.setProp(vm.global, name, handle);
-  handle.dispose();
+interface IdleWorker {
+  worker: Worker;
+  retire: NodeJS.Timeout;
 }
 
-function evaluate(
-  runtime: QuickJSRuntime,
-  vm: QuickJSContext,
-  datasets: ReadonlyMap<string, readonly DataRow[]>,
-  code: string,
-): SandboxOutcome {
-  setGlobal(vm, DATA_GLOBAL, JSON.stringify(Object.fromEntries(datasets)));
-  const setup = vm.evalCode(SETUP);
-  if (setup.error !== undefined) {
-    return fail(vm, setup.error, Number.POSITIVE_INFINITY);
+let running = 0;
+let idle: IdleWorker | undefined;
+const waiting: Array<() => void> = [];
+
+function spawnWorker(): Worker {
+  const worker = new Worker(WORKER_FILE, { workerData: SANDBOX_WORKER_MARK });
+  worker.unref();
+  return worker;
+}
+
+function takeWorker(): Worker {
+  const warm = idle;
+  if (warm === undefined) return spawnWorker();
+  idle = undefined;
+  clearTimeout(warm.retire);
+  return warm.worker;
+}
+
+function keepWarm(worker: Worker): void {
+  if (idle !== undefined) {
+    stop(worker);
+    return;
   }
-  setup.value.dispose();
-  setGlobal(vm, CODE_GLOBAL, code);
-  const deadline = Date.now() + COMPUTE_TIMEOUT_MS;
-  runtime.setInterruptHandler(shouldInterruptAfterDeadline(deadline));
-  const run = vm.evalCode(RUN);
-  if (run.error !== undefined) return fail(vm, run.error, deadline);
-  try {
-    return settle(runtime, vm, run.value, deadline);
-  } finally {
-    run.value.dispose();
+  const retire = setTimeout(() => {
+    if (idle?.worker === worker) idle = undefined;
+    stop(worker);
+  }, COMPUTE_WORKER_IDLE_MS).unref();
+  idle = { worker, retire };
+}
+
+async function slot(): Promise<void> {
+  if (running < COMPUTE_WORKERS) {
+    running += 1;
+    return;
   }
+  await new Promise<void>((resolve) => waiting.push(resolve));
+}
+
+function release(): void {
+  const next = waiting.shift();
+  if (next === undefined) running -= 1;
+  else next();
+}
+
+function runOn(worker: Worker, job: SandboxJob): Promise<SandboxOutcome> {
+  return new Promise((resolve) => {
+    const finish = (outcome: SandboxOutcome, reusable: boolean) => {
+      clearTimeout(timer);
+      worker.off("message", onMessage);
+      worker.off("error", onError);
+      worker.off("exit", onExit);
+      if (reusable) keepWarm(worker);
+      else stop(worker);
+      resolve(outcome);
+    };
+    const onMessage = (reply: SandboxReply) => finish(outcomeOf(reply), true);
+    const onError = (error: Error) =>
+      finish(sandboxFailure(error.message), false);
+    const onExit = () => finish({ ok: false, error: STOPPED_ERROR }, false);
+    const timer = setTimeout(
+      () => finish({ ok: false, error: TIME_LIMIT_ERROR }, false),
+      job.deadline - Date.now() + COMPUTE_TERMINATE_GRACE_MS,
+    );
+    worker.on("message", onMessage);
+    worker.on("error", onError);
+    worker.on("exit", onExit);
+    worker.postMessage(job);
+  });
 }
 
 /**
  * Runs `code`, the body of an async function, over a fresh copy of the
- * datasets in a QuickJS interpreter of its own: a new WebAssembly instance
- * with no host function, module loader, timer or I/O, under the time, memory
- * and stack limits. Every dataset is a global array under its name, and
- * `datasets` maps the names to them. The function's return value comes back
- * as JSON.
+ * datasets in a QuickJS interpreter on a thread of its own, so the process
+ * keeps answering while it runs: a new runtime and context per run, with no
+ * host function, module loader, timer or I/O, under the time, memory and stack
+ * limits. `datasets` maps each name to its rows as one JSON array. Every
+ * dataset is a global array under its name, and `datasets` maps the names to
+ * them. At most {@link COMPUTE_WORKERS} scripts run at once, and a further
+ * call waits its turn. The time limit counts from the run's start, reading the
+ * datasets included; past it, the host stops the thread. The function's return value
+ * comes back as JSON.
  */
 export async function runDataScript(
-  datasets: ReadonlyMap<string, readonly DataRow[]>,
+  datasets: ReadonlyMap<string, string>,
   code: string,
 ): Promise<SandboxOutcome> {
-  const quickJs = await newQuickJSWASMModule(RELEASE_SYNC);
-  const runtime = quickJs.newRuntime();
-  runtime.setMemoryLimit(COMPUTE_MEMORY_BYTES);
-  runtime.setMaxStackSize(COMPUTE_STACK_BYTES);
-  const vm = runtime.newContext();
+  await slot();
   try {
-    return evaluate(runtime, vm, datasets, code);
+    return await runOn(takeWorker(), {
+      datasets: [...datasets],
+      code,
+      deadline: Date.now() + COMPUTE_TIMEOUT_MS,
+    });
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: `The sandbox failed: ${reason}` };
+    return sandboxFailure(err instanceof Error ? err.message : String(err));
   } finally {
-    vm.dispose();
-    runtime.dispose();
+    release();
   }
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MIN_SEARCH_LENGTH } from "../../implementations/dms-base/search-route";
 import {
   ARCHIVED_QUERY_KEY,
   DEFAULT_FILTER_MODE,
@@ -104,8 +105,18 @@ function forwardSearch(
 ): void {
   const search = query.get(SEARCH_QUERY_KEY);
   if (search === null) return;
-  if (table.source !== undefined && !table.source.search) {
-    throw notSupported("search");
+  if (table.source !== undefined) {
+    if (!table.source.search) throw notSupported("search");
+  } else if (!table.searchable) {
+    throw badRequest(
+      "not_searchable",
+      "This table cannot be searched: filter on a column data_describe_page lists, or load the rows with data_load and search them in data_compute.",
+    );
+  } else if (search.length < MIN_SEARCH_LENGTH) {
+    throw badRequest(
+      "search_too_short",
+      `A search needs at least ${MIN_SEARCH_LENGTH} characters, or the table answers every row: search a longer term, or leave \`search\` out.`,
+    );
   }
   forwarded.set(SEARCH_QUERY_KEY, search);
 }
@@ -187,8 +198,9 @@ function sourceRequest(
 
 /**
  * The request reading one page of a table's rows. A filter, a sort or a
- * search the table does not serve is refused rather than dropped, so a bad
- * one never reads as a valid unfiltered answer. A table in archive mode is
+ * search the table does not serve, and a search shorter than the list route
+ * applies, is refused rather than dropped, so a bad one never reads as a
+ * valid unfiltered answer. A table in archive mode is
  * always sent which rows it lists, active ones unless `archived` asks for the
  * archived ones; a source table's route is sent only what it handles itself.
  */

@@ -20,6 +20,7 @@ import {
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
+import { Searchable } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
   ArchiveField,
@@ -95,7 +96,7 @@ export class LedgerEntry extends Table {
 
 export class LedgerModel extends BasicDataModel(LedgerEntry, LEDGER_TABLE) {}
 
-/** A tenant's ledger, whose entries are archived rather than deleted. */
+/** A tenant's ledger, whose entries are archived rather than deleted, searched on their label. */
 @RegisterDataController()
 export class LedgerDataAPI extends DataController(
   LedgerEntry,
@@ -111,6 +112,7 @@ export class LedgerDataAPI extends DataController(
   declare _id: string;
 
   @Listable()
+  @Searchable()
   @Column({
     name: "Label",
     type: new DefaultDataTypes.StringType(),

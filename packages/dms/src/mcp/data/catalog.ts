@@ -1,6 +1,12 @@
 import { z } from "zod";
 import type { MemberReader } from "./as-member";
-import { ROW_ID_FIELD, SITE_LAYOUT_PATH } from "./constants";
+import {
+  DATA_PAGE_CONCURRENCY,
+  DATA_PAGE_SIZE,
+  ROW_ID_FIELD,
+  SITE_LAYOUT_PATH,
+} from "./constants";
+import { type DataRow, DataRowSchema } from "./datasets";
 import {
   type DataPage,
   type DataTable,
@@ -45,25 +51,22 @@ export async function findTable(
   return table;
 }
 
-const RowSchema = z.record(z.string(), z.json());
-type Row = z.infer<typeof RowSchema>;
-
 const ListAnswerSchema = z.object({
-  results: z.array(RowSchema),
+  results: z.array(DataRowSchema),
   total: z.number(),
   offset: z.number().optional().catch(undefined),
   limit: z.number().optional().catch(undefined),
 });
 
 /** One page of rows, as the member sees them. */
-export interface DataRows {
-  rows: Row[];
+interface DataRows {
+  rows: DataRow[];
   total: number;
   offset: number;
   limit?: number;
 }
 
-function project(row: Row, fields: Set<string>): Row {
+function project(row: DataRow, fields: Set<string>): DataRow {
   return Object.fromEntries(
     Object.entries(row).filter(([key]) => fields.has(key)),
   );
@@ -75,7 +78,7 @@ function project(row: Row, fields: Set<string>): Row {
  * only on a sortable one, and only the fields of its listed columns in each
  * row. A source route that answers every row at once is sliced here.
  */
-export async function readTableRows(
+async function readTableRows(
   reader: MemberReader,
   table: DataTable,
   query: URLSearchParams,
@@ -97,4 +100,75 @@ export async function readTableRows(
     offset: slice?.offset ?? answer.offset ?? 0,
     limit: slice?.limit ?? answer.limit,
   };
+}
+
+/** The query of one page of rows, from `offset`, at most `limit` rows. */
+export type RowsQuery = (offset: number, limit: number) => URLSearchParams;
+
+/** Rows read from `start` until `wanted` are read or the rows run out, and the matching total. */
+export interface ReadRows {
+  rows: DataRow[];
+  total: number;
+}
+
+async function readPages(
+  reader: MemberReader,
+  table: DataTable,
+  queryAt: RowsQuery,
+  pages: Array<{ offset: number; limit: number }>,
+  rows: DataRow[],
+): Promise<void> {
+  for (let i = 0; i < pages.length; i += DATA_PAGE_CONCURRENCY) {
+    const batch = pages.slice(i, i + DATA_PAGE_CONCURRENCY);
+    const read = await Promise.all(
+      batch.map(({ offset, limit }) =>
+        readTableRows(reader, table, queryAt(offset, limit)),
+      ),
+    );
+    for (const [index, page] of read.entries()) {
+      rows.push(...page.rows);
+      if (page.rows.length < (batch[index]?.limit ?? 0)) return;
+    }
+  }
+}
+
+/**
+ * Reads a table's rows from `range.start` until `range.wanted` are read or
+ * the rows run out. A source route that answers every row at once is read
+ * once; a paged list route is read a page at a time, the pages past the first
+ * {@link DATA_PAGE_CONCURRENCY} at once.
+ */
+export async function readRows(
+  reader: MemberReader,
+  table: DataTable,
+  queryAt: RowsQuery,
+  range: { start: number; wanted: number },
+): Promise<ReadRows> {
+  if (table.source !== undefined && !table.source.paginate) {
+    const whole = await readTableRows(
+      reader,
+      table,
+      queryAt(range.start, range.wanted),
+    );
+    return { rows: whole.rows, total: whole.total };
+  }
+  const firstLimit = Math.min(DATA_PAGE_SIZE, range.wanted);
+  const first = await readTableRows(
+    reader,
+    table,
+    queryAt(range.start, firstLimit),
+  );
+  const rows = [...first.rows];
+  if (first.rows.length < firstLimit) return { rows, total: first.total };
+  const end = Math.min(range.start + range.wanted, first.total);
+  const pages: Array<{ offset: number; limit: number }> = [];
+  for (
+    let offset = range.start + first.rows.length;
+    offset < end;
+    offset += DATA_PAGE_SIZE
+  ) {
+    pages.push({ offset, limit: Math.min(DATA_PAGE_SIZE, end - offset) });
+  }
+  await readPages(reader, table, queryAt, pages, rows);
+  return { rows, total: first.total };
 }

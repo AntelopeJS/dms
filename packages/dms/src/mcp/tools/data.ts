@@ -5,7 +5,8 @@ import {
   describePage,
   findTable,
   listPages,
-  readTableRows,
+  readRows,
+  type RowsQuery,
 } from "../data/catalog";
 import {
   COMPUTE_MEMORY_BYTES,
@@ -16,19 +17,19 @@ import {
   DATA_DESCRIBE_PAGE_TOOL_NAME,
   DATA_LIST_PAGES_TOOL_NAME,
   DATA_LOAD_TOOL_NAME,
-  DATA_PAGE_SIZE,
   DATA_READ_ROWS_TOOL_NAME,
   DATA_ROW_CAP,
   DATASET_NAME_PATTERN,
   DATASET_SAMPLE_ROWS,
+  DATASET_SESSION_BYTE_CAP,
+  DATASET_SESSION_IDLE_MS,
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
-  RESERVED_DATASET_NAMES,
 } from "../data/constants";
 import {
   createDatasetRegistry,
   type DataRow,
-  DataRowSchema,
+  isReservedDatasetName,
   type SessionDatasets,
 } from "../data/datasets";
 import type { DataPage, DataTable } from "../data/layouts";
@@ -43,6 +44,12 @@ import {
 } from "../tool";
 
 const SESSION_KEY_SEPARATOR = "\u0000";
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+function megabytes(bytes: number): number {
+  return bytes / BYTES_PER_MEGABYTE;
+}
 
 const datasetRegistry = createDatasetRegistry();
 
@@ -79,8 +86,9 @@ const ROWS_SELECTION = {
 const DATASET_NAME = z
   .string()
   .regex(DATASET_NAME_PATTERN)
-  .refine((name) => !RESERVED_DATASET_NAMES.has(name), {
-    message: "This name is a JavaScript word or global: pick another.",
+  .refine((name) => !isReservedDatasetName(name), {
+    message:
+      "This name is a JavaScript word, a global or an object's own member: pick another.",
   })
   .describe(
     `The dataset's name, the global it is under in ${DATA_COMPUTE_TOOL_NAME} scripts: a lowercase letter, then letters, digits or \`_\`.`,
@@ -185,53 +193,28 @@ async function asMember(
   }
 }
 
-function rowsQuery(selection: RowsSelection, offset: number, limit: number) {
-  const query = new URLSearchParams({
-    offset: String(offset),
-    limit: String(limit),
-  });
-  if (selection.search !== undefined) query.set("search", selection.search);
-  if (selection.archived !== undefined) {
-    query.set("archived", selection.archived);
-  }
-  if (selection.sortField !== undefined) {
-    query.set("sortKey", selection.sortField);
-    query.set("sortDirection", selection.sortDirection ?? "asc");
-  }
-  for (const filter of selection.filters ?? []) {
-    query.append(
-      `filter_${filter.field}`,
-      `${filter.mode}:${filter.value ?? ""}`,
-    );
-  }
-  return query;
-}
-
-/**
- * Pages through the table's list route from `start` until `wanted` rows are
- * read or the rows run out.
- */
-async function pageRows(
-  reader: MemberReader,
-  table: DataTable,
-  selection: RowsSelection,
-  range: { start: number; wanted: number },
-): Promise<{ rows: DataRow[]; total: number }> {
-  const rows: DataRow[] = [];
-  let total = 0;
-  while (rows.length < range.wanted) {
-    const size = Math.min(DATA_PAGE_SIZE, range.wanted - rows.length);
-    const page = await readTableRows(
-      reader,
-      table,
-      rowsQuery(selection, range.start + rows.length, size),
-    );
-    total = page.total;
-    rows.push(...page.rows);
-    if (page.rows.length < size) break;
-    if (range.start + rows.length >= total) break;
-  }
-  return { rows, total };
+function rowsQuery(selection: RowsSelection): RowsQuery {
+  return (offset, limit) => {
+    const query = new URLSearchParams({
+      offset: String(offset),
+      limit: String(limit),
+    });
+    if (selection.search !== undefined) query.set("search", selection.search);
+    if (selection.archived !== undefined) {
+      query.set("archived", selection.archived);
+    }
+    if (selection.sortField !== undefined) {
+      query.set("sortKey", selection.sortField);
+      query.set("sortDirection", selection.sortDirection ?? "asc");
+    }
+    for (const filter of selection.filters ?? []) {
+      query.append(
+        `filter_${filter.field}`,
+        `${filter.mode}:${filter.value ?? ""}`,
+      );
+    }
+    return query;
+  };
 }
 
 function describedTable({
@@ -321,7 +304,10 @@ const readRowsTool = defineTool({
       const table = await findTable(reader, args.page, args.table);
       const start = args.offset ?? 0;
       const wanted = Math.min(args.limit ?? DATA_DEFAULT_LIMIT, DATA_ROW_CAP);
-      const read = await pageRows(reader, table, args, { start, wanted });
+      const read = await readRows(reader, table, rowsQuery(args), {
+        start,
+        wanted,
+      });
       return {
         rows: read.rows,
         total: read.total,
@@ -334,7 +320,7 @@ const readRowsTool = defineTool({
 const loadTool = defineTool({
   name: DATA_LOAD_TOOL_NAME,
   title: "Load a dataset",
-  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows are not shown: the answer gives the row count, the matching \`total\`, the column fields and at most ${DATASET_SAMPLE_ROWS} sample rows. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows together, and a dataset unused for a while may be dropped to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
+  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows are not shown: the answer gives the row count, the matching \`total\`, the column fields and at most ${DATASET_SAMPLE_ROWS} sample rows. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -346,24 +332,27 @@ const loadTool = defineTool({
     asMember(member, async (reader, caller) => {
       const datasets = datasetsOf(caller, sessionId);
       const room = datasets.room(args.name);
-      if (room === 0) {
+      if (room.rows === 0 || room.bytes === 0) {
         return failure(
           "dataset_cap",
-          `This session's datasets already hold ${DATASET_SESSION_ROW_CAP} rows: load again under the name of a dataset you no longer need.`,
+          `This session's datasets already hold ${DATASET_SESSION_ROW_CAP} rows or ${megabytes(DATASET_SESSION_BYTE_CAP)} MB: load again under the name of a dataset you no longer need.`,
         );
       }
       const table = await findTable(reader, args.page, args.table);
-      const wanted = Math.min(args.limit ?? room, room);
-      const read = await pageRows(reader, table, args, { start: 0, wanted });
-      const rows = z.array(DataRowSchema).parse(read.rows);
-      const rowCount = datasets.put(args.name, rows);
+      const wanted = Math.min(args.limit ?? room.rows, room.rows);
+      const read = await readRows(reader, table, rowsQuery(args), {
+        start: 0,
+        wanted,
+      });
+      const rowCount = datasets.put(args.name, read.rows);
+      const kept = read.rows.slice(0, rowCount);
       return {
         name: args.name,
         rowCount,
         total: read.total,
         isPartial: rowCount < read.total,
-        columns: columnsOf(rows),
-        samples: rows.slice(0, DATASET_SAMPLE_ROWS),
+        columns: columnsOf(kept),
+        samples: kept.slice(0, DATASET_SAMPLE_ROWS),
       };
     }),
 });

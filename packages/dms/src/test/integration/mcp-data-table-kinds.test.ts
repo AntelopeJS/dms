@@ -231,6 +231,41 @@ describe("[integration] data tools read a filter the table does not serve", func
   });
 });
 
+describe("[integration] data tools read a search the list route applies, and refuse one it would ignore", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+  it("searches a searchable table", async () => {
+    const token = await memberTokenOf((await seeded()).owner);
+    const { table } = await tablesOf(token, LEDGER_PAGE);
+    expect(table.searchable).to.equal(true);
+    const found = await rowsOf(token, LEDGER_PAGE, { search: "L-open" });
+    expect(valuesOf(found, "label")).to.deep.equal(["L-open"]);
+  });
+
+  it("refuses a search on a table that cannot be searched, where the route answers every row", async () => {
+    const token = await memberTokenOf((await seeded()).owner);
+    const { table } = await tablesOf(token, SALES_PAGE);
+    expect(table.searchable).to.equal(false);
+    const refused = expectRefused(
+      await rowsOf(token, SALES_PAGE, { search: "A-north" }),
+      HTTP_BAD_REQUEST,
+      "not_searchable",
+    );
+    expect(refused.error.detail).to.match(/data_load.*data_compute/);
+  });
+
+  it("refuses a search shorter than the route applies, where it answers every row", async () => {
+    const token = await memberTokenOf((await seeded()).owner);
+    for (const search of ["", "L"]) {
+      const refused = expectRefused(
+        await rowsOf(token, LEDGER_PAGE, { search }),
+        HTTP_BAD_REQUEST,
+        "search_too_short",
+      );
+      expect(refused.error.detail).to.match(/at least 2 characters/);
+    }
+  });
+});
+
 describe("[integration] data tools read a source table, through its own route", function () {
   this.timeout(TEST_TIMEOUT_MS);
   it("pages the rows the route answers whole, with only the listed columns", async () => {

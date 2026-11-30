@@ -22,8 +22,14 @@ export const SOURCE_URL_TOKEN = "{{";
 
 export const DATA_FETCH_TIMEOUT_MS = 30_000;
 
-/** One list request: the most a table view's list route answers at once. */
+/**
+ * One list request: the most a table view's list route answers at once, as
+ * its `limit` parameter is capped to 100 rows.
+ */
 export const DATA_PAGE_SIZE = 100;
+/** The list requests a load keeps in flight at once past its first page. */
+export const DATA_PAGE_CONCURRENCY = 8;
+
 /**
  * The most rows one data_read_rows call gathers by paging. Past it the
  * answer says it is partial rather than guessing the rest.
@@ -33,32 +39,28 @@ export const DATA_DEFAULT_LIMIT = 20;
 
 /** The most rows one MCP session's datasets hold together. */
 export const DATASET_SESSION_ROW_CAP = 50_000;
+/** The most bytes of JSON one MCP session's datasets hold together. */
+export const DATASET_SESSION_BYTE_CAP = 32 * 1024 * 1024;
 /**
  * The rows every session's datasets hold together in the process: past it,
  * the datasets used least recently are evicted.
  */
 export const DATASET_PROCESS_ROW_BUDGET = 200_000;
+/** The bytes of JSON every session's datasets hold together in the process, evicted as the rows are. */
+export const DATASET_PROCESS_BYTE_BUDGET = 256 * 1024 * 1024;
+/** How long a session's datasets stay unused before they are dropped. */
+export const DATASET_SESSION_IDLE_MS = 30 * 60 * 1000;
 /** The MCP sessions whose datasets the process keeps apart before it forgets the oldest. */
 export const DATASET_SESSION_LIMIT = 10_000;
 /** The rows of a loaded dataset data_load shows the model. */
 export const DATASET_SAMPLE_ROWS = 3;
 export const DATASET_NAME_PATTERN = /^[a-z][A-Za-z0-9_]{0,63}$/;
-/** What a dataset may not be called: the sandbox's own globals and words. */
+/**
+ * What a dataset may not be called besides a global or an `Object.prototype`
+ * member: the sandbox's `datasets` and JavaScript's reserved words.
+ */
 export const RESERVED_DATASET_NAMES: ReadonlySet<string> = new Set([
   "datasets",
-  "globalThis",
-  "undefined",
-  "eval",
-  "parseInt",
-  "parseFloat",
-  "isNaN",
-  "isFinite",
-  "decodeURI",
-  "decodeURIComponent",
-  "encodeURI",
-  "encodeURIComponent",
-  "escape",
-  "unescape",
   "arguments",
   "await",
   "break",
@@ -108,7 +110,14 @@ export const RESERVED_DATASET_NAMES: ReadonlySet<string> = new Set([
   "yield",
 ]);
 
+/** The longest a data_compute script runs, its datasets' setup included. */
 export const COMPUTE_TIMEOUT_MS = 5_000;
+/** How long past the time limit the host waits on a sandbox before it stops its thread. */
+export const COMPUTE_TERMINATE_GRACE_MS = 1_000;
+/** The sandbox threads that run at once; a further run waits for one to finish. */
+export const COMPUTE_WORKERS = 2;
+/** How long a sandbox thread waits unused for its next run before it stops. */
+export const COMPUTE_WORKER_IDLE_MS = 60_000;
 export const COMPUTE_MEMORY_BYTES = 256 * 1024 * 1024;
 /**
  * The sandbox's stack. QuickJS's frames also use the host's own stack, so a
