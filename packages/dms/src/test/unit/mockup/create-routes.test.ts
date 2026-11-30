@@ -108,6 +108,18 @@ describe("[unit] POST /api/mockup: create a mockup", () => {
     });
   });
 
+  it("starts a mockup from the example template with no issue and no warning (fails when the shipped example carries a compiler warning)", () => {
+    const read = parseSpec(JSON.stringify(shippedExampleSpec()));
+    if (!read.ok) throw new Error(JSON.stringify(read.issues));
+
+    const compiled = compileSpec(
+      mockupNameSchema.parse("order-desk"),
+      read.spec,
+    );
+
+    expect([...compiled.issues, ...compiled.warnings]).to.deep.equal([]);
+  });
+
   it("never lets two creates of one title share a folder", async () => {
     const { owner } = served();
 

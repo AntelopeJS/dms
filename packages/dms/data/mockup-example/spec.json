@@ -41,6 +41,17 @@
       },
       "tree": [
         {
+          "id": "toolbar",
+          "type": "PageToolbar",
+          "children": [
+            {
+              "id": "period",
+              "type": "PeriodSelector",
+              "options": { "defaultPreset": "last-7-days" }
+            }
+          ]
+        },
+        {
           "type": "Grid",
           "options": { "gap": "1rem", "minColumnWidth": "220px" },
           "children": [
