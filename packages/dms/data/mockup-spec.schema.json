@@ -42,7 +42,6 @@
         "pages": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 50,
           "items": {
             "type": "object",
             "required": [
@@ -90,7 +89,6 @@
     },
     "categories": {
       "type": "array",
-      "maxItems": 50,
       "description": "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
       "items": {
         "type": "object",
@@ -165,7 +163,6 @@
     },
     "modules": {
       "type": "array",
-      "maxItems": 50,
       "uniqueItems": true,
       "description": "The DMS modules the app needs, by their ids in the module store catalog. Building the mockup installs each one (`ajs project modules add <package>`), and the viewer lists them.",
       "items": {
@@ -184,7 +181,6 @@
     },
     "pages": {
       "type": "array",
-      "maxItems": 50,
       "description": "May be empty: create the mockup first and add its pages later.",
       "items": {
         "$ref": "#/$defs/page"

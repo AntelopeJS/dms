@@ -2,7 +2,6 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
 import {
-  MOCKUP_MAX_PAGES,
   freeId,
   slugify,
   type MockupSpecDocument,
@@ -147,7 +146,7 @@ function addCategory(
 ): MockupSpecDocument {
   const categories = specCategories(spec);
   const name = title.trim();
-  if (!name || categories.length >= MOCKUP_MAX_PAGES) return spec;
+  if (!name) return spec;
   const taken = new Set(categories.map((category) => category.id));
   const id = freeId(taken, slugify(name) || CATEGORY_ID_FALLBACK);
   return withCategories(spec, [...categories, { id, title: name }]);

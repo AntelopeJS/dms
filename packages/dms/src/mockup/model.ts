@@ -46,9 +46,6 @@ export const jsonObjectSchema: z.ZodType<JsonObject> = z.record(
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** A fixture key or an annotation id. */
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-/** How many pages a spec holds at most. */
-export const MAX_PAGES = 50;
-
 /** The names `/api/mockup/<segment>` routes take before a mockup's own. */
 export const RESERVED_MOCKUP_NAMES: readonly string[] = ["schema", "example"];
 
@@ -375,8 +372,7 @@ export const mockupBuiltSchema = z
           .object({ path: relativeRouteSchema, title: z.string().optional() })
           .strict(),
       )
-      .min(1)
-      .max(MAX_PAGES),
+      .min(1),
   })
   .strict();
 
@@ -410,10 +406,10 @@ export const specSchema = z
     source: mockupSourceSchema.optional(),
     built: mockupBuiltSchema.optional(),
     data: specDataSchema.optional(),
-    categories: z.array(categorySchema).max(MAX_PAGES).optional(),
+    categories: z.array(categorySchema).optional(),
     sidebar: sidebarSchema.optional(),
-    modules: z.array(z.string()).max(MAX_PAGES).optional(),
-    pages: z.array(pageSchema).max(MAX_PAGES),
+    modules: z.array(z.string()).optional(),
+    pages: z.array(pageSchema),
   })
   .strict()
   .superRefine((spec, context) => {
