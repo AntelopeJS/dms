@@ -217,3 +217,26 @@ describe("the layout a mockup preview reports while inspecting", () => {
     expect(layouts().length).toBe(before + 1);
   });
 });
+
+describe("the language a preview draws in", () => {
+  it("switches i18n to the language the parent sends without remembering it, so the dashboard's locale cookie stays as it was (fails when the preview drops the remember option on its way to i18n)", async () => {
+    const setLocale = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("useI18n", () => ({
+      t: String,
+      locale: ref("en-GB"),
+      locales: ref([{ code: "en-GB" }, { code: "fr-FR" }]),
+      setLocale,
+    }));
+    await mountInspected();
+
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "render",
+      tree: TREE,
+      locale: "fr-FR",
+    });
+    await nextTick();
+
+    expect(setLocale.mock.calls).toEqual([["fr-FR", { remember: false }]]);
+  });
+});

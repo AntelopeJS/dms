@@ -7,7 +7,10 @@ import {
   previewHeader,
   previewPageLayout,
 } from "../../build/composables/block-preview/previewNavigation";
-import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
+import {
+  type PreviewLocaleSetter,
+  useBlockPreviewEmbed,
+} from "../../build/composables/block-preview/useBlockPreviewEmbed";
 import {
   collectPreviewIssues,
   decodePreviewState,
@@ -78,10 +81,10 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
-function switchLocale(code: string): void {
+const switchLocale: PreviewLocaleSetter = (code, options) => {
   const known = locales.value.some((entry) => entry.code === code);
-  if (known && code !== locale.value) void setLocale(code);
-}
+  if (known && code !== locale.value) void setLocale(code, options);
+};
 
 const embed = props.embed
   ? useBlockPreviewEmbed({

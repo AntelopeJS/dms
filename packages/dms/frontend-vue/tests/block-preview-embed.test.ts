@@ -14,6 +14,7 @@ import {
   type FrameCapture,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { previewPreferences } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import {
   PREVIEW_CHANNEL,
   type PreviewState,
@@ -169,13 +170,25 @@ describe("a mockup's frame hands its zoom wheel to the viewer", () => {
   });
 });
 
+describe("the language an embedded preview switches to", () => {
+  it("switches the language a preview's user menu picks without remembering it, so the dashboard's locale cookie stays as it was (fails when the preview's language is saved for the real dashboard)", async () => {
+    mount({ tree: { type: "KpiCard" }, locale: "en-GB" });
+    setLocale.mockClear();
+
+    previewPreferences.value?.setLocale("fr-FR");
+    await nextTick();
+
+    expect(setLocale.mock.calls).toEqual([["fr-FR", { remember: false }]]);
+  });
+});
+
 describe("embedded block preview", () => {
   it("starts from ?state= and tells the parent it is ready", () => {
     mount({ tree: { type: "KpiCard" }, theme: "dark", locale: "fr-FR" });
     expect(embed.tree.value).toEqual({ type: "KpiCard" });
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.classList.contains("light")).toBe(false);
-    expect(setLocale).toHaveBeenCalledWith("fr-FR");
+    expect(setLocale).toHaveBeenCalledWith("fr-FR", { remember: false });
     expect(sent()).toContainEqual({ channel: PREVIEW_CHANNEL, type: "ready" });
   });
 

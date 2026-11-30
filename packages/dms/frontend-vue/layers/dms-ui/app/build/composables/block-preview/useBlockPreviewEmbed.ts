@@ -64,10 +64,20 @@ export interface BlockPreviewEmbed {
   reportError: (message: string) => void;
 }
 
+/**
+ * Switches the preview's language for this frame alone: `remember: false`
+ * keeps it from writing the dashboard's locale cookie, which the real
+ * dashboard in another tab reads.
+ */
+export type PreviewLocaleSetter = (
+  locale: string,
+  options: { remember: false },
+) => void;
+
 interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
   initialState: PreviewState | undefined;
-  setLocale: (locale: string) => void;
+  setLocale: PreviewLocaleSetter;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
    * puts on its document a policy that refuses every live route. A mockup's
@@ -192,7 +202,7 @@ function postText(path: string, element: Element): void {
 function usePickedPreferences(
   theme: Readonly<Ref<PreviewTheme | undefined>>,
   locale: Readonly<Ref<string | undefined>>,
-  setLocale: (locale: string) => void,
+  setLocale: PreviewLocaleSetter,
 ) {
   const pickedColorMode = ref<PreviewColorMode>();
   const pickedLocale = ref<string>();
@@ -202,7 +212,7 @@ function usePickedPreferences(
   }, applyTheme);
   watch(
     () => pickedLocale.value ?? locale.value,
-    (next) => next && setLocale(next),
+    (next) => next && setLocale(next, { remember: false }),
     { immediate: true },
   );
   onMounted(() => {
