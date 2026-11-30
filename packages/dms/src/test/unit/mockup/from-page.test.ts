@@ -242,6 +242,20 @@ describe("[unit] mockup conversion of a live page", () => {
     });
   });
 
+  it("gives a bound table the route parameter filters of the live one (fails a conversion that drops them, so the mockup lists every row)", () => {
+    const routeParamFilters = { id: { field: "authorId", mode: "is" } };
+    const [table] = convert([
+      {
+        name: "table",
+        type: "TableView",
+        controller: "book",
+        config: { routeParamFilters },
+      },
+    ]).page.tree;
+
+    expect(table?.options?.routeParamFilters).to.deep.equal(routeParamFilters);
+  });
+
   it("records the live page it was converted from", () => {
     const { page } = convert([]);
 

@@ -102,6 +102,7 @@ export const TABLE_SOURCE_PICKED = {
   realtimeTopic: true,
   liveHold: true,
   queryParamFilters: true,
+  routeParamFilters: true,
   rowIdKey: true,
   rowActions: true,
   footer: true,
@@ -128,7 +129,6 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
     fetchRowUrl: z.string().optional(),
     periodScope: z.string().optional(),
     capabilities: capabilitiesSchema.optional(),
-    routeParamFilters: TableViewSchema.shape.routeParamFilters,
     formContainer: TableViewSchema.shape.formContainer,
     columns: z.record(z.string(), columnSchema),
     columnGroups: z.record(z.string(), columnGroupSchema).optional(),
@@ -306,7 +306,7 @@ function buildTable(
   );
   const issues = [
     ...checked.issues,
-    ...paramFilterIssues(source, pointer, scope.route),
+    ...paramFilterIssues(source, pointer, scope),
   ];
   if (issues.length > 0) {
     scope.issues.push(...issues);
