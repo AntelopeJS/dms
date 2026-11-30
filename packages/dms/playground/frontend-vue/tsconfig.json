@@ -1,4 +1,5 @@
 {
+  "antelopejs": { "editorOnly": true },
   "extends": "../.frontend-vue-types/tsconfig.json",
   "compilerOptions": {
     "types": ["node", "vite/client"]
