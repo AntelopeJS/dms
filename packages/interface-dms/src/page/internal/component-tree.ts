@@ -1,5 +1,6 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import type { Component } from "../../component";
+import { ownEntry } from "../../internal/own-entry";
 import { getDeclaredComponentChildren } from "./component-target";
 import type { ComponentAccess, ComponentTreeNode } from "../component-tree";
 
@@ -10,7 +11,7 @@ import type { ComponentAccess, ComponentTreeNode } from "../component-tree";
  * either registration would take the other's entry down.
  */
 function childAccess(parent: Component, childId: string): ComponentAccess {
-  if (parent.actions[childId]) return "withheld";
+  if (ownEntry(parent.actions, childId)) return "withheld";
   return "own";
 }
 

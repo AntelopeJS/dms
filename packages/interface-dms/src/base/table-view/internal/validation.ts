@@ -6,6 +6,7 @@ import {
 } from "@antelopejs/interface-data-api/metadata";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
+import { ownEntry } from "../../../internal/own-entry";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
 import {
@@ -239,7 +240,7 @@ function validateKanbanField(
   meta: TableViewMeta,
   groupByField: string,
 ): void {
-  const groupColumn = meta.columns[groupByField];
+  const groupColumn = ownEntry(meta.columns, groupByField);
   if (!groupColumn) {
     throw new Error(
       `TableView kanban groupByField on ${controllerName} references unknown column "${groupByField}"`,
@@ -393,7 +394,7 @@ export function validateDefaultDisplay(
 
 function isSortableColumn(meta: TableViewMeta, key: string): boolean {
   const fields = GetMetadata(meta.target, DataAPIMeta).fields;
-  return fields[key]?.sortable !== undefined;
+  return ownEntry(fields, key)?.sortable !== undefined;
 }
 
 const DAY_GROUPING_TYPE_ID = "date";
