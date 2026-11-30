@@ -60,7 +60,8 @@ function installRuntime(): void {
   vi.stubGlobal("useDmsCookie", () => ref(false));
   vi.stubGlobal("useDmsState", sharedDmsState(states));
   vi.stubGlobal("useFileReadUrls", () => ({
-    getUrl: (key: string) => resolved.value[key],
+    getUrl: (key: string) =>
+      Object.hasOwn(resolved.value, key) ? resolved.value[key] : undefined,
     resolve: async (key: keyof typeof READ_URLS) => {
       resolved.value = { ...resolved.value, [key]: READ_URLS[key] };
     },

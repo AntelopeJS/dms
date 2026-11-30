@@ -19,14 +19,14 @@ export function sectionIn(
   options: RawOptionSection,
   key: string,
 ): RawOptionSection {
-  const section = options[key];
+  const section = Object.hasOwn(options, key) ? options[key] : undefined;
   if (!isObject(section) || isNull(section))
     throw new Error(`The chart options hold no ${key} section`);
   return section;
 }
 
 function callbackIn(owner: RawOptionSection, key: string) {
-  const callback = owner[key];
+  const callback = Object.hasOwn(owner, key) ? owner[key] : undefined;
   if (!isFunction(callback))
     throw new Error(`The chart options hold no ${key} callback`);
   return (value: number) => callback.call(owner, value);
