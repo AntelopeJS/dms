@@ -6,6 +6,7 @@ import { useMockupDocument } from "../../composables/block-preview/useMockupDocu
 import { useMockupEditing } from "../../composables/block-preview/useMockupEditing";
 import { useMockupGridLayout } from "../../composables/block-preview/useMockupGridLayout";
 import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
+import { useMockupActivation } from "../../composables/block-preview/useMockupActivation";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
@@ -28,7 +29,9 @@ import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
-import { mockupWorkspace } from "../../utils/mockupTenancy";
+import { activationScope } from "../../utils/mockupActivation";
+import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import { mockupWorkspace, tenantOf } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -63,7 +66,11 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * place of the current spec, with the comments pinned on it, resolved or not,
  * until the viewer goes back to it or restores it. The Overview is the
  * mockup's home: it lays every page of what is on screen side by side, to
- * look at and comment on, never to edit, and shows while no page is open. A
+ * look at and comment on, never to edit, and shows while no page is open; it
+ * stays mounted, hidden, while one is, so coming back to it boots nothing.
+ * The page's own frame boots once the Overview settled and stays, drawing
+ * nothing while the Overview shows; opening a page shows its capture in the
+ * frame's place until the frame laid the page out, and fades the frame in. A
  * page opened from it shows a ✕, which, as Escape once nothing else takes it,
  * goes back to the Overview where it was. A page fits the canvas's width
  * until it is zoomed, with Ctrl or ⌘ and the wheel, a pinch, or the buttons
@@ -302,6 +309,36 @@ const shortcuts = useMockupViewerShortcuts({
   fitPage: () => pageZoom.fit(),
 });
 
+/** The page the frame is handed: none while the Overview shows, so the frame, which boots once and stays, draws nothing then. */
+const framePage = computed(() =>
+  isOverview.value ? undefined : currentPage.value,
+);
+const captures = mockupCaptures(props.name);
+/** Opening a page: its capture shows while the frame lays it out, but only a capture of what the frame draws, the page as it is now at the desktop width, with no tenant's rows. */
+const activation = useMockupActivation({
+  scope: computed(() =>
+    framePage.value
+      ? activationScope(
+          framePage.value.id,
+          tenantOf(tenancy.value),
+          realData.value,
+        )
+      : undefined,
+  ),
+  layout: editing.rects,
+  capture: computed(() => {
+    const page = framePage.value;
+    if (!page || width.value !== "desktop") return undefined;
+    if (tenantOf(tenancy.value) !== undefined) return undefined;
+    const capture = captures.value.get(page.id);
+    return capture?.key === captureKey(page, realData.value)
+      ? capture
+      : undefined;
+  }),
+  isRequested: computed(() => requestedPage.value !== undefined),
+  isSettled: overview.isSettled,
+});
+
 const {
   bridge,
   sketchStates,
@@ -321,7 +358,7 @@ const {
   width,
   shown,
   pages,
-  currentPage,
+  currentPage: framePage,
   record,
   query,
   realData,
@@ -423,12 +460,33 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             </p>
           </div>
           <div v-show="pages.length" class="mx-auto" :style="boxStyle">
-            <div ref="stage" class="relative" :style="stageStyle">
+            <div
+              ref="stage"
+              class="relative"
+              :style="stageStyle"
+              :data-dms-mockup-activation="activation.phase.value"
+            >
+              <img
+                v-if="activation.image.value && currentPage"
+                :src="activation.image.value.url"
+                alt=""
+                draggable="false"
+                class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
+                :style="{ width: `${frameWidth}px` }"
+                :data-dms-mockup-activation-capture="currentPage.id"
+                :data-title="currentPage.title"
+                :data-blocks="activation.image.value.blocks?.length ?? 0"
+              />
               <iframe
                 ref="preview"
                 :key="previewSrc"
-                class="bg-default ring-default block rounded-md ring-1"
-                :src="previewSrc"
+                class="bg-default ring-default relative block rounded-md ring-1"
+                :class="
+                  activation.isFrameShown.value
+                    ? 'opacity-100 transition-opacity duration-150 motion-reduce:transition-none'
+                    : 'pointer-events-none opacity-0'
+                "
+                :src="activation.isBooted.value ? previewSrc : undefined"
                 :title="t('dms.mockup.frame_title')"
                 :style="previewStyle"
               />
@@ -476,7 +534,8 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           </div>
         </main>
         <MockupOverview
-          v-if="isOverview && pages.length"
+          v-if="pages.length"
+          v-show="isOverview"
           class="absolute inset-0"
           :overview="overview"
           :pins="pins"

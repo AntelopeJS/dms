@@ -292,7 +292,10 @@ export function overviewDriver(current: () => MountedViewer) {
   const findAll: FindAll = (selector) => [
     ...current().host.querySelectorAll<HTMLElement>(selector),
   ];
-  const overview = () => find("[data-dms-mockup-overview]");
+  const overview = () => {
+    const element = find("[data-dms-mockup-overview]");
+    return element?.style.display === "none" ? null : element;
+  };
   const frames = liveFrames(find, findAll);
 
   async function measure(): Promise<void> {

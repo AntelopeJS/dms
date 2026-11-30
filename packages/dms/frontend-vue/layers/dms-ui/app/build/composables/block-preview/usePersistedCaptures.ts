@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
 import {
@@ -46,8 +46,8 @@ interface Upload {
 /**
  * The captures of a mockup's pages on the server, which a browser that never
  * drew the mockup reads instead of drawing every page live. Reading them is
- * one request, made when the viewer is built, once per session: what it
- * answers is kept in the capture store beside what this browser captured,
+ * one request, made in the browser when the viewer is mounted, never during
+ * a server render, once per session: what it answers is kept in the capture store beside what this browser captured,
  * which it never replaces. {@link PersistedCaptures.isSettled} turns true once
  * the answer came, or failed, or {@link SEED_TIMEOUT_MS} passed, so the
  * Overview draws live only the pages the server had no capture of.
@@ -69,13 +69,14 @@ export function usePersistedCaptures(name: string) {
     isSettled.value = true;
   }
 
-  if (!isSettled.value) {
+  onMounted(() => {
+    if (isSettled.value) return;
     timeout = setTimeout(settle, SEED_TIMEOUT_MS);
     $authFetch<JsonValue>(mockupEndpoint(name, MOCKUP_PAGE_CAPTURES_SUFFIX))
       .then((answer) => seedPageCaptures(name, parseSeededCaptures(answer)))
       .catch(() => undefined)
       .finally(settle);
-  }
+  });
   onBeforeUnmount(() => clearTimeout(timeout));
 
   async function put(
