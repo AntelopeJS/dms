@@ -10,6 +10,7 @@ import {
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -280,7 +281,9 @@ function usePageReports(options: OverviewOptions) {
     if (height !== undefined && heights.value.get(page) !== height) {
       heights.value = new Map(heights.value).set(page, height);
     }
-    if (blocks) layouts.value = new Map(layouts.value).set(page, blocks);
+    if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
+      layouts.value = new Map(layouts.value).set(page, blocks);
+    }
   }
   return {
     frames,

@@ -45,6 +45,7 @@ import type {
   MockupSummary,
 } from "./store";
 import { registerCaptureRoutes } from "./capture-routes";
+import { registerPageCaptureRoutes } from "./page-capture-routes";
 import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
 
@@ -182,6 +183,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerHistoryRoutes(store.mockupsDir, engine.presence);
   registerManageRoutes(store.mockupsDir);
   registerCaptureRoutes(store);
+  registerPageCaptureRoutes(store);
   registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
   return MockupController;
 }
