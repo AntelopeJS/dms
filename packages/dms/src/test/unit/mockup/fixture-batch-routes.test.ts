@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { z } from "zod";
 import {
   type JsonObject,
   jsonObjectSchema,
@@ -98,6 +99,10 @@ const ACME = `${BASE}/desk/tenants/acme/pages`;
 const keyOf = (page: string, key: string, prefix = PLAIN) =>
   `${prefix}/${page}/fixtures/${key}`;
 const NOT_THERE = { validateStatus: () => true };
+
+const stateSchema = z.object({
+  pages: z.array(z.object({ id: z.string(), fixtures: z.string().optional() })),
+});
 
 /** The batch a response holds. */
 function batchOf(response: { data: unknown }): JsonObject {
@@ -236,6 +241,30 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
       value: 10,
     });
     expect(restored.headers.etag).to.equal(before.headers.etag);
+  });
+
+  it("names the batch route on each page of the state that reads a fixture, versioned by the batch's digest, and on no other (fails when the state omits it, or versions it by the revision)", async () => {
+    const specFile = join(served().dir, "mockups", "desk", "spec.json");
+    const routes = async () => {
+      const state = stateSchema.parse((await owner.get(`${BASE}/desk`)).data);
+      return Object.fromEntries(
+        state.pages.map((page) => [page.id, page.fixtures]),
+      );
+    };
+    const before = await routes();
+    const batch = await owner.get(`${PLAIN}/orders/fixtures`);
+    await writeFile(specFile, JSON.stringify(specOf(10)));
+    const changed = await routes();
+    await writeFile(specFile, JSON.stringify(specOf(9)));
+    const restored = await routes();
+    const digest = String(batch.headers.etag).replaceAll('"', "");
+
+    expect(before.orders).to.equal(`${PLAIN}/orders/fixtures?v=${digest}`);
+    expect(before.order).to.match(/^\S+\/order\/fixtures\?v=\S+$/);
+    expect(before.empty).to.equal(undefined);
+    expect(changed.orders).to.not.equal(before.orders);
+    expect(changed.order).to.equal(before.order);
+    expect(restored).to.deep.equal(before);
   });
 
   it("runs the owner check once for a batch of three fixtures (fails when the batch asks for each fixture on its own and checks the owner each time)", async () => {

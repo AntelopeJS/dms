@@ -2,11 +2,15 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { fixtureUrl, MOCKUP_API } from "./fixtures";
 import {
+  fixtureForTenant,
   isJsonObject,
   type Json,
+  type JsonObject,
   type MockupName,
   type MockupNode,
+  type MockupPageState,
 } from "./model";
+import type { TenantFixtures } from "./tenancy";
 
 /**
  * The fixtures one page's compiled tree reads, as one answer: each key is the
@@ -22,10 +26,21 @@ export interface FixtureRef {
   key: string;
 }
 
-/** A batch as the route sends it: its JSON text, and the strong ETag over that text. */
+/** A batch as the route sends it: its JSON text, and the digest of that text, which is its strong ETag. */
 export interface FixtureBatchAnswer {
   body: string;
+  digest: string;
   etag: string;
+}
+
+/** What a compiled mockup holds that its fixture batches are read from and kept in. */
+export interface BatchSource {
+  /** Each page's fixtures, keyed by page id. */
+  fixtures: ReadonlyMap<string, JsonObject>;
+  /** The fixtures that answer the rows of a tenant-scoped entity, by page id. */
+  tenantFixtures: TenantFixtures;
+  /** The batches built so far, by tenant and page. */
+  batches: Map<string, FixtureBatchAnswer>;
 }
 
 const REF_PATTERN = /^([^/?#]+)\/fixtures\/([^/?#]+)/;
@@ -73,7 +88,7 @@ export function fixtureRefsOf(
 }
 
 /** The route {@link FixtureBatch} names the fixture `key` of `pageId` by, as `tenant` sees it when one is given. */
-export function batchKeyOf(
+function batchKeyOf(
   name: MockupName,
   pageId: string,
   key: string,
@@ -84,11 +99,70 @@ export function batchKeyOf(
     : `${MOCKUP_API}/${name}/tenants/${encodeURIComponent(tenant)}/pages/${pageId}/fixtures/${key}`;
 }
 
-/** `batch` as the route sends it. */
-export function answerOf(batch: FixtureBatch): FixtureBatchAnswer {
+/** The fixture `key` of page `pageId`, or undefined when it holds none; as `tenant` sees it when one is given. */
+export function fixtureOf(
+  source: BatchSource,
+  pageId: string,
+  key: string,
+  tenant?: string,
+): Json | undefined {
+  const fixtures = source.fixtures.get(pageId);
+  if (!fixtures || !Object.hasOwn(fixtures, key)) return undefined;
+  const scoped = source.tenantFixtures.get(pageId)?.has(key) === true;
+  return fixtureForTenant(fixtures[key], scoped, tenant);
+}
+
+function answerOf(batch: FixtureBatch): FixtureBatchAnswer {
   const body = JSON.stringify(batch);
   const digest = createHash("sha256").update(body).digest("base64url");
-  return { body, etag: `"${digest}"` };
+  return { body, digest, etag: `"${digest}"` };
+}
+
+/**
+ * The batch of `page`, as `tenant` sees it when one is given: every fixture
+ * its trees name. Built once per page and tenant for as long as `source`
+ * stands.
+ */
+export function batchOf(
+  name: MockupName,
+  source: BatchSource,
+  page: Pick<MockupPageState, "id" | "tree" | "realTree">,
+  tenant?: string,
+): FixtureBatchAnswer {
+  const cacheKey = JSON.stringify([tenant, page.id]);
+  const cached = source.batches.get(cacheKey);
+  if (cached) return cached;
+  const batch: FixtureBatch = {};
+  const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
+  for (const ref of fixtureRefsOf(name, trees)) {
+    const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
+    if (fixture === undefined) continue;
+    batch[batchKeyOf(name, ref.pageId, ref.key, tenant)] = fixture;
+  }
+  const answer = answerOf(batch);
+  source.batches.set(cacheKey, answer);
+  return answer;
+}
+
+/**
+ * `pages` with each page that reads a fixture holding the route of its batch,
+ * `?v=` the digest of its content: another page object when what it reads
+ * changed, and a route a cache can keep for as long as it stays.
+ */
+export function withBatchRoutes(
+  name: MockupName,
+  source: BatchSource,
+  pages: readonly MockupPageState[],
+): MockupPageState[] {
+  return pages.map((page) => {
+    const { body, digest } = batchOf(name, source, page);
+    return body === "{}"
+      ? page
+      : {
+          ...page,
+          fixtures: `${MOCKUP_API}/${name}/pages/${page.id}/fixtures?v=${digest}`,
+        };
+  });
 }
 
 /**

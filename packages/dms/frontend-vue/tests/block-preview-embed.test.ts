@@ -199,8 +199,10 @@ describe("embedded block preview", () => {
     expect(setLocale).toHaveBeenCalledWith("fr-FR", { remember: false });
     expect(sent()).toContainEqual({ channel: PREVIEW_CHANNEL, type: "ready" });
   });
+});
 
-  it("draws the tree of a render message and remounts the blocks", async () => {
+describe("the scope of the blocks an embedded preview draws", () => {
+  it("draws the tree of a render message and remounts the blocks of a render that names no scope (fails when a render with no scope keeps the scope of the last)", async () => {
     mount();
     postFromParent({
       channel: PREVIEW_CHANNEL,
@@ -209,11 +211,37 @@ describe("embedded block preview", () => {
       theme: "dark",
     });
     await nextTick();
-    expect(embed.tree.value).toEqual([{ type: "Banner" }]);
-    expect(embed.revision.value).toBe(1);
+    const first = embed.scope.value;
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "render", tree: [] });
+    await nextTick();
+    expect(embed.tree.value).toEqual([]);
+    expect(embed.scope.value).not.toBe(first);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("keeps the scope a render names, so the blocks stay mounted while it stays and remount when it changes (fails when each render moves the scope)", async () => {
+    mount();
+    const render = (scope: string) =>
+      postFromParent({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [{ type: "Banner" }],
+        scope,
+      });
+
+    render("home");
+    const home = embed.scope.value;
+    render("home");
+    const again = embed.scope.value;
+    render("orders");
+
+    expect(home).toBe("home");
+    expect(again).toBe(home);
+    expect(embed.scope.value).toBe("orders");
+  });
+});
+
+describe("the frame an embedded preview draws in", () => {
   it("holds the frame at the floor height the parent asks for, and lifts it on 0 (fails when a short page stops above the window's bottom)", async () => {
     const host = mount();
     host.setAttribute("data-dms-preview-frame", "");
@@ -278,7 +306,7 @@ describe("embedded block preview", () => {
       padding: "no",
     });
     await nextTick();
-    expect(embed.revision.value).toBe(0);
+    expect(embed.scope.value).toBe("");
   });
 
   it("switches the theme on a theme message", async () => {
@@ -299,7 +327,7 @@ describe("embedded block preview", () => {
     postFromParent({ channel: "other", type: "render", tree: [] });
     await nextTick();
     expect(embed.tree.value).toEqual({ type: "KpiCard" });
-    expect(embed.revision.value).toBe(0);
+    expect(embed.scope.value).toBe("");
   });
 
   it("reports each height change and each error to the parent", () => {

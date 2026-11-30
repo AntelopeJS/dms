@@ -1,0 +1,108 @@
+import type { JsonValue } from "../types/json";
+import type { HTTP_NOT_FOUND } from "./http-status";
+import { isString } from "./type-check";
+
+/** A GET `$authFetch` is about to send: its path, and every query parameter, whether the URL or the options hold it. */
+export interface LocalFetchRequest {
+  path: string;
+  query: URLSearchParams;
+}
+
+/** What answers a GET with no request: the data, or the refusal the server would have sent. */
+export type LocalFetchAnswer =
+  { data: JsonValue } | { status: typeof HTTP_NOT_FOUND; message: string };
+
+/** Answers a GET from what the page already holds; undefined leaves it to the network. */
+export type LocalFetchAnswerer = (
+  request: LocalFetchRequest,
+) => LocalFetchAnswer | undefined;
+
+/** A value of a query option: a list repeats its key. */
+type QueryValue = string | number | boolean | null | undefined;
+type QueryOption = Record<string, QueryValue | QueryValue[]>;
+
+/** The part of a fetch's options that decides whether a GET can be answered locally. */
+interface LocalFetchOptions {
+  method?: string;
+  body?: BodyInit | object | null;
+  query?: QueryOption;
+  params?: QueryOption;
+  responseType?: string;
+}
+
+/** The base the path of a relative request is read against. */
+const REQUEST_BASE = "http://local.invalid";
+
+/** The failure of a GET answered locally with a refusal: what ofetch's `FetchError` carries, so blocks read it as they read the server's. */
+class LocalFetchError extends Error {
+  readonly status: number;
+  readonly statusCode: number;
+  readonly data: { message: string };
+  readonly response: { status: number; _data: { message: string } };
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "FetchError";
+    this.status = status;
+    this.statusCode = status;
+    this.data = { message };
+    this.response = { status, _data: { message } };
+  }
+}
+
+let answerer: LocalFetchAnswerer | undefined;
+
+/** Installs the answerer every `$authFetch` GET asks first; undefined removes it. */
+export function setLocalFetchAnswerer(
+  next: LocalFetchAnswerer | undefined,
+): void {
+  answerer = next;
+}
+
+/** `value` as the parameters a query option holds, an array repeating its key. */
+function addQuery(
+  params: URLSearchParams,
+  query: QueryOption | undefined,
+): void {
+  for (const [key, value] of Object.entries(query ?? {})) {
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      if (entry === undefined || entry === null) continue;
+      params.append(key, String(entry));
+    }
+  }
+}
+
+/** The GET `request` and `options` describe, or undefined for a request only the network can answer. */
+function readGet(
+  request: string | Request,
+  options: LocalFetchOptions | undefined,
+): LocalFetchRequest | undefined {
+  const method = (options?.method ?? "GET").toUpperCase();
+  const isJson =
+    options?.responseType === undefined || options.responseType === "json";
+  if (!isString(request) || method !== "GET" || !isJson) return undefined;
+  if (options?.body !== undefined && options.body !== null) return undefined;
+  const url = new URL(request, REQUEST_BASE);
+  addQuery(url.searchParams, options?.query);
+  addQuery(url.searchParams, options?.params);
+  return { path: url.pathname, query: url.searchParams };
+}
+
+/**
+ * The answer of the installed answerer to the GET `request` and `options`
+ * describe, as the promise `$authFetch` returns; undefined when none is
+ * installed, the request is no plain GET, or the answerer leaves it to the
+ * network.
+ */
+export function answerFetchLocally(
+  request: string | Request,
+  options: LocalFetchOptions | undefined,
+): Promise<JsonValue> | undefined {
+  if (!answerer) return undefined;
+  const get = readGet(request, options);
+  const answer = get && answerer(get);
+  if (!answer) return undefined;
+  return "data" in answer
+    ? Promise.resolve(answer.data)
+    : Promise.reject(new LocalFetchError(answer.status, answer.message));
+}

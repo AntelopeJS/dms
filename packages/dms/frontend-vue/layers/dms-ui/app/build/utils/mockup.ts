@@ -96,6 +96,12 @@ export interface MockupPageState {
    * on. Present only when the page names live routes.
    */
   realTree?: PreviewNode[];
+  /**
+   * The route of the page's fixture batch, `?v=` the digest of its content:
+   * it changes with the fixtures the page reads, so a page whose fixtures
+   * changed is another page object. Absent when the page reads no fixture.
+   */
+  fixtures?: string;
   livePage?: MockupLivePage;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
@@ -316,6 +322,7 @@ function isPageState(
     isPreviewTree(value.tree) &&
     (value.realTree === undefined ||
       (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
+    isOptionalString(value.fixtures) &&
     (value.livePage === undefined ||
       (isRecord(value.livePage) && isString(value.livePage.ref))) &&
     isRecord(value.paths) &&

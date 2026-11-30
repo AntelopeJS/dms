@@ -143,7 +143,7 @@ const storeModules = computed(() =>
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
 const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
-const revision = computed(() => embed?.revision.value ?? 0);
+const scope = computed(() => embed?.scope.value ?? "");
 const routeParams = computed(() => embed?.params.value);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
 const isPadded = computed(
@@ -257,7 +257,7 @@ onMounted(async () => {
     </p>
     <div
       v-else
-      :key="revision"
+      :key="scope"
       class="dms-page-stack space-y-6"
       :class="fillClass"
     >

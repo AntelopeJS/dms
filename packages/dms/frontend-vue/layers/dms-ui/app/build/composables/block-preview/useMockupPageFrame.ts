@@ -9,13 +9,19 @@ import type {
   MockupState,
   MockupWidth,
 } from "../../utils/mockup";
-import { mockupPageRender, mockupStoreRender } from "../../utils/mockupFrame";
+import {
+  mockupPageRender,
+  mockupRenderScope,
+  mockupStoreRender,
+  withRenderData,
+} from "../../utils/mockupFrame";
 import type { PreviewHeader } from "../../utils/previewHeader";
 import { withTenantFixtures } from "../../utils/mockupTenancy";
 import { followedRecord, mockupPageParams } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupEditing } from "./useMockupEditing";
+import { useFixtureBatches } from "./useFixtureBatches";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
@@ -78,25 +84,39 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
-  const sketchStates = useMockupSketchStates(sync);
+  const batches = useFixtureBatches(useAuthFetch().$authFetch);
+  const sketchStates = useMockupSketchStates(() => void sync());
 
   const storeHeader = useStoreHeader();
-  function sync(): void {
+  let syncing = 0;
+
+  async function sync(): Promise<void> {
     const page = options.currentPage.value;
     if (!page) return;
+    const turn = ++syncing;
     const tree = sketchStates.treeOf(page, options.realData.value);
-    const { tenant } = options;
+    const tenant = options.tenant.value;
+    const fixtures = options.isStoreOpen.value
+      ? undefined
+      : await batches.of(page, tenant);
+    if (turn !== syncing) return;
     bridge.post(
       options.isStoreOpen.value
         ? mockupStoreRender(page, options.navigation.value, storeHeader.value)
-        : mockupPageRender(
-            page,
-            tenant.value === undefined
-              ? tree
-              : withTenantFixtures(tree, options.name, tenant.value),
-            options.navigation.value,
-            mockupPageParams(page, options.record.value),
-            options.query.value,
+        : withRenderData(
+            mockupPageRender(
+              page,
+              tenant === undefined
+                ? tree
+                : withTenantFixtures(tree, options.name, tenant),
+              options.navigation.value,
+              mockupPageParams(page, options.record.value),
+              options.query.value,
+            ),
+            {
+              scope: mockupRenderScope(page.id, tenant, options.realData.value),
+              fixtures,
+            },
           ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
@@ -114,7 +134,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   const bridge = usePreviewFrame({
     frame: previewElement,
-    onReady: sync,
+    onReady: () => void sync(),
     onSelect: (layoutPath) => {
       editing.selectPath(layoutPath);
       focusCanvas();

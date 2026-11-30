@@ -17,11 +17,10 @@ import {
   type MockupCreatedListener,
 } from "./created-watch";
 import {
-  answerOf,
-  batchKeyOf,
-  type FixtureBatch,
+  batchOf,
   type FixtureBatchAnswer,
-  fixtureRefsOf,
+  fixtureOf,
+  withBatchRoutes,
 } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import type { Clock } from "./generate";
@@ -46,7 +45,7 @@ import type {
   MockupState,
   MockupTenant,
 } from "./model";
-import { fixtureForTenant, parseMockupName, stateParts } from "./model";
+import { parseMockupName, stateParts } from "./model";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
 import { readSpecText, withSpecLock } from "./source";
@@ -127,6 +126,11 @@ const MISSING_SPEC: MockupIssue = {
   message: `${SPEC_FILE} is missing`,
 };
 
+/** `entry` with the route of its fixture batch on each page that reads a fixture. */
+function withFixtureRoutes(name: MockupName, entry: Entry): Entry {
+  return { ...entry, pages: withBatchRoutes(name, entry, entry.pages) };
+}
+
 /** The last good pages of `previous`, listing what is wrong now. */
 function lastGood(
   previous: Entry | undefined,
@@ -149,19 +153,6 @@ function lastGood(
     warnings: [],
     batches: new Map(),
   };
-}
-
-/** The fixture `key` of page `pageId` in `entry`, or undefined when it holds none; as `tenant` sees it when one is given. */
-function fixtureOf(
-  entry: Entry,
-  pageId: string,
-  key: string,
-  tenant?: string,
-): Json | undefined {
-  const fixtures = entry.fixtures.get(pageId);
-  if (!fixtures || !Object.hasOwn(fixtures, key)) return undefined;
-  const scoped = entry.tenantFixtures.get(pageId)?.has(key) === true;
-  return fixtureForTenant(fixtures[key], scoped, tenant);
 }
 
 /**
@@ -319,20 +310,7 @@ export class MockupStore {
   ): Promise<FixtureBatchAnswer | undefined> {
     const entry = await this.current(name);
     const page = entry?.pages.find((candidate) => candidate.id === pageId);
-    if (!entry || !page) return undefined;
-    const cacheKey = JSON.stringify([tenant, pageId]);
-    const cached = entry.batches.get(cacheKey);
-    if (cached) return cached;
-    const batch: FixtureBatch = {};
-    const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
-    for (const ref of fixtureRefsOf(name, trees)) {
-      const fixture = fixtureOf(entry, ref.pageId, ref.key, tenant);
-      if (fixture === undefined) continue;
-      batch[batchKeyOf(name, ref.pageId, ref.key, tenant)] = fixture;
-    }
-    const answer = answerOf(batch);
-    entry.batches.set(cacheKey, answer);
-    return answer;
+    return entry && page && batchOf(name, entry, page, tenant);
   }
 
   /**
@@ -419,11 +397,11 @@ export class MockupStore {
     const revision = (previous?.revision ?? 0) + 1;
     const read = parseSpec(text);
     const entry: Entry = read.ok
-      ? {
+      ? withFixtureRoutes(name, {
           revision,
           ...compileSpec(name, read.spec, this.clock()),
           batches: new Map(),
-        }
+        })
       : lastGood(previous, revision, read.issues);
     this.entries.set(name, entry);
     return entry;

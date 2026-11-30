@@ -19,7 +19,13 @@ import type {
   MockupModule,
   MockupPageState,
 } from "../../utils/mockup";
-import { mockupNavigation, mockupPageRender } from "../../utils/mockupFrame";
+import {
+  mockupNavigation,
+  mockupPageRender,
+  mockupRenderScope,
+  withRenderData,
+} from "../../utils/mockupFrame";
+import { useFixtureBatches } from "../../composables/block-preview/useFixtureBatches";
 import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
@@ -127,15 +133,26 @@ const drawTimeout = useTimeoutFn(
   { immediate: false },
 );
 
-function sync(): void {
+const batches = useFixtureBatches(useAuthFetch().$authFetch);
+
+async function sync(): Promise<void> {
+  const { page } = props;
   renders += 1;
-  asked = { page: props.page.id, key: props.captureKey };
+  asked = { page: page.id, key: props.captureKey };
   drawTimeout.start();
+  const fixtures = await batches.of(page);
+  if (page !== props.page) return;
   bridge.post(
-    mockupPageRender(
-      props.page,
-      mockupDataTree(props.page, props.realData),
-      navigation.value,
+    withRenderData(
+      mockupPageRender(
+        page,
+        mockupDataTree(page, props.realData),
+        navigation.value,
+      ),
+      {
+        scope: mockupRenderScope(page.id, undefined, props.realData),
+        fixtures,
+      },
     ),
   );
   bridge.post(previewInspectMessage(true));
@@ -151,7 +168,7 @@ const bridge = usePreviewFrame({
   onReady: () => {
     fallback.stop();
     emit("booted");
-    sync();
+    void sync();
   },
   onSelect: () => undefined,
   onLayout: (blocks) => {

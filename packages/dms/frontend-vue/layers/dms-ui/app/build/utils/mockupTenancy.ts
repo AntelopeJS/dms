@@ -82,6 +82,21 @@ export function withTenantFixtures(
   return tree.map((node) => scopedNode(node, from, to));
 }
 
+const FIXTURE_BATCH_ROUTE = /^(\/api\/mockup\/[^/]+)\/pages\//;
+
+/**
+ * `route`, the fixture batch of a page of the mockup, as the tenant `tenant`
+ * sees it: moved under the tenant's routes, as {@link withTenantFixtures}
+ * moves a tree's.
+ */
+export function tenantFixtureRoute(route: string, tenant: string): string {
+  return route.replace(
+    FIXTURE_BATCH_ROUTE,
+    (_, mockup: string) =>
+      `${mockup}/tenants/${encodeURIComponent(tenant)}/pages/`,
+  );
+}
+
 /**
  * Each tenant-scoped entity the page `page` holds, with the rows of the
  * tenant `tenant` it shows out of all its rows; empty for a page that holds

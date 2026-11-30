@@ -21,6 +21,7 @@ import {
   settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
+import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
 import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
 import { currentSketchScheme } from "./sketch";
@@ -194,6 +195,39 @@ export function mockupNavigation(
       }),
     ...(widgets.length > 0 && { moduleWidgets: widgets }),
     ...(source.workspace && { workspace: source.workspace }),
+  };
+}
+
+/**
+ * What the blocks a render draws are of: the page, as one tenant sees it when
+ * SaaS mode is on, on its fixtures or its live routes. Another page, tenant or
+ * data mode remounts the blocks; every other change to the page patches them.
+ */
+export function mockupRenderScope(
+  pageId: string,
+  tenant: string | undefined,
+  realData: boolean,
+): string {
+  return JSON.stringify([pageId, tenant ?? null, realData]);
+}
+
+/** What a render brings besides the page's tree. */
+export interface MockupRenderData {
+  /** What the blocks are of; a render with none remounts them. */
+  scope?: string;
+  /** The fixtures the page reads, which the frame answers its blocks' reads from. */
+  fixtures?: PreviewFixtureBatch;
+}
+
+/** `message` naming what its blocks are of and carrying the fixtures they read. */
+export function withRenderData(
+  message: PreviewRenderMessage,
+  data: MockupRenderData,
+): PreviewRenderMessage {
+  return {
+    ...message,
+    ...(data.scope !== undefined && { scope: data.scope }),
+    ...(data.fixtures && { fixtures: data.fixtures }),
   };
 }
 

@@ -12,6 +12,10 @@ import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
+  isPreviewFixtureBatch,
+  type PreviewFixtureBatch,
+} from "./previewFixtureAnswers";
+import {
   isPreviewTheme,
   isPreviewTree,
   type PreviewTheme,
@@ -92,6 +96,17 @@ export interface PreviewRenderMessage {
   params?: Record<string, string>;
   /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
   query?: Record<string, string>;
+  /**
+   * What the blocks drawn are of: a render of the same scope patches them in
+   * place, and one of another scope remounts them. A render with none
+   * remounts them, as every render did before scopes.
+   */
+  scope?: string;
+  /**
+   * The fixtures the page reads, which the frame answers its blocks' reads
+   * from with no request; the previous ones stay when absent.
+   */
+  fixtures?: PreviewFixtureBatch;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -287,7 +302,19 @@ function isRenderMessage(
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
-    [value.params, value.query].every(isOptionalStringRecord)
+    [value.params, value.query].every(isOptionalStringRecord) &&
+    hasRenderData(value.scope, value.fixtures)
+  );
+}
+
+/** Whether the scope and the fixtures of a `render`, when it has them, are well formed. */
+function hasRenderData(
+  scope: Parameters<typeof isString>[0],
+  fixtures: Parameters<typeof isPreviewFixtureBatch>[0],
+): boolean {
+  return (
+    (scope === undefined || isString(scope)) &&
+    (fixtures === undefined || isPreviewFixtureBatch(fixtures))
   );
 }
 

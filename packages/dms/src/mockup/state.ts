@@ -56,6 +56,12 @@ export interface MockupPageState {
    * only when the page has `liveRoutes`; its layout paths are `tree`'s.
    */
   realTree?: MockupNode[];
+  /**
+   * The route of the page's fixture batch, `?v=` the digest of its content,
+   * set by the store: it changes with the fixtures the page reads. Absent when
+   * the page reads none.
+   */
+  fixtures?: string;
   livePage?: Pick<MockupLivePage, "ref">;
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
