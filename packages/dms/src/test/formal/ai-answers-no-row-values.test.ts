@@ -48,6 +48,17 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "mockup_apply_to_page",
 ];
 
+/**
+ * The tools that read a table's rows as a member and exist to answer their
+ * values: the property holds for the tools that answer a database's shape.
+ */
+function answersRowValues(tool: (typeof MCP_TOOLS)[number]): boolean {
+  return tool.effect === "data";
+}
+
+/** The tools whose answers this property covers. */
+const PROPERTY_TOOLS = MCP_TOOLS.filter((tool) => !answersRowValues(tool));
+
 let project: MappedProject;
 
 function options(echoHidden: boolean): GeneratorOptions {
@@ -79,14 +90,18 @@ function options(echoHidden: boolean): GeneratorOptions {
   };
 }
 
+/** Whether a tool changes anything: a `read` tool does not. */
+function writes(tool: (typeof MCP_TOOLS)[number]): boolean {
+  return tool.effect !== "read";
+}
+
 /** Calls a tool as an agent would, twice for a tool that asks to see its call repeated before it writes. */
 async function callTwice(
   tool: (typeof MCP_TOOLS)[number],
   args: JsonValue,
 ): Promise<{ text: string; isError: boolean }> {
   const first = await tool.call(args, SESSION);
-  const answer =
-    tool.effect === "read" ? first : await tool.call(args, SESSION);
+  const answer = writes(tool) ? await tool.call(args, SESSION) : first;
   return {
     text: answer.content.map(({ text }) => text).join("\n"),
     isError: answer.isError === true,
@@ -107,7 +122,7 @@ function reachedItsWork(text: string): boolean {
   return !text.split("\n").every((line) => SCHEMA_ISSUE.test(line));
 }
 
-describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders`, and every tool that writes refuses `{ $hidden }` sent back and writes nothing", function () {
+describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders`, and every tool that writes refuses `{ $hidden }` sent back and writes nothing. The `data` tools answer a member the rows of the tables they may read, so the property leaves them out", function () {
   this.timeout(OP_TIMEOUT * 10);
 
   useWorkspace();
@@ -126,7 +141,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     for (const name of DRIVEN_APART) expect(names).to.include(name);
   });
 
-  for (const tool of MCP_TOOLS.filter(
+  for (const tool of PROPERTY_TOOLS.filter(
     ({ name }) => !DRIVEN_APART.includes(name),
   )) {
     it(`${tool.name} answers no value of a row for the arguments it accepts`, async () => {
@@ -136,7 +151,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
           argumentsOf(tool.inputSchema, options(false)),
           async (args) => {
             const { text } = await callTwice(tool, args);
-            if (tool.effect !== "read") {
+            if (writes(tool)) {
               project.restore();
               mockups.clear();
             }
@@ -146,7 +161,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
         ),
         {
           seed: SEED,
-          numRuns: tool.effect === "read" ? READ_RUNS : WRITE_RUNS,
+          numRuns: writes(tool) ? WRITE_RUNS : READ_RUNS,
         },
       );
       expect(
@@ -168,7 +183,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     );
   });
 
-  for (const tool of MCP_TOOLS.filter(({ effect }) => effect !== "read")) {
+  for (const tool of PROPERTY_TOOLS.filter(writes)) {
     it(`${tool.name} refuses a $hidden value sent back and writes nothing`, async () => {
       const before = project.files();
       let sent = 0;

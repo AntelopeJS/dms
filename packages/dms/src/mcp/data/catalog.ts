@@ -1,0 +1,174 @@
+import { z } from "zod";
+import type { MemberReader } from "./as-member";
+import {
+  DATA_PAGE_CONCURRENCY,
+  DATA_PAGE_SIZE,
+  ROW_ID_FIELD,
+  SITE_LAYOUT_PATH,
+} from "./constants";
+import { type DataRow, DataRowSchema } from "./datasets";
+import {
+  type DataPage,
+  type DataTable,
+  PageLayoutSchema,
+  readablePages,
+  servedTables,
+  SiteLayoutSchema,
+} from "./layouts";
+import { DataRefusal } from "./refusal";
+import { rowsRequest } from "./rows-request";
+
+const HTTP_NOT_FOUND = 404;
+
+export async function listPages(reader: MemberReader): Promise<DataPage[]> {
+  return readablePages(await reader.get(SITE_LAYOUT_PATH, SiteLayoutSchema));
+}
+
+async function findPage(reader: MemberReader, path: string): Promise<DataPage> {
+  const page = (await listPages(reader)).find((p) => p.path === path);
+  if (page === undefined) throw new DataRefusal(HTTP_NOT_FOUND, "no_page");
+  return page;
+}
+
+export async function describePage(
+  reader: MemberReader,
+  path: string,
+): Promise<{ page: DataPage; tables: DataTable[] }> {
+  const page = await findPage(reader, path);
+  const layout = await reader.get(page.layoutUrl, PageLayoutSchema);
+  return { page, tables: servedTables(layout) };
+}
+
+/** A table of a page, as the page served to the member shows it. */
+export async function findTable(
+  reader: MemberReader,
+  path: string,
+  tableId: string,
+): Promise<DataTable> {
+  const { tables } = await describePage(reader, path);
+  const table = tables.find((t) => t.id === tableId);
+  if (table === undefined) throw new DataRefusal(HTTP_NOT_FOUND, "no_table");
+  return table;
+}
+
+const ListAnswerSchema = z.object({
+  results: z.array(DataRowSchema),
+  total: z.number(),
+  offset: z.number().optional().catch(undefined),
+  limit: z.number().optional().catch(undefined),
+});
+
+/** One page of rows, as the member sees them. */
+interface DataRows {
+  rows: DataRow[];
+  total: number;
+  offset: number;
+  limit?: number;
+}
+
+function project(row: DataRow, fields: Set<string>): DataRow {
+  return Object.fromEntries(
+    Object.entries(row).filter(([key]) => fields.has(key)),
+  );
+}
+
+/**
+ * One page of a table view's rows through its own list route, or a source
+ * table's route, as the member: only filters on the columns it serves, a sort
+ * only on a sortable one, and only the fields of its listed columns in each
+ * row. A source route that answers every row at once is sliced here.
+ */
+async function readTableRows(
+  reader: MemberReader,
+  table: DataTable,
+  query: URLSearchParams,
+): Promise<DataRows> {
+  const request = rowsRequest(table, query);
+  const answer = await reader.get(request.pathAndQuery, ListAnswerSchema);
+  const fields = new Set([ROW_ID_FIELD, ...table.columns.map((c) => c.field)]);
+  const { slice } = request;
+  const results =
+    slice === undefined
+      ? answer.results
+      : answer.results.slice(
+          slice.offset,
+          slice.limit === undefined ? undefined : slice.offset + slice.limit,
+        );
+  return {
+    rows: results.map((row) => project(row, fields)),
+    total: answer.total,
+    offset: slice?.offset ?? answer.offset ?? 0,
+    limit: slice?.limit ?? answer.limit,
+  };
+}
+
+/** The query of one page of rows, from `offset`, at most `limit` rows. */
+export type RowsQuery = (offset: number, limit: number) => URLSearchParams;
+
+/** Rows read from `start` until `wanted` are read or the rows run out, and the matching total. */
+export interface ReadRows {
+  rows: DataRow[];
+  total: number;
+}
+
+async function readPages(
+  reader: MemberReader,
+  table: DataTable,
+  queryAt: RowsQuery,
+  pages: Array<{ offset: number; limit: number }>,
+  rows: DataRow[],
+): Promise<void> {
+  for (let i = 0; i < pages.length; i += DATA_PAGE_CONCURRENCY) {
+    const batch = pages.slice(i, i + DATA_PAGE_CONCURRENCY);
+    const read = await Promise.all(
+      batch.map(({ offset, limit }) =>
+        readTableRows(reader, table, queryAt(offset, limit)),
+      ),
+    );
+    for (const [index, page] of read.entries()) {
+      rows.push(...page.rows);
+      if (page.rows.length < (batch[index]?.limit ?? 0)) return;
+    }
+  }
+}
+
+/**
+ * Reads a table's rows from `range.start` until `range.wanted` are read or
+ * the rows run out. A source route that answers every row at once is read
+ * once; a paged list route is read a page at a time, the pages past the first
+ * {@link DATA_PAGE_CONCURRENCY} at once.
+ */
+export async function readRows(
+  reader: MemberReader,
+  table: DataTable,
+  queryAt: RowsQuery,
+  range: { start: number; wanted: number },
+): Promise<ReadRows> {
+  if (table.source !== undefined && !table.source.paginate) {
+    const whole = await readTableRows(
+      reader,
+      table,
+      queryAt(range.start, range.wanted),
+    );
+    return { rows: whole.rows, total: whole.total };
+  }
+  const firstLimit = Math.min(DATA_PAGE_SIZE, range.wanted);
+  const first = await readTableRows(
+    reader,
+    table,
+    queryAt(range.start, firstLimit),
+  );
+  const rows = [...first.rows];
+  if (first.rows.length < firstLimit) return { rows, total: first.total };
+  const end = Math.min(range.start + range.wanted, first.total);
+  const pages: Array<{ offset: number; limit: number }> = [];
+  for (
+    let offset = range.start + first.rows.length;
+    offset < end;
+    offset += DATA_PAGE_SIZE
+  ) {
+    pages.push({ offset, limit: Math.min(DATA_PAGE_SIZE, end - offset) });
+  }
+  await readPages(reader, table, queryAt, pages, rows);
+  return { rows, total: first.total };
+}

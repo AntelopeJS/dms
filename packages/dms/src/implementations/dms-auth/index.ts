@@ -10,6 +10,7 @@ import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getErrorMessage } from "@antelopejs/interface-dms/base/types";
 import { GenerateHtml } from "@antelopejs/interface-dms/html-render";
 export * from "./account-emails";
+export { issueMemberToken, revokeMemberToken } from "./member-tokens";
 import { AdminInviteTemplate } from "./email-templates";
 import type { JwtPayload } from "jsonwebtoken";
 import { getAuthConfig, getClientBaseUrl, getConfig } from "../../config";
