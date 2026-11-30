@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { mock } from "node:test";
 import { expect } from "chai";
 import type { AxiosInstance } from "axios";
-import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { closeMockupStreams, type MockupEngine } from "../../../mockup";
 import { getBaseUrl } from "../../helpers/http";
@@ -21,44 +20,16 @@ const ORDERS = [
   { _id: "o5", customer: "Evergreen", total: 220, status: "pending" },
 ];
 
-const PEOPLE = [
-  { _id: "a", name: "banana" },
-  { _id: "b", name: "apple" },
-  { _id: "c", name: "Cherry" },
-  { _id: "d", name: "apple pie" },
-  { _id: "e" },
-];
-
-const MIXED = [
-  { _id: "n1", v: -1 },
-  { _id: "d15", v: "1.5" },
-  { _id: "s3", v: "-3" },
-  { _id: "n5", v: -5 },
-  { _id: "d125", v: "1.25" },
-];
-
 const SPEC = JSON.stringify({
   version: 1,
   pages: [
     {
       id: "home",
       title: "Home",
-      fixtures: {
-        orders: ORDERS,
-        revenue: { value: 9 },
-        people: PEOPLE,
-        mixed: MIXED,
-        mixedReversed: [...MIXED].reverse(),
-        mixedRotated: [...MIXED.slice(2), ...MIXED.slice(0, 2)],
-      },
+      fixtures: { orders: ORDERS, revenue: { value: 9 } },
       tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     },
   ],
-});
-
-const rowsSchema = z.object({
-  results: z.array(z.object({ _id: z.string() })),
-  total: z.number(),
 });
 
 const annotationSchema = z.object({
@@ -82,14 +53,6 @@ const specSourceSchema = z.object({
   }),
 });
 
-const idsSchema = rowsSchema.transform((page) =>
-  page.results.map((row) => row._id),
-);
-
-function ids(response: { data: JsonValue }): string[] {
-  return idsSchema.parse(response.data);
-}
-
 describe("[unit] mockup routes: listing and fixtures", () => {
   const served = serveMockupRoutes(SPEC);
   let owner: AxiosInstance;
@@ -106,125 +69,44 @@ describe("[unit] mockup routes: listing and fixtures", () => {
     expect(listed.data).to.have.nested.property("results[0].name", "desk");
   });
 
-  it("sorts, searches and pages an array fixture's rows", async () => {
-    const rows = `${BASE}/desk/pages/home/fixtures/orders/rows`;
-    const sorted = await owner.get(
-      `${rows}?sortKey=total&sortDirection=desc&offset=1&limit=2`,
-    );
-    const searched = await owner.get(`${rows}?search=acme&sortKey=total`);
-    const all = await owner.get(rows);
-
-    expect(ids(sorted)).to.deep.equal(["o4", "o5"]);
-    expect(rowsSchema.parse(sorted.data).total).to.equal(5);
-    expect(ids(searched)).to.deep.equal(["o1", "o4"]);
-    expect(ids(all)).to.deep.equal(["o1", "o2", "o3", "o4", "o5"]);
-  });
-
-  it("filters an array fixture's rows by column as tabs, views and a kanban board send it, on the rows route and its list route (fails when the route ignores filter_<column>)", async () => {
-    const rows = `${BASE}/desk/pages/home/fixtures/orders/rows`;
-    const paid = await owner.get(`${rows}?filter_status=is:paid`);
-    const firstPaid = await owner.get(
-      `${rows}/list?filter_status=is:paid&limit=1`,
-    );
-    const open = await owner.get(
-      `${rows}?filter_status=include:pending,refunded`,
-    );
-    const large = await owner.get(
-      `${rows}?filter_total=greater_than:200&filter_status=is_not:refunded`,
-    );
-
-    expect(ids(paid)).to.deep.equal(["o1", "o3"]);
-    expect(ids(firstPaid)).to.deep.equal(["o1"]);
-    expect(rowsSchema.parse(firstPaid.data).total).to.equal(2);
-    expect(ids(open)).to.deep.equal(["o2", "o4", "o5"]);
-    expect(ids(large)).to.deep.equal(["o2", "o5"]);
-  });
-
-  it("answers the row of a fixture's rows whose id is ?id= on its record route, and 404 for an id no row has (fails when a sub-page with a route reads no row)", async () => {
-    const record = `${BASE}/desk/pages/home/fixtures/orders/record`;
-    const found = await owner.get(`${record}?id=o3`);
-    const missing = await owner.get(`${record}?id=o9`);
-    const unnamed = await owner.get(record);
-
-    expect(found.data).to.deep.equal(ORDERS[2]);
-    expect(missing.status).to.equal(404);
-    expect(unnamed.status).to.equal(404);
-  });
-
-  it("answers the row a table's details view reads where a data controller's get route stands, and 404 for an id no row has (fails when the details drawer reads no row)", async () => {
-    const get = `${BASE}/desk/pages/home/fixtures/orders/rows/get`;
-    const found = await owner.get(`${get}?id=o2&action=details`);
-    const missing = await owner.get(`${get}?id=o9&action=details`);
-
-    expect(found.data).to.deep.equal(ORDERS[1]);
-    expect(missing.status).to.equal(404);
-  });
-
   it("answers an add form's row as sent and an edit form's row with its changes, and keeps neither (fails when a mockup form cannot save and stays open)", async () => {
-    const rows = `${BASE}/desk/pages/home/fixtures/orders/rows`;
-    const added = await owner.put(rows, { customer: "Fable", total: 5 });
-    const edited = await owner.put(`${rows}?id=o2`, { total: 999 });
-    const keyed = await owner.put(`${rows}?id=Corvid&key=customer`, {
+    const fixture = `${BASE}/desk/pages/home/fixtures/orders`;
+    const added = await owner.put(`${fixture}/rows`, {
+      customer: "Fable",
+      total: 5,
+    });
+    const edited = await owner.put(`${fixture}/rows?id=o2`, { total: 999 });
+    const keyed = await owner.put(`${fixture}/rows?id=Corvid&key=customer`, {
       status: "refunded",
     });
-    const after = await owner.get(rows);
+    const after = await owner.get(fixture);
 
     expect(added.data).to.deep.equal({ customer: "Fable", total: 5 });
     expect(edited.data).to.deep.equal({ ...ORDERS[1], total: 999 });
     expect(keyed.data).to.deep.equal({ ...ORDERS[2], status: "refunded" });
-    expect(ids(after)).to.deep.equal(["o1", "o2", "o3", "o4", "o5"]);
-    expect(after.data).to.have.nested.property("results[1].total", 480);
+    expect(after.data).to.deep.equal(ORDERS);
   });
 
-  it("serves a fixture as JSON and refuses rows over one that is not an array", async () => {
+  it("serves a fixture as JSON and refuses a save over one that is not an array of rows", async () => {
     const fixture = await owner.get(`${BASE}/desk/pages/home/fixtures/revenue`);
-    const rows = await owner.get(
+    const save = await owner.put(
       `${BASE}/desk/pages/home/fixtures/revenue/rows`,
+      { value: 1 },
     );
 
     expect(fixture.data).to.deep.equal({ value: 9 });
-    expect(rows.status).to.equal(404);
+    expect(save.status).to.equal(404);
   });
 
-  it("sorts text as people read it and keeps rows missing the value last", async () => {
-    const rows = `${BASE}/desk/pages/home/fixtures/people/rows?sortKey=name`;
-    const ascending = await owner.get(rows);
-    const descending = await owner.get(`${rows}&sortDirection=desc`);
-
-    expect(ids(ascending)).to.deep.equal(["b", "d", "a", "c", "e"]);
-    expect(ids(descending)).to.deep.equal(["c", "a", "d", "b", "e"]);
-  });
-
-  it("sorts numbers and numeric text by value in one order, whatever the rows' order", async () => {
-    const orders = await Promise.all(
-      ["mixed", "mixedReversed", "mixedRotated"].map(async (key) =>
-        ids(
-          await owner.get(
-            `${BASE}/desk/pages/home/fixtures/${key}/rows?sortKey=v`,
-          ),
-        ),
+  it("answers no row route of a fixture: the frame reads its rows from the page's batch (fails when a route that lists, searches or reads one row of a fixture stands again)", async () => {
+    const fixture = `${BASE}/desk/pages/home/fixtures/orders`;
+    const answers = await Promise.all(
+      ["rows", "rows/list", "record?id=o1", "rows/get?id=o1"].map(
+        async (suffix) => (await owner.get(`${fixture}/${suffix}`)).status,
       ),
     );
 
-    expect(orders).to.deep.equal([
-      ["n5", "s3", "n1", "d125", "d15"],
-      ["n5", "s3", "n1", "d125", "d15"],
-      ["n5", "s3", "n1", "d125", "d15"],
-    ]);
-  });
-
-  it("lists the groups groupOrder names in its order, then the others, reversed on a descending sort (fails when groupOrder is ignored)", async () => {
-    const order = encodeURIComponent(JSON.stringify(["pending", "paid"]));
-    const rows = `${BASE}/desk/pages/home/fixtures/orders/rows?sortKey=status`;
-    const ordered = await owner.get(`${rows}&groupOrder=${order}`);
-    const reversed = await owner.get(
-      `${rows}&groupOrder=${order}&sortDirection=desc&limit=2`,
-    );
-    const malformed = await owner.get(`${rows}&groupOrder=nope`);
-
-    expect(ids(ordered)).to.deep.equal(["o2", "o5", "o1", "o3", "o4"]);
-    expect(ids(reversed)).to.deep.equal(["o1", "o3"]);
-    expect(ids(malformed)).to.deep.equal(["o1", "o3", "o2", "o5", "o4"]);
+    expect(answers).to.deep.equal([404, 404, 404, 404]);
   });
 });
 

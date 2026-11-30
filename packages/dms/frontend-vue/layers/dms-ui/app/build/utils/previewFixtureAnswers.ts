@@ -92,8 +92,10 @@ function answerRows(
 ): LocalFetchAnswer {
   const rows = parseRows(fixture);
   if (!rows) return notFound(ROWS_NOT_FOUND);
-  if (read === "rows")
-    return { data: copyOf(listRows(rows, parseRowsQuery(query))) };
+  if (read === "rows") {
+    const { results, total } = listRows(rows, parseRowsQuery(query));
+    return { data: copyOf({ results, total }) };
+  }
   const id = query.get("id");
   const row =
     id === null ? undefined : findRow(rows, id, query.get("key") ?? undefined);

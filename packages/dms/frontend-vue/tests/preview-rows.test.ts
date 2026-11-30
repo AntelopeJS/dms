@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import type { JsonObject } from "../layers/dms-ui/app/build/utils/json";
+import {
+  listRows,
+  parseRowsQuery,
+} from "../layers/dms-ui/app/build/utils/previewRows";
+
+const ORDERS: JsonObject[] = [
+  {
+    _id: "o1",
+    customer: "Acme",
+    total: 120,
+    status: "paid",
+    placedAt: "2026-01-11T09:12:00.000Z",
+    tags: ["vip", "eu"],
+  },
+  {
+    _id: "o2",
+    customer: "Brightline",
+    total: 480,
+    status: "pending",
+    placedAt: "2026-01-10T08:40:00.000Z",
+    tags: ["eu"],
+  },
+  {
+    _id: "o3",
+    customer: "Corvid",
+    total: 75,
+    status: "paid",
+    placedAt: "2026-01-09T17:05:00.000Z",
+    tags: [],
+  },
+  {
+    _id: "o4",
+    customer: "Delta Acme",
+    total: 310,
+    status: "refunded",
+    placedAt: "2026-01-08T11:30:00.000Z",
+  },
+  {
+    _id: "o5",
+    customer: "Evergreen",
+    total: 220,
+    status: "paid",
+    placedAt: "2026-01-07T15:48:00.000Z",
+    tags: ["vip"],
+  },
+];
+
+const ARCHIVED_ORDERS: JsonObject[] = [
+  { _id: "a1", customer: "Acme", isArchived: true },
+  { _id: "a2", customer: "Brightline" },
+  { _id: "a3", customer: "Corvid", isArchived: false },
+];
+
+/** The rows a table's list query asks of `rows`, each as its id and archived state. */
+function listed(query: string, rows: JsonObject[] = ORDERS) {
+  const page = listRows(rows, parseRowsQuery(new URLSearchParams(query)));
+  return {
+    ids: page.results.map((row) => row._id),
+    states: page.results.map((row) => row.isArchived),
+    total: page.total,
+  };
+}
+
+const idsOf = (query: string) => listed(query).ids;
+
+describe("the column filters a table sends a fixture's rows", () => {
+  it("narrows the rows to a tab's filter, pages them, and counts the whole match (fails when the total is the page's length)", () => {
+    expect(listed("filter_status=is:paid&limit=2")).toMatchObject({
+      ids: ["o1", "o3"],
+      total: 3,
+    });
+  });
+
+  it("keeps the rows passing every filter repeated on one field (fails when a later filter on a field replaces an earlier one)", () => {
+    expect(
+      idsOf(
+        "filter_total=greater_than:100&filter_total=less_than_or_equal_to:310",
+      ),
+    ).toEqual(["o1", "o4", "o5"]);
+    expect(idsOf("filter_status=is:paid&filter_status=is_not:paid")).toEqual(
+      [],
+    );
+  });
+
+  it("reads a quick filter's list of values as any of them (fails when a comma separated value is compared whole)", () => {
+    expect(idsOf("filter_status=is:pending,refunded")).toEqual(["o2", "o4"]);
+    expect(idsOf("filter_status=is_not:paid")).toEqual(["o2", "o4"]);
+  });
+
+  it("filters text, dates, emptiness and lists (fails when a mode compares case-sensitively, a date as text, or a list cell as one value)", () => {
+    expect(idsOf("filter_customer=contains:ACME")).toEqual(["o1", "o4"]);
+    expect(idsOf("filter_customer=not_contains:acme")).toEqual([
+      "o2",
+      "o3",
+      "o5",
+    ]);
+    expect(
+      idsOf("filter_placedAt=is_between:2026-01-08,2026-01-10T23:59:59Z"),
+    ).toEqual(["o2", "o3", "o4"]);
+    expect(idsOf("filter_tags=is_empty:")).toEqual(["o3", "o4"]);
+    expect(idsOf("filter_tags=is_not_empty")).toEqual(["o1", "o2", "o5"]);
+    expect(idsOf("filter_tags=include:vip")).toEqual(["o1", "o5"]);
+    expect(idsOf("filter_tags=exclude:vip")).toEqual(["o2", "o3", "o4"]);
+  });
+
+  it("combines filters with search, sort and paging, and ignores a mode it does not know or a filter with no field (fails when an unknown mode empties the table)", () => {
+    expect(
+      idsOf("filter_status=is:paid&search=e&sortKey=total&sortDirection=desc"),
+    ).toEqual(["o5", "o1"]);
+    expect(idsOf("filter_status=bogus:paid")).toHaveLength(5);
+    expect(idsOf("filter_=is:paid")).toHaveLength(5);
+  });
+});
+
+describe("the groups a table lists in the order its groupOrder names", () => {
+  const order = (values: string) =>
+    `sortKey=status&groupOrder=${encodeURIComponent(values)}`;
+
+  it("lists the groups groupOrder names in its order, then the others, reversed on a descending sort (fails when groupOrder is ignored, or a descending sort does not reverse it)", () => {
+    const names = JSON.stringify(["pending", "paid"]);
+
+    expect(idsOf(order(names))).toEqual(["o2", "o1", "o3", "o5", "o4"]);
+    expect(idsOf(`${order(names)}&sortDirection=desc&limit=2`)).toEqual([
+      "o1",
+      "o3",
+    ]);
+  });
+
+  it("ignores a groupOrder that is no list of one to fifty scalars (fails when a malformed order empties the table or throws)", () => {
+    const plain = ["o1", "o3", "o5", "o2", "o4"];
+    const fifty = JSON.stringify(Array.from({ length: 51 }, (_, at) => at));
+
+    expect(idsOf(order("nope"))).toEqual(plain);
+    expect(idsOf(order("[]"))).toEqual(plain);
+    expect(idsOf(order('[{"a":1}]'))).toEqual(plain);
+    expect(idsOf(order(fifty))).toEqual(plain);
+  });
+});
+
+describe("the rows a table in archive mode lists", () => {
+  it("lists one side of the archive toggle, the last quarter of a fixture with no isArchived made archived (fails when showArchived is ignored)", () => {
+    expect(listed("showArchived=false")).toMatchObject({
+      ids: ["o1", "o2", "o3"],
+      states: [false, false, false],
+    });
+    expect(listed("showArchived=true")).toMatchObject({
+      ids: ["o4", "o5"],
+      states: [true, true],
+    });
+  });
+
+  it("reads the archived state a fixture writes, a row without one not archived", () => {
+    expect(listed("showArchived=false", ARCHIVED_ORDERS)).toMatchObject({
+      ids: ["a2", "a3"],
+      states: [undefined, false],
+    });
+    expect(listed("showArchived=true", ARCHIVED_ORDERS)).toMatchObject({
+      ids: ["a1"],
+      states: [true],
+    });
+  });
+
+  it("lists every row as written when the table sends no showArchived", () => {
+    expect(listed("")).toMatchObject({
+      ids: ORDERS.map((row) => row._id),
+      states: ORDERS.map(() => undefined),
+    });
+  });
+});

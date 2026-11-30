@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { fixtureUrl, MOCKUP_API } from "./fixtures";
+import { MOCKUP_API } from "./fixtures";
 import {
   fixtureForTenant,
   isJsonObject,
@@ -63,16 +63,32 @@ function visitNode(node: MockupNode, visit: (text: string) => void): void {
 }
 
 /**
- * Every fixture the compiled `trees` of a page of `name` name, each once, in
+ * Where the pages of a mockup are served: as they are now, or, with `seq`, as
+ * that version of the mockup had them.
+ */
+export interface PagesRoute {
+  name: MockupName;
+  seq?: number;
+}
+
+/** The route the fixture routes of the pages of `route` stand under, with a slash at its end. */
+function pagesPrefixOf({ name, seq }: PagesRoute): string {
+  return seq === undefined
+    ? `${MOCKUP_API}/${name}/pages/`
+    : `${MOCKUP_API}/${name}/history/${seq}/pages/`;
+}
+
+/**
+ * Every fixture the compiled `trees` of a page of `route` name, each once, in
  * the order the trees first name them. A string names one when it starts at
  * the mockup's fixture routes, as the compiler writes them and as the viewer
  * moves them under a tenant.
  */
 export function fixtureRefsOf(
-  name: MockupName,
+  route: PagesRoute,
   trees: ReadonlyArray<readonly MockupNode[]>,
 ): FixtureRef[] {
-  const prefix = `${MOCKUP_API}/${name}/pages/`;
+  const prefix = pagesPrefixOf(route);
   const found = new Map<string, FixtureRef>();
   const visit = (text: string) => {
     if (!text.startsWith(prefix)) return;
@@ -89,14 +105,16 @@ export function fixtureRefsOf(
 
 /** The route {@link FixtureBatch} names the fixture `key` of `pageId` by, as `tenant` sees it when one is given. */
 function batchKeyOf(
-  name: MockupName,
+  route: PagesRoute,
   pageId: string,
   key: string,
   tenant?: string,
 ): string {
-  return tenant === undefined
-    ? fixtureUrl(name, pageId, key)
-    : `${MOCKUP_API}/${name}/tenants/${encodeURIComponent(tenant)}/pages/${pageId}/fixtures/${key}`;
+  const prefix =
+    tenant === undefined
+      ? pagesPrefixOf(route)
+      : `${MOCKUP_API}/${route.name}/tenants/${encodeURIComponent(tenant)}/pages/`;
+  return `${prefix}${pageId}/fixtures/${key}`;
 }
 
 /** The fixture `key` of page `pageId`, or undefined when it holds none; as `tenant` sees it when one is given. */
@@ -124,7 +142,7 @@ function answerOf(batch: FixtureBatch): FixtureBatchAnswer {
  * stands.
  */
 export function batchOf(
-  name: MockupName,
+  route: PagesRoute,
   source: BatchSource,
   page: Pick<MockupPageState, "id" | "tree" | "realTree">,
   tenant?: string,
@@ -134,10 +152,10 @@ export function batchOf(
   if (cached) return cached;
   const batch: FixtureBatch = {};
   const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
-  for (const ref of fixtureRefsOf(name, trees)) {
+  for (const ref of fixtureRefsOf(route, trees)) {
     const fixture = fixtureOf(source, ref.pageId, ref.key, tenant);
     if (fixture === undefined) continue;
-    batch[batchKeyOf(name, ref.pageId, ref.key, tenant)] = fixture;
+    batch[batchKeyOf(route, ref.pageId, ref.key, tenant)] = fixture;
   }
   const answer = answerOf(batch);
   source.batches.set(cacheKey, answer);
@@ -150,17 +168,17 @@ export function batchOf(
  * changed, and a route a cache can keep for as long as it stays.
  */
 export function withBatchRoutes(
-  name: MockupName,
+  route: PagesRoute,
   source: BatchSource,
   pages: readonly MockupPageState[],
 ): MockupPageState[] {
   return pages.map((page) => {
-    const { body, digest } = batchOf(name, source, page);
+    const { body, digest } = batchOf(route, source, page);
     return body === "{}"
       ? page
       : {
           ...page,
-          fixtures: `${MOCKUP_API}/${name}/pages/${page.id}/fixtures?v=${digest}`,
+          fixtures: `${pagesPrefixOf(route)}${page.id}/fixtures?v=${digest}`,
         };
   });
 }

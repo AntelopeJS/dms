@@ -19,7 +19,7 @@ const ORDERS = [
   { _id: "o5", customer: "Evergreen", total: 220, status: "pending" },
 ];
 
-const PEOPLE = [
+const PEOPLE: JsonValue[] = [
   { _id: "a", name: "banana" },
   { _id: "b", name: "apple" },
   { _id: "c", name: "Cherry" },
@@ -41,6 +41,8 @@ const BATCH: PreviewFixtureBatch = {
   [`${FIXTURES}/revenue`]: { value: 9 },
   [`${FIXTURES}/people`]: PEOPLE,
   [`${FIXTURES}/mixed`]: MIXED,
+  [`${FIXTURES}/mixedReversed`]: [...MIXED].reverse(),
+  [`${FIXTURES}/mixedRotated`]: [...MIXED.slice(2), ...MIXED.slice(0, 2)],
   "/api/mockup/desk/tenants/blue%20cargo/pages/home/fixtures/orders": [
     ORDERS[3],
   ],
@@ -148,13 +150,15 @@ describe("the rows a preview frame lists", () => {
     expect(
       page(`${FIXTURES}/people/rows?sortKey=name&sortDirection=desc`).ids,
     ).toEqual(["c", "a", "d", "b", "e"]);
-    expect(page(`${FIXTURES}/mixed/rows?sortKey=v`).ids).toEqual([
-      "n5",
-      "s3",
-      "n1",
-      "d125",
-      "d15",
-    ]);
+    for (const key of ["mixed", "mixedReversed", "mixedRotated"]) {
+      expect(page(`${FIXTURES}/${key}/rows?sortKey=v`).ids).toEqual([
+        "n5",
+        "s3",
+        "n1",
+        "d125",
+        "d15",
+      ]);
+    }
   });
 
   it("lists the archived rows or the others of a table in archive mode, a quarter of the rows archived when none says so (fails when showArchived is ignored)", () => {

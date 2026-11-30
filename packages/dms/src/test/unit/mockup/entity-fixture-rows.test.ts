@@ -118,11 +118,6 @@ describe("[unit] mockup entity fixtures: what a fixture reads", () => {
   });
 });
 
-const rowsSchema = z.object({
-  results: z.array(z.record(z.string(), z.unknown())),
-  total: z.number(),
-});
-
 describe("[unit] mockup entity fixtures: the routes", () => {
   const served = serveMockupRoutes(JSON.stringify(SPEC));
   let owner: AxiosInstance;
@@ -131,23 +126,17 @@ describe("[unit] mockup entity fixtures: the routes", () => {
     ({ owner } = served());
   });
 
-  it("serves the rows at the fixture route, the rows route and the record route (fails when a route answers the wrapper)", async () => {
-    const fixture = await owner.get(
-      `${BASE}/desk/pages/orders/fixtures/orders`,
-    );
-    const listed = await owner.get(
-      `${BASE}/desk/pages/orders/fixtures/orders/rows?sortKey=total&sortDirection=desc`,
-    );
-    const record = await owner.get(
-      `${BASE}/desk/pages/orders/fixtures/orders/record?id=1043`,
+  it("serves the rows at the fixture route and in the page's batch, as the sub-page's record reads them (fails when a route or the batch answers the wrapper)", async () => {
+    const route = `${BASE}/desk/pages/orders/fixtures`;
+    const fixture: { data: unknown } = await owner.get(`${route}/orders`);
+    const batch: { data: unknown } = await owner.get(route);
+    const subPage: { data: unknown } = await owner.get(
+      `${BASE}/desk/pages/order/fixtures`,
     );
 
     expect(fixture.data).to.deep.equal(ROWS);
-    expect(rowsSchema.parse(listed.data)).to.deep.equal({
-      results: ROWS,
-      total: 2,
-    });
-    expect(record.data).to.deep.equal(ROWS[1]);
+    expect(batch.data).to.deep.equal({ [`${route}/orders`]: ROWS });
+    expect(subPage.data).to.deep.equal({ [`${route}/orders`]: ROWS });
   });
 
   it("sends the browser the entities with their rows, and the connection (fails when the state leaves them out)", async () => {

@@ -128,7 +128,7 @@ const MISSING_SPEC: MockupIssue = {
 
 /** `entry` with the route of its fixture batch on each page that reads a fixture. */
 function withFixtureRoutes(name: MockupName, entry: Entry): Entry {
-  return { ...entry, pages: withBatchRoutes(name, entry, entry.pages) };
+  return { ...entry, pages: withBatchRoutes({ name }, entry, entry.pages) };
 }
 
 /** The last good pages of `previous`, listing what is wrong now. */
@@ -310,7 +310,7 @@ export class MockupStore {
   ): Promise<FixtureBatchAnswer | undefined> {
     const entry = await this.current(name);
     const page = entry?.pages.find((candidate) => candidate.id === pageId);
-    return entry && page && batchOf(name, entry, page, tenant);
+    return entry && page && batchOf({ name }, entry, page, tenant);
   }
 
   /**

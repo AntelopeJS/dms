@@ -37,7 +37,20 @@ export interface RowsQuery {
   sortDirection: "asc" | "desc";
   /** Set by a table in archive mode: which side of the archive toggle it lists. */
   showArchived?: boolean;
+  /** The values of the sorted field, in the order its groups are listed in. */
+  groupOrder?: GroupValue[];
   filters: ColumnFilter[];
+}
+
+/** A value a group order lists. */
+type GroupValue = string | number | boolean;
+
+function isGroupValue(value: unknown): value is GroupValue {
+  return (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  );
 }
 
 /** One page of rows, as `TableView.fromSource` reads it. */
@@ -211,7 +224,28 @@ export function parseRowsQuery(params: URLSearchParams): RowsQuery {
   if (showArchived === "true" || showArchived === "false") {
     query.showArchived = showArchived === "true";
   }
+  const groupOrder = readGroupOrder(params.get("groupOrder"));
+  if (groupOrder) query.groupOrder = groupOrder;
   return query;
+}
+
+/** The most values a group order lists: the list route reads one group at a time. */
+const MAX_GROUP_ORDER_VALUES = 50;
+
+/** A list query's `groupOrder`, or undefined when it is no JSON list of 1 to {@link MAX_GROUP_ORDER_VALUES} scalars. */
+function readGroupOrder(raw: string | null): GroupValue[] | undefined {
+  if (raw === null) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) &&
+      parsed.length >= 1 &&
+      parsed.length <= MAX_GROUP_ORDER_VALUES &&
+      parsed.every(isGroupValue)
+      ? parsed
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The rows of a fixture, or undefined when it is not an array of objects. */
@@ -313,6 +347,22 @@ function compareRows(
 }
 
 /**
+ * Where a value's group stands in a list query's `groupOrder`, reversed on a
+ * descending sort; a value it leaves out, or none, after every listed one.
+ */
+function groupRank(
+  order: RowsQuery["groupOrder"],
+  direction: number,
+): (value: JsonValue | undefined) => number {
+  if (!order) return () => 0;
+  const listed = direction < 0 ? [...order].reverse() : order;
+  return (value) => {
+    const rank = listed.findIndex((entry) => entry === value);
+    return rank < 0 ? listed.length : rank;
+  };
+}
+
+/**
  * Filters, searches, sorts and pages `rows` as the list query asks. A table in
  * archive mode sends `showArchived`: it lists the archived rows, or the others,
  * each row carrying its archived state.
@@ -332,12 +382,17 @@ export function listRows(rows: JsonObject[], query: RowsQuery): RowsPage {
             String(value).toLowerCase().includes(query.search),
         )),
   );
-  const { sortKey } = query;
+  const { sortKey, groupOrder } = query;
   if (sortKey) {
     const direction = query.sortDirection === "desc" ? -1 : 1;
     const valueOf = (row: JsonObject) =>
       Object.hasOwn(row, sortKey) ? row[sortKey] : undefined;
-    found.sort((a, b) => compareRows(valueOf(a), valueOf(b), direction));
+    const groupOf = groupRank(groupOrder, direction);
+    found.sort(
+      (a, b) =>
+        groupOf(valueOf(a)) - groupOf(valueOf(b)) ||
+        compareRows(valueOf(a), valueOf(b), direction),
+    );
   }
   const end =
     query.limit === undefined ? undefined : query.offset + query.limit;
