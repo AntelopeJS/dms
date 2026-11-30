@@ -24,6 +24,14 @@ export function isPreviewFixtureBatch(
   return isRecord(value) && Object.values(value).every(isJsonValue);
 }
 
+/**
+ * The keys of a batch the frame answers from: the fixture routes of one of
+ * the mockup's pages, `/api/mockup/<name>/.../fixtures/<key>`. The page the
+ * batch comes from is trusted to name what it reads, and not to name any
+ * other route of the API for its blocks to read from.
+ */
+const FIXTURE_ROUTE = /^\/api\/mockup\/[^/]+\/(?:[^/]+\/)*fixtures\/[^/]+$/;
+
 const ROWS_NOT_FOUND = "$dms.refusals.mockup.rows_not_found";
 const ROW_NOT_FOUND = "$dms.refusals.mockup.row_not_found";
 
@@ -111,7 +119,8 @@ function answerRows(
  */
 export interface PreviewFixtureAnswers {
   /**
-   * Makes `batch` the fixtures answered from.
+   * Makes `batch` the fixtures answered from, the entries under the mockup's
+   * fixture routes alone: any other key is ignored.
    *
    * @returns Whether an entry was added, removed or changed
    */
@@ -124,7 +133,9 @@ export function createPreviewFixtureAnswers(): PreviewFixtureAnswers {
   let held = new Map<string, JsonValue>();
   return {
     replace(batch) {
-      const next = new Map(Object.entries(batch));
+      const next = new Map(
+        Object.entries(batch).filter(([route]) => FIXTURE_ROUTE.test(route)),
+      );
       const isChanged =
         next.size !== held.size ||
         [...next].some(([key, value]) => {

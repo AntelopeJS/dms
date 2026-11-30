@@ -248,6 +248,30 @@ describe("replacing the fixtures a preview frame answers from", () => {
     expect(answers.replace(altered)).toBe(true);
   });
 
+  it("answers from the mockup's fixture routes alone and ignores any other key of a batch, so a batch cannot answer the frame's reads of the API (fails when any path the parent puts in the batch is answered)", () => {
+    const stray = {
+      "/api/users/me": { _id: "me", role: "owner" },
+      "/api/mockup/desk/spec": { spec: "x" },
+      "/api/mockup/desk/pages/home/fixtures": { orders: [] },
+      "/api/mockup/desk/pages/home/fixtures/": [],
+      "/api/mockup/desk/pages/home/fixtures/a/b": [],
+      "/api/mockup/fixtures/orders": [],
+      "/other/api/mockup/desk/pages/home/fixtures/orders": [],
+      "https://evil.test/api/mockup/desk/pages/home/fixtures/orders": [],
+    };
+    const answers = createPreviewFixtureAnswers();
+
+    expect(answers.replace(stray)).toBe(false);
+    for (const path of Object.keys(stray)) {
+      expect(get(path, answers)).toBeUndefined();
+    }
+    expect(
+      answers.replace({ ...stray, [`${FIXTURES}/revenue`]: { value: 1 } }),
+    ).toBe(true);
+    expect(get(`${FIXTURES}/revenue`, answers)).toEqual({ data: { value: 1 } });
+    expect(get("/api/users/me", answers)).toBeUndefined();
+  });
+
   it("answers from the batch it was last given, and from none of an entry it dropped (fails when the old entries stay)", () => {
     const answers = answerer();
     answers.replace({ [`${FIXTURES}/revenue`]: { value: 1 } });
