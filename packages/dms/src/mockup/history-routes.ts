@@ -12,7 +12,8 @@ import {
   listVersionAnnotations,
   type MockupAnnotation,
 } from "./annotations";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
 import {
   listRows,
   MOCKUP_API,
@@ -162,7 +163,13 @@ function compileVersion(
   if (!read.ok) {
     return {
       version,
-      state: { name, revision: 0, pages: [], issues: read.issues },
+      state: {
+        name,
+        revision: 0,
+        pages: [],
+        issues: read.issues,
+        warnings: [],
+      },
       fixtures: new Map(),
     };
   }
@@ -173,6 +180,7 @@ function compileVersion(
     pages: readingVersion(compiled.pages, name, version.seq),
     issues: compiled.issues,
     ...stateParts(compiled),
+    warnings: compiled.warnings,
   };
   return { version, state, fixtures: compiled.fixtures };
 }

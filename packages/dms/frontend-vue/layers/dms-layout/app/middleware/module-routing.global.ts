@@ -3,6 +3,8 @@ import { resolveModuleLandingSlug } from "../utils/moduleLanding";
 const MODULE_NOT_FOUND_KIND = "module-not-found";
 const MODULE_NOT_FOUND_STATUS = 404;
 const MODULE_NOT_FOUND_MESSAGE = "Module not found";
+const MODULE_FORBIDDEN_STATUS = 403;
+const MODULE_FORBIDDEN_MESSAGE = "Access denied";
 
 interface GuardedRoute {
   path: string;
@@ -88,7 +90,11 @@ export default defineDmsMiddleware(async (to, from) => {
   }
 
   if (moduleEntry.hasAccess === false) {
-    return redirectToHomepage();
+    if (useHomepage() === to.path) return;
+    throw createDmsError({
+      statusCode: MODULE_FORBIDDEN_STATUS,
+      statusMessage: MODULE_FORBIDDEN_MESSAGE,
+    });
   }
 
   const matchedRoute = siteLayout.findMatchingRoute(to.path);

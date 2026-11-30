@@ -111,6 +111,7 @@ export function useTableViewGrouping<T extends Data>(
       ...archiveQuery.value,
     }),
     countBatch: tableRows.countBatch,
+    pinnedRows: props.pinnedRows,
   });
 
   provide(KANBAN_DISPLAY_BRIDGE_KEY, {

@@ -7,6 +7,7 @@ import AuthFormAlert from "../../build/components/AuthFormAlert.vue";
 import AuthResendCode from "../../build/components/AuthResendCode.vue";
 import { useAuthFormError } from "../../build/composables/useAuthFormError";
 import { codeEntryError } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const { processApiMessage } = useTranslation();
@@ -17,6 +18,7 @@ const homepage = useHomepage();
 const { $authFetch } = useAuthFetch();
 const { formError, showFormError, clearFormError, showError } =
   useAuthFormError();
+const hydrated = useHydrated();
 
 if (!route.query.id) {
   throw createDmsError({
@@ -155,6 +157,7 @@ async function requestEmailValidation() {
 
       <UButton
         :loading="isLoading"
+        :disabled="!hydrated"
         :label="$t('page.validate.submit')"
         type="submit"
         size="lg"

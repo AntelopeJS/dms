@@ -193,6 +193,7 @@
       },
       "grouped": {
         "none": "No value",
+        "pinned": "Pinned",
         "today": "Today",
         "yesterday": "Yesterday",
         "week_of": "Week of {date}"
@@ -853,6 +854,7 @@
       "width_mobile": "Mobile",
       "issues": "Issues: {count}",
       "issues_none": "The spec has no issues.",
+      "warnings": "Warnings: {count}",
       "disconnected": "Disconnected. Reconnecting…",
       "waiting": "Waiting for the spec…",
       "writing": "The AI is writing the mockup…",

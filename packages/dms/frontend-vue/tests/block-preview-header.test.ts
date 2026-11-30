@@ -49,6 +49,9 @@ const HEADER: PreviewHeader = {
   ],
 };
 
+const confirm = vi.fn<(options: { title: string }) => Promise<boolean>>();
+const navigateDms = vi.fn<(url: string) => Promise<void>>();
+
 const parentWindow = {
   postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
 };
@@ -134,6 +137,10 @@ function stubRuntime(): void {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   stubDmsState(sidebarState);
   vi.stubGlobal("useDmsCookie", () => ref(false));
+  vi.stubGlobal("useConfirm", () => ({ confirm }));
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
+  vi.stubGlobal("useApiErrorPresenter", () => ({ presentError: vi.fn() }));
+  vi.stubGlobal("navigateDms", navigateDms);
   vi.stubGlobal("useDmsAppConfig", () => ({
     ui: { icons: { panelOpen: "i-panel-open", panelClose: "i-panel-close" } },
   }));
@@ -196,6 +203,8 @@ beforeEach(() => {
     configurable: true,
   });
   parentWindow.postMessage.mockClear();
+  confirm.mockReset();
+  navigateDms.mockReset();
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -306,6 +315,72 @@ describe("the page header a mockup draws", () => {
         .querySelector("[data-dms-preview-header]")
         ?.hasAttribute("data-dms-inspect-target"),
     ).toBe(true);
+  });
+});
+
+describe("pressing a button of the page header a mockup draws", () => {
+  const VIEWER_URL = "/mockup?name=shop&page=order-new";
+  const PRESSABLE: PreviewHeader = {
+    title: "Orders",
+    actions: [
+      {
+        label: "New order",
+        target: { type: "page", url: VIEWER_URL },
+      },
+      {
+        label: "Close the day",
+        target: { type: "page", url: VIEWER_URL },
+        confirm: { title: "Close the day?", confirmLabel: "Close it" },
+      },
+      { label: "Help", confirm: { title: "Nothing to do here" } },
+      { label: "Export" },
+    ],
+  };
+
+  async function press(label: string): Promise<void> {
+    const button = [
+      ...host.querySelectorAll("[data-dms-preview-header] button"),
+    ].find((candidate) => candidate.textContent === label);
+    if (!button) throw new Error(`no button ${label}`);
+    click(button);
+    await nextTick();
+    await nextTick();
+  }
+
+  beforeEach(() => mountPreview(PRESSABLE));
+
+  it("opens the page of the mockup its target names (fails when a header button stays dead)", async () => {
+    await press("New order");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(navigateDms).toHaveBeenCalledExactlyOnceWith(VIEWER_URL);
+  });
+
+  it("asks its confirmation first, and opens the page only once it is confirmed (fails when the dialog is skipped or ignored)", async () => {
+    confirm.mockResolvedValueOnce(false);
+    await press("Close the day");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm.mock.calls[0]?.[0]).toMatchObject({
+      title: "Close the day?",
+      confirmLabel: "Close it",
+    });
+    expect(navigateDms).not.toHaveBeenCalled();
+
+    confirm.mockResolvedValueOnce(true);
+    await press("Close the day");
+    expect(navigateDms).toHaveBeenCalledExactlyOnceWith(VIEWER_URL);
+  });
+
+  it("shows the dialog of a button with no target, and goes nowhere", async () => {
+    confirm.mockResolvedValueOnce(true);
+    await press("Help");
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(navigateDms).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a button with neither (fails when a look-only button acts)", async () => {
+    await press("Export");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(navigateDms).not.toHaveBeenCalled();
   });
 });
 

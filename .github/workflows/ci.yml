@@ -51,7 +51,7 @@ jobs:
       contents: read
 
   select:
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
@@ -118,7 +118,7 @@ jobs:
   backend:
     needs: select
     if: contains(fromJSON(needs.select.outputs.jobs), 'backend')
-    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
+    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-2vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404')) }}
     timeout-minutes: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && 35 || 20 }}
     strategy:
       fail-fast: false
@@ -164,7 +164,7 @@ jobs:
   frontend-test:
     needs: select
     if: contains(fromJSON(needs.select.outputs.jobs), 'frontend-test')
-    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
+    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-2vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404')) }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -186,7 +186,7 @@ jobs:
   frontend-verify:
     needs: select
     if: contains(fromJSON(needs.select.outputs.jobs), 'frontend-verify')
-    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
+    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-2vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404')) }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -207,7 +207,7 @@ jobs:
   dependents:
     needs: select
     if: contains(fromJSON(needs.select.outputs.jobs), 'dependents')
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -274,7 +274,7 @@ jobs:
       - e2e
       - formal-generated
       - dependents
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -325,7 +325,7 @@ jobs:
       - renovate-sync
       - module-locks
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     permissions: {}
     steps:

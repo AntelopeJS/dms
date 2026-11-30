@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IdStamp } from "./anchor";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
 import {
   MISSING_FILE,
   mockupDirectory,

@@ -33,6 +33,11 @@ const ACTIVITY_URL = pageRoutePath(SETTINGS_PATH, "/activity");
 const PROFILE_PATH = "/settings/user/profile";
 
 const SUMMARY_COLUMN_WIDTH = "20rem";
+/**
+ * Entries the activity card shows before its "Show more": about the height
+ * of the account card beside it, so neither scrolls nor cuts a row.
+ */
+const ACTIVITY_VISIBLE_ITEMS = 5;
 
 /**
  * The settings overview: the signed-in user's account and latest activity,
@@ -66,8 +71,7 @@ export class SettingsIndexPage extends settingsCategory {
             title: `${TEXTS}.activity.title`,
             fetchUrl: ACTIVITY_URL,
             maxItems: ACCOUNT_ACTIVITY_LIMIT,
-
-            fillHeight: true,
+            visibleItems: ACTIVITY_VISIBLE_ITEMS,
             empty: {
               title: `${TEXTS}.activity.empty_title`,
               description: `${TEXTS}.activity.empty_description`,

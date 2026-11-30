@@ -36,6 +36,7 @@ function placed(
 /** A request the viewer sends the fake backend. */
 export interface FakeRequest {
   method?: string;
+  query?: Record<string, string>;
   body?: Record<string, string> & {
     spec?: MockupSpecDocument;
     digest?: string;

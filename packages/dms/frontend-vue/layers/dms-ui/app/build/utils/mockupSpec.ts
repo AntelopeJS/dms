@@ -1,7 +1,10 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
-import type { PreviewHeaderAction } from "./blockPreviewMessages";
-import { isHeaderColor, isHeaderVariant } from "./blockPreviewMessages";
+import {
+  isHeaderColor,
+  isHeaderVariant,
+  type PreviewHeaderAction,
+} from "./previewHeader";
 import {
   isJsonObject,
   isJsonValue,
@@ -55,9 +58,6 @@ export const MOCKUP_SKETCH_TYPE = "sketch";
 /** A page id: the URL slug the spec allows. */
 export const MOCKUP_PAGE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-/** How many pages a spec holds at most. */
-export const MOCKUP_MAX_PAGES = 50;
-
 /** Leaves room for a `-<n>` suffix under the 64 characters an id has. */
 const ID_MAX_BASE = 60;
 const ID_SUFFIX = /-\d+$/;
@@ -99,8 +99,17 @@ function isOptional<Value extends JsonValue>(
   return value === undefined || guard(value);
 }
 
-/** A button right of a page's title, as a spec page holds it. */
-export type MockupHeaderAction = PreviewHeaderAction;
+/**
+ * A button right of a page's title, as a spec page holds it: the look the
+ * page inspector edits, and what else the spec writes on it (its target, its
+ * confirmation), kept as written.
+ */
+export interface MockupHeaderAction extends Pick<
+  PreviewHeaderAction,
+  "label" | "icon" | "color" | "variant"
+> {
+  kept?: JsonObject;
+}
 
 /** The header buttons a page holds, in order, as far as each reads cleanly. */
 export function pageHeaderActions(page: MockupSpecPage): MockupHeaderAction[] {
@@ -108,15 +117,15 @@ export function pageHeaderActions(page: MockupSpecPage): MockupHeaderAction[] {
   if (!Array.isArray(headerActions)) return [];
   return headerActions.flatMap((entry): MockupHeaderAction[] => {
     if (!isJsonObject(entry)) return [];
-    const { label, icon, color, variant } = entry;
-    return [
-      {
-        label: isString(label) ? label : "",
-        icon: isString(icon) ? icon : undefined,
-        color: isHeaderColor(color) ? color : undefined,
-        variant: isHeaderVariant(variant) ? variant : undefined,
-      },
-    ];
+    const { label, icon, color, variant, ...kept } = entry;
+    const action: MockupHeaderAction = {
+      label: isString(label) ? label : "",
+      icon: isString(icon) ? icon : undefined,
+      color: isHeaderColor(color) ? color : undefined,
+      variant: isHeaderVariant(variant) ? variant : undefined,
+    };
+    if (Object.keys(kept).length) action.kept = kept;
+    return [action];
   });
 }
 
@@ -126,7 +135,7 @@ export function headerActionJson(action: MockupHeaderAction): JsonObject {
   if (action.icon) written.icon = action.icon;
   if (action.color) written.color = action.color;
   if (action.variant) written.variant = action.variant;
-  return written;
+  return { ...written, ...action.kept };
 }
 
 /** The text field `name` of a page, empty when it holds none. */

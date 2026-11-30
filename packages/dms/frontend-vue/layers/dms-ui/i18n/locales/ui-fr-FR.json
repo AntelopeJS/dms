@@ -193,6 +193,7 @@
       },
       "grouped": {
         "none": "Sans valeur",
+        "pinned": "Épinglées",
         "today": "Aujourd'hui",
         "yesterday": "Hier",
         "week_of": "Semaine du {date}"
@@ -549,7 +550,7 @@
         "general": "Général",
         "general_desc": "Messages importants de la plateforme et des administrateurs de votre espace. Toujours activé, pour ne rien manquer d'essentiel",
         "security": "Alertes de sécurité",
-        "security_desc": "Connexions, mot de passe, e-mail et double authentification de votre compte",
+        "security_desc": "Connexions, mot de passe, e-mail et authentification à deux facteurs de votre compte",
         "account": "Compte",
         "account_desc": "Vos rôles, vos droits de propriétaire et les autres changements importants de votre compte",
         "collaboration": "Collaboration",
@@ -596,19 +597,19 @@
           "description": "Vous vous connectez désormais avec cette adresse ; l'ancienne ne fonctionne plus. Ce n'était pas vous ? Demandez à un propriétaire de l'espace de bloquer le compte."
         },
         "two_factor_enabled_totp": {
-          "title": "Double authentification activée",
+          "title": "Authentification à deux facteurs activée",
           "description": "Chaque connexion demande désormais un code de votre application d'authentification. Gardez vos codes de secours en lieu sûr."
         },
         "two_factor_enabled_email": {
-          "title": "Double authentification activée",
+          "title": "Authentification à deux facteurs activée",
           "description": "Chaque connexion demande désormais un code envoyé par e-mail. Gardez vos codes de secours en lieu sûr."
         },
         "two_factor_disabled_totp": {
-          "title": "Double authentification désactivée",
+          "title": "Authentification à deux facteurs désactivée",
           "description": "La connexion ne demande plus de code. Ce n'était pas vous ? Réactivez-la dans Sécurité et changez votre mot de passe."
         },
         "two_factor_disabled_email": {
-          "title": "Double authentification désactivée",
+          "title": "Authentification à deux facteurs désactivée",
           "description": "La connexion ne demande plus de code. Ce n'était pas vous ? Réactivez-la dans Sécurité et changez votre mot de passe."
         },
         "backup_codes_regenerated": {
@@ -619,7 +620,7 @@
         },
         "welcome": {
           "title": "Bienvenue, {name}",
-          "description": "Votre compte est prêt. Prenez deux minutes pour le protéger : activez la double authentification dans Sécurité.",
+          "description": "Votre compte est prêt. Prenez deux minutes pour le protéger : activez l'authentification à deux facteurs dans Sécurité.",
           "title_anonymous": "Bienvenue"
         },
         "collaborator_joined": {
@@ -640,12 +641,12 @@
         },
         "failed_sign_ins": {
           "title": "{count} tentatives de connexion échouées sur votre compte",
-          "description": "Quelqu'un a saisi un mauvais mot de passe ces {minutes} dernières minutes. Vous ne reconnaissez pas ces tentatives ? Changez votre mot de passe et activez la double authentification dans Sécurité.",
-          "description_two_factor": "Quelqu'un a saisi un mauvais mot de passe ces {minutes} dernières minutes ; la double authentification a tout de même barré la route. Vous ne reconnaissez pas ces tentatives ? Changez votre mot de passe dans Sécurité."
+          "description": "Quelqu'un a saisi un mauvais mot de passe ces {minutes} dernières minutes. Vous ne reconnaissez pas ces tentatives ? Changez votre mot de passe et activez l'authentification à deux facteurs dans Sécurité.",
+          "description_two_factor": "Quelqu'un a saisi un mauvais mot de passe ces {minutes} dernières minutes ; l'authentification à deux facteurs a tout de même barré la route. Vous ne reconnaissez pas ces tentatives ? Changez votre mot de passe dans Sécurité."
         },
         "two_factor_lockout": {
-          "title": "{count} codes de double authentification erronés sur votre compte",
-          "description": "Quelqu'un a saisi votre mot de passe, puis {count} codes de double authentification erronés en moins de {minutes} minutes ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Votre mot de passe est connu : changez-le dans Sécurité."
+          "title": "{count} codes d'authentification à deux facteurs erronés sur votre compte",
+          "description": "Quelqu'un a saisi votre mot de passe, puis {count} codes d'authentification à deux facteurs erronés en moins de {minutes} minutes ; les codes sont refusés pour un temps. Vous ne reconnaissez pas ces tentatives ? Votre mot de passe est connu : changez-le dans Sécurité."
         },
         "roles_changed": {
           "title": "Vos rôles sont désormais : {roles}",
@@ -853,6 +854,7 @@
       "width_mobile": "Mobile",
       "issues": "Problèmes : {count}",
       "issues_none": "Le spec ne contient aucun problème.",
+      "warnings": "Avertissements : {count}",
       "disconnected": "Déconnecté. Reconnexion…",
       "waiting": "En attente du spec…",
       "writing": "L’IA écrit la maquette…",

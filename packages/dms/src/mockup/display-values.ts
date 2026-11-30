@@ -43,7 +43,10 @@ function words(value: string): string[] {
     .map((part) => part.toLowerCase());
 }
 
-/** "All", then a tab per value of the badge, in its order, drawn in its tone. */
+/**
+ * A tab per value of the badge, in its order, drawn in its tone. The dashboard draws the "all" tab
+ * before them in its own locale.
+ */
 export function badgeTabs(column: string, display: ColumnDisplay): MockupTab[] {
   if (display.kind !== "badge") return [];
   const taken = new Set<string>(["all"]);
@@ -58,5 +61,5 @@ export function badgeTabs(column: string, display: ColumnDisplay): MockupTab[] {
       textColor: item.tone,
     };
   });
-  return [{ id: "all", label: "All" }, ...tabs];
+  return tabs;
 }

@@ -7,6 +7,7 @@ import type {
   MockupLivePage,
   MockupName,
   MockupNode,
+  MockupPageLayout,
   MockupPageOptions,
   MockupTenant,
 } from "./model";
@@ -38,7 +39,10 @@ export interface MockupPageState {
   links: string[];
   icon?: string;
   description?: string;
+  /** The header buttons, each target's `page:<id>` link the viewer's URL of that page. */
   headerActions?: MockupHeaderAction[];
+  /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. */
+  layout?: MockupPageLayout;
   options: MockupPageOptions;
   /** Fixture references rewritten, controller blocks compiled. */
   tree: MockupNode[];
@@ -140,6 +144,8 @@ export interface MockupState {
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
+  /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
+  warnings: MockupIssue[];
 }
 
 /** The parts of a {@link MockupState} a spec may leave out, each absent rather than undefined when it does. */

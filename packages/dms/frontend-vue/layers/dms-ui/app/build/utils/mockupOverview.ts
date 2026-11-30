@@ -17,7 +17,11 @@ const COLUMN_GAP = 160;
 /** The space between two rows, which holds the titles of the row below. */
 const ROW_GAP = 400;
 
-/** How far the overview zooms out and in: 100% draws a page at its real size. */
+/**
+ * How far the overview zooms out and in: 100% draws a page at its real size.
+ * A mockup too large to fit at `min` zooms out as far as it fits, see
+ * {@link zoomFloor}.
+ */
 export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
 
 /** How many screen pixels of wheel turn the zoom by a factor of e. */
@@ -176,8 +180,20 @@ export function framesBounds(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-export function clampZoom(zoom: number): number {
-  return Math.min(OVERVIEW_ZOOM.max, Math.max(OVERVIEW_ZOOM.min, zoom));
+/** `zoom` within `floor` and {@link OVERVIEW_ZOOM}'s `max`. */
+export function clampZoom(
+  zoom: number,
+  floor: number = OVERVIEW_ZOOM.min,
+): number {
+  return Math.min(OVERVIEW_ZOOM.max, Math.max(floor, zoom));
+}
+
+/**
+ * The least zoom of an overview that `fit` shows whole: {@link OVERVIEW_ZOOM}'s
+ * `min`, or the fitted zoom when the pages fit only below it.
+ */
+export function zoomFloor(fit: OverviewCamera | undefined): number {
+  return Math.min(OVERVIEW_ZOOM.min, fit?.zoom ?? OVERVIEW_ZOOM.min);
 }
 
 /** The world point drawn at a viewport point. */
@@ -193,8 +209,9 @@ export function zoomAt(
   camera: OverviewCamera,
   zoom: number,
   at: ViewportPoint,
+  floor: number = OVERVIEW_ZOOM.min,
 ): OverviewCamera {
-  const next = clampZoom(zoom);
+  const next = clampZoom(zoom, floor);
   const world = toWorld(camera, at);
   return { x: at.x - world.x * next, y: at.y - world.y * next, zoom: next };
 }
@@ -229,7 +246,8 @@ export function wheelZoomFactor(pixels: number): number {
 /**
  * The camera that shows the whole of `bounds` inside the viewport, `padding`
  * pixels off each edge, centred, never past 100%, so a single small page is
- * drawn at its real size.
+ * drawn at its real size. It goes below {@link OVERVIEW_ZOOM}'s `min` when
+ * the pages fit only there.
  */
 export function fitCamera(
   bounds: PreviewRect,
@@ -238,9 +256,7 @@ export function fitCamera(
 ): OverviewCamera {
   const width = Math.max(1, viewport.width - padding * 2);
   const height = Math.max(1, viewport.height - padding * 2);
-  const zoom = clampZoom(
-    Math.min(width / bounds.width, height / bounds.height, 1),
-  );
+  const zoom = Math.min(width / bounds.width, height / bounds.height, 1);
   return {
     x: viewport.width / 2 - (bounds.x + bounds.width / 2) * zoom,
     y: viewport.height / 2 - (bounds.y + bounds.height / 2) * zoom,
@@ -327,34 +343,61 @@ function overlaps(left: PreviewRect, right: PreviewRect): boolean {
   );
 }
 
+/** How wide a frame is on the screen, at least, for its page to be worth drawing live: a narrower frame is a thumbnail, which its image serves as well. */
+export const LIVE_FRAME_MIN_SCREEN_WIDTH = 400;
+
+/** What decides which pages the live slots draw. */
+export interface LiveView {
+  frames: readonly OverviewFrame[];
+  camera: OverviewCamera;
+  viewport: ViewportSize;
+  /** The page picked with a click, if any. */
+  picked: string | undefined;
+  /** Whether the page has no image, or one that is out of date. */
+  needsCapture: (page: string) => boolean;
+}
+
 /**
- * The frames worth drawing live, nearest the middle of the view first: those
- * in view, and those within half a viewport of it, which panning reaches next.
+ * The pages to draw live, most wanted first: the picked page; the frames in
+ * view, while a frame is at least {@link LIVE_FRAME_MIN_SCREEN_WIDTH} wide on
+ * the screen, those with no current image before the others, each group
+ * nearest the middle of the view first; then every page with no current
+ * image, nearest first. A page in view with no image comes before the pages
+ * in view that have one, so a view of more frames than slots still draws and
+ * captures each of them. The caller hands slots to the first few.
  */
-export function nearbyFrames(
-  frames: readonly OverviewFrame[],
-  camera: OverviewCamera,
-  viewport: ViewportSize,
-): string[] {
+export function wantedLivePages({
+  frames,
+  camera,
+  viewport,
+  picked,
+  needsCapture,
+}: LiveView): string[] {
   const width = viewport.width / camera.zoom;
   const height = viewport.height / camera.zoom;
   const { x, y } = toWorld(camera, { x: 0, y: 0 });
-  const reach = {
-    x: x - width / 2,
-    y: y - height / 2,
-    width: width * 2,
-    height: height * 2,
-  };
+  const view = { x, y, width, height };
   const middle = { x: x + width / 2, y: y + height / 2 };
   const distance = ({ rect }: OverviewFrame) =>
     Math.hypot(
       rect.x + rect.width / 2 - middle.x,
       rect.y + rect.height / 2 - middle.y,
     );
-  return frames
-    .filter(({ rect }) => overlaps(rect, reach))
-    .sort((left, right) => distance(left) - distance(right))
-    .map(({ id }) => id);
+  const nearest = [...frames].sort((a, b) => distance(a) - distance(b));
+  const isWide =
+    OVERVIEW_FRAME_WIDTH * camera.zoom >= LIVE_FRAME_MIN_SCREEN_WIDTH;
+  const inView = isWide
+    ? nearest.filter(({ rect }) => overlaps(rect, view)).map(({ id }) => id)
+    : [];
+  const wanted = [
+    ...(picked !== undefined && frames.some(({ id }) => id === picked)
+      ? [picked]
+      : []),
+    ...inView.filter(needsCapture),
+    ...inView.filter((id) => !needsCapture(id)),
+    ...nearest.map(({ id }) => id).filter(needsCapture),
+  ];
+  return [...new Set(wanted)];
 }
 
 /**

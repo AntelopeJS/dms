@@ -18,18 +18,19 @@ export const useTableDataChanges = () => {
     () => ({}),
   );
 
+  const versionOf = (location: string): number =>
+    Object.hasOwn(versions.value, location) ? versions.value[location] : 0;
+
   function notifyTableDataChanged(location: string | undefined): void {
     if (!location) return;
     versions.value = {
       ...versions.value,
-      [location]: (versions.value[location] ?? 0) + 1,
+      [location]: versionOf(location) + 1,
     };
   }
 
   function tableDataVersion(locations: readonly string[]): ComputedRef<string> {
-    return computed(() =>
-      locations.map((location) => versions.value[location] ?? 0).join(":"),
-    );
+    return computed(() => locations.map(versionOf).join(":"));
   }
 
   return { notifyTableDataChanged, tableDataVersion };

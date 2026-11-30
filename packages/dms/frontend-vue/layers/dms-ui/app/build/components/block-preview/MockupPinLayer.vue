@@ -16,19 +16,25 @@ import MockupPinCard from "./MockupPinCard.vue";
  * box a drop would land on is the same one for the armed tool and for a pin
  * being dragged. While a past version is previewed, its pins only open their
  * read-only cards: they are not dragged, nothing is dropped. A layer draws
- * the pins of one page, the one its frame shows.
+ * the pins of one page, the one its frame shows. Without a `scale`, the pins
+ * take the zoom from the CSS custom property `--dms-zoom` of the canvas they
+ * sit on, so a zoom that redraws no component still resizes them.
  */
 const props = defineProps<{
   pins: MockupPins;
   /** The id of the page the frame shows. */
   page: string;
-  /** How much the frame is shrunk on screen. */
-  scale: number;
+  /** How much the frame is shrunk on screen; read from `--dms-zoom` when absent. */
+  scale?: number;
 }>();
 
 const { t } = useI18n();
 
-const unscaled = computed(() => 1 / (props.scale || 1));
+const unscaled = computed(() =>
+  props.scale === undefined
+    ? "calc(1 / var(--dms-zoom, 1))"
+    : String(1 / (props.scale || 1)),
+);
 
 function box(rect: PreviewRect) {
   return {

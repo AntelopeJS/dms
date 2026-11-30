@@ -45,12 +45,16 @@ export class PageTableViewViews extends PageController(
     },
     {
       label: "Runs by status",
-      text: 'views.layout "menu", grouped by status by default: pick another column to group by from its options menu.',
+      text: 'views.layout "menu", grouped by status by default, the groups in the order of the status badge (order: "items"): pick another column to group by from its options menu.',
     },
     {
       label: "Cells",
       text: "The columns draw status pills, a pill toned by the row, pills styled per row, progress, sparkline, duration, bytes and mono cells; every display is on the Cell displays page.",
       to: "/table-view/table-view-cell-displays",
+    },
+    {
+      label: "Runs by procedure",
+      text: 'Grouped by procedure, the failing and degraded runs pinned first in a group of their own (pinnedRows with grouped.pinned and pinnedLabel "Needs attention").',
     },
   ]);
 
@@ -201,7 +205,12 @@ export class PageTableViewViews extends PageController(
     caption: "Runs by status",
     defaultSort: { field: "status" },
     defaultDisplay: "grouped",
-    grouped: { groupByField: "status", collapsible: true, count: true },
+    grouped: {
+      groupByField: "status",
+      order: "items",
+      collapsible: true,
+      count: true,
+    },
     views: {
       layout: "menu",
       items: [
@@ -213,6 +222,20 @@ export class PageTableViewViews extends PageController(
           display: "table",
         },
       ],
+    },
+    rowActions: READ_ONLY,
+  });
+
+  static byProcedure = TableView(jobRunDataAPI, {
+    caption: "Runs by procedure",
+    defaultDisplay: "grouped",
+    pinnedRows: { field: "status", in: ["failing", "degraded"] },
+    grouped: {
+      groupByField: "name",
+      count: true,
+      collapsible: true,
+      pinned: true,
+      pinnedLabel: "Needs attention",
     },
     rowActions: READ_ONLY,
   });

@@ -55,4 +55,9 @@ describe("[integration] auth/email verification request", () => {
     assert.isString(stored.validationToken);
     expect(sentEmails).to.have.length(1);
   });
+
+  it("mails the code as HTML with its plain-text reading beside it", async () => {
+    await authorizedClient(user.accessToken).post(ROUTE);
+    expect(sentEmails[0]).to.include({ html: "<p>email</p>", text: "email" });
+  });
 });

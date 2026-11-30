@@ -5,6 +5,7 @@ import type {
   ThemeLogos,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
+import { isPng, isWebp, startsWith } from "../../../utils/image-signatures";
 import { isString } from "./scalar-guards";
 import {
   buildsFileName,
@@ -22,14 +23,8 @@ export const PUBLIC_DIRECTORY = "public";
 
 const MAX_LOGO_BYTES = 512 * 1024;
 const HASH_LENGTH = 8;
-const PNG_SIGNATURE = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
 const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
 const ICO_SIGNATURE = Buffer.from([0x00, 0x00, 0x01, 0x00]);
-const RIFF_SIGNATURE = Buffer.from("RIFF");
-const WEBP_SIGNATURE = Buffer.from("WEBP");
-const WEBP_SIGNATURE_OFFSET = 8;
 const SVG_ROOT = /<svg[\s>]/i;
 
 interface LogoFormat {
@@ -37,19 +32,8 @@ interface LogoFormat {
   matches: (bytes: Buffer) => boolean;
 }
 
-function startsWith(bytes: Buffer, signature: Buffer, offset = 0): boolean {
-  return bytes.subarray(offset, offset + signature.length).equals(signature);
-}
-
 function isSvg(bytes: Buffer): boolean {
   return SVG_ROOT.test(bytes.toString("utf8"));
-}
-
-function isWebp(bytes: Buffer): boolean {
-  return (
-    startsWith(bytes, RIFF_SIGNATURE) &&
-    startsWith(bytes, WEBP_SIGNATURE, WEBP_SIGNATURE_OFFSET)
-  );
 }
 
 function isIcon(bytes: Buffer): boolean {
@@ -62,7 +46,7 @@ const LOGO_FORMATS = new Map<string, LogoFormat>([
     "image/png",
     {
       extension: "png",
-      matches: (bytes) => startsWith(bytes, PNG_SIGNATURE),
+      matches: isPng,
     },
   ],
   [

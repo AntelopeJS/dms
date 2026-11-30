@@ -27,6 +27,7 @@ import {
   createRunFolders,
   databaseName,
   forgetBackend,
+  journeySuffix,
   newRunId,
   recordBackend,
   recordedBackends,
@@ -478,6 +479,11 @@ async function buildAndStart(state, useCache) {
   state.buildRoots = existingBuildRoots(state);
   saveRun(state);
   await timed(state, "backend-start", () => startBackend(state));
+  if (!state.noStandby) {
+    await timed(state, "standby-start", () =>
+      launchBackend(state, `${state.databasePrefix}_${journeySuffix(1)}`),
+    );
+  }
   await timed(state, "frontend-start", async () => {
     const frontend = startDetached(frontendSpec(state));
     record(state, { ...frontend, port: state.webPort });
@@ -491,7 +497,9 @@ async function buildAndStart(state, useCache) {
  * Starts an isolated DMS from a playground: a copy of it in a run folder,
  * free ports, the `docs` environment, a `verify_<run>` database on a mongod
  * the run owns (or `--mongo-url`), fresh secrets, a mail sink, and a
- * forwarder on the API port to a backend on a port of its own. With
+ * forwarder on the API port to a backend on a port of its own, and,
+ * unless `noStandby`, the standby backend of the first journey's database,
+ * which boots while the dashboard starts. With
  * `renderer`, the dashboard is that built dms-frontend checkout. Ready once
  * `/api/onboarding/informations` and `/dms-preview` answer 200. The frontend
  * build comes from the build cache when an earlier run built the same inputs

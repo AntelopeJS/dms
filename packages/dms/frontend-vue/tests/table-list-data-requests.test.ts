@@ -8,7 +8,14 @@
  * @packageDocumentation
  */
 import { surfaceRejection } from "./surface-rejection";
-import { computed, createApp, defineComponent, h, nextTick, ref } from "vue";
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  shallowRef,
+} from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchClient } from "./fixtures/fetchClient";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
@@ -73,19 +80,31 @@ async function settle() {
   await nextTick();
 }
 
-/** A table whose query is rebuilt on each `tick`, to `limit`'s value. */
+/**
+ * A table whose queries `rebuild` replaces with equal copies, and whose
+ * list query `setLimit` changes.
+ */
 async function mountTable() {
-  const tick = ref(0);
-  const limit = ref(10);
+  const query = shallowRef({ limit: 10 });
+  const archive = shallowRef({});
+  const counts = shallowRef([{ id: "all", query: {} }]);
+  const rebuild = () => {
+    query.value = { ...query.value };
+    archive.value = {};
+    counts.value = [{ id: "all", query: {} }];
+  };
+  const setLimit = (limit: number) => {
+    query.value = { limit };
+  };
   const Table = defineComponent({
     setup() {
       const rows = useTableRows({ api, location: LOCATION, columns: COLUMNS });
       const keys = { componentId: "orders", pageId: "sales", rows };
-      const archiveQuery = computed(() => (void tick.value, {}));
+      const archiveQuery = computed(() => archive.value);
       surfaceRejection(
         useTableListData({
           ...keys,
-          query: computed(() => (void tick.value, { limit: limit.value })),
+          query: computed(() => query.value),
           archiveQuery,
           isSelfManaged: computed(() => false),
         }),
@@ -93,9 +112,7 @@ async function mountTable() {
       surfaceRejection(
         useTableCountsData({
           ...keys,
-          queries: computed(
-            () => (void tick.value, [{ id: "all", query: {} }]),
-          ),
+          queries: computed(() => counts.value),
           archiveQuery,
         }),
       );
@@ -110,29 +127,29 @@ async function mountTable() {
   app.mount(document.createElement("div"));
   unmounts.push(() => app.unmount());
   await settle();
-  return { tick, limit };
+  return { rebuild, setLimit };
 }
 
 describe("a table view's list and counters", () => {
   it("read nothing again for a query rebuilt equal", async () => {
-    const { tick } = await mountTable();
+    const { rebuild } = await mountTable();
     expect(calls.map(({ url }) => url).sort()).toEqual([
       `${LOCATION}/count/batch`,
       `${LOCATION}/list`,
     ]);
     calls.length = 0;
 
-    tick.value += 1;
+    rebuild();
     await settle();
 
     expect(calls).toEqual([]);
   });
 
   it("read the list again for a query that changes", async () => {
-    const { limit } = await mountTable();
+    const { setLimit } = await mountTable();
     calls.length = 0;
 
-    limit.value = 20;
+    setLimit(20);
     await settle();
 
     expect(calls.map(({ url, query }) => [url, query?.limit])).toEqual([

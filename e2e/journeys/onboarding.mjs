@@ -126,9 +126,9 @@ export const journeys = [
       const admin = wizardAdmin(ctx);
       await fillAdministrator(tab, admin);
       await tab.click({ role: "button", name: "Create administrator account" });
+      await ctx.verify("the wizard reaches the Ready step", [tab.visible({ role: "button", name: "Open the dashboard" })]);
       const after = await informations(ctx, "the platform is onboarded");
       await ctx.verify("the registration went through with the token from the address", [
-        tab.visible({ role: "button", name: "Open the dashboard" }),
         ctx.equal("has_onboarded", booleanIn(after.body, "has_onboarded"), true),
       ]);
     },

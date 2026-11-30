@@ -46,7 +46,7 @@
   },
   "scripts": {
     "build": "rimraf dist && antelopejs-tsc",
-    "typecheck": "antelopejs-tsc --noEmit",
+    "typecheck": "antelopejs-tsc --noEmit && tsc --noEmit -p ./docs/tsconfig.json",
     "release": "pnpm run typecheck && release-it",
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
@@ -55,7 +55,7 @@
   "devDependencies": {
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
     "@antelopejs/tooling-configs": ">=0.10.15 <0.11.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^19.2.4",
     "release-it-changelogen": "^0.1.0",

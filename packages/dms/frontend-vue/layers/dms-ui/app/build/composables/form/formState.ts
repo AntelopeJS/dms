@@ -73,7 +73,9 @@ function createFormState(props: FormProps) {
     value: Parameters<FieldValueComparer>[1],
   ): boolean => {
     const field = allFields.value.find((entry) => entry.id === fieldId);
-    const initial = initialValues.value[fieldId];
+    const initial = Object.hasOwn(initialValues.value, fieldId)
+      ? initialValues.value[fieldId]
+      : undefined;
     return field
       ? isSameFieldValue(field, value, initial)
       : sameFormValue(value, initial);

@@ -28,6 +28,7 @@ import { findPageRecord } from "./source-index";
 import { isCallable, isIndexable, isLiteralObject } from "./guards";
 import { loadedModules, loadModule } from "./module-loader";
 import { isString } from "./scalar-guards";
+import { ownValue } from "../../../utils/own-value";
 import { isPlainObject } from "./plain-object";
 
 const BASE_MODULE = "@antelopejs/interface-dms/base";
@@ -174,7 +175,7 @@ function isBlockFactory(value: unknown): value is BlockFactory {
 }
 
 function factoryFor(type: string): BlockFactory {
-  const factory: unknown = loadModule(BASE_MODULE)[type];
+  const factory: unknown = ownValue(loadModule(BASE_MODULE), type);
   if (!isBlockFactory(factory)) {
     throw new DegradedBlockError(`no runtime factory for block type "${type}"`);
   }

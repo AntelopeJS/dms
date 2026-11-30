@@ -102,7 +102,10 @@ beforeEach(() => {
     processApiMessage: (value: string) => value,
     processI18n: (value: string, params?: NamedValue) =>
       value.replace(/\{(\w+)\}/g, (_, name: string) =>
-        String(params?.[name] ?? `{${name}}`),
+        String(
+          (params && Object.hasOwn(params, name) ? params[name] : undefined) ??
+            `{${name}}`,
+        ),
       ),
   }));
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));

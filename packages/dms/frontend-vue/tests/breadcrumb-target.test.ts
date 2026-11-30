@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildBreadcrumbTarget } from "../layers/dms-layout/app/utils/breadcrumb";
+import {
+  buildBreadcrumbTarget,
+  crumbLabel,
+} from "../layers/dms-layout/app/utils/breadcrumb";
 
 const PAGE = { layoutUrl: "/projects/project/pagelayout" };
 const PROJECT_PAGE = {
@@ -56,5 +59,21 @@ describe("buildBreadcrumbTarget", () => {
         project: ["a", "b"],
       }),
     ).to.equal(undefined);
+  });
+});
+
+describe("crumbLabel", () => {
+  const processI18n = (text: string) =>
+    text.startsWith("$") ? `translated ${text.slice(1)}` : text;
+
+  it("translates the entry's name", () => {
+    expect(crumbLabel("$page.settings.shell.workspace", processI18n)).to.equal(
+      "translated page.settings.shell.workspace",
+    );
+  });
+
+  it("gives a redacted entry no crumb (fails when a category closed to the caller is named by its URL segment, which no translation reaches)", () => {
+    expect(crumbLabel("", processI18n)).to.equal(undefined);
+    expect(crumbLabel(undefined, processI18n)).to.equal(undefined);
   });
 });

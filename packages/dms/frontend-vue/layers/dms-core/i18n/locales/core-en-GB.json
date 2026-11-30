@@ -412,6 +412,10 @@
       "invalid": "This value isn’t valid.",
       "invalid_email": "Enter a valid email address.",
       "invalid_phone": "Enter a valid phone number, with its country.",
+      "invalid_iban": "Enter a valid IBAN, and check it for a typo.",
+      "invalid_bic": "Enter a valid BIC, 8 or 11 letters and digits.",
+      "invalid_vat_number": "Enter a valid VAT number, starting with its country code.",
+      "invalid_company_number": "Enter a valid company registration number.",
       "too_long": "This value is too long.",
       "too_short": "This value is too short.",
       "too_small": "This value is too small.",
@@ -644,11 +648,16 @@
         "invalid_session_token": "Invalid session token",
         "no_token_provided": "No JWT token provided",
         "email_not_validated": "Email not validated",
-        "owner_only": "Owner-only"
+        "owner_only": "Owner-only",
+        "authentication_required": "Authentication required"
       },
       "export": {
         "not_accessible": "Export not accessible",
-        "not_found": "Export not found"
+        "not_found": "Export not found",
+        "unknown_format": "Unknown export format: {format}",
+        "unknown_delivery": "Unknown export delivery: {delivery}",
+        "email_requires_delivery_path": "Email delivery requires a deliveryPath to build the download link",
+        "not_ready": "Export not ready"
       },
       "archive": {
         "cannot_view_archived": "Forbidden: cannot view archived rows"
@@ -660,7 +669,20 @@
       },
       "table": {
         "row_not_found": "Row not found",
-        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules"
+        "edit_not_allowed": "Edit not allowed: the row does not satisfy the action's rules",
+        "no_pluck_fields": "No fields found for pluckMode '{pluckMode}'",
+        "group_order_not_json": "{key} is not JSON.",
+        "group_order_invalid": "{key} must list 1 to {max} strings, numbers or booleans.",
+        "group_order_needs_sortable_field": "{key} orders the values of the sorted field: sort on a sortable, listed field.",
+        "rule_validation_failed": "Rule validation failed for {count} row(s): {ids}",
+        "too_many_matching_rows": "More than {max} rows match: narrow the filters.",
+        "archive_value_invalid": "Filter the archive field with true or false, not \"{value}\".",
+        "archive_mode_invalid": "Filter the archive field with eq or ne, not \"{mode}\".",
+        "invalid_count_batch_query": "Invalid count batch query.",
+        "count_batch_uri_too_long": "Count batch URI too long.",
+        "too_many_count_batch_queries": "Too many count batch queries.",
+        "missing_ids": "Missing ids.",
+        "unknown_footer_summary": "Unknown footer summary \"{id}\"."
       },
       "file": {
         "not_found": "File not found",
@@ -706,6 +728,10 @@
         "route_not_found": "Route not found",
         "lock_not_found": "Lock not found",
         "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
+        "capture_not_found": "This mockup has no captured image",
+        "capture_not_image": "The body is not a WebP or PNG image",
+        "capture_not_first_page": "The image is not of the first page of the mockup",
+        "capture_page_missing": "Give the page the image shows in the page query",
         "spec_not_object": "spec.json holds no JSON object",
         "spec_changed": "spec.json changed since it was read",
         "lock_spec_changed": "spec.json changed since it was read, so the pointer may name another block: read it again and retake the lock",
@@ -718,6 +744,9 @@
         "no_free_name": "No free name for the copy: give one",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
+      },
+      "system": {
+        "state_not_found": "System state not found"
       }
     }
   }

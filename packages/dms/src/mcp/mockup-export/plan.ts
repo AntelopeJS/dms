@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   type AnnotationInSpec,
   isCatalogModule,
-  MAX_PAGES,
   type MockupNode,
   type MockupSpec,
   type MockupSpecPage,
@@ -15,7 +14,6 @@ export const exportOptionsSchema = z
     pages: z
       .array(z.string().min(1))
       .min(1)
-      .max(MAX_PAGES)
       .optional()
       .describe("The page ids to print. Default: every page."),
     annotations: z

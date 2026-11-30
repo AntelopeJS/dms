@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  captureKey,
+  clearMockupCaptures,
+  mockupCaptures,
+  pageCapture,
+  storePageCapture,
+} from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import {
+  deleteMockup,
+  renameMockup,
+} from "../layers/dms-ui/app/entries/mockups/manage";
+import { mockupPage } from "./helpers/mockup-runtime";
+import { stubObjectUrls } from "./helpers/object-urls";
+
+const urls = stubObjectUrls();
+const image = (name: string) => new Blob([name], { type: "image/webp" });
+
+afterEach(() => {
+  clearMockupCaptures("demo");
+  clearMockupCaptures("other");
+});
+
+describe("the key of a page's capture", () => {
+  const page = mockupPage({ id: "orders" });
+
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme or Real data keeps the old image current)", () => {
+    const key = captureKey(page, false);
+
+    expect(captureKey({ ...page }, false)).toBe(key);
+    expect(
+      captureKey(
+        { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
+        false,
+      ),
+    ).not.toBe(key);
+    expect(
+      captureKey(
+        { ...page, options: { ...page.options, theme: "light" } },
+        false,
+      ),
+    ).not.toBe(key);
+    expect(captureKey({ ...page, title: "Renamed" }, false)).not.toBe(key);
+    expect(captureKey(page, true)).not.toBe(key);
+  });
+
+  it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree)", () => {
+    const live = {
+      ...page,
+      realTree: [{ type: "KpiCard", options: { title: "Live" } }],
+    };
+
+    expect(captureKey(live, true)).toContain("Live");
+    expect(captureKey(live, false)).not.toContain("Live");
+  });
+});
+
+describe("the captures of a mockup", () => {
+  it("keeps the capture of a page by mockup and page id, a mockup's pages apart from another's (fails when two mockups share a page id's image)", () => {
+    storePageCapture("demo", "p1", "k1", image("demo"));
+    storePageCapture("other", "p1", "k9", image("other"));
+
+    expect(pageCapture("demo", "p1")).toEqual({
+      key: "k1",
+      url: "blob:test-1",
+    });
+    expect(pageCapture("other", "p1")).toEqual({
+      key: "k9",
+      url: "blob:test-2",
+    });
+    expect(pageCapture("demo", "p2")).toBeUndefined();
+  });
+
+  it("releases the image a new capture replaces, and replaces the whole map so a reader sees the change (fails when the old URLs pile up or the map is edited in place)", () => {
+    const store = mockupCaptures("demo");
+    storePageCapture("demo", "p1", "k1", image("first"));
+    const before = store.value;
+
+    storePageCapture("demo", "p1", "k2", image("second"));
+
+    expect(store.value).not.toBe(before);
+    expect(before.get("p1")?.key).toBe("k1");
+    expect(store.value.get("p1")).toEqual({ key: "k2", url: "blob:test-2" });
+    expect(urls.revoked).toEqual(["blob:test-1"]);
+  });
+
+  it("releases every image of a mockup when it is cleared, and no other mockup's (fails when clearing leaks the URLs or reaches another mockup)", () => {
+    storePageCapture("demo", "p1", "k", image("a"));
+    storePageCapture("demo", "p2", "k", image("b"));
+    storePageCapture("other", "p1", "k", image("c"));
+
+    clearMockupCaptures("demo");
+
+    expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
+    expect(pageCapture("demo", "p1")).toBeUndefined();
+    expect(pageCapture("other", "p1")?.url).toBe("blob:test-3");
+  });
+});
+
+describe("the captures of a mockup that is deleted or renamed", () => {
+  it("are released with the mockup, and a rename of the title alone keeps them (fails when the images of a mockup that is gone stay in memory, or a title change drops them)", async () => {
+    storePageCapture("demo", "p1", "k", image("a"));
+    storePageCapture("other", "p1", "k", image("b"));
+
+    await renameMockup(async () => ({ name: "demo" }), "demo", {
+      title: "Demo",
+    });
+    expect(pageCapture("demo", "p1")?.url).toBe("blob:test-1");
+
+    await renameMockup(async () => ({ name: "demo-2" }), "demo", {
+      name: "demo-2",
+    });
+    expect(pageCapture("demo", "p1")).toBeUndefined();
+
+    await deleteMockup(async () => ({}), "other");
+    expect(pageCapture("other", "p1")).toBeUndefined();
+    expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
+  });
+});

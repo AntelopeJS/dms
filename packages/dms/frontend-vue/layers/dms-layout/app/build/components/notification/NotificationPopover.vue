@@ -10,6 +10,7 @@ import {
 } from "../../../composables/notification/useNotifications";
 import {
   formatNotificationFullTime,
+  localizeNotificationParams,
   resolveNotificationTone,
 } from "../pages/settings/notification/notificationDisplay";
 import { DMS_TONE_SOLID, iconWellToneOf } from "#dms-ui/app/entries/utils/tone";
@@ -53,6 +54,9 @@ const { isLoadingMore, setupObserver, disconnectObserver } = useInfiniteScroll(
 
 const iconWellTone = (notification: UserNotification) =>
   iconWellToneOf(resolveNotificationTone(notification));
+
+const paramsOf = (notification: UserNotification) =>
+  localizeNotificationParams(notification.params, t);
 
 const formatCount = (count: number) =>
   count > MAX_DISPLAYED_COUNT ? `${MAX_DISPLAYED_COUNT}+` : String(count);
@@ -216,7 +220,9 @@ const goToNotifications = () => {
 
             <template #title>
               <div class="text-highlighted mb-0.5 text-xs font-medium">
-                {{ processI18n(notification.title ?? "", notification.params) }}
+                {{
+                  processI18n(notification.title ?? "", paramsOf(notification))
+                }}
               </div>
             </template>
 
@@ -225,7 +231,7 @@ const goToNotifications = () => {
                 {{
                   processI18n(
                     notification.description ?? "",
-                    notification.params,
+                    paramsOf(notification),
                   )
                 }}
               </div>

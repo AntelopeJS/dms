@@ -59,6 +59,12 @@ export const ACCESS_FEATURES: PlaygroundFeature[] = [
   },
   {
     area: AREA,
+    feature: "A full-screen page: no logo, no footer, the window's height",
+    api: "EmptyLayout({ hideBrand, hideFooter, fillHeight })",
+    demo: `${ACCESS}/access-full-screen-layout`,
+  },
+  {
+    area: AREA,
     feature: "A page reachable while the workspace is suspended",
     api: "MenuOptions.bypassTenantAccessGate",
     demo: "/tenancy",

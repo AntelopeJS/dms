@@ -61,7 +61,11 @@ const nuxtUiReka: unknown = await import(
 
 function rekaComponent(name: string): Component {
   const component =
-    isObject(nuxtUiReka) && !isNull(nuxtUiReka) ? nuxtUiReka[name] : undefined;
+    isObject(nuxtUiReka) &&
+    !isNull(nuxtUiReka) &&
+    Object.hasOwn(nuxtUiReka, name)
+      ? nuxtUiReka[name]
+      : undefined;
   if (!isComponent(component)) {
     throw new Error(`Nuxt UI's reka-ui exports no ${name} component`);
   }

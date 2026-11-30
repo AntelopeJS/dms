@@ -18,6 +18,7 @@ import {
 import { ACCOUNTS_LIST_ROUTE } from "../../utils/accountsFlow";
 import { noWorkspaceRoute } from "../../build/utils/noWorkspaceRoute";
 import { isObject } from "#dms-core/app/utils/type-check";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 const route = useDmsRoute();
 const homepage = useHomepage();
@@ -26,6 +27,7 @@ const { metaTitle } = useSystemState();
 const { links: extraLinks } = useAuthLinks("login");
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 useOAuthErrorToast();
 
@@ -181,7 +183,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         />
       </UFormField>
 
-      <UFormField name="keep_login">
+      <UFormField>
         <UCheckbox
           v-model="state.keep_login"
           :label="$t('page.auth.keep_login')"
@@ -191,6 +193,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       <div class="grid gap-2">
         <UButton
           :loading="isLoading"
+          :disabled="!hydrated"
           :label="$t('button.login')"
           type="submit"
           size="lg"

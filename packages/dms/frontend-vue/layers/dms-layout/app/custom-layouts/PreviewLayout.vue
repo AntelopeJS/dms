@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
+import EmptyLayoutBrand from "../build/components/layout/EmptyLayoutBrand.vue";
+import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
 import MockupTenantBanner from "#dms-ui/app/entries/components/block-preview/MockupTenantBanner";
+import SettingsShell from "../build/components/pages/settings/shell/SettingsShell.vue";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
   previewNavigation,
+  previewPageLayout,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import { previewFrameOf } from "#dms-ui/app/entries/utils/blockPreview";
 
 defineOptions({
   inheritAttrs: false,
@@ -26,6 +31,35 @@ const FRAME_CLASS = "static inset-auto items-stretch overflow-visible";
 useSidebarState().collapsed.value = false;
 
 const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
+
+/**
+ * The page's layout, drawn around the same slot whatever it is, so a page
+ * that changes layout keeps its blocks mounted. The logo, the theme
+ * toggle, the footer and the settings navigation are the layout's own, and
+ * inert: a mockup changes no preference and opens no other page.
+ */
+const frame = computed(() => previewFrameOf(previewPageLayout.value));
+providePageFillHeight(computed(() => frame.value.fillHeight));
+
+const FLEX_COLUMN_CLASS = "flex flex-col";
+/** `EmptyLayout`'s stage, which fills the frame as it fills the window. */
+const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
+/** `FormPageLayout`'s readable column, the width of `UContainer`. */
+const READABLE_COLUMN_CLASS = "mx-auto w-full max-w-(--ui-container)";
+
+const mainClass = computed(() =>
+  frame.value.fillHeight || !frame.value.dashboard
+    ? FLEX_COLUMN_CLASS
+    : undefined,
+);
+const stageClass = computed(() => {
+  if (!frame.value.dashboard) return EMPTY_STAGE_CLASS;
+  return frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined;
+});
+const columnClass = computed(() => [
+  !frame.value.fullWidth && READABLE_COLUMN_CLASS,
+  frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
+]);
 </script>
 
 <template>
@@ -36,19 +70,41 @@ const frameAttribute = { [PREVIEW_FRAME_ATTRIBUTE]: "" };
     :class="FRAME_CLASS"
   >
     <DashboardSidebar
-      v-if="previewNavigation"
+      v-if="previewNavigation && frame.dashboard"
       :navigation="previewNavigation"
     />
-    <main class="bg-default min-w-0 flex-1" data-dms-page-content>
+    <main
+      class="bg-default min-w-0 flex-1"
+      :class="mainClass"
+      data-dms-page-content
+    >
       <PreviewTopBar
-        v-if="previewNavigation"
+        v-if="previewNavigation && frame.dashboard"
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
       />
       <MockupTenantBanner
         v-if="previewNavigation?.workspace"
         :workspace="previewNavigation.workspace"
       />
-      <slot />
+      <div :class="stageClass" data-dms-preview-stage>
+        <EmptyLayoutBrand
+          v-if="!frame.dashboard"
+          :hide-brand="!frame.brand"
+          inert
+          data-dms-preview-brand
+        />
+        <div :class="columnClass">
+          <SettingsShell
+            :nav="frame.settings ? 'inert' : 'none'"
+            :fill-height="frame.fillHeight"
+          >
+            <slot />
+          </SettingsShell>
+        </div>
+        <div v-if="frame.footer" inert class="mt-auto" data-dms-preview-footer>
+          <LayoutFooter />
+        </div>
+      </div>
     </main>
   </UDashboardGroup>
 </template>

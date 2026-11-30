@@ -4,7 +4,8 @@ import test from "node:test";
 import { isSameProcess } from "./identity.mjs";
 import { apiRequest, onboard, startRun } from "./run.mjs";
 import globalSetup, { currentRun } from "./global-setup.mjs";
-import { loadRun, recordedBackends } from "./run-state.mjs";
+import { journeySuffix, loadRun, recordedBackends } from "./run-state.mjs";
+import { freshDatabase } from "./backend.mjs";
 import { down } from "./stack.mjs";
 import { readTimings } from "./timing.mjs";
 import { declareSuite } from "./suite.mjs";
@@ -73,6 +74,23 @@ await test("a node:test file starts the checkout's playground, calls its backend
     started.filter(isSameProcess).map((entry) => `${entry.name} ${entry.pid}`),
     [],
   );
+});
+
+await test("a run's first fresh database is served by the standby that booted while the run started (catches a first journey that waits for a backend to boot from nothing)", async (t) => {
+  const { run } = await startRun({ prepare: false });
+  t.after(async () => {
+    await down(loadRun(run.dir));
+  });
+  const database = `${run.databasePrefix}_${journeySuffix(1)}`;
+  const standby = recordedBackends(run.dir).find(
+    (backend) => backend.database === database,
+  );
+  assert.ok(standby, `the run started no backend on ${database}`);
+
+  const state = loadRun(run.dir);
+  await freshDatabase(state, journeySuffix(1));
+  const backend = state.processes.find((entry) => entry.name === "backend");
+  assert.equal(backend?.pid, standby.pid);
 });
 
 await test("a SIGINT to a process that started a run stops the run and ends the process by the signal (catches a run whose detached backend, mail sink and mongod outlive an interrupted node:test)", async () => {

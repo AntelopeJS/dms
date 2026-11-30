@@ -2,8 +2,6 @@ import type {
   BlockOptionSchema,
   BlockTypeDescriptor,
 } from "@antelopejs/interface-dms/base/block-types";
-import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
-import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DATA_SCHEMA } from "./data-access";
 import {
@@ -24,7 +22,6 @@ import {
   jsonSchema,
   KEY_PATTERN,
   LIVE_ROUTE_PATTERN,
-  MAX_PAGES,
   MAX_RELATIVE_ROUTE,
   MOCKUP_SOURCES,
   RELATIVE_ROUTE_PATTERN,
@@ -45,6 +42,8 @@ import {
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { HEADER_ACTION } from "./json-schema-header";
+import { PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -196,20 +195,6 @@ const COMPONENT_NODE: JsonObject = {
   },
 };
 
-const HEADER_ACTION: JsonObject = {
-  type: "object",
-  required: ["label"],
-  additionalProperties: false,
-  description:
-    "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) looks. What it does is code, so the mockup holds none.",
-  properties: {
-    label: { type: "string" },
-    icon: { type: "string", description: "An icon name, e.g. i-ph-plus." },
-    color: { enum: [...TONES] },
-    variant: { enum: Object.values(ButtonVariant) },
-  },
-};
-
 const RANGE: JsonObject = {
   type: "array",
   prefixItems: [{ type: "number" }, { type: "number" }],
@@ -314,7 +299,7 @@ function pageDefinition(): JsonObject {
         type: "string",
         pattern: ROUTE_PARAM_PATTERN.source,
         description:
-          'A route parameter, ":id": the page shows one row. An option "fixture:<key>" naming a parent\'s rows reads the row whose _id, else id, is the parameter, and a "page:<id>" link from a table row passes that row\'s id. Needs a parent.',
+          'A route parameter, ":id": the page shows one row. An option "fixture:<key>" naming a parent\'s rows reads the row whose _id, else id, is the parameter, a "page:<id>" link from a table row passes that row\'s id, and a TableView lists only the rows of a parent\'s fixture that belong to it with routeParamFilters, { "id": { "field": "orderId" } }. Needs a parent.',
       },
       icon: {
         type: "string",
@@ -332,6 +317,7 @@ function pageDefinition(): JsonObject {
         description:
           "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them.",
       },
+      layout: PAGE_LAYOUT,
       options: {
         type: "object",
         additionalProperties: false,
@@ -398,7 +384,6 @@ function builtDefinition(): JsonObject {
       pages: {
         type: "array",
         minItems: 1,
-        maxItems: MAX_PAGES,
         items: {
           type: "object",
           required: ["path"],
@@ -458,7 +443,6 @@ export function buildMockupSchema(
       fixtures: SPEC_FIXTURES_SCHEMA,
       categories: {
         type: "array",
-        maxItems: MAX_PAGES,
         description:
           "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
         items: {
@@ -479,7 +463,6 @@ export function buildMockupSchema(
       modules: modulesSchema(),
       pages: {
         type: "array",
-        maxItems: MAX_PAGES,
         description:
           "May be empty: create the mockup first and add its pages later.",
         items: { $ref: "#/$defs/page" },

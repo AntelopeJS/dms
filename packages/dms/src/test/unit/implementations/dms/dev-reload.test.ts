@@ -1,4 +1,5 @@
 import { PassThrough } from "node:stream";
+import { mock } from "node:test";
 import { expect } from "chai";
 import {
   getRegisteredRoutes,
@@ -14,6 +15,7 @@ import {
 import { createClient } from "../../../helpers/http";
 
 const SETTLE_MS = 400;
+const UNDICI_BODY_TIMEOUT_MS = 300_000;
 
 function connect(): PassThrough {
   const stream = new PassThrough();
@@ -107,6 +109,21 @@ describe("[unit] implementations/dms/dev-reload", () => {
     await settle();
 
     expect(read(stream)).to.equal("");
+  });
+
+  describe("a quiet stream", () => {
+    afterEach(() => mock.timers.reset());
+
+    it("writes a frame before undici's body timeout cuts it (fails when a stream no reload reaches stays silent after its hello, which the dev dashboard's proxy drops every 5 minutes)", () => {
+      mock.timers.enable({ apis: ["setInterval"] });
+      const quiet = connect();
+      read(quiet);
+
+      mock.timers.tick(UNDICI_BODY_TIMEOUT_MS - 1);
+
+      expect(read(quiet)).to.contain(": keepalive\n\n");
+      quiet.end();
+    });
   });
 
   describe("closeDevReloadStreams", () => {

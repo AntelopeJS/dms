@@ -1,3 +1,4 @@
+import { ref } from "vue";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { ChartSeries } from "./types";
 const DEFAULT_COLOR_NAME = "primary";
@@ -61,10 +62,15 @@ function toCommaSeparatedRgb(color: string): string {
 }
 
 const colorProbeCache = new Map<string, string>();
+const colorCacheGeneration = ref(0);
 
-/** Invalidate resolved colors before consumers recompute for a theme change. */
+/**
+ * Invalidate resolved colors for a theme change. A computed that resolved a
+ * color reads the generation in its cache key, so it recomputes.
+ */
 export function clearChartColorCache(): void {
   colorProbeCache.clear();
+  colorCacheGeneration.value += 1;
 }
 
 function toApexColor(color: string, fallback: string): string {
@@ -96,7 +102,7 @@ function themeCacheScope(): string {
 
 function probeCssColor(varName: string, fallback: string): string {
   if (typeof document === "undefined" || !document.body) return fallback;
-  const cacheKey = `${themeCacheScope()}:${varName}:${fallback}`;
+  const cacheKey = `${colorCacheGeneration.value}:${themeCacheScope()}:${varName}:${fallback}`;
   const cached = colorProbeCache.get(cacheKey);
   if (cached) return cached;
   const probe = document.createElement("div");

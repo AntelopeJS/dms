@@ -12,8 +12,8 @@ const SHOP_PAGES = 12;
 /** Blocks of each shop page: three KPIs and a table. */
 const SHOP_BLOCKS = 4;
 /** How many frames the Overview draws live at once, `LIVE_FRAMES` of `useMockupOverview`. */
-const LIVE_FRAMES = 10;
-/** How long the live frames of the shop mockup have to draw every block. */
+const LIVE_FRAMES = 5;
+/** How long the Overview has to draw every page of the shop mockup live once and capture it. */
 const SHOP_DRAW_TIMEOUT_MS = 90_000;
 
 
@@ -53,21 +53,30 @@ function shopPage(index, category) {
 }
 
 /**
- * The Overview's live frames, and how many of them show all `blocks` of their page with data.
+ * How many iframes the Overview has live, how many of its frames show a
+ * page (a decoded capture image, or a live frame that drew its page), and
+ * how many live frames drew their page show all `blocks` of it with data.
  *
  * @param {import("playwright-core").Page} page
  * @param {number} blocks
  */
-function liveFrames(page, blocks) {
+function overviewState(page, blocks) {
   return page.evaluate((count) => {
-    const frames = [...document.querySelectorAll("[data-dms-mockup-overview-preview]")];
-    const drawn = frames.filter((frame) => {
+    const frames = [...document.querySelectorAll("[data-dms-mockup-overview-frame]")];
+    const shown = frames.filter((frame) => {
+      const image = frame.querySelector("[data-dms-mockup-overview-capture]");
+      if (image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0) return true;
+      const id = frame.getAttribute("data-dms-mockup-overview-frame");
+      return document.querySelector(`[data-dms-mockup-overview-slot="${id}"] [data-dms-mockup-overview-preview][data-drawn]`) !== null;
+    });
+    const drawn = [...document.querySelectorAll("[data-dms-mockup-overview-preview][data-drawn]")];
+    const withData = drawn.filter((frame) => {
       const states = [...(frame instanceof HTMLIFrameElement ? (frame.contentDocument?.querySelectorAll("[data-dms-block-state]") ?? []) : [])].map((block) =>
         block.getAttribute("data-dms-block-state"),
       );
       return states.length === count && states.every((state) => state === "ok");
     });
-    return { live: frames.length, drawn: drawn.length };
+    return { frames: frames.length, shown: shown.length, live: document.querySelectorAll("[data-dms-mockup-overview-preview]").length, drawn: drawn.length, withData: withData.length };
   }, blocks);
 }
 
@@ -75,7 +84,7 @@ function liveFrames(page, blocks) {
 export const journeys = [
   {
     id: "mockup-overview-of-twelve-pages-stays-responsive",
-    title: `the Overview of a ${SHOP_PAGES}-page mockup, in a browser without Web Locks as on a plain HTTP host, draws at most ${LIVE_FRAMES} pages live, all with data within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`,
+    title: `the Overview of a ${SHOP_PAGES}-page mockup, in a browser without Web Locks as on a plain HTTP host, draws at most ${LIVE_FRAMES} pages live and shows every page, as a capture or a live frame, within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`,
     entryPoint: `/mockup?name=${SHOP_MOCKUP}`,
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
@@ -95,19 +104,20 @@ export const journeys = [
       });
       await admin.goto(`/mockup?name=${SHOP_MOCKUP}`);
       const deadline = Date.now() + SHOP_DRAW_TIMEOUT_MS;
-      let frames = await liveFrames(viewer, SHOP_BLOCKS);
-      let most = frames.live;
-      while (Date.now() < deadline && frames.drawn < LIVE_FRAMES) {
+      let state = await overviewState(viewer, SHOP_BLOCKS);
+      let most = state.live;
+      while (Date.now() < deadline && (state.shown < SHOP_PAGES || state.drawn === 0 || state.withData < state.drawn)) {
         await viewer.waitForTimeout(POLL_MS);
-        frames = await liveFrames(viewer, SHOP_BLOCKS);
-        most = Math.max(most, frames.live);
+        state = await overviewState(viewer, SHOP_BLOCKS);
+        most = Math.max(most, state.live);
       }
       await viewer.waitForTimeout(POLL_MS);
-      const settled = await liveFrames(viewer, SHOP_BLOCKS);
+      const settled = await overviewState(viewer, SHOP_BLOCKS);
       most = Math.max(most, settled.live);
-      await ctx.verify("the Overview draws its live frames with data, no more than its cap", [
+      await ctx.verify("the Overview shows every page, drawn live or as a capture, with no more live frames than its cap", [
         ctx.holds(`no more than ${LIVE_FRAMES} frames are ever live`, most <= LIVE_FRAMES, `${most} live at most`),
-        ctx.equal(`${LIVE_FRAMES} live frames show their ${SHOP_BLOCKS} blocks with data within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`, settled, { live: LIVE_FRAMES, drawn: LIVE_FRAMES }),
+        ctx.equal(`all ${SHOP_PAGES} frames show a capture or a drawn live frame within ${SHOP_DRAW_TIMEOUT_MS / 1000} s`, { frames: settled.frames, shown: settled.shown }, { frames: SHOP_PAGES, shown: SHOP_PAGES }),
+        ctx.holds(`every live frame that drew its page shows its ${SHOP_BLOCKS} blocks with data`, settled.drawn > 0 && settled.withData === settled.drawn, `${settled.withData} of ${settled.drawn} drawn live frames have data`),
       ]);
     },
   },

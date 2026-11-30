@@ -2,7 +2,7 @@
 import type { NotificationSubject } from "../../../../composables/notification/useNotificationCatalog";
 import type { SaveStatusState } from "#dms-ui/app/components/save-bar/SaveStatus.vue";
 import {
-  MATRIX_GRID_CLASS,
+  matrixGridClass,
   MATRIX_SUBJECT_INDENT_CLASS,
 } from "./notificationDisplay";
 
@@ -10,6 +10,8 @@ interface NotificationMatrixSubjectProps {
   subject: NotificationSubject;
   enabled: boolean;
   state: SaveStatusState;
+  /** A mail channel is registered: the matrix has its email column. */
+  emailChannel?: boolean;
   emailEnabled?: boolean;
 }
 
@@ -22,6 +24,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const label = computed(() => t(props.subject.labelKey));
+const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
 const isLocked = computed(() => props.subject.locked === true);
 /** E-mail follows the in-app notification: none is sent without it. */
 const isEmailDisabled = computed(() => isLocked.value || !props.enabled);
@@ -43,7 +46,7 @@ const onToggleEmail = (value: boolean) => {
 
 <template>
   <div
-    :class="MATRIX_GRID_CLASS"
+    :class="gridClass"
     class="border-muted min-h-[50px] border-t py-2"
     role="row"
   >
@@ -85,26 +88,28 @@ const onToggleEmail = (value: boolean) => {
         @update:model-value="onToggle"
       />
     </div>
-    <div v-if="props.subject.email" class="flex justify-center" role="cell">
-      <USwitch
-        :model-value="props.emailEnabled"
-        :disabled="isEmailDisabled"
-        :title="emailTitle"
-        :aria-label="
-          t('page.settings.notifications.email_switch', { name: label })
-        "
-        :aria-busy="props.state === 'saving'"
-        data-channel="email"
-        @update:model-value="onToggleEmail"
-      />
-    </div>
-    <div
-      v-else
-      class="text-dimmed flex justify-center font-mono text-xs font-medium"
-      role="cell"
-    >
-      —
-    </div>
+    <template v-if="props.emailChannel">
+      <div v-if="props.subject.email" class="flex justify-center" role="cell">
+        <USwitch
+          :model-value="props.emailEnabled"
+          :disabled="isEmailDisabled"
+          :title="emailTitle"
+          :aria-label="
+            t('page.settings.notifications.email_switch', { name: label })
+          "
+          :aria-busy="props.state === 'saving'"
+          data-channel="email"
+          @update:model-value="onToggleEmail"
+        />
+      </div>
+      <div
+        v-else
+        class="text-dimmed flex justify-center font-mono text-xs font-medium"
+        role="cell"
+      >
+        —
+      </div>
+    </template>
     <div class="flex justify-end" role="cell">
       <DmsSaveStatus
         v-if="props.state !== 'idle'"

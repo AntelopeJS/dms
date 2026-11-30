@@ -168,6 +168,41 @@ export type PhoneTypeOptions = {
   fallback?: string;
 };
 
+export type IbanTypeOptions = {
+  placeholder?: string;
+  fallback?: string;
+};
+
+export type BicTypeOptions = {
+  placeholder?: string;
+  fallback?: string;
+};
+
+export type VatNumberTypeOptions = {
+  placeholder?: string;
+  /**
+   * ISO 3166-1 alpha-2 code ("BE") a number typed without its country's
+   * code is read in. Valid values are stored as VIES writes them
+   * ("BE0123456749").
+   */
+  defaultCountry?: string;
+  fallback?: string;
+};
+
+/** A country whose company registration number `CompanyNumberType` reads. */
+export type CompanyNumberCountry = "BE" | "FR";
+
+export type CompanyNumberTypeOptions = {
+  /**
+   * The register the number belongs to: `"BE"` an enterprise number of the
+   * Crossroads Bank for Enterprises (ten digits), `"FR"` a SIREN (nine
+   * digits). Valid values are stored as digits only.
+   */
+  country: CompanyNumberCountry;
+  placeholder?: string;
+  fallback?: string;
+};
+
 export type RichTextTypeOptions = {
   placeholder?: string;
   fallback?: string;

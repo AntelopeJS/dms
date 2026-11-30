@@ -29,9 +29,9 @@ import type {
   MockupState,
   MockupTenant,
 } from "./model";
-import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
+import { CUSTOM_PAGE_FIELDS } from "./model";
 import { type PagePlacement, planModules } from "./modules";
-import { type LinkedPage, sketchLinks } from "./page-links";
+import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
@@ -135,7 +135,7 @@ const blockKind: NodeKind = {
         node,
         compiled.options,
         `${pointer}/options`,
-        scope.issues,
+        scope,
       );
       validateBlockChildren(
         descriptor,
@@ -223,36 +223,6 @@ function compileNode(
 
 const ROOT_LAYOUT_PREFIX = "block-";
 
-/**
- * How deep a spec's JSON may nest, objects and arrays counted alike: a node
- * nests two levels under its parent, so a tree of about forty levels fits,
- * and the compiler's recursion stays far from the stack's limit.
- */
-export const MAX_JSON_DEPTH = 100;
-
-const OPENERS = new Set(["{", "["]);
-const CLOSERS = new Set(["}", "]"]);
-
-/** How deep the valid JSON `text` nests: its brackets outside strings, counted in one pass. */
-function jsonDepth(text: string): number {
-  let depth = 0;
-  let deepest = 0;
-  let inString = false;
-  let escaped = false;
-  for (const char of text) {
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
-      continue;
-    }
-    if (char === '"') inString = true;
-    else if (OPENERS.has(char)) deepest = Math.max(deepest, ++depth);
-    else if (CLOSERS.has(char)) depth -= 1;
-  }
-  return deepest;
-}
-
 function compileTree(
   page: MockupSpecPage,
   pointer: string,
@@ -309,7 +279,10 @@ function ancestorsOf(id: string, graph: PageGraph): string[] {
 }
 
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
-interface SpecScope extends Pick<PageScope, "catalog" | "issues" | "answers"> {
+interface SpecScope extends Pick<
+  PageScope,
+  "catalog" | "issues" | "warnings" | "answers"
+> {
   name: MockupName;
   graph: PageGraph;
   fixtures: ReadonlyMap<string, JsonObject>;
@@ -321,7 +294,7 @@ interface SpecScope extends Pick<PageScope, "catalog" | "issues" | "answers"> {
 function scopeOf(
   page: MockupSpecPage,
   spec: SpecScope,
-  issues: PageScope["issues"],
+  { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
 ): PageScope {
   const ancestors: AncestorFixtures[] = ancestorsOf(page.id, spec.graph).map(
     (id) => ({ id, fixtures: spec.fixtures.get(id) ?? {} }),
@@ -330,6 +303,7 @@ function scopeOf(
   return {
     catalog: spec.catalog,
     issues,
+    warnings,
     name: spec.name,
     pageId: page.id,
     fixtures: spec.fixtures.get(page.id) ?? {},
@@ -345,17 +319,25 @@ function scopeOf(
 
 /**
  * The page's tree on its fixtures, and on its live routes when it has some.
- * The issues are the fixture side's alone: both sides share every node.
+ * The issues and warnings are the fixture side's alone: both sides share
+ * every node.
  */
 function compilePage(
   { page, pointer, manifest, placed }: PagePlacement,
   spec: SpecScope,
 ): MockupPageState {
-  const pageScope = scopeOf(page, spec, spec.issues);
+  const pageScope = scopeOf(page, spec, spec);
   const isCustom = page.custom === true;
   const tree = isCustom
     ? compileCustomPage(page, pointer, pageScope)
     : compileTree(page, pointer, pageScope);
+  const headerActions =
+    page.headerActions &&
+    headerActionLinks(
+      page.headerActions,
+      `${pointer}/headerActions`,
+      pageScope,
+    );
   const state: MockupPageState = {
     id: page.id,
     title: page.title,
@@ -381,7 +363,7 @@ function compilePage(
   );
   if (page.liveRoutes && !isCustom) {
     state.realTree = compileTree(page, pointer, {
-      ...scopeOf(page, spec, []),
+      ...scopeOf(page, spec, { issues: [], warnings: [] }),
       routes: page.liveRoutes,
     });
   }
@@ -394,7 +376,8 @@ function compilePage(
   if (manifest) state.generated = true;
   if (page.icon !== undefined) state.icon = page.icon;
   if (page.description !== undefined) state.description = page.description;
-  if (page.headerActions) state.headerActions = page.headerActions;
+  if (headerActions) state.headerActions = headerActions;
+  if (page.layout) state.layout = page.layout;
   if (page.livePage) state.livePage = { ref: page.livePage.ref };
   return state;
 }
@@ -445,6 +428,7 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
       const scope: PageScope = {
         catalog,
         issues: [],
+        warnings: [],
         name,
         pageId,
         fixtures,
@@ -507,6 +491,7 @@ export function compileSpec(
   const scope: SpecScope = {
     catalog,
     issues: [],
+    warnings: [],
     name,
     graph: pageGraph(plan.pages.map(({ page }) => page)),
     fixtures,
@@ -542,40 +527,6 @@ export function compileSpec(
       ...tenantIssues(spec),
       ...stampedIdIssues(spec),
     ],
-    warnings: scope.answers.warnings,
+    warnings: [...scope.warnings, ...scope.answers.warnings],
   };
-}
-
-/** What reading `spec.json` gives: its spec, or why it has none. */
-export type SpecRead =
-  | { ok: true; spec: MockupSpec }
-  | { ok: false; issues: MockupIssue[] };
-
-/** Parses the text of `spec.json` at its boundary. */
-export function parseSpec(text: string): SpecRead {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      ok: false,
-      issues: [{ path: "", message: `invalid JSON: ${message}` }],
-    };
-  }
-  if (jsonDepth(text) > MAX_JSON_DEPTH) {
-    return {
-      ok: false,
-      issues: [
-        {
-          path: "",
-          message: `the spec nests deeper than ${MAX_JSON_DEPTH} levels`,
-        },
-      ],
-    };
-  }
-  const parsed = specSchema.safeParse(raw);
-  return parsed.success
-    ? { ok: true, spec: parsed.data }
-    : { ok: false, issues: zodIssues("", parsed.error) };
 }

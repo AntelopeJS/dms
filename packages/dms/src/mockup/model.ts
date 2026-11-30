@@ -1,6 +1,4 @@
-import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import type { ConnectionAccess } from "@antelopejs/interface-dms/connection-access";
-import { TONES } from "@antelopejs/interface-dms/base/types/tone";
 import { z } from "zod";
 import { entityFixtureSchema, holdsEntity } from "./entities";
 import { generatedFixtureSchema, holdsGenerate } from "./generate";
@@ -13,6 +11,7 @@ import {
 } from "./json";
 import { moduleIssues } from "./modules";
 import { specFixturesSchema } from "./tenancy";
+import { headerActionSchema } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./json";
@@ -22,6 +21,7 @@ export * from "./modules";
 export * from "./module-manifests";
 export * from "./tenancy";
 export * from "./tenant-rows";
+export * from "./header-action";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
@@ -33,9 +33,6 @@ import {
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** A fixture key or an annotation id. */
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-/** How many pages a spec holds at most. */
-export const MAX_PAGES = 50;
-
 /** The names `/api/mockup/<segment>` routes take before a mockup's own. */
 export const RESERVED_MOCKUP_NAMES: readonly string[] = ["schema", "example"];
 
@@ -105,6 +102,69 @@ const pageOptionsSchema = z
 export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
 
 /**
+ * The layouts a mockup page takes, each named after its factory:
+ * `DefaultLayout`, `FormPageLayout`, `SettingsLayout` and `EmptyLayout`.
+ */
+export const MOCKUP_LAYOUTS = [
+  "default",
+  "form-page",
+  "settings",
+  "empty",
+] as const;
+export type MockupLayoutType = (typeof MOCKUP_LAYOUTS)[number];
+
+const framedLayoutOptions = {
+  hideHeader: z.boolean().optional(),
+  fillHeight: z.boolean().optional(),
+};
+
+/** The serializable options of each layout: what its factory takes, less the code (`headerActions` is the page's own field, `record` is code). */
+const layoutOptionSchemas = {
+  default: z
+    .object({ fullWidth: z.boolean().optional(), ...framedLayoutOptions })
+    .strict(),
+  "form-page": z.object(framedLayoutOptions).strict(),
+  settings: z.object(framedLayoutOptions).strict(),
+  empty: z
+    .object({
+      hideBrand: z.boolean().optional(),
+      hideFooter: z.boolean().optional(),
+      fillHeight: z.boolean().optional(),
+    })
+    .strict(),
+} satisfies Record<MockupLayoutType, z.ZodTypeAny>;
+
+function layoutSchemaOf<T extends MockupLayoutType>(type: T) {
+  return z
+    .object({
+      type: z.literal(type),
+      options: layoutOptionSchemas[type].optional(),
+    })
+    .strict();
+}
+
+const layoutObjectSchema = z.discriminatedUnion("type", [
+  layoutSchemaOf("default"),
+  layoutSchemaOf("form-page"),
+  layoutSchemaOf("settings"),
+  layoutSchemaOf("empty"),
+]);
+
+/**
+ * A page's layout: its name, or its name and options, as `spec.json` holds it,
+ * read as the object.
+ */
+const pageLayoutSchema = z.union(
+  [z.enum(MOCKUP_LAYOUTS).transform((type) => ({ type })), layoutObjectSchema],
+  {
+    error: `is the name of a layout, one of ${MOCKUP_LAYOUTS.join(", ")}, or { "type": <that name>, "options": {...} }`,
+  },
+);
+
+/** The layout a page is drawn and built in, with its options. */
+export type MockupPageLayout = z.infer<typeof layoutObjectSchema>;
+
+/**
  * The live page a spec page was converted from: its builder ref, and the
  * version of its source file at the conversion.
  */
@@ -113,22 +173,6 @@ const livePageSchema = z
   .strict();
 
 export type MockupLivePage = z.infer<typeof livePageSchema>;
-
-/**
- * A button right of a page's title: the look of a `PageHeaderButton` of
- * `DefaultLayout({ headerActions })`. Where it goes is code, so a mockup holds
- * none.
- */
-const headerActionSchema = z
-  .object({
-    label: z.string(),
-    icon: z.string().optional(),
-    color: z.enum(TONES).optional(),
-    variant: z.nativeEnum(ButtonVariant).optional(),
-  })
-  .strict();
-
-export type MockupHeaderAction = z.infer<typeof headerActionSchema>;
 
 /**
  * A section of the sidebar, as a category of the dashboard's menu groups its
@@ -203,6 +247,7 @@ const pageSchema = z
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
+    layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),
     liveRoutes: z.record(fixtureKeySchema, liveRouteSchema).optional(),
@@ -244,7 +289,7 @@ const customModuleSchema = z
     id: pageIdSchema,
     title: z.string(),
     icon: z.string().optional(),
-    pages: z.array(pageIdSchema).max(MAX_PAGES),
+    pages: z.array(pageIdSchema),
   })
   .strict();
 
@@ -343,8 +388,7 @@ export const mockupBuiltSchema = z
           .object({ path: relativeRouteSchema, title: z.string().optional() })
           .strict(),
       )
-      .min(1)
-      .max(MAX_PAGES),
+      .min(1),
   })
   .strict();
 
@@ -432,13 +476,10 @@ export const specSchema = z
     data: specDataSchema.optional(),
     entities: z.record(entityNameSchema, entitySchema).optional(),
     fixtures: specFixturesSchema.optional(),
-    categories: z.array(categorySchema).max(MAX_PAGES).optional(),
+    categories: z.array(categorySchema).optional(),
     sidebar: sidebarSchema.optional(),
-    modules: z
-      .array(z.union([z.string(), customModuleSchema]))
-      .max(MAX_PAGES)
-      .optional(),
-    pages: z.array(pageSchema).max(MAX_PAGES),
+    modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
+    pages: z.array(pageSchema),
   })
   .strict()
   .superRefine((spec, context) => {

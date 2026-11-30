@@ -8,6 +8,7 @@ import { resolveResponseToast } from "../../build/utils/responseWarning";
 import { isJsonObject } from "../../build/utils/json";
 import { resolveLinkVariables } from "../../build/utils/urlVariables";
 import type { I18nTranslate } from "#dms-core/app/composables/translation/useTranslation";
+import { fieldErrorMessage } from "#dms-core/app/composables/useFieldErrors";
 import {
   isNull,
   isNumber,
@@ -186,16 +187,10 @@ function createFormNotices(
         name: entry.field,
         message: entry.values?.length
           ? t("dms.field_errors.with_values", {
-              message: presenter.resolveError(entry.message, {
-                fallbackKey: entry.fallbackKey ?? "dms.field_errors.invalid",
-                params: entry.params,
-              })?.message,
+              message: fieldErrorMessage(entry, presenter.resolveError),
               values: entry.values.join(", "),
             })
-          : (presenter.resolveError(entry.message, {
-              fallbackKey: entry.fallbackKey ?? "dms.field_errors.invalid",
-              params: entry.params,
-            })?.message ?? ""),
+          : (fieldErrorMessage(entry, presenter.resolveError) ?? ""),
         values: entry.values,
         path: entry.path,
       })),

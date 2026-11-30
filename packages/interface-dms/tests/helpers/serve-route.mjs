@@ -25,9 +25,10 @@ async function resolve(parameter, controller, context) {
  *
  * @param {string} location
  * @param {string | undefined} authorization
+ * @param {string} [search] The query string of the request, `?` included
  * @returns {Promise<{ status: number, body: unknown }>}
  */
-export async function serveRoute(location, authorization) {
+export async function serveRoute(location, authorization, search = "") {
   const route = getRegisteredRouteHandlers().find(
     ({ handler }) => handler.location === location,
   );
@@ -35,7 +36,7 @@ export async function serveRoute(location, authorization) {
   const { handler } = route;
   const context = {
     rawRequest: { headers: { authorization } },
-    url: new URL(location, "http://localhost"),
+    url: new URL(`${location}${search}`, "http://localhost"),
   };
   try {
     const controller = new handler.controller();

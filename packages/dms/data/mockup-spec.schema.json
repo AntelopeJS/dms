@@ -42,7 +42,6 @@
         "pages": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 50,
           "items": {
             "type": "object",
             "required": [
@@ -221,7 +220,6 @@
     },
     "categories": {
       "type": "array",
-      "maxItems": 50,
       "description": "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
       "items": {
         "type": "object",
@@ -296,7 +294,6 @@
     },
     "modules": {
       "type": "array",
-      "maxItems": 50,
       "uniqueItems": true,
       "description": "The DMS modules the app needs. A string is a catalog module's id in the module store catalog: building the mockup installs it (`ajs project modules add <package>`), the viewer lists it, and it brings the pages of its manifest, drawn from fixtures. A spec page with the id of a manifest page, such as saas-plans, overrides it. An object is a custom module: a menu root grouping spec pages. Each module is a menu root, with its sub-sections, under the app's own menu.",
       "items": {
@@ -338,7 +335,6 @@
               },
               "pages": {
                 "type": "array",
-                "maxItems": 50,
                 "description": "The ids of the spec pages the module lists, in menu order. A listed page sets no category.",
                 "items": {
                   "type": "string",
@@ -352,7 +348,6 @@
     },
     "pages": {
       "type": "array",
-      "maxItems": 50,
       "description": "May be empty: create the mockup first and add its pages later.",
       "items": {
         "$ref": "#/$defs/page"
@@ -458,7 +453,7 @@
         "route": {
           "type": "string",
           "pattern": "^:[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, and a \"page:<id>\" link from a table row passes that row's id. Needs a parent."
+          "description": "A route parameter, \":id\": the page shows one row. An option \"fixture:<key>\" naming a parent's rows reads the row whose _id, else id, is the parameter, a \"page:<id>\" link from a table row passes that row's id, and a TableView lists only the rows of a parent's fixture that belong to it with routeParamFilters, { \"id\": { \"field\": \"orderId\" } }. Needs a parent."
         },
         "icon": {
           "type": "string",
@@ -476,7 +471,7 @@
               "label"
             ],
             "additionalProperties": false,
-            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) looks. What it does is code, so the mockup holds none.",
+            "description": "A button right of the page title, as a PageHeaderButton of DefaultLayout({ headerActions }) writes it: its look, the page of the mockup it opens and the dialog it asks in first.",
             "properties": {
               "label": {
                 "type": "string"
@@ -504,10 +499,237 @@
                   "ghost",
                   "link"
                 ]
+              },
+              "target": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "description": "The page of the mockup the button opens: { \"type\": \"page\", \"url\": \"page:<id>\" }.",
+                "properties": {
+                  "type": {
+                    "const": "page"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^page:"
+                  }
+                }
+              },
+              "confirm": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "description": "The dialog the button asks in before it goes, as a fixed ConfirmDialog writes it; confirming opens its target, cancelling stays. A dialog the server words ({ from }), its fields and its component are code.",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "description": "Values the texts are interpolated with: {name}."
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "enum": [
+                      "neutral",
+                      "primary",
+                      "secondary",
+                      "success",
+                      "warning",
+                      "error",
+                      "info"
+                    ]
+                  },
+                  "confirmLabel": {
+                    "type": "string"
+                  },
+                  "cancelLabel": {
+                    "type": "string"
+                  },
+                  "impact": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "icon",
+                        "label"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One dependent the action affects, listed above the buttons.",
+                      "properties": {
+                        "icon": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "blocked": {
+                    "type": "boolean",
+                    "description": "The action cannot run: the dialog only explains why."
+                  },
+                  "confirmText": {
+                    "type": "string",
+                    "description": "Text the user types to confirm."
+                  },
+                  "confirmTextCaseInsensitive": {
+                    "type": "boolean"
+                  }
+                }
               }
             }
           },
           "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them."
+        },
+        "layout": {
+          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. Absent, the page takes the dashboard frame.",
+          "oneOf": [
+            {
+              "enum": [
+                "default",
+                "form-page",
+                "settings",
+                "empty"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "default"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fullWidth": {
+                      "type": "boolean",
+                      "default": true,
+                      "description": "The blocks span the whole panel; false keeps them in a readable column."
+                    },
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "form-page"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "settings"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideHeader": {
+                      "type": "boolean",
+                      "description": "Leaves out the page header: its title, icon, description and buttons."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the frame, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "empty"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "hideBrand": {
+                      "type": "boolean",
+                      "description": "Leaves out the app logo and the theme toggle above the page."
+                    },
+                    "hideFooter": {
+                      "type": "boolean",
+                      "description": "Leaves out the footer under the page."
+                    },
+                    "fillHeight": {
+                      "type": "boolean",
+                      "description": "The page fills the height of the window, and its last block takes what is left."
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
         "options": {
           "type": "object",
@@ -10576,6 +10798,12 @@
                                   },
                                   "label": {
                                     "type": "string"
+                                  },
+                                  "fullWidth": {
+                                    "type": "boolean"
+                                  },
+                                  "hideEmpty": {
+                                    "type": "boolean"
                                   }
                                 },
                                 "required": [
@@ -10927,7 +11155,8 @@
                     "required": [
                       "field"
                     ]
-                  }
+                  },
+                  "description": "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters."
                 },
                 "tabs": {
                   "type": "array",
@@ -11267,7 +11496,25 @@
                 "capabilities": {
                   "type": "object",
                   "properties": {},
-                  "description": "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters and queryParamFilters need filter: true."
+                  "description": "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true."
+                },
+                "routeParamFilters": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ]
+                  },
+                  "description": "Filters the rows by a route parameter of the page, as on a real TableView: { \"<param>\": { field, mode? } }, mode \"is\" by default. On a page with \"route\": \":id\", { \"id\": { \"field\": \"orderId\" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page's route parameter."
                 },
                 "formContainer": {
                   "anyOf": [
@@ -11497,17 +11744,49 @@
                         "week"
                       ]
                     },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "items"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
                     "collapsible": {
                       "type": "boolean"
                     },
                     "count": {
                       "type": "boolean"
+                    },
+                    "pinned": {
+                      "type": "boolean"
+                    },
+                    "pinnedLabel": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "groupByField"
                   ],
-                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column."
+                  "description": "The grid with a header row per group of groupByField, a sortable column; by day or week needs a date column. order: \"items\" lists the groups in the order of the badge's items, or a list of values gives that order. pinned: true leads it with the rows pinnedRows accepts, under pinnedLabel."
                 },
                 "views": {
                   "type": "object",

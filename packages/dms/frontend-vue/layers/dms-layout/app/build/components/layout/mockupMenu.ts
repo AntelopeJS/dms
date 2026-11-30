@@ -181,8 +181,8 @@ function moduleGroup(
  * section is a label over its pages, the default one (pages without
  * category) under the real menu's Pages header, and each page a row with its
  * icon, the active one highlighted. A section with no page is left out,
- * except while editing, when every category is listed, and the default
- * section too once there are categories to drag its pages from. A module is
+ * except while editing, when every category is listed. The default section
+ * is the root category: it shows only when it holds a page. A module is
  * a root header with its icon and title, then its root pages, then each of
  * its categories as a label over its pages. Its header and rows are
  * read-only: a row picks its page and highlights while active, but is not
@@ -193,16 +193,11 @@ export function mockupMenu(
   options: MockupMenuOptions,
 ): MockupMenu {
   const isEditable = navigation.editable === true;
-  const hasCategories = navigation.sections.some(
-    (section) => section.category !== undefined,
-  );
   const entries = new Map<string, MockupMenuEntry>();
   const groups: NavigationMenuItem[][] = [];
   navigation.sections.forEach((section, index) => {
     const isEmpty = section.items.length === 0;
-    const isListed =
-      !isEmpty ||
-      (isEditable && (section.category !== undefined || hasCategories));
+    const isListed = !isEmpty || (isEditable && section.category !== undefined);
     if (!isListed) return;
     const id = `${SECTION_ID_PREFIX}${index}`;
     entries.set(id, {

@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms",
-  "version": "0.25.5",
+  "version": "0.25.7",
   "description": "AntelopeJS DMS. Plug in your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB database and your coding agent builds a back office and analytics dashboard as typed TypeScript. Real-time updates on the data the DMS manages.",
   "keywords": [
     "antelopejs",
@@ -143,7 +143,7 @@
   },
   "devDependencies": {
     "@antelopejs/api": "~1.7.9",
-    "@antelopejs/core": "~1.24.5",
+    "@antelopejs/core": "~1.25.0",
     "@antelopejs/mongodb": ">=1.8.13 <1.9.0",
     "@antelopejs/mysql": ">=0.2.7 <0.3.0",
     "@antelopejs/postgres": ">=0.4.3 <0.5.0",
@@ -154,7 +154,7 @@
     "@types/chai": "^5.0.0",
     "@types/jsdom": "^30.0.0",
     "@types/mocha": "^10",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.20.0",
     "@types/randomstring": "^1.3.0",
     "@types/semver": "^7.7.1",
@@ -164,6 +164,7 @@
     "fast-check": "^4.10.2",
     "ioredis": "^5.10.1",
     "knip": "^6.34.0",
+    "mocha": "^12.0.3",
     "mongodb": "^7.1.1",
     "mongodb-memory-server-core": "^11.0.1",
     "mysql2": "^3.24.6",
@@ -223,7 +224,7 @@
     "playwright-core": "~1.65.0"
   },
   "peerDependencies": {
-    "@antelopejs/core": "~1.24.5",
+    "@antelopejs/core": "~1.25.0",
     "@playwright/test": "^1.65.0",
     "typescript": ">=5.8.0 <7.0.0"
   },

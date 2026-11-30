@@ -4,8 +4,6 @@ import {
   isNumber,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import { ButtonVariant } from "../../../../dms-core/app/types/button";
-import { Color, type ColorValue } from "../../../../dms-core/app/types/color";
 import {
   isNavigationModule,
   isNavigationSection,
@@ -15,7 +13,9 @@ import {
   type PreviewWorkspace,
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
-import { isOptionalString, isRecord } from "./recordGuards";
+import { isOptionalString } from "./recordGuards";
+import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
+import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
   isPreviewTheme,
   isPreviewTree,
@@ -24,7 +24,22 @@ import {
   type PreviewTree,
 } from "./blockPreview";
 import type { MockupSectionEdit } from "./mockupSections";
+import {
+  isOptionalPreviewPageLayout,
+  isOptionalStringRecord,
+  type PreviewPageLayout,
+} from "./previewPageLayout";
 import { parseSectionEdit } from "./mockupSectionEdits";
+import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
+import {
+  isCaptureRequestMessage,
+  parseCaptureAnswer,
+  type PreviewCaptureAnswer,
+  type PreviewCaptureRequestMessage,
+} from "./blockPreviewCapture";
+
+export * from "./blockPreviewChannel";
+export * from "./blockPreviewCapture";
 
 export type {
   PreviewNavigationCategory,
@@ -34,8 +49,6 @@ export type {
   PreviewHiddenRows,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
-
-export const PREVIEW_CHANNEL = "dms-preview";
 
 /** The sidebar the preview draws around the blocks, as a dashboard does. */
 export interface PreviewNavigation {
@@ -57,41 +70,6 @@ export interface PreviewNavigation {
 /** A sketch the sidebar draws among its widgets, `caption` over it. */
 export interface PreviewSidebarWidget extends PreviewSketch {
   id: string;
-}
-
-type ButtonVariantValue = `${ButtonVariant}`;
-
-const HEADER_COLORS = new Set<string>(Object.values(Color));
-const HEADER_VARIANTS = new Set<string>(Object.values(ButtonVariant));
-
-/** Whether `value` is a color a header button takes. */
-export function isHeaderColor(
-  value: Parameters<typeof isString>[0],
-): value is ColorValue {
-  return isString(value) && HEADER_COLORS.has(value);
-}
-
-/** Whether `value` is a variant a header button takes. */
-export function isHeaderVariant(
-  value: Parameters<typeof isString>[0],
-): value is ButtonVariantValue {
-  return isString(value) && HEADER_VARIANTS.has(value);
-}
-
-/** A button right of the page title, as the header draws it. */
-export interface PreviewHeaderAction {
-  label: string;
-  icon?: string;
-  color?: ColorValue;
-  variant?: ButtonVariantValue;
-}
-
-/** The page header the preview draws above the blocks, as the dashboard draws a page's. */
-export interface PreviewHeader {
-  title: string;
-  icon?: string;
-  description?: string;
-  actions?: PreviewHeaderAction[];
 }
 
 /** A box in the preview's document, in CSS pixels from its top-left corner. */
@@ -128,8 +106,12 @@ export interface PreviewRenderMessage {
   navigation?: PreviewNavigation;
   /** Draws this page header, and the dashboard's top bar over it, above the blocks; none when absent. */
   header?: PreviewHeader;
+  /** Draws the page in this layout, which may leave out the sidebar, the top bar and the header; the dashboard frame when absent. */
+  pageLayout?: PreviewPageLayout;
   /** The route parameters the blocks fill `{{params.X}}` with, as a page's route gives them; none when absent. */
   params?: Record<string, string>;
+  /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
+  query?: Record<string, string>;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -164,7 +146,8 @@ export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
-  | PreviewMinHeightMessage;
+  | PreviewMinHeightMessage
+  | PreviewCaptureRequestMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -280,7 +263,8 @@ export type PreviewOutboundMessage =
   | PreviewTenantMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
-  | PreviewPressMessage;
+  | PreviewPressMessage
+  | PreviewCaptureAnswer;
 
 function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
   return (
@@ -314,74 +298,6 @@ export function isPreviewNavigation(
   );
 }
 
-function isHeaderAction(value: unknown): value is PreviewHeaderAction {
-  return (
-    isRecord(value) &&
-    isString(value.label) &&
-    isOptionalString(value.icon) &&
-    (value.color === undefined || isHeaderColor(value.color)) &&
-    (value.variant === undefined || isHeaderVariant(value.variant))
-  );
-}
-
-/** Whether `value` is a page header a `render` may carry, every button checked. */
-export function isPreviewHeader(value: unknown): value is PreviewHeader {
-  return (
-    isRecord(value) &&
-    isString(value.title) &&
-    isOptionalString(value.icon) &&
-    isOptionalString(value.description) &&
-    (value.actions === undefined ||
-      (Array.isArray(value.actions) && value.actions.every(isHeaderAction)))
-  );
-}
-
-function isFiniteNumber(value: JsonValue | undefined): value is number {
-  return isNumber(value) && Number.isFinite(value);
-}
-
-function parseRect(value: JsonValue | undefined): PreviewRect | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { x, y, width, height } = value;
-  return isFiniteNumber(x) &&
-    isFiniteNumber(y) &&
-    isFiniteNumber(width) &&
-    isFiniteNumber(height)
-    ? { x, y, width, height }
-    : undefined;
-}
-
-function parseFont(value: JsonValue | undefined): PreviewFont | undefined {
-  if (!isObjectValue(value)) return undefined;
-  const { family, size, weight, lineHeight, letterSpacing, color, align } =
-    value;
-  return isString(family) &&
-    isString(size) &&
-    isString(weight) &&
-    isString(lineHeight) &&
-    isString(letterSpacing) &&
-    isString(color) &&
-    isString(align)
-    ? { family, size, weight, lineHeight, letterSpacing, color, align }
-    : undefined;
-}
-
-function parseBlockRect(
-  value: JsonValue | undefined,
-): PreviewBlockRect | undefined {
-  if (!isObjectValue(value) || !isString(value.path)) return undefined;
-  const rect = parseRect(value.rect);
-  return rect ? { path: value.path, rect } : undefined;
-}
-
-function parseBlockRects(
-  value: JsonValue | undefined,
-): PreviewBlockRect[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const blocks = value.map(parseBlockRect);
-  return blocks.every((block) => block !== undefined) ? blocks : undefined;
-}
-
 function isRenderMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewRenderMessage {
@@ -396,8 +312,8 @@ function isRenderMessage(
     (value.padding === undefined || isBoolean(value.padding)) &&
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
-    (value.params === undefined ||
-      (isRecord(value.params) && Object.values(value.params).every(isString)))
+    isOptionalPreviewPageLayout(value.pageLayout) &&
+    [value.params, value.query].every(isOptionalStringRecord)
   );
 }
 
@@ -446,7 +362,8 @@ export function parsePreviewMessage(
   return isRenderMessage(data) ||
     isThemeMessage(data) ||
     isInspectMessage(data) ||
-    isMinHeightMessage(data)
+    isMinHeightMessage(data) ||
+    isCaptureRequestMessage(data)
     ? data
     : undefined;
 }
@@ -585,6 +502,7 @@ const OUTBOUND_PARSERS: Record<
     isNumber(button) && Number.isInteger(button)
       ? previewPressMessage(button)
       : undefined,
+  capture: parseCaptureAnswer,
 };
 
 /**

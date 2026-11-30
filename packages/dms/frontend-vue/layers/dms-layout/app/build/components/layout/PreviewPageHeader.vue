@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import type { ButtonProps } from "@nuxt/ui";
 import { PREVIEW_HEADER_ATTRIBUTE } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
-import type { PreviewHeader } from "#dms-ui/app/entries/utils/blockPreview";
+import { useActionConfirm } from "#dms-ui/app/entries/composables/confirm/useActionConfirm";
+import type {
+  PreviewHeader,
+  PreviewHeaderAction,
+} from "#dms-ui/app/entries/utils/blockPreview";
 import PageHeader from "./PageHeader.vue";
 import { headerButtonProps } from "./headerButton";
 
 /**
  * The page header a mockup draws above its blocks: the dashboard's own
  * `PageHeader`, fed by the spec page's fields instead of the page's layout,
- * with its buttons drawn as the page header bar draws them and none of what
- * they would do. Clicking it while inspecting picks the page.
+ * with its buttons drawn as the page header bar draws them. A button asks
+ * its confirmation, then opens the page of the mockup its target names, as
+ * a row action does; one with neither does nothing. Clicking the header
+ * while inspecting picks the page.
  */
 const props = defineProps<{ header: PreviewHeader }>();
 
@@ -19,10 +25,20 @@ const ACTIONS_CLASS =
 
 const marker = { [PREVIEW_HEADER_ATTRIBUTE]: "" };
 
+const { confirmAction } = useActionConfirm();
+
+async function press(action: PreviewHeaderAction): Promise<void> {
+  if (action.confirm && !(await confirmAction(action.confirm))) return;
+  if (action.target) await navigateDms(action.target.url);
+}
+
 const actions = computed(() =>
   (props.header.actions ?? []).map((action): ButtonProps => ({
     ...headerButtonProps(action),
     label: action.label,
+    ...((action.target || action.confirm) && {
+      onClick: () => void press(action),
+    }),
   })),
 );
 </script>

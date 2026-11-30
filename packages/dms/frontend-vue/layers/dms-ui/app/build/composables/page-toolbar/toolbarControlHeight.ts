@@ -28,5 +28,5 @@ export function toolbarControlHeightClass(size: string): string {
   const heights: Readonly<
     Record<Parameters<typeof toolbarControlHeightClass>[0], string>
   > = PAGE_TOOLBAR_CONTROL_HEIGHT_CLASSES;
-  return heights[size] ?? "";
+  return Object.hasOwn(heights, size) ? heights[size] : "";
 }

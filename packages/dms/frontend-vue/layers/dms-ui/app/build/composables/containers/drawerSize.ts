@@ -143,7 +143,10 @@ export function drawerSizeStorage(
     };
   }
   return {
-    read: () => readDrawerSizePreferences(preferences.value)[axis][key],
+    read: () => {
+      const sizes = readDrawerSizePreferences(preferences.value)[axis];
+      return Object.hasOwn(sizes, key) ? sizes[key] : undefined;
+    },
     write: (size) => {
       const current = readDrawerSizePreferences(preferences.value);
       preferences.value = {

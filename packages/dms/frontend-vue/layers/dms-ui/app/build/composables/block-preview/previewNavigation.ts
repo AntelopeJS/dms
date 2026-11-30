@@ -3,9 +3,10 @@ import {
   previewNavigateMessage,
   previewSectionEditMessage,
   previewTenantMessage,
-  type PreviewHeader,
   type PreviewNavigation,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewHeader } from "../../utils/previewHeader";
+import type { PreviewPageLayout } from "../../utils/previewPageLayout";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
 /**
@@ -19,6 +20,12 @@ export const previewNavigation = shallowRef<PreviewNavigation>();
  * preview and its layout. Only ever written in the browser, from a message.
  */
 export const previewHeader = shallowRef<PreviewHeader>();
+
+/**
+ * The layout the last `render` asked the preview to draw the page in, read by
+ * the preview and its layout. Only ever written in the browser, from a message.
+ */
+export const previewPageLayout = shallowRef<PreviewPageLayout>();
 
 /** Marks the page header, whose click picks the page while inspecting. */
 export const PREVIEW_HEADER_ATTRIBUTE = "data-dms-preview-header";

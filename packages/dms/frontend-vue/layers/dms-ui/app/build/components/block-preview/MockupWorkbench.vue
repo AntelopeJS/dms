@@ -27,6 +27,7 @@ import { useMockupViewerHandoff } from "../../composables/block-preview/useMocku
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
 import { saveDownload } from "../../utils/fileDownload";
+import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
@@ -121,8 +122,10 @@ const {
   categories,
   modules,
   issues,
+  warnings,
   requestedPage,
   record,
+  query,
   open: openPage,
   currentPage,
   isOverview,
@@ -204,6 +207,7 @@ const overview = useMockupOverview({
   isOpen: isOverview,
   pages,
   categories,
+  dataMode: choice,
 });
 const pins = useMockupPins({
   session,
@@ -312,6 +316,7 @@ const {
   pages,
   currentPage,
   record,
+  query,
   realData,
   tenancy,
   navigation,
@@ -392,7 +397,8 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           v-show="!isOverview"
           ref="canvas"
           tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto p-6 pe-20 outline-none"
+          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+          :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
         >
@@ -520,6 +526,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :selection="editing.selection.value"
         :catalog="catalog.byType.value"
         :issues="issues"
+        :warnings="warnings"
         :locked-by="locks.blocker.value?.name"
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')

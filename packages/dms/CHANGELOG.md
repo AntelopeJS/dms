@@ -1,5 +1,78 @@
 # Changelog
 
+## v0.25.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.6...v0.25.7)
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1357](https://github.com/AntelopeJS/dms/pull/1357))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#1355](https://github.com/AntelopeJS/dms/pull/1355))
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+
+## v0.25.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.5...v0.25.6)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Add a createdAtThenId index to the tenant table ([#1317](https://github.com/AntelopeJS/dms/pull/1317))
+- **dms:** Quiet the mockup Overview's links at rest and light up the selected page's ([#1338](https://github.com/AntelopeJS/dms/pull/1338))
+- **dms:** Warn of the mockup keys a block does not know, and return every compiler warning ([#1327](https://github.com/AntelopeJS/dms/pull/1327))
+- **dms:** Draw the flow canvas's dot grid behind the mockup viewer ([#1339](https://github.com/AntelopeJS/dms/pull/1339))
+- **dms:** Show a server-written sentence for a refused form field ([#1334](https://github.com/AntelopeJS/dms/pull/1334))
+- **interface-dms:** Let EmptyLayout hide its logo and footer and fill the window ([#1323](https://github.com/AntelopeJS/dms/pull/1323))
+- **dms:** Order the groups of the grouped table display ([#1332](https://github.com/AntelopeJS/dms/pull/1332))
+- **dms:** Let a mockup page choose its layout ([#1330](https://github.com/AntelopeJS/dms/pull/1330))
+- **dms-layout:** Let a layer hide the footer's GitHub star link ([#1329](https://github.com/AntelopeJS/dms/pull/1329))
+- **interface-dms:** Read a PeriodSelector's period in a route with @Period() ([#1328](https://github.com/AntelopeJS/dms/pull/1328))
+- **interface-dms:** Add IBAN, BIC, VAT number and company number data types ([#1324](https://github.com/AntelopeJS/dms/pull/1324))
+- **dms:** Show expanded row fields in full and hide the empty ones ([#1256](https://github.com/AntelopeJS/dms/pull/1256))
+- **dms:** Pin rows in the grouped table display ([#1335](https://github.com/AntelopeJS/dms/pull/1335))
+- **dms:** Filter a mockup table's fixture rows by the page's route and query ([#1325](https://github.com/AntelopeJS/dms/pull/1325))
+- **dms:** Give a mockup page's header buttons a page target and a confirmation ([#1331](https://github.com/AntelopeJS/dms/pull/1331))
+- **dms:** Show a stored first-page image on each mockup card ([#1349](https://github.com/AntelopeJS/dms/pull/1349))
+
+### 🔥 Performance
+
+- **dms:** Keep each mockup Overview page as a capture and draw only the near pages live ([#1348](https://github.com/AntelopeJS/dms/pull/1348))
+
+### 🩹 Fixes
+
+- **deps:** Update non-major dependencies ([#1288](https://github.com/AntelopeJS/dms/pull/1288))
+- **dms:** Draw the custom sketch frame in construction yellow without side padding ([#1341](https://github.com/AntelopeJS/dms/pull/1341))
+- **dms:** Hide the empty root category in the mockup sidebar ([#1342](https://github.com/AntelopeJS/dms/pull/1342))
+- **dms:** Open no mockup page when a preview link is only hovered ([#1321](https://github.com/AntelopeJS/dms/pull/1321))
+- **ui:** Name the phone field's number input after its label ([#1333](https://github.com/AntelopeJS/dms/pull/1333))
+- **dms:** Keep the mockup and dev reload streams alive behind the dev proxy ([#1343](https://github.com/AntelopeJS/dms/pull/1343))
+- **dms:** Point mockup issues at the faulty key and list the allowed values ([#1336](https://github.com/AntelopeJS/dms/pull/1336))
+- **dms:** Refresh the dashboard when its dev reload stream reconnects ([#1315](https://github.com/AntelopeJS/dms/pull/1315))
+- **dms:** Send the built-in emails with a plain-text part beside the HTML ([#1320](https://github.com/AntelopeJS/dms/pull/1320))
+- **dms:** Draw the all tab of tabsFrom in the dashboard's locale ([#1337](https://github.com/AntelopeJS/dms/pull/1337))
+- **frontend:** Auth, settings and locale findings from the Cloud console review ([#1318](https://github.com/AntelopeJS/dms/pull/1318))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1297](https://github.com/AntelopeJS/dms/pull/1297))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1287](https://github.com/AntelopeJS/dms/pull/1287))
+- **deps:** Update antelopejs tooling configs ([#1290](https://github.com/AntelopeJS/dms/pull/1290))
+
+### 🤖 CI
+
+- Run e2e and e2e-report from their own reusable workflow ([#1316](https://github.com/AntelopeJS/dms/pull/1316))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+- dada-sudo
+
 ## v0.25.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.4...v0.25.5)

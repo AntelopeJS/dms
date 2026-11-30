@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dmsVersion": "0.25.5",
+  "dmsVersion": "0.25.7",
   "blocks": [
     {
       "type": "ActivityFeed",
@@ -13346,6 +13346,22 @@
                           "label": {
                             "type": "string",
                             "optional": true
+                          },
+                          "fullWidth": {
+                            "type": "boolean",
+                            "optional": true,
+                            "ui": {
+                              "label": "Full width",
+                              "widget": "switch"
+                            }
+                          },
+                          "hideEmpty": {
+                            "type": "boolean",
+                            "optional": true,
+                            "ui": {
+                              "label": "Hide when empty",
+                              "widget": "switch"
+                            }
                           }
                         }
                       }

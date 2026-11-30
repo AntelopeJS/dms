@@ -6,10 +6,12 @@ import { badgeOf, stageOf } from "../utils/mockupCard";
 import MockupThumbnail from "./MockupThumbnail.vue";
 
 /**
- * One mockup of the Mockups page: its first page drawn full, its title and
- * stage, when it last changed, where it came from, its open comments, and a
- * menu to open, rename, copy or delete it. The whole card opens the viewer,
- * and a built mockup lists the real pages it made, each a link of its own.
+ * One mockup of the Mockups page, laid out as a template card of the mailing
+ * module: the stored image of its first page (an icon when it has none), its
+ * stage over the image, its title with a menu to open, rename, copy or delete
+ * it, where it came from, its open comments, and when it last changed. The
+ * whole card opens the viewer, and a built mockup lists the real pages it
+ * made, each a link of its own.
  */
 const props = defineProps<{
   mockup: MockupSummary;
@@ -36,6 +38,9 @@ const SOURCE_KEYS: Record<MockupSource, string> = {
 const { t, locale } = useI18n();
 
 const badge = computed(() => badgeOf(stageOf(props.mockup)));
+const statusLabel = computed(() =>
+  t(`dms.mockup.${badge.value.key}`, badge.value.params ?? {}),
+);
 const label = computed(() => props.mockup.title || props.mockup.name);
 const viewerLink = computed(
   () => `${VIEWER_PATH}?name=${encodeURIComponent(props.mockup.name)}`,
@@ -89,17 +94,54 @@ const menu = computed(() => [
 </script>
 
 <template>
-  <li
-    class="bg-default ring-default hover:ring-accented focus-within:ring-primary relative flex flex-col overflow-hidden rounded-lg ring-1 transition-shadow"
+  <DmsCardPanel
+    as="li"
+    :padded="false"
+    interactive
+    class="focus-within:outline-primary relative flex flex-col overflow-hidden focus-within:outline-2"
     :data-dms-mockup-card="mockup.name"
   >
-    <MockupThumbnail :name="mockup.name" />
-    <div class="flex flex-1 flex-col gap-2 p-3.5">
-      <div class="flex items-start gap-2">
-        <h3 class="min-w-0 flex-1 truncate pt-0.5 text-sm font-semibold">
+    <div class="relative">
+      <MockupThumbnail :name="mockup.name" :captured-at="mockup.capturedAt" />
+      <span
+        class="bg-default pointer-events-none absolute top-2.5 left-2.5 z-10 rounded-full"
+      >
+        <DmsStatusPill
+          :tone="badge.color"
+          :label="statusLabel"
+          size="sm"
+          data-dms-mockup-status
+        />
+      </span>
+      <UBadge
+        v-if="mockup.openComments > 0"
+        color="primary"
+        variant="subtle"
+        size="sm"
+        icon="i-lucide-message-square"
+        class="pointer-events-none absolute top-2.5 right-2.5 z-10"
+        data-dms-mockup-comments
+      >
+        {{
+          t(
+            "dms.mockup.card_comments",
+            { count: mockup.openComments },
+            mockup.openComments,
+          )
+        }}
+      </UBadge>
+    </div>
+    <div
+      class="border-default flex flex-1 flex-col gap-1.5 border-t px-3.5 pt-3 pb-3"
+    >
+      <div class="flex min-w-0 items-center gap-2">
+        <h3
+          class="text-highlighted min-w-0 flex-1 truncate text-[13.5px] font-semibold"
+          :title="label"
+        >
           <DmsLink
             :to="viewerLink"
-            class="text-highlighted outline-none after:absolute after:inset-0"
+            class="outline-none after:absolute after:inset-0"
             data-dms-mockup-open
           >
             {{ label }}
@@ -111,50 +153,22 @@ const menu = computed(() => [
             color="neutral"
             variant="ghost"
             size="xs"
-            class="relative -mt-0.5 -mr-1.5"
+            square
+            class="relative shrink-0"
             :aria-label="t('dms.mockup.card_actions', { name: label })"
             data-dms-mockup-menu
           />
         </UDropdownMenu>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <UBadge
-          :color="badge.color"
-          variant="subtle"
-          size="sm"
-          data-dms-mockup-status
-        >
-          {{ t(`dms.mockup.${badge.key}`, badge.params ?? {}) }}
-        </UBadge>
-        <UBadge
-          v-if="mockup.openComments > 0"
-          color="primary"
-          variant="subtle"
-          size="sm"
-          icon="i-lucide-message-square"
-          data-dms-mockup-comments
-        >
-          {{
-            t(
-              "dms.mockup.card_comments",
-              { count: mockup.openComments },
-              mockup.openComments,
-            )
-          }}
-        </UBadge>
-      </div>
-      <p class="text-muted text-xs" data-dms-mockup-meta>{{ meta }}</p>
-      <p class="text-dimmed text-xs">
-        <time
-          :datetime="mockup.updatedAt"
-          :title="updatedExact"
-          data-dms-mockup-updated
-          v-text="updated"
-        />
+      <p
+        class="text-dimmed truncate font-mono text-[11.5px]"
+        data-dms-mockup-meta
+      >
+        {{ meta }}
       </p>
       <ul
         v-if="mockup.status === 'built'"
-        class="border-default mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t pt-2.5"
+        class="flex flex-wrap gap-x-3 gap-y-1"
         :aria-label="t('dms.mockup.built_pages')"
       >
         <li
@@ -182,6 +196,17 @@ const menu = computed(() => [
           </button>
         </li>
       </ul>
+      <div
+        class="border-default text-muted mt-auto flex items-center gap-3 border-t pt-2 font-mono text-[11.5px]"
+      >
+        <time
+          class="truncate"
+          :datetime="mockup.updatedAt"
+          :title="updatedExact"
+          data-dms-mockup-updated
+          v-text="updated"
+        />
+      </div>
     </div>
-  </li>
+  </DmsCardPanel>
 </template>

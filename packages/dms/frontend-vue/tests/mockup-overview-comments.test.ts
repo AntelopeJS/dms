@@ -27,6 +27,7 @@ const {
   pointer,
   spyOn,
   sayFrom,
+  answerCapture,
   bootLive,
   click,
   wheel,
@@ -44,52 +45,63 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The layer that draws the pins of `page` and takes a new one, over its image or its live drawing alike. */
+const pinsOf = (page: string) =>
+  find(`[data-dms-mockup-overview-pins="${page}"]`);
+
+const failCapture = (page: string) =>
+  answerCapture(page, "The page is still loading");
+
 const writes = () =>
   runtime.authFetch.mock.calls.filter(([, init]) => init?.method);
 
 describe("the frames drawn live", () => {
-  it("draws at most ten frames live, nearest the middle first, and the others as placeholders (fails when every page of a large mockup loads an iframe)", async () => {
+  it("draws at most five frames live, nearest the middle first, and every other page as a placeholder until it is captured (fails when every page of a large mockup loads an iframe)", async () => {
     await mount(12);
     await openOverview();
 
-    expect(findAll("[data-dms-mockup-overview-preview]")).toHaveLength(10);
+    expect(findAll("[data-dms-mockup-overview-preview]")).toHaveLength(5);
     const placeholders = findAll("[data-dms-mockup-overview-placeholder]").map(
       (placeholder) =>
         placeholder
           .closest("[data-dms-mockup-overview-frame]")
           ?.getAttribute("data-dms-mockup-overview-frame"),
     );
-    expect(placeholders).toHaveLength(2);
-    for (const corner of placeholders) {
-      expect(["p1", "p6", "p7", "p12"]).toContain(corner);
+    expect(placeholders).toHaveLength(12);
+    for (const corner of ["p1", "p6", "p7", "p12"]) {
+      expect(live(corner)).toBeNull();
+    }
+    for (const middle of ["p3", "p4", "p9", "p10"]) {
+      expect(live(middle)).not.toBeNull();
     }
   });
 
-  it("draws every page of a 12-page Overview once, the two past the cap as a snapshot of the blocks they reported (fails when those pages show only the page icon)", async () => {
+  it("draws every page of a 12-page Overview once, whatever its capture: a page that could not be captured keeps the blocks it reported as a snapshot, and gives its slot to the next (fails when a page that fails its capture holds its slot for good, or shows only the page icon)", async () => {
     await mount(12);
     await openOverview();
     const block = {
       path: "block-0",
       rect: { x: 0, y: 0, width: 400, height: 90 },
     };
-    for (let round = 0; round < 3; round += 1) {
+    for (let round = 0; round < 6; round += 1) {
       for (const frame of findAll("[data-dms-mockup-overview-slot]")) {
         const page = frame.getAttribute("data-dms-mockup-overview-slot");
-        if (page) await sayFrom(page, { type: "layout", blocks: [block] });
+        if (!page) continue;
+        await sayFrom(page, { type: "layout", blocks: [block] });
+        await failCapture(page);
       }
       await bootLive();
     }
 
-    const undrawn = findAll("[data-dms-mockup-overview-frame]").filter(
-      (frame) =>
-        frame.querySelector("[data-dms-mockup-overview-slot]") === null &&
-        !live(frame.getAttribute("data-dms-mockup-overview-frame") ?? "") &&
-        frame.querySelector("[data-dms-mockup-overview-snapshot-block]") ===
-          null,
-    );
+    const placeholders = findAll("[data-dms-mockup-overview-placeholder]");
     expect(findAll("[data-dms-mockup-overview-frame]")).toHaveLength(12);
-    expect(undrawn).toHaveLength(0);
-    expect(findAll("[data-dms-mockup-overview-preview]")).toHaveLength(10);
+    expect(placeholders).toHaveLength(12);
+    for (const placeholder of placeholders) {
+      expect(
+        placeholder.querySelector("[data-dms-mockup-overview-snapshot-block]"),
+      ).not.toBeNull();
+    }
+    expect(findAll("[data-dms-mockup-overview-preview]")).toHaveLength(5);
   });
 
   it("draws each live frame on a compositing layer of its own, which a pan or a zoom only moves (fails when the class goes and every move of the canvas sorts every live page into layers again)", async () => {
@@ -106,27 +118,22 @@ describe("the frames drawn live", () => {
   it("keeps the live frames as they are while the canvas moves, and hands them to the pages nearest the middle once it rests (fails when a pan redraws an iframe mid-gesture)", async () => {
     await mount(12);
     await openOverview();
-    const placeholders = () =>
-      findAll("[data-dms-mockup-overview-placeholder]")
-        .map((placeholder) =>
-          placeholder
-            .closest("[data-dms-mockup-overview-frame]")
-            ?.getAttribute("data-dms-mockup-overview-frame"),
-        )
+    const drawn = () =>
+      findAll("[data-dms-mockup-overview-slot]")
+        .map((slot) => slot.getAttribute("data-dms-mockup-overview-slot"))
         .sort((left, right) => String(left).localeCompare(String(right)));
     const rest = async () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
       await flush();
     };
+    const before = drawn();
+    expect(before).toEqual(["p10", "p2", "p3", "p4", "p9"]);
 
-    await wheel({ deltaX: -460 });
+    await wheel({ deltaX: 300 });
+    expect(drawn()).toEqual(before);
     await rest();
-    expect(placeholders()).toEqual(["p12", "p6"]);
 
-    await wheel({ deltaX: 920 });
-    expect(placeholders()).toEqual(["p12", "p6"]);
-    await rest();
-    expect(placeholders()).toEqual(["p1", "p7"]);
+    expect(drawn()).toEqual(["p11", "p12", "p4", "p5", "p6"]);
   });
 
   it("boots one iframe at a time, the page nearest the middle first, the next once it said ready (fails when every iframe boots at once and blocks the window)", async () => {
@@ -184,7 +191,7 @@ async function drawLive(page: string): Promise<void> {
 
 describe("comments in the overview", () => {
   async function placeOn(page: string, point: { x: number; y: number }) {
-    live(page)
+    pinsOf(page)
       ?.querySelector("[data-dms-mockup-pin-capture]")
       ?.dispatchEvent(pointer("click", onScreen(page, point)));
     await flush();
@@ -241,6 +248,19 @@ describe("comments in the overview", () => {
     expect(note?.offset.y).toBeCloseTo(0.75);
   });
 
+  it("draws the pins of a page shown as its image, with no live frame (fails when only the pages drawn live show their comments)", async () => {
+    await mount(12, {
+      notes: [annotation({ id: "a1", page: "p1", path: undefined })],
+    });
+    await viewer.publish("annotations", { annotations: runtime.notes });
+    await openOverview();
+
+    expect(live("p1")).toBeNull();
+    expect(
+      pinsOf("p1")?.querySelector('[data-dms-mockup-pin="a1"]'),
+    ).toBeInstanceOf(HTMLElement);
+  });
+
   it("draws each page's open pins on its frame and counts its open comments above it (fails when a pin shows on the wrong frame or a resolved one is counted)", async () => {
     await mount(4, {
       notes: [
@@ -260,12 +280,14 @@ describe("comments in the overview", () => {
     expect(count("p4")).toBe("1");
     expect(count("p1")).toBeUndefined();
     expect(
-      live("p2")?.querySelector('[data-dms-mockup-pin="a1"]'),
-    ).not.toBeNull();
-    expect(live("p2")?.querySelector('[data-dms-mockup-pin="a3"]')).toBeNull();
+      pinsOf("p2")?.querySelector('[data-dms-mockup-pin="a1"]'),
+    ).toBeInstanceOf(HTMLElement);
     expect(
-      live("p4")?.querySelector('[data-dms-mockup-pin="a4"]'),
-    ).not.toBeNull();
+      pinsOf("p2")?.querySelector('[data-dms-mockup-pin="a3"]'),
+    ).toBeNull();
+    expect(
+      pinsOf("p4")?.querySelector('[data-dms-mockup-pin="a4"]'),
+    ).toBeInstanceOf(HTMLElement);
   });
 
   it("hands every open comment to the assistant with no page in view (fails when the overview names the page last opened)", async () => {
@@ -349,7 +371,7 @@ describe("an open card in the overview", () => {
 
 describe("a press inside a card in the overview", () => {
   const inFrame = (page: string, selector: string) =>
-    live(page)?.querySelector<HTMLElement>(selector) ?? null;
+    pinsOf(page)?.querySelector<HTMLElement>(selector) ?? null;
 
   async function pressInside(page: string, card: string): Promise<void> {
     inFrame(
@@ -364,7 +386,7 @@ describe("a press inside a card in the overview", () => {
     await openOverview();
     await drawLive("p1");
     await press("c");
-    live("p1")
+    pinsOf("p1")
       ?.querySelector("[data-dms-mockup-pin-capture]")
       ?.dispatchEvent(pointer("click", onScreen("p1", { x: 100, y: 150 })));
     await flush();

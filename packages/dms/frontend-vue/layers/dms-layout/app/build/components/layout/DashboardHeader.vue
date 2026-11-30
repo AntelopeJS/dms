@@ -14,6 +14,7 @@ import { usePageRecordLabel } from "#dms-core/app/composables/page/usePageRecord
 import type { CategoryInfo } from "#dms-core/app/types/page";
 import { resolveModuleLandingSlug } from "../../../utils/moduleLanding";
 import {
+  crumbLabel,
   foldBreadcrumb,
   isFoldedCrumbs,
   withParentCrumb,
@@ -181,8 +182,12 @@ const breadcrumb = computed((): BreadcrumbItem[] => {
         const to = `/${paths.slice(0, index + 1).join("/")}`;
 
         const matchingRoute = siteLayout.findMatchingRouteOrCategory(to);
+        const label = crumbLabel(
+          matchingRoute?.metadata.displayName,
+          processI18n,
+        );
 
-        if (!matchingRoute) {
+        if (!matchingRoute || !label) {
           return null;
         }
 
@@ -195,9 +200,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => {
           route.query,
         );
 
-        const crumb: BreadcrumbItem = {
-          label: processI18n(matchingRoute.metadata?.displayName || path),
-        };
+        const crumb: BreadcrumbItem = { label };
         if (target) crumb.to = target;
         return crumb;
       })

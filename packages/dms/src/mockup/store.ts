@@ -9,7 +9,9 @@ import {
   builtPageSync,
   type PageReader,
 } from "./built-sync";
-import { compileSpec, parseSpec } from "./compile";
+import { captureUpdatedAt } from "./capture";
+import { compileSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
 import type { Clock } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
 import {
@@ -34,9 +36,9 @@ import type {
 } from "./model";
 import { fixtureForTenant, parseMockupName, stateParts } from "./model";
 import type { PresenceSnapshot } from "./presence";
-import { readSummaryFields } from "./store-summary";
 import type { TenantFixtures } from "./tenancy";
 import { readSpecText, withSpecLock } from "./source";
+import { readSummaryFields } from "./summary-fields";
 
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
@@ -80,6 +82,8 @@ interface MockupSummaryBase {
   source?: MockupSource;
   /** When `spec.json` last changed, ISO 8601. */
   updatedAt: string;
+  /** When the image of the first page was last written, ISO 8601; absent when the mockup has none. */
+  capturedAt?: string;
 }
 
 /** One mockup as `GET /api/mockup` lists it. */
@@ -111,6 +115,7 @@ interface Entry {
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
+  warnings: MockupIssue[];
 }
 
 /** A watched mockup: its subscribers, its directory's watcher, and its reads waiting out a burst. */
@@ -144,6 +149,7 @@ function lastGood(
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
     issues,
+    warnings: [],
   };
 }
 
@@ -215,6 +221,8 @@ export class MockupStore {
       openComments: await this.openComments(name),
       updatedAt: file.updatedAt,
     };
+    const capturedAt = await captureUpdatedAt(this.mockupsDir, name);
+    if (capturedAt) base.capturedAt = capturedAt.toISOString();
     if (title !== undefined) base.title = title;
     if (source !== undefined) base.source = source;
     if (!built) return { ...base, status: "draft" };
@@ -461,6 +469,7 @@ export class MockupStore {
       pages: entry.pages,
       issues: entry.issues,
       ...stateParts(entry),
+      warnings: entry.warnings,
     };
   }
 

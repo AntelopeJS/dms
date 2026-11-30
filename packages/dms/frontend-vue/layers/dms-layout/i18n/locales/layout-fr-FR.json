@@ -167,7 +167,6 @@
         "column_in_app": "Dans l’app",
         "column_email": "E-mail",
         "column_state": "État d’enregistrement",
-        "soon": "Bientôt",
         "category_switch": "Toutes les notifications {name}",
         "category_count": "{count} sur {total} actives",
         "category_expand": "Afficher les notifications {name}",
@@ -258,7 +257,7 @@
           "connected": "Connecté",
           "member": "Membre",
           "last_active": "Dernière activité",
-          "two_factor": "Double facteur"
+          "two_factor": "Deux facteurs"
         },
         "placeholder": {
           "name": "Entrer nom et prénom",
@@ -656,7 +655,7 @@
         "your_account": "Votre compte",
         "edit_profile": "Modifier le profil",
         "owner": "Propriétaire",
-        "two_factor": "Double authentification",
+        "two_factor": "Authentification à deux facteurs",
         "two_factor_off": "Désactivée",
         "backup_codes": "Codes de secours",
         "backup_codes_ready": "Générés",
@@ -684,8 +683,8 @@
             "password_changed": "Mot de passe modifié",
             "password_reset": "Mot de passe réinitialisé",
             "email_changed": "E-mail de connexion modifié",
-            "two_factor_enabled": "Double authentification activée",
-            "two_factor_disabled": "Double authentification désactivée",
+            "two_factor_enabled": "Authentification à deux facteurs activée",
+            "two_factor_disabled": "Authentification à deux facteurs désactivée",
             "backup_codes_generated": "Nouveaux codes de secours générés",
             "login_method_added": "Connexion {provider} associée",
             "login_method_added_unnamed": "Méthode de connexion associée",
@@ -701,6 +700,7 @@
         "name": "Nom",
         "email": "E-mail",
         "role": "Rôle",
+        "roles": "Rôles",
         "member": "Membre",
         "two_factor_on_short": "Activée"
       }

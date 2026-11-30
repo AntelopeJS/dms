@@ -35,6 +35,8 @@ interface PageFrameOptions {
   currentPage: Readonly<Ref<MockupPageState | undefined>>;
   /** The row the page shows. */
   record: Readonly<Ref<string | undefined>>;
+  /** The query of the page, as its URL gives it. */
+  query: Readonly<Ref<Record<string, string> | undefined>>;
   realData: Readonly<Ref<boolean>>;
   /** How the mockup is seen: in SaaS mode the page reads its fixtures as the active tenant. */
   tenancy: Readonly<Ref<MockupTenancy>>;
@@ -76,6 +78,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
           : withTenantFixtures(tree, options.name, tenant),
         options.navigation.value,
         mockupPageParams(page, options.record.value),
+        options.query.value,
       ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
@@ -129,6 +132,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.tenancy,
       options.navigation,
       options.record,
+      options.query,
     ],
     sync,
   );

@@ -179,17 +179,32 @@ it("shows a skeleton while the first answer is on its way, and the empty state o
   expect(empty.querySelector("[data-dms-mockup-card]")).toBeNull();
 });
 
-it("reads the first page of each card's own mockup once it scrolls into view (fails on every card handed the same thumbnail, or a thumbnail drawn by something other than the mockup's name)", async () => {
-  await mountCards([built, draft]);
-  expect(authFetch).not.toHaveBeenCalled();
+it("shows each card's stored image at its own versioned URL, and a placeholder where a mockup has none, without loading any page (fails on a live frame, a read of the mockup, every card handed the same image, or an image for a mockup with no capture)", async () => {
+  const captured = { ...built, capturedAt: "2026-11-13T11:00:00.000Z" };
+  const others = Array.from({ length: 18 }, (_, index) => ({
+    ...bare,
+    name: `mockup-${index}`,
+  }));
 
+  const root = await mountCards([captured, draft, ...others]);
+
+  expect(
+    card(root, "bike-rental")
+      .querySelector("[data-dms-mockup-thumbnail-image]")
+      ?.getAttribute("src"),
+  ).toBe(
+    `http://backend/api/mockup/bike-rental/capture?v=${encodeURIComponent("2026-11-13T11:00:00.000Z")}`,
+  );
+  const placeholders = root.querySelectorAll(
+    "[data-dms-mockup-thumbnail-placeholder]",
+  );
+  expect(placeholders).toHaveLength(19);
+  expect(card(root, "stations-map").querySelector("img, iframe")).toBeNull();
+  expect(root.querySelectorAll("[data-dms-mockup-card]")).toHaveLength(20);
+  expect(root.querySelector("iframe")).toBeNull();
   scrollAllIntoView();
   await nextTick();
-
-  expect(authFetch.mock.calls.map(([url]) => url).sort()).toEqual([
-    "/api/mockup/bike-rental",
-    "/api/mockup/stations-map",
-  ]);
+  expect(authFetch).not.toHaveBeenCalled();
 });
 
 it("badges a built mockup with a changed page Out of sync and updates that page's mockup from it (fails on keeping it Built, offering to update an unchanged page or one no mockup page links to, converting into another mockup, or opening the stale mockup without converting the page again)", async () => {

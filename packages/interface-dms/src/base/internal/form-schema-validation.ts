@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isNull, isObject, isString } from "../../utils/internal/type-check";
 import { ComponentBuilder } from "../../component";
+import { ownEntry } from "../../internal/own-entry";
 import type {
   adaptFieldValidationSchema,
   FormSchemaSource,
@@ -66,7 +67,7 @@ export function withFallbackLocale(
   return schema.superRefine((value, context) => {
     if (!isLocaleMap(value)) return;
     const isAnyFilled = Object.values(value).some(isFilledText);
-    if (!isAnyFilled || isFilledText(value[fallbackLocale])) return;
+    if (!isAnyFilled || isFilledText(ownEntry(value, fallbackLocale))) return;
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: REQUIRED_MESSAGE,

@@ -47,7 +47,9 @@ export const useNavBadges = () => {
     label: string | undefined,
     tone?: Tone,
   ): void {
-    const current = badges.value[fullId];
+    const current = Object.hasOwn(badges.value, fullId)
+      ? badges.value[fullId]
+      : undefined;
     if (current?.label === label && current?.tone === tone) return;
     const { [fullId]: _previous, ...rest } = badges.value;
     if (label === undefined) {

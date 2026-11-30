@@ -26,6 +26,7 @@ export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
 export * from "./compile";
+export * from "./parse-spec";
 export * from "./files";
 export * from "./fixtures";
 export * from "./from-page";

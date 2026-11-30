@@ -247,7 +247,7 @@ export function mockupPage(
   return {
     id: "orders",
     title: "Orders",
-    options: { theme: "dark", locale: "fr-FR" },
+    options: { theme: "dark", locale: "fr" },
     tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     paths: { "block-0": "/pages/0/tree/0" },
     ...overrides,
@@ -289,6 +289,12 @@ interface RuntimeOptions {
   notes?: MockupAnnotation[];
 }
 
+/** One `PUT` of the stored image of a mockup's first page. */
+export interface CaptureUpload {
+  page: string | undefined;
+  image: unknown;
+}
+
 /** What the viewer raised: a toast it added, or a failure it presented. */
 type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
@@ -310,6 +316,8 @@ export interface MockupRuntime {
   rivals: FakeLocks["rivals"];
   /** Holds the answer of every lock request sent from now on; the returned function lets them answer. */
   holdLocks: () => () => void;
+  /** The images the viewer sent as the stored image of a mockup's first page, oldest first. */
+  captureUploads: CaptureUpload[];
   /** The toasts the viewer raised. */
   toasts: RaisedToast[];
   /** The viewer's route, which the router's pushes move, as Inertia moves the page's URL. */
@@ -321,6 +329,7 @@ export interface MockupRuntime {
 const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
+const CAPTURE_URL = "/api/mockup/demo/capture";
 
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
@@ -332,7 +341,12 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     version: 1,
   };
   const lockTable = new FakeLocks();
+  const captureUploads: CaptureUpload[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
+    if (url === CAPTURE_URL && init?.method === "PUT") {
+      captureUploads.push({ page: init.query?.page, image: init.body });
+      return { capturedAt: "2026-11-13T10:00:00.000Z" };
+    }
     if (url === "/api/mockup") {
       const results = (options.mockups ?? []).map((mockup) => ({
         ...mockup,
@@ -430,6 +444,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     holding: lockTable.holding,
     rivals: lockTable.rivals,
     holdLocks: () => lockTable.hold(),
+    captureUploads,
     toasts,
     route,
     pushes,

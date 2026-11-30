@@ -13,6 +13,9 @@ export const ANNOTATIONS_FILE = "annotations.json";
 /** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
 export const EXPORT_PDF_FILE = "export.pdf";
 
+/** The base name of the image of a mockup's first page, which `.webp` or `.png` follows. */
+export const CAPTURE_BASENAME = "capture";
+
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
   return join(process.cwd(), "mockups");

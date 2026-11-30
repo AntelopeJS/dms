@@ -4,7 +4,6 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
-  useId,
   useTemplateRef,
   watch,
 } from "vue";
@@ -17,6 +16,7 @@ import type {
   MockupModule,
   MockupPageState,
 } from "../../utils/mockup";
+import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
@@ -27,9 +27,11 @@ import {
 import { readsRealData } from "../../utils/mockupRealData";
 import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
+import MockupOverviewArrows from "./MockupOverviewArrows.vue";
+import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
+import MockupOverviewZoom from "./MockupOverviewZoom.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
@@ -37,16 +39,25 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  * pans with Space and a drag, a middle-button drag, the wheel or the arrow
  * keys, and zooms around the pointer with Ctrl or ⌘ and the wheel, or a
  * pinch. A mockup with sections lays each section's frames out in rows of
- * their own, under the section's title. The frames near the view are drawn live with their pins, which the
- * Comment tool adds to; the others wait as placeholders. Nothing is edited
+ * their own, under the section's title. Each page is drawn live once and
+ * captured as an image, which its frame shows from then on, so no page ever
+ * goes blank: a frame shows the page's image until its live drawing covers it,
+ * and a page never captured shows a grey outline of its blocks. The picked
+ * page, and the frames in view while they are wide enough to read, are drawn
+ * live. Every frame draws its pins, over its image or its live drawing,
+ * and the Comment tool adds to them. Nothing is edited
  * here. A frame hovered, or picked with a click, is outlined and shows Open,
  * which opens its page, as a double-click on it or Enter on it focused do.
- * One arrow joins two pages that link: solid, with a head at each end when
- * they link both ways, and dashed from a parent to a sub-page it does not
- * link to. Every arrow shows at all times. While a page is hovered or picked,
- * its arrows are drawn stronger and over the others, which dim. They are laid
- * out once per layout, in the frames' own pixels, so a pan or a zoom moves
- * them with the frames.
+ * One arrow joins two pages that link, with a head at each end when they
+ * link both ways, and a dotted one joins a parent to a sub-page it does not
+ * link to. Every arrow shows at all times, quiet and dashed under the frames
+ * and their titles. While a page is hovered or picked, its arrows light up,
+ * solid and over the titles, the pages at their other end are outlined, and
+ * the other arrows dim. They are laid out once per layout, in the frames' own
+ * pixels, so a pan or a zoom moves them with the frames. A pan or a zoom
+ * redraws none of this: the camera is written straight onto the canvas, as a
+ * transform, the dot grid and the CSS custom property `--dms-zoom`, which
+ * the pieces drawn at their own size on the screen scale by.
  */
 const props = defineProps<{
   overview: MockupOverview;
@@ -79,31 +90,47 @@ const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
 const isSpaceHeld = ref(false);
 const hovered = ref<string>();
-const picked = ref<string>();
-const markerId = useId();
+const picked = computed(() => props.overview.picked.value);
 const panning = ref<{ pointerId: number; x: number; y: number }>();
 
-const camera = computed(() => props.overview.camera.value);
-const zoom = computed(() => camera.value.zoom);
-const worldStyle = computed(() => ({
-  transform: `translate(${camera.value.x}px, ${camera.value.y}px) scale(${zoom.value})`,
-}));
+const world = useTemplateRef<HTMLElement>("world");
+
 /** Draws a label at its own size on the screen, however far the canvas is zoomed out: one frame wide, above it. */
-const labelStyle = computed(() => ({
-  width: `${OVERVIEW_FRAME_WIDTH * zoom.value}px`,
-  transform: `scale(${1 / zoom.value})`,
+const labelStyle = {
+  width: `calc(${OVERVIEW_FRAME_WIDTH}px * var(--dms-zoom, 1))`,
+  transform: "scale(calc(1 / var(--dms-zoom, 1)))",
   transformOrigin: "bottom left",
-}));
-const lineStyle = computed(() => ({ "--dms-line": `${1 / zoom.value}px` }));
+};
 /** Draws a section's title at its own size on the screen, above its first row's page titles. */
-const sectionStyle = computed(() => {
-  const scale = sectionLabelScale(zoom.value);
-  return {
-    width: `${(OVERVIEW_FRAME_WIDTH * 2) / scale}px`,
-    transform: `scale(${scale})`,
-    transformOrigin: "bottom left",
-  };
-});
+const sectionStyle = {
+  width: `calc(${OVERVIEW_FRAME_WIDTH * 2}px / var(--dms-section-scale, 1))`,
+  transform: "scale(var(--dms-section-scale, 1))",
+  transformOrigin: "bottom left",
+};
+
+let drawnZoom: number | undefined;
+
+/**
+ * Writes the camera onto the elements it moves, and onto nothing the template
+ * draws: the world's transform, the dot grid behind it, and, when the zoom
+ * changed, `--dms-zoom` and the scale of a section's title for the CSS that
+ * keeps the pieces at their screen size. A pan costs these writes alone.
+ */
+function drawCamera(): void {
+  const element = world.value;
+  const canvas = viewport.value;
+  if (!element || !canvas) return;
+  const { x, y, zoom } = props.overview.camera.value;
+  element.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  Object.assign(canvas.style, dotGridStyle({ x, y, zoom }));
+  if (zoom === drawnZoom) return;
+  drawnZoom = zoom;
+  element.style.setProperty("--dms-zoom", String(zoom));
+  element.style.setProperty(
+    "--dms-section-scale",
+    String(sectionLabelScale(zoom)),
+  );
+}
 
 const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
@@ -142,6 +169,12 @@ const live = computed(
       ),
     ),
 );
+/** Whether the page `id` has no capture for the way it draws now, and no failed try for it. */
+function wantsCapture(id: string): boolean {
+  const key = props.overview.captureKeys.value.get(id);
+  return key !== undefined && props.overview.needsCapture(id, key);
+}
+
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
 const raised = computed(
   () =>
@@ -154,14 +187,28 @@ const raised = computed(
 const arrows = computed(() =>
   overviewArrows(props.overview.frames.value, props.pages),
 );
-const shown = computed(() =>
-  shownArrows(arrows.value, hovered.value ?? picked.value),
+const focus = computed(() => hovered.value ?? picked.value);
+const shown = computed(() => shownArrows(arrows.value, focus.value));
+const quietArrows = computed(() =>
+  shown.value.filter((arrow) => arrow.emphasis !== "focused"),
+);
+const litArrows = computed(() =>
+  shown.value.filter((arrow) => arrow.emphasis === "focused"),
+);
+/** The pages at the other end of the arrows of the page in focus, which are marked as it is. */
+const linked = computed(
+  () =>
+    new Set(
+      litArrows.value.map((arrow) =>
+        arrow.from === focus.value ? arrow.to : arrow.from,
+      ),
+    ),
 );
 
 /** A frame focused with Tab is panned into view, and picked: its arrows stand out. */
 function focusFrame(id: string): void {
   props.overview.reveal(id);
-  picked.value = id;
+  props.overview.pick(id);
 }
 
 /** The title of the page `id` is a sub-page of, which its frame's title names first. */
@@ -207,7 +254,7 @@ function isOnCanvas(target: EventTarget | null): boolean {
 
 function onPointerDown(event: PointerEvent): void {
   if (isOnCanvas(event.target)) viewport.value?.focus({ preventScroll: true });
-  if (event.target === viewport.value) picked.value = undefined;
+  if (event.target === viewport.value) props.overview.pick(undefined);
   const isPan =
     event.button === MIDDLE_BUTTON || (event.button === 0 && isSpaceHeld.value);
   if (!isPan) return;
@@ -252,6 +299,10 @@ function releaseSpace(): void {
 watch(viewport, (element) => props.overview.attach(element), {
   immediate: true,
 });
+watch([() => props.overview.camera.value, viewport, world], drawCamera, {
+  flush: "post",
+  immediate: true,
+});
 
 onMounted(() => {
   viewport.value?.addEventListener("wheel", onWheel, { passive: false });
@@ -285,10 +336,11 @@ onBeforeUnmount(() => {
     @keydown="onKeydown"
   >
     <div
-      class="absolute top-0 left-0 origin-top-left"
-      :style="[worldStyle, lineStyle]"
+      ref="world"
+      class="dms-overview-world absolute top-0 left-0 origin-top-left"
       data-dms-mockup-overview-world
     >
+      <MockupOverviewArrows :arrows="quietArrows" layer="quiet" />
       <div
         v-for="frame in overview.frames.value"
         :key="frame.id"
@@ -304,8 +356,9 @@ onBeforeUnmount(() => {
         :data-dms-mockup-overview-frame="frame.id"
         :data-live="live.has(frame.id) || undefined"
         :data-picked="picked === frame.id || undefined"
+        :data-linked="linked.has(frame.id) || undefined"
         @mousedown.prevent
-        @click="picked = frame.id"
+        @click="overview.pick(frame.id)"
         @dblclick="emit('open', frame.id)"
         @keydown.enter.prevent="emit('open', frame.id)"
         @focus="focusFrame(frame.id)"
@@ -357,25 +410,12 @@ onBeforeUnmount(() => {
             </span>
           </div>
         </div>
-        <div
-          v-if="!live.has(frame.id)"
-          class="bg-default absolute inset-0 grid place-items-center rounded-md"
-          data-dms-mockup-overview-placeholder
-        >
-          <div
-            v-for="block in blocksById.get(frame.id)"
-            :key="block.path"
-            class="border-default bg-muted absolute rounded-sm border"
-            :style="rectStyle(block.rect)"
-            data-dms-mockup-overview-snapshot-block
-          />
-          <UIcon
-            v-if="!blocksById.get(frame.id)?.length"
-            :name="pageById.get(frame.id)?.icon ?? 'i-ph-frame-corners-light'"
-            class="text-dimmed size-6"
-            :style="{ transform: `scale(${1 / zoom})` }"
-          />
-        </div>
+        <MockupOverviewFrameImage
+          :capture="overview.captures.value.get(frame.id)"
+          :current-key="overview.captureKeys.value.get(frame.id)"
+          :blocks="blocksById.get(frame.id) ?? []"
+          :icon="pageById.get(frame.id)?.icon"
+        />
         <div
           v-if="hovered === frame.id || picked === frame.id"
           class="pointer-events-none absolute inset-0 z-20 grid place-items-center"
@@ -383,9 +423,8 @@ onBeforeUnmount(() => {
           <UButton
             size="sm"
             icon="i-ph-arrow-square-out"
-            class="pointer-events-auto shadow-md"
+            class="dms-overview-unscaled pointer-events-auto shadow-md"
             tabindex="-1"
-            :style="{ transform: `scale(${1 / zoom})` }"
             data-dms-mockup-overview-open
             @click="emit('open', frame.id)"
           >
@@ -417,53 +456,12 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <svg
-        v-if="shown.length"
-        class="pointer-events-none absolute top-0 left-0 overflow-visible"
-        width="1"
-        height="1"
-        aria-hidden="true"
-        data-dms-mockup-overview-arrows
-      >
-        <defs>
-          <marker
-            v-for="kind in ['link', 'parent']"
-            :id="`${markerId}-${kind}`"
-            :key="kind"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="5"
-            markerHeight="5"
-            orient="auto-start-reverse"
-          >
-            <path
-              d="M 0 0 L 10 5 L 0 10 z"
-              :class="`dms-overview-arrowhead-${kind}`"
-            />
-          </marker>
-        </defs>
-        <path
-          v-for="arrow in shown"
-          :key="`${arrow.from}:${arrow.to}`"
-          :d="arrow.path"
-          :class="`dms-overview-arrow dms-overview-arrow-${arrow.kind}`"
-          :marker-end="`url(#${markerId}-${arrow.kind})`"
-          :marker-start="
-            arrow.isTwoWay ? `url(#${markerId}-${arrow.kind})` : undefined
-          "
-          :data-dms-mockup-overview-arrow="`${arrow.from}>${arrow.to}`"
-          :data-kind="arrow.kind"
-          :data-two-way="arrow.isTwoWay || undefined"
-          :data-emphasis="arrow.emphasis"
-        />
-      </svg>
+      <MockupOverviewArrows :arrows="litArrows" layer="lit" />
       <div
         v-for="slot in slots"
         v-show="slot.page && slot.frame"
         :key="slot.index"
         class="pointer-events-none absolute"
-        :class="{ 'z-10': slot.page !== undefined && raised === slot.page.id }"
         :style="slot.frame && rectStyle(slot.frame.rect)"
         :data-dms-mockup-overview-slot="slot.page?.id"
       >
@@ -476,11 +474,25 @@ onBeforeUnmount(() => {
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
             :height="slot.frame.rect.height"
+            :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
+            :wants-capture="wantsCapture(slot.page.id)"
+            :is-moving="overview.isMoving"
             @report="overview.report"
             @booted="overview.booted(slot.index)"
+            @capture="overview.capture"
+            @capture-failed="overview.captureFailed"
           />
-          <MockupPinLayer :pins="pins" :page="slot.page.id" :scale="zoom" />
         </template>
+      </div>
+      <div
+        v-for="frame in overview.frames.value"
+        :key="frame.id"
+        class="pointer-events-none absolute"
+        :class="{ 'z-10': raised === frame.id }"
+        :style="rectStyle(frame.rect)"
+        :data-dms-mockup-overview-pins="frame.id"
+      >
+        <MockupPinLayer :pins="pins" :page="frame.id" />
       </div>
     </div>
     <div
@@ -489,59 +501,19 @@ onBeforeUnmount(() => {
       :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan
     />
-    <div
-      class="border-default bg-default absolute end-3 bottom-3 z-40 flex items-center gap-0.5 rounded-md border p-0.5 shadow-sm"
-      role="group"
-      :aria-label="t('dms.mockup.overview_zoom')"
-      data-dms-mockup-overview-zoom
-    >
-      <MockupShortcutTip :label="t('dms.mockup.overview_zoom_out')">
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-minus"
-          :aria-label="t('dms.mockup.overview_zoom_out')"
-          data-dms-mockup-overview-zoom-out
-          @click="overview.step(-1)"
-        />
-      </MockupShortcutTip>
-      <span
-        class="text-muted w-11 text-center text-xs tabular-nums"
-        data-dms-mockup-overview-zoom-level
-      >
-        {{ Math.round(zoom * 100) }}%
-      </span>
-      <MockupShortcutTip :label="t('dms.mockup.overview_zoom_in')">
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-plus"
-          :aria-label="t('dms.mockup.overview_zoom_in')"
-          data-dms-mockup-overview-zoom-in
-          @click="overview.step(1)"
-        />
-      </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.overview_fit')"
-        shortcut="fit_all"
-      >
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-arrows-out"
-          :aria-label="t('dms.mockup.overview_fit')"
-          data-dms-mockup-overview-fit
-          @click="overview.fitAll()"
-        />
-      </MockupShortcutTip>
-    </div>
+    <MockupOverviewZoom :overview="overview" />
   </div>
 </template>
 
 <style scoped>
+.dms-overview-world {
+  --dms-line: calc(1px / var(--dms-zoom, 1));
+}
+
+.dms-overview-unscaled {
+  transform: scale(calc(1 / var(--dms-zoom, 1)));
+}
+
 .dms-overview-frame {
   box-shadow: 0 0 0 var(--dms-line) var(--ui-border);
 }
@@ -551,34 +523,9 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 calc(var(--dms-line) * 2) var(--ui-primary);
 }
 
-.dms-overview-arrow {
-  fill: none;
-  stroke-width: calc(var(--dms-line) * 2);
-}
-
-.dms-overview-arrow[data-emphasis="focused"] {
-  stroke-width: calc(var(--dms-line) * 3);
-}
-
-.dms-overview-arrow[data-emphasis="dimmed"] {
-  opacity: 0.35;
-}
-
-.dms-overview-arrow-link {
-  stroke: var(--ui-primary);
-}
-
-.dms-overview-arrow-parent {
-  stroke: var(--ui-text-muted);
-  stroke-dasharray: calc(var(--dms-line) * 10) calc(var(--dms-line) * 6);
-}
-
-.dms-overview-arrowhead-link {
-  fill: var(--ui-primary);
-}
-
-.dms-overview-arrowhead-parent {
-  fill: var(--ui-text-muted);
+.dms-overview-frame[data-linked] {
+  outline: calc(var(--dms-line) * 2) dashed var(--ui-primary);
+  outline-offset: calc(var(--dms-line) * 4);
 }
 
 .dms-overview-frame:focus-visible {
