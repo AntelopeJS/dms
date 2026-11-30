@@ -225,23 +225,22 @@ function usePickedPreferences(
 }
 
 /**
- * Posts where each block sits while `inspecting`, at the next frame, and only
- * when it differs from the last post unless a report forces it.
+ * Posts where each block sits, at the next frame, and only when it differs
+ * from the last post unless a report forces it. It reports while the page is
+ * previewed too, so a comment dropped in Preview still lands on its block.
  */
-function layoutReporter(inspecting: Ref<boolean>) {
+function layoutReporter() {
   let frame: number | undefined;
   let lastLayout: string | undefined;
   let isForced = false;
   return {
     report: (force = false): void => {
-      if (!inspecting.value) return;
       isForced ||= force;
       if (frame !== undefined) return;
       frame = window.requestAnimationFrame(() => {
         frame = undefined;
         const forced = isForced;
         isForced = false;
-        if (!inspecting.value) return;
         const blocks = blockRects();
         const layout = JSON.stringify(blocks);
         if (!forced && layout === lastLayout) return;
@@ -284,8 +283,8 @@ function useZoomForwarding(isEnabled: boolean): void {
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, it also reports
- * where each block sits and the text a double-click lands on. A theme or a
+ * height change, where each block sits, and errors back to it. While
+ * inspecting, it also reports the text a double-click lands on. A theme or a
  * language the preview's user menu picks ({@link previewPreferences}) wins
  * over the parent's, in the preview alone.
  *
@@ -306,7 +305,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
-  const layout = layoutReporter(inspecting);
+  const layout = layoutReporter();
   const reportLayout = layout.report;
 
   const picks = usePickedPreferences(theme, locale, options.setLocale);

@@ -114,7 +114,7 @@ describe("comments in Preview", () => {
     expect(find("[data-dms-mockup-pin-capture]")).toBeNull();
   });
 
-  it("drops a pin on the page point, not on a block of the layout the preview stopped reporting, and stores it through the same annotations route (fails when the drop anchors on a stale block or is not saved)", async () => {
+  it("drops a pin on the block under the click, as outside Preview, and stores it through the same annotations route (fails when a Preview comment loses its block or is not saved)", async () => {
     await click("[data-dms-mockup-preview-toggle]");
     await press("c");
     await clickPage(250, 60);
@@ -136,7 +136,8 @@ describe("comments in Preview", () => {
           method: "POST",
           body: {
             page: "orders",
-            offset: { x: 250 / 1280, y: 60 / FRAME_HEIGHT },
+            path: "/pages/0/tree/0",
+            offset: { x: 250 / 400, y: 20 / 100 },
             text: "Tighten this",
           },
         },

@@ -190,6 +190,21 @@ describe("the layout a mockup preview reports while inspecting", () => {
     expect(layouts().length).toBe(before);
   });
 
+  it("keeps sending the layout once inspecting is off, as in Preview, so a comment there lands on its block (fails when the report stops with the inspector)", async () => {
+    await mountInspected();
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "inspect",
+      enabled: false,
+    });
+    await settle();
+
+    isLateDrawn.value = true;
+    await until(() => lastPaths()?.length === 2);
+
+    expect(lastPaths()).toEqual(["block-0", "block-1"]);
+  });
+
   it("sends the layout again on each render, so the parent knows which draw it holds", async () => {
     await mountInspected();
     const before = layouts().length;

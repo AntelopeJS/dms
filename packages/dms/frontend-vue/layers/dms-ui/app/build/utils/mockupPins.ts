@@ -27,12 +27,6 @@ export interface PinCanvas {
   page: Pick<MockupPageState, "id" | "paths">;
   /** Where each block sits, by layout path, as the preview reports it. */
   blocks: readonly PreviewBlockRect[];
-  /**
-   * The preview reports no layout, as in Preview, so `blocks` is the last one
-   * it reported: it still places the pins pinned on a block, but a drop lands
-   * on the page, not on a block that may have moved.
-   */
-  isLayoutStale?: boolean;
   /** The size of the preview frame's document. */
   width: number;
   height: number;
@@ -112,11 +106,10 @@ export function pinSpot(
 
 /**
  * What a pin dropped at `point` is on: the innermost block of the spec under
- * it, at the point's offset in that block's box, else the page itself, which
- * is all a canvas with a stale layout offers.
+ * it, at the point's offset in that block's box, else the page itself.
  */
 export function pinDropAt(point: FramePoint, canvas: PinCanvas): PinDrop {
-  const under = (canvas.isLayoutStale ? [] : canvas.blocks)
+  const under = canvas.blocks
     .flatMap(({ path, rect }) => {
       const pointer = specPointerFor(canvas.page, path);
       return pointer !== undefined && contains(rect, point)

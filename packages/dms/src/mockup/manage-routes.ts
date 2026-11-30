@@ -80,8 +80,8 @@ function badBody(error: z.ZodError): HTTPResult {
 
 /**
  * The routes that create, rename, copy and delete a mockup's folder, which
- * the Mockups page's "New mockup" card and card menu call. Development only, and platform owners
- * only, like the rest of the mockup API.
+ * the Mockups page's "New mockup" card and card menu call. Development
+ * only, and platform owners only, like the rest of the mockup API.
  */
 export function registerManageRoutes(mockupsDir: string) {
   function nameOf(raw: string) {

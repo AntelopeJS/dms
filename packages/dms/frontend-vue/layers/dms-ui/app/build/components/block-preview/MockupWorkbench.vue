@@ -225,7 +225,6 @@ const pins = useMockupPins({
       {
         page,
         blocks: editing.rects.value,
-        isLayoutStale: isPreviewing.value,
         width: frameWidth.value,
         height: frameHeight.value,
         states: sketchStates.of(page.id),
