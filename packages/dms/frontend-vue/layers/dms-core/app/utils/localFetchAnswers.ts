@@ -17,9 +17,9 @@ export type LocalFetchAnswerer = (
   request: LocalFetchRequest,
 ) => LocalFetchAnswer | undefined;
 
-/** A value of a query option: a list repeats its key. */
-type QueryValue = string | number | boolean | null | undefined;
-type QueryOption = Record<string, QueryValue | QueryValue[]>;
+/** A value of a query option: a list repeats its key, an object is sent as JSON. */
+type QueryValue = JsonValue | undefined;
+type QueryOption = Record<string, QueryValue>;
 
 /** The part of a fetch's options that decides whether a GET can be answered locally. */
 interface LocalFetchOptions {
@@ -59,16 +59,33 @@ export function setLocalFetchAnswerer(
   answerer = next;
 }
 
-/** `value` as the parameters a query option holds, an array repeating its key. */
-function addQuery(
-  params: URLSearchParams,
-  query: QueryOption | undefined,
-): void {
-  for (const [key, value] of Object.entries(query ?? {})) {
-    for (const entry of Array.isArray(value) ? value : [value]) {
-      if (entry === undefined || entry === null) continue;
-      params.append(key, String(entry));
-    }
+/** An item of a list value, as ufo writes it: text as it is, anything else as JSON. */
+function itemText(item: QueryValue): string {
+  return isString(item) ? item : (JSON.stringify(item) ?? "undefined");
+}
+
+/**
+ * The values `$fetch` sends for the query option `value`, as ufo's
+ * `stringifyQuery` writes them: none for `undefined` or an empty list, one
+ * for each item of a list, an empty one for `null` and for empty text, the
+ * text itself for text, and JSON for a number, a boolean or an object.
+ */
+function valuesOf(value: QueryValue): string[] {
+  if (value === undefined) return [];
+  if (Array.isArray(value)) return value.map(itemText);
+  if (value === null || value === "") return [""];
+  return [itemText(value)];
+}
+
+/**
+ * Puts the query options into `params` as `$fetch` merges them into the URL's
+ * own query: an option replaces every parameter of its name, and an option
+ * that is `undefined` removes it.
+ */
+function addQuery(params: URLSearchParams, query: QueryOption): void {
+  for (const [key, value] of Object.entries(query)) {
+    params.delete(key);
+    for (const text of valuesOf(value)) params.append(key, text);
   }
 }
 
@@ -83,8 +100,7 @@ function readGet(
   if (!isString(request) || method !== "GET" || !isJson) return undefined;
   if (options?.body !== undefined && options.body !== null) return undefined;
   const url = new URL(request, REQUEST_BASE);
-  addQuery(url.searchParams, options?.query);
-  addQuery(url.searchParams, options?.params);
+  addQuery(url.searchParams, { ...options?.params, ...options?.query });
   return { path: url.pathname, query: url.searchParams };
 }
 
