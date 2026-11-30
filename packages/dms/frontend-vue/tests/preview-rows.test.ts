@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { JsonObject } from "../layers/dms-ui/app/build/utils/json";
+import type { JsonObject } from "../layers/dms-ui/app/entries/utils/json";
 import {
   listRows,
   parseRowsQuery,
-} from "../layers/dms-ui/app/build/utils/previewRows";
+} from "../layers/dms-ui/app/entries/utils/previewRows";
 
 const ORDERS: JsonObject[] = [
   {

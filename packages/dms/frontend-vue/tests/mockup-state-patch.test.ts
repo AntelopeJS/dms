@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useMockupSession } from "../layers/dms-ui/app/build/composables/block-preview/useMockupSession";
+import { useMockupSession } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSession";
 import type {
   MockupPageState,
   MockupState,
-} from "../layers/dms-ui/app/build/utils/mockup";
-import type { MockupAnnotation } from "../layers/dms-ui/app/build/utils/mockupAnnotations";
+} from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
   applyStatePatch,
   parseStatePatch,
   type MockupStatePatch,
-} from "../layers/dms-ui/app/build/utils/mockupStatePatch";
+} from "../layers/dms-ui/app/entries/utils/mockupStatePatch";
 import { fetchClient } from "./fixtures/fetchClient";
 import { FakeEventSource } from "./helpers/mockup-runtime";
 

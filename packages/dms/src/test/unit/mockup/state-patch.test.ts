@@ -1,12 +1,13 @@
 import { expect } from "chai";
-import type { MockupName } from "../../../mockup";
-import { mockupNameSchema } from "../../../mockup";
 import {
   diffState,
-  digestOf,
+  mockupNameSchema,
+  stateDigestOf,
+  type MockupName,
+  type MockupPageState,
+  type MockupState,
   type MockupStatePatch,
-} from "../../../mockup/state-patch";
-import type { MockupPageState, MockupState } from "../../../mockup/state";
+} from "../../../mockup";
 
 const NAME: MockupName = mockupNameSchema.parse("desk");
 
@@ -37,7 +38,7 @@ function stateOf(
 }
 
 function patchBetween(previous: MockupState, next: MockupState) {
-  return diffState(digestOf(previous), digestOf(next));
+  return diffState(stateDigestOf(previous), stateDigestOf(next));
 }
 
 describe("[unit] mockup state patches: what changed between two states", () => {

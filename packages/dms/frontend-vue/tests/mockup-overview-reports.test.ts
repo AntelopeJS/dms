@@ -12,7 +12,7 @@ import { renderToString } from "vue/server-renderer";
 import {
   useMockupOverview,
   type MockupOverview,
-} from "../layers/dms-ui/app/build/composables/block-preview/useMockupOverview";
+} from "../layers/dms-ui/app/entries/composables/block-preview/useMockupOverview";
 import type { PreviewBlockRect } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import type { JsonValue } from "../layers/dms-core/app/types/json";

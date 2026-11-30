@@ -5,11 +5,11 @@ import type {
   LocalFetchRequest,
 } from "../layers/dms-core/app/utils/localFetchAnswers";
 import { isNumber, isString } from "../layers/dms-core/app/utils/type-check";
-import { isObjectValue } from "../layers/dms-ui/app/build/utils/json";
+import { isObjectValue } from "../layers/dms-ui/app/entries/utils/json";
 import {
   createPreviewFixtureAnswers,
   type PreviewFixtureBatch,
-} from "../layers/dms-ui/app/build/utils/previewFixtureAnswers";
+} from "../layers/dms-ui/app/entries/utils/previewFixtureAnswers";
 
 const ORDERS = [
   { _id: "o1", customer: "Acme", total: 120, status: "paid" },

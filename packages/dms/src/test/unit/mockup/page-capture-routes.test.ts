@@ -4,11 +4,12 @@ import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { MockupOwnerController, parseMockupName } from "../../../mockup";
 import {
+  MockupOwnerController,
   PageCaptureStore,
+  parseMockupName,
   parsePageCapture,
-} from "../../../mockup/page-captures";
+} from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { createClient } from "../../helpers/http";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";

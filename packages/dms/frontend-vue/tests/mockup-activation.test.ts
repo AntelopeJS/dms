@@ -4,7 +4,7 @@ import {
   nextActivation,
   type Activation,
   type ActivationEvent,
-} from "../layers/dms-ui/app/build/utils/mockupActivation";
+} from "../layers/dms-ui/app/entries/utils/mockupActivation";
 
 const IDLE: Activation = { phase: "idle" };
 

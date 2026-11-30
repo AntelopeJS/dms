@@ -5,7 +5,7 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import {
   fixturesForRender,
   useFixtureBatches,
-} from "../layers/dms-ui/app/build/composables/block-preview/useFixtureBatches";
+} from "../layers/dms-ui/app/entries/composables/block-preview/useFixtureBatches";
 import {
   mockupNavigation,
   mockupPageRender,

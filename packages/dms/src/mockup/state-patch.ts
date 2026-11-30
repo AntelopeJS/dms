@@ -67,7 +67,7 @@ export interface MockupStateDigest {
 }
 
 /** The digest of `state`. */
-export function digestOf(state: MockupState): MockupStateDigest {
+export function stateDigestOf(state: MockupState): MockupStateDigest {
   const fields = new Map<StateField, string>();
   for (const field of STATE_FIELDS) {
     const value = state[field];

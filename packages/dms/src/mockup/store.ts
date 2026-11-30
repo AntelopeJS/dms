@@ -45,7 +45,7 @@ import type { TenantFixtures } from "./tenancy";
 import { readSpecText, withSpecLock } from "./source";
 import {
   diffState,
-  digestOf,
+  stateDigestOf,
   type MockupStateDigest,
   type MockupStatePatch,
 } from "./state-patch";
@@ -238,7 +238,7 @@ export class MockupStore {
     if (!entry) return undefined;
     const watched = this.watches.get(name) ?? this.startWatch(name);
     const state = this.toState(name, entry);
-    const subscriber: Subscriber = { listener, sent: digestOf(state) };
+    const subscriber: Subscriber = { listener, sent: stateDigestOf(state) };
     watched.subscribers.add(subscriber);
     listener({ event: "state", data: state });
     return () => {
@@ -378,7 +378,7 @@ export class MockupStore {
       for (const { listener } of subscribers) listener(event);
       return;
     }
-    const next = digestOf(event.data);
+    const next = stateDigestOf(event.data);
     for (const subscriber of subscribers) {
       const data = diffState(subscriber.sent, next);
       subscriber.sent = next;

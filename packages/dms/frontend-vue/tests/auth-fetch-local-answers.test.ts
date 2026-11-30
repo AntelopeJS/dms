@@ -9,7 +9,7 @@ import { createApp, ref } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { setLocalFetchAnswerer } from "../layers/dms-core/app/utils/localFetchAnswers";
-import { createPreviewFixtureAnswers } from "../layers/dms-ui/app/build/utils/previewFixtureAnswers";
+import { createPreviewFixtureAnswers } from "../layers/dms-ui/app/entries/utils/previewFixtureAnswers";
 
 const engine = await import("#dms/frontend-module");
 vi.stubGlobal("$fetch", engine.$fetch);
