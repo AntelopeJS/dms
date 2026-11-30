@@ -86,17 +86,27 @@ async function capturePage(
   }
 }
 
+/** How a capture reports its progress, and what stops it. */
+export interface CaptureControl {
+  /** Called after each page, with the number of pages drawn so far. */
+  onDrawn: (drawn: number) => void;
+  /** Stops the capture before its next page when it aborts. */
+  signal: AbortSignal;
+}
+
 /**
  * Draws each page of the mockup in the dashboard's `/mockup` viewer, signed
  * in as the platform owner in the headless Chromium `page_verify` drives,
  * and takes a PNG of its frame: the page with the dashboard's sidebar and
  * header, as the viewer shows it on sample data. Then prints `html` to a PDF
  * in the same browser. A page the viewer does not draw in time, or that
- * fails to load, has no PNG.
+ * fails to load, has no PNG. Reports each page through `control.onDrawn`,
+ * and rejects once `control.signal` aborts.
  */
 export async function captureAndPrint(
   request: CaptureRequest,
   print: (shots: ScreenShots) => { html: string; pdf: PdfOptions },
+  control: CaptureControl,
 ): Promise<Buffer> {
   const workspace = await loadWorkspace();
   const browser = await launchBrowser();
@@ -111,10 +121,13 @@ export async function captureAndPrint(
       writes: [],
     });
     const shots = new Map<string, Buffer>();
-    for (const target of request.pages) {
+    for (const [index, target] of request.pages.entries()) {
+      control.signal.throwIfAborted();
       const shot = await capturePage(context, request, target);
       if (shot) shots.set(target.id, shot);
+      control.onDrawn(index + 1);
     }
+    control.signal.throwIfAborted();
     const printed = print(shots);
     const sheet = await context.newPage();
     try {

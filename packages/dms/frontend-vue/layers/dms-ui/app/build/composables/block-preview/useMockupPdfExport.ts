@@ -1,21 +1,6 @@
-import { ref, type Ref } from "vue";
+import { onScopeDispose, ref, type Ref } from "vue";
 import { mockupEndpoint } from "../../utils/mockup";
 import { type MockupTenancy, tenantOf } from "../../utils/mockupTenancy";
-
-/** What `POST /api/mockup/:name/export.pdf` answers: the PDF. */
-interface PdfResponse {
-  _data?: Blob;
-}
-
-/** Posts the export's options with the user's session (`$authFetch.raw`). */
-export type PdfFetch = (
-  url: string,
-  options: {
-    method: "POST";
-    body: MockupPdfOptions;
-    responseType: "blob";
-  },
-) => Promise<PdfResponse>;
 
 /** The options the viewer exports with: every page, its open annotations, the data model, and the tenant on screen in SaaS mode. */
 export interface MockupPdfOptions {
@@ -24,53 +9,116 @@ export interface MockupPdfOptions {
   saasTenant?: string;
 }
 
+/** What `POST /api/mockup/:name/export` answers: the job to poll, or why the export is refused. */
+export type PdfStartAnswer =
+  { ok: true; id: string } | { ok: false; message: string };
+
+/** What `GET /api/mockup/:name/export/:id` answers: the job's progress, then its outcome. */
+export type PdfJobView =
+  | { status: "running"; drawn: number; total: number }
+  | { status: "done" }
+  | { status: "failed"; message: string };
+
+/** The export routes, called with the user's session (`$authFetch`). */
+export interface PdfFetch {
+  start: (url: string, body: MockupPdfOptions) => Promise<PdfStartAnswer>;
+  status: (url: string) => Promise<PdfJobView>;
+  /** Fetches the file at `url` and saves it under `filename`, as the browser downloads it. */
+  download: (url: string, filename: string) => Promise<void>;
+}
+
+/** How far the export is: the pages drawn out of all of them. */
+export interface PdfProgress {
+  drawn: number;
+  total: number;
+}
+
+const POLL_MS = 1000;
+
 interface PdfExportOptions {
   name: string;
   tenancy: Readonly<Ref<MockupTenancy>>;
-  fetchRaw: PdfFetch;
-  /** Saves the file at `url` under `filename`, as the browser downloads it. */
-  save: (url: string, filename: string) => void;
-  /** Called when the export fails: the backend refused it, or the browser could not reach it. */
+  fetch: PdfFetch;
+  /** Called when the backend refused the export or its job failed, with the reason it gave. */
+  onRefused: (message: string) => void;
+  /** Called when a request failed: the browser could not reach the backend, or the job is gone. */
   onFailure: (error: Error) => void;
+  /** Waits between two reads of the job's progress. */
+  wait?: (ms: number) => Promise<void>;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * The viewer's Export PDF button: asks the backend to print the mockup, as
- * `mockup_export_pdf` does, and saves the PDF it answers. One export runs at
- * a time.
+ * The viewer's Export PDF button: starts the backend's export job, as
+ * `mockup_export_pdf` prints, reads its progress until it ends, then saves
+ * the PDF it printed. One export runs at a time, and leaving the viewer
+ * stops reading it.
  */
 export function useMockupPdfExport(options: PdfExportOptions) {
   const isExporting = ref(false);
+  const progress = ref<PdfProgress>();
+  const wait = options.wait ?? sleep;
+  let isDisposed = false;
+  onScopeDispose(() => {
+    isDisposed = true;
+  });
+
+  async function finished(jobUrl: string): Promise<PdfJobView | undefined> {
+    for (;;) {
+      const view = await options.fetch.status(jobUrl);
+      if (isDisposed) return undefined;
+      if (view.status !== "running") return view;
+      progress.value = { drawn: view.drawn, total: view.total };
+      await wait(POLL_MS);
+      if (isDisposed) return undefined;
+    }
+  }
+
+  async function exportPdf(): Promise<void> {
+    const tenant = tenantOf(options.tenancy.value);
+    const started = await options.fetch.start(
+      mockupEndpoint(options.name, "/export"),
+      {
+        annotations: true,
+        includeSchema: true,
+        ...(tenant !== undefined && { saasTenant: tenant }),
+      },
+    );
+    if (!started.ok) {
+      options.onRefused(started.message);
+      return;
+    }
+    const jobUrl = mockupEndpoint(
+      options.name,
+      `/export/${encodeURIComponent(started.id)}`,
+    );
+    const outcome = await finished(jobUrl);
+    if (outcome?.status === "failed") {
+      options.onRefused(outcome.message);
+      return;
+    }
+    if (outcome?.status === "done") {
+      await options.fetch.download(`${jobUrl}/pdf`, `${options.name}.pdf`);
+    }
+  }
 
   async function run(): Promise<void> {
     if (isExporting.value) return;
     isExporting.value = true;
-    const url = mockupEndpoint(options.name, "/export.pdf");
-    const tenant = tenantOf(options.tenancy.value);
     try {
-      const response = await options.fetchRaw(url, {
-        method: "POST",
-        body: {
-          annotations: true,
-          includeSchema: true,
-          ...(tenant !== undefined && { saasTenant: tenant }),
-        },
-        responseType: "blob",
-      });
-      const objectUrl = URL.createObjectURL(response._data ?? new Blob([]));
-      try {
-        options.save(objectUrl, `${options.name}.pdf`);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
+      await exportPdf();
     } catch (error) {
       options.onFailure(
         error instanceof Error ? error : new Error(String(error)),
       );
     } finally {
       isExporting.value = false;
+      progress.value = undefined;
     }
   }
 
-  return { isExporting, run };
+  return { isExporting, progress, run };
 }

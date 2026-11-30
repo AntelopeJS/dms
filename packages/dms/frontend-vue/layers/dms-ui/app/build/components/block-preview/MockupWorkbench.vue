@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { downloadFile } from "#dms-core/app/utils/downloadFile";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -10,7 +9,11 @@ import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
-import { useMockupPdfExport } from "../../composables/block-preview/useMockupPdfExport";
+import {
+  type PdfJobView,
+  type PdfStartAnswer,
+  useMockupPdfExport,
+} from "../../composables/block-preview/useMockupPdfExport";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
@@ -23,6 +26,7 @@ import { useMockupToolModes } from "../../composables/block-preview/useMockupToo
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
+import { saveDownload } from "../../utils/fileDownload";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
@@ -83,6 +87,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const toast = useToast();
 const { $authFetch } = useAuthFetch();
 const config = useDmsRuntimeConfig();
 
@@ -141,8 +146,19 @@ const presenter = useApiErrorPresenter();
 const pdf = useMockupPdfExport({
   name: props.name,
   tenancy,
-  fetchRaw: (url, init) => $authFetch.raw(url, init),
-  save: downloadFile,
+  fetch: {
+    start: (url, body) =>
+      $authFetch<PdfStartAnswer>(url, { method: "POST", body }),
+    status: (url) => $authFetch<PdfJobView>(url),
+    download: (url, filename) =>
+      saveDownload({ url, filename }, (raw, init) => $authFetch.raw(raw, init)),
+  },
+  onRefused: (message) =>
+    toast.add({
+      color: "warning",
+      title: t("dms.mockup.export_pdf_failed"),
+      description: message,
+    }),
   onFailure: (error) =>
     presenter.presentError(error, {
       fallbackKey: "dms.mockup.export_pdf_failed",
@@ -336,6 +352,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
+      :export-progress="pdf.progress.value"
       @history="history.toggle"
       @database="database.toggle"
       @undo="shortcuts.undo"

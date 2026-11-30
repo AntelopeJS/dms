@@ -4,6 +4,7 @@ import type {
   MockupPanelSide,
   MockupPanelsOpen,
 } from "../../composables/block-preview/useMockupPanels";
+import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -38,6 +39,8 @@ const props = defineProps<{
   isBuilding: boolean;
   /** Whether the PDF export runs now. */
   isExporting: boolean;
+  /** How far the running PDF export is, once its job answered. */
+  exportProgress?: PdfProgress;
 }>();
 const width = defineModel<MockupWidth>("width", { required: true });
 const realData = defineModel<boolean>("realData", { required: true });
@@ -57,6 +60,14 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const exportLabel = computed(() => {
+  const progress = props.exportProgress;
+  if (!props.isExporting) return t("dms.mockup.export_pdf");
+  if (progress === undefined) return t("dms.mockup.export_pdf_running");
+  if (progress.drawn < progress.total)
+    return t("dms.mockup.export_pdf_progress", { ...progress });
+  return t("dms.mockup.export_pdf_printing");
+});
 /** Whether no page is on screen to edit, comment on or preview: the Overview, or the DB explorer over it. */
 const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
 </script>
@@ -283,9 +294,7 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
           data-dms-mockup-export-pdf
           @click="emit('export')"
         >
-          {{
-            t(isExporting ? "dms.mockup.export_pdf_running" : "dms.mockup.export_pdf")
-          }}
+          {{ exportLabel }}
         </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip
