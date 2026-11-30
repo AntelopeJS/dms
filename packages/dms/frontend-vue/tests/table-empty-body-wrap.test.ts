@@ -5,12 +5,11 @@
  * @packageDocumentation
  */
 import { describe, expect, it } from "vitest";
-import { theme } from "../layers/dms-ui/app/build/components/table/tableComponentTheme";
+import { tableThemeSlot } from "./helpers/tableThemeSlot";
 
 describe("table theme", () => {
   it("wraps the empty body under a nowrap table root", () => {
-    const slots = theme();
-    expect(slots.tableRoot()).toContain("whitespace-nowrap");
-    expect(slots.emptyBody().split(" ")).toContain("whitespace-normal");
+    expect(tableThemeSlot("tableRoot")).toContain("whitespace-nowrap");
+    expect(tableThemeSlot("emptyBody")).toContain("whitespace-normal");
   });
 });
