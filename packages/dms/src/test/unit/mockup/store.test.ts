@@ -73,13 +73,15 @@ function nextEvent(
 let root: string;
 let store: MockupStore;
 
-/** One mockup, `desk`, in a fresh mockups directory for each test. */
-function withMockupsDirectory(): void {
+/** One mockup, `desk`, in a fresh mockups directory for each test, read through the store `open` makes of its directory. */
+function withMockupsDirectory(
+  open: () => MockupStore = () => new MockupStore(root),
+): void {
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
     await mkdir(join(root, NAME));
     await writeFile(join(root, NAME, "spec.json"), spec("First"));
-    store = new MockupStore(root);
+    store = open();
   });
 
   afterEach(async () => {
@@ -207,6 +209,57 @@ async function updated(
   if (update.kind !== "updated") throw new Error(`not updated: ${update.kind}`);
   return update.annotation;
 }
+
+const DAY_MS = 86_400_000;
+const START = Date.UTC(2026, 10, 2, 8);
+
+/** A mockup whose `people` fixture is made up, each row dated back from the day the spec is compiled on. */
+const GENERATED_SPEC = JSON.stringify({
+  version: 1,
+  pages: [
+    {
+      id: "home",
+      title: "Home",
+      fixtures: { people: { $generate: { rows: 60, fields: { at: "date" } } } },
+      tree: [],
+    },
+  ],
+});
+
+describe("[unit] mockup store: a spec with made-up dates", () => {
+  let now = START;
+  withMockupsDirectory(() => new MockupStore(root, undefined, () => now));
+
+  beforeEach(async () => {
+    now = START;
+    await writeFile(join(root, NAME, "spec.json"), GENERATED_SPEC);
+  });
+
+  it("compiles the spec again once the clock reads another day, and keeps its entry through the hours of one (fails when the cache is keyed on the spec's text alone, so the rows of a server that runs for days stay dated from the day it first read the spec)", async () => {
+    const first = await store.fixture(NAME, "home", "people");
+    now = START + 6 * 60 * 60 * 1000;
+    const sameDay = await store.state(NAME);
+    const sameDayRows = await store.fixture(NAME, "home", "people");
+    now = START + DAY_MS;
+    const nextDay = await store.state(NAME);
+    const nextDayRows = await store.fixture(NAME, "home", "people");
+
+    expect(sameDay?.revision).to.equal(1);
+    expect(sameDayRows).to.deep.equal(first);
+    expect(nextDay?.revision).to.equal(2);
+    expect(nextDayRows).to.not.deep.equal(first);
+  });
+
+  it("compiles it again on a new day while a viewer watches it (fails when a watched entry is served whatever the day)", async () => {
+    const unsubscribe = await store.subscribe(NAME, () => undefined);
+    const first = await store.state(NAME);
+    now = START + DAY_MS;
+    const nextDay = await store.state(NAME);
+    unsubscribe?.();
+
+    expect(nextDay?.revision).to.equal((first?.revision ?? 0) + 1);
+  });
+});
 
 describe("[unit] mockup store names and annotations", () => {
   withMockupsDirectory();

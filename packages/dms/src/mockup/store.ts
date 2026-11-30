@@ -18,7 +18,7 @@ import {
   withBatchRoutes,
 } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
-import type { Clock } from "./generate";
+import { type Clock, startOfDay } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
 import {
   ANNOTATIONS_FILE,
@@ -72,8 +72,10 @@ export type { MockupSummary };
 /** The last read of a spec: what was good, and what is wrong now. */
 interface Entry {
   revision: number;
-  /** The digest of the spec's text this entry was read from: the same text is the same entry. */
+  /** The digest of the spec's text this entry was read from: the same text is the same entry, on the same day. */
   textHash: string;
+  /** The start of the UTC day this entry was compiled on: a `$generate` fixture dates its rows back from it, so another day is another entry. */
+  day: number;
   /** The state this entry makes, built once. */
   state?: MockupState;
   title?: string;
@@ -126,10 +128,12 @@ function lastGood(
   revision: number,
   issues: MockupIssue[],
   textHash: string,
+  day: number,
 ): Entry {
   return {
     revision,
     textHash,
+    day,
     title: previous?.title,
     categories: previous?.categories,
     sidebar: previous?.sidebar,
@@ -264,15 +268,19 @@ export class MockupStore {
 
   /**
    * The entry of the spec as it is now: the one read last while the spec's
-   * text is the same, so a request compiles a spec once and not once more
-   * each time, watched or not.
+   * text is the same and the clock reads the day it was compiled on, so a
+   * request compiles a spec once and not once more each time, watched or
+   * not, and a server that runs for days dates its `$generate` rows back
+   * from today.
    */
   private async current(name: MockupName): Promise<Entry | undefined> {
+    const today = startOfDay(this.clock());
     const cached = this.entries.get(name);
-    if (cached && this.watches.has(name)) return cached;
+    const kept = cached?.day === today ? cached : undefined;
+    if (kept && this.watches.has(name)) return kept;
     const text = await this.readSpec(name);
     if (text === undefined) return undefined;
-    return cached?.textHash === hashOf(text) ? cached : this.load(name, text);
+    return kept?.textHash === hashOf(text) ? kept : this.load(name, text);
   }
 
   private async readSpec(name: MockupName): Promise<string | undefined> {
@@ -316,14 +324,17 @@ export class MockupStore {
     const revision = (previous?.revision ?? 0) + 1;
     const textHash = hashOf(text);
     const read = parseSpec(text);
+    const now = this.clock();
+    const day = startOfDay(now);
     const entry: Entry = read.ok
       ? withFixtureRoutes(name, {
           revision,
           textHash,
-          ...compileSpec(name, read.spec, this.clock()),
+          day,
+          ...compileSpec(name, read.spec, now),
           batches: new Map(),
         })
-      : lastGood(previous, revision, read.issues, textHash);
+      : lastGood(previous, revision, read.issues, textHash, day);
     this.entries.set(name, entry);
     return entry;
   }
@@ -347,7 +358,13 @@ export class MockupStore {
     if (entry) return { event: "state", data: this.toState(name, entry) };
     const previous = this.entries.get(name);
     const revision = previous?.revision ?? 0;
-    const missing = lastGood(previous, revision, [MISSING_SPEC], "");
+    const missing = lastGood(
+      previous,
+      revision,
+      [MISSING_SPEC],
+      "",
+      startOfDay(this.clock()),
+    );
     return { event: "state", data: this.toState(name, missing) };
   }
 
