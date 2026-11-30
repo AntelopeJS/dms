@@ -23,11 +23,16 @@ export interface PreviewPreferences {
   setLocale: (locale: string) => void;
 }
 
+/**
+ * Whether sketches are drawn in their frame, hatched and labelled Custom,
+ * which tells them from blocks while the mockup is edited. The embedding page
+ * turns it off while it previews the page, by turning inspecting off, so the
+ * page and its sidebar draw their sketches bare, as the built app will.
+ */
+export const previewSketchesFramed = shallowRef(true);
+
 /** Set while the page is a preview embedded in another page, which owns the user's settings. */
 export const previewPreferences = shallowRef<PreviewPreferences>();
-
-/** Marks an open menu, popover or dialog of the page. */
-export const DISMISSABLE_LAYER = "[data-dismissable-layer]";
 
 /**
  * The sidebar the last `render` asked the preview to draw, read by the

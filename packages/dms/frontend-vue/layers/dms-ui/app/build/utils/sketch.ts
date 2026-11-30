@@ -1,16 +1,7 @@
-import type { InjectionKey, Ref } from "vue";
 import type { PreviewSketch } from "./blockPreview";
 import { MOCKUP_VIEWER_PATH } from "./mockupLinks";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isRecord } from "./recordGuards";
-
-/**
- * Whether a sketch is drawn in its frame, hatched and labelled Custom, which
- * tells it from a block while the mockup is edited; a preview of the page
- * draws it bare, as the built page will. Framed unless provided.
- */
-export const SKETCH_FRAMED: InjectionKey<Readonly<Ref<boolean>>> =
-  Symbol("sketch-framed");
 
 /** The type of the message {@link SKETCH_LINK_RELAY} posts. */
 const SKETCH_LINK_MESSAGE = "dms-sketch-link";

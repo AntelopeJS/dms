@@ -5,7 +5,6 @@ import BlockPreviewIssue from "../../build/components/block-preview/BlockPreview
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
 import { previewHeader } from "../../build/composables/block-preview/previewNavigation";
 import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
-import { SKETCH_FRAMED } from "../../build/utils/sketch";
 import {
   collectPreviewIssues,
   decodePreviewState,
@@ -99,10 +98,6 @@ const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
 const revision = computed(() => embed?.revision.value ?? 0);
 const routeParams = computed(() => embed?.params.value);
-provide(
-  SKETCH_FRAMED,
-  computed(() => !embed || embed.inspecting.value),
-);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
 const isPadded = computed(
   () => embed?.padding.value ?? (props.embed || props.padding),

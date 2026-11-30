@@ -6,10 +6,12 @@ import {
   type PreviewOutboundMessage,
 } from "../../utils/blockPreviewMessages";
 import { mockupLinkOf, type MockupLink } from "../../utils/mockupLinks";
-import { DISMISSABLE_LAYER } from "./previewNavigation";
 
 /** The event Inertia fires on `document` before each visit, cancelable. */
 const VISIT_EVENT = "inertia:before";
+
+/** Marks an open menu, popover or dialog of the page, which takes Escape itself. */
+const DISMISSABLE_LAYER = "[data-dismissable-layer]";
 
 const PRIMARY_BUTTON = 0;
 

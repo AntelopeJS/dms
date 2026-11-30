@@ -33,6 +33,7 @@ import {
   previewHeader,
   previewNavigation,
   previewPreferences,
+  previewSketchesFramed,
   type PreviewColorMode,
 } from "./previewNavigation";
 import { useBlockInspector } from "./useBlockInspector";
@@ -144,13 +145,14 @@ function postText(path: string, element: Element): void {
 /**
  * Applies the theme and the locale: the ones the preview's user menu picked,
  * else the parent's. The picks are published as {@link previewPreferences}
- * while the preview is mounted.
+ * while the preview is mounted. A theme the parent sends on its own, when its
+ * user switches it, replaces the picked one: `forgetColorMode`.
  */
 function usePickedPreferences(
   theme: Readonly<Ref<PreviewTheme | undefined>>,
   locale: Readonly<Ref<string | undefined>>,
   setLocale: (locale: string) => void,
-): void {
+) {
   const pickedColorMode = ref<PreviewColorMode>();
   const pickedLocale = ref<string>();
   watch(() => {
@@ -176,6 +178,11 @@ function usePickedPreferences(
   onBeforeUnmount(() => {
     previewPreferences.value = undefined;
   });
+  return {
+    forgetColorMode: () => {
+      pickedColorMode.value = undefined;
+    },
+  };
 }
 
 /**
@@ -221,6 +228,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     });
   }
 
+  const picks = usePickedPreferences(theme, locale, options.setLocale);
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
@@ -248,11 +256,13 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     },
     theme: (message) => {
       if (message.type !== "theme") return;
+      picks.forgetColorMode();
       theme.value = message.theme;
     },
     inspect: (message) => {
       if (message.type !== "inspect") return;
       inspecting.value = message.enabled;
+      previewSketchesFramed.value = message.enabled;
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;
@@ -277,7 +287,6 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     if (message) handlers[message.type](message);
   }
 
-  usePickedPreferences(theme, locale, options.setLocale);
   watch(revision, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));
 
@@ -296,6 +305,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     postToParent(previewReadyMessage());
   });
   onBeforeUnmount(() => {
+    previewSketchesFramed.value = true;
     window.removeEventListener("message", onMessage);
     window.removeEventListener("resize", onObserved);
     window.removeEventListener("pointerdown", onPress, true);

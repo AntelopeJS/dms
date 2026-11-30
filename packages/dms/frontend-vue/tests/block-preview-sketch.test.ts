@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref, type App } from "vue";
+import { createApp, h, nextTick, type App } from "vue";
 import {
   collectPreviewIssues,
   resolvePreviewTree,
@@ -10,10 +10,10 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   SKETCH_CSP,
-  SKETCH_FRAMED,
   SKETCH_LINK_RELAY,
   sketchTokensCss,
 } from "../layers/dms-ui/app/entries/utils/sketch";
+import { previewSketchesFramed } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import BlockPreviewSketch from "../layers/dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
@@ -109,14 +109,10 @@ let host: HTMLElement;
 function mountSketch(
   sketch: PreviewSketch,
   routeParams?: Record<string, string>,
-  options: { isFramed?: boolean } = {},
 ): void {
   app = createApp({
     render: () => h(BlockPreviewSketch, { sketch, routeParams }),
   });
-  if (options.isFramed !== undefined) {
-    app.provide(SKETCH_FRAMED, ref(options.isFramed));
-  }
   app.mount(host);
 }
 
@@ -232,6 +228,7 @@ describe("sketch frame", () => {
 
 describe("sketch links and framing", () => {
   afterEach(() => {
+    previewSketchesFramed.value = true;
     Object.defineProperty(window, "parent", {
       value: window,
       configurable: true,
@@ -244,6 +241,41 @@ describe("sketch links and framing", () => {
       .digest("base64");
     const scriptSources = /script-src ([^;]*)/.exec(SKETCH_CSP)?.[1];
     expect(scriptSources).toBe(`'sha256-${hash}'`);
+  });
+
+  it("relays a click on a page link to the window holding the frame, in place of following it, and nothing else (fails when the relay lets the link navigate, posts another message, or relays a click off a page link)", async () => {
+    const holder = document.createElement("iframe");
+    document.body.append(holder);
+    const sketch = holder.contentDocument;
+    if (!sketch) throw new Error("jsdom drew no frame document");
+    sketch.body.innerHTML =
+      '<a href="https://dms.test/mockup?name=demo&amp;page=orders" target="_top"><b>Orders</b></a><p>Text</p>';
+    const posted: unknown[] = [];
+    const receive = (event: MessageEvent) => posted.push(event.data);
+    window.addEventListener("message", receive);
+    const relay = sketch.createElement("script");
+    relay.textContent = SKETCH_LINK_RELAY;
+    sketch.body.append(relay);
+    const click = (target: Element | null) => {
+      const event = new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+      });
+      target?.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(click(sketch.querySelector("p"))).toBe(false);
+    expect(click(sketch.querySelector("b"))).toBe(true);
+    await settle();
+    window.removeEventListener("message", receive);
+    holder.remove();
+    expect(posted).toEqual([
+      {
+        type: "dms-sketch-link",
+        href: "https://dms.test/mockup?name=demo&page=orders",
+      },
+    ]);
   });
 
   it("opens the linked page in the mockup when the frame's relay reports a click, on the row the link names, and ignores the same message from another window (fails when a sketch link reloads the window, or any window can open a page)", async () => {
@@ -279,17 +311,11 @@ describe("sketch links and framing", () => {
     );
   });
 
-  it("draws a sketch bare when the page is previewed: no hatched frame and no Custom label (fails when Preview still shows the editing frame)", async () => {
-    mountSketch(
-      { html: "<p>x</p>", height: 320, caption: "Hero idea" },
-      undefined,
-      {
-        isFramed: false,
-      },
-    );
+  it("draws a sketch bare while the page is previewed: no hatched frame and no Custom label (fails when Preview still shows the editing frame)", async () => {
+    previewSketchesFramed.value = false;
+    mountSketch({ html: "<p>x</p>", height: 320, caption: "Hero idea" });
     await settle();
     const figure = host.querySelector("[data-dms-preview-sketch]");
-    expect(figure?.hasAttribute("data-dms-preview-sketch-framed")).toBe(false);
     expect(figure?.className).not.toContain("outline-dashed");
     expect(host.querySelector("[data-dms-preview-sketch-label]")).toBeNull();
     expect(frame()).not.toBeNull();

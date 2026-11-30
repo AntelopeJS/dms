@@ -1,31 +1,26 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useTemplateRef,
-} from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import type { PreviewSketch } from "../../utils/blockPreview";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
   computedStyleReader,
   currentSketchScheme,
-  SKETCH_FRAMED,
   sketchLinkHref,
   sketchSandbox,
   sketchTokensCss,
 } from "../../utils/sketch";
-import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
+import {
+  previewSketchesFramed,
+  requestPreviewPage,
+} from "../../composables/block-preview/previewNavigation";
 
 defineOptions({ inheritAttrs: false });
 
 /**
  * Draws a sketch node: static HTML and CSS of a part that is not a DMS block,
  * in a sandboxed frame, marked as custom so it is never mistaken for a block,
- * unless {@link SKETCH_FRAMED} says the page is previewed. A link of the
+ * unless {@link previewSketchesFramed} says the page is previewed. A link of the
  * sketch to a page of the mockup opens that page in the mockup, on the row
  * `routeParams` names when it passes one.
  */
@@ -39,7 +34,7 @@ const OBSERVED_ATTRIBUTES = ["class", "style"];
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isFramed = inject(SKETCH_FRAMED, ref(true));
+const isFramed = previewSketchesFramed;
 const themeRevision = ref(0);
 let observer: MutationObserver | undefined;
 
@@ -90,7 +85,6 @@ const sandbox = computed(() => sketchSandbox(props.sketch.html));
         isFramed,
     }"
     data-dms-preview-sketch
-    :data-dms-preview-sketch-framed="isFramed || undefined"
   >
     <figcaption
       v-if="isFramed"
