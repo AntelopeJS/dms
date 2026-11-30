@@ -364,6 +364,7 @@ describe("the Overview as the mockup's home", () => {
     expect(overview()).not.toBeNull();
     openButton("p3")?.click();
     await flush();
+    await viewer.say({ type: "ready" });
 
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p3");
