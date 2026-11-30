@@ -63,7 +63,7 @@ describe("live render", () => {
     expect(rendered(posted).at(-1)).toMatchObject({
       tree: [REVENUE],
       theme: "dark",
-      locale: "fr-FR",
+      locale: "fr",
     });
 
     await publish(
