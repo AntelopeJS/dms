@@ -58,9 +58,6 @@ export const MOCKUP_SKETCH_TYPE = "sketch";
 /** A page id: the URL slug the spec allows. */
 export const MOCKUP_PAGE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-/** How many pages a spec holds at most. */
-export const MOCKUP_MAX_PAGES = 50;
-
 /** Leaves room for a `-<n>` suffix under the 64 characters an id has. */
 const ID_MAX_BASE = 60;
 const ID_SUFFIX = /-\d+$/;

@@ -16,7 +16,6 @@ import {
   jsonSchema,
   KEY_PATTERN,
   LIVE_ROUTE_PATTERN,
-  MAX_PAGES,
   MAX_RELATIVE_ROUTE,
   MOCKUP_SOURCES,
   RELATIVE_ROUTE_PATTERN,
@@ -390,7 +389,6 @@ function builtDefinition(): JsonObject {
       pages: {
         type: "array",
         minItems: 1,
-        maxItems: MAX_PAGES,
         items: {
           type: "object",
           required: ["path"],
@@ -448,7 +446,6 @@ export function buildMockupSchema(
       data: DATA_SCHEMA,
       categories: {
         type: "array",
-        maxItems: MAX_PAGES,
         description:
           "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
         items: {
@@ -468,7 +465,6 @@ export function buildMockupSchema(
       sidebar: SIDEBAR_SCHEMA,
       modules: {
         type: "array",
-        maxItems: MAX_PAGES,
         uniqueItems: true,
         description:
           "The DMS modules the app needs, by their ids in the module store catalog. Building the mockup installs each one (`ajs project modules add <package>`), and the viewer lists them.",
@@ -476,7 +472,6 @@ export function buildMockupSchema(
       },
       pages: {
         type: "array",
-        maxItems: MAX_PAGES,
         description:
           "May be empty: create the mockup first and add its pages later.",
         items: { $ref: "#/$defs/page" },

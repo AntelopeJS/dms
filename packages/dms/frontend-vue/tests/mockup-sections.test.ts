@@ -67,6 +67,22 @@ describe("the sidebar's sections", () => {
     ]);
   });
 
+  it("adds a section to a spec of 120 sections (fails on a cap on the section count)", () => {
+    const categories = Array.from({ length: 120 }, (_, index) => ({
+      id: `c${index}`,
+      title: `C${index}`,
+    }));
+    const next = edit(
+      { kind: "addCategory", title: "One more" },
+      { ...spec(), categories },
+    );
+    expect(next.categories).toHaveLength(121);
+    expect(next.categories?.at(-1)).toEqual({
+      id: "one-more",
+      title: "One more",
+    });
+  });
+
   it("adds a section with a free id from its title, renames it, sets and clears its icon, and keeps the pages (fails when an edit drops a field)", () => {
     const added = edit({ kind: "addCategory", title: "  Sales " });
     const renamed = edit(
