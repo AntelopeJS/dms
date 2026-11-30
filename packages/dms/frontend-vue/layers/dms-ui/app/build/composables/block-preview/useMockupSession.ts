@@ -6,16 +6,15 @@ import {
   type Ref,
   type ShallowRef,
 } from "vue";
+import { mockupEndpoint, type MockupState } from "../../utils/mockup";
 import {
-  mockupEndpoint,
   parseAnnotation,
   parseAnnotations,
   upsertAnnotation,
   type MockupAnnotation,
   type MockupAnnotationDraft,
   type MockupAnnotationPatch,
-  type MockupState,
-} from "../../utils/mockup";
+} from "../../utils/mockupAnnotations";
 import {
   newViewerId,
   NO_PRESENCE,

@@ -31,10 +31,10 @@ import {
   type PreviewRenderMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import type {
-  MockupAnnotation,
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";

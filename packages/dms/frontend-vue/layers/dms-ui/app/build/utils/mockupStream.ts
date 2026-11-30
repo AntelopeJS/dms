@@ -4,11 +4,10 @@ import { isJsonValue } from "./json";
 import {
   MOCKUP_ANNOTATIONS_EVENT,
   MOCKUP_STATE_EVENT,
-  parseAnnotations,
   parseMockupState,
-  type MockupAnnotation,
   type MockupState,
 } from "./mockup";
+import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
 import {
   MOCKUP_PRESENCE_EVENT,
   parseMockupPresence,

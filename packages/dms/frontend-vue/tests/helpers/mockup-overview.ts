@@ -6,10 +6,8 @@ import {
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
-import type {
-  MockupAnnotation,
-  MockupPageState,
-} from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
   FakeEventSource,
   flush,
