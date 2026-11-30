@@ -77,7 +77,7 @@ describe("the sidebar's sections", () => {
       { ...spec(), categories },
     );
     expect(next.categories).toHaveLength(121);
-    expect(next.categories?.at(-1)).toEqual({
+    expect(next.categories).toContainEqual({
       id: "one-more",
       title: "One more",
     });

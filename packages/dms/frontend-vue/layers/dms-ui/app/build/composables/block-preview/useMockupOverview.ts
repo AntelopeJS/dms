@@ -29,6 +29,7 @@ import {
   revealCamera,
   wantedLivePages,
   zoomAt,
+  zoomFloor,
   type OverviewCamera,
   type OverviewFrame,
   type OverviewSectionLabel,
@@ -431,11 +432,21 @@ function useCameraControls(
       }),
     zoomBy: (factor: number, client?: ClientPoint) => {
       const at = client ? viewport.toViewport(client) : viewport.middle();
-      moved(zoomAt(camera.value, camera.value.zoom * factor, at));
+      moved(
+        zoomAt(
+          camera.value,
+          camera.value.zoom * factor,
+          at,
+          zoomFloor(fitted()),
+        ),
+      );
     },
     step: (direction: 1 | -1) => {
       const zoom = camera.value.zoom * ZOOM_STEP ** direction;
-      moved(zoomAt(camera.value, zoom, viewport.middle()), true);
+      moved(
+        zoomAt(camera.value, zoom, viewport.middle(), zoomFloor(fitted())),
+        true,
+      );
     },
     fitAll: () => {
       const next = fitted();
