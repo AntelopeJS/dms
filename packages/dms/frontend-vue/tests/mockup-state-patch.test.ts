@@ -3,10 +3,10 @@ import { createApp, defineComponent, h, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMockupSession } from "../layers/dms-ui/app/build/composables/block-preview/useMockupSession";
 import type {
-  MockupAnnotation,
   MockupPageState,
   MockupState,
 } from "../layers/dms-ui/app/build/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/build/utils/mockupAnnotations";
 import {
   applyStatePatch,
   parseStatePatch,
