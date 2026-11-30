@@ -11,6 +11,18 @@ import {
 } from "./built-sync";
 import { captureUpdatedAt } from "./capture";
 import { compileSpec } from "./compile";
+import {
+  CreatedWatcher,
+  type MockupCreated,
+  type MockupCreatedListener,
+} from "./created-watch";
+import {
+  answerOf,
+  batchKeyOf,
+  type FixtureBatch,
+  type FixtureBatchAnswer,
+  fixtureRefsOf,
+} from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import type { Clock } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
@@ -43,9 +55,6 @@ import { readSummaryFields } from "./summary-fields";
 /** How long a burst of writes to one file is waited out before it is read. */
 const WATCH_DEBOUNCE_MS = 40;
 
-/** How often the mockups directory is read for a mockup that appeared. */
-const CREATED_POLL_MS = 500;
-
 /** What a subscriber to one mockup receives. */
 export type MockupEvent =
   | { event: "state"; data: MockupState }
@@ -54,21 +63,7 @@ export type MockupEvent =
 
 export type MockupListener = (event: MockupEvent) => void;
 
-/** A mockup whose spec did not exist before: sent once, with the title it had then. */
-export interface MockupCreated {
-  name: MockupName;
-  title?: string;
-}
-
-export type MockupCreatedListener = (created: MockupCreated) => void;
-
-/** The mockups known to exist, and who is told of a new one. */
-interface CreatedWatch {
-  listeners: Set<MockupCreatedListener>;
-  known: Set<MockupName>;
-  timer: NodeJS.Timeout;
-  scanning: boolean;
-}
+export type { MockupCreated, MockupCreatedListener };
 
 type EventReader = (name: MockupName) => Promise<MockupEvent>;
 
@@ -116,6 +111,8 @@ interface Entry {
   tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
   warnings: MockupIssue[];
+  /** The fixture batches answered so far, by tenant and page: each is built once for this read of the spec. */
+  batches: Map<string, FixtureBatchAnswer>;
 }
 
 /** A watched mockup: its subscribers, its directory's watcher, and its reads waiting out a burst. */
@@ -150,7 +147,21 @@ function lastGood(
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
     issues,
     warnings: [],
+    batches: new Map(),
   };
+}
+
+/** The fixture `key` of page `pageId` in `entry`, or undefined when it holds none; as `tenant` sees it when one is given. */
+function fixtureOf(
+  entry: Entry,
+  pageId: string,
+  key: string,
+  tenant?: string,
+): Json | undefined {
+  const fixtures = entry.fixtures.get(pageId);
+  if (!fixtures || !Object.hasOwn(fixtures, key)) return undefined;
+  const scoped = entry.tenantFixtures.get(pageId)?.has(key) === true;
+  return fixtureForTenant(fixtures[key], scoped, tenant);
 }
 
 /**
@@ -164,7 +175,7 @@ export class MockupStore {
   private readonly entries = new Map<MockupName, Entry>();
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
-  private created: CreatedWatch | undefined;
+  private readonly created: CreatedWatcher;
 
   /**
    * Without `livePages`, as when the builder is off, no built page reads as
@@ -174,7 +185,11 @@ export class MockupStore {
     readonly mockupsDir: string,
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
-  ) {}
+  ) {
+    this.created = new CreatedWatcher(mockupsDir, (name) =>
+      this.readSpec(name),
+    );
+  }
 
   /**
    * Every mockup whose directory holds a spec, the one changed last first
@@ -288,10 +303,36 @@ export class MockupStore {
     tenant?: string,
   ): Promise<Json | undefined> {
     const entry = await this.current(name);
-    const fixtures = entry?.fixtures.get(pageId);
-    if (!fixtures || !Object.hasOwn(fixtures, key)) return undefined;
-    const scoped = entry?.tenantFixtures.get(pageId)?.has(key) === true;
-    return fixtureForTenant(fixtures[key], scoped, tenant);
+    return entry && fixtureOf(entry, pageId, key, tenant);
+  }
+
+  /**
+   * Every fixture the compiled tree of page `pageId` names, with the ETag of
+   * its JSON text, or undefined when the mockup or the page does not exist.
+   * Under `tenant`, a fixture of a tenant-scoped entity holds that tenant's
+   * rows alone. Built once per page and tenant for each read of the spec.
+   */
+  async fixtureBatch(
+    name: MockupName,
+    pageId: string,
+    tenant?: string,
+  ): Promise<FixtureBatchAnswer | undefined> {
+    const entry = await this.current(name);
+    const page = entry?.pages.find((candidate) => candidate.id === pageId);
+    if (!entry || !page) return undefined;
+    const cacheKey = JSON.stringify([tenant, pageId]);
+    const cached = entry.batches.get(cacheKey);
+    if (cached) return cached;
+    const batch: FixtureBatch = {};
+    const trees = page.realTree ? [page.tree, page.realTree] : [page.tree];
+    for (const ref of fixtureRefsOf(name, trees)) {
+      const fixture = fixtureOf(entry, ref.pageId, ref.key, tenant);
+      if (fixture === undefined) continue;
+      batch[batchKeyOf(name, ref.pageId, ref.key, tenant)] = fixture;
+    }
+    const answer = answerOf(batch);
+    entry.batches.set(cacheKey, answer);
+    return answer;
   }
 
   /**
@@ -315,88 +356,10 @@ export class MockupStore {
 
   /**
    * Sends `listener` each mockup whose spec did not exist before, until the
-   * returned function is called. The mockups there already are not sent, nor
-   * is a change to one: only a name that was absent from the mockups
-   * directory, or had no spec, and has one now. The directory is read every
-   * {@link CREATED_POLL_MS} ms while anyone listens, so a mockup directory
-   * that is made later is seen too.
+   * returned function is called: see {@link CreatedWatcher}.
    */
-  async subscribeCreated(listener: MockupCreatedListener): Promise<() => void> {
-    const watched = this.created ?? (await this.startCreatedWatch());
-    watched.listeners.add(listener);
-    return () => {
-      watched.listeners.delete(listener);
-      if (!watched.listeners.size) this.stopCreatedWatch(watched);
-    };
-  }
-
-  private async startCreatedWatch(): Promise<CreatedWatch> {
-    const known = new Set(await this.specNames());
-    if (this.created) return this.created;
-    const watched: CreatedWatch = {
-      listeners: new Set(),
-      known,
-      scanning: false,
-      timer: setInterval(() => void this.scanCreated(watched), CREATED_POLL_MS),
-    };
-    watched.timer.unref();
-    this.created = watched;
-    return watched;
-  }
-
-  private stopCreatedWatch(watched: CreatedWatch): void {
-    clearInterval(watched.timer);
-    if (this.created === watched) this.created = undefined;
-  }
-
-  /** The mockups whose directory holds a spec, in the order the directory lists them. */
-  private async specNames(): Promise<MockupName[]> {
-    let entries: string[];
-    try {
-      entries = await readdir(this.mockupsDir);
-    } catch (error) {
-      if (parseFsError(error).code === MISSING_FILE) return [];
-      throw error;
-    }
-    const names = await Promise.all(
-      entries.map(async (entry) => {
-        const name = parseMockupName(entry);
-        if (!name) return undefined;
-        try {
-          await stat(join(mockupDirectory(this.mockupsDir, name), SPEC_FILE));
-          return name;
-        } catch (error) {
-          if (parseFsError(error).code === MISSING_FILE) return undefined;
-          throw error;
-        }
-      }),
-    );
-    return names.flatMap((name) => name ?? []);
-  }
-
-  private async scanCreated(watched: CreatedWatch): Promise<void> {
-    if (watched.scanning) return;
-    watched.scanning = true;
-    try {
-      const names = await this.specNames();
-      const present = new Set(names);
-      for (const name of watched.known) {
-        if (!present.has(name)) watched.known.delete(name);
-      }
-      for (const name of names) {
-        if (watched.known.has(name)) continue;
-        const text = await this.readSpec(name);
-        watched.known.add(name);
-        const created: MockupCreated = { name };
-        const title = text === undefined ? "" : readSummaryFields(text).title;
-        if (title) created.title = title;
-        for (const listener of watched.listeners) listener(created);
-      }
-    } catch (error) {
-      Logging.Warn("[DMS] the mockups directory could not be read", error);
-    } finally {
-      watched.scanning = false;
-    }
+  subscribeCreated(listener: MockupCreatedListener): Promise<() => void> {
+    return this.created.subscribe(listener);
   }
 
   /** Whether a watcher runs: true while anyone is subscribed. */
@@ -407,7 +370,7 @@ export class MockupStore {
   /** Stops every watcher and pending read. Subscribing again restarts one. */
   close(): void {
     for (const name of this.watches.keys()) this.stopWatch(name);
-    if (this.created) this.stopCreatedWatch(this.created);
+    this.created.close();
   }
 
   private async current(name: MockupName): Promise<Entry | undefined> {
@@ -456,7 +419,11 @@ export class MockupStore {
     const revision = (previous?.revision ?? 0) + 1;
     const read = parseSpec(text);
     const entry: Entry = read.ok
-      ? { revision, ...compileSpec(name, read.spec, this.clock()) }
+      ? {
+          revision,
+          ...compileSpec(name, read.spec, this.clock()),
+          batches: new Map(),
+        }
       : lastGood(previous, revision, read.issues);
     this.entries.set(name, entry);
     return entry;

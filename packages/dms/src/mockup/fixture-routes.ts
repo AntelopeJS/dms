@@ -7,6 +7,7 @@ import {
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
+import { etagMatches } from "./fixture-batch";
 import {
   findRow,
   listRows,
@@ -21,6 +22,8 @@ import { MockupOwnerController } from "./owner-controller";
 import { checkParam, nameOf, notFound } from "./refusals";
 import type { MockupStore } from "./store";
 
+const HTTP_OK = 200;
+const HTTP_NOT_MODIFIED = 304;
 const HTTP_BAD_REQUEST = 400;
 
 /** The bulk routes a table in archive mode sends its rows to. */
@@ -96,6 +99,35 @@ function fixtureController(store: MockupStore, prefix: string) {
     MOCKUP_API,
     MockupOwnerController,
   ) {
+    /**
+     * Every fixture the compiled tree of the page names, as one
+     * {@link FixtureBatch}: what the viewer posts to the preview frame with
+     * the page, so the frame answers its blocks' reads without a request
+     * each. The owner is checked once for the whole batch. A strong `ETag`
+     * is sent, and an `If-None-Match` that lists it is answered `304`.
+     */
+    @Get(`${prefix}pages/:page/fixtures`)
+    async batch(@Context() context: RequestContext): Promise<HTTPResult> {
+      await this.assertOwner();
+      const { name, page } = context.routeParameters;
+      const answer = await store.fixtureBatch(
+        nameOf(name ?? ""),
+        checkParam(pageIdSchema, page ?? "", "page"),
+        tenantOf(context),
+      );
+      if (!answer) throw notFound("page");
+      const isCurrent = etagMatches(
+        context.rawRequest.headers["if-none-match"],
+        answer.etag,
+      );
+      const result = isCurrent
+        ? new HTTPResult(HTTP_NOT_MODIFIED)
+        : new HTTPResult(HTTP_OK, answer.body, "application/json");
+      result.addHeader("ETag", answer.etag);
+      result.addHeader("Cache-Control", "private, no-cache");
+      return result;
+    }
+
     @Get(fixtures)
     async fixture(@Context() context: RequestContext): Promise<Json> {
       await this.assertOwner();

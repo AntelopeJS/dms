@@ -1,0 +1,273 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import {
+  type JsonObject,
+  jsonObjectSchema,
+  MockupOwnerController,
+} from "../../../mockup";
+import { authorizedClient, registerUser } from "../../helpers/auth";
+import { createClient } from "../../helpers/http";
+import {
+  MOCKUP_API as BASE,
+  serveMockupRoutes,
+} from "../../helpers/mockup-routes";
+
+const ORDERS = [
+  { id: "o1", tenantId: "acme", total: 10 },
+  { id: "o2", tenantId: "nordic", total: 20 },
+  { id: "o3", tenantId: "acme", total: 30 },
+  { id: "o4", tenantId: "blue cargo", total: 40 },
+];
+
+const PEOPLE = [{ id: "u1", name: "Ada" }];
+
+/** The mockup of the suites below, its revenue fixture holding `revenue`. */
+const specOf = (revenue: number) => ({
+  version: 1,
+  fixtures: {
+    tenants: [
+      { id: "acme", name: "Acme" },
+      { id: "nordic", name: "Nordic" },
+      { id: "blue cargo", name: "Blue Cargo" },
+    ],
+  },
+  entities: {
+    orders: { tenantScoped: true, fields: { total: { type: "number" } } },
+    people: { fields: { name: { type: "string" } } },
+  },
+  pages: [
+    {
+      id: "orders",
+      title: "Orders",
+      fixtures: {
+        orders: { entity: "orders", rows: ORDERS },
+        people: { entity: "people", rows: PEOPLE },
+        revenue: { value: revenue },
+        unused: [{ id: "never-read" }],
+      },
+      tree: [
+        {
+          type: "TableView",
+          options: {
+            caption: "Orders",
+            fetchUrl: "fixture:orders",
+            rowIdKey: "id",
+            columns: { total: { name: "Total", type: "number" } },
+          },
+        },
+        {
+          type: "KpiCard",
+          options: { title: "Revenue", fetchUrl: "fixture:revenue" },
+        },
+        {
+          type: "TableView",
+          options: {
+            caption: "People",
+            fetchUrl: "fixture:people",
+            rowIdKey: "id",
+            columns: { name: { name: "Name", type: "string" } },
+          },
+        },
+      ],
+    },
+    {
+      id: "order",
+      title: "Order",
+      menu: false,
+      parent: "orders",
+      route: ":id",
+      tree: [
+        {
+          type: "ResourceForm",
+          options: {
+            fetchUrl: "fixture:orders",
+            fields: [{ id: "total", name: "Total", type: "number" }],
+          },
+        },
+      ],
+    },
+    { id: "empty", title: "Empty", tree: [] },
+  ],
+});
+
+const SPEC = specOf(9);
+const PLAIN = `${BASE}/desk/pages`;
+const ACME = `${BASE}/desk/tenants/acme/pages`;
+const keyOf = (page: string, key: string, prefix = PLAIN) =>
+  `${prefix}/${page}/fixtures/${key}`;
+const NOT_THERE = { validateStatus: () => true };
+
+/** The batch a response holds. */
+function batchOf(response: { data: unknown }): JsonObject {
+  return jsonObjectSchema.parse(response.data);
+}
+
+/** The owner check every mockup route runs, as a property the test can swap. */
+const ownerCheck: { assertOwner: () => Promise<void> } =
+  MockupOwnerController.prototype;
+
+/** Counts the owner checks the routes run until `restore` is called. */
+function countOwnerChecks() {
+  const original = ownerCheck.assertOwner;
+  let count = 0;
+  ownerCheck.assertOwner = function assertOwner(this: MockupOwnerController) {
+    count += 1;
+    return original.call(this);
+  };
+  return {
+    count: () => count,
+    restore: () => {
+      ownerCheck.assertOwner = original;
+    },
+  };
+}
+
+describe("[unit] mockup fixture batch route: what a page's batch holds", () => {
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  let owner: AxiosInstance;
+
+  before(() => {
+    ({ owner } = served());
+  });
+
+  it("answers the fixtures the page's tree names under their routes, and not the ones it never reads (fails when the batch holds every fixture of the page, or only the page's own)", async () => {
+    const batch = await owner.get(`${PLAIN}/orders/fixtures`);
+
+    expect(batch.status).to.equal(200);
+    expect(batch.headers["content-type"]).to.include("application/json");
+    expect(batchOf(batch)).to.deep.equal({
+      [keyOf("orders", "orders")]: ORDERS,
+      [keyOf("orders", "revenue")]: { value: 9 },
+      [keyOf("orders", "people")]: PEOPLE,
+    });
+  });
+
+  it("answers an ancestor's fixture to the sub-page that reads its rows one at a time (fails when the batch holds the page's own fixtures alone)", async () => {
+    const batch = await owner.get(`${PLAIN}/order/fixtures`);
+
+    expect(Object.keys(batchOf(batch))).to.deep.equal([
+      keyOf("orders", "orders"),
+    ]);
+  });
+
+  it("answers an empty batch to a page that reads no fixture, and 404 to a page the mockup lacks", async () => {
+    const empty = await owner.get(`${PLAIN}/empty/fixtures`);
+    const missing = await owner.get(`${PLAIN}/nowhere/fixtures`, NOT_THERE);
+    const mockup = await owner.get(
+      `${BASE}/other/pages/orders/fixtures`,
+      NOT_THERE,
+    );
+
+    expect(batchOf(empty)).to.deep.equal({});
+    expect(missing.status).to.equal(404);
+    expect(mockup.status).to.equal(404);
+  });
+
+  it("answers the tenant's rows of a tenant-scoped entity under the tenant's routes, whatever the tenant id looks like (fails when the batch holds another tenant's rows, or keeps the plain routes under a tenant)", async () => {
+    const acme = await owner.get(`${ACME}/orders/fixtures`);
+    const spaced = await owner.get(
+      `${BASE}/desk/tenants/${encodeURIComponent("blue cargo")}/pages/orders/fixtures`,
+    );
+    const spacedPrefix = `${BASE}/desk/tenants/blue%20cargo/pages`;
+
+    expect(batchOf(acme)).to.deep.equal({
+      [keyOf("orders", "orders", ACME)]: [ORDERS[0], ORDERS[2]],
+      [keyOf("orders", "revenue", ACME)]: { value: 9 },
+      [keyOf("orders", "people", ACME)]: PEOPLE,
+    });
+    expect(
+      batchOf(spaced)[keyOf("orders", "orders", spacedPrefix)],
+    ).to.deep.equal([ORDERS[3]]);
+  });
+});
+
+describe("[unit] mockup fixture batch route: the ETag and who may read it", () => {
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  let owner: AxiosInstance;
+
+  before(() => {
+    ({ owner } = served());
+  });
+
+  it("sends a strong ETag and answers 304 with no body to a request that lists it, and 200 to one that lists another (fails when the route ignores If-None-Match, or sends a weak tag)", async () => {
+    const first = await owner.get(`${PLAIN}/orders/fixtures`);
+    const etag = String(first.headers.etag);
+    const ifNoneMatch = (value: string) => ({
+      headers: { "If-None-Match": value },
+      ...NOT_THERE,
+    });
+    const again = await owner.get(
+      `${PLAIN}/orders/fixtures`,
+      ifNoneMatch(etag),
+    );
+    const listed = await owner.get(
+      `${PLAIN}/orders/fixtures`,
+      ifNoneMatch(`"other", W/${etag}`),
+    );
+    const stale = await owner.get(
+      `${PLAIN}/orders/fixtures`,
+      ifNoneMatch('"stale"'),
+    );
+
+    expect(etag).to.match(/^"[^"]+"$/);
+    expect(first.headers["cache-control"]).to.equal("private, no-cache");
+    expect(again.status).to.equal(304);
+    expect(again.data).to.equal("");
+    expect(again.headers.etag).to.equal(etag);
+    expect(listed.status).to.equal(304);
+    expect(stale.status).to.equal(200);
+    expect(batchOf(stale)).to.deep.equal(batchOf(first));
+  });
+
+  it("changes the ETag with the fixtures and keeps it while they stay (fails when the tag comes from the revision, or never changes)", async () => {
+    const specFile = join(served().dir, "mockups", "desk", "spec.json");
+    const before = await owner.get(`${PLAIN}/orders/fixtures`);
+    const sameRevision = await owner.get(`${PLAIN}/orders/fixtures`);
+    await writeFile(specFile, JSON.stringify(specOf(10)));
+    const after = await owner.get(`${PLAIN}/orders/fixtures`);
+    await writeFile(specFile, JSON.stringify(SPEC));
+    const restored = await owner.get(`${PLAIN}/orders/fixtures`);
+
+    expect(sameRevision.headers.etag).to.equal(before.headers.etag);
+    expect(after.headers.etag).to.not.equal(before.headers.etag);
+    expect(batchOf(after)[keyOf("orders", "revenue")]).to.deep.equal({
+      value: 10,
+    });
+    expect(restored.headers.etag).to.equal(before.headers.etag);
+  });
+
+  it("runs the owner check once for a batch of three fixtures (fails when the batch asks for each fixture on its own and checks the owner each time)", async () => {
+    const checks = countOwnerChecks();
+    try {
+      const batch = await owner.get(`${PLAIN}/orders/fixtures`);
+
+      expect(Object.keys(batchOf(batch))).to.have.length(3);
+      expect(checks.count()).to.equal(1);
+    } finally {
+      checks.restore();
+    }
+  });
+
+  it("refuses a caller with no session and a member who is not the platform owner, and sends them no fixture (fails when the batch skips the owner check)", async () => {
+    const member = authorizedClient((await registerUser()).accessToken);
+    const anonymous = await createClient().get(
+      `${PLAIN}/orders/fixtures`,
+      NOT_THERE,
+    );
+    const refused = await member.get(`${PLAIN}/orders/fixtures`, NOT_THERE);
+    const tenant = await member.get(`${ACME}/orders/fixtures`, NOT_THERE);
+    const conditional = await member.get(`${PLAIN}/orders/fixtures`, {
+      headers: { "If-None-Match": '"anything"' },
+      ...NOT_THERE,
+    });
+
+    expect(anonymous.status).to.equal(401);
+    expect([refused.status, tenant.status, conditional.status]).to.deep.equal([
+      403, 403, 403,
+    ]);
+    expect(JSON.stringify(refused.data)).to.not.include("never-read");
+    expect(JSON.stringify(refused.data)).to.not.include("Ada");
+  });
+});
