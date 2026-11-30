@@ -17,10 +17,10 @@ import {
   MCP_SESSION_HEADER,
   McpClientSchema,
 } from "./bridge";
-import {
-  MEMBER_TOKEN_PREFIX,
-  memberTokenAuthenticator,
-} from "../implementations/dms-auth/member-tokens";
+import { getConfig } from "../config";
+import { DatabaseUnavailable } from "../implementations/dms-auth/database-deadline";
+import { memberTokenAuthenticator } from "../implementations/dms-auth/member-tokens";
+import { isLoopbackUrl } from "./backend-url";
 import { JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
@@ -33,8 +33,7 @@ export const MCP_ROUTE_PATH = `${CONTROLLER_LOCATION}/${HANDLER_LOCATION}`;
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const TOKEN_BYTES = 32;
-const BEARER_PREFIX = "Bearer ";
-const MEMBER_BEARER_PREFIX = `${BEARER_PREFIX}${MEMBER_TOKEN_PREFIX}`;
+const BEARER_SCHEME = /^Bearer\s+(\S+)$/i;
 const IPV4_MAPPED_PREFIX = "::ffff:";
 const LOOPBACK_IPV6 = "::1";
 /** The whole `127.0.0.0/8` range, plain or IPv4-mapped (Debian names the host `127.0.1.1`). */
@@ -93,19 +92,32 @@ function isDirectLocalCall(request: IncomingMessage): boolean {
   );
 }
 
-function holdsToken(authorization: string | undefined, token: Buffer): boolean {
-  if (authorization?.startsWith(BEARER_PREFIX) !== true) return false;
-  const presented = Buffer.from(authorization.slice(BEARER_PREFIX.length));
+function bearerOf(authorization: string | undefined): string | undefined {
+  return authorization?.match(BEARER_SCHEME)?.[1];
+}
+
+function holdsToken(bearer: string | undefined, token: Buffer): boolean {
+  if (bearer === undefined) return false;
+  const presented = Buffer.from(bearer);
   return presented.length === token.length && timingSafeEqual(presented, token);
 }
 
+function configuredBackendOrigin(): string | undefined {
+  const backendUrl = getConfig().mcp?.backendUrl;
+  if (backendUrl === undefined || !isLoopbackUrl(backendUrl)) return undefined;
+  return new URL(backendUrl).origin;
+}
+
 /**
- * The origin of the backend that received the request, read off its own
- * socket: where a member's tools call the DMS's routes, so the member's
- * credential never leaves this server. None for a request that arrived on no
- * TCP address, such as a unix socket.
+ * The origin of the backend a member's tools call the DMS's routes on, and the
+ * only one the member's credential is sent to: `mcp.backendUrl` when it is set
+ * on this machine, else the address of the socket that received the request.
+ * None for a request that arrived on no TCP address, such as a unix socket,
+ * without `mcp.backendUrl`.
  */
 export function receivingOrigin(request: IncomingMessage): string | undefined {
+  const configured = configuredBackendOrigin();
+  if (configured !== undefined) return configured;
   const { localAddress, localPort } = request.socket;
   if (localAddress === undefined || localPort === undefined) return undefined;
   const protocol =
@@ -117,17 +129,20 @@ export function receivingOrigin(request: IncomingMessage): string | undefined {
   return `${protocol}://${host}:${localPort}`;
 }
 
+/**
+ * The member a token names, a 401 for a token that does not hold, or the 503
+ * the database answers when it cannot be read to verify it.
+ */
 async function memberOf(
-  authorization: string,
+  token: string,
   origin: string,
-): Promise<McpMember | undefined> {
+): Promise<McpMember | HTTPResult> {
   try {
-    const principal = await memberTokenAuthenticator.authenticate(
-      authorization.slice(BEARER_PREFIX.length),
-    );
+    const principal = await memberTokenAuthenticator.authenticate(token);
     return { ...principal, origin };
-  } catch {
-    return undefined;
+  } catch (error: unknown) {
+    if (error instanceof DatabaseUnavailable) return error;
+    return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
   }
 }
 
@@ -141,21 +156,22 @@ async function sessionOf(
   authorization: string | undefined,
   requestedAccess: string | undefined,
 ): Promise<McpSession | HTTPResult> {
-  if (authorization?.startsWith(MEMBER_BEARER_PREFIX) === true) {
+  const bearer = bearerOf(authorization);
+  if (bearer !== undefined && memberTokenAuthenticator.recognizes(bearer)) {
     const origin = receivingOrigin(request);
     if (origin === undefined) {
       return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
     }
-    const member = await memberOf(authorization, origin);
-    return member === undefined
-      ? new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" })
+    const member = await memberOf(bearer, origin);
+    return member instanceof HTTPResult
+      ? member
       : { member, tools: DATA_TOOLS };
   }
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
   }
   const current = served;
-  if (current === undefined || !holdsToken(authorization, current.token)) {
+  if (current === undefined || !holdsToken(bearer, current.token)) {
     return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
   }
   return {

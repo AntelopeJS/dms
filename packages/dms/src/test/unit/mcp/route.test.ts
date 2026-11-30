@@ -1,6 +1,7 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
+import { getConfig } from "../../../config";
 import type { McpAccess } from "../../../mcp/access";
 import {
   McpController,
@@ -185,6 +186,53 @@ describe("[unit] mcp route member origin", () => {
     expect(answer.getStatus()).to.equal(421);
     expect(JSON.parse(z.string().parse(answer.getBody()))).to.deep.equal({
       error: "no_tcp_origin",
+    });
+  });
+
+  it("reads a member bearer whatever the case of its scheme", async () => {
+    const ctx = requestContextFixture(
+      new URL("http://localhost/dms/mcp"),
+      "bearer dmsm_unchecked",
+    );
+    const answer = await new McpController().answer(
+      ctx,
+      ctx.rawRequest.headers.authorization,
+      undefined,
+      undefined,
+      undefined,
+    );
+    expect(answer.getStatus()).to.equal(421);
+  });
+
+  describe("with mcp.backendUrl set", () => {
+    let configured: ReturnType<typeof getConfig>["mcp"];
+
+    beforeEach(() => {
+      configured = getConfig().mcp;
+    });
+
+    afterEach(() => {
+      getConfig().mcp = configured;
+    });
+
+    it("reads the origin off mcp.backendUrl rather than the socket", () => {
+      getConfig().mcp = { backendUrl: "http://127.0.0.1:5999/api/" };
+      expect(receivingOrigin(requestOn("10.0.0.4", 80))).to.equal(
+        "http://127.0.0.1:5999",
+      );
+      expect(receivingOrigin(requestContextFixture().rawRequest)).to.equal(
+        "http://127.0.0.1:5999",
+      );
+    });
+
+    it("reads the socket when mcp.backendUrl is not on this machine", () => {
+      getConfig().mcp = { backendUrl: "https://dms.example.com" };
+      expect(receivingOrigin(requestOn("10.0.0.4", 80))).to.equal(
+        "http://10.0.0.4:80",
+      );
+      expect(receivingOrigin(requestContextFixture().rawRequest)).to.equal(
+        undefined,
+      );
     });
   });
 });

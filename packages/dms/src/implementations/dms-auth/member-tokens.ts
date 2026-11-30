@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { z } from "zod";
 import type {
   IssuedMemberToken,
   MemberTokenGrant,
@@ -10,16 +11,25 @@ import type {
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { MemberTokenModel } from "../../db/models";
 import type { MemberToken } from "../../db/tables";
+import { readBeforeDeadline } from "./database-deadline";
 import { assertTokenSessionAlive, loadTokenSession } from "./token-session";
 
 /** What every member token starts with, so a verifier can claim it before reading it. */
-export const MEMBER_TOKEN_PREFIX = "dmsm_";
+const MEMBER_TOKEN_PREFIX = "dmsm_";
 
 const SECRET_BYTES = 32;
 const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const UNKNOWN_USER_ERROR = "The member token's user does not exist";
 const FOREIGN_SESSION_ERROR = "The sign-in session does not belong to the user";
 const INVALID_TOKEN_ERROR = "Invalid member token";
+/** The longest a member token may live. */
+export const MEMBER_TOKEN_MAX_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+const GrantLimitsSchema = z.object({
+  ttlMs: z.number().positive().max(MEMBER_TOKEN_MAX_TTL_MS),
+  tenantId: z.string().trim().min(1),
+  scope: z.enum(["read", "read-write"] satisfies MemberTokenScope[]),
+});
 
 /** A verified member token: who it acts as, where, how far, and the session it lives with. */
 export interface MemberPrincipal extends RequestPrincipal {
@@ -38,25 +48,55 @@ function isWellFormed(token: string): boolean {
   );
 }
 
-async function sessionHolder(sessionId: string, user: User): Promise<void> {
-  assertTokenSessionAlive(sessionId, await loadTokenSession(sessionId), user);
+function holdsSession(
+  sessionId: string,
+  session: Awaited<ReturnType<typeof loadTokenSession>>,
+  user: User,
+): boolean {
+  try {
+    assertTokenSessionAlive(sessionId, session, user);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
+/**
+ * Refuses a grant no token may be issued for: a lifetime that is not a
+ * positive number of milliseconds up to {@link MEMBER_TOKEN_MAX_TTL_MS}, no
+ * tenant, or an unknown scope.
+ *
+ * @throws Error naming each field the grant gets wrong
+ */
+function assertGrantValid(grant: MemberTokenGrant): void {
+  const parsed = GrantLimitsSchema.safeParse(grant);
+  if (parsed.success) return;
+  const issues = parsed.error.issues.map(
+    (issue) => `${issue.path.join(".")}: ${issue.message}`,
+  );
+  throw new Error(`Invalid member token grant: ${issues.join("; ")}`);
+}
+
+/**
+ * Issues a member token for `grant`. A database failure propagates as it is.
+ *
+ * @throws Error when the grant is invalid, its user does not exist, or the
+ * session it names does not belong to that user
+ */
 export async function issueMemberToken(
   grant: MemberTokenGrant,
 ): Promise<IssuedMemberToken> {
+  assertGrantValid(grant);
   const user = await GetModel(UserModel).get(grant.userId);
   if (!user) throw new Error(UNKNOWN_USER_ERROR);
   if (grant.sessionId !== undefined) {
-    try {
-      await sessionHolder(grant.sessionId, user);
-    } catch {
+    const session = await loadTokenSession(grant.sessionId);
+    if (!holdsSession(grant.sessionId, session, user)) {
       throw new Error(FOREIGN_SESSION_ERROR);
     }
   }
   const tokens = GetModel(MemberTokenModel);
   const now = new Date();
-  await tokens.deleteExpiredBefore(now);
   const token = `${MEMBER_TOKEN_PREFIX}${randomBytes(SECRET_BYTES).toString("base64url")}`;
   const expiresAt = new Date(now.getTime() + grant.ttlMs);
   const record: Partial<MemberToken> = {
@@ -80,28 +120,31 @@ export async function revokeMemberToken(token: string): Promise<void> {
 /**
  * Verifies a member token and reloads its user: refused when it is unknown,
  * revoked, expired, its user is gone, or the sign-in session it is bound to
- * has ended.
+ * has ended. Each database read waits as the auth's own reads do.
  *
  * @throws Error for any token that does not hold
+ * @throws DatabaseUnavailable when the database cannot be read to verify it
  */
 export async function verifyMemberToken(
   token: string,
   now = new Date(),
 ): Promise<MemberPrincipal> {
   if (!isWellFormed(token)) throw new Error(INVALID_TOKEN_ERROR);
-  const tokens = GetModel(MemberTokenModel);
-  const record = await tokens.get(hashOf(token));
+  const record = await readBeforeDeadline(() =>
+    GetModel(MemberTokenModel).get(hashOf(token)),
+  );
   if (!record) throw new Error(INVALID_TOKEN_ERROR);
   if (record.expiresAt.getTime() <= now.getTime()) {
-    await tokens.delete(record._id);
     throw new Error(INVALID_TOKEN_ERROR);
   }
-  const user = await GetModel(UserModel).get(record.userId);
+  const user = await readBeforeDeadline(() =>
+    GetModel(UserModel).get(record.userId),
+  );
   if (!user) throw new Error(INVALID_TOKEN_ERROR);
-  if (record.sessionId !== undefined) {
-    try {
-      await sessionHolder(record.sessionId, user);
-    } catch {
+  const { sessionId } = record;
+  if (sessionId !== undefined) {
+    const session = await readBeforeDeadline(() => loadTokenSession(sessionId));
+    if (!holdsSession(sessionId, session, user)) {
       throw new Error(INVALID_TOKEN_ERROR);
     }
   }
