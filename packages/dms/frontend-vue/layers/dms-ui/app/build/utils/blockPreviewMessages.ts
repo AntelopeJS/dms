@@ -251,6 +251,24 @@ export interface PreviewPressMessage {
   button: number;
 }
 
+/**
+ * Iframe → parent: Ctrl or ⌘ and the wheel, or a pinch, turned over the page,
+ * which the parent's own document never sees. The preview keeps the browser
+ * from zooming the page itself. The wheel's deltas are as the event gave
+ * them, `deltaMode` included; `x` and `y` are the pointer's, in the frame's
+ * document.
+ */
+export interface PreviewZoomMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "zoom";
+  deltaX: number;
+  deltaY: number;
+  /** `WheelEvent.deltaMode`: 0 pixels, 1 lines, 2 pages. */
+  deltaMode: number;
+  x: number;
+  y: number;
+}
+
 export type PreviewOutboundMessage =
   | PreviewReadyMessage
   | PreviewResizeMessage
@@ -264,6 +282,7 @@ export type PreviewOutboundMessage =
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage
+  | PreviewZoomMessage
   | PreviewCaptureAnswer;
 
 function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
@@ -425,6 +444,12 @@ export function previewPressMessage(button: number): PreviewPressMessage {
   return { channel: PREVIEW_CHANNEL, type: "press", button };
 }
 
+export function previewZoomMessage(
+  zoom: Omit<PreviewZoomMessage, "channel" | "type">,
+): PreviewZoomMessage {
+  return { channel: PREVIEW_CHANNEL, type: "zoom", ...zoom };
+}
+
 export function previewSectionEditMessage(
   edit: MockupSectionEdit,
 ): PreviewSectionEditMessage {
@@ -461,6 +486,18 @@ interface PostedFields {
   record?: JsonValue;
   button?: JsonValue;
   edit?: JsonValue;
+  deltaX?: JsonValue;
+  deltaY?: JsonValue;
+  deltaMode?: JsonValue;
+  x?: JsonValue;
+  y?: JsonValue;
+}
+
+/** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
+const WHEEL_DELTA_MODES: readonly number[] = [0, 1, 2];
+
+function isFiniteNumber(value: JsonValue | undefined): value is number {
+  return isNumber(value) && Number.isFinite(value);
 }
 
 const OUTBOUND_PARSERS: Record<
@@ -501,6 +538,15 @@ const OUTBOUND_PARSERS: Record<
   press: ({ button }) =>
     isNumber(button) && Number.isInteger(button)
       ? previewPressMessage(button)
+      : undefined,
+  zoom: ({ deltaX, deltaY, deltaMode, x, y }) =>
+    isFiniteNumber(deltaX) &&
+    isFiniteNumber(deltaY) &&
+    isFiniteNumber(deltaMode) &&
+    WHEEL_DELTA_MODES.includes(deltaMode) &&
+    isFiniteNumber(x) &&
+    isFiniteNumber(y)
+      ? previewZoomMessage({ deltaX, deltaY, deltaMode, x, y })
       : undefined,
   capture: parseCaptureAnswer,
 };

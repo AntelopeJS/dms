@@ -14,6 +14,7 @@ import {
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
+  type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
@@ -37,6 +38,8 @@ interface PreviewFrameOptions {
   onEscape?: () => void;
   /** The preview's sidebar changed its sections. */
   onSectionEdit?: (edit: MockupSectionEdit) => void;
+  /** Ctrl or ⌘ and the wheel, or a pinch, turned over the preview. */
+  onZoom?: (zoom: PreviewZoomMessage) => void;
 }
 
 /** The embedding side of `/dms-preview`'s `postMessage` protocol. */
@@ -123,6 +126,9 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     "section-edit": (message) => {
       if (message.type === "section-edit")
         options.onSectionEdit?.(message.edit);
+    },
+    zoom: (message) => {
+      if (message.type === "zoom") options.onZoom?.(message);
     },
     press: (message) => {
       if (message.type !== "press") return;

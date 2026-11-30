@@ -20,6 +20,7 @@ import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupEditing } from "./useMockupEditing";
 import { useMockupFrameSize } from "./useMockupFrameSize";
+import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
 import { useMockupSketchStates } from "./useMockupSketchStates";
 import { usePreviewFrame } from "./usePreviewFrame";
@@ -53,10 +54,13 @@ interface PageFrameOptions {
 
 /**
  * The page view's frame: the preview iframe of the template's `preview`
- * element, drawn at the size the canvas gives it, which the page is posted to
- * whenever what it draws changes, and what the frame reports back, a block
- * picked, a link followed, the sections of its sidebar edited. The sketch
- * states picked in the inspector are drawn through it too, so a pick redraws.
+ * element, drawn at the size the canvas and the zoom give it, which the page
+ * is posted to whenever what it draws changes, and what the frame reports
+ * back, a block picked, a link followed, the sections of its sidebar edited,
+ * a zoom turned over it. The sketch states picked in the inspector are drawn
+ * through it too, so a pick redraws. While Preview is on the frame reports no
+ * block layout, so the layout of the page left behind is dropped when the
+ * page changes.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
   const { editing } = options;
@@ -117,11 +121,19 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onTenant: options.onTenant,
     onEscape: options.onEscape,
     onSectionEdit: options.onSectionEdit,
+    onZoom: (message) => pageZoom.zoomFromFrame(message),
   });
   const size = useMockupFrameSize({
     canvas: canvasElement,
     width: options.width,
     reportedHeight: bridge.height,
+  });
+  const pageZoom = useMockupPageZoom({
+    canvas: canvasElement,
+    stage: stageElement,
+    zoom: size.zoom,
+    scale: size.scale,
+    fitScale: size.fitScale,
   });
 
   watch(
@@ -139,10 +151,17 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),
   );
+  watch(
+    () => options.currentPage.value?.id,
+    () => {
+      if (options.isPreviewing.value) editing.setLayout([]);
+    },
+  );
 
   return {
     bridge,
     sketchStates,
+    pageZoom,
     focusCanvas,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
     onCanvasClick(event: MouseEvent): void {

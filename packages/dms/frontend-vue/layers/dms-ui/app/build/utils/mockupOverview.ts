@@ -18,11 +18,14 @@ const COLUMN_GAP = 160;
 const ROW_GAP = 400;
 
 /**
- * How far the overview zooms out and in: 100% draws a page at its real size.
- * A mockup too large to fit at `min` zooms out as far as it fits, see
- * {@link zoomFloor}.
+ * How far the overview and a page zoom out and in: 100% draws a page at its
+ * real size. A mockup too large to fit at `min` zooms out as far as it fits,
+ * see {@link zoomFloor}.
  */
 export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
+
+/** How much one step of a zoom button zooms, in the overview and in a page. */
+export const ZOOM_STEP = 1.5;
 
 /** How many screen pixels of wheel turn the zoom by a factor of e. */
 const WHEEL_PIXELS_PER_ZOOM = 100;

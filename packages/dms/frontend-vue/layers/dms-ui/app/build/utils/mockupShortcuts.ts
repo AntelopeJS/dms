@@ -32,7 +32,7 @@ export interface MockupCombo {
  * What the canvas shows: one page of the mockup as it is now, or of a past
  * version of it, read-only; every page of either side by side, in the
  * overview; a page as the dashboard runs it, in Preview, where a click
- * reaches the page; or the DB explorer over the canvas, where no key reaches
+ * reaches the page unless the Comment tool is armed; or the DB explorer over the canvas, where no key reaches
  * the page behind it.
  */
 export type MockupView =
@@ -94,12 +94,12 @@ export const MOCKUP_SHORTCUTS = {
   cancel: {
     group: "editing",
     combos: [{ key: "escape" }],
-    views: ["current", "overview"],
+    views: ["current", "overview", "preview"],
   },
   comment: {
     group: "comments",
     combos: [{ key: "c" }],
-    views: ["current", "overview"],
+    views: ["current", "overview", "preview"],
   },
   undo: {
     group: "history",
@@ -124,7 +124,7 @@ export const MOCKUP_SHORTCUTS = {
   fit_all: {
     group: "overview",
     combos: [{ key: "1", code: "Digit1", shift: true }],
-    views: OVERVIEW_VIEWS,
+    views: [...EVERY_VIEW, "preview"],
   },
   preview: {
     group: "preview",

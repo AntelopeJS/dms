@@ -20,7 +20,10 @@ const props = defineProps<{
   title: string;
   canUndo: boolean;
   canRedo: boolean;
+  /** How many issues the spec has: errors, which the compiler cannot build. */
   issueCount: number;
+  /** How many warnings the compiler gave the spec, which a clean spec has none of. */
+  warningCount: number;
   isConnected: boolean;
   /** Whether the page has live routes to read: the Real data switch shows only then. */
   hasRealData: boolean;
@@ -70,6 +73,11 @@ const exportLabel = computed(() => {
 });
 /** Whether no page is on screen to edit, comment on or preview: the Overview, or the DB explorer over it. */
 const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
+/** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
+const issueColor = computed(() => {
+  if (props.issueCount) return "error";
+  return props.warningCount ? "neutral" : "success";
+});
 </script>
 
 <template>
@@ -107,12 +115,21 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
     </MockupShortcutTip>
     <MockupTitle :title="title" @rename="emit('rename', $event)" />
     <UBadge
-      :color="issueCount ? 'warning' : 'success'"
+      :color="issueColor"
       variant="subtle"
       size="sm"
       data-dms-mockup-issue-count
     >
       {{ t("dms.mockup.issues", { count: issueCount }) }}
+    </UBadge>
+    <UBadge
+      v-if="warningCount"
+      color="warning"
+      variant="subtle"
+      size="sm"
+      data-dms-mockup-warning-count
+    >
+      {{ t("dms.mockup.warnings", { count: warningCount }) }}
     </UBadge>
     <span
       v-if="!isConnected"
@@ -175,7 +192,7 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
             color="neutral"
             :variant="isPlacing ? 'soft' : 'ghost'"
             icon="i-ph-chat-circle-dots"
-            :disabled="isPreviewing || isDatabaseOpen"
+            :disabled="isDatabaseOpen"
             :aria-pressed="isPlacing"
             data-dms-mockup-comment
             @click="isPlacing = !isPlacing"

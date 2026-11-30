@@ -359,9 +359,6 @@ describe("the overview's shortcuts", () => {
     }
     expect(fired("overview", "c")).toEqual(["comment"]);
     expect(fired("overview_version", "c")).toEqual([]);
-    expect(fired("current", "!", { code: "Digit1", shiftKey: true })).toEqual(
-      [],
-    );
   });
 
   it("has no key to open or close the Overview, the mockup's home: O fires nothing, and Escape there only steps back from a comment, or from a previewed version (fails when O or Escape still toggles it)", () => {
@@ -376,7 +373,17 @@ describe("the overview's shortcuts", () => {
     }
     expect(fired("overview", "Escape")).toEqual(["cancel"]);
     expect(fired("overview_version", "Escape")).toEqual(["back_to_current"]);
-    expect(fired("preview", "Escape")).toEqual(["close_preview"]);
+    expect(fired("preview", "Escape")).toEqual(["cancel", "close_preview"]);
+  });
+
+  it("fits the open page on Shift and the 1 key in the page view and in Preview, and arms the Comment tool in Preview too (fails when the page view has no fit or Preview refuses the C key)", () => {
+    for (const view of ["current", "version", "preview"] as const) {
+      expect(
+        fired(view, "!", { code: "Digit1", shiftKey: true }),
+        view,
+      ).toEqual(["fit_all"]);
+    }
+    expect(fired("preview", "c")).toEqual(["comment"]);
   });
 
   it("fits every page on Shift and the 1 key, whatever the layout types (fails when Shift+1 is read as the `!` a US keyboard types, or a French one's `1` is missed)", () => {

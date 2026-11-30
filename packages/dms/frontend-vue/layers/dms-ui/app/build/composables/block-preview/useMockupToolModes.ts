@@ -15,11 +15,11 @@ interface ToolModesOptions {
 }
 
 /**
- * The modes the canvas is in, which exclude one another: Preview hands every
- * click to the page, so no block stays selected and no tool stays armed; a
- * block armed and the comment tool never are both; the Overview places no
- * block and leaves Preview, to comment on every page, and gives the focus
- * back to the page once it shows again.
+ * The modes the canvas is in: Preview hands every click to the page, so no
+ * block stays selected or armed, while the comment tool works in it and its
+ * click, once armed, is what a pin takes; a block armed and the comment tool
+ * never are both; the Overview places no block and leaves Preview, to comment
+ * on every page, and gives the focus back to the page once it shows again.
  */
 export function useMockupToolModes(options: ToolModesOptions) {
   const { editing, pins, post } = options;
@@ -29,8 +29,6 @@ export function useMockupToolModes(options: ToolModesOptions) {
     if (isOn) {
       editing.selection.value = undefined;
       editing.cancelPlacing();
-      pins.cancel();
-      pins.isPlacing.value = false;
     }
     post(previewInspectMessage(!isOn));
   });

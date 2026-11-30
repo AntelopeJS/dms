@@ -49,6 +49,7 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
+import MockupZoomControls from "./MockupZoomControls.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -68,8 +69,13 @@ import MockupTopBar from "./MockupTopBar.vue";
  * mockup's home: it lays every page of what is on screen side by side, to
  * look at and comment on, never to edit, and shows while no page is open. A
  * page opened from it shows a ✕, which, as Escape once nothing else takes it,
- * goes back to the Overview where it was. Preview hands every click to the
- * page, as the dashboard runs it; Escape leaves it. Each page opened, from
+ * goes back to the Overview where it was. A page fits the canvas's width
+ * until it is zoomed, with Ctrl or ⌘ and the wheel, a pinch, or the buttons
+ * beside the canvas, around the pointer, over the preview too; the canvas
+ * scrolls natively, and fit goes back to the width. Preview hands every click
+ * to the page, as the dashboard runs it, except the one that drops a pin once
+ * the Comment tool is armed, which works in Preview as well; Escape disarms
+ * the tool, then leaves Preview. Each page opened, from
  * the Overview or a link, is a new entry of the browser's history. The
  * Database button of the top bar, there while the spec has entities or a
  * connection, puts the DB explorer over the canvas, and no key but its Escape
@@ -219,6 +225,7 @@ const pins = useMockupPins({
       {
         page,
         blocks: editing.rects.value,
+        isLayoutStale: isPreviewing.value,
         width: frameWidth.value,
         height: frameHeight.value,
         states: sketchStates.of(page.id),
@@ -294,11 +301,13 @@ const shortcuts = useMockupViewerShortcuts({
   showsShortcuts,
   closePage,
   closeDatabase: database.close,
+  fitPage: () => pageZoom.fit(),
 });
 
 const {
   bridge,
   sketchStates,
+  pageZoom,
   focusCanvas,
   frameWidth,
   frameHeight,
@@ -352,6 +361,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
       :issue-count="issues.length"
+      :warning-count="warnings.length"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
@@ -460,7 +470,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 @text-cancel="editing.text.value = undefined"
               />
               <MockupPinLayer
-                v-if="currentPage && !isVirtual && !isOverview && !isPreviewing"
+                v-if="currentPage && !isVirtual && !isOverview"
                 :pins="pins"
                 :page="currentPage.id"
                 :scale="scale"
@@ -479,6 +489,15 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :navigation-title="title"
           :data-mode="choice"
           @open="openPage"
+        />
+        <MockupZoomControls
+          v-if="pages.length && !isOverview"
+          class="absolute end-6 bottom-6 z-40"
+          scope="page"
+          :zoom="() => scale"
+          :fit-label="t('dms.mockup.page_fit')"
+          @step="pageZoom.step"
+          @fit="pageZoom.fit"
         />
         <MockupDatabase
           v-if="database.isOpen.value"
@@ -500,7 +519,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         <MockupCanvasChrome
           v-if="!database.isOpen.value"
           :has-open-page="!isOverview && pages.length > 0"
-          :is-locked="isReadOnly || isPreviewing"
+          :is-locked="isReadOnly"
           :pins="pins"
           :mode="mode"
           :is-unclaimed="handoff.isUnclaimed.value"
