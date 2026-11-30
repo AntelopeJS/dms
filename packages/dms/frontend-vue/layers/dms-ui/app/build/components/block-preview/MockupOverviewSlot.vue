@@ -142,18 +142,12 @@ async function sync(): Promise<void> {
   drawTimeout.start();
   const fixtures = await batches.of(page);
   if (page !== props.page) return;
+  const tree = mockupDataTree(page, props.realData);
   bridge.post(
-    withRenderData(
-      mockupPageRender(
-        page,
-        mockupDataTree(page, props.realData),
-        navigation.value,
-      ),
-      {
-        scope: mockupRenderScope(page.id, undefined, props.realData),
-        fixtures,
-      },
-    ),
+    withRenderData(mockupPageRender(page, tree, navigation.value), {
+      scope: mockupRenderScope(page.id, undefined, props.realData, tree),
+      fixtures,
+    }),
   );
   bridge.post(previewInspectMessage(true));
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));

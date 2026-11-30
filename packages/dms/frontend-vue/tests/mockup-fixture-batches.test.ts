@@ -12,6 +12,7 @@ import { tenantFixtureRoute } from "../layers/dms-ui/app/entries/utils/mockupTen
 import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
+  type PreviewNode,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 
@@ -121,28 +122,41 @@ describe("the render a mockup page posts to its frame", () => {
     active: "home",
   });
 
-  it("names the scope and carries the fixtures it is given, and names none when it is given none (fails when the page's scope leaves out its tenant or data mode, or a render with no scope names one)", () => {
+  it("carries the scope and the fixtures it is given, and names none when it is given none (fails when a render with no scope names one, or the fixtures are dropped)", () => {
     const bare = mockupPageRender(state, state.tree, navigation);
-    const scoped = withRenderData(bare, {
-      scope: mockupRenderScope("home", "acme", false),
-      fixtures: BATCH,
-    });
+    const scope = mockupRenderScope("home", "acme", false, state.tree);
+    const scoped = withRenderData(bare, { scope, fixtures: BATCH });
 
-    expect(scoped).toMatchObject({
-      scope: '["home","acme",false]',
-      fixtures: BATCH,
-    });
+    expect(scoped).toMatchObject({ scope, fixtures: BATCH });
     expect(bare).not.toHaveProperty("scope");
     expect(bare).not.toHaveProperty("fixtures");
     expect(withRenderData(bare, {})).toEqual(bare);
-    expect(mockupRenderScope("home", undefined, false)).not.toBe(
-      mockupRenderScope("home", undefined, true),
+  });
+
+  it("is the same scope for the same page, tenant, data mode, tree and row, and another for any other (fails when the scope leaves out the tenant, the data mode, the tree or the row, or two ids that join alike share one)", () => {
+    const scope = (
+      page: string,
+      tenant: string | undefined,
+      realData: boolean,
+      tree: PreviewNode[] = state.tree,
+      params?: Record<string, string>,
+    ) => mockupRenderScope(page, tenant, realData, tree, params);
+
+    expect(scope("home", "acme", false)).toBe(scope("home", "acme", false));
+    expect(scope("home", undefined, false)).not.toBe(
+      scope("home", undefined, true),
     );
-    expect(mockupRenderScope("home", "acme", false)).not.toBe(
-      mockupRenderScope("home", undefined, false),
+    expect(scope("home", "acme", false)).not.toBe(
+      scope("home", undefined, false),
     );
-    expect(mockupRenderScope("home", "1,2", false)).not.toBe(
-      mockupRenderScope("home,1", "2", false),
+    expect(scope("home", "1,2", false)).not.toBe(scope("home,1", "2", false));
+    expect(scope("home", undefined, false)).not.toBe(
+      scope("home", undefined, false, [
+        { type: "KpiCard", options: { title: "Revenue" } },
+      ]),
+    );
+    expect(scope("home", undefined, false)).not.toBe(
+      scope("home", undefined, false, state.tree, { order: "o2" }),
     );
   });
 

@@ -94,8 +94,13 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     const page = options.currentPage.value;
     if (!page) return;
     const turn = ++syncing;
-    const tree = sketchStates.treeOf(page, options.realData.value);
+    const picked = sketchStates.treeOf(page, options.realData.value);
     const tenant = options.tenant.value;
+    const tree =
+      tenant === undefined
+        ? picked
+        : withTenantFixtures(picked, options.name, tenant);
+    const params = mockupPageParams(page, options.record.value);
     const fixtures = options.isStoreOpen.value
       ? undefined
       : await batches.of(page, tenant);
@@ -106,15 +111,19 @@ export function useMockupPageFrame(options: PageFrameOptions) {
         : withRenderData(
             mockupPageRender(
               page,
-              tenant === undefined
-                ? tree
-                : withTenantFixtures(tree, options.name, tenant),
+              tree,
               options.navigation.value,
-              mockupPageParams(page, options.record.value),
+              params,
               options.query.value,
             ),
             {
-              scope: mockupRenderScope(page.id, tenant, options.realData.value),
+              scope: mockupRenderScope(
+                page.id,
+                tenant,
+                options.realData.value,
+                tree,
+                params,
+              ),
               fixtures,
             },
           ),
