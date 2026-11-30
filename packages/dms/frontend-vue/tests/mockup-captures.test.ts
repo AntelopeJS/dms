@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   captureKey,
   clearMockupCaptures,
+  hasSeededCaptures,
+  isCapturePersisted,
   mockupCaptures,
   pageCapture,
+  parseSeededCaptures,
+  seedPageCaptures,
   storePageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import {
@@ -45,14 +49,95 @@ describe("the key of a page's capture", () => {
     expect(captureKey(page, true)).not.toBe(key);
   });
 
-  it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree)", () => {
+  it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree, or the sample drawing follows the live tree)", () => {
     const live = {
       ...page,
       realTree: [{ type: "KpiCard", options: { title: "Live" } }],
     };
+    const edited = {
+      ...page,
+      realTree: [{ type: "KpiCard", options: { title: "Edited live" } }],
+    };
 
-    expect(captureKey(live, true)).toContain("Live");
-    expect(captureKey(live, false)).not.toContain("Live");
+    expect(captureKey(edited, true)).not.toBe(captureKey(live, true));
+    expect(captureKey(edited, false)).toBe(captureKey(live, false));
+  });
+
+  it("is a short name in the alphabet the server keeps it by, however large the page (fails when the key is the page's whole render)", () => {
+    const large = {
+      ...page,
+      tree: Array.from({ length: 200 }, (_, index) => ({
+        type: "KpiCard",
+        options: { title: `KPI ${index}` },
+      })),
+    };
+
+    expect(captureKey(large, false)).toMatch(/^[\w.~-]{1,128}$/);
+    expect(captureKey(large, false)).not.toBe(captureKey(page, false));
+  });
+});
+
+describe("the captures the server held", () => {
+  const SRC = "data:image/webp;base64,AAAA";
+  const BLOCK = { path: "block-0", rect: { x: 0, y: 0, width: 4, height: 2 } };
+
+  it("reads each page's key, image, height and blocks as the server sent them", () => {
+    const seeded = parseSeededCaptures({
+      home: { key: "k1", src: SRC, height: 900, blocks: [BLOCK] },
+      orders: { key: "k2", src: SRC },
+    });
+
+    expect(seeded.get("home")).toEqual({
+      key: "k1",
+      url: SRC,
+      height: 900,
+      blocks: [BLOCK],
+    });
+    expect(seeded.get("orders")).toEqual({ key: "k2", url: SRC });
+  });
+
+  it("leaves out a page whose key, image or blocks are not what the server sends, so it is drawn live (fails when a guard checks the top level alone)", () => {
+    const seeded = parseSeededCaptures({
+      noKey: { src: SRC },
+      numericKey: { key: 4, src: SRC },
+      remote: { key: "k", src: "https://example.test/a.webp" },
+      script: { key: "k", src: "javascript:alert(1)" },
+      svg: { key: "k", src: "data:image/svg+xml;base64,AAAA" },
+      badBlock: { key: "k", src: SRC, blocks: [{ path: "b", rect: { x: 0 } }] },
+      notAList: { key: "k", src: SRC, blocks: "none" },
+      good: { key: "k", src: SRC },
+    });
+
+    expect([...seeded.keys()]).toEqual(["good"]);
+    expect(parseSeededCaptures("nothing").size).toBe(0);
+    expect(parseSeededCaptures([]).size).toBe(0);
+  });
+
+  it("keeps a capture this browser took, which a read that comes later never replaces, and takes the server's for the other pages (fails when the seed overwrites the store)", () => {
+    storePageCapture("demo", "home", "mine", image("mine"));
+
+    seedPageCaptures(
+      "demo",
+      new Map([
+        ["home", { key: "theirs", url: SRC }],
+        ["orders", { key: "k2", url: SRC }],
+      ]),
+    );
+
+    expect(pageCapture("demo", "home")?.key).toBe("mine");
+    expect(pageCapture("demo", "orders")).toEqual({ key: "k2", url: SRC });
+    expect(hasSeededCaptures("demo")).toBe(true);
+    expect(isCapturePersisted("demo", "orders", "k2")).toBe(true);
+    expect(isCapturePersisted("demo", "home", "mine")).toBe(false);
+  });
+
+  it("forgets what it held of a mockup when its captures are cleared", () => {
+    seedPageCaptures("demo", new Map([["home", { key: "k", url: SRC }]]));
+
+    clearMockupCaptures("demo");
+
+    expect(hasSeededCaptures("demo")).toBe(false);
+    expect(isCapturePersisted("demo", "home", "k")).toBe(false);
   });
 });
 

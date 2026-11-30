@@ -8,6 +8,7 @@ import {
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import {
   FakeEventSource,
   flush,
@@ -60,9 +61,10 @@ export async function mountOverviewViewer(
   notes: MockupAnnotation[] = [],
   query: Record<string, string> = { name: "demo", page: "p1" },
   pages: MockupPageState[] = overviewPages(count),
+  captures?: FakePageCapturesOptions,
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   sizeCallbacks.length = 0;
-  const runtime = stubMockupRuntime({ notes, query });
+  const runtime = stubMockupRuntime({ notes, query, captures });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),

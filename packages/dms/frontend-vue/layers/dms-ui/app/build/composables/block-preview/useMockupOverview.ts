@@ -312,7 +312,9 @@ interface LiveSlotPages {
  * thread, so the pool grows by one iframe at a time, once every iframe it
  * has booted: the page nearest the middle draws first, and the canvas keeps
  * answering while the others boot. Each page draws once, is captured, and
- * keeps that image for as long as it is not drawn live. While the camera
+ * keeps that image for as long as it is not drawn live. No page is handed a
+ * slot before the server's captures were read, or failed to be, so a page
+ * whose capture the server holds boots no iframe. While the camera
  * moves, the slots stay as they are, since an iframe drawing another page or
  * booting holds the main thread for a whole frame or more; they follow the
  * camera once it rests.
@@ -338,6 +340,7 @@ function useLiveSlots(
       captured.captures,
       captured.keys,
       captured.failed,
+      captured.isSettled,
     ],
     () => {
       if (!isOpen.value) {
@@ -346,6 +349,7 @@ function useLiveSlots(
         return;
       }
       if (!viewport.hasSize.value || isMoving.value) return;
+      if (!captured.isSettled.value) return;
       const wanted = wantedLivePages({
         frames: frames.value,
         camera: camera.value,

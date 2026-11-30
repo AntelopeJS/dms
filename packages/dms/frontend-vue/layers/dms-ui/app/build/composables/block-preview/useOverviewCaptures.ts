@@ -14,6 +14,7 @@ import {
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
+import { usePersistedCaptures } from "./usePersistedCaptures";
 
 /** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
 const CAPTURE_RETRY_MS = 60_000;
@@ -38,12 +39,15 @@ export interface OverviewCaptureOptions {
  * current while its key is the page's own, which leaves out the sidebar, so
  * changing one page recaptures that page alone. A page whose live frame could
  * not draw its image is not asked again for the same key until
- * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The capture
- * of the first page, once current and drawn from fixtures, is also sent to
- * the server, which keeps it beside the spec for the cards of the Mockups
- * page. A drawing of real rows is never sent, since `mockups/` is committed
- * and read by the AI. A newer capture cancels the send of an older one, a
- * failed send is dropped, and a send outlives the Overview.
+ * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The server
+ * keeps the captures too ({@link usePersistedCaptures}): a viewer built reads
+ * them all at once, so a page whose key they hold is not drawn live, and each
+ * capture a live frame takes is sent to it. The capture of the first page,
+ * once current and drawn from fixtures, is also sent to the server, which
+ * keeps it beside the spec for the cards of the Mockups page. A drawing of
+ * real rows is never sent, since a capture is kept on disk and `mockups/` is
+ * committed and read by the AI. A newer capture cancels the send of an older
+ * first-page one, a failed send is dropped, and a send outlives the Overview.
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
@@ -51,6 +55,7 @@ export function useOverviewCaptures(
 ) {
   const captures = mockupCaptures(options.name);
   const { $authFetch } = useAuthFetch();
+  const persisted = usePersistedCaptures(options.name);
   let upload: AbortController | undefined;
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
   const retries = new Set<ReturnType<typeof setTimeout>>();
@@ -120,8 +125,15 @@ export function useOverviewCaptures(
     keys,
     needsCapture: (page: string, key: string) =>
       captures.value.get(page)?.key !== key && failed.value.get(page) !== key,
-    capture: (page: string, key: string, image: Blob) =>
-      storePageCapture(options.name, page, key, image, drawnOf(page)),
+    isSettled: persisted.isSettled,
+    capture: (page: string, key: string, image: Blob) => {
+      const drawn = drawnOf(page);
+      storePageCapture(options.name, page, key, image, drawn);
+      const captured = options.pages.value.find((entry) => entry.id === page);
+      if (captured && !readsRealData(captured, options.dataMode.value)) {
+        persisted.send(page, key, image, drawn);
+      }
+    },
     captureFailed: (page: string, key: string) => {
       failed.value = new Map(failed.value).set(page, key);
       const retry = setTimeout(() => {

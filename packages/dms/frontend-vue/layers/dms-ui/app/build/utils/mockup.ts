@@ -215,6 +215,9 @@ export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 /** The path under a mockup's endpoint of the stored image of its first page. */
 export const MOCKUP_CAPTURE_SUFFIX = "/capture";
 
+/** The path under a mockup's endpoint of the images the Overview captured of its pages: all of them on a `GET`, `/<page>` on a `PUT`. */
+export const MOCKUP_PAGE_CAPTURES_SUFFIX = "/captures";
+
 /** Event of the state stream carrying a {@link MockupState}. */
 export const MOCKUP_STATE_EVENT = "state";
 

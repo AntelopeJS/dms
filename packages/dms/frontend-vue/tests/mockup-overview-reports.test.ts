@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { computed, createApp, ref, type App } from "vue";
+import { computed, createApp, ref, shallowRef, type App } from "vue";
 import {
   useMockupOverview,
   type MockupOverview,
@@ -23,9 +23,11 @@ afterEach(() => {
 /** The overview of two pages, as the viewer builds it, hosted by a component so its hooks have an instance. */
 function mountOverview(): MockupOverview {
   vi.stubGlobal("useDmsState", (_key: string, init: () => JsonValue) =>
-    ref(init()),
+    shallowRef(init()),
   );
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
+  vi.stubGlobal("useAuthFetch", () => ({
+    $authFetch: vi.fn(async () => ({})),
+  }));
   let overview: MockupOverview | undefined;
   host = document.createElement("div");
   app = createApp({

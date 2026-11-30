@@ -39,6 +39,10 @@ import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mock
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
+  FakePageCaptures,
+  type FakePageCapturesOptions,
+} from "./mockup-page-captures-backend";
+import {
   annotation,
   answerAnnotations,
   type FakeRequest,
@@ -288,6 +292,8 @@ interface RuntimeOptions {
   blocks?: MockupBlockType[];
   /** The notes the fake backend starts with. */
   notes?: MockupAnnotation[];
+  /** What the fake backend holds of the mockup's page captures when the viewer is built. */
+  captures?: FakePageCapturesOptions;
 }
 
 /** One `PUT` of the stored image of a mockup's first page. */
@@ -319,6 +325,8 @@ export interface MockupRuntime {
   holdLocks: () => () => void;
   /** The images the viewer sent as the stored image of a mockup's first page, oldest first. */
   captureUploads: CaptureUpload[];
+  /** The fake backend's captures of the mockup's pages, and what the viewer sent it. */
+  pageCaptures: FakePageCaptures;
   /** The toasts the viewer raised. */
   toasts: RaisedToast[];
   /** The viewer's route, which the router's pushes move, as Inertia moves the page's URL. */
@@ -331,6 +339,19 @@ const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
 const CAPTURE_URL = "/api/mockup/demo/capture";
+const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
+
+/** What the dashboard auto-imports from Vue, which the viewer's composables use without importing. */
+const VUE_GLOBALS = {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+};
 
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
@@ -343,7 +364,12 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   };
   const lockTable = new FakeLocks();
   const captureUploads: CaptureUpload[] = [];
+  const pageCaptures = new FakePageCaptures(
+    PAGE_CAPTURES_URL,
+    options.captures,
+  );
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
+    if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push({ page: init.query?.page, image: init.body });
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
@@ -385,16 +411,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     }
     return answerAnnotations(notes, url, init);
   });
-  for (const [name, value] of Object.entries({
-    computed,
-    onBeforeUnmount,
-    onMounted,
-    provide,
-    ref,
-    shallowRef,
-    useTemplateRef,
-    watch,
-  })) {
+  for (const [name, value] of Object.entries(VUE_GLOBALS)) {
     vi.stubGlobal(name, value);
   }
   vi.stubGlobal("EventSource", FakeEventSource);
@@ -446,6 +463,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     rivals: lockTable.rivals,
     holdLocks: () => lockTable.hold(),
     captureUploads,
+    pageCaptures,
     toasts,
     route,
     pushes,
