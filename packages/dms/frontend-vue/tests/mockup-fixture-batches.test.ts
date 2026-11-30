@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { effectScope } from "vue";
+import { describe, expect, it, vi } from "vitest";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { useFixtureBatches } from "../layers/dms-ui/app/build/composables/block-preview/useFixtureBatches";
+import {
+  fixturesForRender,
+  useFixtureBatches,
+} from "../layers/dms-ui/app/build/composables/block-preview/useFixtureBatches";
 import {
   mockupNavigation,
   mockupPageRender,
@@ -87,7 +91,7 @@ describe("the fixture batches the viewer posts to its frames", () => {
     );
   });
 
-  it("answers undefined to a read that failed or answered no batch, and asks again the next time (fails when a failure is kept, or the frame is sent a non-batch)", async () => {
+  it("reads a batch again after a read that failed or answered no batch, and resolves with it once it arrives (fails when the first failure is taken as an answer, or a non-batch is sent to the frame)", async () => {
     const answers: Array<() => Promise<JsonValue>> = [
       () => Promise.reject(new Error("offline")),
       async () => "not a batch",
@@ -98,12 +102,75 @@ describe("the fixture batches the viewer posts to its frames", () => {
       if (!next) throw new TypeError("no answer left");
       return next();
     });
-    const batches = useFixtureBatches(authFetch);
+    const batches = useFixtureBatches(authFetch, { retryDelaysMs: [1, 1] });
 
-    expect(await batches.of(page(ROUTE))).toBeUndefined();
-    expect(await batches.of(page(ROUTE))).toBeUndefined();
     expect(await batches.of(page(ROUTE))).toEqual(BATCH);
+    expect(asked).toEqual([ROUTE, ROUTE, ROUTE]);
+  });
+
+  it("rejects with why the last try failed once every retry did, and asks again from the start the next time (fails when a failure is kept, the retries are unbounded, or the error is lost)", async () => {
+    let healthy = false;
+    const { asked, authFetch } = fetcher(() =>
+      healthy
+        ? Promise.resolve(BATCH)
+        : Promise.reject(new Error(`offline ${asked.length}`)),
+    );
+    const batches = useFixtureBatches(authFetch, { retryDelaysMs: [1, 1] });
+
+    await expect(batches.of(page(ROUTE))).rejects.toThrow("offline 3");
     expect(asked).toHaveLength(3);
+    healthy = true;
+    expect(await batches.of(page(ROUTE))).toEqual(BATCH);
+    expect(asked).toHaveLength(4);
+  });
+
+  it("stops asking once the scope it was made in is disposed (fails when a viewer that left keeps retrying)", async () => {
+    const scope = effectScope();
+    const { asked, authFetch } = fetcher(() =>
+      Promise.reject(new Error("offline")),
+    );
+    const batches = scope.run(() =>
+      useFixtureBatches(authFetch, { retryDelaysMs: [20, 20] }),
+    );
+
+    const failed = batches?.of(page(ROUTE));
+    scope.stop();
+
+    await expect(failed).rejects.toThrow();
+    expect(asked).toHaveLength(1);
+  });
+});
+
+describe("the fixtures a render of a page carries", () => {
+  it("is none for a page that reads none, and its batch otherwise (fails when a page with no fixture is held back, or a batch is not carried)", async () => {
+    const { authFetch } = fetcher(async () => BATCH);
+    const batches = useFixtureBatches(authFetch);
+    const onFailure = vi.fn();
+
+    expect(
+      await fixturesForRender(batches, page(), undefined, onFailure),
+    ).toEqual({ fixtures: undefined });
+    expect(
+      await fixturesForRender(batches, page(ROUTE), undefined, onFailure),
+    ).toEqual({ fixtures: BATCH });
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("is withheld, and its failure reported once, when its batch cannot be read, so the frame keeps what it showed (fails when the page is rendered without its fixtures, whose routes no longer answer)", async () => {
+    const { authFetch } = fetcher(() => Promise.reject(new Error("offline")));
+    const batches = useFixtureBatches(authFetch, { retryDelaysMs: [1] });
+    const onFailure = vi.fn();
+
+    const read = await fixturesForRender(
+      batches,
+      page(ROUTE),
+      "acme",
+      onFailure,
+    );
+
+    expect(read).toBeUndefined();
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(onFailure).toHaveBeenCalledWith(new Error("offline"));
   });
 });
 

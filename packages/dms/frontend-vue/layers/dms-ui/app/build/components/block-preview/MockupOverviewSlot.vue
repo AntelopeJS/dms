@@ -25,7 +25,11 @@ import {
   mockupRenderScope,
   withRenderData,
 } from "../../utils/mockupFrame";
-import { useFixtureBatches } from "../../composables/block-preview/useFixtureBatches";
+import {
+  fixturesForRender,
+  useFixtureBatches,
+  useFixtureFailureReport,
+} from "../../composables/block-preview/useFixtureBatches";
 import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
@@ -134,14 +138,16 @@ const drawTimeout = useTimeoutFn(
 );
 
 const batches = useFixtureBatches(useAuthFetch().$authFetch);
+const reportFailure = useFixtureFailureReport();
 
 async function sync(): Promise<void> {
   const { page } = props;
   renders += 1;
   asked = { page: page.id, key: props.captureKey };
   drawTimeout.start();
-  const fixtures = await batches.of(page);
-  if (page !== props.page) return;
+  const read = await fixturesForRender(batches, page, undefined, reportFailure);
+  if (page !== props.page || !read) return;
+  const { fixtures } = read;
   const tree = mockupDataTree(page, props.realData);
   bridge.post(
     withRenderData(mockupPageRender(page, tree, navigation.value), {

@@ -21,7 +21,11 @@ import { followedRecord, mockupPageParams } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupEditing } from "./useMockupEditing";
-import { useFixtureBatches } from "./useFixtureBatches";
+import {
+  fixturesForRender,
+  useFixtureBatches,
+  useFixtureFailureReport,
+} from "./useFixtureBatches";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
@@ -85,6 +89,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
   const batches = useFixtureBatches(useAuthFetch().$authFetch);
+  const reportFailure = useFixtureFailureReport();
   const sketchStates = useMockupSketchStates(() => void sync());
 
   const storeHeader = useStoreHeader();
@@ -101,10 +106,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
         ? picked
         : withTenantFixtures(picked, options.name, tenant);
     const params = mockupPageParams(page, options.record.value);
-    const fixtures = options.isStoreOpen.value
-      ? undefined
-      : await batches.of(page, tenant);
-    if (turn !== syncing) return;
+    const read = options.isStoreOpen.value
+      ? { fixtures: undefined }
+      : await fixturesForRender(batches, page, tenant, reportFailure);
+    if (turn !== syncing || !read) return;
+    const { fixtures } = read;
     bridge.post(
       options.isStoreOpen.value
         ? mockupStoreRender(page, options.navigation.value, storeHeader.value)

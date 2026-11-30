@@ -1018,6 +1018,7 @@
       "save_failed": "La maquette n’a pas pu être enregistrée.",
       "refused_discarded": "Les modifications faites pendant l’enregistrement ont été abandonnées.",
       "save_retrying": "La maquette n’est pas encore enregistrée. Nouvelle tentative en cours.",
+      "fixtures_failed": "Les données de la maquette n’ont pas pu être chargées. La page garde ce qu’elle affichait.",
       "prompt_title": "Demandez à votre IA",
       "prompt_hint": "Aucun assistant n’a pris cette demande ici. Copiez-la dans votre outil d’IA.",
       "prompt_custom_zone": "Dans la maquette {mockup}, page « {page} » : modifier la zone personnalisée « {label} ».",
