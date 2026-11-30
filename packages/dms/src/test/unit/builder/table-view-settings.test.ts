@@ -150,9 +150,37 @@ function keepsTheDisplayOptions(): void {
     await setOnTable({
       grouped: { groupByField: "status", order: ["paid", "pending"] },
     });
-    await configure({ grouped: { groupBy: "status", count: true } });
+    const result = await configure({
+      grouped: { groupBy: "status", count: true },
+    });
+    expect(result.warnings?.map((warning) => warning.code)).to.not.include(
+      "setting_dropped",
+    );
     expect(await pageSource()).to.include(
       'grouped: { groupByField: "status", order: ["paid", "pending"], count: true }',
+    );
+  });
+
+  it("drops the grouped order, with a warning, when the rows group by day", async () => {
+    await setOnTable({
+      grouped: { groupByField: "created_at", order: ["2024-01-01"] },
+    });
+    const result = await configure({
+      grouped: { groupBy: "created_at", by: "day" },
+    });
+    expect(result.warnings?.map((warning) => warning.code)).to.include(
+      "setting_dropped",
+    );
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "created_at", by: "day" }',
+    );
+  });
+
+  it("groups by value on a new column instead of keeping the day grouping of the old one", async () => {
+    await configure({ grouped: { groupBy: "created_at", by: "day" } });
+    await configure({ grouped: { groupBy: "status" } });
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "status" }',
     );
   });
 
