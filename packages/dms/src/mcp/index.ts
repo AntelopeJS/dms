@@ -49,7 +49,7 @@ export async function startMockupExport(mockupsDir: string): Promise<void> {
   registerMockupExportRoute(mockupsDir);
 }
 
-/** Aborts the mockup exports still running, as the module stops. */
+/** Aborts the mockup exports still running and waits until each one ended, as the module stops. */
 export async function stopMockupExport(): Promise<void> {
-  (await import("./mockup-export/jobs")).exportJobs.stop();
+  await (await import("./mockup-export/jobs")).exportJobs.stop();
 }

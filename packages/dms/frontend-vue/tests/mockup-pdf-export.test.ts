@@ -151,6 +151,17 @@ describe("the viewer's Export PDF button", () => {
     expect(saved).toEqual([]);
   });
 
+  it("saves nothing when the viewer is left while the last read is in flight (fails when a closed viewer downloads the PDF the job just ended with)", async () => {
+    const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);
+    const { pdf, scope } = exporter({ mode: "single" }, api);
+    api.status.mockImplementation(() => {
+      scope.stop();
+      return Promise.resolve({ status: "done" });
+    });
+    await pdf.run();
+    expect(api.download).not.toHaveBeenCalled();
+  });
+
   it("runs one export at a time (fails when a double click prints twice)", async () => {
     let finish: () => void = () => undefined;
     const api = backend({ ok: true, id: "job-1" }, [{ status: "done" }]);

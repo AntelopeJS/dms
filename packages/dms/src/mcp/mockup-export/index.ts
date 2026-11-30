@@ -34,7 +34,11 @@ export interface ExportRequest {
 /** What starting an export answers: its job, or why there is none. */
 export type ExportStart =
   | ({ ok: true } & StartedJob)
-  | { ok: false; reason: "no_mockup" | "invalid" | "running"; message: string };
+  | {
+      ok: false;
+      reason: "no_mockup" | "invalid" | "running" | "failed";
+      message: string;
+    };
 
 /**
  * Starts printing the mockup `name` to `mockups/<name>/export.pdf` as a job
@@ -43,11 +47,24 @@ export type ExportStart =
  * viewer with its menu path, mode, blocks and, when asked, its open
  * annotations, then its data model when asked and the spec has entities.
  * Refuses before the job starts a mockup that is missing, a spec or options
- * it cannot print, and a mockup whose export already runs.
+ * it cannot print, a mockup whose export already runs, and a spec it could
+ * not read.
  */
 export async function startExport(
   request: ExportRequest,
 ): Promise<ExportStart> {
+  try {
+    return await startPrinting(request);
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "failed",
+      message: `The export could not run: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+async function startPrinting(request: ExportRequest): Promise<ExportStart> {
   const { name, mockupsDir, options } = request;
   const text = await readSpecText(mockupsDir, name);
   if (text === undefined) {
@@ -110,12 +127,12 @@ export async function startExport(
         },
         { onDrawn, signal },
       );
+      signal.throwIfAborted();
       await writeAtomically(
         join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
         pdf,
       );
       return {
-        pdf,
         screens,
         undrawn: screens.filter((id) => !drawn.has(id)),
         schema: plan.schema !== undefined,

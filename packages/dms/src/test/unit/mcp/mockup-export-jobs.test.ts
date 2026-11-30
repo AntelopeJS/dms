@@ -14,7 +14,6 @@ function mockupName(raw: string): MockupName {
 
 const FLEET = mockupName("fleet-crm");
 const PRINTED: PrintedExport = {
-  pdf: Buffer.from("%PDF"),
   screens: ["orders", "vehicles"],
   undrawn: ["vehicles"],
   schema: true,
@@ -42,7 +41,7 @@ function controlledWork() {
 }
 
 describe("mockup export jobs", () => {
-  it("answers progress while the job runs, then the outcome and the PDF (fails when the request waits for the PDF or progress never moves)", async () => {
+  it("answers progress while the job runs, then its outcome (fails when the request waits for the PDF or progress never moves)", async () => {
     const jobs = createExportJobs();
     const export_ = controlledWork();
     const started = jobs.start(FLEET, 2, export_.work);
@@ -52,7 +51,6 @@ describe("mockup export jobs", () => {
       drawn: 0,
       total: 2,
     });
-    expect(jobs.pdf(FLEET, started.id)).to.equal(undefined);
     export_.draw(1);
     expect(jobs.status(FLEET, started.id)).to.deep.equal({
       status: "running",
@@ -68,10 +66,9 @@ describe("mockup export jobs", () => {
     };
     expect(await started.finished).to.deep.equal(done);
     expect(jobs.status(FLEET, started.id)).to.deep.equal(done);
-    expect(jobs.pdf(FLEET, started.id)?.toString()).to.equal("%PDF");
   });
 
-  it("answers the reason a job failed and keeps no PDF (fails when a failed export reads as running or done)", async () => {
+  it("answers the reason a job failed (fails when a failed export reads as running or done)", async () => {
     const jobs = createExportJobs();
     const export_ = controlledWork();
     const started = jobs.start(FLEET, 2, export_.work);
@@ -83,7 +80,6 @@ describe("mockup export jobs", () => {
     };
     expect(await started.finished).to.deep.equal(failed);
     expect(jobs.status(FLEET, started.id)).to.deep.equal(failed);
-    expect(jobs.pdf(FLEET, started.id)).to.equal(undefined);
   });
 
   it("refuses a second export of a mockup while one runs, and starts one once it ended (fails when two exports write one export.pdf)", async () => {
@@ -101,7 +97,6 @@ describe("mockup export jobs", () => {
       throw new Error("a job did not start");
     }
     expect(jobs.status(FLEET, started.id)).to.equal(undefined);
-    expect(jobs.pdf(FLEET, started.id)).to.equal(undefined);
     expect(jobs.status(FLEET, next.id)?.status).to.equal("running");
   });
 
@@ -113,14 +108,21 @@ describe("mockup export jobs", () => {
     export_.finish();
     await started.finished;
     expect(jobs.status(mockupName("other"), started.id)).to.equal(undefined);
-    expect(jobs.pdf(mockupName("other"), started.id)).to.equal(undefined);
   });
 
-  it("aborts the running jobs as the module stops (fails when a capture outlives the module)", () => {
+  it("aborts the running jobs as the module stops, and waits until each one ended (fails when a capture outlives the module)", async () => {
     const jobs = createExportJobs();
     const export_ = controlledWork();
     jobs.start(FLEET, 2, export_.work);
-    jobs.stop();
+    let stopped = false;
+    const stopping = jobs.stop().then(() => {
+      stopped = true;
+    });
     expect(export_.aborted()).to.equal(true);
+    await Promise.resolve();
+    expect(stopped).to.equal(false);
+    export_.fail(new Error("This operation was aborted"));
+    await stopping;
+    expect(stopped).to.equal(true);
   });
 });

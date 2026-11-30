@@ -66,13 +66,14 @@ export function useMockupPdfExport(options: PdfExportOptions) {
     isDisposed = true;
   });
 
-  async function finished(jobUrl: string): Promise<PdfJobView> {
+  async function finished(jobUrl: string): Promise<PdfJobView | undefined> {
     for (;;) {
       const view = await options.fetch.status(jobUrl);
+      if (isDisposed) return undefined;
       if (view.status !== "running") return view;
       progress.value = { drawn: view.drawn, total: view.total };
       await wait(POLL_MS);
-      if (isDisposed) return view;
+      if (isDisposed) return undefined;
     }
   }
 
@@ -95,11 +96,11 @@ export function useMockupPdfExport(options: PdfExportOptions) {
       `/export/${encodeURIComponent(started.id)}`,
     );
     const outcome = await finished(jobUrl);
-    if (outcome.status === "failed") {
+    if (outcome?.status === "failed") {
       options.onRefused(outcome.message);
       return;
     }
-    if (outcome.status === "done") {
+    if (outcome?.status === "done") {
       await options.fetch.download(`${jobUrl}/pdf`, `${options.name}.pdf`);
     }
   }

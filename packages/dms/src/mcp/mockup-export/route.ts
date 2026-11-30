@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   Controller,
   Get,
@@ -6,8 +8,10 @@ import {
   Post,
 } from "@antelopejs/interface-api";
 import {
+  EXPORT_PDF_FILE,
   MOCKUP_API,
   MockupOwnerController,
+  mockupDirectory,
   nameOf,
   notFound,
 } from "../../mockup";
@@ -26,7 +30,7 @@ export type ExportStartAnswer =
  * `POST /api/mockup/:name/export` starts the export as a job with the
  * options of its JSON body, `GET /api/mockup/:name/export/:id` answers its
  * progress, then its outcome, and `GET /api/mockup/:name/export/:id/pdf`
- * answers the PDF it printed as a download.
+ * answers the `export.pdf` it wrote as a download.
  */
 export function registerMockupExportRoute(mockupsDir: string) {
   class MockupExportController extends Controller(
@@ -73,8 +77,12 @@ export function registerMockupExportRoute(mockupsDir: string) {
     ): Promise<void> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const pdf = exportJobs.pdf(name, id);
-      if (pdf === undefined) throw notFound("export");
+      if (exportJobs.status(name, id)?.status !== "done") {
+        throw notFound("export");
+      }
+      const pdf = await readFile(
+        join(mockupDirectory(mockupsDir, name), EXPORT_PDF_FILE),
+      );
       const { response } = this.requestContext;
       response.addHeader(
         "Content-Disposition",
