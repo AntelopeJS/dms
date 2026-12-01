@@ -1,3 +1,4 @@
+import { backendReady } from "./backend-ready.mjs";
 import { buildChangedSince, missingBuildRoot } from "./build-inputs.mjs";
 import { awaitDashboard } from "./dashboard.mjs";
 import { apiTargetFile, readTarget, writeTarget } from "./forwarder.mjs";
@@ -5,7 +6,6 @@ import { dropDatabase } from "./mongo.mjs";
 import { resolutionFolders } from "./launch.mjs";
 import { killRecorded, stopRecorded } from "./processes.mjs";
 import {
-  backendReady,
   ensureApi,
   launchBackend,
   liveBackends,
