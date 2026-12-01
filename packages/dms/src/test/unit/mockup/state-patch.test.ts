@@ -15,6 +15,7 @@ function page(id: string, title = id, tree: MockupPageState["tree"] = []) {
   const state: MockupPageState = {
     id,
     title,
+    place: { kind: "app" },
     options: {},
     links: [],
     tree,
