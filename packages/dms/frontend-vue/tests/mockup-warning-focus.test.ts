@@ -33,7 +33,11 @@ function spec(): MockupSpecDocument {
   return {
     version: 1,
     pages: [
-      { id: "orders", title: "Orders", tree: [KPI("revenue", "Revenue")] },
+      {
+        id: "orders",
+        title: "Orders",
+        tree: [KPI("revenue", "Revenue"), KPI("margin", "Margin")],
+      },
       {
         id: "customers",
         title: "Customers",
@@ -56,9 +60,19 @@ const FIXTURE: MockupWarning = {
   block: "/pages/1/tree/1",
 };
 
+const MARGIN: MockupWarning = {
+  path: "/pages/0/tree/1/options/to",
+  message: 'KpiCard does not know the key "to"',
+  fix: 'remove the key, { "op": "remove", "path": "/pages/0/tree/1/options/to" }',
+};
+
 const STATE = mockupState({
   pages: [
-    mockupPage({ options: {}, tree: [] }),
+    mockupPage({
+      options: {},
+      tree: [],
+      paths: { "block-0": "/pages/0/tree/0", "block-1": "/pages/0/tree/1" },
+    }),
     mockupPage({
       id: "customers",
       title: "Customers",
@@ -67,13 +81,13 @@ const STATE = mockupState({
       paths: { "block-0": "/pages/1/tree/0", "block-1": "/pages/1/tree/1" },
     }),
   ],
-  warnings: [DESCRIPTION, FIXTURE],
+  warnings: [DESCRIPTION, FIXTURE, MARGIN],
 });
-const CHURN_Y = 400;
-const RECTS = [
+const rects = (secondY: number) => [
   { path: "block-0", rect: { x: 0, y: 40, width: 400, height: 100 } },
-  { path: "block-1", rect: { x: 0, y: CHURN_Y, width: 400, height: 100 } },
+  { path: "block-1", rect: { x: 0, y: secondY, width: 400, height: 100 } },
 ];
+const RECTS = rects(400);
 
 let viewer: MountedViewer;
 const scrollTo = vi.fn<(options: ScrollToOptions) => void>();
@@ -88,14 +102,21 @@ const items = () => [
   ),
 ];
 
-beforeEach(async () => {
+let runtime: ReturnType<typeof stubMockupRuntime>;
+
+async function mount(query = { name: "demo", page: "orders" }) {
   scrollTo.mockClear();
   HTMLElement.prototype.scrollTo = scrollTo;
-  stubMockupRuntime({ spec: spec(), blocks: [KPI_TYPE] });
+  runtime = stubMockupRuntime({ spec: spec(), blocks: [KPI_TYPE], query });
   viewer = await mountViewer();
   await viewer.publish("state", STATE);
   await viewer.say({ type: "ready" });
-});
+}
+
+const titleField = () =>
+  viewer.host.querySelector<HTMLInputElement>(
+    "[data-dms-mockup-field=title] input",
+  );
 
 afterEach(() => {
   viewer.unmount();
@@ -104,11 +125,13 @@ afterEach(() => {
 });
 
 describe("the warnings badge", () => {
+  beforeEach(() => mount());
+
   it("lists each warning with its fix (fails when the badge only counts them)", () => {
-    expect(find("[data-dms-mockup-warning-count]")?.textContent).toContain("2");
+    expect(find("[data-dms-mockup-warning-count]")?.textContent).toContain("3");
     const texts = items().map((item) => item.textContent ?? "");
-    expect(texts).toHaveLength(2);
-    [DESCRIPTION, FIXTURE].forEach((warning, index) => {
+    expect(texts).toHaveLength(3);
+    [DESCRIPTION, FIXTURE, MARGIN].forEach((warning, index) => {
       expect(texts[index]).toContain(warning.message);
       expect(texts[index]).toContain(warning.fix);
       expect(texts[index]).toContain(warning.block ?? warning.path);
@@ -120,11 +143,7 @@ describe("the warnings badge", () => {
     await flush();
     await viewer.say({ type: "layout", blocks: RECTS });
 
-    expect(
-      viewer.host.querySelector<HTMLInputElement>(
-        "[data-dms-mockup-field=title] input",
-      )?.value,
-    ).toBe("Churn");
+    expect(titleField()?.value).toBe("Churn");
     expect(find("[data-dms-mockup-selection]")).not.toBeNull();
     expect(lastScroll()).toMatchObject({ behavior: "smooth" });
     expect(lastScroll()).not.toMatchObject({ top: 0 });
@@ -139,6 +158,31 @@ describe("the warnings badge", () => {
 
     expect(find("[data-dms-mockup-selection]")).toBeNull();
     expect(lastScroll()).toMatchObject({ top: 0, behavior: "smooth" });
+  });
+
+  it("scrolls only once the page it opened reported its own layout (fails when it scrolls to the block that sat at that place on the page left behind)", async () => {
+    await viewer.say({ type: "layout", blocks: rects(1500) });
+    items()[1]?.click();
+    await flush();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await viewer.say({ type: "layout", blocks: RECTS });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the warnings badge on the Overview", () => {
+  beforeEach(() => mount({ name: "demo" }));
+
+  it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {
+    items()[2]?.click();
+    await flush();
+    await viewer.say({ type: "layout", blocks: RECTS });
+
+    expect(runtime.route.query).toMatchObject({ page: "orders" });
+    expect(titleField()?.value).toBe("Margin");
   });
 });
 

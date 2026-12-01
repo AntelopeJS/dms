@@ -334,9 +334,11 @@ const {
 
 const warningFocus = useMockupWarningFocus({
   spec,
-  pageId: computed(() => viewedPage.value?.id),
-  openPage: (id) => (requestedPage.value = id),
+  pages,
+  requested: requestedPage,
+  openPage: database.openPage,
   selection: editing.selection,
+  rects: editing.rects,
   selected: editing.selected,
   canvas: canvasElement,
   stage: stageElement,
