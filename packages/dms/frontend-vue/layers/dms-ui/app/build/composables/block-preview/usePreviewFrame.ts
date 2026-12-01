@@ -10,6 +10,7 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
   previewCaptureRequestMessage,
+  previewDismissMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
@@ -68,6 +69,14 @@ export const CAPTURE_TIMEOUT_MS = 30_000;
 interface PendingCapture {
   resolve: (image: Blob) => void;
   reject: (reason: Error) => void;
+}
+
+/** Calls `dismiss` on every press in the page's document, which the preview's own document never sees. */
+function useDismissOnOutsidePress(dismiss: () => void): void {
+  onMounted(() => window.addEventListener("pointerdown", dismiss, true));
+  onBeforeUnmount(() =>
+    window.removeEventListener("pointerdown", dismiss, true),
+  );
 }
 
 /**
@@ -157,6 +166,7 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     isReady.value = false;
     settleCaptures(new Error("The preview was replaced"));
   });
+  useDismissOnOutsidePress(() => post(previewDismissMessage()));
   onMounted(() => window.addEventListener("message", onMessage));
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
