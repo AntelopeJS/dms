@@ -1,7 +1,7 @@
-import { ROLES, type Role } from "./axes";
+import { INPUT_ROLE, ROLE_SHADE, ROLES, type Role } from "./axes";
 import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
-import { THEME_FILE } from "./envelope";
+import { INPUT_ROLE_RULE, THEME_FILE } from "./envelope";
 import type { DesignSource } from "./read-design";
 
 /**
@@ -34,8 +34,7 @@ const BLOCK_NAMES: readonly CssBlock[] = [
 ];
 const VARIABLE = /^--[\w-]+$/u;
 const OUTSIDE_A_VALUE = /[;{}]/u;
-const INPUT_ROLE = /^[a-z][\da-z-]*$/u;
-const ROLE_SHADE = /--ui-color-([a-z][\da-z-]*?)-(\d+)\b/gu;
+const ROLE_COLOR = /(?<![\w-])--ui-color-([\w-]*)/gu;
 
 function isBlock(name: string): name is CssBlock {
   return BLOCK_NAMES.some((block) => block === name);
@@ -55,7 +54,7 @@ export function resolveInputRoles(
     if (!INPUT_ROLE.test(name) || isRole(name)) {
       issues.push({
         path: `inputRoles.${name}`,
-        message: "an input role is a lowercase name other than the seven roles",
+        message: `${INPUT_ROLE_RULE}, other than the seven roles`,
       });
     } else roles.set(name, role);
   }
@@ -80,18 +79,22 @@ export function resolveInputRoles(
 function withInputRoles(
   formula: string,
   inputRoles: ReadonlyMap<string, Role>,
-  onUnknown: (name: string) => void,
+  report: (message: string) => void,
 ): string {
-  return formula.replaceAll(
-    ROLE_SHADE,
-    (shade: string, name: string, step: string) => {
-      if (isRole(name)) return shade;
-      const role = inputRoles.get(name);
-      if (role !== undefined) return `--ui-color-${role}-${step}`;
-      onUnknown(name);
-      return shade;
-    },
-  );
+  return formula.replaceAll(ROLE_COLOR, (variable: string, shade: string) => {
+    const [, name, step] = ROLE_SHADE.exec(shade) ?? [];
+    if (name === undefined || step === undefined) {
+      report(`reads ${variable}, which is not --ui-color-<role>-<step>`);
+      return variable;
+    }
+    if (isRole(name)) return variable;
+    const role = inputRoles.get(name);
+    if (role !== undefined) return `--ui-color-${role}-${step}`;
+    report(
+      `reads ${variable}, but ${name} is neither a role nor an input role`,
+    );
+    return variable;
+  });
 }
 
 export function prepareFormulas(
@@ -125,11 +128,8 @@ export function prepareFormulas(
       }
       resolved.set(
         variable,
-        withInputRoles(formula, inputRoles, (name) =>
-          issues.push({
-            path,
-            message: `reads --ui-color-${name}-*, but ${name} is neither a role nor an input role`,
-          }),
+        withInputRoles(formula, inputRoles, (message) =>
+          issues.push({ path, message }),
         ),
       );
     }

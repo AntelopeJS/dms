@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ROLES, type Role } from "./axes";
+import { INPUT_ROLE, ROLES, type Role } from "./axes";
 import { resolvePath } from "./relative-path";
 
 /** The file that makes a directory a design system: the envelope around the DTCG tokens. */
@@ -36,6 +36,9 @@ const lightAndDark = z.strictObject({
   light: brandPath,
   dark: brandPath.optional(),
 });
+
+export const INPUT_ROLE_RULE =
+  "an input role is lowercase words joined by -, each starting with a letter";
 
 const oneLine = z.string().regex(/^[^\n\r]+$/u, "must be one non-empty line");
 
@@ -78,12 +81,7 @@ export const envelopeSchema = z.strictObject({
     } satisfies Record<Role, z.ZodType>)
     .optional(),
   inputRoles: z
-    .record(
-      z
-        .string()
-        .regex(/^[a-z][\da-z-]*$/u, "an input role is a lowercase name"),
-      z.enum(ROLES),
-    )
+    .record(z.string().regex(INPUT_ROLE, INPUT_ROLE_RULE), z.enum(ROLES))
     .optional(),
   $extensions: z.record(z.string(), z.json()).optional(),
 });
