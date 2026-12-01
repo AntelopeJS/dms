@@ -23,6 +23,7 @@ const {
   findAll,
   live,
   spyOn,
+  postedTo,
   sayFrom,
   answerCapture,
   bootLive,
@@ -165,6 +166,39 @@ describe("the frames of the Overview as pages come and go from the live set", ()
     expect(iframeOf(far)?.classList).not.toContain("invisible");
     expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(true);
     expect(imageOf(far)?.getAttribute("src")).toBe(image);
+  });
+
+  it("keeps a slot invisible when the layout it hears answers a render it was handed before (fails when a layout the preview posted for the page it drew before turns the slot visible over the next page)", async () => {
+    await openBoard(12);
+    await captureEveryPage(12);
+    const far = defined(
+      findAll("[data-dms-mockup-overview-frame]")
+        .map((frame) => frame.getAttribute("data-dms-mockup-overview-frame"))
+        .find((page) => page && !livePages().includes(page)),
+    );
+
+    await click(`[data-dms-mockup-overview-frame="${far}"]`);
+    await bootLive();
+
+    const target = defined(iframeOf(far)?.contentWindow);
+    const renders = postedTo(target).messages.flatMap((message): unknown[] => {
+      if (message.type !== "render") return [];
+      return ["renderId" in message ? message.renderId : undefined];
+    });
+    expect(renders.length).toBeGreaterThan(1);
+    const [before, now] = [renders.at(-2), renders.at(-1)];
+    expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);
+
+    const stale = { type: "layout" as const, blocks: LAYOUT, renderId: before };
+    await sayFrom(far, stale);
+
+    expect(iframeOf(far)?.classList).toContain("invisible");
+    expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);
+
+    await sayFrom(far, { ...stale, renderId: now });
+
+    expect(iframeOf(far)?.classList).not.toContain("invisible");
+    expect(iframeOf(far)?.getAttribute("data-drawn")).toBe(far);
   });
 
   it("draws live the pages that come in view once a frame is wide enough to read, their images staying until their frames are drawn (fails when a page in view stays an image at full size, or loses its image while it boots)", async () => {
