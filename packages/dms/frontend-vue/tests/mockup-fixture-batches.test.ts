@@ -178,6 +178,7 @@ describe("the render a mockup page posts to its frame", () => {
   const state: MockupPageState = {
     id: "home",
     title: "Home",
+    place: { kind: "app" },
     options: {},
     tree: [{ type: "KpiCard" }],
     paths: {},

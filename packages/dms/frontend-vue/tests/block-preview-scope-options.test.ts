@@ -55,6 +55,7 @@ class FakeResizeObserver {
 const page: MockupPageState = {
   id: "home",
   title: "Home",
+  place: { kind: "app" },
   options: {},
   tree: [],
   paths: {},

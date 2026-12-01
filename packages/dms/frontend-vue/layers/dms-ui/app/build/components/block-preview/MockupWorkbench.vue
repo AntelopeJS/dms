@@ -29,9 +29,9 @@ import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { outlineRows } from "../../utils/mockupOutline";
-import { activationScope } from "../../utils/mockupActivation";
+import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
-import { mockupWorkspace, tenantOf } from "../../utils/mockupTenancy";
+import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -148,7 +148,7 @@ const {
 const database = useMockupDatabase({ shown, openPage });
 const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   currentPage,
-  framePage,
+  computed(() => (isStoreOpen.value ? undefined : framePage.value)),
   pages,
   isOverview,
   props.initialData,
@@ -313,21 +313,21 @@ const shortcuts = useMockupViewerShortcuts({
 });
 
 const captures = mockupCaptures(props.name);
-/** Opening a page: its capture shows until the frame says it drew the page, but only a capture of what the frame draws, the page as it is now at the desktop width, with no tenant's rows. */
+/** Opening a page: its capture shows until the frame says it drew the page, but only a capture of what the frame draws, the page as it is now at the desktop width, with no tenant's rows. The module store, which no page's capture shows, is opened the same way. */
 const activation = useMockupActivation({
-  scope: computed(() =>
-    framePage.value
-      ? activationScope(
-          framePage.value.id,
-          tenantOf(tenancy.value),
-          realData.value,
-        )
-      : undefined,
-  ),
+  scope: computed(() => {
+    if (isStoreOpen.value) return STORE_SCOPE;
+    const page = framePage.value;
+    return page
+      ? activationScope(page.id, tenant.value, realData.value)
+      : undefined;
+  }),
   capture: computed(() => {
     const page = framePage.value;
-    if (!page || width.value !== "desktop") return undefined;
-    if (tenantOf(tenancy.value) !== undefined) return undefined;
+    if (!page || isStoreOpen.value || width.value !== "desktop") {
+      return undefined;
+    }
+    if (tenant.value !== undefined) return undefined;
     const capture = captures.value.get(page.id);
     return capture?.key === captureKey(page, realData.value, locale.value)
       ? capture

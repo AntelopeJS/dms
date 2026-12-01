@@ -16,7 +16,14 @@ import { fetchClient } from "./fixtures/fetchClient";
 import { FakeEventSource } from "./helpers/mockup-runtime";
 
 function page(id: string, title = id): MockupPageState {
-  return { id, title, options: {}, tree: [], paths: {} };
+  return {
+    id,
+    title,
+    place: { kind: "app" },
+    options: {},
+    tree: [],
+    paths: {},
+  };
 }
 
 function stateOf(

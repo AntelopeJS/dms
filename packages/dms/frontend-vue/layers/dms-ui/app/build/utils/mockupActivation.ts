@@ -63,15 +63,17 @@ export function nextActivation(
   }
 }
 
+/**
+ * The scope the module store is drawn under, as an activation and as a
+ * render: it is no page, so no page's capture shows in its place, and every
+ * render of it is the same, its tree being empty.
+ */
+export const STORE_SCOPE = JSON.stringify(["module-store"]);
+
 /** What {@link renderAcknowledgments} tells an activation. */
 export interface RenderAcknowledgments {
-  /** A render of the scope `scope` was posted to the frame, for the page, tenant and data mode of an {@link activationScope}. */
-  posted: (
-    page: string,
-    tenant: string | undefined,
-    realData: boolean,
-    scope: string,
-  ) => void;
+  /** A render of the scope `scope` was posted to the frame, for the activation `activation` names. */
+  posted: (activation: string, scope: string) => void;
   /** The frame says it drew the render of the scope `scope`. */
   drawn: (scope: string) => void;
 }
@@ -88,8 +90,8 @@ export function renderAcknowledgments(
 ): RenderAcknowledgments {
   let last: { activation: string; scope: string } | undefined;
   return {
-    posted: (page, tenant, realData, scope) => {
-      last = { activation: activationScope(page, tenant, realData), scope };
+    posted: (activation, scope) => {
+      last = { activation, scope };
     },
     drawn: (scope) => {
       if (last?.scope === scope) onDrawn(last.activation);

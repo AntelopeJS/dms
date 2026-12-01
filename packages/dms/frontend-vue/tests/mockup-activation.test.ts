@@ -90,8 +90,14 @@ describe("what the frame acknowledges", () => {
     const told = vi.fn<(activation: string) => void>();
     const acknowledgments = renderAcknowledgments(told);
 
-    acknowledgments.posted("orders", undefined, false, "render-orders");
-    acknowledgments.posted("stock", undefined, false, "render-stock");
+    acknowledgments.posted(
+      activationScope("orders", undefined, false),
+      "render-orders",
+    );
+    acknowledgments.posted(
+      activationScope("stock", undefined, false),
+      "render-stock",
+    );
     acknowledgments.drawn("render-orders");
 
     expect(told).not.toHaveBeenCalled();
@@ -107,7 +113,10 @@ describe("what the frame acknowledges", () => {
     const told = vi.fn<(activation: string) => void>();
     const acknowledgments = renderAcknowledgments(told);
 
-    acknowledgments.posted("orders", "acme", true, "render-orders");
+    acknowledgments.posted(
+      activationScope("orders", "acme", true),
+      "render-orders",
+    );
     acknowledgments.drawn("render-orders");
     acknowledgments.drawn("render-orders");
 

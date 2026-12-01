@@ -13,8 +13,6 @@ import {
   overviewDriver,
   overviewPages,
 } from "./helpers/mockup-overview";
-import { defined } from "./helpers/defined";
-import type { FakeRequest } from "./helpers/mockup-notes-backend";
 import { stubObjectUrls } from "./helpers/object-urls";
 
 let viewer: MountedViewer;
@@ -60,25 +58,21 @@ const version = (seq: number, summary: string) => ({
 
 /** Has the fake backend answer the history routes besides what the viewer reads on mount: version 2 is the mockup as it is, and version 1 a past one. */
 function serveHistory(): void {
-  const mount: (url: string, init?: FakeRequest) => Promise<object> = defined(
-    runtime.authFetch.getMockImplementation(),
-  );
-  runtime.authFetch.mockImplementation(
-    async (url: string, init?: FakeRequest) => {
-      if (url === HISTORY_URL) {
-        return { versions: [version(2, "Changed"), version(1, "Created")] };
-      }
-      if (url.endsWith("/history/1")) {
-        return {
+  runtime.intercept((url) => {
+    if (url === HISTORY_URL) {
+      return Promise.resolve({
+        versions: [version(2, "Changed"), version(1, "Created")],
+      });
+    }
+    return url.endsWith("/history/1")
+      ? Promise.resolve({
           ...version(1, "Created"),
           spec: {},
           state: PAST,
           annotations: [],
-        };
-      }
-      return mount(url, init);
-    },
-  );
+        })
+      : undefined;
+  });
 }
 
 async function click(selector: string): Promise<void> {

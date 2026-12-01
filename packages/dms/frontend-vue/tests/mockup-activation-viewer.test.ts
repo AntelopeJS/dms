@@ -5,6 +5,7 @@ import {
   captureKey,
   clearMockupCaptures,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupRealData";
 import { defined } from "./helpers/defined";
 import {
   flush,
@@ -117,7 +118,7 @@ describe("the page view's frame while the Overview shows", () => {
       mockupState({ revision: 2, pages: overviewPages(3) }),
     );
 
-    expect(frame()?.getAttribute("src")).toBe("/dms-preview?fixtures=only");
+    expect(frame()?.getAttribute("src")).toBe(mockupPreviewPath(false, "page"));
     expect(rendered(viewer.posted)).toEqual([]);
   });
 
@@ -312,6 +313,25 @@ describe("the image shown in the frame's place", () => {
 
     expect(image()).toBeNull();
     expect(isHidden()).toBe(true);
+  });
+});
+
+describe("the module store opened from a page", () => {
+  it("is drawn as a page is, with no page's capture in its place, and shown once the frame says it drew the store (fails when the store shows the capture of the first page, or waits out the time limit for an acknowledgment that never comes)", async () => {
+    await openBoard(ALL_HELD);
+    await warmFrame();
+    await openPage("p2");
+    await acknowledge();
+    await wait(FADE_WAIT_MS);
+
+    await viewer.say({ type: "modules" });
+
+    expect(phase()).toBe("rendering");
+    expect(image()).toBeNull();
+    expect(isHidden()).toBe(true);
+    await acknowledge();
+    expect(phase()).toBe("drawn");
+    expect(isHidden()).toBe(false);
   });
 });
 

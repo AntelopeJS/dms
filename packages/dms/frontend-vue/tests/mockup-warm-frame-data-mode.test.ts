@@ -5,7 +5,10 @@ import {
   captureKey,
   clearMockupCaptures,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
-import { readsRealData } from "../layers/dms-ui/app/entries/utils/mockupRealData";
+import {
+  mockupPreviewPath,
+  readsRealData,
+} from "../layers/dms-ui/app/entries/utils/mockupRealData";
 import { defined } from "./helpers/defined";
 import {
   flush,
@@ -28,8 +31,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const SAMPLE_DOCUMENT = "/dms-preview?fixtures=only";
-const LIVE_DOCUMENT = "/dms-preview";
+const SAMPLE_DOCUMENT = mockupPreviewPath(false, "page");
+const LIVE_DOCUMENT = mockupPreviewPath(true, "page");
 const IDLE_WAIT_MS = 400;
 
 const SAMPLES = overviewPages(3);

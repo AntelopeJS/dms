@@ -179,7 +179,15 @@ export interface MockupRuntime {
   pushes: Record<string, string>[];
   /** The language the dashboard shows the viewer in, which the preview follows for a page that names none. */
   locale: Ref<string>;
+  /** Has the fake backend answer the requests `answer` gives an answer to, before it answers any other. */
+  intercept: (answer: RequestInterceptor) => void;
 }
+
+/** The answer to a request the fake backend does not answer by itself, or undefined to leave it to the backend. */
+type RequestInterceptor = (
+  url: string,
+  init?: FakeRequest,
+) => Promise<object> | undefined;
 
 /** The language {@link stubMockupRuntime} shows the dashboard in. */
 export const VIEWER_LOCALE = "en-GB";
@@ -202,6 +210,27 @@ const VUE_GLOBALS = {
   watch,
 };
 
+/** The fake backend's answer to a read of `spec.json`, or to a write of it, which a stale digest refuses as another editor's. */
+function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
+  if (init?.method === "PUT" && init.body?.spec) {
+    if (
+      init.body.digest !== undefined &&
+      init.body.digest !== `d${file.version}`
+    ) {
+      throw Object.assign(new Error("conflict"), { status: 409 });
+    }
+    file.spec = structuredClone(init.body.spec);
+    file.version += 1;
+    file.writtenBy = undefined;
+    return { ok: true, digest: `d${file.version}` };
+  }
+  return {
+    spec: structuredClone(file.spec),
+    digest: `d${file.version}`,
+    writtenBy: file.writtenBy,
+  };
+}
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
@@ -217,7 +246,12 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     PAGE_CAPTURES_URL,
     options.captures,
   );
+  const interceptors: RequestInterceptor[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
+    for (const intercept of interceptors) {
+      const answered = intercept(url, init);
+      if (answered) return answered;
+    }
     if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push({ page: init.query?.page, image: init.body });
@@ -233,25 +267,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       return { results, total: results.length };
     }
     if (url === CATALOG_URL) return { blocks: options.blocks ?? [] };
-    if (url === SPEC_URL && init?.method === "PUT" && init.body?.spec) {
-      if (
-        init.body.digest !== undefined &&
-        init.body.digest !== `d${file.version}`
-      ) {
-        throw Object.assign(new Error("conflict"), { status: 409 });
-      }
-      file.spec = structuredClone(init.body.spec);
-      file.version += 1;
-      file.writtenBy = undefined;
-      return { ok: true, digest: `d${file.version}` };
-    }
-    if (url === SPEC_URL) {
-      return {
-        spec: structuredClone(file.spec),
-        digest: `d${file.version}`,
-        writtenBy: file.writtenBy,
-      };
-    }
+    if (url === SPEC_URL) return answerSpec(file, init);
     if (url.startsWith(LOCKS_URL)) {
       return lockTable.answer(url, init, {
         spec: file.spec,
@@ -319,6 +335,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     route,
     pushes,
     locale,
+    intercept: (answer) => interceptors.push(answer),
   };
 }
 

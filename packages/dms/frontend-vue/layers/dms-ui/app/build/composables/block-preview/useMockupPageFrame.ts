@@ -1,4 +1,4 @@
-import { computed, useTemplateRef, watch, type Ref } from "vue";
+import { useTemplateRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -10,23 +10,11 @@ import type {
   MockupWidth,
 } from "../../utils/mockup";
 import { renderAcknowledgments } from "../../utils/mockupActivation";
-import {
-  mockupPageRender,
-  mockupRenderScope,
-  mockupStoreRender,
-  withRenderData,
-} from "../../utils/mockupFrame";
-import type { PreviewHeader } from "../../utils/previewHeader";
-import { withTenantFixtures } from "../../utils/mockupTenancy";
-import { followedRecord, mockupPageParams } from "../../utils/mockupLinks";
+import { followedRecord } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupEditing } from "./useMockupEditing";
-import {
-  fixturesForRender,
-  useFixtureBatches,
-  useFixtureFailureReport,
-} from "./useFixtureBatches";
+import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
@@ -66,16 +54,6 @@ interface PageFrameOptions {
   onEscape: () => void;
 }
 
-/** The header the module store is drawn under, in the viewer's language. */
-function useStoreHeader() {
-  const { t } = useI18n();
-  return computed<PreviewHeader>(() => ({
-    title: t("dms.mockup.store_title"),
-    icon: "i-ph-squares-four",
-    description: t("dms.mockup.store_description"),
-  }));
-}
-
 /**
  * The page view's frame: the preview iframe of the template's `preview`
  * element, drawn at the size the canvas and the zoom give it, which the page
@@ -91,11 +69,8 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
-  const batches = useFixtureBatches(useAuthFetch().$authFetch);
-  const reportFailure = useFixtureFailureReport();
   const sketchStates = useMockupSketchStates(() => void sync());
-
-  const storeHeader = useStoreHeader();
+  const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
 
@@ -103,39 +78,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     const page = options.currentPage.value;
     if (!page) return;
     const turn = ++syncing;
-    const picked = sketchStates.treeOf(page, options.realData.value);
-    const tenant = options.tenant.value;
-    const tree =
-      tenant === undefined
-        ? picked
-        : withTenantFixtures(picked, options.name, tenant);
-    const params = mockupPageParams(page, options.record.value);
-    const read = options.isStoreOpen.value
-      ? { fixtures: undefined }
-      : await fixturesForRender(batches, page, tenant, reportFailure);
-    if (turn !== syncing || !read) return;
-    const scope = mockupRenderScope(
-      page.id,
-      tenant,
-      options.realData.value,
-      tree,
-      params,
-    );
-    acks.posted(page.id, tenant, options.realData.value, scope);
-    bridge.post(
-      options.isStoreOpen.value
-        ? mockupStoreRender(page, options.navigation.value, storeHeader.value)
-        : withRenderData(
-            mockupPageRender(
-              page,
-              tree,
-              options.navigation.value,
-              params,
-              options.query.value,
-            ),
-            { scope, fixtures: read.fixtures },
-          ),
-    );
+    const render = await frames.renderOf(page);
+    if (turn !== syncing || !render) return;
+    acks.posted(render.activation, render.scope);
+    bridge.post(render.message);
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }
@@ -197,7 +143,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.tenant,
       options.navigation,
       options.isStoreOpen,
-      storeHeader,
+      frames.storeHeader,
       options.record,
       options.query,
     ],

@@ -34,6 +34,7 @@ function stubRuntime(request = vi.fn(async () => ({}))) {
     shallowRef(init()),
   );
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: request }));
+  vi.stubGlobal("useI18n", () => ({ locale: ref("en-GB") }));
   return request;
 }
 
@@ -53,6 +54,8 @@ function overviewComponent() {
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
         dataMode: ref(undefined),
+        modules: computed(() => []),
+        isReadOnly: ref(false),
       });
       return () => null;
     },
