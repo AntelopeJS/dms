@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { bundledCatalog } from "../store/catalog";
 import type { MockupModule, MockupSpecModule, ModuleWidget } from "./model";
 import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
@@ -83,4 +84,30 @@ export function moduleStates(
 /** Whether a module of `modules` makes the app multi-tenant, so the viewer shows it in SaaS mode. */
 export function hasTenancy(modules: readonly MockupSpecModule[]): boolean {
   return moduleStates(modules).some((module) => module.tenancy === true);
+}
+
+/** A catalog module a spec lists, with the npm package that installs it. */
+export interface ListedCatalogModule {
+  id: string;
+  package: string;
+}
+
+/**
+ * The catalog modules a raw spec's `modules` lists, in its order, each with
+ * its package. A custom module and an id the catalog lacks are left out.
+ */
+export function listedCatalogModules(modules: unknown): ListedCatalogModule[] {
+  const ids = z
+    .array(z.unknown())
+    .catch([])
+    .parse(modules)
+    .flatMap((entry) => {
+      const id = z.string().safeParse(entry);
+      return id.success ? [id.data] : [];
+    });
+  return moduleStates(ids).flatMap((module) =>
+    module.package === undefined
+      ? []
+      : [{ id: module.id, package: module.package }],
+  );
 }
