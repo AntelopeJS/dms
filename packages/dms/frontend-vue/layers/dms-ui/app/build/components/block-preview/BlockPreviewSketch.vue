@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  useTemplateRef,
+} from "vue";
 import type { PreviewSketch } from "../../utils/blockPreview";
 import {
   buildSketchDocument,
@@ -14,8 +21,10 @@ defineOptions({ inheritAttrs: false });
 /**
  * Draws a sketch node: static HTML and CSS of a part that is not a DMS block,
  * in a sandboxed frame, marked as custom so it is never mistaken for a block.
- * A link of the sketch to a page of the mockup opens it in the window holding
- * the dashboard, on the row `routeParams` names when it passes one.
+ * Its caption shows in a tooltip on a help icon beside the mark, and describes
+ * that icon to screen readers. A link of the sketch to a page of the mockup
+ * opens it in the window holding the dashboard, on the row `routeParams` names
+ * when it passes one.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -26,6 +35,7 @@ const OBSERVED_ATTRIBUTES = ["class", "style"];
 
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
+const captionId = useId();
 const themeRevision = ref(0);
 let observer: MutationObserver | undefined;
 
@@ -65,14 +75,23 @@ const sandbox = computed(() => sketchSandbox(props.sketch.html));
     <figcaption
       class="text-muted flex items-center gap-2 font-mono text-[10.5px] font-[650] tracking-[0.08em] uppercase"
     >
-      <span data-dms-preview-sketch-label>{{ label }}</span>
-      <span
-        v-if="sketch.caption"
-        class="font-sans text-xs font-normal tracking-normal normal-case"
-        data-dms-preview-sketch-caption
-      >
-        {{ sketch.caption }}
-      </span>
+      <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
+      <template v-if="sketch.caption">
+        <UTooltip :text="sketch.caption">
+          <button
+            type="button"
+            class="hover:text-default focus-visible:ring-primary inline-flex rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            :aria-label="t('dms.block_preview.sketch_caption_help')"
+            :aria-describedby="captionId"
+            data-dms-preview-sketch-help
+          >
+            <UIcon name="i-ph-question" class="size-3.5" />
+          </button>
+        </UTooltip>
+        <span :id="captionId" class="sr-only" data-dms-preview-sketch-caption>
+          {{ sketch.caption }}
+        </span>
+      </template>
     </figcaption>
     <iframe
       v-if="srcdoc"
