@@ -60,6 +60,10 @@ const STEPS = [
     command: "pnpm --dir packages/interface-dms test",
   },
   {
+    when: (selected) => selected.has("dms-design"),
+    command: "pnpm --dir packages/dms-design test",
+  },
+  {
     when: (selected) =>
       selected.has("playground") &&
       !selected.has("dms") &&

@@ -119,6 +119,12 @@ await test("a builder interface change selects every package that imports it (ca
   );
 });
 
+await test("a design compiler change selects only the design package (catches a dependency edge from a package that does not import it)", () => {
+  assert.deepEqual(affectedPackages(["packages/dms-design/src/compile.ts"]), [
+    "dms-design",
+  ]);
+});
+
 await test("a documentation-only change selects no package (catches a docs path treated as shared tooling)", () => {
   assert.deepEqual(
     affectedPackages([

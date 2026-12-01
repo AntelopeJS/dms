@@ -39,6 +39,12 @@ export const PACKAGES = [
     dependsOn: [],
   },
   {
+    name: "dms-design",
+    root: "packages/dms-design",
+    reads: [],
+    dependsOn: [],
+  },
+  {
     name: "dms",
     root: "packages/dms",
     reads: [
