@@ -136,8 +136,9 @@ export interface ConfigureTableViewOpts extends MutationOpts {
  * number or price column, a view's filters filterable columns and its sort sortable ones. A
  * footer figure also mounts the controller's summary route when it does not serve it. A
  * `kanban`, `grouped`, `card`, `displays` or `footer` option the page writes as code is refused
- * by name rather than overwritten, and `null` still removes it. Nothing is written when a choice
- * is refused, or when the page would not typecheck.
+ * by name rather than overwritten; `kanban: null`, `grouped: null` and `footer: null` still
+ * remove theirs. Nothing is written when a choice is refused, or when the page would not
+ * typecheck.
  */
 export const ConfigureTableView =
   InterfaceFunction<

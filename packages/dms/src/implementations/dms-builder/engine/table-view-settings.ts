@@ -194,6 +194,9 @@ function offeredAfter(
       ? Boolean(current.grouped) || locked.has("grouped")
       : settings.grouped;
   const offered = new Set<string>(displays ? listedIds(displays) : [TABLE]);
+  if (locked.has("displays")) {
+    offered.add(CARDS);
+  }
   if (kanban) {
     offered.add("kanban");
   }
