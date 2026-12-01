@@ -4,7 +4,7 @@ import type {
   RelationDescription,
 } from "@antelopejs/interface-database-catalog";
 import { expect } from "chai";
-import { catalogSchema } from "../../../mockup/database-schema";
+import { catalogSchema } from "../../../mockup";
 
 const WRITES = { insert: false, update: false, delete: false };
 
