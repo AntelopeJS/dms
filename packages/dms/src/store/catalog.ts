@@ -3,12 +3,16 @@ import path from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { getStoreConfig } from "../config";
-import type { StoreCatalogEntry } from "./types";
+import type { Freshness } from "./cache";
+import { packageDescription } from "./registry";
+import type { DescribedCatalogEntry, StoreCatalogEntry } from "./types";
 
 const BUNDLED_CATALOG_PATH = path.join(
   __dirname,
   "../../data/module-store/catalog.json",
 );
+/** The prefix of the i18n keys the dashboard names a catalog module with: `<prefix>.<id>.title`, `<prefix>.<id>.description`. */
+export const CATALOG_I18N_PREFIX = "$modules.store.catalog";
 const CATALOG_TTL_MS = 60 * 60 * 1000;
 const CATALOG_FETCH_TIMEOUT_MS = 10_000;
 const SUPPORTED_CATALOG_VERSION = 1;
@@ -111,4 +115,22 @@ export async function findCatalogEntry(
   id: string,
 ): Promise<StoreCatalogEntry | undefined> {
   return (await loadStoreCatalog()).find((entry) => entry.id === id);
+}
+
+/**
+ * `entries` with the npm `description` of each package, read in parallel and
+ * cached. An entry whose package npm cannot describe is returned as it is.
+ */
+export async function describeCatalog(
+  entries: readonly StoreCatalogEntry[],
+  projectPath: string,
+  freshness: Freshness = "cached",
+  lookup: typeof packageDescription = packageDescription,
+): Promise<DescribedCatalogEntry[]> {
+  return Promise.all(
+    entries.map(async (entry) => {
+      const description = await lookup(entry.package, projectPath, freshness);
+      return description === undefined ? entry : { ...entry, description };
+    }),
+  );
 }
