@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import type { StoreListing } from "#dms-core/app/types/module-store";
 import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
+import { useRegisteredSidebarWidgets } from "../../composables/block-preview/registeredSidebarWidgets";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
 import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
 
@@ -21,7 +22,7 @@ const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
-const { widgets: sidebarWidgets } = useSidebarWidgets();
+const sidebarWidgets = useRegisteredSidebarWidgets();
 const { $authFetch } = useAuthFetch();
 const errorPresenter = useApiErrorPresenter();
 

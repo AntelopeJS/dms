@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
+import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/build/composables/block-preview/registeredSidebarWidgets";
 import type {
   PreviewNavigation,
   PreviewOutboundMessage,
@@ -109,9 +110,6 @@ beforeEach(() => {
     processI18n: (text: string) =>
       text === "$modules.store.catalog.saas.title" ? "SaaS" : text,
   }));
-  vi.stubGlobal("useSidebarWidgets", () => ({
-    widgets: ref(REGISTERED_WIDGETS),
-  }));
   authFetch.mockReset();
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
   vi.stubGlobal("useApiErrorPresenter", () => ({
@@ -141,6 +139,7 @@ function mountStore(modules: PreviewStoreModule[]): void {
   app = createApp({
     render: () => h(MockupModuleStore, { modules }),
   });
+  app.provide(REGISTERED_SIDEBAR_WIDGETS, ref(REGISTERED_WIDGETS));
   registerStoreComponents(app);
   app.mount(host);
 }
