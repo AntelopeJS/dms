@@ -330,6 +330,38 @@ describe("when the blocks of a frame are drawn", () => {
     expect(isDone).toBe(true);
   });
 
+  it("waits while a block of the page has drawn nothing or a skeleton shows, and resolves once they are gone (fails when a page whose blocks have not mounted is called drawn)", async () => {
+    const frame = frameWith(
+      `<div data-dms-preview-block></div><div data-dms-preview-block><i class="animate-pulse"></i></div>`,
+    );
+    let isDone = false;
+
+    const drawn = whenDrawn(frame).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(isDone).toBe(false);
+
+    const [empty, skeleton] = frame.querySelectorAll(
+      "[data-dms-preview-block]",
+    );
+    defined(empty).innerHTML = `<div data-dms-block-state="ok">KPI</div>`;
+    defined(skeleton).innerHTML = `<div data-dms-block-state="ok">Chart</div>`;
+    await drawn;
+
+    expect(isDone).toBe(true);
+  });
+
+  it("resolves for a block that draws nothing once the grace is over, so a hidden block does not hold the page back (fails when an empty block holds it until the parent gives up)", async () => {
+    const frame = frameWith(`<div data-dms-preview-block></div>`);
+    const startedAt = Date.now();
+
+    await whenDrawn(frame);
+
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(350);
+    expect(Date.now() - startedAt).toBeLessThan(1500);
+  });
+
   it("waits while a font is loading (fails when the fonts are not waited for)", async () => {
     const frame = frameWith(`<div data-dms-block-state="ok">KPI</div>`);
     let release = () => {};
