@@ -4,9 +4,13 @@ import {
   type MockupEntityState,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
-  entitiesSource,
+  columnIcon,
+  entitiesRows,
   entitiesSpec,
+  entitiesTables,
+  parseExplorerTables,
 } from "../layers/dms-ui/app/entries/utils/mockupSchema";
+import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { CUSTOMERS, ORDERS } from "./helpers/mockup-entities";
 
 /** One field of every type the spec knows, a ref to `customers` among them. */
@@ -28,36 +32,28 @@ const SAMPLES: MockupEntityState = {
   pages: [],
 };
 
-const STRING = { kind: "string" };
-const NUMBER = { kind: "number" };
-
 function tableOf(entities: MockupEntityState[], name: string) {
-  return entitiesSource(entities).schema.tables.find(
-    (table) => table.name === name,
-  );
+  return entitiesTables(entities).find((table) => table.name === name);
 }
 
-describe("the explorer's source for the spec's entities", () => {
-  it("describes each field type as the explorer reads it: refinements for email, url and price, a union of literals for an enum, the key's string for a ref (fails when a type is drawn as another)", () => {
-    expect(tableOf([CUSTOMERS, SAMPLES], "samples")?.fields).toEqual({
-      id: STRING,
-      label: STRING,
-      contact: { kind: "refinement", base: STRING, name: "email" },
-      website: { kind: "refinement", base: STRING, name: "url" },
-      weight: NUMBER,
-      price: { kind: "refinement", base: NUMBER, name: "price" },
-      active: { kind: "boolean" },
-      madeAt: { kind: "date" },
-      size: {
-        kind: "union",
-        members: [
-          { kind: "literal", value: "s" },
-          { kind: "literal", value: "m" },
-          { kind: "literal", value: "l" },
-        ],
-      },
-      ownerId: STRING,
-    });
+describe("the tables of the spec's entities", () => {
+  it("labels each field type as the explorer draws it: the type's own name, an enum's quoted values joined by pipes, a ref the table it points at (fails when a type is drawn as another, or an enum shows its count)", () => {
+    expect(
+      tableOf([CUSTOMERS, SAMPLES], "samples")?.columns.map(
+        ({ name, type }) => [name, type],
+      ),
+    ).toEqual([
+      ["id", "string"],
+      ["label", "string"],
+      ["contact", "email"],
+      ["website", "url"],
+      ["weight", "number"],
+      ["price", "price"],
+      ["active", "boolean"],
+      ["madeAt", "date"],
+      ["size", '"s" | "m" | "l"'],
+      ["ownerId", "customers"],
+    ]);
   });
 
   it("is checked against every type the spec knows (fails when a type is added with no field here)", () => {
@@ -66,68 +62,144 @@ describe("the explorer's source for the spec's entities", () => {
     );
   });
 
-  it("makes one table per entity in the spec's order, each indexed on its id, in the one `mockup` schema with its counts (fails when a table is dropped or reordered, or the id is not indexed)", () => {
-    const { kind, schema } = entitiesSource([CUSTOMERS, ORDERS]);
-
-    expect(kind).toBe("static");
-    expect(schema.id).toBe("mockup");
-    expect(schema.tables.map((table) => table.name)).toEqual([
-      "customers",
-      "orders",
-    ]);
-    expect(schema.tables.map((table) => table.indexes)).toEqual([
-      { id: { fields: ["id"] } },
-      { id: { fields: ["id"] } },
-    ]);
-    expect(schema.stats).toEqual({
-      tableCount: 2,
-      elementCount: 5,
-      instanceCount: 0,
-    });
-    expect(schema.instances).toEqual([]);
+  it("makes one table per entity in the spec's order (fails when a table is dropped or reordered)", () => {
+    expect(
+      entitiesTables([CUSTOMERS, ORDERS]).map((table) => table.name),
+    ).toEqual(["customers", "orders"]);
   });
 
-  it("declares a relation for a ref, to the id of the entity it points to in the same schema, and none for another field (fails when the relation points to another table or schema, is many, or a plain field gets one)", () => {
-    const { schema } = entitiesSource([CUSTOMERS, ORDERS]);
-
-    expect(schema.tables.map((table) => table.relations)).toEqual([
-      [],
+  it("makes `id` the key, even when it is a number, and a ref to another entity a relation to it, no other field either (fails when the key is the first column instead of `id`, a ref to an entity has no `to`, or a plain field gets a role)", () => {
+    expect(
+      entitiesTables([CUSTOMERS, ORDERS]).map((table) =>
+        table.columns.map(({ name, role, to }) => [name, role, to]),
+      ),
+    ).toEqual([
       [
-        {
-          fromField: "customerId",
-          toSchema: "mockup",
-          toTable: "customers",
-          toField: "id",
-          many: false,
-        },
+        ["id", "key", undefined],
+        ["name", "plain", undefined],
+        ["email", "plain", undefined],
+      ],
+      [
+        ["id", "key", undefined],
+        ["customerId", "relation", "customers"],
+        ["total", "plain", undefined],
+        ["status", "plain", undefined],
+        ["placedAt", "plain", undefined],
       ],
     ]);
   });
 
-  it("keeps a ref to an entity the spec does not have as a plain key with no relation (fails when the diagram gets an edge to a table that is not drawn)", () => {
-    const table = tableOf([SAMPLES], "samples");
+  it("keeps a ref to an entity the spec does not have as a plain column of the key's string type (fails when the diagram gets a relation to a table that is not drawn)", () => {
+    const owner = tableOf([SAMPLES], "samples")?.columns.find(
+      (column) => column.name === "ownerId",
+    );
 
-    expect(table?.fields.ownerId).toEqual(STRING);
-    expect(table?.relations).toEqual([]);
+    expect(owner).toEqual({ name: "ownerId", type: "string", role: "plain" });
   });
 
-  it("badges a tenant-scoped entity's table, and no other, with no column modifier (fails when the badge is on every table, on none, or the mark is still put on the id column)", () => {
-    const { schema } = entitiesSource([CUSTOMERS, ORDERS]);
+  it("badges a tenant-scoped entity's table, and no other (fails when the badge is on every table, or on none)", () => {
+    const [customers, orders] = entitiesTables([CUSTOMERS, ORDERS]);
 
-    expect(schema.tables[1].badges).toEqual(["Tenant-scoped"]);
-    expect(schema.tables[1]).not.toHaveProperty("modifiers");
-    expect(schema.tables[0]).not.toHaveProperty("badges");
+    expect(orders?.badges).toEqual(["Tenant-scoped"]);
+    expect(customers?.badges).toEqual([]);
   });
 
   it("hands each entity's rows over keyed by its name (fails when rows are keyed by position or crossed between entities)", () => {
-    const { rows } = entitiesSource([CUSTOMERS, ORDERS]);
+    const rows = entitiesRows([CUSTOMERS, ORDERS]);
 
     expect(Object.keys(rows)).toEqual(["customers", "orders"]);
-    expect(rows.customers.map((row) => row.name)).toEqual([
+    expect(rows.customers?.map((row) => row.name)).toEqual([
       "Durand SA",
       "Martin & Co",
     ]);
-    expect(rows.orders.map((row) => row.id)).toEqual([1042, 1047, 2003]);
+    expect(rows.orders?.map((row) => row.id)).toEqual([1042, 1047, 2003]);
+  });
+});
+
+describe("the icon of a column", () => {
+  it("is the key's for a key, the arrow for a relation and the type's for a plain column, whatever the type of a key or a relation (fails when a key draws its type's icon, a relation loses its arrow, or a type is drawn with another's)", () => {
+    const icons = (columns: Parameters<typeof columnIcon>[0][]) =>
+      columns.map(columnIcon);
+
+    expect(
+      icons([
+        { name: "id", type: "number", role: "key" },
+        {
+          name: "ownerId",
+          type: "customers",
+          role: "relation",
+          to: "customers",
+        },
+        ...["string", "number", "price", "boolean", "date", "email", "url"].map(
+          (type) => ({ name: type, type, role: "plain" as const }),
+        ),
+        { name: "size", type: '"s" | "m"', role: "plain" },
+      ]),
+    ).toEqual([
+      "i-ph-key",
+      "i-ph-arrow-right",
+      "i-ph-text-aa",
+      "i-ph-hash",
+      "i-ph-hash",
+      "i-ph-toggle-left",
+      "i-ph-calendar",
+      "i-ph-at",
+      "i-ph-link",
+      "i-ph-list-bullets",
+    ]);
+  });
+
+  it("is a dot for a type it does not know (fails when an unknown type has no icon, or borrows the text one)", () => {
+    expect(columnIcon({ name: "geom", type: "geometry", role: "plain" })).toBe(
+      "i-ph-dot-outline",
+    );
+  });
+});
+
+describe("the tables of a connected database", () => {
+  const ORDERS_TABLE = {
+    name: "public.orders",
+    badges: ["Tenant-scoped"],
+    columns: [
+      { name: "id", type: "uuid", role: "key" },
+      {
+        name: "customer_id",
+        type: "public.customers",
+        role: "relation",
+        to: "public.customers",
+      },
+      { name: "total", type: "numeric", role: "plain" },
+    ],
+  };
+
+  it("reads the tables of the answer `{ tables }` as they are (fails when a column's `to`, a badge or a table is dropped)", () => {
+    expect(parseExplorerTables({ tables: [ORDERS_TABLE] })).toEqual([
+      ORDERS_TABLE,
+    ]);
+    expect(parseExplorerTables({ tables: [] })).toEqual([]);
+  });
+
+  it("refuses an answer that is not that, down to the column of a table: another shape, an unknown role, a type that is not a string, a badge that is not a string or a `to` that is not a string (fails when only the top level is checked, so a bad column reaches the diagram)", () => {
+    const withColumn = (column: JsonValue) => ({
+      tables: [{ ...ORDERS_TABLE, columns: [column] }],
+    });
+
+    for (const answer of [
+      undefined,
+      null,
+      [ORDERS_TABLE],
+      { tables: ORDERS_TABLE },
+      { tables: [{ ...ORDERS_TABLE, name: 7 }] },
+      { tables: [{ ...ORDERS_TABLE, columns: "id" }] },
+      { tables: [{ ...ORDERS_TABLE, badges: [1] }] },
+      { tables: [{ ...ORDERS_TABLE, badges: undefined }] },
+      withColumn({ name: "id", type: "uuid", role: "primary" }),
+      withColumn({ name: "id", type: 4, role: "key" }),
+      withColumn({ name: "id", type: "uuid", role: "key", to: 3 }),
+      withColumn(null),
+    ]) {
+      expect(parseExplorerTables(answer)).toBeUndefined();
+    }
   });
 });
 
