@@ -1,9 +1,6 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { RegisteringProxy } from "@antelopejs/interface-core";
-import {
-  type OwnedRegistration,
-  stampRegistrationOwner,
-} from "../internal/registration-owner";
+import { registrationOwners } from "../internal/registration-owner";
 import {
   categoryIdentity,
   dynamicMenuProviderIdentity,
@@ -57,10 +54,10 @@ class IdentifiedRegisteringProxy<T extends object> extends RegisteringProxy<
  * own context, so it could not tell otherwise.
  */
 class OwnedRegisteringProxy<
-  T extends OwnedRegistration,
+  T extends CategoryInfo | ModuleInfo | PageInfo,
 > extends IdentifiedRegisteringProxy<T> {
   override register(value: T): void {
-    stampRegistrationOwner(value);
+    registrationOwners.stamp(value);
     super.register(value);
   }
 }

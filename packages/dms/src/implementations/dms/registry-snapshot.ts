@@ -1,4 +1,4 @@
-import { registrationOwnerOf } from "@antelopejs/interface-dms/internal/registration-owner";
+import { registrationOwners } from "@antelopejs/interface-dms/internal/registration-owner";
 import { resolveCategoryInfo } from "@antelopejs/interface-dms/page/internal/category-resolution";
 import {
   pageExtensionOwnerOf,
@@ -62,8 +62,8 @@ function entryOf(info: CategoryInfo | PageInfo): RegisteredEntry {
     ...(info.description !== undefined && { description: info.description }),
     ...(parent !== undefined && { category: parent.fullId }),
     ...(info.module !== undefined && { module: info.module }),
-    ...(registrationOwnerOf(info) !== undefined && {
-      owner: registrationOwnerOf(info),
+    ...(registrationOwners.ownerOf(info) !== undefined && {
+      owner: registrationOwners.ownerOf(info),
     }),
   };
 }
@@ -80,8 +80,8 @@ export function readRegistrySnapshot(): RegistrySnapshot {
       title: info.title,
       ...(info.icon && { icon: info.icon }),
       ...(info.description && { description: info.description }),
-      ...(registrationOwnerOf(info) !== undefined && {
-        owner: registrationOwnerOf(info),
+      ...(registrationOwners.ownerOf(info) !== undefined && {
+        owner: registrationOwners.ownerOf(info),
       }),
     })),
     categories: Object.values(categoriesByFullId).map(entryOf),
@@ -97,8 +97,8 @@ export function readRegistrySnapshot(): RegistrySnapshot {
     ),
     tenantGates: listTenantAccessGates().map((gate) => ({
       id: gate.id,
-      ...(registrationOwnerOf(gate) !== undefined && {
-        owner: registrationOwnerOf(gate),
+      ...(registrationOwners.ownerOf(gate) !== undefined && {
+        owner: registrationOwners.ownerOf(gate),
       }),
     })),
   };

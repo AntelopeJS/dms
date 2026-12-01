@@ -1,17 +1,4 @@
 import { GetResponsibleModule } from "@antelopejs/interface-core";
-import type { CategoryInfo, ModuleInfo, PageInfo } from "../page/types";
-import type { TenantAccessGateInfo } from "../tenant-access";
-
-/**
- * A registration the DMS runtime keeps by what the registering module filed.
- *
- * @internal
- */
-export type OwnedRegistration =
-  | CategoryInfo
-  | ModuleInfo
-  | PageInfo
-  | TenantAccessGateInfo;
 
 /**
  * The property a registration carries to name the module that filed it. A
@@ -25,35 +12,40 @@ const REGISTRATION_OWNER = Symbol.for(
   "@antelopejs/interface-dms:registrationOwner",
 );
 
-type Stamped = OwnedRegistration & { [REGISTRATION_OWNER]?: string };
+type Stamped<T> = T & { [REGISTRATION_OWNER]?: string };
 
 /**
- * Records the module whose work is running as the owner of `registration`.
- * Leaves it unstamped when no module is running, so a registration made
- * outside one reads as owned by none.
+ * Stamps registrations of one family with the module that filed them and reads
+ * the stamp back. It names no registration type, so it imports none.
  *
  * @internal
  */
-export function stampRegistrationOwner(registration: OwnedRegistration): void {
-  const owner = GetResponsibleModule();
-  if (owner === undefined) return;
-  Object.defineProperty(registration, REGISTRATION_OWNER, {
-    value: owner,
-    configurable: true,
-    enumerable: false,
-    writable: false,
-  });
+export class RegistrationOwners<T extends object> {
+  /**
+   * Records the module whose work is running as the owner of `registration`.
+   * Leaves it unstamped when no module is running, so a registration made
+   * outside one reads as owned by none.
+   */
+  public stamp(registration: T): void {
+    const owner = GetResponsibleModule();
+    if (owner === undefined) return;
+    Object.defineProperty(registration, REGISTRATION_OWNER, {
+      value: owner,
+      configurable: true,
+      enumerable: false,
+      writable: false,
+    });
+  }
+
+  /**
+   * The id of the module that filed `registration`, as the runtime knows the
+   * module; undefined when it was filed outside any module.
+   */
+  public ownerOf(registration: T): string | undefined {
+    const stamped: Stamped<T> = registration;
+    return stamped[REGISTRATION_OWNER];
+  }
 }
 
-/**
- * The id of the module that filed `registration`, as the runtime knows the
- * module; undefined when it was filed outside any module.
- *
- * @internal
- */
-export function registrationOwnerOf(
-  registration: OwnedRegistration,
-): string | undefined {
-  const stamped: Stamped = registration;
-  return stamped[REGISTRATION_OWNER];
-}
+/** @internal */
+export const registrationOwners = new RegistrationOwners<object>();
