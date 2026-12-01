@@ -134,8 +134,10 @@ export interface ConfigureTableViewOpts extends MutationOpts {
  * Sets displays, named views and footer figures on the TableView of a page, checking each
  * against the columns of the table it reads: a kanban needs a single-choice column, a sum a
  * number or price column, a view's filters filterable columns and its sort sortable ones. A
- * footer figure also mounts the controller's summary route when it does not serve it. Nothing
- * is written when a choice is refused, or when the page would not typecheck.
+ * footer figure also mounts the controller's summary route when it does not serve it. A
+ * `kanban`, `grouped`, `card`, `displays` or `footer` option the page writes as code is refused
+ * by name rather than overwritten, and `null` still removes it. Nothing is written when a choice
+ * is refused, or when the page would not typecheck.
  */
 export const ConfigureTableView =
   InterfaceFunction<

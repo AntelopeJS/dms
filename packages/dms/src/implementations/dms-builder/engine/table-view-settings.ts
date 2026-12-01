@@ -131,9 +131,46 @@ interface SettingsPlan {
   summary: boolean;
 }
 
+/**
+ * The options the settings write over what the table holds, each with the setting that writes it
+ * and the setting that removes it with `null`. Written in code, such an option cannot be merged,
+ * so writing it would drop what the code holds.
+ */
+const MERGED_OPTIONS = [
+  { option: "kanban", pointer: "/kanban", removedBy: "kanban" },
+  { option: "grouped", pointer: "/grouped", removedBy: "grouped" },
+  { option: "card", pointer: "/cards/fields" },
+  { option: "displays", pointer: "/cards" },
+  { option: "footer", pointer: "/footer", removedBy: "footer" },
+] as const satisfies readonly {
+  option: string;
+  pointer: string;
+  removedBy?: keyof TableViewSettings;
+}[];
+
+/** Refuses a patch that writes over an option the page sets in code, unless the settings remove it. */
+function refuseCodeOptions(
+  check: Check,
+  patch: Patch,
+  locked: ReadonlySet<string>,
+  settings: TableViewSettings,
+): void {
+  for (const entry of MERGED_OPTIONS) {
+    const { option, pointer } = entry;
+    const removed = "removedBy" in entry && settings[entry.removedBy] === null;
+    if (Object.hasOwn(patch, option) && locked.has(option) && !removed) {
+      check.refuse(
+        pointer,
+        `the table's ${option} option is written in code, which the builder cannot merge into: edit it in code`,
+      );
+    }
+  }
+}
+
 /** The displays the table offers once the settings are written, in the switcher's order. */
 function offeredAfter(
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): OfferedDisplays {
   const listed = Array.isArray(current.displays)
@@ -149,9 +186,13 @@ function offeredAfter(
     displays = listed.filter((entry) => entry.id !== CARDS);
   }
   const kanban =
-    settings.kanban === undefined ? current.kanban : settings.kanban;
+    settings.kanban === undefined
+      ? Boolean(current.kanban) || locked.has("kanban")
+      : settings.kanban;
   const grouped =
-    settings.grouped === undefined ? current.grouped : settings.grouped;
+    settings.grouped === undefined
+      ? Boolean(current.grouped) || locked.has("grouped")
+      : settings.grouped;
   const offered = new Set<string>(displays ? listedIds(displays) : [TABLE]);
   if (kanban) {
     offered.add("kanban");
@@ -210,6 +251,7 @@ function groupedOption(
 function displayPatch(
   check: Check,
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): Patch {
   const patch: Patch = {};
@@ -235,7 +277,7 @@ function displayPatch(
     card.fields = settings.cards.fields;
     patch.card = card;
   }
-  const { displays, offered } = offeredAfter(current, settings);
+  const { displays, offered } = offeredAfter(current, locked, settings);
   if (settings.cards !== undefined) {
     patch.displays = displays;
   }
@@ -307,18 +349,20 @@ function footerPatch(
 function planSettings(
   columns: ReadonlyMap<string, Column>,
   current: Config,
+  locked: ReadonlySet<string>,
   settings: TableViewSettings,
 ): SettingsPlan {
   const check = new Check(columns);
-  const patch = displayPatch(check, current, settings);
+  const patch = displayPatch(check, current, locked, settings);
   if (settings.views !== undefined) {
-    const offered = offeredAfter(current, settings).offered;
+    const offered = offeredAfter(current, locked, settings).offered;
     patch.views =
       settings.views === null
         ? undefined
         : viewsOption(check, settings.views, offered);
   }
   Object.assign(patch, footerPatch(check, current, settings));
+  refuseCodeOptions(check, patch, locked, settings);
   return {
     patch,
     issues: check.issues,
@@ -419,7 +463,12 @@ export function configureTableView(
   const columns = new Map(
     resource.data.fields.map((field) => [field.name, columnOf(field)]),
   );
-  const planned = planSettings(columns, block.config ?? {}, settings);
+  const planned = planSettings(
+    columns,
+    block.config ?? {},
+    new Set(Object.keys(block.lockedOptions ?? {})),
+    settings,
+  );
   if (planned.issues.length > 0) {
     return {
       ok: false,
