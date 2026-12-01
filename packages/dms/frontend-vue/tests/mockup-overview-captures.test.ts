@@ -431,3 +431,51 @@ describe("storing the image of the first page", () => {
     expect(imageOf("p1")).not.toBeNull();
   });
 });
+
+describe("the captures of a page or a mockup that is gone", () => {
+  const urlOf = (page: string) => imageOf(page)?.getAttribute("src");
+
+  it("releases the capture of a page the spec no longer holds, and no other (fails when a removed page keeps its object URL until the tab closes)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    const [first, removed, last] = ["p1", "p2", "p3"].map(urlOf);
+    expect([first, removed, last].every(Boolean)).toBe(true);
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        pages: overviewPages(3).filter((page) => page.id !== "p2"),
+      }),
+    );
+
+    expect(urls.revoked).toEqual([removed]);
+    expect(urlOf("p1")).toBe(first);
+    expect(urlOf("p3")).toBe(last);
+  });
+
+  it("releases every capture of a mockup whose spec is gone, also those drawn once it is (fails when a mockup deleted through MCP or on disk keeps its object URLs)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    const drawn = ["p1", "p2", "p3"].map(urlOf);
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: overviewPages(3),
+        issues: [{ path: "", message: "spec.json is missing" }],
+      }),
+    );
+
+    expect(urls.revoked).toHaveLength(drawn.length);
+    expect(urls.revoked).toEqual(expect.arrayContaining(drawn));
+
+    await captureEveryPage(3);
+    const again = ["p1", "p2", "p3"].map(urlOf);
+    expect(again.every(Boolean)).toBe(true);
+
+    viewer.unmount();
+
+    expect(urls.revoked).toEqual(expect.arrayContaining(again));
+  });
+});
