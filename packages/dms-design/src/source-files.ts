@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { DesignIssue } from "./design-error";
 import { type JsonValue, parseJson } from "./json";
 
-export type FileRead = { readonly text: string } | { readonly refused: string };
+type FileRead = { readonly text: string } | { readonly refused: string };
 
 export type FileReader = (file: string) => FileRead | undefined;
 

@@ -48,7 +48,7 @@ const COLOR_FUNCTIONS = new Set<ColorSpace>([
 
 const PERCENT_SPACES = new Set<ColorSpace>(["hsl", "hwb"]);
 
-export function formatNumber(value: number): string {
+function formatNumber(value: number): string {
   return Object.is(value, -0) ? "0" : String(value);
 }
 
