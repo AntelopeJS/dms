@@ -42,7 +42,8 @@ export function resolveDataComponent(
   info: ComponentInfo | null | undefined,
   lookup: ComponentLookup,
 ): Component | undefined {
-  const name: unknown = info?.componentName;
+  if (!info) return undefined;
+  const name: unknown = info.componentName;
   if (!isString(name) || !name) return undefined;
   const component = lookup(name);
   if (!component) return issueComponent({ key: "unknown_component", name });
