@@ -76,7 +76,7 @@ function proposalAnswer(preview: { [key: string]: JsonValue }): McpToolResult {
       { type: "text", text: JSON.stringify(preview) },
       {
         type: "text",
-        text: `Nothing ran yet. Show this preview to the person you act for. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the person is asked to confirm before it runs.`,
+        text: `Nothing ran yet. Show this preview to the person you act for. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: a client that can show a confirmation prompt gets one from dms before it runs; otherwise calling ${EXECUTE_ACTION_TOOL_NAME} is the confirmation, so call it only once the person explicitly agreed to this preview.`,
       },
       {
         type: "text",
