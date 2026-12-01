@@ -28,6 +28,7 @@ import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
+import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupOverviewZoom from "./MockupOverviewZoom.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
@@ -363,7 +364,7 @@ onBeforeUnmount(() => {
         @pointerleave="hovered = undefined"
       >
         <div class="absolute bottom-full left-0" :style="labelStyle">
-          <div class="flex items-center gap-2 overflow-hidden pb-2 text-xs">
+          <div class="flex items-center gap-2 overflow-hidden pb-2 text-sm">
             <UIcon
               v-if="iconById.get(frame.id)"
               :name="iconById.get(frame.id)"
@@ -383,6 +384,7 @@ onBeforeUnmount(() => {
             >
               {{ pageById.get(frame.id)?.title }}
             </span>
+            <MockupPageLayoutLabel :layout="pageById.get(frame.id)?.layout" />
             <UIcon
               v-if="pageById.get(frame.id)?.menu === false"
               name="i-ph-eye-slash"
