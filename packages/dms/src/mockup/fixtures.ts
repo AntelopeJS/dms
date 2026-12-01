@@ -3,7 +3,7 @@ import { ownValue } from "../utils/own-value";
 import type {
   Json,
   JsonObject,
-  MockupIssue,
+  MockupWarning,
   MockupName,
   MockupNode,
 } from "./model";
@@ -53,7 +53,7 @@ export interface GeneratedPage {
 /** The page a node is compiled on: where its fixture references and its links point. */
 export interface FixtureScope extends LinkScope {
   /** What the page's nodes likely do not show as meant, filled as they compile. */
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
   fixtures: JsonObject;
   /** The generated form pages the page's tables open, filled as its nodes compile. */
   generatedPages: GeneratedPage[];

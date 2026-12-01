@@ -33,6 +33,7 @@ import type {
   MockupEntityState,
   MockupModule,
   MockupIssue,
+  MockupWarning,
   MockupName,
   MockupPageState,
   MockupState,
@@ -88,7 +89,7 @@ interface Entry {
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
   /** The fixture batches answered so far, by tenant and page: each is built once for this read of the spec. */
   batches: Map<string, FixtureBatchAnswer>;
 }

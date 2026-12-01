@@ -1,4 +1,5 @@
 import { stampedIdIssues } from "./anchor";
+import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";
 import { compileLayouts } from "./compile-layouts";
 import {
@@ -23,6 +24,7 @@ import type {
   MockupCategory,
   MockupEntityState,
   MockupIssue,
+  MockupWarning,
   MockupModule,
   MockupName,
   MockupNode,
@@ -122,7 +124,7 @@ export interface CompiledSpec {
   tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; the viewer draws it anyway. */
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
 }
 
 /**
@@ -192,6 +194,10 @@ export function compileSpec(
       ...tenantIssues(spec),
       ...stampedIdIssues(spec),
     ],
-    warnings: [...scope.warnings, ...scope.answers.warnings],
+    warnings: [
+      ...pageDescriptionWarnings(spec),
+      ...scope.warnings,
+      ...scope.answers.warnings,
+    ],
   };
 }

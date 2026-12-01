@@ -22,6 +22,7 @@ import type {
   Json,
   JsonObject,
   MockupIssue,
+  MockupWarning,
   MockupName,
   MockupSpec,
 } from "./model";
@@ -51,8 +52,8 @@ export interface SpecSource {
  * show as meant, which never refuses a write.
  */
 export type SpecWriteResult =
-  | { ok: true; digest: SpecDigest; warnings: MockupIssue[] }
-  | { ok: false; errors: MockupIssue[]; warnings: MockupIssue[] };
+  | { ok: true; digest: SpecDigest; warnings: MockupWarning[] }
+  | { ok: false; errors: MockupIssue[]; warnings: MockupWarning[] };
 
 /** The digest of `text`, the content of a `spec.json`. */
 export function digestOf(text: string): SpecDigest {

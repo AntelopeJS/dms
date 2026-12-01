@@ -6,6 +6,7 @@
     {
       "id": "orders",
       "title": "Orders",
+      "description": "Revenue, orders and refunds over the period, and every order placed.",
       "options": { "theme": "light", "locale": "en" },
       "fixtures": {
         "revenue": {
@@ -150,6 +151,7 @@
     {
       "id": "customer",
       "title": "Customer",
+      "description": "One customer's account details.",
       "options": { "theme": "dark" },
       "tree": [
         {
