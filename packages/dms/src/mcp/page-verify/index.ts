@@ -18,6 +18,7 @@ import { listFailures } from "./failures";
 import { guardWrites, type WriteGuard } from "./controls";
 import { checkInteractions } from "./interactions";
 import { compareWithMockup, type MockupTarget } from "./mockup";
+import { mockupModuleFailures } from "./modules";
 import { probePage } from "./page-probe";
 import {
   captureErrors,
@@ -41,6 +42,7 @@ export * from "./accounts";
 export * from "./failures";
 export * from "./forms";
 export * from "./mockup";
+export * from "./modules";
 export * from "./render";
 export * from "./page-probe";
 export * from "./redact-report";
@@ -372,6 +374,9 @@ export async function verifyPages(
   const notes: string[] = [];
   const workspace = await loadWorkspace();
   const account = await pickAccount(workspace, request.role, notes);
+  const failures = request.mockup
+    ? await mockupModuleFailures(request.mockup.name)
+    : [];
   const guard: WriteGuard = { submit: request.submit, writes: [] };
   const browser = await launchBrowser();
   const sessions = new Sessions(browser, request.origin);
@@ -397,8 +402,9 @@ export async function verifyPages(
       );
     }
     return {
-      ok: pages.every((page) => page.ok),
+      ok: failures.length === 0 && pages.every((page) => page.ok),
       dashboardUrl: request.origin,
+      failures,
       account: account.summary,
       notes,
       pages,

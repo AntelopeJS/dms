@@ -3,6 +3,7 @@ import { mockupAnnotationsTool } from "./mockup-annotations";
 import { mockupApplyToPageTool } from "./mockup-apply-to-page";
 import { mockupExportPdfTool } from "./mockup-export-pdf";
 import { mockupFromPageTool } from "./mockup-from-page";
+import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
 import { mockupReadSpecTool } from "./mockup-read-spec";
 import { mockupResolveAnnotationTool } from "./mockup-resolve-annotation";
@@ -20,6 +21,7 @@ export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupAnnotationsTool,
   mockupResolveAnnotationTool,
   mockupReadSpecTool,
+  mockupModuleCatalogTool,
   mockupWriteSpecTool,
   mockupPatchSpecTool,
   mockupFromPageTool,

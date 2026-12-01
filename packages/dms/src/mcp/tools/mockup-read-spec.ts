@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   type JsonObject,
   defaultMockupsDir,
-  moduleStates,
+  listedCatalogModules,
   parseSpecObject,
   readSpecText,
 } from "../../mockup";
@@ -21,16 +21,8 @@ function listMembers(members: string[]): string {
 
 /** Which package installs each catalog module the spec lists; empty when it lists none. */
 function packageNote(spec: JsonObject): string {
-  const ids = z
-    .array(z.unknown())
-    .catch([])
-    .parse(spec.modules)
-    .flatMap((entry) => {
-      const id = z.string().safeParse(entry);
-      return id.success ? [id.data] : [];
-    });
-  const named = moduleStates(ids).flatMap((entry) =>
-    entry.package === undefined ? [] : [`${entry.id} is ${entry.package}`],
+  const named = listedCatalogModules(spec.modules).map(
+    (entry) => `${entry.id} is ${entry.package}`,
   );
   if (named.length === 0) return "";
   return `Building the mockup installs its modules with \`ajs project modules add <package>\`: ${named.join(", ")}.`;
