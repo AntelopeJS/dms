@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 
 const URI_SCHEME = /^[a-z][\d+.a-z-]*:/iu;
+const ENCODED_OR_CONTROL = /%[\da-f]{2}|\p{Cc}/iu;
 
 export function resolvePath(
   from: string,
@@ -10,7 +11,8 @@ export function resolvePath(
     reference === "" ||
     reference.includes("\\") ||
     reference.startsWith("/") ||
-    URI_SCHEME.test(reference)
+    URI_SCHEME.test(reference) ||
+    ENCODED_OR_CONTROL.test(reference)
   ) {
     return undefined;
   }

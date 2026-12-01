@@ -170,7 +170,7 @@ await test("an envelope with only a name needs no resolver; a reader that demand
   assert.deepEqual(design?.files, ["theme.json"]);
 });
 
-await test("theme.json refuses unknown fields, free roles, logos outside brand/, an SVG e-mail logo and paths that leave the folder, each at its path", () => {
+await test("theme.json refuses unknown fields, free roles, logos outside brand/, an SVG e-mail logo and paths that leave the folder or that a decoder would change, each at its path", () => {
   const issues = issuesOf(() =>
     designOf({
       "theme.json": {
@@ -179,6 +179,11 @@ await test("theme.json refuses unknown fields, free roles, logos outside brand/,
         brand: {
           logo: {
             default: { light: "logo.svg" },
+            collapsed: { light: "brand/%2e%2e/secret.png" },
+            favicon: {
+              light: "brand/..%2fsecret.png",
+              dark: "brand/x\u0000.png",
+            },
             email: { light: "brand/logo.svg" },
           },
         },
@@ -188,8 +193,11 @@ await test("theme.json refuses unknown fields, free roles, logos outside brand/,
   );
   const paths = sorted(issues.map(({ file, path }) => `${file} ${path}`));
   assert.deepEqual(paths, [
+    "theme.json brand.logo.collapsed.light",
     "theme.json brand.logo.default.light",
     "theme.json brand.logo.email.light",
+    "theme.json brand.logo.favicon.dark",
+    "theme.json brand.logo.favicon.light",
     "theme.json roles.accent",
     "theme.json rols",
     "theme.json vision",

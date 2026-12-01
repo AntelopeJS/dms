@@ -46,7 +46,7 @@ design/
 
 ### `theme.json`
 
-Every field is optional. Paths are relative to the folder and may not leave it, neither through `..` nor through a link: `readDesign` refuses a file whose real path is outside the folder.
+Every field is optional. Paths are relative to the folder, written plain, without percent-encoding or control characters, and may not leave it, neither through `..` nor through a link: `readDesign` refuses a file whose real path is outside the folder.
 
 | Field | Holds |
 | --- | --- |

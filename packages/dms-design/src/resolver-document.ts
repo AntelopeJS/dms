@@ -152,7 +152,7 @@ class ResolverReader {
     if (file === undefined) {
       this.report(
         path,
-        `${reference} must be a relative path that stays inside the design directory`,
+        `${reference} must be a plain relative path that stays inside the design directory: no percent-encoding, no control character`,
       );
       return [];
     }

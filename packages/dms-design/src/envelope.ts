@@ -15,7 +15,8 @@ const relativePath = z.string().transform((path, context) => {
   if (resolved === undefined) {
     context.addIssue({
       code: "custom",
-      message: "must be a relative path that stays inside the design directory",
+      message:
+        "must be a plain relative path that stays inside the design directory: no percent-encoding, no control character",
     });
     return z.NEVER;
   }

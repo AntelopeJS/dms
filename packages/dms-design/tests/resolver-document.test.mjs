@@ -155,6 +155,7 @@ const REFUSED_SOURCES = [
   ["a part of a token file", { $ref: "base.tokens.json#/size" }],
   ["a remote file", { $ref: "https://example.com/base.tokens.json" }],
   ["a file outside the folder", { $ref: "../base.tokens.json" }],
+  ["a percent-encoded path", { $ref: "%2e%2e/base.tokens.json" }],
   [
     "a file with keys beside $ref that would override it",
     { $ref: "base.tokens.json", size: {} },
