@@ -377,6 +377,16 @@ function useZoomForwarding(isEnabled: boolean): void {
   });
 }
 
+/** The presses `dismiss` makes, which are the parent's and not the frame's own. */
+const dismissPresses = new WeakSet<Event>();
+
+/** Presses the frame's document outside any menu, which closes the menus and popovers it holds. */
+function pressOutsideMenus(): void {
+  const press = new PointerEvent("pointerdown", { bubbles: true });
+  dismissPresses.add(press);
+  document.documentElement.dispatchEvent(press);
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme and locale, and reports `ready`, each
@@ -451,6 +461,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       if (message.type !== "min-height" || !options.root.value) return;
       setMinHeight(options.root.value, message.height);
     },
+    dismiss: pressOutsideMenus,
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
@@ -460,8 +471,11 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     reportLayout();
   }
 
-  const onPress = (event: PointerEvent) =>
-    postToParent(previewPressMessage(event.button));
+  const onPress = (event: PointerEvent) => {
+    if (!dismissPresses.has(event)) {
+      postToParent(previewPressMessage(event.button));
+    }
+  };
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;

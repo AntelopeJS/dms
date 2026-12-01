@@ -137,11 +137,22 @@ export interface PreviewMinHeightMessage {
   height: number;
 }
 
+/**
+ * Parent → iframe: the pointer was pressed in the parent's document, outside
+ * the frame, which the frame's own document never sees. The frame closes the
+ * menus and popovers it holds open, as a press of its own outside them would.
+ */
+export interface PreviewDismissMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "dismiss";
+}
+
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
   | PreviewMinHeightMessage
+  | PreviewDismissMessage
   | PreviewCaptureRequestMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
@@ -368,6 +379,16 @@ function isMinHeightMessage(
   );
 }
 
+function isDismissMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewDismissMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "dismiss"
+  );
+}
+
 /**
  * The preview message `data` is, or undefined for anything else posted to the
  * window (another channel, a malformed tree): the page ignores those.
@@ -379,6 +400,7 @@ export function parsePreviewMessage(
     isThemeMessage(data) ||
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
+    isDismissMessage(data) ||
     isCaptureRequestMessage(data)
     ? data
     : undefined;
@@ -470,6 +492,10 @@ export function previewRenderMessage(
 
 export function previewInspectMessage(enabled: boolean): PreviewInspectMessage {
   return { channel: PREVIEW_CHANNEL, type: "inspect", enabled };
+}
+
+export function previewDismissMessage(): PreviewDismissMessage {
+  return { channel: PREVIEW_CHANNEL, type: "dismiss" };
 }
 
 export function previewMinHeightMessage(
