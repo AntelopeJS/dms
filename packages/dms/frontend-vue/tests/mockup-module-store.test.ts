@@ -2,7 +2,7 @@
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
-import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/build/composables/block-preview/registeredSidebarWidgets";
+import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 import type {
   PreviewNavigation,
   PreviewOutboundMessage,

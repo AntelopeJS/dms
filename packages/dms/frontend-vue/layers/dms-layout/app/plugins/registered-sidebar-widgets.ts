@@ -1,4 +1,4 @@
-import { REGISTERED_SIDEBAR_WIDGETS } from "#dms-ui/app/build/composables/block-preview/registeredSidebarWidgets";
+import { REGISTERED_SIDEBAR_WIDGETS } from "#dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 
 /**
  * Gives the UI layer the sidebar widgets registered with this layer's
