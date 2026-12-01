@@ -20,7 +20,6 @@ import { useMockupViewerExport } from "../../composables/block-preview/useMockup
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
-import { useMockupWarningFocus } from "../../composables/block-preview/useMockupWarningFocus";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
@@ -306,8 +305,7 @@ const {
   stageStyle,
   toFrame,
   onCanvasClick,
-  canvasElement,
-  stageElement,
+  focusWarning,
 } = useMockupPageFrame({
   name: props.name,
   editing,
@@ -315,6 +313,8 @@ const {
   shown,
   pages,
   currentPage: framePage,
+  spec,
+  requested: requestedPage,
   record,
   query,
   realData,
@@ -330,19 +330,6 @@ const {
   onSectionEdit: (edit) => sections.write(edit),
   onEscape: () =>
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
-});
-
-const warningFocus = useMockupWarningFocus({
-  spec,
-  pages,
-  requested: requestedPage,
-  openPage: database.openPage,
-  selection: editing.selection,
-  rects: editing.rects,
-  selected: editing.selected,
-  canvas: canvasElement,
-  stage: stageElement,
-  scale,
 });
 
 const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
@@ -383,7 +370,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
-      @warning="warningFocus.focus"
+      @warning="(database.close(), focusWarning($event))"
     />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"

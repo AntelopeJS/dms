@@ -13,12 +13,14 @@ import { renderAcknowledgments } from "../../utils/mockupActivation";
 import { followedRecord } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
+import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { MockupEditing } from "./useMockupEditing";
 import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
 import type { ClientPoint } from "./useMockupPins";
 import { useMockupSketchStates } from "./useMockupSketchStates";
+import { useMockupWarningFocus } from "./useMockupWarningFocus";
 import { usePreviewFrame } from "./usePreviewFrame";
 
 interface PageFrameOptions {
@@ -30,6 +32,10 @@ interface PageFrameOptions {
   shown: Readonly<Ref<MockupState | undefined>>;
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   currentPage: Readonly<Ref<MockupPageState | undefined>>;
+  /** The spec as edited, whose pointers the warnings name. */
+  spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  /** The id of the page the viewer was asked to open; none on the Overview. */
+  requested: Readonly<Ref<string | undefined>>;
   /** The row the page shows. */
   record: Readonly<Ref<string | undefined>>;
   /** The query of the page, as its URL gives it. */
@@ -162,15 +168,24 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     },
   );
 
+  const focusWarning = useMockupWarningFocus({
+    spec: options.spec,
+    pages: options.pages,
+    requested: options.requested,
+    openPage: (id) => options.openPage(id),
+    editing,
+    canvas: canvasElement,
+    stage: stageElement,
+    scale: size.scale,
+  });
+
   return {
     bridge,
     sketchStates,
     pageZoom,
     focusCanvas,
-    /** The canvas the frame is drawn in, which scrolls. */
-    canvasElement,
-    /** The element the frame is drawn in, scaled by the zoom. */
-    stageElement,
+    /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
+    focusWarning,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
     onCanvasClick(event: MouseEvent): void {
       if (event.target === event.currentTarget) deselect();

@@ -17,11 +17,12 @@ interface WarningFocusOptions {
   /** The id of the page the viewer was asked to open; none on the Overview. */
   requested: Readonly<Ref<string | undefined>>;
   openPage: (id: string) => void;
-  selection: Ref<string | undefined>;
-  /** The blocks the frame last reported, each where it is drawn. */
-  rects: Readonly<ShallowRef<readonly PreviewBlockRect[]>>;
-  /** Where the selected block is drawn in the frame, once the frame reported it. */
-  selected: Readonly<Ref<{ rect: PreviewRect } | undefined>>;
+  /** The selection, the blocks the frame last reported, and where the selected one is drawn. */
+  editing: {
+    selection: Ref<string | undefined>;
+    rects: Readonly<ShallowRef<readonly PreviewBlockRect[]>>;
+    selected: Readonly<Ref<{ rect: PreviewRect } | undefined>>;
+  };
   /** The canvas the frame is drawn in, which scrolls. */
   canvas: Readonly<ShallowRef<HTMLElement | null>>;
   /** The element the frame is drawn in, scaled by `scale` from its top left corner. */
@@ -63,7 +64,10 @@ function drawnPageId(
  * A warning on the page alone, such as a missing description, opens the page
  * at its top with nothing selected.
  */
-export function useMockupWarningFocus(options: WarningFocusOptions) {
+export function useMockupWarningFocus(
+  options: WarningFocusOptions,
+): (warning: MockupWarning) => void {
+  const { selection, rects, selected } = options.editing;
   const pending = shallowRef<Target & Pick<Scroll, "stale">>();
   const scrolling = shallowRef<Scroll>();
 
@@ -79,7 +83,7 @@ export function useMockupWarningFocus(options: WarningFocusOptions) {
     const target = pending.value;
     if (!target || options.requested.value !== target.page) return;
     pending.value = undefined;
-    options.selection.value = target.node;
+    selection.value = target.node;
     if (target.node === undefined) {
       scrolling.value = undefined;
       scrollTo(0);
@@ -91,10 +95,10 @@ export function useMockupWarningFocus(options: WarningFocusOptions) {
   watch([pending, options.requested], land, { flush: "post" });
 
   watch(
-    [scrolling, options.selected, options.rects],
+    [scrolling, selected, rects],
     ([scroll, block, rects]) => {
       if (!scroll) return;
-      if (options.selection.value !== scroll.node) {
+      if (selection.value !== scroll.node) {
         scrolling.value = undefined;
         return;
       }
@@ -121,24 +125,21 @@ export function useMockupWarningFocus(options: WarningFocusOptions) {
     { flush: "post" },
   );
 
-  return {
-    /** Goes to the block, or the page, `warning` is about. */
-    focus(warning: MockupWarning): void {
-      const warned = warnedNode(warning.block ?? warning.path);
-      if (!warned) return;
-      const page = drawnPageId(
-        options.pages.value,
-        options.spec.value,
-        warned.page,
-      );
-      if (!page) return;
-      const opened = options.requested.value !== page;
-      pending.value = {
-        page,
-        node: warned.node,
-        ...(opened && { stale: options.rects.value }),
-      };
-      if (opened) options.openPage(page);
-    },
+  return (warning) => {
+    const warned = warnedNode(warning.block ?? warning.path);
+    if (!warned) return;
+    const page = drawnPageId(
+      options.pages.value,
+      options.spec.value,
+      warned.page,
+    );
+    if (!page) return;
+    const opened = options.requested.value !== page;
+    pending.value = {
+      page,
+      node: warned.node,
+      ...(opened && { stale: rects.value }),
+    };
+    if (opened) options.openPage(page);
   };
 }

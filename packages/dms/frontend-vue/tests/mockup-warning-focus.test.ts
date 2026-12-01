@@ -90,7 +90,7 @@ const rects = (secondY: number) => [
 const RECTS = rects(400);
 
 let viewer: MountedViewer;
-const scrollTo = vi.fn<(options: ScrollToOptions) => void>();
+const scrollTo = vi.fn<HTMLElement["scrollTo"]>();
 
 const lastScroll = () => scrollTo.mock.lastCall?.[0];
 
@@ -104,9 +104,15 @@ const items = () => [
 
 let runtime: ReturnType<typeof stubMockupRuntime>;
 
-async function mount(query = { name: "demo", page: "orders" }) {
+async function mount(
+  query: Record<string, string> = { name: "demo", page: "orders" },
+) {
   scrollTo.mockClear();
-  HTMLElement.prototype.scrollTo = scrollTo;
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+    value: scrollTo,
+    configurable: true,
+    writable: true,
+  });
   runtime = stubMockupRuntime({ spec: spec(), blocks: [KPI_TYPE], query });
   viewer = await mountViewer();
   await viewer.publish("state", STATE);
