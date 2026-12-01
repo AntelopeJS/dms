@@ -295,7 +295,7 @@ describe("the image shown in the frame's place", () => {
     expect(rendered(viewer.posted).at(-1)?.header?.title).toBe("Page 3");
   });
 
-  it("shows no capture of a page whose key is not the page's now, so an edited page never shows its old drawing under the new one", async () => {
+  it("shows no capture of a page whose key is not the page's now, so an edited page never shows its old drawing under the new one (fails when the capture is shown whatever key it was drawn from)", async () => {
     await openBoard({
       p1: held(PAGES[0]),
       p2: held(PAGES[1], "c1-old"),

@@ -108,7 +108,7 @@ describe("[unit] mockup routes: the captures of the pages", () => {
       "desk",
     );
 
-  it("answers an empty record, with a tag, while no page was captured", async () => {
+  it("answers an empty record, with a tag, while no page was captured (fails when a mockup with no capture answers 404 or no tag, which its first revalidation needs)", async () => {
     const answer = await get();
 
     expect(answer.status).to.equal(200);
@@ -163,7 +163,7 @@ describe("[unit] mockup routes: the captures of the pages", () => {
     expect(await readdir(cacheFolder())).to.deep.equal(files);
   });
 
-  it("replaces the capture of a page when it is captured again for another key", async () => {
+  it("replaces the capture of a page when it is captured again for another key (fails when the first capture is kept, or a second one is stored beside it)", async () => {
     await put("home", capture({ key: "k4", image: dataUrl(WEBP_NEXT) }));
 
     const answer = listedSchema.parse((await get()).data);
@@ -172,7 +172,7 @@ describe("[unit] mockup routes: the captures of the pages", () => {
     expect(answer.home?.src).to.equal(dataUrl(WEBP_NEXT));
   });
 
-  it("keeps the images in the project's dependency cache, and none beside the spec, which is committed", async () => {
+  it("keeps the images in the project's dependency cache, and none beside the spec, which is committed (fails when an image is written into the mockup's own folder)", async () => {
     const files = (await readdir(cacheFolder())).sort();
 
     expect(files.filter((file) => file.endsWith(".json"))).to.deep.equal([
@@ -251,7 +251,7 @@ describe("[unit] mockup routes: what the captures refuse", () => {
         .etag,
     );
 
-  it("refuses a caller that is not the owner, and keeps nothing of their write", async () => {
+  it("refuses a caller that is not the owner, and keeps nothing of their write (fails when a route skips the owner check, or writes before it)", async () => {
     const before = await tag();
 
     const answers = await Promise.all([
@@ -288,7 +288,7 @@ describe("[unit] mockup routes: what the captures refuse", () => {
     expect(await tag()).to.equal(before);
   });
 
-  it("answers 404 for a page the mockup does not have, and for a mockup that does not exist", async () => {
+  it("answers 404 for a page the mockup does not have, and for a mockup that does not exist (fails when a capture of a page the spec lacks is stored, or a missing mockup answers an empty record)", async () => {
     const answers = await Promise.all([
       put("ghost", capture()),
       served().owner.put(`${MOCKUP_API}/nowhere/captures/home`, capture(), {

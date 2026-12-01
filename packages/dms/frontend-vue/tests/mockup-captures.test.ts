@@ -110,7 +110,7 @@ describe("the captures the server held", () => {
   const SRC = "data:image/webp;base64,AAAA";
   const BLOCK = { path: "block-0", rect: { x: 0, y: 0, width: 4, height: 2 } };
 
-  it("reads each page's key, image, height and blocks as the server sent them", () => {
+  it("reads each page's key, image, height and blocks as the server sent them (fails when a field is dropped or read from another one, which draws a page at the wrong height or without its pins)", () => {
     const seeded = parseSeededCaptures({
       home: { key: "k1", src: SRC, height: 900, blocks: [BLOCK] },
       orders: { key: "k2", src: SRC },
@@ -160,7 +160,7 @@ describe("the captures the server held", () => {
     expect(isCapturePersisted("demo", "home", "mine")).toBe(false);
   });
 
-  it("forgets what it held of a mockup when its captures are cleared", () => {
+  it("forgets what it held of a mockup when its captures are cleared, so the next viewer reads the server's again (fails when clearing keeps the seeded flag or the record of what the server holds)", () => {
     seedPageCaptures("demo", new Map([["home", { key: "k", url: SRC }]]));
 
     clearMockupCaptures("demo");
