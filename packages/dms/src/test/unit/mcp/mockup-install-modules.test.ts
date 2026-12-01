@@ -3,6 +3,8 @@ import { expect } from "chai";
 import { z } from "zod";
 import { isToolAllowed } from "../../../mcp/access";
 import { createInstallModulesTool } from "../../../mcp/tools/mockup-install-modules";
+import { currentOperation, modulesVersion, runStoreWork } from "../../../store";
+import { isStoreOperationRunning } from "../../../store/activity";
 import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
 
 const write = mockupTool("mockup_write_spec");
@@ -154,5 +156,89 @@ describe("[unit] mockup_install_modules", () => {
     expect(answerSchema.parse(JSON.parse(none.text)).modules).to.deep.equal([]);
     expect(unknown.isError).to.equal(true);
     expect(ran).to.deep.equal([]);
+  });
+});
+
+/** A promise a test settles by hand. */
+function deferred() {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { released, release };
+}
+
+describe("[unit] mockup_install_modules and the module store's operations", () => {
+  useWorkspace();
+
+  it("runs its installs as the store's one operation, so a store operation started meanwhile is refused, and frees the store and tells the mockups to read their modules again when it ends (fails when the tool installs outside the store's queue and its busy flag)", async () => {
+    await mockupListing(["mailing", "media"]);
+    const blocked = deferred();
+    const entered = deferred();
+    const started = modulesVersion();
+    const tool = createInstallModulesTool(async (packageName) => {
+      if (packageName === "@antelopejs/dms-media") {
+        entered.release();
+        await blocked.released;
+      }
+    });
+
+    const running = run(tool, { mockup: NAME, approved: true });
+    await entered.released;
+    const during = currentOperation();
+    const flag = isStoreOperationRunning();
+    const storeStart = await runStoreWork("install", "database", () =>
+      Promise.resolve("ran"),
+    );
+    blocked.release();
+    const result = await running;
+
+    expect(during).to.deep.include({ kind: "install", moduleId: "media" });
+    expect(flag).to.equal(true);
+    expect(storeStart.ran).to.equal(false);
+    expect(result.isError, result.text).to.equal(false);
+    expect(currentOperation()).to.equal(undefined);
+    expect(isStoreOperationRunning()).to.equal(false);
+    expect(modulesVersion()).to.be.above(started);
+  });
+
+  it("is refused, nothing installed, while a store operation runs, and runs again once it ends (fails when the tool installs over a running store operation)", async () => {
+    await mockupListing(["mailing"]);
+    const blocked = deferred();
+    const entered = deferred();
+    const { ran, install } = recorder();
+    const tool = createInstallModulesTool(install);
+
+    const storeWork = runStoreWork("update", "media", async () => {
+      entered.release();
+      await blocked.released;
+    });
+    await entered.released;
+    const refused = await run(tool, { mockup: NAME, approved: true });
+    blocked.release();
+    await storeWork;
+    const after = await run(tool, { mockup: NAME, approved: true });
+
+    expect(refused.isError).to.equal(true);
+    expect(refused.text).to.contain("busy");
+    expect(refused.text).to.contain("update on media");
+    expect(ran).to.deep.equal(["@antelopejs/dms-mailing"]);
+    expect(after.isError, after.text).to.equal(false);
+  });
+
+  it("frees the store when an install throws, and a second store operation then runs (fails when a failed install leaves the store busy for good)", async () => {
+    await mockupListing(["mailing"]);
+    const tool = createInstallModulesTool(() => {
+      throw new Error("exit 1");
+    });
+
+    const failed = await run(tool, { mockup: NAME, approved: true });
+    const next = await runStoreWork("install", "media", () =>
+      Promise.resolve("ran"),
+    );
+
+    expect(failed.isError).to.equal(true);
+    expect(currentOperation()).to.equal(undefined);
+    expect(next).to.deep.equal({ ran: true, value: "ran" });
   });
 });
