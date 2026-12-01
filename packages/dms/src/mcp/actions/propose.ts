@@ -130,6 +130,19 @@ function inverseKind(kind: string): "archive" | "restore" | "edit" | undefined {
   return undefined;
 }
 
+const RunOutcomeSchema = z.object({
+  results: z.array(z.object({ rowId: z.string().optional(), ok: z.boolean() })),
+});
+
+function succeededRows(outcome: McpActionProposal["outcome"]): Set<string> {
+  const results = RunOutcomeSchema.safeParse(outcome).data?.results ?? [];
+  return new Set(
+    results.flatMap((result) =>
+      result.ok && result.rowId !== undefined ? [result.rowId] : [],
+    ),
+  );
+}
+
 async function draftUndo(
   member: McpMember,
   reader: MemberClient,
@@ -138,14 +151,13 @@ async function draftUndo(
   const source = await GetModel(McpActionProposalModel, member.tenantId).find(
     undoOf,
   );
-  const ok =
-    z.object({ ok: z.boolean() }).safeParse(source?.outcome).data?.ok === true;
+  const succeeded = succeededRows(source?.outcome);
   const kind = source === undefined ? undefined : inverseKind(source.kind);
   if (
     source === undefined ||
     source.userId !== String(member.user._id) ||
     source.usedAt === undefined ||
-    !ok ||
+    succeeded.size === 0 ||
     kind === undefined
   ) {
     throw new ActionRefusal(
@@ -158,12 +170,16 @@ async function draftUndo(
   const { action, title } = await findAction(reader, inverseId);
   const rowIds = [
     ...new Set(source.requests.flatMap((request) => request.rowIds)),
-  ];
+  ].filter((rowId) => succeeded.has(rowId));
   if (kind !== "edit") {
     const drafted = await draft(reader, action, { rowIds });
     return { ...drafted, pageTitle: title };
   }
-  const edits = source.previous ?? {};
+  const edits = Object.fromEntries(
+    Object.entries(source.previous ?? {}).filter(([rowId]) =>
+      succeeded.has(rowId),
+    ),
+  );
   const rows = await visibleRows(reader, action, Object.keys(edits));
   return {
     action,

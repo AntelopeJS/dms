@@ -1,6 +1,7 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { McpActionProposalModel } from "../../db";
+import { SaleModel } from "../sales-host";
 import { ListAuditEvents } from "../../implementations/dms/audit-trail";
 import {
   AGENT_FLAGS_ROUTE,
@@ -347,6 +348,102 @@ async function editsARowPreviewsTheDiffAnd(): Promise<void> {
   expect(after.find((row) => row._id === sale?._id)?.amount).to.equal(before);
 }
 
+async function undoesOnlyTheEditsThatSucceeded(): Promise<void> {
+  const w = await world();
+  const edit = await actionId(w.ownerToken.token, SALES_PAGE, "edit");
+  const stamp = Date.now();
+  const labels = [`kept-${stamp}`, `gone-${stamp}`];
+  for (const label of labels) {
+    await clientOf(w.owner).post(`${SALES_ROUTE}/new`, {
+      label,
+      amount: 1,
+      costPrice: 1,
+    });
+  }
+  const sales = SalesList.parse(
+    (await clientOf(w.owner).get(`${SALES_ROUTE}/list?limit=100`)).data,
+  ).results;
+  const [kept, gone] = labels.map(
+    (label) => sales.find((row) => row.label === label)?._id ?? "",
+  );
+  const preview = await proposed(w.ownerToken.token, {
+    actionId: edit,
+    input: { rowIds: [kept ?? "", gone ?? ""], values: { amount: 9 } },
+  });
+  await GetModel(SaleModel, w.tenant).delete(gone ?? "");
+  const outcome = OutcomeAnswer.parse(
+    (await execute(w.ownerToken.token, preview.proposalId)).body,
+  );
+  expect(outcome.ok).to.equal(false);
+  expect(outcome.undoRef).to.equal(preview.proposalId);
+  const undo = await proposed(w.ownerToken.token, {
+    undoOf: outcome.undoRef ?? "",
+  });
+  expect(undo.rows.named.map((row) => row.id)).to.deep.equal([kept]);
+  expect(
+    OutcomeAnswer.parse(
+      (await execute(w.ownerToken.token, undo.proposalId)).body,
+    ).ok,
+  ).to.equal(true);
+  const after = SalesList.parse(
+    (await clientOf(w.owner).get(`${SALES_ROUTE}/list?limit=100`)).data,
+  ).results;
+  expect(after.find((row) => row._id === kept)?.amount).to.equal(1);
+}
+
+async function restoresOnlyTheArchivedRows(): Promise<void> {
+  const w = await world();
+  const archive = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "archive",
+  );
+  const rowIds = [idOf(w, "T-one"), idOf(w, "T-two")];
+  const preview = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds },
+  });
+  const outcome = OutcomeAnswer.parse(
+    (await execute(w.ownerToken.token, preview.proposalId)).body,
+  );
+  const model = GetModel(McpActionProposalModel, w.tenant);
+  const stored = await model.find(preview.proposalId);
+  expect(stored).to.not.equal(undefined);
+  if (stored !== undefined) {
+    await model.transition(stored, {
+      outcome: {
+        ok: false,
+        results: [
+          { rowId: rowIds[0] ?? "", ok: true, status: 200 },
+          { rowId: rowIds[1] ?? "", ok: false, status: 403 },
+        ],
+        undoRef: preview.proposalId,
+      },
+    });
+  }
+  const undo = await proposed(w.ownerToken.token, {
+    undoOf: outcome.undoRef ?? "",
+  });
+  expect(undo.rows.named.map((row) => row.id)).to.deep.equal([rowIds[0]]);
+  await execute(w.ownerToken.token, undo.proposalId);
+  expect(await isArchived(w, rowIds[0] ?? "")).to.equal(false);
+  expect(await isArchived(w, rowIds[1] ?? "")).to.equal(true);
+  const restore = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "restore",
+  );
+  await execute(
+    w.ownerToken.token,
+    (
+      await proposed(w.ownerToken.token, {
+        actionId: restore,
+        input: { rowIds: [rowIds[1] ?? ""] },
+      })
+    ).proposalId,
+  );
+}
+
 describe("[integration] /dms/mcp dashboard actions: proposals and execute", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
@@ -417,6 +514,16 @@ describe("[integration] /dms/mcp dashboard actions: proposals and execute", func
     it(
       "edits a row, previews the diff, and undoes it to the previous value (fails if the diff or the undo is wrong)",
       editsARowPreviewsTheDiffAnd,
+    );
+
+    it(
+      "offers an undo of an edit with one failed row that writes back only the row that changed (fails if a partly failed run has no undo, or its undo writes the failed row)",
+      undoesOnlyTheEditsThatSucceeded,
+    );
+
+    it(
+      "restores only the rows an archive's outcome records as archived (fails if the undo is drafted from the requests rather than the outcome)",
+      restoresOnlyTheArchivedRows,
     );
   });
 });
