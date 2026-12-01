@@ -7,7 +7,8 @@ import {
   Put,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { etagMatches, type FixtureBatchAnswer } from "./fixture-batch";
+import { etagMatches } from "./etag";
+import type { FixtureBatchAnswer } from "./fixture-batch";
 import { findRow, MOCKUP_API, parseRows } from "./fixtures";
 import type { Json, JsonObject } from "./model";
 import { fixtureKeySchema, jsonObjectSchema, pageIdSchema } from "./model";

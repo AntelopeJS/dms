@@ -406,15 +406,3 @@ function answerOf(pages: ReadonlyMap<string, Kept>): PageCapturesView {
   }
   return { etag: `"${tag.digest("hex")}"`, json: JSON.stringify(body) };
 }
-
-/**
- * Whether the `If-None-Match` header of a request names `etag`, which makes
- * its copy current: a list of tags, any of them weak, or `*`.
- */
-export function matchesEtag(header: string | undefined, etag: string): boolean {
-  if (header === undefined) return false;
-  return header
-    .split(",")
-    .map((tag) => tag.trim().replace(/^W\//, ""))
-    .some((tag) => tag === "*" || tag === etag);
-}

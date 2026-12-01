@@ -9,12 +9,12 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { type MockupName, pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import {
   MAX_PAGE_CAPTURE_BODY_BYTES,
-  matchesEtag,
   PageCaptureStore,
   pageCaptureCacheDir,
   parsePageCapture,
@@ -76,7 +76,7 @@ export function registerPageCaptureRoutes(
       const { response } = context;
       response.addHeader("ETag", view.etag);
       response.addHeader("Cache-Control", CAPTURES_CACHE_CONTROL);
-      if (matchesEtag(context.rawRequest.headers["if-none-match"], view.etag)) {
+      if (etagMatches(context.rawRequest.headers["if-none-match"], view.etag)) {
         response.getWriteStream("application/json", HTTP_NOT_MODIFIED).end();
         return;
       }

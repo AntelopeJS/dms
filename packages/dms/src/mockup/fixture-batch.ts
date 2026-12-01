@@ -210,16 +210,3 @@ export function withBatchRoutes(
         };
   });
 }
-
-/**
- * Whether an `If-None-Match` header lists `etag`: a comma separated list of
- * entity tags, each compared weakly.
- */
-export function etagMatches(
-  header: string | string[] | undefined,
-  etag: string,
-): boolean {
-  return (Array.isArray(header) ? header : [header ?? ""])
-    .flatMap((value) => value.split(","))
-    .some((value) => value.trim().replace(/^W\//, "") === etag);
-}

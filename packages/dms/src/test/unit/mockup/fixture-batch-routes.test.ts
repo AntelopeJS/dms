@@ -196,7 +196,7 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
     ({ owner } = served());
   });
 
-  it("sends a strong ETag and answers 304 with no body to a request that lists it, and 200 to one that lists another (fails when the route ignores If-None-Match, or sends a weak tag)", async () => {
+  it("sends a strong ETag and answers 304 with no body to a request that lists it, and 200 to one that lists another and 304 to `*` (fails when the route ignores If-None-Match, reads `*` as a tag, or sends a weak tag)", async () => {
     const first = await owner.get(`${PLAIN}/orders/fixtures`);
     const etag = String(first.headers.etag);
     const ifNoneMatch = (value: string) => ({
@@ -215,6 +215,7 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
       `${PLAIN}/orders/fixtures`,
       ifNoneMatch('"stale"'),
     );
+    const any = await owner.get(`${PLAIN}/orders/fixtures`, ifNoneMatch("*"));
 
     expect(etag).to.match(/^"[^"]+"$/);
     expect(first.headers["cache-control"]).to.equal("private, no-cache");
@@ -223,6 +224,7 @@ describe("[unit] mockup fixture batch route: the ETag and who may read it", () =
     expect(again.headers.etag).to.equal(etag);
     expect(listed.status).to.equal(304);
     expect(stale.status).to.equal(200);
+    expect(any.status).to.equal(304);
     expect(batchOf(stale)).to.deep.equal(batchOf(first));
   });
 

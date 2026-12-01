@@ -13,7 +13,7 @@ import {
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
 import { z } from "zod";
-import { etagMatches } from "./fixture-batch";
+import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
