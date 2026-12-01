@@ -292,6 +292,35 @@ describe("options a block binds onto the components it draws", () => {
     expect(issueOf(host)).toBeUndefined();
   });
 
+  it("still refuses a handler attribute beside the status type's options, in any case (fails when the exemption reaches past those two names)", async () => {
+    for (const handler of [
+      "onclick",
+      "ONCLICK",
+      "onmouseover",
+      "onlineLabelx",
+    ]) {
+      const host = await render(DisplayValue, {
+        modelValue: "Paid",
+        type: "status",
+        onlineLabel: "$common.status.online",
+        [handler]: "window.__pwn = 1",
+      });
+      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+      expect(executable(host)).toBeNull();
+    }
+  });
+
+  it("draws a value beside a listener-form key, which writes no attribute (fails when listeners and handler attributes are told apart no more)", async () => {
+    const host = await render(DisplayValue, {
+      modelValue: "Paid",
+      type: "string",
+      onClick: "window.__pwn = 1",
+    });
+    expect(issueOf(host)).toBeUndefined();
+    expect(executable(host)).toBeNull();
+    expect(host.textContent).toContain("Paid");
+  });
+
   it("refuses a value whose options would write into its element (fails when the options fall through to the element)", async () => {
     const host = await render(DisplayValue, {
       modelValue: "Paid",
