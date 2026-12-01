@@ -342,3 +342,55 @@ await test("only the input roles the DMS declares can be pointed, and formulas r
     "undefined inputRoles.primary",
   ]);
 });
+
+await test("an input role name has no part of digits alone, so --ui-color-<name>-<step> reads one way, in the DMS declaration and in theme.json; a compiler that takes the first digits for the step fails it", () => {
+  const issues = issuesOf(() =>
+    compileDesign([], {
+      inputRoles: { assistant: "secondary", "assistant-2": "primary" },
+      formulas: { light: { "--test": "var(--ui-color-assistant-2-600)" } },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ path }) => path)), [
+    "formulas.light.--test",
+    "inputRoles.assistant-2",
+  ]);
+  const pointed = issuesOf(() =>
+    designOf({ "theme.json": { inputRoles: { "assistant-2": "primary" } } }),
+  );
+  assert.deepEqual(
+    pointed.map(({ path }) => path),
+    ["inputRoles.assistant-2"],
+  );
+  const { css } = compileDesign([], {
+    inputRoles: { "side-panel": "primary", "assistant-v2": "info" },
+    formulas: {
+      light: {
+        "--panel": "var(--ui-color-side-panel-600)",
+        "--v2": "var(--ui-color-assistant-v2-50)",
+      },
+    },
+  });
+  assert.equal(
+    blockOf(css, ROOT).get("--panel"),
+    "var(--ui-color-primary-600)",
+  );
+  assert.equal(blockOf(css, ROOT).get("--v2"), "var(--ui-color-info-50)");
+});
+
+await test("a formula reads --ui-color- only as a shade of a role or an input role; a compiler that leaves another --ui-color- name in the CSS fails it", () => {
+  const issues = issuesOf(() =>
+    compileDesign([], {
+      ...ASSISTANT,
+      formulas: {
+        light: {
+          "--bare": "var(--ui-color-assistant)",
+          "--tail": "var(--ui-color-assistant-600-strong)",
+        },
+      },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ path }) => path)), [
+    "formulas.light.--bare",
+    "formulas.light.--tail",
+  ]);
+});
