@@ -166,7 +166,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   watch(
     () => options.currentPage.value?.id,
     () => {
-      if (options.isPreviewing.value) editing.setLayout([]);
+      editing.setLayout([]);
     },
   );
 

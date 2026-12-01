@@ -8,24 +8,24 @@ export const ACTIVATION_FADE_MS = 150;
  * until the frame acknowledged that page's render drawn, during which the
  * page's capture, when it has one, shows in the frame's place and the frame
  * itself is not seen. It is `drawn` from then. A page opened while another is
- * drawn is `swapping`: the frame keeps showing the page it drew, in full,
- * until it acknowledged the new page's render drawn, so the switch is
- * invisible.
+ * drawn in the same document is `swapping`: the frame keeps showing the page
+ * it drew, in full, until it acknowledged the new page's render drawn, so the
+ * switch is invisible. A new document has drawn nothing yet, so a page opened
+ * in one renders.
  */
 export type Activation =
   | { phase: "idle" }
-  | { phase: "rendering"; scope: string }
-  | { phase: "swapping"; scope: string }
-  | { phase: "drawn"; scope: string };
+  | { phase: "rendering" | "swapping" | "drawn"; scope: string; document: string };
 
 /**
  * What moves the page view from one {@link Activation} to the next: a page is
- * opened, or what the frame draws changed (`open`, which `scope` names); the
+ * opened, or what the frame draws changed (`open`, which `scope` names, in the
+ * frame's `document`, the URL it loads); the
  * frame acknowledged the render of the page `scope` names drawn (`drawn`); the
  * Overview shows again (`close`).
  */
 export type ActivationEvent =
-  | { type: "open"; scope: string }
+  | { type: "open"; scope: string; document: string }
   | { type: "drawn"; scope: string }
   | { type: "close" };
 
@@ -57,14 +57,26 @@ export function nextActivation(
 ): Activation {
   switch (event.type) {
     case "open":
-      if (state.phase !== "idle" && state.scope === event.scope) return state;
-      return state.phase === "drawn" || state.phase === "swapping"
-        ? { phase: "swapping", scope: event.scope }
-        : { phase: "rendering", scope: event.scope };
+      if (
+        state.phase !== "idle" &&
+        state.scope === event.scope &&
+        state.document === event.document
+      )
+        return state;
+      return {
+        phase:
+          state.phase !== "idle" &&
+          state.phase !== "rendering" &&
+          state.document === event.document
+            ? "swapping"
+            : "rendering",
+        scope: event.scope,
+        document: event.document,
+      };
     case "drawn":
       return (state.phase === "rendering" || state.phase === "swapping") &&
         state.scope === event.scope
-        ? { phase: "drawn", scope: state.scope }
+        ? { ...state, phase: "drawn" }
         : state;
     case "close":
       return { phase: "idle" };

@@ -212,8 +212,10 @@ describe("opening a page", () => {
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
   });
+});
 
-  it("keeps the drawn page's frame seen and opaque, with no capture over it, while another page swaps in, and ends the swap on the acknowledgment of the new page alone (fails when switching pages hides the frame, shows the new page's capture over it, or lets the old page's acknowledgment end the swap)", async () => {
+describe("switching pages", () => {
+  it("keeps the drawn page's frame seen and opaque, with no capture over it and taking no click, while another page swaps in, and ends the swap on the acknowledgment of the new page alone (fails when switching pages hides the frame, shows the new page's capture over it, lets a click on the old page select a block of the new one, or lets the old page's acknowledgment end the swap)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     allowMotion();
@@ -227,7 +229,7 @@ describe("opening a page", () => {
 
     expect(phase()).toBe("swapping");
     expect(isHidden()).toBe(false);
-    expect(frame()?.classList.contains("pointer-events-none")).toBe(false);
+    expect(frame()?.classList.contains("pointer-events-none")).toBe(true);
     expect(image()).toBeNull();
     expect(rendered(viewer.posted).at(-1)?.header?.title).toBe("Page 3");
 
@@ -239,6 +241,7 @@ describe("opening a page", () => {
 
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
+    expect(frame()?.classList.contains("pointer-events-none")).toBe(false);
     expect(image()).toBeNull();
   });
 

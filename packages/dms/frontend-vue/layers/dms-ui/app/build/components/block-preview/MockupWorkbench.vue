@@ -288,6 +288,7 @@ const activation = useMockupViewerActivation({
   tenant,
   realData,
   width,
+  document: previewSrc,
   isRequested: computed(() => requestedPage.value !== undefined),
   isSettled: overview.isSettled,
 });
@@ -431,7 +432,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 class="bg-default ring-default relative block rounded-md ring-1"
                 :class="
                   activation.isFrameShown.value
-                    ? 'opacity-100 transition-opacity duration-150 motion-reduce:transition-none'
+                    ? [
+                        'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
+                        !activation.isFrameInteractive.value &&
+                          'pointer-events-none',
+                      ]
                     : 'pointer-events-none opacity-0'
                 "
                 :src="activation.isBooted.value ? previewSrc : undefined"

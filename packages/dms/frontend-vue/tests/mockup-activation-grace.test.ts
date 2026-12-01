@@ -8,6 +8,7 @@ import {
 
 const SCOPE = "page-b";
 const GRACE_MS = 2_000;
+const DOCUMENT = "/dms-preview?mockup=page";
 
 let unmount: () => void = () => undefined;
 
@@ -18,6 +19,7 @@ async function openPage(): Promise<MockupActivation> {
       setup() {
         activation = useMockupActivation({
           scope: ref<string | undefined>(SCOPE),
+          document: ref(DOCUMENT),
           capture: ref(undefined),
           isRequested: ref(true),
           isSettled: ref(true),
@@ -82,6 +84,7 @@ describe("the grace of a swap", () => {
         setup() {
           activation = useMockupActivation({
             scope,
+            document: ref(DOCUMENT),
             capture: ref(undefined),
             isRequested: ref(true),
             isSettled: ref(true),
@@ -105,5 +108,40 @@ describe("the grace of a swap", () => {
     await vi.advanceTimersByTimeAsync(GRACE_MS);
 
     expect(activation.phase.value).toBe("drawn");
+  });
+
+  it("ends a swap whose render is never handed to the frame, as when the page's fixtures cannot be read, and keeps the page before unclickable until then (fails when the page before stays on screen and takes clicks for good)", async () => {
+    const scope = ref<string | undefined>("page-a");
+    let activation: MockupActivation | undefined;
+    const app = createApp(
+      defineComponent({
+        setup() {
+          activation = useMockupActivation({
+            scope,
+            document: ref(DOCUMENT),
+            capture: ref(undefined),
+            isRequested: ref(true),
+            isSettled: ref(true),
+          });
+          return () => null;
+        },
+      }),
+    );
+    app.mount(document.createElement("div"));
+    unmount = () => app.unmount();
+    await nextTick();
+    if (!activation) throw new Error("the activation did not mount");
+    activation.acknowledge("page-a");
+    await nextTick();
+    expect(activation.isFrameInteractive.value).toBe(true);
+    scope.value = "page-b";
+    await nextTick();
+
+    expect(activation.phase.value).toBe("swapping");
+    expect(activation.isFrameInteractive.value).toBe(false);
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+
+    expect(activation.phase.value).toBe("drawn");
+    expect(activation.isFrameInteractive.value).toBe(true);
   });
 });

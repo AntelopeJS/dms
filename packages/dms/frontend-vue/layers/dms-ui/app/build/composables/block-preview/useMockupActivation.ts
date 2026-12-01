@@ -28,6 +28,8 @@ const DRAWN_ACK_TIMEOUT_MS = 2_000;
 interface ActivationOptions {
   /** What the frame is to draw, from `activationScope`; undefined while the Overview shows. */
   scope: Readonly<Ref<string | undefined>>;
+  /** The URL the frame loads: a page opened in another document renders behind its capture, since that document drew nothing yet. */
+  document: Readonly<Ref<string>>;
   /** The image of the page to open that matches what the frame is to draw, if there is one. */
   capture: Readonly<Ref<PageCapture | undefined>>;
   /** Whether a page is asked for, as the URL names one: the frame boots at once, before the state that holds the page arrived. */
@@ -77,11 +79,23 @@ export function useMockupActivation(options: ActivationOptions) {
   }
 
   watch(
-    options.scope,
-    (scope) =>
-      send(scope === undefined ? { type: "close" } : { type: "open", scope }),
+    [options.scope, options.document],
+    ([scope, document]) =>
+      send(
+        scope === undefined
+          ? { type: "close" }
+          : { type: "open", scope, document },
+      ),
     { immediate: true },
   );
+
+  function armGrace(scope: string): void {
+    clearTimeout(grace);
+    grace = setTimeout(
+      () => send({ type: "drawn", scope }),
+      DRAWN_ACK_TIMEOUT_MS,
+    );
+  }
   watch(
     state,
     (now, before) => {
@@ -89,6 +103,11 @@ export function useMockupActivation(options: ActivationOptions) {
       clearTimeout(grace);
       if (now.phase === "rendering") {
         isCovered.value = true;
+        return;
+      }
+      if (now.phase === "swapping") {
+        armGrace(now.scope);
+        isCovered.value = false;
         return;
       }
       if (
@@ -142,16 +161,14 @@ export function useMockupActivation(options: ActivationOptions) {
         now.scope !== scope
       )
         return;
-      clearTimeout(grace);
-      grace = setTimeout(
-        () => send({ type: "drawn", scope }),
-        DRAWN_ACK_TIMEOUT_MS,
-      );
+      armGrace(scope);
     },
     /** Whether the frame is to be seen: from the moment it acknowledged the page's render drawn, and while it swaps one page for another, which it keeps showing the page drawn before. */
     isFrameShown: computed(
       () => state.value.phase === "drawn" || state.value.phase === "swapping",
     ),
+    /** Whether the frame takes clicks: only once it drew the page open, never while it still shows the page before. */
+    isFrameInteractive: computed(() => state.value.phase === "drawn"),
     /** The image shown in the frame's place: while the page renders, and until the frame is opaque over it. */
     image: computed(() =>
       isCovered.value ? options.capture.value : undefined,
