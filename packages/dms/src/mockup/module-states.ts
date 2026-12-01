@@ -9,7 +9,7 @@ import {
   runningModuleIds,
   uninstalledModuleReason,
 } from "./module-install";
-import type { MockupIssue, MockupSpecModule } from "./model";
+import type { MockupIssue, MockupSpecModule, MockupWarning } from "./model";
 import { catalogModuleIssues, isCatalogModule } from "./modules";
 import type {
   MockupInstalledModule,
@@ -180,7 +180,7 @@ export function hasTenancy(modules: readonly MockupModule[]): boolean {
 export interface CompiledModules {
   modules: MockupModule[];
   issues: MockupIssue[];
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
 }
 
 /**
@@ -196,18 +196,26 @@ export function compileModules(
   const issues = catalogModuleIssues(modules, context.catalog).map(
     ({ path, message }) => ({ path: jsonPointer(path), message }),
   );
-  const warnings = modules.flatMap((entry, index): MockupIssue[] => {
+  const warnings = modules.flatMap((entry, index): MockupWarning[] => {
     if (!isCatalogModule(entry)) return [];
     const found = context.catalog.find((candidate) => candidate.id === entry);
-    const reason = found
-      ? uninstalledModuleReason(
-          { id: found.id, package: found.package },
-          context,
-        )
-      : undefined;
-    return reason === undefined
-      ? []
-      : [{ path: jsonPointer(["modules", index]), message: reason }];
+    if (found === undefined) return [];
+    const reason = uninstalledModuleReason(
+      { id: found.id, package: found.package },
+      context,
+    );
+    if (reason === undefined) return [];
+    const path = jsonPointer(["modules", index]);
+    const remedy = context.declarations.has(found.id)
+      ? "do what the warning says"
+      : `ask the user, then call mockup_install_modules with approved: true, which runs \`${installCommand(found.package)}\``;
+    return [
+      {
+        path,
+        message: reason,
+        fix: `${remedy}, or remove the module, { "op": "remove", "path": "${path}" }`,
+      },
+    ];
   });
   return { modules: states, issues, warnings };
 }

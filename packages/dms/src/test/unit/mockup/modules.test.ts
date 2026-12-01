@@ -24,7 +24,14 @@ function specWith(modules?: Json): JsonObject {
   return {
     version: 1,
     ...(modules !== undefined && { modules }),
-    pages: [{ id: "home", title: "Home", tree: [] }],
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        description: "The app's landing page.",
+        tree: [],
+      },
+    ],
   };
 }
 
@@ -90,7 +97,7 @@ describe("[unit] mockup modules", () => {
     expect((await compiled(specWith([]))).modules).to.equal(undefined);
   });
 
-  it("warns of a listed catalog module the project does not run, naming its install command at its index, and not of one it runs (fails when a missing module draws no warning or a running one does)", async () => {
+  it("warns of a listed catalog module the project does not run, naming its install command at its index and the approved install or its removal as the fix, and not of one it runs (fails when a missing module draws no warning, a running one does, or the fix skips the user's approval)", async () => {
     const { warnings, issues } = await compiled(
       specWith(["mailing", "media"]),
       ["media"],
@@ -102,6 +109,7 @@ describe("[unit] mockup modules", () => {
         path: "/modules/0",
         message:
           "modules: the mockup installs mailing (@antelopejs/dms-mailing), which the project does not have: run `ajs project modules add @antelopejs/dms-mailing` in the project, then restart the backend",
+        fix: 'ask the user, then call mockup_install_modules with approved: true, which runs `ajs project modules add @antelopejs/dms-mailing`, or remove the module, { "op": "remove", "path": "/modules/0" }',
       },
     ]);
   });
