@@ -3,8 +3,11 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import type { PageInfo } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
+import { z } from "zod";
 import { isToolAllowed } from "../../../mcp/access";
+import { targetPlaceholder } from "../../../mockup";
 import {
+  compareDrawn,
   listFailures,
   pickMember,
   type PageProbe,
@@ -331,6 +334,44 @@ function checksRolesAndListsFailures(): void {
   });
 }
 
+function skipsTheExtensionPlaceholder(): void {
+  it("lists no missing block for the placeholder of an extension's target, and still lists a block the page lacks", () => {
+    const html = z
+      .string()
+      .parse(targetPlaceholder("sales.order").options?.html);
+    const drawn = [
+      { path: "block-0", componentName: "dms-kpi-card", rect: null },
+      {
+        path: "block-1",
+        sketchHtml: html,
+        rect: null,
+      },
+      { path: "block-2", componentName: "dms-chart-card", rect: null },
+    ];
+    const target = { name: "shop", page: "order" };
+    const built = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+      block("own-table", "dms-table-view"),
+      block("block-2", "dms-chart-card"),
+    ]);
+    expect(
+      built.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-2", "matched"],
+    ]);
+    const lacking = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+    ]);
+    expect(
+      lacking.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-2", "missing"],
+    ]);
+  });
+}
+
 describe("[unit] mcp page_verify", () => {
   afterEach(() => {
     delete pagesBySlug[ORDER_SLUG];
@@ -340,4 +381,5 @@ describe("[unit] mcp page_verify", () => {
   readsPageBlocks();
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
+  skipsTheExtensionPlaceholder();
 });

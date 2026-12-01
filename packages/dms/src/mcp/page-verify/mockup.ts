@@ -1,3 +1,4 @@
+import { isTargetPlaceholderHtml } from "../../mockup";
 import type { BrowserContext, Frame, Page } from "./playwright";
 import { type ProbedBlock, probePage } from "./page-probe";
 import type {
@@ -112,11 +113,19 @@ function unavailable(target: MockupTarget, reason: string): MockupComparison {
   };
 }
 
-function compareDrawn(
-  drawn: ProbedBlock[],
+/**
+ * Pairs the blocks the viewer drew with the page's. The viewer draws the
+ * target of an extension as a placeholder the built page has no block for,
+ * so the placeholder is left out.
+ */
+export function compareDrawn(
+  allDrawn: ProbedBlock[],
   target: MockupTarget,
   pageBlocks: RenderedBlock[],
 ): MockupComparison {
+  const drawn = allDrawn.filter(
+    (block) => !isTargetPlaceholderHtml(block.sketchHtml),
+  );
   const paired = pairBlocks(drawn, pageBlocks);
   const blocks = drawn.map((mockup): MockupBlockComparison => {
     const match = paired.get(mockup.path);
