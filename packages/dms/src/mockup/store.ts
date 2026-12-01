@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { type FSWatcher, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -42,7 +41,7 @@ import type {
 import { parseMockupName, stateParts } from "./model";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
-import { readSpecText, withSpecLock } from "./source";
+import { digestOf, readSpecText, withSpecLock } from "./source";
 import {
   diffState,
   stateDigestOf,
@@ -115,11 +114,6 @@ const MISSING_SPEC: MockupIssue = {
 /** `entry` with the route of its fixture batch on each page that reads a fixture. */
 function withFixtureRoutes(name: MockupName, entry: Entry): Entry {
   return { ...entry, pages: withBatchRoutes({ name }, entry, entry.pages) };
-}
-
-/** The digest of `text`. */
-function hashOf(text: string): string {
-  return createHash("sha1").update(text).digest("base64");
 }
 
 /** The last good pages of `previous`, listing what is wrong now. */
@@ -280,7 +274,7 @@ export class MockupStore {
     if (kept && this.watches.has(name)) return kept;
     const text = await this.readSpec(name);
     if (text === undefined) return undefined;
-    return kept?.textHash === hashOf(text) ? kept : this.load(name, text);
+    return kept?.textHash === digestOf(text) ? kept : this.load(name, text);
   }
 
   private async readSpec(name: MockupName): Promise<string | undefined> {
@@ -322,7 +316,7 @@ export class MockupStore {
     await this.observeDisk(name);
     const previous = this.entries.get(name);
     const revision = (previous?.revision ?? 0) + 1;
-    const textHash = hashOf(text);
+    const textHash = digestOf(text);
     const read = parseSpec(text);
     const now = this.clock();
     const day = startOfDay(now);
