@@ -132,7 +132,7 @@ await test("gives shard 1 fewer journeys by the seconds it spends after the suit
 });
 
 await test("leaves shard 1 no journey when its extra seconds fill its share, and splits the suite over the others as it would over one shard fewer (catches a split whose second shard absorbs the overflow)", async () => {
-  const loads = await loadsWith(9, "100");
+  const loads = await loadsWith(9, "200");
   assert.deepEqual(loads, [0, ...(await loadsWith(8, "0"))]);
 });
 
