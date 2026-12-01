@@ -118,22 +118,50 @@ export function parsePageCapture(body: unknown): PageCapture | undefined {
   return { ...fields, contentType, bytes };
 }
 
-/** What a capture is, down to its image: two captures with one digest are the same. */
-function digestOf({ key, height, blocks, bytes }: PageCapture): string {
-  return createHash("sha1")
-    .update(JSON.stringify([key, height, blocks]))
-    .update(bytes)
-    .digest("hex");
+/** The digest of an image's bytes, which names its file: a file is the image its record names, or it is not. */
+function imageDigestOf(bytes: Buffer): string {
+  return createHash("sha1").update(bytes).digest("hex");
 }
 
-/** What is written beside a capture's image: all of it but the image. */
-const storedFieldsSchema = captureFieldsSchema.extend({
+/** What is written of a capture besides its image: the record, which names the image by its digest. */
+const storedRecordSchema = captureFieldsSchema.extend({
   contentType: z.enum(["image/webp", "image/png"]),
+  imageDigest: z.string().regex(/^[0-9a-f]{40}$/),
 });
 
+/** A capture the store holds, with the digest of its image and of all of it: two captures with one digest are the same. */
 interface Kept extends PageCapture {
+  imageDigest: string;
   digest: string;
 }
+
+function keep(capture: PageCapture): Kept {
+  const imageDigest = imageDigestOf(capture.bytes);
+  const digest = createHash("sha1")
+    .update(
+      JSON.stringify([
+        capture.key,
+        capture.height,
+        capture.blocks,
+        imageDigest,
+      ]),
+    )
+    .digest("hex");
+  return { ...capture, imageDigest, digest };
+}
+
+/** What the store does to the disk, so a test can make it fail where a crash would stop it. */
+export interface CaptureFiles {
+  /** Replaces `path` with `content` at once. */
+  write: (path: string, content: string | Uint8Array) => Promise<void>;
+  /** Removes `path`, a folder with what it holds, and nothing when it is not there. */
+  remove: (path: string) => Promise<void>;
+}
+
+const DISK: CaptureFiles = {
+  write: writeAtomically,
+  remove: (path) => rm(path, { force: true, recursive: true }),
+};
 
 /** The captures of one mockup, and the answer to a read of all of them while none changed. */
 interface Entries {
@@ -165,27 +193,47 @@ export class PageCaptureStore {
   private readonly mockups = new Map<MockupName, Promise<Entries>>();
   private readonly queues = new Map<MockupName, Promise<unknown>>();
 
-  constructor(private readonly root: string) {}
+  constructor(
+    private readonly root: string,
+    private readonly files: CaptureFiles = DISK,
+  ) {}
 
   /**
    * Keeps `capture` as the image of `page` of the mockup `name`, replacing
    * the one it had. Keeping a capture the store already holds changes
-   * nothing, and writes nothing.
+   * nothing, and writes nothing. A capture is its image, written first to a
+   * file named by its digest, and its record, written last, which names that
+   * file: a write that stops between the two leaves the capture there was,
+   * the old record beside the old image.
    */
   put(name: MockupName, page: string, capture: PageCapture): Promise<void> {
     return this.exclusive(name, async () => {
       const entries = await this.entriesOf(name);
-      const kept = { ...capture, digest: digestOf(capture) };
-      if (entries.pages.get(page)?.digest === kept.digest) return;
-      const { bytes, ...fields } = capture;
+      const kept = keep(capture);
+      const before = entries.pages.get(page);
+      if (before?.digest === kept.digest) return;
       await mkdir(this.folder(name), { recursive: true });
-      await writeAtomically(this.imageFile(name, page), bytes);
-      await writeAtomically(
-        this.fieldsFile(name, page),
-        JSON.stringify(fields),
+      if (before?.imageDigest !== kept.imageDigest) {
+        await this.files.write(
+          this.imageFile(name, page, kept.imageDigest),
+          kept.bytes,
+        );
+      }
+      await this.files.write(
+        this.recordFile(name, page),
+        JSON.stringify({
+          key: kept.key,
+          height: kept.height,
+          blocks: kept.blocks,
+          contentType: kept.contentType,
+          imageDigest: kept.imageDigest,
+        }),
       );
       entries.pages.set(page, kept);
       entries.view = undefined;
+      if (before && before.imageDigest !== kept.imageDigest) {
+        await this.files.remove(this.imageFile(name, page, before.imageDigest));
+      }
     });
   }
 
@@ -205,12 +253,15 @@ export class PageCaptureStore {
         (page) => pages !== undefined && !pages.has(page),
       );
       for (const page of gone) {
+        const dropped = entries.pages.get(page);
         entries.pages.delete(page);
         entries.view = undefined;
-        await Promise.all([
-          rm(this.imageFile(name, page), { force: true }),
-          rm(this.fieldsFile(name, page), { force: true }),
-        ]);
+        await this.files.remove(this.recordFile(name, page));
+        if (dropped) {
+          await this.files.remove(
+            this.imageFile(name, page, dropped.imageDigest),
+          );
+        }
       }
       entries.view ??= answerOf(entries.pages);
       return entries.view;
@@ -221,11 +272,15 @@ export class PageCaptureStore {
     return join(this.root, name);
   }
 
-  private imageFile(name: MockupName, page: string): string {
-    return join(this.folder(name), `${page}.img`);
+  private imageFile(
+    name: MockupName,
+    page: string,
+    imageDigest: string,
+  ): string {
+    return join(this.folder(name), imageFileName(page, imageDigest));
   }
 
-  private fieldsFile(name: MockupName, page: string): string {
+  private recordFile(name: MockupName, page: string): string {
     return join(this.folder(name), `${page}.json`);
   }
 
@@ -250,7 +305,11 @@ export class PageCaptureStore {
     return loading;
   }
 
-  /** What the mockup's folder holds: a capture whose files are not both there and whole is left out. */
+  /**
+   * What the mockup's folder holds: a capture whose record is not whole, or
+   * whose image is not the one it names, is left out. A file no record names,
+   * as a write that stopped leaves, is swept.
+   */
   private async load(name: MockupName): Promise<Entries> {
     const pages = new Map<string, Kept>();
     let files: string[];
@@ -260,11 +319,20 @@ export class PageCaptureStore {
       if (parseFsError(error).code === MISSING_FILE) return { pages };
       throw error;
     }
+    const named = new Set<string>();
     for (const file of files) {
       const page = pageIdSchema.safeParse(file.replace(/\.json$/, ""));
       if (!file.endsWith(".json") || !page.success) continue;
       const kept = await this.read(name, page.data);
-      if (kept) pages.set(page.data, kept);
+      if (!kept) continue;
+      pages.set(page.data, kept);
+      named.add(imageFileName(page.data, kept.imageDigest));
+    }
+    for (const file of files) {
+      const isOwn = file.endsWith(".img") || file.endsWith(".tmp");
+      if (isOwn && !named.has(file)) {
+        await this.files.remove(join(this.folder(name), file));
+      }
     }
     return { pages };
   }
@@ -274,21 +342,28 @@ export class PageCaptureStore {
     page: string,
   ): Promise<Kept | undefined> {
     try {
-      const fields = storedFieldsSchema.safeParse(
-        JSON.parse(await readFile(this.fieldsFile(name, page), "utf8")),
+      const record = storedRecordSchema.safeParse(
+        JSON.parse(await readFile(this.recordFile(name, page), "utf8")),
       );
-      const bytes = await readFile(this.imageFile(name, page));
-      if (!fields.success) return undefined;
+      if (!record.success) return undefined;
+      const { imageDigest, ...fields } = record.data;
+      const bytes = await readFile(this.imageFile(name, page, imageDigest));
       const format = IMAGE_FORMATS.find(
-        (entry) => entry.contentType === fields.data.contentType,
+        (entry) => entry.contentType === fields.contentType,
       );
-      if (!format?.matches(bytes)) return undefined;
-      const capture = { ...fields.data, bytes };
-      return { ...capture, digest: digestOf(capture) };
+      if (imageDigestOf(bytes) !== imageDigest || !format?.matches(bytes)) {
+        return undefined;
+      }
+      return keep({ ...fields, bytes });
     } catch {
       return undefined;
     }
   }
+}
+
+/** The name of the file that holds the image of `page` whose bytes digest to `imageDigest`. */
+function imageFileName(page: string, imageDigest: string): string {
+  return `${page}.${imageDigest}.img`;
 }
 
 /** The answer to a read of every capture in `pages`, its tag taken from what each holds. */

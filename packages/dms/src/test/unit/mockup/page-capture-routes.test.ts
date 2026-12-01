@@ -5,10 +5,12 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import {
+  type CaptureFiles,
   MockupOwnerController,
   PageCaptureStore,
   parseMockupName,
   parsePageCapture,
+  writeAtomically,
 } from "../../../mockup";
 import { authorizedClient, registerUser } from "../../helpers/auth";
 import { createClient } from "../../helpers/http";
@@ -171,12 +173,14 @@ describe("[unit] mockup routes: the captures of the pages", () => {
   });
 
   it("keeps the images in the project's dependency cache, and none beside the spec, which is committed", async () => {
-    expect((await readdir(cacheFolder())).sort()).to.deep.equal([
-      "home.img",
+    const files = (await readdir(cacheFolder())).sort();
+
+    expect(files.filter((file) => file.endsWith(".json"))).to.deep.equal([
       "home.json",
-      "orders.img",
       "orders.json",
     ]);
+    expect(files.filter((file) => file.endsWith(".img"))).to.have.length(2);
+    expect(files.every((file) => /^(home|orders)\./.test(file))).to.equal(true);
     expect(await readdir(join(served().dir, "mockups", "desk"))).to.deep.equal([
       "spec.json",
     ]);
@@ -203,7 +207,11 @@ describe("[unit] mockup routes: the captures of the pages", () => {
 
     expect(Object.keys(dropped)).to.deep.equal(["home"]);
     expect(Object.keys(returned)).to.deep.equal(["home"]);
-    expect(await readdir(cacheFolder())).to.not.include("orders.img");
+    expect(
+      (await readdir(cacheFolder())).filter((file) =>
+        file.startsWith("orders."),
+      ),
+    ).to.deep.equal([]);
   });
 
   it("drops no capture while the spec is not JSON, as a spec being rewritten is, and takes none (fails when an unreadable spec empties the cache)", async () => {
@@ -218,7 +226,11 @@ describe("[unit] mockup routes: the captures of the pages", () => {
     expect(Object.keys(listedSchema.parse(read.data))).to.deep.equal(["home"]);
     expect(read.headers.etag).to.equal(before);
     expect(written.status).to.equal(404);
-    expect(await readdir(cacheFolder())).to.include("home.img");
+    expect(
+      (await readdir(cacheFolder())).some(
+        (file) => file.startsWith("home.") && file.endsWith(".img"),
+      ),
+    ).to.equal(true);
   });
 });
 
@@ -293,35 +305,89 @@ describe("[unit] mockup routes: what the captures refuse", () => {
 
 describe("[unit] page capture store", () => {
   const DESK = parseMockupName("desk");
+  const HOME = new Set(["home"]);
   let root: string;
 
-  before(async () => {
+  beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-page-captures-"));
   });
 
-  after(async () => {
+  afterEach(async () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it("serves from disk what an earlier store kept, as the server restarts (fails when captures live in memory alone)", async () => {
-    const parsed = parsePageCapture(capture());
-    if (!parsed || !DESK) throw new Error("the fixture is not a capture");
-    const first = new PageCaptureStore(root);
-    await first.put(DESK, "home", parsed);
-    const pages = new Set(["home"]);
+  function desk() {
+    if (!DESK) throw new Error("desk is not a mockup name");
+    return DESK;
+  }
 
-    const before = await first.view(DESK, pages);
-    const after = await new PageCaptureStore(root).view(DESK, pages);
+  function parsed(overrides: Partial<CaptureBody> = {}) {
+    const made = parsePageCapture(capture(overrides));
+    if (!made) throw new Error("the fixture is not a capture");
+    return made;
+  }
+
+  const folder = () => join(root, "desk");
+  const imagesOf = async () =>
+    (await readdir(folder())).filter((file) => file.endsWith(".img"));
+
+  it("serves from disk what an earlier store kept, as the server restarts (fails when captures live in memory alone)", async () => {
+    const first = new PageCaptureStore(root);
+    await first.put(desk(), "home", parsed());
+
+    const before = await first.view(desk(), HOME);
+    const after = await new PageCaptureStore(root).view(desk(), HOME);
 
     expect(after).to.deep.equal(before);
     expect(after.json).to.include(`"home":`);
   });
 
-  it("leaves out a capture whose image file is gone", async () => {
-    if (!DESK) throw new Error("desk is not a mockup name");
-    const store = new PageCaptureStore(root);
-    await rm(join(root, "desk", "home.img"));
+  it("leaves out a capture whose image file is gone, and answers an empty record (fails when a record without its image is served)", async () => {
+    await new PageCaptureStore(root).put(desk(), "home", parsed());
+    const [image] = await imagesOf();
+    await rm(join(folder(), String(image)));
 
-    expect((await store.view(DESK, new Set(["home"]))).json).to.equal("{}");
+    const answer = await new PageCaptureStore(root).view(desk(), HOME);
+
+    expect(answer.json).to.equal("{}");
+  });
+
+  it("serves the previous capture whole after a write that stopped between its image and its record, and sweeps the image it left (fails when the image is replaced before the record is written)", async () => {
+    await new PageCaptureStore(root).put(desk(), "home", parsed());
+    const stopsAtRecord: CaptureFiles = {
+      write: async (path, content) => {
+        if (path.endsWith(".json")) throw new Error("the process stopped");
+        await writeAtomically(path, content);
+      },
+      remove: (path) => rm(path, { force: true, recursive: true }),
+    };
+    let isStopped = false;
+    try {
+      await new PageCaptureStore(root, stopsAtRecord).put(
+        desk(),
+        "home",
+        parsed({ key: "k2", image: dataUrl(WEBP_NEXT) }),
+      );
+    } catch {
+      isStopped = true;
+    }
+
+    const restarted = await new PageCaptureStore(root).view(desk(), HOME);
+
+    expect(isStopped).to.equal(true);
+    expect(JSON.parse(restarted.json)).to.deep.equal({
+      home: { key: "k1", height: 900, blocks: BLOCKS, src: dataUrl(WEBP) },
+    });
+    expect(await imagesOf()).to.have.length(1);
+  });
+
+  it("leaves out a capture whose image is not the one its record names, as a torn write leaves it, though it is a WEBP (fails when only the image's signature is checked)", async () => {
+    await new PageCaptureStore(root).put(desk(), "home", parsed());
+    const [image] = await imagesOf();
+    await writeFile(join(folder(), String(image)), WEBP_NEXT);
+
+    const answer = await new PageCaptureStore(root).view(desk(), HOME);
+
+    expect(answer.json).to.equal("{}");
   });
 });
