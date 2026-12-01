@@ -133,7 +133,12 @@ const {
   isVirtual,
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
-const database = useMockupDatabase({ shown, openPage });
+const database = useMockupDatabase({
+  name: props.name,
+  shown,
+  openPage,
+  authFetch: $authFetch,
+});
 const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   currentPage,
   computed(() => (isStoreOpen.value ? undefined : framePage.value)),
