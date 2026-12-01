@@ -382,6 +382,26 @@ describe("storing the image of the first page", () => {
     expect(await sentImages()[1]?.text()).toBe("edited");
   });
 
+  it("sends the drawing the spec held, and the same image again when only that drawing moves (fails when the server is not told what the image shows, or a spec edit that leaves the page's key alone is never sent)", async () => {
+    await openBoard(3);
+    await captureEveryPage(3);
+    await vi.waitFor(() => expect(sentPages()).toEqual(["p1"]));
+    expect(runtime.captureUploads[0]?.drawing).toBe("drawing-1");
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        firstPageDrawing: "drawing-2",
+        pages: overviewPages(3),
+      }),
+    );
+    await flush();
+
+    await vi.waitFor(() => expect(sentPages()).toEqual(["p1", "p1"]));
+    expect(runtime.captureUploads[1]?.drawing).toBe("drawing-2");
+  });
+
   it("sends a captured page that a reorder makes first, and the old first page when it returns (fails when only a new capture is sent, or a page sent once is never sent again after another took its place)", async () => {
     await openBoard(3);
     await captureEveryPage(3);

@@ -9,7 +9,8 @@ import {
   builtPageSync,
   type PageReader,
 } from "./built-sync";
-import { captureUpdatedAt } from "./capture";
+import { currentCaptureUpdatedAt } from "./capture";
+import { firstPageDrawing } from "./capture-drawing";
 import { compileSpec, parseSpec } from "./compile";
 import type { Clock } from "./generate";
 import { keepingHistory, recordDiskText } from "./history";
@@ -100,6 +101,7 @@ export type MockupSummary = MockupSummaryBase &
 /** The last read of a spec: what was good, and what is wrong now. */
 interface Entry {
   revision: number;
+  firstPageDrawing?: string;
   title?: string;
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
@@ -130,6 +132,7 @@ function lastGood(
 ): Entry {
   return {
     revision,
+    firstPageDrawing: previous?.firstPageDrawing,
     title: previous?.title,
     categories: previous?.categories,
     sidebar: previous?.sidebar,
@@ -209,7 +212,11 @@ export class MockupStore {
       openComments: await this.openComments(name),
       updatedAt: file.updatedAt,
     };
-    const capturedAt = await captureUpdatedAt(this.mockupsDir, name);
+    const capturedAt = await currentCaptureUpdatedAt(
+      this.mockupsDir,
+      name,
+      file.text,
+    );
     if (capturedAt) base.capturedAt = capturedAt.toISOString();
     if (title !== undefined) base.title = title;
     if (source !== undefined) base.source = source;
@@ -437,7 +444,11 @@ export class MockupStore {
     const revision = (previous?.revision ?? 0) + 1;
     const read = parseSpec(text);
     const entry: Entry = read.ok
-      ? { revision, ...compileSpec(name, read.spec, this.clock()) }
+      ? {
+          revision,
+          firstPageDrawing: firstPageDrawing(text)?.drawing,
+          ...compileSpec(name, read.spec, this.clock()),
+        }
       : lastGood(previous, revision, read.issues);
     this.entries.set(name, entry);
     return entry;
@@ -452,6 +463,9 @@ export class MockupStore {
       warnings: entry.warnings,
     };
     if (entry.title !== undefined) state.title = entry.title;
+    if (entry.firstPageDrawing !== undefined) {
+      state.firstPageDrawing = entry.firstPageDrawing;
+    }
     if (entry.categories !== undefined) state.categories = entry.categories;
     if (entry.sidebar !== undefined) state.sidebar = entry.sidebar;
     if (entry.modules !== undefined) state.modules = entry.modules;

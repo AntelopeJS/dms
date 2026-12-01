@@ -157,6 +157,9 @@ const overview = useMockupOverview({
   pages,
   categories,
   dataMode: choice,
+  drawing: computed(() =>
+    history.previewing.value ? undefined : state.value?.firstPageDrawing,
+  ),
 });
 const pins = useMockupPins({
   session,

@@ -65,7 +65,7 @@ describe("[unit] mockup routes: the image of the first page", () => {
 
   async function files(): Promise<string[]> {
     return (await readdir(join(served().dir, "mockups", "desk")))
-      .filter((file) => file.startsWith("capture"))
+      .filter((file) => /^capture\.(webp|png)$/.test(file))
       .sort();
   }
 
@@ -128,7 +128,7 @@ describe("[unit] mockup routes: the image of the first page", () => {
     const { owner } = served();
 
     const answers = await Promise.all([
-      owner.put(`${MOCKUP_API}/ghost/capture?page=home`, WEBP, {
+      owner.put(`${MOCKUP_API}/ghost/capture?page=home&drawing=none`, WEBP, {
         headers: { "Content-Type": "image/webp" },
         validateStatus: () => true,
       }),
@@ -183,7 +183,7 @@ describe("[unit] mockup routes: the image once the spec changes", () => {
 
   async function files(): Promise<string[]> {
     return (await readdir(join(served().dir, "mockups", "desk")))
-      .filter((file) => file.startsWith("capture"))
+      .filter((file) => /^capture\.(webp|png)$/.test(file))
       .sort();
   }
 
@@ -195,10 +195,11 @@ describe("[unit] mockup routes: the image once the spec changes", () => {
 
   beforeEach(async () => {
     await rewrite(SPEC);
+    const folder = join(served().dir, "mockups", "desk");
     await Promise.all(
-      (await files()).map((file) =>
-        rm(join(served().dir, "mockups", "desk", file)),
-      ),
+      (await readdir(folder))
+        .filter((file) => file.startsWith("capture"))
+        .map((file) => rm(join(folder, file))),
     );
   });
 

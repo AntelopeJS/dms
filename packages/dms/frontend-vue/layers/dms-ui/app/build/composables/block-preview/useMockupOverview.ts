@@ -82,6 +82,8 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What draws the first page as the server holds the spec; undefined while a past version is previewed. */
+  drawing: Readonly<Ref<string | undefined>>;
 }
 
 /** What labels a section's row: its category, none for the default section. */
