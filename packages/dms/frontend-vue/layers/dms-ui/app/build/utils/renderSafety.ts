@@ -13,7 +13,6 @@ import {
   isObject,
 } from "../../../../dms-core/app/utils/type-check";
 
-/** DOM properties and attributes that replace an element's content: markup, a document or text. */
 const CONTENT_SINKS = new Set([
   "innerhtml",
   "outerhtml",
@@ -22,10 +21,8 @@ const CONTENT_SINKS = new Set([
   "outertext",
   "srcdoc",
 ]);
-/** `.prop` and `^attr`, Vue's shorthands forcing a DOM property or an attribute. */
 const FORCED_BINDING = /^[.^]/;
 const EVENT_ATTRIBUTE = /^on/i;
-/** Vue's listener form: a handler, which JSON page data never holds. */
 const LISTENER = /^on[A-Z]/;
 
 /**
@@ -93,7 +90,6 @@ export function safeTag(tag: string | undefined, fallback: SafeTag): SafeTag {
   return isSafeTag(tag) ? tag : fallback;
 }
 
-/** `0`, or a non-negative number with a unit or `%`: one CSS token, which cannot open a second declaration. */
 const CSS_LENGTH = /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:[a-z]+|%))$/i;
 
 /**

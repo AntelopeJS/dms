@@ -374,7 +374,6 @@ function readOptionPath(
     );
 }
 
-/** The slots a block's children may name: those its type declares, and those its options list. */
 function declaredSlots(
   blockType: PreviewBlockType,
   options: JsonWritableObject,
@@ -391,7 +390,6 @@ function declaredSlots(
   return slots;
 }
 
-/** The block whose children are resolved, and the slots they may fill. */
 interface SlotParent {
   name: string;
   slots: Set<string>;
@@ -467,10 +465,13 @@ function resolveNode(
   };
 }
 
-/**
- * A child placed in a slot its parent does not declare is not drawn there:
- * it is an issue, left in the default slot so it shows.
- */
+function issueInDefaultSlot(
+  id: string,
+  issue: PreviewIssue,
+): PreviewResolvedNode {
+  return { id, options: {}, children: [], issue };
+}
+
 function resolveChildren(
   children: PreviewChildNode[] | undefined,
   blockTypes: PreviewBlockTypes,
@@ -479,12 +480,11 @@ function resolveChildren(
   return (children ?? []).map((child, index) => {
     const id = child.id ?? String(index);
     if (child.slot && !parent.slots.has(child.slot)) {
-      return {
-        id,
-        options: {},
-        children: [],
-        issue: { key: "undeclared_slot", name: parent.name, value: child.slot },
-      };
+      return issueInDefaultSlot(id, {
+        key: "undeclared_slot",
+        name: parent.name,
+        value: child.slot,
+      });
     }
     return resolveNode(child, id, blockTypes);
   });

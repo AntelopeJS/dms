@@ -32,7 +32,6 @@ import {
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
-/** An image whose error handler runs, and a marker element. */
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
 const LEAK = "0;background:url(https://example.invalid/leak)";
 
@@ -65,7 +64,6 @@ async function serverHtml(
   return host;
 }
 
-/** A page node drawn on the server as a page draws it: resolved by name, then by `RecursiveComponent`. */
 function renderNode(node: ComponentInfo): Promise<HTMLElement> {
   const [component] = resolveComponentChildren([
     { id: "node", component: node },
