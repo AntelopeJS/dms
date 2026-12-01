@@ -5,7 +5,7 @@ import type { PageInfo } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { z } from "zod";
 import { isToolAllowed } from "../../../mcp/access";
-import { targetPlaceholder } from "../../../mockup/extensions";
+import { targetPlaceholder } from "../../../mockup";
 import {
   compareDrawn,
   listFailures,

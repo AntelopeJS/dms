@@ -1,4 +1,4 @@
-import { isTargetPlaceholderHtml } from "../../mockup/extensions";
+import { isTargetPlaceholderHtml } from "../../mockup";
 import type { BrowserContext, Frame, Page } from "./playwright";
 import { type ProbedBlock, probePage } from "./page-probe";
 import type {
