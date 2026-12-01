@@ -332,13 +332,14 @@ await test("only the input roles the DMS declares can be pointed, and formulas r
   assert.ok(project !== undefined);
   const issues = issuesOf(() =>
     compileDesign([project], {
-      inputRoles: { assistant: "secondary", primary: "info" },
+      inputRoles: { assistant: "secondary", primary: "info", panel: "brand" },
       formulas: { light: { "--dms-typo": "var(--ui-color-assitant-600)" } },
     }),
   );
   assert.deepEqual(sorted(issues.map(({ file, path }) => `${file} ${path}`)), [
     "theme.json inputRoles.helper",
     "undefined formulas.light.--dms-typo",
+    "undefined inputRoles.panel",
     "undefined inputRoles.primary",
   ]);
 });

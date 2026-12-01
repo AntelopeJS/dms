@@ -56,7 +56,13 @@ export function resolveInputRoles(
         path: `inputRoles.${name}`,
         message: `${INPUT_ROLE_RULE}, other than the seven roles`,
       });
-    } else roles.set(name, role);
+    } else if (isRole(role)) roles.set(name, role);
+    else {
+      issues.push({
+        path: `inputRoles.${name}`,
+        message: `must follow one of the seven roles: ${ROLES.join(", ")}`,
+      });
+    }
   }
   const names = new Set(roles.keys());
   for (const source of sources) {
