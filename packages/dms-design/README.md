@@ -73,7 +73,13 @@ The resolver document follows the DTCG 2025.10 resolver module. Its `sets` apply
 - `theme`: `light` and `dark`;
 - `contrast`: `normal` and `increased`.
 
-A context may hold no source (`"normal": []`). A source is a token file referenced with `$ref`, or inline tokens. The `resolutionOrder` references the sets and the modifiers, in order.
+A context may hold no source (`"normal": []`). The `resolutionOrder` references the sets and the modifiers, in order. A source, in a set or in a context, is one of:
+
+- inline tokens;
+- a token file, `{ "$ref": "base.tokens.json" }`, relative to the resolver document;
+- a set, `{ "$ref": "#/sets/base" }`: its sources apply in its place, as if written there. A set may not reference itself, directly or through another set.
+
+Any other reference is refused: a modifier or a `resolutionOrder` item, which the resolver module forbids; `$defs` or any other pointer; a part of a file, `base.tokens.json#/color`; a file outside the folder or on the network; a reference with keys beside `$ref`.
 
 ### Tokens
 

@@ -54,6 +54,7 @@ const resolverSchema = z.strictObject({
 type ResolverDocument = z.output<typeof resolverSchema>;
 
 const POINTER = /^#\/(sets|modifiers)\/([^/]+)$/u;
+const SET_POINTER = /^#\/sets\/([^/]+)$/u;
 
 interface Step {
   readonly kind: "sets" | "modifiers";
@@ -77,6 +78,10 @@ function own<T>(
     : undefined;
 }
 
+function pointerName(segment: string): string {
+  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
+}
+
 function stepOf(entry: JsonValue): Step | string {
   if (!isJsonObject(entry) || !Object.hasOwn(entry, "$ref")) {
     return "inline sets and modifiers are not supported: declare it under sets or modifiers and reference it";
@@ -86,38 +91,60 @@ function stepOf(entry: JsonValue): Step | string {
     return "a reference holds a $ref string and nothing else";
   }
   const match = POINTER.exec(reference);
-  const name = match?.[2]?.replaceAll("~1", "/").replaceAll("~0", "~");
-  if (match === null || name === undefined) {
+  const segment = match?.[2];
+  if (match === null || segment === undefined) {
     return `${reference} must point at #/sets/<name> or #/modifiers/<name>`;
   }
-  return { kind: match[1] === "sets" ? "sets" : "modifiers", name };
+  return {
+    kind: match[1] === "sets" ? "sets" : "modifiers",
+    name: pointerName(segment),
+  };
 }
 
 class ResolverReader {
-  readonly #cache = new Map<string, readonly SourceToken[]>();
+  readonly #files = new Map<string, readonly SourceToken[]>();
 
   constructor(
     private readonly source: SourceFiles,
     private readonly file: string,
+    private readonly document: ResolverDocument,
   ) {}
 
   report(path: string, message: string): void {
     this.source.issues.push({ file: this.file, path, message });
   }
 
-  tokensOf(entry: JsonValue, path: string): readonly SourceToken[] {
+  sourceTokens(
+    entry: JsonValue,
+    path: string,
+    sets: readonly string[],
+  ): (readonly SourceToken[])[] {
     if (!isJsonObject(entry) || !Object.hasOwn(entry, "$ref")) {
-      return readTokens(entry, this.file, this.source.issues);
+      return [readTokens(entry, this.file, this.source.issues)];
     }
     const reference = property(entry, "$ref");
     if (Object.keys(entry).length !== 1 || !isString(reference)) {
-      this.report(path, "a reference holds a $ref string and nothing else");
+      this.report(
+        path,
+        "a reference holds a $ref string and nothing else: write an override as a later source",
+      );
       return [];
     }
     if (reference.startsWith("#")) {
+      const segment = SET_POINTER.exec(reference)?.[1];
+      if (segment !== undefined) {
+        return this.setTokens(pointerName(segment), path, sets);
+      }
       this.report(
         path,
-        "a source is a token file or inline tokens: sets and modifiers are referenced from resolutionOrder only",
+        `${reference} is not a set: a source is inline tokens, a token file or a set, #/sets/<name>`,
+      );
+      return [];
+    }
+    if (reference.includes("#")) {
+      this.report(
+        path,
+        `${reference} points into a file: a source references a whole token file`,
       );
       return [];
     }
@@ -129,37 +156,37 @@ class ResolverReader {
       );
       return [];
     }
-    const cached = this.#cache.get(file);
-    if (cached !== undefined) return cached;
-    const json = readJson(this.source, file);
-    const tokens =
-      json === undefined ? [] : readTokens(json, file, this.source.issues);
-    this.#cache.set(file, tokens);
-    return tokens;
+    return [this.tokenFile(file)];
   }
 
-  setLayers(
-    document: ResolverDocument,
+  setTokens(
     name: string,
     path: string,
-  ): TokenLayer[] {
-    const set = own(document.sets, name);
+    sets: readonly string[],
+  ): (readonly SourceToken[])[] {
+    if (sets.includes(name)) {
+      const cycle = [...sets.slice(sets.indexOf(name)), name];
+      this.report(
+        path,
+        `is part of a reference cycle: ${cycle.map((set) => `#/sets/${set}`).join(" -> ")}`,
+      );
+      return [];
+    }
+    const set = own(this.document.sets, name);
     if (set === undefined) {
       this.report(path, `#/sets/${name} names no set`);
       return [];
     }
-    return set.sources.map((entry, index) => ({
-      when: undefined,
-      tokens: this.tokensOf(entry, `sets.${name}.sources.${index}`),
-    }));
+    return set.sources.flatMap((entry, index) =>
+      this.sourceTokens(entry, `sets.${name}.sources.${index}`, [
+        ...sets,
+        name,
+      ]),
+    );
   }
 
-  modifierLayers(
-    document: ResolverDocument,
-    name: string,
-    path: string,
-  ): TokenLayer[] {
-    const modifier = own(document.modifiers, name);
+  modifierLayers(name: string, path: string): TokenLayer[] {
+    const modifier = own(this.document.modifiers, name);
     if (modifier === undefined) {
       this.report(path, `#/modifiers/${name} names no modifier`);
       return [];
@@ -188,14 +215,24 @@ class ResolverReader {
       this.report(`modifiers.${name}.default`, "must name one of the contexts");
     }
     return expected.flatMap((when) =>
-      (own(modifier.contexts, when.context) ?? []).map((entry, index) => ({
-        when,
-        tokens: this.tokensOf(
+      (own(modifier.contexts, when.context) ?? []).flatMap((entry, index) =>
+        this.sourceTokens(
           entry,
           `modifiers.${name}.contexts.${when.context}.${index}`,
-        ),
-      })),
+          [],
+        ).map((tokens) => ({ when, tokens })),
+      ),
     );
+  }
+
+  private tokenFile(file: string): readonly SourceToken[] {
+    const cached = this.#files.get(file);
+    if (cached !== undefined) return cached;
+    const json = readJson(this.source, file);
+    const tokens =
+      json === undefined ? [] : readTokens(json, file, this.source.issues);
+    this.#files.set(file, tokens);
+    return tokens;
   }
 }
 
@@ -207,7 +244,7 @@ export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
     source.issues.push(...schemaIssues(file, parsed.error));
     return [];
   }
-  const reader = new ResolverReader(source, file);
+  const reader = new ResolverReader(source, file, parsed.data);
   return parsed.data.resolutionOrder.flatMap((entry, index) => {
     const path = `resolutionOrder.${index}`;
     const step = stepOf(entry);
@@ -216,7 +253,9 @@ export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
       return [];
     }
     return step.kind === "sets"
-      ? reader.setLayers(parsed.data, step.name, path)
-      : reader.modifierLayers(parsed.data, step.name, path);
+      ? reader
+          .setTokens(step.name, path, [])
+          .map((tokens) => ({ when: undefined, tokens }))
+      : reader.modifierLayers(step.name, path);
   });
 }
