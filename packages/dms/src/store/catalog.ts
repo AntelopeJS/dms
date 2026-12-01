@@ -3,6 +3,7 @@ import path from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { getStoreConfig } from "../config";
+import { npmPackageSchema } from "../validation/store.schema";
 import type { Freshness } from "./cache";
 import { packageDescription } from "./registry";
 import type { DescribedCatalogEntry, StoreCatalogEntry } from "./types";
@@ -26,7 +27,7 @@ interface CachedCatalog {
 const CatalogEntrySchema = z
   .object({
     id: z.string(),
-    package: z.string(),
+    package: npmPackageSchema,
     icon: z.string(),
     category: z.string(),
   })
@@ -44,8 +45,10 @@ let bundled: StoreCatalogEntry[] | undefined;
 
 /**
  * The entries of a catalog document. A document of another version, or an
- * entry missing a field, is dropped rather than half-read: the store must
- * never install a package the catalog did not name in full.
+ * entry missing a field or naming something other than an npm package (a
+ * path, a URL, a git source or a name with arguments in it), is dropped
+ * rather than half-read: the store must never install a package the catalog
+ * did not name in full.
  */
 export function readCatalogDocument(
   catalog: CatalogDocument | null,

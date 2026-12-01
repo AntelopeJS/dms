@@ -14,9 +14,19 @@ export interface InstalledModules {
   runtime: readonly RuntimeModule[];
 }
 
-/** The command that adds the npm package `packageName` to the project. */
+const ADD_MODULE_ARGUMENTS = ["project", "modules", "add"] as const;
+
+/** The command that adds the npm package `packageName` to the project, as the warnings and the store card show it. */
 export function installCommand(packageName: string): string {
-  return `ajs project modules add ${packageName}`;
+  return ["ajs", ...ADD_MODULE_ARGUMENTS, packageName].join(" ");
+}
+
+/**
+ * The arguments `pnpm` runs to execute {@link installCommand}: `packageName`
+ * is one argument of its own, whatever it holds, never split into several.
+ */
+export function installArguments(packageName: string): string[] {
+  return ["exec", "ajs", ...ADD_MODULE_ARGUMENTS, packageName];
 }
 
 /** The ids of the runtime modules that run `packageName`, from npm or from a working copy. */

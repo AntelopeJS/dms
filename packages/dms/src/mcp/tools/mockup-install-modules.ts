@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   defaultMockupsDir,
   type InstalledModules,
+  installArguments,
   installCommand,
   type ListedCatalogModule,
   listedCatalogModules,
@@ -40,19 +41,26 @@ const ExecFailureSchema = z.object({
 /** Runs `ajs project modules add <packageName>` in the project; rejects when it fails. */
 export type ModuleInstaller = (packageName: string) => Promise<void>;
 
-/** The installer a project runs: the `ajs` CLI of the project, through its package manager. */
-export const runModuleInstall: ModuleInstaller = async (packageName) => {
-  const { projectPath } = await GetRuntimeInfo();
-  await runPackageManager(
-    "pnpm",
-    ["exec", ...installCommand(packageName).split(" ")],
-    {
+/**
+ * The installer that runs `ajs project modules add <package>` in the project
+ * through `runner`, the package manager's runner: the package is one argument
+ * of the command, never split on spaces.
+ */
+export function createModuleInstaller(
+  runner: typeof runPackageManager = runPackageManager,
+): ModuleInstaller {
+  return async (packageName) => {
+    const { projectPath } = await GetRuntimeInfo();
+    await runner("pnpm", installArguments(packageName), {
       cwd: projectPath,
       timeout: INSTALL_TIMEOUT_MS,
       maxBuffer: MAX_BUFFER_BYTES,
-    },
-  );
-};
+    });
+  };
+}
+
+/** The installer a project runs: the `ajs` CLI of the project, through its package manager. */
+export const runModuleInstall: ModuleInstaller = createModuleInstaller();
 
 /** What happened to one module of the spec. */
 type ModuleOutcome =

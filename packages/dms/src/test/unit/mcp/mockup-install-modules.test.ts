@@ -2,7 +2,10 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
 import { isToolAllowed } from "../../../mcp/access";
-import { createInstallModulesTool } from "../../../mcp/tools/mockup-install-modules";
+import {
+  createInstallModulesTool,
+  createModuleInstaller,
+} from "../../../mcp/tools/mockup-install-modules";
 import { currentOperation, modulesVersion, runStoreWork } from "../../../store";
 import { isStoreOperationRunning } from "../../../store/activity";
 import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
@@ -240,5 +243,43 @@ describe("[unit] mockup_install_modules and the module store's operations", () =
     expect(failed.isError).to.equal(true);
     expect(currentOperation()).to.equal(undefined);
     expect(next).to.deep.equal({ ran: true, value: "ran" });
+  });
+});
+
+describe("[unit] mockup_install_modules runs a fixed command", () => {
+  it("passes the package as one argument of `ajs project modules add`, whatever it holds, and never splits it on spaces (fails when a package name adds arguments to the command)", async () => {
+    const calls: Array<{ manager: string; args: readonly string[] }> = [];
+    const install = createModuleInstaller((manager, args) => {
+      calls.push({ manager, args });
+      return Promise.resolve({ stdout: "", stderr: "" });
+    });
+
+    await install("@antelopejs/dms-lang");
+    await install("@antelopejs/dms-lang --registry=https://example.invalid");
+
+    expect(calls).to.deep.equal([
+      {
+        manager: "pnpm",
+        args: [
+          "exec",
+          "ajs",
+          "project",
+          "modules",
+          "add",
+          "@antelopejs/dms-lang",
+        ],
+      },
+      {
+        manager: "pnpm",
+        args: [
+          "exec",
+          "ajs",
+          "project",
+          "modules",
+          "add",
+          "@antelopejs/dms-lang --registry=https://example.invalid",
+        ],
+      },
+    ]);
   });
 });
