@@ -14,7 +14,12 @@ import {
   moduleStates,
   parseSpec,
 } from "../../../mockup";
-import { saasContext } from "../../helpers/mockup-modules";
+import {
+  moduleContext,
+  SAAS_MODULE_ID,
+  saasContext,
+  saasRegistry,
+} from "../../helpers/mockup-modules";
 
 const NOW = new Date("2026-11-29T10:00:00Z");
 const ALL: ExportOptions = { annotations: false, includeSchema: false };
@@ -436,5 +441,55 @@ describe("[unit] mockup_export_pdf document", () => {
     );
     expect(html).not.to.include("<img src=x");
     expect(html).to.include("&lt;img src=x onerror=alert(1)&gt;");
+  });
+});
+
+describe("[unit] mockup_export_pdf plan titles a catalog module", () => {
+  const SAAS_PAGES: JsonObject = {
+    version: 1,
+    modules: ["saas"],
+    pages: [
+      {
+        id: "workspaces",
+        title: "Workspaces",
+        module: "saas",
+        tree: [],
+      },
+    ],
+  };
+
+  function groupTitles(context: ReturnType<typeof moduleContext>) {
+    const parsed = spec(SAAS_PAGES);
+    const planned = planExport(
+      parsed,
+      [],
+      ALL,
+      NOW,
+      moduleStates(parsed.modules ?? [], context),
+    );
+    if (!planned.ok) throw new Error(JSON.stringify(planned.refusal));
+    return planned.plan.groups.map((group) => group.title);
+  }
+
+  it("prints a module's registered title as it is, and its id when the title is an i18n key, for an installed module and for one the project does not run (fails when the PDF prints a raw `$…` key)", () => {
+    const registry = saasRegistry(SAAS_MODULE_ID);
+    const [root] = registry.modules;
+    const keyed = {
+      ...registry,
+      modules: [{ ...root, title: "$dms_saas.title" }],
+    };
+
+    expect(groupTitles(saasContext())).to.include("SaaS");
+    expect(
+      groupTitles(moduleContext({ running: ["saas"], registry: keyed })),
+    ).to.include("saas");
+    expect(groupTitles(moduleContext())).to.deep.equal(["saas"]);
+    expect(
+      [
+        ...groupTitles(saasContext()),
+        ...groupTitles(moduleContext({ running: ["saas"], registry: keyed })),
+        ...groupTitles(moduleContext()),
+      ].filter((title) => title.startsWith("$")),
+    ).to.deep.equal([]);
   });
 });

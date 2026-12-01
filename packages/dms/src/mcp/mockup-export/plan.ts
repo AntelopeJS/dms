@@ -27,7 +27,7 @@ export const exportOptionsSchema = z
       .min(1)
       .optional()
       .describe(
-        "The id of a tenant of the spec's fixtures.tenants to draw every page as, in SaaS mode. Default: the first tenant, when an installed module provides tenancy.",
+        "The id of a tenant of the spec's fixtures.tenants to draw every page as, in SaaS mode. Needs a module that provides tenancy, such as saas, to be installed in the project. Default: the first tenant, when one is.",
       ),
     includeSchema: z
       .boolean()
@@ -295,6 +295,18 @@ function screensOf(spec: MockupSpec): Screened[] {
   });
 }
 
+/** What starts an i18n key in a registered title: the browser resolves such a key, the server holds no translation of one. */
+const I18N_KEY_PREFIX = "$";
+
+/**
+ * The name the PDF prints for a module: its title, as the registry holds it,
+ * unless that is an i18n key, which the PDF cannot translate and would print
+ * as `$modules.store.catalog.saas.title`. Then it is the module's id.
+ */
+function printedTitle(module: MockupModule): string {
+  return module.title.startsWith(I18N_KEY_PREFIX) ? module.id : module.title;
+}
+
 /**
  * The menu groups of `spec`, in contents order: the app's own pages first,
  * then each module in the spec's order, each page followed by its sub-pages.
@@ -335,7 +347,7 @@ function draftGroups(
   for (const entry of listed)
     for (const page of entry.tops) placed.delete(page.id);
   const modules = listed.map(({ module, tops: moduleTops }): DraftGroup => ({
-    title: module.title,
+    title: printedTitle(module),
     kind: module.kind,
     pages: withSubPages(moduleTops, pages, roots, placed),
   }));
@@ -494,7 +506,7 @@ export function describeRefusal(refusal: PlanRefusal): string {
     case "unknown_pages":
       return `No page of the mockup has the id ${refusal.ids.map((id) => `"${id}"`).join(", ")}. Its pages: ${refusal.known.join(", ") || "none"}.`;
     case "no_saas":
-      return 'saasTenant draws a page in SaaS mode, which a mockup has once an installed module provides tenancy, such as "saas".';
+      return 'saasTenant draws a page in SaaS mode, which a mockup has once a module that provides tenancy, such as "saas", is installed in the project.';
     case "unknown_tenant":
       return `No tenant of the spec's fixtures.tenants has the id "${refusal.id}". Its tenants: ${refusal.known.join(", ") || "none"}.`;
     case "no_pages":
