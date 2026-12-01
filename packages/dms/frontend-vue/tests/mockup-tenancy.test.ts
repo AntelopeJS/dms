@@ -11,6 +11,7 @@ import {
 import {
   type MockupModule,
   parseMockupState,
+  providesTenancy,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
 import {
@@ -19,6 +20,11 @@ import {
   mockupWorkspace,
   withTenantFixtures,
 } from "../layers/dms-ui/app/entries/utils/mockupTenancy";
+import {
+  customModule,
+  installedModule,
+  missingModule,
+} from "./helpers/mockup-module-fixtures";
 import { mockupState } from "./helpers/mockup-runtime";
 
 /** What a stream event may carry: anything, once parsed. */
@@ -217,41 +223,26 @@ describe("the active tenant and the workspace the frame draws", () => {
   });
 });
 
-const SAAS: MockupModule = {
+const SAAS: MockupModule = installedModule({
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
   tenancy: true,
-  widgets: [
-    {
-      id: "saas:workspace-switcher",
-      kind: "workspace-switcher",
-      position: "above-search",
-    },
-    {
-      id: "saas:usage",
-      kind: "sketch",
-      title: "Usage",
-      html: "<p>8 of 10 seats</p>",
-      position: "below-search",
-    },
-  ],
   settings: [
     {
       id: "settings.workspace.billing",
       title: "Billing",
       icon: "i-ph-currency-eur",
+      kind: "page",
     },
   ],
-};
-const FLEET: MockupModule = {
+});
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 const PAGES = [
   { id: "home", title: "Home", place: { kind: "app" } },
@@ -276,24 +267,7 @@ function navigationOf(
   });
 }
 
-describe("what the installed modules put in the navigation", () => {
-  it("lists every installed module's widgets in the modules' order, each by its kind and position, the sketch's markup drawn at the default height (fails when a widget is dropped, reordered, or a sketch loses its caption or height)", () => {
-    expect(navigationOf([SAAS, FLEET]).moduleWidgets).toEqual([
-      {
-        id: "saas:workspace-switcher",
-        kind: "workspace-switcher",
-        position: "above-search",
-      },
-      {
-        id: "saas:usage",
-        kind: "sketch",
-        position: "below-search",
-        sketch: { html: "<p>8 of 10 seats</p>", height: 120, caption: "Usage" },
-      },
-    ]);
-    expect(navigationOf([FLEET]).moduleWidgets).toBeUndefined();
-  });
-
+describe("what the modules put in the navigation", () => {
   it("carries the workspace it is given, and none otherwise, whatever modules are installed (fails when the workspace is dropped or invented from a module)", () => {
     const workspace = { tenants: TENANTS, active: "acme", hidden: [] };
 
@@ -317,12 +291,19 @@ function parsedWith(changes: Record<string, Received>) {
 }
 
 describe("the tenants of a mockup state", () => {
-  it("keeps the tenants and a module's tenancy and widgets the contract sends (fails when the guard drops any)", () => {
+  it("keeps the tenants and an installed module's tenancy the contract sends, and only an installed module provides it (fails when the guard drops either, or a missing module is read as multi-tenant)", () => {
     const parsed = parsedWith({ tenants: TENANTS, modules: [SAAS] });
+    const missing = missingModule({
+      id: "saas",
+      title: "$modules.store.catalog.saas.title",
+      icon: "i-ph-buildings",
+      package: "@antelopejs/dms-saas",
+    });
 
     expect(parsed?.tenants).toEqual(TENANTS);
-    expect(parsed?.modules?.[0]?.tenancy).toBe(true);
-    expect(parsed?.modules?.[0]?.widgets).toEqual(SAAS.widgets);
+    const [first] = parsed?.modules ?? [];
+    expect(first && providesTenancy(first)).toBe(true);
+    expect(providesTenancy(missing)).toBe(false);
   });
 
   it("keeps a state with no tenants, as the spec without fixtures sends it (fails when the guard requires them)", () => {
@@ -336,46 +317,53 @@ describe("the tenants of a mockup state", () => {
     ["a tenant without a name", { tenants: [{ id: "acme" }] }],
     ["a plan that is not a string", { tenants: [{ ...TENANTS[0], plan: 3 }] }],
     ["a tenancy that is not true", { modules: [{ ...SAAS, tenancy: 1 }] }],
-    ["widgets that are not a list", { modules: [{ ...SAAS, widgets: 3 }] }],
     [
-      "a widget of an unknown kind",
+      "an installed module without its pages",
+      { modules: [{ ...SAAS, pages: undefined }] },
+    ],
+    [
+      "an installed module whose extension has no target",
+      { modules: [{ ...SAAS, extensions: [{ name: "x" }] }] },
+    ],
+    [
+      "a settings entry of an unknown kind",
       {
         modules: [
           {
             ...SAAS,
-            widgets: [{ id: "x", kind: "chart", position: "above-search" }],
+            settings: [{ id: "settings.a", title: "A", kind: "widget" }],
           },
         ],
       },
     ],
     [
-      "a widget at an unknown position",
+      "a page whose blocks are not strings",
       {
         modules: [
           {
             ...SAAS,
-            widgets: [
-              { id: "x", kind: "workspace-switcher", position: "footer" },
-            ],
+            pages: [{ id: "saas.a", title: "A", blocks: [3] }],
           },
         ],
       },
     ],
     [
-      "a sketch widget without markup",
+      "a module of an unknown kind",
+      { modules: [{ ...SAAS, kind: "builtin" }] },
+    ],
+    [
+      "a missing module without its command",
       {
         modules: [
           {
-            ...SAAS,
-            widgets: [{ id: "x", kind: "sketch", position: "above-search" }],
+            kind: "catalog",
+            installed: false,
+            id: "saas",
+            package: "@antelopejs/dms-saas",
+            icon: "i-ph-buildings",
+            title: "SaaS",
           },
         ],
-      },
-    ],
-    [
-      "a settings page without an icon",
-      {
-        modules: [{ ...SAAS, settings: [{ id: "settings.a", title: "A" }] }],
       },
     ],
   ])(

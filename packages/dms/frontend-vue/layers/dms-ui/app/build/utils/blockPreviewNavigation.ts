@@ -46,18 +46,28 @@ export interface PreviewNavigationModule {
   items: PreviewNavigationItem[];
 }
 
-/** A settings page a module brings, as its store card names it. */
+/** A settings entry a module brings, as its store card names it. */
 export interface PreviewStoreSetting {
   title: string;
-  icon: string;
+  icon?: string;
 }
 
-/** A page a module's store card lists: a sidebar entry, marked owner only when the module's root holds it and not when it extends a page elsewhere. */
+/**
+ * A page a module's store card lists: a sidebar entry, marked owner only when
+ * the module's root holds it and not when it extends a page elsewhere.
+ * `registered` marks a page the module registers in the DMS runtime, which the
+ * mockup does not draw: the card lists it and opens nothing.
+ */
 export interface PreviewStorePage extends PreviewNavigationItem {
   ownerOnly: boolean;
+  registered?: true;
 }
 
-/** An installed module as the module store draws its card, and as the Modules button counts it. */
+/**
+ * A module as the module store draws its card, and as the Modules button
+ * counts it. A catalog module the project does not run is `installed: false`,
+ * with the command that installs it; the card offers to install it.
+ */
 export interface PreviewStoreModule {
   id: string;
   title: string;
@@ -65,28 +75,13 @@ export interface PreviewStoreModule {
   description?: string;
   /** The npm package the build installs; none for a custom module. */
   package?: string;
-  /** The pages it adds or extends in the menu, in order; the first opens when the card is picked. */
+  installed: boolean;
+  /** `ajs project modules add <package>`; only for a catalog module the project does not run. */
+  command?: string;
+  /** The pages it adds, extends or registers, in order; the first one the mockup draws opens when the card is picked. */
   pages: PreviewStorePage[];
   settings: PreviewStoreSetting[];
-  /** The names of the sidebar widgets it brings. */
-  widgets: string[];
 }
-
-/** Where a module's widget sits among the sidebar's own. */
-export type PreviewWidgetPosition = "above-search" | "below-search";
-
-/**
- * A widget an installed module puts in the sidebar: the workspace switcher,
- * fed by the sidebar's workspace, or a sketch.
- */
-export type PreviewModuleWidget =
-  | { id: string; kind: "workspace-switcher"; position: PreviewWidgetPosition }
-  | {
-      id: string;
-      kind: "sketch";
-      position: PreviewWidgetPosition;
-      sketch: PreviewSketch;
-    };
 
 /** How many rows of a tenant-scoped entity the active tenant sees, out of all of them. */
 export interface PreviewHiddenRows {
@@ -177,12 +172,17 @@ export function isNavigationModule(
 }
 
 function isStoreSetting(value: unknown): value is PreviewStoreSetting {
-  return isRecord(value) && isString(value.title) && isString(value.icon);
+  return (
+    isRecord(value) && isString(value.title) && isOptionalString(value.icon)
+  );
 }
 
 function isStorePage(value: unknown): value is PreviewStorePage {
   return (
-    isNavigationItem(value) && isRecord(value) && isBoolean(value.ownerOnly)
+    isNavigationItem(value) &&
+    isRecord(value) &&
+    isBoolean(value.ownerOnly) &&
+    (value.registered === undefined || value.registered === true)
   );
 }
 
@@ -195,17 +195,13 @@ export function isStoreModule(value: unknown): value is PreviewStoreModule {
     isString(value.icon) &&
     isOptionalString(value.description) &&
     isOptionalString(value.package) &&
+    isBoolean(value.installed) &&
+    isOptionalString(value.command) &&
     Array.isArray(value.pages) &&
     value.pages.every(isStorePage) &&
     Array.isArray(value.settings) &&
-    value.settings.every(isStoreSetting) &&
-    Array.isArray(value.widgets) &&
-    value.widgets.every(isString)
+    value.settings.every(isStoreSetting)
   );
-}
-
-function isWidgetPosition(value: unknown): value is PreviewWidgetPosition {
-  return value === "above-search" || value === "below-search";
 }
 
 /** Whether `value` is a sketch the preview draws: its markup, its style sheet, its caption and a finite frame height. */
@@ -218,14 +214,6 @@ export function isPreviewSketch(value: unknown): value is PreviewSketch {
     isNumber(value.height) &&
     Number.isFinite(value.height)
   );
-}
-
-/** Whether `value` is a module widget the sidebar may draw. */
-export function isModuleWidget(value: unknown): value is PreviewModuleWidget {
-  if (!isRecord(value) || !isString(value.id)) return false;
-  if (!isWidgetPosition(value.position)) return false;
-  if (value.kind === "workspace-switcher") return true;
-  return value.kind === "sketch" && isPreviewSketch(value.sketch);
 }
 
 /** A sketch the sidebar draws among its widgets, `caption` over it. */
@@ -257,8 +245,6 @@ export interface PreviewNavigation {
   editable?: boolean;
   /** Sketches the spec adds below the sidebar's own widgets. */
   widgets?: PreviewSidebarWidget[];
-  /** What the installed modules put in the sidebar, in order. */
-  moduleWidgets?: PreviewModuleWidget[];
   /** SaaS mode: the workspace the switcher widget lists, and a banner above the page. */
   workspace?: PreviewWorkspace;
 }
@@ -280,7 +266,7 @@ type PreviewNavigationPages = Pick<
 
 type PreviewNavigationModules = Pick<
   PreviewNavigation,
-  "module" | "modules" | "store" | "moduleWidgets" | "workspace"
+  "module" | "modules" | "store" | "workspace"
 >;
 
 function isSettingsNavGroup(value: unknown): value is PreviewSettingsNavGroup {
@@ -317,9 +303,6 @@ function isNavigationModules(
     (value.modules === undefined ||
       (Array.isArray(value.modules) && value.modules.every(isStoreModule))) &&
     (value.store === undefined || value.store === true) &&
-    (value.moduleWidgets === undefined ||
-      (Array.isArray(value.moduleWidgets) &&
-        value.moduleWidgets.every(isModuleWidget))) &&
     (value.workspace === undefined || isPreviewWorkspace(value.workspace))
   );
 }

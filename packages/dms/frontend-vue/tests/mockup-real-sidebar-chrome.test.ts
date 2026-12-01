@@ -362,18 +362,18 @@ const FLEET_CARD = {
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
+  installed: true,
   pages: [{ id: "vehicles", label: "Vehicles", ownerOnly: true }],
   settings: [],
-  widgets: [],
 };
 const MAILING_CARD = {
   id: "mailing",
   title: "Mailing",
   icon: "i-ph-envelope-simple",
   package: "@antelopejs/dms-mailing",
+  installed: true,
   pages: [],
   settings: [],
-  widgets: [],
 };
 
 describe("the dashboard's sidebar around a mockup with modules", () => {
@@ -449,48 +449,33 @@ describe("the dashboard's sidebar around a mockup with modules", () => {
   });
 });
 
-describe("the dashboard's sidebar around a mockup with module widgets", () => {
-  const SWITCHER = {
-    id: "saas:workspace-switcher",
-    kind: "workspace-switcher",
-    position: "above-search",
-  } as const;
+describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
   const WORKSPACE = {
     tenants: [{ id: "acme", name: "Acme" }],
     active: "acme",
     hidden: [],
   };
 
-  it("draws a module's workspace switcher above the search in place of the app's widget with the same id, and keeps the app's other widgets and the switcher reachable (fails when two switchers draw, another widget goes, the switcher is inert or none draws)", async () => {
-    stubSidebarRuntime([
-      { id: "saas:workspace-switcher", component: "SaasWidget" },
-      { id: "demo", component: "DemoWidget" },
-    ]);
-    const SaasWidget = defineComponent({
-      render: () => h("button", { type: "button", "data-saas-widget": "" }),
-    });
+  it("draws the workspace switcher of the spec's tenants above the search and the app's widgets, and keeps it reachable (fails when no switcher draws, it is inert or it follows the app's widgets)", async () => {
+    stubSidebarRuntime([{ id: "demo", component: "DemoWidget" }]);
     await mountSidebar({
-      navigation: {
-        ...shopNavigation(false),
-        moduleWidgets: [SWITCHER],
-        workspace: WORKSPACE,
-      },
-      extraComponents: { SaasWidget },
+      navigation: { ...shopNavigation(false), workspace: WORKSPACE },
     });
 
     const switcher = find("[data-dms-mockup-workspace-trigger]");
     expect(switcher).not.toBeNull();
     expect(switcher?.closest("[inert]")).toBeNull();
-    expect(find("[data-saas-widget]")).toBeNull();
     expect(find("[data-widget]")).not.toBeNull();
     const position =
       switcher?.compareDocumentPosition(find("[data-widget]") ?? host) ?? 0;
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("draws the app's own widget and no mockup switcher while no module brings one (fails when the mockup hides a real widget it does not replace)", async () => {
+  it("draws every widget the dashboard registered, whatever its id, and no mockup switcher while the mockup has no workspace (fails when a registered widget is hidden in favour of a module's, or an empty switcher draws)", async () => {
     stubSidebarRuntime([
       { id: "saas:workspace-switcher", component: "SaasWidget" },
+      { id: "fleet:gauge", component: "DemoWidget" },
+      { id: "demo", component: "DemoWidget" },
     ]);
     const SaasWidget = defineComponent({
       render: () => h("button", { type: "button", "data-saas-widget": "" }),
@@ -501,46 +486,7 @@ describe("the dashboard's sidebar around a mockup with module widgets", () => {
     });
 
     expect(find("[data-saas-widget]")).not.toBeNull();
+    expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
     expect(find("[data-dms-mockup-workspace-trigger]")).toBeNull();
-  });
-
-  it("hides the app's widget of a module widget's id whatever the id is, and draws a sketch widget where it asks, below the search (fails when only the saas widget id is replaced, or a sketch is dropped)", async () => {
-    stubSidebarRuntime([
-      { id: "fleet:gauge", component: "DemoWidget" },
-      { id: "demo", component: "DemoWidget" },
-    ]);
-    await mountSidebar({
-      navigation: {
-        ...shopNavigation(false),
-        moduleWidgets: [
-          {
-            id: "fleet:gauge",
-            kind: "sketch",
-            position: "below-search",
-            sketch: {
-              html: "<p>Vans out: 3</p>",
-              height: 90,
-              caption: "Gauge",
-            },
-          },
-        ],
-      },
-    });
-
-    expect(host.querySelectorAll("[data-widget]")).toHaveLength(1);
-    const gauge = find('[data-dms-preview-module-widget="fleet:gauge"]');
-    expect(gauge?.querySelector("iframe")?.getAttribute("srcdoc")).toContain(
-      "Vans out: 3",
-    );
-    expect(gauge?.textContent).toContain("Gauge");
-  });
-
-  it("draws nothing for a workspace switcher while the mockup has no workspace (fails when an empty switcher draws)", async () => {
-    stubSidebarRuntime();
-    await mountSidebar({
-      navigation: { ...shopNavigation(false), moduleWidgets: [SWITCHER] },
-    });
-
-    expect(find("[data-dms-preview-module-widget]")).toBeNull();
   });
 });

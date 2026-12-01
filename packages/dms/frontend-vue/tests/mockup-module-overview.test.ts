@@ -7,23 +7,20 @@ import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverv
 import { specPagePlace } from "../layers/dms-ui/app/entries/utils/mockupPageTree";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { mockupPage } from "./helpers/mockup-runtime";
+import { customModule } from "./helpers/mockup-module-fixtures";
 
 const SALES = { id: "sales", title: "Sales" };
 
-const FLEET: MockupModule = {
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
-const MAILING: MockupModule = {
+});
+const MAILING: MockupModule = customModule({
   id: "mailing",
   title: "Mailing",
   icon: "i-ph-envelope-simple",
-  widgets: [],
-  settings: [],
-};
+});
 
 function page(
   id: string,

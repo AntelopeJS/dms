@@ -42,7 +42,6 @@ export * from "./blockPreviewCapture";
 export { isPreviewNavigation } from "./blockPreviewNavigation";
 export type {
   PreviewHiddenRows,
-  PreviewModuleWidget,
   PreviewNavigation,
   PreviewNavigationCategory,
   PreviewNavigationItem,
@@ -52,7 +51,6 @@ export type {
   PreviewSidebarWidget,
   PreviewStoreModule,
   PreviewStoreSetting,
-  PreviewWidgetPosition,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
 

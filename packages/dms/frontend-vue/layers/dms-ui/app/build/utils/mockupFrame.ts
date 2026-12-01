@@ -18,7 +18,6 @@ import {
   activeModule,
   isAppPage,
   isSettingsPage,
-  moduleWidgets,
   settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
@@ -149,8 +148,8 @@ function settingsItems(
  * out, and while it is the current one, its nearest listed parent is. A page
  * of a module is never in the app's menu: while one is current, the sidebar
  * draws as inside that module, its pages in place of the app's menu. The
- * installed modules fill the Modules button and the module store, and put
- * their widgets in the sidebar; the mockup's own sketches follow.
+ * modules the mockup lists fill the Modules button and the module store; the
+ * mockup's own sketches follow.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
@@ -170,7 +169,6 @@ export function mockupNavigation(
   const module = isStore
     ? undefined
     : activeModule(modules, source.pages, source.active);
-  const widgets = moduleWidgets(modules);
   return {
     title: source.title,
     sections: sections.map((section) => ({
@@ -194,7 +192,6 @@ export function mockupNavigation(
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
       }),
-    ...(widgets.length > 0 && { moduleWidgets: widgets }),
     ...(source.workspace && { workspace: source.workspace }),
   };
 }

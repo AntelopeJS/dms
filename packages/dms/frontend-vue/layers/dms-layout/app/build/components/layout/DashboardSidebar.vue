@@ -15,7 +15,7 @@ import { useMediaQuery } from "@vueuse/core";
 import DmsSidebarUserMenu from "./SidebarUserMenu.vue";
 import MockupSidebarMenu from "./MockupSidebarMenu.vue";
 import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
-import { moduleWidgetViews } from "./mockupWidgets";
+import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import {
@@ -32,10 +32,10 @@ import {
  * of a module is current, the sidebar is inside that module as the dashboard
  * draws it: the module's header over its pages, with a Back entry to the
  * store, and the app's own menu gone. The app's favorites stay out. The
- * installed modules' widgets are drawn where they ask, each by its kind, and
- * hide the app's own widget of the same id; the mockup's own sketches follow
- * the widgets. Everything else is drawn as in the dashboard and acts on
- * nothing. With `lockedCollapsed` it is the real sidebar fixed to its icon
+ * widgets are the ones the dashboard has registered, as the real menu draws
+ * them; in SaaS mode a workspace switcher over the spec's tenants is drawn
+ * above them, and the mockup's own sketches follow them. Everything else is
+ * drawn as in the dashboard and acts on nothing. With `lockedCollapsed` it is the real sidebar fixed to its icon
  * rail: no fold control, the size and the mobile menu ignored, and the
  * dashboard's persisted collapsed state read and written by no one.
  */
@@ -141,7 +141,11 @@ const sidebarModule = computed(() => {
   if (isMockup.value) {
     const module = props.navigation?.module;
     if (!module) return undefined;
-    return { id: module.id, icon: module.icon, title: module.title };
+    return {
+      id: module.id,
+      icon: module.icon,
+      title: processI18n(module.title),
+    };
   }
   const module = currentModule.value;
   if (!module) return undefined;
@@ -154,16 +158,9 @@ const sidebarModule = computed(() => {
 const isInModule = computed(() => sidebarModule.value !== undefined);
 const { widgets: sidebarWidgets } = useSidebarWidgets();
 
-/** The widgets the installed modules of a mockup bring replace the app's own widget of the same id. */
-const mockupWidgetIds = computed(
-  () =>
-    new Set(props.navigation?.moduleWidgets?.map((widget) => widget.id) ?? []),
-);
 const visibleSidebarWidgets = computed(() =>
-  sidebarWidgets.value.filter(
-    (widget) =>
-      !mockupWidgetIds.value.has(widget.id) &&
-      isSidebarWidgetVisible(widget, sidebarModule.value?.id),
+  sidebarWidgets.value.filter((widget) =>
+    isSidebarWidgetVisible(widget, sidebarModule.value?.id),
   ),
 );
 const widgetsAtPosition = (position: SidebarWidgetPosition) =>
@@ -177,20 +174,6 @@ const widgetsAboveSearchBar = widgetsAtPosition(
 );
 const widgetsBelowSearchBar = widgetsAtPosition(
   SidebarWidgetPosition.BELOW_SEARCH_BAR,
-);
-const moduleWidgetsAbove = computed(() =>
-  moduleWidgetViews(
-    props.navigation?.moduleWidgets,
-    "above-search",
-    props.navigation?.workspace,
-  ),
-);
-const moduleWidgetsBelow = computed(() =>
-  moduleWidgetViews(
-    props.navigation?.moduleWidgets,
-    "below-search",
-    props.navigation?.workspace,
-  ),
 );
 const homepage = useHomepage();
 
@@ -413,18 +396,12 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     </template>
 
     <template #default="{ collapsed: sidebarRail }">
-      <template v-for="view in moduleWidgetsAbove" :key="view.id">
-        <div
-          v-if="view.isCollapsible || !isRail(sidebarRail)"
-          :data-dms-preview-module-widget="view.id"
-        >
-          <component
-            :is="view.component"
-            v-bind="view.props"
-            :collapsed="view.isCollapsible ? isRail(sidebarRail) : undefined"
-          />
-        </div>
-      </template>
+      <div v-if="navigation?.workspace" data-dms-preview-workspace-switcher>
+        <MockupWorkspaceSwitcher
+          :workspace="navigation.workspace"
+          :collapsed="isRail(sidebarRail)"
+        />
+      </div>
       <component
         :is="widget.component"
         v-for="widget in widgetsAboveSearchBar"
@@ -476,18 +453,6 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         v-bind="chromeAttrs"
         :collapsed="isRail(sidebarRail)"
       />
-      <template v-for="view in moduleWidgetsBelow" :key="view.id">
-        <div
-          v-if="view.isCollapsible || !isRail(sidebarRail)"
-          :data-dms-preview-module-widget="view.id"
-        >
-          <component
-            :is="view.component"
-            v-bind="view.props"
-            :collapsed="view.isCollapsible ? isRail(sidebarRail) : undefined"
-          />
-        </div>
-      </template>
 
       <template v-if="!isRail(sidebarRail)">
         <div

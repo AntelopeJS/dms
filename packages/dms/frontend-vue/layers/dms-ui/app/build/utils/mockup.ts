@@ -20,13 +20,18 @@ import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
 export type {
+  MockupCustomModule,
   MockupExtensionMenu,
+  MockupInstalledModule,
+  MockupMissingModule,
   MockupModule,
-  MockupModuleSettingsPage,
-  MockupModuleWidget,
+  MockupModuleExtension,
+  MockupModulePage,
+  MockupModuleRoot,
+  MockupModuleSetting,
   MockupPagePlace,
-  MockupWidgetPosition,
 } from "./mockupModules";
+export { providesTenancy } from "./mockupModules";
 export type {
   MockupEntityField,
   MockupEntityState,
