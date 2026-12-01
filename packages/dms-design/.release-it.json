@@ -1,0 +1,19 @@
+{
+  "git": {
+    "commitMessage": "chore(release): @antelopejs/dms-design v${version}",
+    "tagName": "dms-design-v${version}",
+    "requireCommits": true
+  },
+  "github": {
+    "release": true,
+    "releaseName": "@antelopejs/dms-design v${version}"
+  },
+  "plugins": {
+    "release-it-changelogen": {
+      "disableVersion": true
+    }
+  },
+  "npm": {
+    "skipChecks": true
+  }
+}
