@@ -151,6 +151,32 @@ describe("the page a mockup's frame keeps on screen while the next one draws", (
     expect(held()).toBeNull();
   });
 
+  it("points the copy's gradient fills and clip paths at the copy's own SVG definitions, which outlive the page's (fails when a chart's area loses its fill as the next page unmounts the page's gradient)", async () => {
+    const waits = heldSettle();
+    const host = mountDrawn(waits.settle);
+    const chart = document.createElement("div");
+    chart.innerHTML = `<svg><defs><linearGradient id="spark-1"></linearGradient><clipPath id="plot-1"></clipPath></defs><path fill="url(#spark-1)" clip-path="url('#plot-1')"></path><use href="#spark-1"></use><path fill="url(#elsewhere)"></path></svg>`;
+    host.firstElementChild?.append(chart);
+    render("a");
+    await vi.waitFor(() => expect(waits.settle).toHaveBeenCalledTimes(1));
+    waits.release();
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("a")));
+
+    render("b");
+    chart.remove();
+
+    const copy = held();
+    const [area, other] = [...(copy?.querySelectorAll("path") ?? [])];
+    const fill = /#([^)'"]+)/.exec(area?.getAttribute("fill") ?? "")?.[1];
+    const clip = /#([^)'"]+)/.exec(area?.getAttribute("clip-path") ?? "")?.[1];
+    const used = copy?.querySelector("use")?.getAttribute("href")?.slice(1);
+    expect(fill && copy?.querySelector(`[id="${fill}"]`)).toBeTruthy();
+    expect(clip && copy?.querySelector(`[id="${clip}"]`)).toBeTruthy();
+    expect(used).toBe(fill);
+    expect(document.querySelectorAll('[id="spark-1"]')).toHaveLength(0);
+    expect(other?.getAttribute("fill")).toBe("url(#elsewhere)");
+  });
+
   it("keeps the theme the page was drawn in on its copy while the next page, which brings its own, draws under it (fails when the copy turns to the new page's theme with the frame)", async () => {
     const waits = heldSettle();
     mountDrawn(waits.settle);

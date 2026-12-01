@@ -10,23 +10,57 @@ const DARK_THEME_CLASS = "dark";
 const DATA_ATTRIBUTE_PREFIX = "data-dms-";
 const SKELETON_CLASS = "animate-pulse";
 
+/** The suffix the ids of a held copy take, so they never clash with the page's own. */
+const HELD_ID_SUFFIX = "--dms-held";
+
+/** Matches a reference to an element by id: `url(#id)` in a style or an SVG paint, or `#id` in an `href`. */
+const ID_REFERENCE = /(url\(\s*["']?#|^#)([^)"'\s]+)/g;
+
+/**
+ * Points the copy's references to an id at the copy's own element: a gradient
+ * fill or a clip path of a chart keeps drawing once the page's own element
+ * is gone.
+ */
+function renameIds(elements: readonly Element[]): void {
+  const ids = new Set<string>();
+  for (const element of elements) {
+    if (!element.id) continue;
+    ids.add(element.id);
+    element.id = `${element.id}${HELD_ID_SUFFIX}`;
+  }
+  if (ids.size === 0) return;
+  for (const element of elements) {
+    for (const name of element.getAttributeNames()) {
+      const value = element.getAttribute(name);
+      if (!value?.includes("#")) continue;
+      const renamed = value.replace(
+        ID_REFERENCE,
+        (match: string, prefix: string, id: string) =>
+          ids.has(id) ? `${prefix}${id}${HELD_ID_SUFFIX}` : match,
+      );
+      if (renamed !== value) element.setAttribute(name, renamed);
+    }
+  }
+}
+
 /**
  * A copy of `frame` that stands in for it: the same markup under the
  * document's own styles, with the attributes the preview finds blocks by and
  * the skeletons' animation taken off, so that nothing that measures the page
- * reads the copy as the page.
+ * reads the copy as the page, and ids of its own, which its references follow.
  */
 function heldCopy(frame: HTMLElement): HTMLElement | undefined {
   const copy = frame.cloneNode(true);
   if (!(copy instanceof HTMLElement)) return undefined;
   replaceCanvases(frame, copy);
-  for (const element of [copy, ...copy.querySelectorAll("*")]) {
+  const elements = [copy, ...copy.querySelectorAll("*")];
+  for (const element of elements) {
     for (const name of element.getAttributeNames()) {
       if (name.startsWith(DATA_ATTRIBUTE_PREFIX)) element.removeAttribute(name);
     }
     element.classList.remove(SKELETON_CLASS);
-    element.removeAttribute("id");
   }
+  renameIds(elements);
   return copy;
 }
 
