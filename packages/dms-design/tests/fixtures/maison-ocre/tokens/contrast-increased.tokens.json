@@ -1,0 +1,8 @@
+{
+  "ui": {
+    "text": {
+      "$value": "{ui.text-highlighted}",
+      "$description": "Increased contrast draws body text like headings."
+    }
+  }
+}

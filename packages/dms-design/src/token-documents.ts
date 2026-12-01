@@ -1,0 +1,241 @@
+import type { DesignIssue } from "./design-error";
+import {
+  isJsonObject,
+  isString,
+  type JsonObject,
+  type JsonValue,
+  property,
+} from "./json";
+import {
+  ALIAS,
+  LITERAL_SCHEMAS,
+  type RawValues,
+  TOKEN_TYPES,
+  type TokenType,
+  TYPES_WITHOUT_CSS,
+} from "./token-values";
+
+/** A `$value` that is a whole-token alias; its type is the declared one, else the target's. */
+export interface AliasValue {
+  readonly kind: "alias";
+  readonly type: TokenType | undefined;
+  readonly target: string;
+}
+
+/** A literal `$value` of its type, as the schema of the type parses it. */
+export type LiteralValue<T extends TokenType = TokenType> = {
+  readonly [P in T]: {
+    readonly kind: "literal";
+    readonly type: P;
+    readonly literal: RawValues[P];
+  };
+}[T];
+
+/** A token as a source file declares it. */
+export interface SourceToken {
+  /** The names of its groups and its own, joined by dots: `color.brand.500`. */
+  readonly path: string;
+  /** The file that declares it, relative to the design directory. */
+  readonly file: string;
+  readonly value: AliasValue | LiteralValue;
+}
+
+const NAME = /^[\w-]+$/u;
+const GROUP_PROPERTIES = new Set([
+  "$type",
+  "$description",
+  "$extensions",
+  "$deprecated",
+]);
+const ROOT_PROPERTIES = new Set([...GROUP_PROPERTIES, "$schema"]);
+const TOKEN_PROPERTIES = new Set([...GROUP_PROPERTIES, "$value"]);
+const UNSUPPORTED_PROPERTIES = new Map([
+  [
+    "$extends",
+    "group extension is not supported: declare the tokens in the group",
+  ],
+  ["$root", "root tokens are not supported: give the token a name"],
+]);
+
+interface Walk {
+  readonly file: string;
+  readonly issues: DesignIssue[];
+  readonly tokens: SourceToken[];
+}
+
+function isTokenType(value: JsonValue): value is TokenType {
+  return TOKEN_TYPES.some((type) => type === value);
+}
+
+function isAlias(value: JsonValue): value is string {
+  return isString(value) && ALIAS.test(value);
+}
+
+function report(walk: Walk, path: readonly string[], message: string): void {
+  walk.issues.push({ file: walk.file, path: path.join("."), message });
+}
+
+function reportType(
+  walk: Walk,
+  declared: JsonValue,
+  path: readonly string[],
+): void {
+  const withoutCss = TYPES_WITHOUT_CSS.find((type) => type === declared);
+  report(
+    walk,
+    [...path, "$type"],
+    withoutCss === undefined
+      ? `must be one of ${TOKEN_TYPES.join(", ")}`
+      : `${withoutCss} tokens have no CSS form in the DMS: split the value into tokens of the types it holds`,
+  );
+}
+
+function checkProperty(
+  walk: Walk,
+  key: string,
+  value: JsonValue,
+  path: readonly string[],
+): void {
+  const unsupported = UNSUPPORTED_PROPERTIES.get(key);
+  if (unsupported !== undefined) report(walk, [...path, key], unsupported);
+  else if ((key === "$description" || key === "$schema") && !isString(value)) {
+    report(walk, [...path, key], "must be a string");
+  } else if (key === "$extensions" && !isJsonObject(value)) {
+    report(walk, [...path, key], "must be an object of vendor keys");
+  } else if (
+    key === "$deprecated" &&
+    value !== true &&
+    value !== false &&
+    !isString(value)
+  ) {
+    report(walk, [...path, key], "must be true, false or a string");
+  }
+}
+
+function checkProperties(
+  walk: Walk,
+  node: JsonObject,
+  path: readonly string[],
+  allowed: ReadonlySet<string>,
+): void {
+  for (const [key, value] of Object.entries(node)) {
+    if (!key.startsWith("$")) continue;
+    if (allowed.has(key) || UNSUPPORTED_PROPERTIES.has(key))
+      checkProperty(walk, key, value, path);
+    else report(walk, [...path, key], "is not a DTCG property");
+  }
+}
+
+function literalOf<T extends TokenType>(
+  type: T,
+  raw: JsonValue,
+  onError: (path: readonly PropertyKey[], message: string) => void,
+): LiteralValue<T> | undefined {
+  const parsed = LITERAL_SCHEMAS[type].safeParse(raw);
+  if (parsed.success) return { kind: "literal", type, literal: parsed.data };
+  for (const issue of parsed.error.issues) onError(issue.path, issue.message);
+  return undefined;
+}
+
+function visitToken(
+  walk: Walk,
+  token: JsonObject,
+  path: readonly string[],
+  inherited: TokenType | undefined,
+): void {
+  checkProperties(walk, token, path, TOKEN_PROPERTIES);
+  for (const key of Object.keys(token)) {
+    if (!key.startsWith("$"))
+      report(walk, [...path, key], "a token cannot hold tokens or groups");
+  }
+  const declared = property(token, "$type");
+  if (declared !== undefined && !isTokenType(declared)) {
+    reportType(walk, declared, path);
+    return;
+  }
+  const type = declared ?? inherited;
+  const raw = property(token, "$value");
+  const file = walk.file;
+  if (raw === undefined) return;
+  if (isAlias(raw)) {
+    const target = raw.slice(1, -1);
+    walk.tokens.push({
+      path: path.join("."),
+      file,
+      value: { kind: "alias", type, target },
+    });
+    return;
+  }
+  if (type === undefined) {
+    report(
+      walk,
+      path,
+      "has no $type: set one on the token or on a group above it",
+    );
+    return;
+  }
+  const value = literalOf(type, raw, (where, message) =>
+    report(walk, [...path, "$value", ...where.map(String)], message),
+  );
+  if (value !== undefined)
+    walk.tokens.push({ path: path.join("."), file, value });
+}
+
+function visitGroup(
+  walk: Walk,
+  group: JsonObject,
+  path: readonly string[],
+  inherited: TokenType | undefined,
+): void {
+  checkProperties(
+    walk,
+    group,
+    path,
+    path.length === 0 ? ROOT_PROPERTIES : GROUP_PROPERTIES,
+  );
+  const declared = property(group, "$type");
+  if (declared !== undefined && !isTokenType(declared)) {
+    reportType(walk, declared, path);
+    return;
+  }
+  const type = declared ?? inherited;
+  for (const [key, child] of Object.entries(group)) {
+    if (key.startsWith("$")) continue;
+    const childPath = [...path, key];
+    if (!NAME.test(key)) {
+      report(
+        walk,
+        childPath,
+        "a name holds letters, digits, - and _ only, since it becomes part of a CSS variable name",
+      );
+    } else if (!isJsonObject(child)) {
+      report(
+        walk,
+        childPath,
+        "must be a token (an object with $value) or a group (an object)",
+      );
+    } else if (Object.hasOwn(child, "$value")) {
+      visitToken(walk, child, childPath, type);
+    } else {
+      visitGroup(walk, child, childPath, type);
+    }
+  }
+}
+
+/** The tokens of a DTCG token document, in document order; every problem goes to `issues`. */
+export function readTokens(
+  document: JsonValue,
+  file: string,
+  issues: DesignIssue[],
+): SourceToken[] {
+  if (!isJsonObject(document)) {
+    issues.push({
+      file,
+      message: "must be a JSON object of tokens and groups",
+    });
+    return [];
+  }
+  const walk: Walk = { file, issues, tokens: [] };
+  visitGroup(walk, document, [], undefined);
+  return walk.tokens;
+}

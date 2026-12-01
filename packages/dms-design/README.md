@@ -1,0 +1,110 @@
+# `@antelopejs/dms-design`
+
+The design system format of the AntelopeJS DMS and its compiler. A design system is a folder of DTCG 2025.10 tokens in a `theme.json` envelope. The compiler turns it into the CSS variables of the dashboard, the Nuxt UI `ui.colors`, resolved values for e-mails and a context for agents.
+
+The package is pure TypeScript: no Vite, no Vue, no DMS runtime. The Vite plugin of the DMS, the `design_*` tools, the assistant and the e-mail build all read design systems through it.
+
+## What it does
+
+- Reads a design folder (`theme.json`, the vision, the DTCG resolver document and its token files) and reports every problem at once, each with its file and path.
+- Resolves the tokens for one input: the `theme` axis (`light` or `dark`) and the `contrast` axis (`normal` or `increased`). Design systems stack: the DMS default comes first, and a project's `design/` folder lies over it.
+- Compiles the stack to CSS whose text depends on the values alone: the same source gives the same bytes.
+
+## Install
+
+```bash
+pnpm add @antelopejs/dms-design
+```
+
+## Quick start
+
+```ts
+import { compileDesign, readDesign } from "@antelopejs/dms-design";
+
+const project = readDesign("design");
+const compiled = compileDesign(project === undefined ? [] : [project]);
+
+console.log(compiled.css);
+console.log(compiled.uiColors.primary);
+console.log(compiled.resolved.dark["--ui-bg"]);
+```
+
+`readDesign` returns `undefined` for a folder without `theme.json`. It throws a `DesignError` whose `issues` list each problem with its `file`, `path` and `message`.
+
+## The design folder
+
+```text
+design/
+  theme.json
+  vision.md
+  brand/logo.svg
+  tokens/design.resolver.json
+  tokens/base.tokens.json
+  tokens/light.tokens.json
+  tokens/dark.tokens.json
+```
+
+### `theme.json`
+
+Every field is optional. Paths are relative to the folder and may not leave it.
+
+| Field | Holds |
+| --- | --- |
+| `brand.name` | The application's name. |
+| `brand.logo` | The logos by slot (`default`, `collapsed`, `favicon`, `email`), each `{ "light": "brand/…", "dark": "brand/…" }`. Logos live in `brand/`; the `email` logo is a PNG or a JPEG. |
+| `vision` | A Markdown file of at most 2,000 characters: the brand vision an agent reads before it designs. |
+| `resolver` | The DTCG resolver document that lists the token files. |
+| `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. |
+
+```json
+{
+  "brand": { "name": "Maison Ocre" },
+  "vision": "vision.md",
+  "resolver": "tokens/design.resolver.json",
+  "roles": { "primary": "terracotta" }
+}
+```
+
+### The resolver
+
+The resolver document follows the DTCG 2025.10 resolver module. Its `sets` apply under every input. Its modifiers are the two axes the DMS compiles, each with exactly these contexts:
+
+- `theme`: `light` and `dark`;
+- `contrast`: `normal` and `increased`.
+
+A context may hold no source (`"normal": []`). A source is a token file referenced with `$ref`, or inline tokens. The `resolutionOrder` references the sets and the modifiers, in order.
+
+### Tokens
+
+Token files follow the DTCG 2025.10 format, with these limits, since every token must reach the CSS:
+
+- The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border` and `transition`. `typography` and `gradient` have no single CSS value and are refused.
+- An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. JSON Pointer references, `$extends` and `$root` are refused.
+- A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
+- An sRGB color with a `hex` must have components that round to that hex.
+
+## Outputs
+
+`compileDesign(sources, formulas)` returns:
+
+- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
+- `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
+- `resolved`: the CSS value of each token variable in `light` and in `dark`, at normal contrast.
+- `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
+
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies.
+
+`resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+
+## Same source, same bytes
+
+The CSS text is a function of the values:
+
+- an sRGB color is an 8-bit hex, or `rgb(r g b / a)` when translucent; other color spaces use their CSS function;
+- a font family is quoted unless CSS reads it as a keyword, such as `sans-serif` or `ui-monospace`;
+- a number is its shortest text that reads back as the same number, and a length keeps its unit, `0px` included;
+- the declarations of a block are sorted by name, runs of digits compared as numbers.
+
+## License
+
+[Apache-2.0](./LICENSE)
