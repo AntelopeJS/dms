@@ -167,6 +167,8 @@ function lastGood(
  */
 export class MockupStore {
   private readonly entries = new Map<MockupName, Entry>();
+  /** The highest revision each mockup's loads were given: a load takes the next one when it starts. */
+  private readonly issued = new Map<MockupName, number>();
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
@@ -331,9 +333,9 @@ export class MockupStore {
     name: MockupName,
     text: string,
   ): Promise<Entry | undefined> {
+    const revision = this.nextRevision(name);
     await this.observeDisk(name);
     const previous = this.entries.get(name);
-    const revision = (previous?.revision ?? 0) + 1;
     const textHash = digestOf(text);
     const read = parseSpec(text);
     const now = this.clock();
@@ -356,6 +358,29 @@ export class MockupStore {
           batches: new Map(),
         })
       : lastGood(previous, revision, read.issues, textHash, day);
+    return this.keep(name, entry);
+  }
+
+  /** The revision for a load that starts now: above every revision the mockup was read at, so loads that overlap never share one. */
+  private nextRevision(name: MockupName): number {
+    const revision =
+      Math.max(
+        this.issued.get(name) ?? 0,
+        this.entries.get(name)?.revision ?? 0,
+      ) + 1;
+    this.issued.set(name, revision);
+    return revision;
+  }
+
+  /**
+   * Keeps `entry` as the mockup's read, unless a load that started after it
+   * already kept its own: a read that compiles slowly, as one that waits for
+   * npm does, then ends last and must not put its older spec back. Answers
+   * the entry the store holds.
+   */
+  private keep(name: MockupName, entry: Entry): Entry {
+    const held = this.entries.get(name);
+    if (held && held.revision > entry.revision) return held;
     this.entries.set(name, entry);
     return entry;
   }
