@@ -866,6 +866,8 @@
       "issues": "Problèmes : {count}",
       "issues_none": "Le spec ne contient aucun problème.",
       "warnings": "Avertissements : {count}",
+      "warnings_hint": "La maquette est terminée quand il ne reste aucun avertissement. Choisissez-en un pour aller à son bloc.",
+      "warning_fix": "Correctif : {fix}",
       "disconnected": "Déconnecté. Reconnexion…",
       "waiting": "En attente du spec…",
       "writing": "L’IA écrit la maquette…",

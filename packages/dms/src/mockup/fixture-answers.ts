@@ -509,6 +509,7 @@ export function checkFixtureAnswer(
       path,
       message: `fixture "${key}" read by ${descriptor.type} at ${pointer}: ${problem}`,
       fix,
+      block: pointer,
     })),
   );
 }

@@ -531,6 +531,8 @@ export interface MockupIssue {
 export interface MockupWarning extends MockupIssue {
   /** The exact change to the spec that clears the warning, such as a JSON Patch operation. */
   fix: string;
+  /** The pointer of the block the warning is about, when `path` is elsewhere, such as the fixture it reads. */
+  block?: string;
 }
 
 /** Whether `value` is a JSON object: neither an array nor a scalar. */

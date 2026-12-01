@@ -39,6 +39,14 @@ export interface MockupIssue {
   message: string;
 }
 
+/** What the spec likely does not show as meant, with the change that clears it. */
+export interface MockupWarning extends MockupIssue {
+  /** The change to the spec that clears it; absent from a backend that sends none. */
+  fix?: string;
+  /** The pointer of the block it concerns, when `path` is elsewhere, such as the fixture the block reads. */
+  block?: string;
+}
+
 export interface MockupPageOptions {
   theme?: string;
   locale?: string;
@@ -144,7 +152,7 @@ export interface MockupState {
   pages: MockupPageState[];
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; absent from a backend that reports none. */
-  warnings?: MockupIssue[];
+  warnings?: MockupWarning[];
 }
 
 /** Who wrote a mockup: the dashboard chat, Claude Code or Codex. */
@@ -273,6 +281,18 @@ function isIssue(value: Parameters<typeof isObject>[0]): value is MockupIssue {
   return isRecord(value) && isString(value.path) && isString(value.message);
 }
 
+function isWarning(
+  value: Parameters<typeof isObject>[0],
+): value is MockupWarning {
+  return (
+    isRecord(value) &&
+    isString(value.path) &&
+    isString(value.message) &&
+    (value.fix === undefined || isString(value.fix)) &&
+    (value.block === undefined || isString(value.block))
+  );
+}
+
 /** Whether `value` is a section of the sidebar. */
 export function isMockupCategory(
   value: Parameters<typeof isObject>[0],
@@ -398,7 +418,7 @@ function isMockupState(
     Array.isArray(value.issues) &&
     value.issues.every(isIssue) &&
     (value.warnings === undefined ||
-      (Array.isArray(value.warnings) && value.warnings.every(isIssue)))
+      (Array.isArray(value.warnings) && value.warnings.every(isWarning)))
   );
 }
 

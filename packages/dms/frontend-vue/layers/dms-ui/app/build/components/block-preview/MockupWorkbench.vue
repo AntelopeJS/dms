@@ -20,6 +20,7 @@ import { useMockupViewerExport } from "../../composables/block-preview/useMockup
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
+import { useMockupWarningFocus } from "../../composables/block-preview/useMockupWarningFocus";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
@@ -305,6 +306,8 @@ const {
   stageStyle,
   toFrame,
   onCanvasClick,
+  canvasElement,
+  stageElement,
 } = useMockupPageFrame({
   name: props.name,
   editing,
@@ -329,6 +332,17 @@ const {
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
 });
 
+const warningFocus = useMockupWarningFocus({
+  spec,
+  pageId: computed(() => viewedPage.value?.id),
+  openPage: (id) => (requestedPage.value = id),
+  selection: editing.selection,
+  selected: editing.selected,
+  canvas: canvasElement,
+  stage: stageElement,
+  scale,
+});
+
 const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
   panels,
   canEdit,
@@ -351,7 +365,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
       :issue-count="issues.length"
-      :warning-count="warnings.length"
+      :warnings="warnings"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
@@ -367,6 +381,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
+      @warning="warningFocus.focus"
     />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"

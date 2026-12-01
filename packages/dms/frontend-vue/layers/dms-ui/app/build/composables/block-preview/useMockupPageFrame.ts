@@ -167,6 +167,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     sketchStates,
     pageZoom,
     focusCanvas,
+    /** The canvas the frame is drawn in, which scrolls. */
+    canvasElement,
+    /** The element the frame is drawn in, scaled by the zoom. */
+    stageElement,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
     onCanvasClick(event: MouseEvent): void {
       if (event.target === event.currentTarget) deselect();

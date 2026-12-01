@@ -5,9 +5,14 @@ import type {
   MockupPanelsOpen,
 } from "../../composables/block-preview/useMockupPanels";
 import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
-import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import {
+  MOCKUP_WIDTH_OPTIONS,
+  type MockupWarning,
+  type MockupWidth,
+} from "../../utils/mockup";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
+import MockupWarningsMenu from "./MockupWarningsMenu.vue";
 
 const WIDTH_ICONS: Record<MockupWidth, string> = {
   desktop: "i-ph-desktop",
@@ -22,8 +27,8 @@ const props = defineProps<{
   canRedo: boolean;
   /** How many issues the spec has: errors, which the compiler cannot build. */
   issueCount: number;
-  /** How many warnings the compiler gave the spec, which a clean spec has none of. */
-  warningCount: number;
+  /** The warnings the compiler gave the spec, which a clean spec has none of. */
+  warnings: readonly MockupWarning[];
   isConnected: boolean;
   /** Whether the page has live routes to read: the Real data switch shows only then. */
   hasRealData: boolean;
@@ -57,6 +62,7 @@ const emit = defineEmits<{
   shortcuts: [];
   history: [];
   database: [];
+  warning: [warning: MockupWarning];
 }>();
 
 const { t } = useI18n();
@@ -73,7 +79,7 @@ const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
 /** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
 const issueColor = computed(() => {
   if (props.issueCount) return "error";
-  return props.warningCount ? "neutral" : "success";
+  return props.warnings.length ? "neutral" : "success";
 });
 </script>
 
@@ -119,15 +125,11 @@ const issueColor = computed(() => {
     >
       {{ t("dms.mockup.issues", { count: issueCount }) }}
     </UBadge>
-    <UBadge
-      v-if="warningCount"
-      color="warning"
-      variant="subtle"
-      size="sm"
-      data-dms-mockup-warning-count
-    >
-      {{ t("dms.mockup.warnings", { count: warningCount }) }}
-    </UBadge>
+    <MockupWarningsMenu
+      v-if="warnings.length"
+      :warnings="warnings"
+      @select="emit('warning', $event)"
+    />
     <span
       v-if="!isConnected"
       class="text-muted text-xs"
