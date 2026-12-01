@@ -21,7 +21,7 @@ const IDLE_BOOT_TIMEOUT_MS = 3_000;
 /** How long a browser without idle callbacks waits, once the Overview settled, before the frame boots. */
 const IDLE_BOOT_FALLBACK_MS = 300;
 
-/** How long the frame has to acknowledge the render of the page opened before it is shown anyway: a frame that failed to draw it, or to load its data, never does. */
+/** How long the frame has, from the moment it was handed the render of the page opened, to acknowledge it drawn before it is shown anyway: a frame that failed to draw it never does. */
 const DRAWN_ACK_TIMEOUT_MS = 2_000;
 
 /** What the page view's activation is driven by. */
@@ -56,9 +56,11 @@ function whenIdle(task: () => void): () => void {
  * frame's place at once, and the frame, which may still draw the page it
  * drew last, is not seen. Once the frame acknowledges the render drawn
  * ({@link ActivationEvent}, `acknowledge`), it fades in over the image, which
- * goes when the frame is opaque; a frame that never acknowledges is shown at
- * {@link DRAWN_ACK_TIMEOUT_MS}. A page with no capture shows nothing in the
- * frame's place until the frame fades in.
+ * goes when the frame is opaque; a frame that never acknowledges is shown
+ * {@link DRAWN_ACK_TIMEOUT_MS} after it was handed the render (`posted`), so
+ * a render still waiting for its data never uncovers the page drawn before.
+ * A page with no capture shows nothing in the frame's place until the frame
+ * fades in.
  */
 export function useMockupActivation(options: ActivationOptions) {
   const state = shallowRef<Activation>({ phase: "idle" });
@@ -84,12 +86,7 @@ export function useMockupActivation(options: ActivationOptions) {
       clearTimeout(uncover);
       clearTimeout(grace);
       if (now.phase === "rendering") {
-        const { scope } = now;
         isCovered.value = true;
-        grace = setTimeout(
-          () => send({ type: "drawn", scope }),
-          DRAWN_ACK_TIMEOUT_MS,
-        );
         return;
       }
       if (
@@ -135,6 +132,16 @@ export function useMockupActivation(options: ActivationOptions) {
     phase: computed(() => state.value.phase),
     /** The frame acknowledged the render of the page `scope` names drawn: one of another scope than the page opened, as a late one of the page before, changes nothing. */
     acknowledge: (scope: string): void => send({ type: "drawn", scope }),
+    /** The frame was handed the render of the page `scope` names: from now it has {@link DRAWN_ACK_TIMEOUT_MS} to acknowledge it. */
+    posted: (scope: string): void => {
+      const now = state.value;
+      if (now.phase !== "rendering" || now.scope !== scope) return;
+      clearTimeout(grace);
+      grace = setTimeout(
+        () => send({ type: "drawn", scope }),
+        DRAWN_ACK_TIMEOUT_MS,
+      );
+    },
     /** Whether the frame is to be seen: from the moment it acknowledged the page's render drawn. */
     isFrameShown: computed(() => state.value.phase === "drawn"),
     /** The image shown in the frame's place: while the page renders, and until the frame is opaque over it. */

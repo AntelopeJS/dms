@@ -45,6 +45,8 @@ interface PageFrameOptions {
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
   onDrawn: (activation: string) => void;
+  /** The frame, ready, was handed the render of what `activationScope` names. */
+  onPosted: (activation: string) => void;
   /** The preview's workspace switcher picked the tenant `id`. */
   onTenant: (id: string) => void;
   /** The preview's Modules button, or its Back entry inside a module, was picked. */
@@ -82,6 +84,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     if (turn !== syncing || !render) return;
     acks.posted(render.activation, render.scope);
     bridge.post(render.message);
+    if (bridge.isReady.value) options.onPosted(render.activation);
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }

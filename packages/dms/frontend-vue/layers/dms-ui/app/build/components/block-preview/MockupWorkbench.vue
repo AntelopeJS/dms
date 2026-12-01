@@ -321,6 +321,7 @@ const {
   isPreviewing,
   openPage,
   onDrawn: activation.acknowledge,
+  onPosted: activation.posted,
   onTenant: pickTenant,
   onModules: openStore,
   onSectionEdit: (edit) => sections.write(edit),
