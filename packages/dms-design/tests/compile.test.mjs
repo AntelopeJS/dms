@@ -189,11 +189,13 @@ await test("a formula is written in its block, and a token of the same variable 
     light: { ui: { primary: { $type: "color", $value: srgb("#a3391f") } } },
   });
   const { css } = compileDesign([design], {
-    light: {
-      "--ui-primary": "var(--ui-color-primary-700)",
-      "--dms-accent": "var(--ui-primary)",
+    formulas: {
+      light: {
+        "--ui-primary": "var(--ui-color-primary-700)",
+        "--dms-accent": "var(--ui-primary)",
+      },
+      dark: { "--ui-primary": "var(--ui-color-primary-400)" },
     },
-    dark: { "--ui-primary": "var(--ui-color-primary-400)" },
   });
   assert.equal(blockOf(css, ROOT).get("--ui-primary"), "#a3391f");
   assert.equal(blockOf(css, ROOT).get("--dms-accent"), "var(--ui-primary)");
@@ -206,8 +208,10 @@ await test("a formula is written in its block, and a token of the same variable 
 await test("a formula that could end its declaration, or names no block, is refused; a compiler that writes it into the CSS fails it", () => {
   const issues = issuesOf(() =>
     compileDesign([], {
-      light: { "--x": "red; } body { color: red" },
-      sepia: { "--y": "1" },
+      formulas: {
+        light: { "--x": "red; } body { color: red" },
+        sepia: { "--y": "1" },
+      },
     }),
   );
   assert.deepEqual(sorted(issues.map(({ path }) => path)), [
@@ -282,4 +286,60 @@ await test("no design system compiles to no CSS and the bare context; a compiler
   assert.equal(compiled.css, "");
   assert.deepEqual(compiled.uiColors, {});
   assert.equal(compiled.context, "# Design system\n");
+});
+
+const ASSISTANT = {
+  inputRoles: { assistant: "secondary" },
+  formulas: {
+    light: {
+      "--dms-assistant-tint":
+        "color-mix(in srgb, var(--ui-color-assistant-600) 8%, transparent)",
+    },
+    dark: {
+      "--dms-assistant-tint":
+        "color-mix(in srgb, var(--ui-color-assistant-400) 12%, transparent)",
+    },
+  },
+};
+
+await test("an input role follows its DMS default, or the role theme.json points it at, in every formula that reads it; a compiler that leaves the input role in the CSS fails it", () => {
+  const byDefault = compileDesign([], ASSISTANT);
+  assert.equal(
+    blockOf(byDefault.css, ROOT).get("--dms-assistant-tint"),
+    "color-mix(in srgb, var(--ui-color-secondary-600) 8%, transparent)",
+  );
+  assert.deepEqual(byDefault.inputRoles, { assistant: "secondary" });
+  const project = designOf({
+    "theme.json": { inputRoles: { assistant: "primary" } },
+  });
+  assert.ok(project !== undefined);
+  const pointed = compileDesign([project], ASSISTANT);
+  assert.equal(
+    blockOf(pointed.css, ROOT).get("--dms-assistant-tint"),
+    "color-mix(in srgb, var(--ui-color-primary-600) 8%, transparent)",
+  );
+  assert.equal(
+    blockOf(pointed.css, DARK).get("--dms-assistant-tint"),
+    "color-mix(in srgb, var(--ui-color-primary-400) 12%, transparent)",
+  );
+  assert.deepEqual(pointed.inputRoles, { assistant: "primary" });
+  assert.match(pointed.context, /\| assistant \| primary \|/u);
+});
+
+await test("only the input roles the DMS declares can be pointed, and formulas read only roles and declared input roles; a compiler that accepts a free role fails it", () => {
+  const project = designOf({
+    "theme.json": { inputRoles: { helper: "info" } },
+  });
+  assert.ok(project !== undefined);
+  const issues = issuesOf(() =>
+    compileDesign([project], {
+      inputRoles: { assistant: "secondary", primary: "info" },
+      formulas: { light: { "--dms-typo": "var(--ui-color-assitant-600)" } },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ file, path }) => `${file} ${path}`)), [
+    "theme.json inputRoles.helper",
+    "undefined formulas.light.--dms-typo",
+    "undefined inputRoles.primary",
+  ]);
 });

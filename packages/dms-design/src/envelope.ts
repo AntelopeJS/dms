@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Role } from "./axes";
+import { ROLES, type Role } from "./axes";
 import { resolvePath } from "./relative-path";
 
 /** The file that makes a directory a design system: the envelope around the DTCG tokens. */
@@ -78,12 +78,21 @@ export const envelopeSchema = z.strictObject({
       neutral: palette.optional(),
     } satisfies Record<Role, z.ZodType>)
     .optional(),
+  inputRoles: z
+    .record(
+      z
+        .string()
+        .regex(/^[a-z][\da-z-]*$/u, "an input role is a lowercase name"),
+      z.enum(ROLES),
+    )
+    .optional(),
   $extensions: z.record(z.string(), z.json()).optional(),
 });
 
 /**
  * A parsed `theme.json`: the brand (name and logos in `brand/`), the vision
- * file, the DTCG resolver document and the palette of each color role. Paths
- * are relative to the design directory.
+ * file, the DTCG resolver document, the palette of each color role and the
+ * role each DMS input role follows. Paths are relative to the design
+ * directory.
  */
 export type DesignEnvelope = z.output<typeof envelopeSchema>;

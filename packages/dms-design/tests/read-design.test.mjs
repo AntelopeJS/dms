@@ -285,3 +285,21 @@ await test("an inherited group type types the tokens under it, and an alias need
     ],
   );
 });
+
+await test("theme.json points each input role at one of the seven roles; a schema that takes a palette or a free name fails it", () => {
+  const design = designOf({
+    "theme.json": { inputRoles: { assistant: "secondary" } },
+  });
+  assert.deepEqual(design?.envelope.inputRoles, { assistant: "secondary" });
+  const issues = issuesOf(() =>
+    designOf({
+      "theme.json": {
+        inputRoles: { assistant: "violet", "Side Panel": "primary" },
+      },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ path }) => path)), [
+    "inputRoles.Side Panel",
+    "inputRoles.assistant",
+  ]);
+});

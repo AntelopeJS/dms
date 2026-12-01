@@ -23,7 +23,7 @@ export function compareNames(left: string, right: string): number {
   const rightRuns = right.match(RUNS) ?? [];
   const shared = Math.min(leftRuns.length, rightRuns.length);
   for (let index = 0; index < shared; index++) {
-    const order = compareRuns(leftRuns[index] ?? "", rightRuns[index] ?? "");
+    const order = compareRuns(leftRuns[index], rightRuns[index]);
     if (order !== 0) return order;
   }
   return leftRuns.length - rightRuns.length;

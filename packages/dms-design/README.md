@@ -55,6 +55,7 @@ Every field is optional. Paths are relative to the folder and may not leave it.
 | `vision` | A Markdown file of at most 2,000 characters: the brand vision an agent reads before it designs. |
 | `resolver` | The DTCG resolver document that lists the token files. |
 | `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. |
+| `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles; a design system only points them at one of the seven roles. |
 
 ```json
 {
@@ -85,14 +86,15 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 
 ## Outputs
 
-`compileDesign(sources, formulas)` returns:
+`compileDesign(sources, { formulas, inputRoles })` returns:
 
 - `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
+- `inputRoles`: the role each input role follows.
 - `resolved`: the CSS value of each token variable in `light` and in `dark`, at normal contrast.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
 
-`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies.
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
 
 `resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
 

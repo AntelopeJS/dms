@@ -10,10 +10,11 @@ import {
 } from "./axes";
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
+import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import type { DesignSource } from "./read-design";
-import { type ResolvedToken, resolveTokens } from "./resolve";
+import { resolveTokens } from "./resolve";
 import type { SourceToken } from "./token-documents";
 
 /** A CSS block of the compiled design system: the set tokens, then one block per resolver input. */
@@ -23,16 +24,6 @@ export type CssBlock =
   | "dark"
   | "light-increased-contrast"
   | "dark-increased-contrast";
-
-/**
- * Declarations the compiler writes besides the tokens, per block: the DMS
- * formulas (`var()`, `color-mix()`, `calc()`) that derive variables from the
- * tokens. Where a token of the same variable applies, its value replaces the
- * formula, so a project pins a derived variable by declaring a token for it.
- */
-export type Formulas = {
-  readonly [B in CssBlock]?: Readonly<Record<string, string>>;
-};
 
 /** The outputs of {@link compileDesign}. */
 export interface CompiledDesign {
@@ -44,6 +35,8 @@ export interface CompiledDesign {
   readonly css: string;
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
+  /** The role each DMS input role follows, already applied to the formulas. */
+  readonly inputRoles: Readonly<Record<string, Role>>;
   /** The CSS value of each token variable in light and in dark, at normal contrast, for targets that read values, such as e-mails. */
   readonly resolved: {
     readonly light: Readonly<Record<string, string>>;
@@ -66,6 +59,8 @@ interface Block {
   readonly cascades: readonly (readonly CssBlock[])[];
 }
 
+const DARK_INPUT: DesignInput = { theme: "dark", contrast: "normal" };
+
 const BLOCKS: readonly Block[] = [
   {
     name: "base",
@@ -83,7 +78,7 @@ const BLOCKS: readonly Block[] = [
   },
   {
     name: "dark",
-    input: { theme: "dark", contrast: "normal" },
+    input: DARK_INPUT,
     layer: "dms",
     selector: ".dark",
     cascades: [["light", "base"]],
@@ -117,9 +112,6 @@ const HOME_BLOCKS: HomeBlocks = {
   contrast: { normal: "light", increased: "light-increased-contrast" },
 };
 
-const VARIABLE = /^--[\w-]+$/u;
-const OUTSIDE_A_VALUE = /[;{}]/u;
-
 function homeBlock(when: AxisCondition | undefined): CssBlock {
   if (when === undefined) return "base";
   return when.axis === "theme"
@@ -127,85 +119,41 @@ function homeBlock(when: AxisCondition | undefined): CssBlock {
     : HOME_BLOCKS.contrast[when.context];
 }
 
-function isBlock(name: string): name is CssBlock {
-  return BLOCKS.some((block) => block.name === name);
-}
-
-function checkFormulas(formulas: Formulas, issues: DesignIssue[]): void {
-  for (const [block, declarations] of Object.entries(formulas)) {
-    if (!isBlock(block)) {
-      issues.push({
-        path: `formulas.${block}`,
-        message: `is not a block: ${BLOCKS.map(({ name }) => name).join(", ")}`,
-      });
-      continue;
-    }
-    for (const [variable, formula] of Object.entries(declarations ?? {})) {
-      if (
-        !VARIABLE.test(variable) ||
-        formula.trim() === "" ||
-        OUTSIDE_A_VALUE.test(formula)
-      ) {
+function checkVariableNames(
+  sources: readonly DesignSource[],
+  issues: DesignIssue[],
+): void {
+  const owners = new Map<string, SourceToken>();
+  for (const source of sources) {
+    for (const token of source.layers.flatMap((layer) => layer.tokens)) {
+      const variable = variableName(token.path);
+      const owner = owners.get(variable);
+      if (owner === undefined) owners.set(variable, token);
+      else if (owner.path !== token.path) {
         issues.push({
-          path: `formulas.${block}.${variable}`,
-          message:
-            "a formula is a CSS custom property and a value without ; { or }",
+          file: token.file,
+          path: token.path,
+          message: `compiles to ${variable}, like ${owner.path} in ${owner.file}`,
         });
       }
     }
   }
 }
 
-function allTokens(sources: readonly DesignSource[]): SourceToken[] {
-  return sources.flatMap((source) =>
-    source.layers.flatMap((layer) => layer.tokens),
-  );
-}
-
-function checkVariableNames(
-  sources: readonly DesignSource[],
-  issues: DesignIssue[],
-): void {
-  const owners = new Map<string, SourceToken>();
-  for (const token of allTokens(sources)) {
-    const variable = variableName(token.path);
-    const owner = owners.get(variable);
-    if (owner === undefined) owners.set(variable, token);
-    else if (owner.path !== token.path) {
-      issues.push({
-        file: token.file,
-        path: token.path,
-        message: `compiles to ${variable}, like ${owner.path} in ${owner.file}`,
-      });
-    }
-  }
-}
-
+/** The variables of the tokens whose resolver source writes them in `block`. */
 function homeVariables(
   sources: readonly DesignSource[],
-): Map<CssBlock, Set<string>> {
-  const homes = new Map(BLOCKS.map((block) => [block.name, new Set<string>()]));
-  for (const source of sources) {
-    for (const layer of source.layers) {
-      const home = homes.get(homeBlock(layer.when));
-      for (const token of layer.tokens) home?.add(variableName(token.path));
-    }
-  }
-  return homes;
-}
-
-function cssByVariable(
-  tokens: ReadonlyMap<string, ResolvedToken>,
-): Map<string, string> {
-  return new Map(
-    [...tokens.values()]
-      .map((token): [string, string] => [token.variable, token.css])
-      .sort(([left], [right]) => compareNames(left, right)),
+  block: CssBlock,
+): Set<string> {
+  return new Set(
+    sources.flatMap((source) =>
+      source.layers
+        .filter((layer) => homeBlock(layer.when) === block)
+        .flatMap((layer) =>
+          layer.tokens.map((token) => variableName(token.path)),
+        ),
+    ),
   );
-}
-
-function inputKey(input: DesignInput): string {
-  return `${input.theme} ${input.contrast}`;
 }
 
 function uiColors(
@@ -221,20 +169,45 @@ function uiColors(
   return colors;
 }
 
+function byName(entries: Iterable<[string, string]>): Record<string, string> {
+  return Object.fromEntries(
+    [...entries].sort(([left], [right]) => compareNames(left, right)),
+  );
+}
+
 class Cascade {
   readonly #declared = new Map<CssBlock, Map<string, string>>();
 
-  declare(block: Block, declarations: Map<string, string>): void {
-    this.#declared.set(block.name, declarations);
-  }
-
-  /** The value an element would get from `blocks` alone, highest precedence first. */
-  inherited(blocks: readonly CssBlock[], variable: string): string | undefined {
-    for (const block of blocks) {
-      const value = this.#declared.get(block)?.get(variable);
-      if (value !== undefined) return value;
+  /**
+   * Writes `block`: the tokens its sources declare, its formulas (a token of
+   * the same variable taking the formula's place), and every other token
+   * whose value differs from what the earlier blocks give an element.
+   */
+  add(
+    block: Block,
+    values: ReadonlyMap<string, string>,
+    homes: ReadonlySet<string>,
+    formulas: ReadonlyMap<string, string>,
+  ): void {
+    const declarations = new Map<string, string>();
+    for (const variable of homes) {
+      const value = values.get(variable);
+      if (value !== undefined) declarations.set(variable, value);
     }
-    return undefined;
+    for (const [variable, formula] of formulas) {
+      declarations.set(variable, values.get(variable) ?? formula);
+    }
+    for (const [variable, value] of values) {
+      if (declarations.has(variable)) continue;
+      if (
+        block.cascades.some(
+          (blocks) => this.inherited(blocks, variable) !== value,
+        )
+      ) {
+        declarations.set(variable, value);
+      }
+    }
+    this.#declared.set(block.name, declarations);
   }
 
   css(): string {
@@ -255,79 +228,66 @@ class Cascade {
     });
     return layers.join("\n");
   }
-}
 
-function blockDeclarations(
-  block: Block,
-  values: ReadonlyMap<string, string>,
-  homes: ReadonlySet<string>,
-  formulas: Readonly<Record<string, string>>,
-  cascade: Cascade,
-): Map<string, string> {
-  const declarations = new Map<string, string>();
-  for (const variable of homes) {
-    const value = values.get(variable);
-    if (value !== undefined) declarations.set(variable, value);
-  }
-  for (const [variable, formula] of Object.entries(formulas)) {
-    declarations.set(variable, values.get(variable) ?? formula);
-  }
-  for (const [variable, value] of values) {
-    if (declarations.has(variable)) continue;
-    if (
-      block.cascades.some(
-        (blocks) => cascade.inherited(blocks, variable) !== value,
-      )
-    ) {
-      declarations.set(variable, value);
+  /** The value an element would get from `blocks` alone, highest precedence first. */
+  private inherited(
+    blocks: readonly CssBlock[],
+    variable: string,
+  ): string | undefined {
+    for (const block of blocks) {
+      const value = this.#declared.get(block)?.get(variable);
+      if (value !== undefined) return value;
     }
+    return undefined;
   }
-  return declarations;
 }
 
 /**
  * Compiles design systems laid one over the other, the DMS default first and
- * a project's `design/` last, with the DMS formulas. A token is written in
- * the block of the resolver source that declares it, and again in each later
- * block where its value differs from what the cascade would give, so light,
- * dark and increased contrast stay right also under a `.dark` set on a
- * descendant. Throws a {@link DesignError} listing every problem.
+ * a project's `design/` last, with what the DMS adds: its formulas and the
+ * input roles they read. A token is written in the block of the resolver
+ * source that declares it, and again in each later block where its value
+ * differs from what the cascade would give, so light, dark and increased
+ * contrast stay right also under a `.dark` set on a descendant. Throws a
+ * {@link DesignError} listing every problem.
  */
 export function compileDesign(
   sources: readonly DesignSource[],
-  formulas: Formulas = {},
+  dms: DmsLayer = {},
 ): CompiledDesign {
   const issues: DesignIssue[] = [];
-  checkFormulas(formulas, issues);
+  const inputRoles = resolveInputRoles(sources, dms.inputRoles ?? {}, issues);
+  const formulas = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
-  const resolved = new Map<string, ReadonlyMap<string, ResolvedToken>>();
+  const values = new Map<DesignInput, Map<string, string>>();
   for (const { input } of BLOCKS) {
-    const key = inputKey(input);
-    if (!resolved.has(key))
-      resolved.set(key, resolveTokens(sources, input, issues));
+    if (values.has(input)) continue;
+    const tokens = [...resolveTokens(sources, input, issues).values()];
+    values.set(
+      input,
+      new Map(tokens.map((token) => [token.variable, token.css])),
+    );
   }
   throwIssues(issues);
   const valuesOf = (input: DesignInput): Map<string, string> =>
-    cssByVariable(resolved.get(inputKey(input)) ?? new Map());
-  const homes = homeVariables(sources);
+    values.get(input) ?? new Map<string, string>();
   const cascade = new Cascade();
   for (const block of BLOCKS) {
-    const declarations = blockDeclarations(
+    cascade.add(
       block,
       valuesOf(block.input),
-      homes.get(block.name) ?? new Set(),
-      formulas[block.name] ?? {},
-      cascade,
+      homeVariables(sources, block.name),
+      formulas.get(block.name) ?? new Map<string, string>(),
     );
-    cascade.declare(block, declarations);
   }
   const roles = uiColors(sources);
   return {
     css: cascade.css(),
     uiColors: roles,
+    inputRoles: Object.fromEntries(inputRoles),
     resolved: {
-      light: Object.fromEntries(valuesOf(DEFAULT_INPUT)),
-      dark: Object.fromEntries(valuesOf({ theme: "dark", contrast: "normal" })),
+      light: byName(valuesOf(DEFAULT_INPUT)),
+      dark: byName(valuesOf(DARK_INPUT)),
     },
     context: renderAgentContext({
       name: sources.findLast(
@@ -335,6 +295,7 @@ export function compileDesign(
       )?.envelope.brand?.name,
       vision: sources.findLast((source) => source.vision !== undefined)?.vision,
       roles,
+      inputRoles,
     }),
   };
 }
