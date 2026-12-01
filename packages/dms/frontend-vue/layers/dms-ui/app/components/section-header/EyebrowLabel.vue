@@ -59,15 +59,13 @@ const text = computed(() =>
   props.label === undefined ? undefined : keepHyphenatedWords(props.label),
 );
 
-const tag = computed(() => safeTag(props.as, "p"));
-
 const classes = computed(() =>
   theme({ tone: props.tone, size: props.size, truncate: props.truncate }),
 );
 </script>
 
 <template>
-  <component :is="tag" :class="classes">
+  <component :is="safeTag(props.as, 'p')" :class="classes">
     <slot>{{ text }}</slot>
   </component>
 </template>
