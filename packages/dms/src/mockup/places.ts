@@ -30,18 +30,24 @@ export type PlacedEntry<Page extends MockupSpecPage> =
   | PlacedPage<Page>
   | PlacedExtension<Page>;
 
-/** The module the page `id` is added to, its own or its nearest parent's; none for an app page. */
-function moduleOf(
+/**
+ * The place of the page `id` that is not the app's menu: its module or the
+ * settings, its own or its nearest parent's; none for an app page.
+ */
+function homeOf(
   id: string,
   pages: ReadonlyMap<string, MockupSpecPage>,
-): string | undefined {
+): MockupPagePlace | undefined {
   const seen = new Set<string>();
   for (
     let page = pages.get(id);
     page && !seen.has(page.id);
     page = page.parent === undefined ? undefined : pages.get(page.parent)
   ) {
-    if (page.module !== undefined) return page.module;
+    if (page.module !== undefined) {
+      return { kind: "module", module: page.module };
+    }
+    if (page.settings === true) return { kind: "settings" };
     seen.add(page.id);
   }
   return undefined;
@@ -49,7 +55,8 @@ function moduleOf(
 
 /**
  * Where each spec page lives, in the spec's order. A page that names a
- * `module` is at that module's root, and so is each of its sub-pages. The
+ * `module` is at that module's root, and a page with `settings` is under
+ * the Settings, and so is each of their sub-pages. The
  * pages that extend one target become one entry, at the place of the first of
  * them. Any other page is in the app's menu.
  */
@@ -65,12 +72,10 @@ export function placePages<Page extends MockupSpecPage>(
   const entries: PlacedEntry<Page>[] = [];
   for (const page of pages) {
     if (page.extends === undefined) {
-      const module = moduleOf(page.id, byId);
       entries.push({
         kind: "page",
         page,
-        place:
-          module === undefined ? { kind: "app" } : { kind: "module", module },
+        place: homeOf(page.id, byId) ?? { kind: "app" },
       });
       continue;
     }

@@ -178,7 +178,7 @@ function categoryTitle(
     ?.title;
 }
 
-/** The menu section a screen is under: its module, the Settings of an extended settings page, or the app's category. */
+/** The menu section a screen is under: its module, the Settings for a settings page or an extended one, or the app's category. */
 function sectionTitle(
   spec: MockupSpec,
   root: MockupSpecPage,
@@ -269,7 +269,7 @@ interface Screened {
   contributors: MockupSpecPage[];
   /** The module whose root lists the page; none for a page of the app's menu. */
   module?: string;
-  /** The page extends a page of the dashboard's Settings. */
+  /** The page is listed under the dashboard's Settings: it is one of the spec's settings pages, or extends a page of them. */
   isSettings: boolean;
 }
 
@@ -281,7 +281,7 @@ function screensOf(spec: MockupSpec): Screened[] {
       return {
         page,
         contributors: [page],
-        isSettings: false,
+        isSettings: entry.place.kind === "settings",
         ...(entry.place.kind === "module" && { module: entry.place.module }),
       };
     }

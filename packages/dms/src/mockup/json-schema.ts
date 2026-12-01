@@ -44,7 +44,7 @@ import {
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
 import { HEADER_ACTION } from "./json-schema-header";
-import { PAGE_LAYOUT } from "./json-schema-layout";
+import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -265,8 +265,13 @@ function generateDefinition(): JsonObject {
   };
 }
 
-/** The properties of a page that place it in a module or on an existing page. */
+/** The properties of a page that place it in a module, under the settings or on an existing page. */
 const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
+  settings: {
+    const: true,
+    description:
+      "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.",
+  },
   module: {
     type: "string",
     pattern: SLUG_PATTERN.source,
@@ -495,6 +500,7 @@ export function buildMockupSchema(
         },
       },
       sidebar: SIDEBAR_SCHEMA,
+      layouts: LAYOUTS_SCHEMA,
       modules: modulesSchema(),
       pages: {
         type: "array",

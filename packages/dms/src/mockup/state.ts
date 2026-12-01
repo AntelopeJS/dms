@@ -45,8 +45,8 @@ export interface MockupPageState {
   description?: string;
   /** The header buttons, each target's `page:<id>` link the viewer's URL of that page. */
   headerActions?: MockupHeaderAction[];
-  /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. */
-  layout?: MockupPageLayout;
+  /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. A settings page without a layout of its own takes `SettingsLayout()`. */
+  layout?: MockupPageLayoutState;
   options: MockupPageOptions;
   /** Fixture references rewritten, controller blocks compiled. */
   tree: MockupNode[];
@@ -60,6 +60,42 @@ export interface MockupPageState {
   /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
   paths: Record<string, string>;
 }
+
+/** A region of a custom layout as the viewer draws it: its markup checked, its height set. */
+export interface MockupLayoutRegionState {
+  /** Empty when the spec's markup or CSS was refused. */
+  html: string;
+  css?: string;
+  height: number;
+}
+
+/** The aside of a custom layout as the viewer draws it: its sketch, its width and the side of the page it is on. */
+export interface MockupLayoutAsideState extends MockupLayoutRegionState {
+  width: number;
+  side: "start" | "end";
+}
+
+/** A custom layout of the spec as the viewer draws the page that names it. */
+export interface MockupCustomLayoutState {
+  type: "custom";
+  id: string;
+  title: string;
+  /** The dashboard's sidebar, top bar and page header stay around the page; false leaves them out, as `EmptyLayout` does. */
+  dashboard: boolean;
+  /** Drawn above the page. */
+  header?: MockupLayoutRegionState;
+  aside?: MockupLayoutAsideState;
+  /** Drawn under the page. */
+  footer?: MockupLayoutRegionState;
+}
+
+/**
+ * The layout a page is drawn in: one of the DMS's, with its options, or the
+ * custom layout the page names, resolved.
+ */
+export type MockupPageLayoutState =
+  | Exclude<MockupPageLayout, { type: "custom" }>
+  | MockupCustomLayoutState;
 
 /**
  * A module as the viewer draws it, in the module store and in the sidebar: a
@@ -88,13 +124,15 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections, by `category`. `module`:
- * `/modules/<module>/...`, owner only. `extension`: the existing page
- * `target`, with the blocks the spec's extending pages inject into it,
- * listed where `menu` says.
+ * `/modules/<module>/...`, owner only. `settings`: `/settings/<id>`, under
+ * the dashboard's Settings. `extension`: the existing page `target`, with
+ * the blocks the spec's extending pages inject into it, listed where `menu`
+ * says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
+  | { kind: "settings" }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */

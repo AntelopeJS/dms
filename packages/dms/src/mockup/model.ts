@@ -15,6 +15,8 @@ import { headerActionSchema } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
 export * from "./json";
+export * from "./layout-model";
+export * from "./slug";
 export * from "./state";
 export * from "./route-patterns";
 export * from "./modules";
@@ -23,14 +25,18 @@ export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";
 import {
+  customLayoutSchema,
+  MAX_LAYOUTS,
+  pageLayoutSchema,
+} from "./layout-model";
+import { layoutIssues } from "./layouts";
+import { pageIdSchema, SLUG_PATTERN } from "./slug";
+import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
   SKETCH_MAX_SOURCE,
   SKETCH_MIN_HEIGHT,
 } from "./sketch-limits";
-
-/** A mockup name or a page id. */
-export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 /**
  * `text` as a run of ASCII letters and digits joined by single dashes, cut at
@@ -62,9 +68,6 @@ export const mockupNameSchema = z
   })
   .brand("Mockup");
 export type MockupName = z.infer<typeof mockupNameSchema>;
-
-/** A page id, unique within its spec. */
-export const pageIdSchema = z.string().regex(SLUG_PATTERN);
 
 /** A key of a page's `fixtures`. */
 export const fixtureKeySchema = z.string().regex(KEY_PATTERN);
@@ -114,69 +117,6 @@ const pageOptionsSchema = z
 
 /** How a page is drawn: its color mode, its language and its padding. */
 export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
-
-/**
- * The layouts a mockup page takes, each named after its factory:
- * `DefaultLayout`, `FormPageLayout`, `SettingsLayout` and `EmptyLayout`.
- */
-export const MOCKUP_LAYOUTS = [
-  "default",
-  "form-page",
-  "settings",
-  "empty",
-] as const;
-export type MockupLayoutType = (typeof MOCKUP_LAYOUTS)[number];
-
-const framedLayoutOptions = {
-  hideHeader: z.boolean().optional(),
-  fillHeight: z.boolean().optional(),
-};
-
-/** The serializable options of each layout: what its factory takes, less the code (`headerActions` is the page's own field, `record` is code). */
-const layoutOptionSchemas = {
-  default: z
-    .object({ fullWidth: z.boolean().optional(), ...framedLayoutOptions })
-    .strict(),
-  "form-page": z.object(framedLayoutOptions).strict(),
-  settings: z.object(framedLayoutOptions).strict(),
-  empty: z
-    .object({
-      hideBrand: z.boolean().optional(),
-      hideFooter: z.boolean().optional(),
-      fillHeight: z.boolean().optional(),
-    })
-    .strict(),
-} satisfies Record<MockupLayoutType, z.ZodTypeAny>;
-
-function layoutSchemaOf<T extends MockupLayoutType>(type: T) {
-  return z
-    .object({
-      type: z.literal(type),
-      options: layoutOptionSchemas[type].optional(),
-    })
-    .strict();
-}
-
-const layoutObjectSchema = z.discriminatedUnion("type", [
-  layoutSchemaOf("default"),
-  layoutSchemaOf("form-page"),
-  layoutSchemaOf("settings"),
-  layoutSchemaOf("empty"),
-]);
-
-/**
- * A page's layout: its name, or its name and options, as `spec.json` holds it,
- * read as the object.
- */
-const pageLayoutSchema = z.union(
-  [z.enum(MOCKUP_LAYOUTS).transform((type) => ({ type })), layoutObjectSchema],
-  {
-    error: `is the name of a layout, one of ${MOCKUP_LAYOUTS.join(", ")}, or { "type": <that name>, "options": {...} }`,
-  },
-);
-
-/** The layout a page is drawn and built in, with its options. */
-export type MockupPageLayout = z.infer<typeof layoutObjectSchema>;
 
 /**
  * The live page a spec page was converted from: its builder ref, and the
@@ -270,6 +210,7 @@ const pageSchema = z
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
+    settings: z.literal(true).optional(),
     layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),
@@ -306,7 +247,14 @@ export type MockupSpecPage = z.infer<typeof pageSchema>;
 /** The fields of a spec page that name where it lives instead of its own place in the app's menu. */
 export type MockupSpecPagePlacement = Pick<
   MockupSpecPage,
-  "id" | "category" | "module" | "extends" | "before" | "after" | "order"
+  | "id"
+  | "category"
+  | "module"
+  | "extends"
+  | "settings"
+  | "before"
+  | "after"
+  | "order"
 >;
 
 /**
@@ -507,6 +455,7 @@ export const specSchema = z
     fixtures: specFixturesSchema.optional(),
     categories: z.array(categorySchema).optional(),
     sidebar: sidebarSchema.optional(),
+    layouts: z.array(customLayoutSchema).max(MAX_LAYOUTS).optional(),
     modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
     pages: z.array(pageSchema),
   })
@@ -538,6 +487,12 @@ export const specSchema = z
     });
     for (const { path, message } of moduleIssues(
       spec.modules ?? [],
+      spec.pages,
+    )) {
+      issue(path, message);
+    }
+    for (const { path, message } of layoutIssues(
+      spec.layouts ?? [],
       spec.pages,
     )) {
       issue(path, message);

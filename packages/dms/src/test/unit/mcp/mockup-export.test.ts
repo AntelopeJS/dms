@@ -360,6 +360,35 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
   });
 });
 
+describe("[unit] mockup_export_pdf plan of settings pages", () => {
+  it("prints a settings page of the spec under Settings, after the app's own pages, as the viewer's Settings group lists it (fails when a settings page prints as an app page under its category or the default section)", () => {
+    const printed = plan(ALL, [], {
+      version: 1,
+      pages: [
+        { id: "orders", title: "Orders", tree: [{ type: "KpiCard" }] },
+        {
+          id: "notifications",
+          title: "Notifications",
+          settings: true,
+          tree: [{ type: "KpiCard" }],
+        },
+      ],
+    });
+
+    const screens = planScreens(printed);
+    expect(screens.map((screen) => screen.pageId)).to.deep.equal([
+      "orders",
+      "notifications",
+    ]);
+    expect(
+      screens.find((screen) => screen.pageId === "notifications")?.path,
+    ).to.deep.equal(["Settings", "Notifications"]);
+    expect(
+      screens.find((screen) => screen.pageId === "orders")?.path,
+    ).to.not.include("Settings");
+  });
+});
+
 describe("[unit] mockup_export_pdf document", () => {
   it("prints the cover, one section per screen in plan order, then the schema (fails when a section is missing or out of order)", () => {
     const printed = plan({
