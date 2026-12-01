@@ -1,4 +1,5 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { expect } from "chai";
 import { z } from "zod";
 import { McpActionProposalModel } from "../../db";
@@ -25,6 +26,7 @@ import {
   isArchived,
   OutcomeAnswer,
   proposed,
+  RefusalAnswer,
   refusalCode,
   taskPermissions,
   TEST_TIMEOUT_MS,
@@ -53,12 +55,72 @@ function resultOf(messages: StreamedMessage[]) {
   return OutcomeAnswer.parse(JSON.parse(text ?? "{}"));
 }
 
+function refusalOf(messages: StreamedMessage[]) {
+  const last = messages.at(-1);
+  const text = z
+    .object({ content: z.array(z.object({ text: z.string() })) })
+    .parse(last?.result).content[0]?.text;
+  return RefusalAnswer.parse(JSON.parse(text ?? "{}")).error.code;
+}
+
 async function archiverWithToken(w: World) {
   const person = await newMember(w.tenant, [
     ACT,
     ...taskPermissions("archive", "restore", "viewArchived"),
   ]);
   return { person, token: await actionTokenOf(person, "read-write") };
+}
+
+async function revokeAct(w: World, userId: string): Promise<void> {
+  const member = await GetModel(TenantMemberModel, w.tenant).getByUser(userId);
+  const [roleId] = member?.roleIds ?? [];
+  expect(roleId).to.be.a("string");
+  await GetModel(RoleModel, w.tenant).update(roleId ?? "", {
+    permissions: taskPermissions("archive", "restore", "viewArchived"),
+  });
+}
+
+async function acceptsAfterAChange(
+  w: World,
+  token: TestToken,
+  change: () => Promise<void>,
+): Promise<void> {
+  const session = await elicitingSession(token, "revoked");
+  const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
+  const row = idOf(w, "T-two");
+  const preview = await proposed(token.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const { messages } = await streamedExecute(
+    token.token,
+    session,
+    preview.proposalId,
+    async (request) => {
+      await change();
+      await answerRequest(token.token, session, String(request.id), {
+        action: "accept",
+      });
+    },
+  );
+  expect(refusalOf(messages)).to.equal("actions_unavailable");
+  expect(await isArchived(w, row)).to.equal(false);
+  const stored = await GetModel(McpActionProposalModel, w.tenant).find(
+    preview.proposalId,
+  );
+  expect(stored?.usedAt).to.be.instanceOf(Date);
+  expect(stored?.outcome).to.deep.include({ code: "actions_unavailable" });
+}
+
+async function refusesAnAcceptAfterTheSwitchIsTurnedOff(): Promise<void> {
+  const w = await world();
+  await acceptsAfterAChange(w, w.ownerToken, () => setAgentActions(false));
+}
+
+async function refusesAnAcceptAfterTheActPermissionIsRevoked(): Promise<void> {
+  const w = await world();
+  const { person, token } = await archiverWithToken(w);
+  await acceptsAfterAChange(w, token, () => revokeAct(w, person.userId));
 }
 
 async function leavesADeclinedProposalOutOfTheRateLimit(): Promise<void> {
@@ -285,6 +347,16 @@ describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
     it(
       "spends the proposal and writes nothing on decline (fails if a declined proposal runs or stays usable)",
       spendsTheProposalAndWritesNothingOn,
+    );
+
+    it(
+      "refuses an accept that comes after the switch was turned off, writing nothing and spending the proposal (fails if the switch is read only before the member is asked)",
+      refusesAnAcceptAfterTheSwitchIsTurnedOff,
+    );
+
+    it(
+      "refuses an accept that comes after the member lost mcp.act, writing nothing and spending the proposal (fails if the act permission is read only before the member is asked)",
+      refusesAnAcceptAfterTheActPermissionIsRevoked,
     );
 
     it(

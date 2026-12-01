@@ -8,6 +8,7 @@ import type { McpChannel } from "../channel";
 import { type JsonObject, JsonValueSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import type { McpMember } from "../member";
+import { mayAct } from "./availability";
 import { EXECUTE_WINDOW_MS, EXECUTES_PER_WINDOW } from "./constants";
 import { askMember } from "./elicitation";
 import { PreviewSchema } from "./preview";
@@ -171,7 +172,8 @@ export type Confirmation =
 /**
  * Runs one proposal as the member, once. With an elicitation session it asks
  * the member first and runs only on accept; a client without elicitation
- * confirmed through its own tool approval. The proposal is spent before the
+ * confirmed through its own tool approval. The switch and the act permission
+ * are read again once the member confirmed. The proposal is spent before the
  * first request leaves, so a failed run spends it too; only a proposal whose
  * requests left counts toward the rate limit.
  */
@@ -220,6 +222,16 @@ export async function execute(
       };
     }
     typed = answered.content?.confirmText;
+  }
+  if (!(await mayAct(member))) {
+    await model.transition(proposal, {
+      usedAt: now(),
+      outcome: { ok: false, code: "actions_unavailable" },
+    });
+    throw new ActionRefusal(
+      "actions_unavailable",
+      "Agent actions are turned off, or this member may no longer run them: nothing ran.",
+    );
   }
   if (!confirmTextMatches(proposal, typed)) {
     await model.transition(proposal, {
