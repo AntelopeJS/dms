@@ -250,11 +250,20 @@ const FIXTURE_FORMS: readonly {
   { holds: holdsEntity, schema: entityFixtureSchema },
 ];
 
+/** A page id of the app or of a module, `<segment>(.<segment>)*`, as `RegisterPageExtension` names its target, or an anchor path on that page. */
+export const DOTTED_ID_PATTERN =
+  /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$/;
+
 const pageSchema = z
   .object({
     id: pageIdSchema,
     title: z.string(),
     category: z.string().optional(),
+    module: pageIdSchema.optional(),
+    extends: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    before: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    after: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    order: z.number().finite().optional(),
     menu: z.boolean().optional(),
     parent: pageIdSchema.optional(),
     route: z.string().regex(ROUTE_PARAM_PATTERN).optional(),
@@ -294,16 +303,22 @@ const pageSchema = z
 /** One page of a spec, as written. */
 export type MockupSpecPage = z.infer<typeof pageSchema>;
 
+/** The fields of a spec page that name where it lives instead of its own place in the app's menu. */
+export type MockupSpecPagePlacement = Pick<
+  MockupSpecPage,
+  "id" | "category" | "module" | "extends" | "before" | "after" | "order"
+>;
+
 /**
  * A module the spec defines itself: its id, its title, an optional icon and
- * the ids of the spec pages its menu root lists.
+ * an optional description. A spec page names it in its `module`.
  */
 const customModuleSchema = z
   .object({
     id: pageIdSchema,
     title: z.string(),
     icon: z.string().optional(),
-    pages: z.array(pageIdSchema),
+    description: z.string().optional(),
   })
   .strict();
 

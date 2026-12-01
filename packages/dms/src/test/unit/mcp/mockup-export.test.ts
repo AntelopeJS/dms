@@ -30,12 +30,9 @@ const SPEC: JsonObject = {
     },
   },
   fixtures: { tenants: [{ id: "acme", name: "Acme Logistics" }] },
-  modules: [
-    { id: "fleet", title: "Fleet", pages: ["vehicles", "drivers"] },
-    "saas",
-  ],
+  modules: [{ id: "fleet", title: "Fleet" }, "saas"],
   pages: [
-    { id: "vehicles", title: "Vehicles", tree: [] },
+    { id: "vehicles", title: "Vehicles", module: "fleet", tree: [] },
     {
       id: "orders",
       title: "Orders",
@@ -48,7 +45,7 @@ const SPEC: JsonObject = {
     },
     { id: "vehicle", title: "Vehicle", parent: "vehicles", tree: [] },
     { id: "dashboard", title: "Dashboard", tree: [{ type: "sketch" }] },
-    { id: "drivers", title: "Drivers", tree: [] },
+    { id: "drivers", title: "Drivers", module: "fleet", tree: [] },
   ],
 };
 
@@ -89,22 +86,8 @@ function refusal(options: ExportOptions): PlanRefusal | undefined {
   return planned.ok ? undefined : planned.refusal;
 }
 
-const SAAS_PLATFORM_PAGES = [
-  "saas-overview",
-  "saas-customers",
-  "saas-plans",
-  "saas-billing",
-  "saas-configuration",
-];
-const SAAS_TENANT_PAGES = [
-  "saas-workspace-general",
-  "saas-workspace-members",
-  "saas-workspace-billing",
-  "saas-workspace-export",
-];
-
 describe("[unit] mockup_export_pdf plan", () => {
-  it("prints the app's pages, then each module in spec order, each page followed by its sub-pages (fails on spec order or a flat list)", () => {
+  it("prints the app's pages, then each module in spec order, each page followed by its sub-pages, and nothing for a module that adds no page (fails on spec order, a flat list or a page of an installed module's own)", () => {
     const printed = plan(ALL);
     expect(planScreens(printed).map((screen) => screen.pageId)).to.deep.equal([
       "orders",
@@ -112,14 +95,12 @@ describe("[unit] mockup_export_pdf plan", () => {
       "vehicles",
       "vehicle",
       "drivers",
-      ...SAAS_PLATFORM_PAGES,
     ]);
     expect(
       printed.groups.map((group) => [group.title, group.kind]),
     ).to.deep.equal([
       ["App", "app"],
       ["Fleet", "custom"],
-      ["SaaS", "catalog"],
     ]);
     const vehicle = planScreens(printed)[3];
     expect(vehicle?.number).to.equal("2.2");
@@ -193,7 +174,7 @@ describe("[unit] mockup_export_pdf plan", () => {
     expect(printed.title).to.equal("Fleet CRM");
     expect(printed.date).to.equal("29 Nov 2026");
     expect(printed.counts).to.deep.equal({
-      pages: 10,
+      pages: 5,
       modules: 2,
       entities: 2,
     });
@@ -225,13 +206,19 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
     expect(screens[3]?.path).to.deep.equal(["Beta", "P1", "P1 detail"]);
   });
 
-  it("prints a sub-page a module lists once, in that module (fails when it prints under its parent too)", () => {
+  it("prints a sub-page a module holds once, in that module (fails when it prints under its parent too)", () => {
     const printed = plan(ALL, [], {
       version: 1,
-      modules: [{ id: "crm", title: "CRM", pages: ["order"] }],
+      modules: [{ id: "crm", title: "CRM" }],
       pages: [
         { id: "orders", title: "Orders", tree: [] },
-        { id: "order", title: "Order", parent: "orders", tree: [] },
+        {
+          id: "order",
+          title: "Order",
+          module: "crm",
+          parent: "orders",
+          tree: [],
+        },
       ],
     });
     expect(
@@ -247,13 +234,11 @@ describe("[unit] mockup_export_pdf plan in menu order", () => {
 });
 
 describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
-  it("draws the tenant side of a module in SaaS mode, as that tenant (fails when the platform side prints or the tenant is not named)", () => {
+  it("draws every page as the tenant asked, named on the cover and on each screen (fails when the tenant is not named or the pages differ from single-tenant mode)", () => {
     const printed = plan({ ...ALL, saasTenant: "acme" });
-    const ids = planScreens(printed).map((screen) => screen.pageId);
-    expect(ids.slice(-SAAS_TENANT_PAGES.length)).to.deep.equal(
-      SAAS_TENANT_PAGES,
+    expect(planScreens(printed).map((screen) => screen.pageId)).to.deep.equal(
+      planScreens(plan(ALL)).map((screen) => screen.pageId),
     );
-    expect(ids).not.to.include("saas-overview");
     expect(printed.tenant).to.deep.equal({
       id: "acme",
       name: "Acme Logistics",
@@ -263,20 +248,114 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
     );
   });
 
-  it("refuses a tenant the spec lacks, and SaaS mode without the saas module (fails when the export draws single-tenant instead)", () => {
+  it("draws as the first tenant of the fixtures when no tenant is asked and a module provides tenancy, and single-tenant without one (fails when SaaS screens print labelled as fixtures)", () => {
+    const printed = plan(ALL);
+    expect(printed.tenant).to.deep.equal({
+      id: "acme",
+      name: "Acme Logistics",
+    });
+    expect(planScreens(printed)[0]?.mode).to.include(
+      "SaaS mode: Acme Logistics",
+    );
+    const single = plan(ALL, [], {
+      ...SPEC,
+      modules: [{ id: "fleet", title: "Fleet" }],
+    });
+    expect(single.tenant).to.equal(undefined);
+    expect(planScreens(single)[0]?.mode).to.not.include(
+      "SaaS mode: Acme Logistics",
+    );
+  });
+
+  it("refuses a tenant the spec lacks, and SaaS mode when no installed module provides tenancy (fails when the export draws single-tenant instead)", () => {
     expect(refusal({ ...ALL, saasTenant: "globex" })).to.deep.equal({
       kind: "unknown_tenant",
       id: "globex",
       known: ["acme"],
     });
+    for (const modules of [[], ["mailing"]]) {
+      const planned = planExport(
+        spec({ ...SPEC, modules, pages: [] }),
+        [],
+        { ...ALL, saasTenant: "acme" },
+        NOW,
+      );
+      expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
+        kind: "no_saas",
+      });
+    }
+  });
+});
+
+describe("[unit] mockup_export_pdf plan of extended pages", () => {
+  const extended: JsonObject = {
+    version: 1,
+    modules: ["saas"],
+    pages: [
+      { id: "orders", title: "Orders", tree: [{ type: "KpiCard" }] },
+      {
+        id: "seats",
+        title: "Seats",
+        extends: "settings.workspace.members",
+        tree: [{ type: "KpiCard" }],
+      },
+      {
+        id: "seat-banner",
+        title: "Seat banner",
+        extends: "settings.workspace.members",
+        before: "table",
+        tree: [{ type: "KpiCard" }, { type: "sketch" }],
+      },
+      {
+        id: "invoices",
+        title: "Invoices",
+        extends: "saas.billing",
+        tree: [],
+      },
+    ],
+  };
+
+  it("prints an extended page once, as the page the viewer draws, under Settings or its module, with the blocks of every page that extends it (fails when each extending page prints a screen the viewer has no frame for)", () => {
+    const printed = plan(ALL, [], extended);
+
+    expect(
+      printed.groups.map((group) => [
+        group.title,
+        group.screens.map((screen) => screen.pageId),
+      ]),
+    ).to.deep.equal([
+      ["App", ["orders", "seats"]],
+      ["SaaS", ["invoices"]],
+    ]);
+    const seats = planScreens(printed).find(
+      (screen) => screen.pageId === "seats",
+    );
+    expect(seats?.path).to.deep.equal(["Settings", "Seats"]);
+    expect(seats?.blocks).to.deep.equal(["KpiCard ×2", "Sketch"]);
+  });
+
+  it("pins a note of any extending page on the one screen (fails when a note on a page merged into the lead is lost)", () => {
+    const printed = plan(
+      { ...ALL, annotations: true },
+      [note("seat-banner", "move it", "open")],
+      extended,
+    );
+
+    expect(
+      planScreens(printed).find((screen) => screen.pageId === "seats")?.notes,
+    ).to.deep.equal([{ number: 1, text: "move it" }]);
+  });
+
+  it("refuses the id of a page merged into another, which the viewer does not draw (fails when it prints a screen of the lead's frame twice)", () => {
     const planned = planExport(
-      spec({ ...SPEC, modules: [] }),
+      spec(extended),
       [],
-      { ...ALL, saasTenant: "acme" },
+      { ...ALL, pages: ["seat-banner"] },
       NOW,
     );
-    expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
-      kind: "no_saas",
+
+    expect(planned.ok ? undefined : planned.refusal).to.include({
+      kind: "unknown_pages",
     });
   });
 });

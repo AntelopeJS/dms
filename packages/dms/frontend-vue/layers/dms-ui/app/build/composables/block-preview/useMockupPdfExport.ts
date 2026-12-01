@@ -1,6 +1,5 @@
 import { onScopeDispose, ref, type Ref } from "vue";
 import { mockupEndpoint } from "../../utils/mockup";
-import { type MockupTenancy, tenantOf } from "../../utils/mockupTenancy";
 
 /** The options the viewer exports with: every page, its open annotations, the data model, and the tenant on screen in SaaS mode. */
 export interface MockupPdfOptions {
@@ -37,7 +36,8 @@ const POLL_MS = 1000;
 
 interface PdfExportOptions {
   name: string;
-  tenancy: Readonly<Ref<MockupTenancy>>;
+  /** The tenant the pages are drawn as in SaaS mode; none in single-tenant mode. */
+  tenant: Readonly<Ref<string | undefined>>;
   fetch: PdfFetch;
   /** Called when the backend refused the export or its job failed, with the reason it gave. */
   onRefused: (message: string) => void;
@@ -78,7 +78,7 @@ export function useMockupPdfExport(options: PdfExportOptions) {
   }
 
   async function exportPdf(): Promise<void> {
-    const tenant = tenantOf(options.tenancy.value);
+    const tenant = options.tenant.value;
     const started = await options.fetch.start(
       mockupEndpoint(options.name, "/export"),
       {

@@ -247,6 +247,7 @@ export function mockupPage(
   return {
     id: "orders",
     title: "Orders",
+    place: { kind: "app" },
     options: { theme: "dark", locale: "fr" },
     tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     paths: { "block-0": "/pages/0/tree/0" },

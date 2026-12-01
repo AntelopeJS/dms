@@ -2,8 +2,8 @@ import { z } from "zod";
 import {
   type JsonObject,
   defaultMockupsDir,
+  moduleStates,
   parseSpecObject,
-  planModules,
   readSpecText,
 } from "../../mockup";
 import { defineTool, jsonResult, textResult } from "../tool";
@@ -29,7 +29,7 @@ function packageNote(spec: JsonObject): string {
       const id = z.string().safeParse(entry);
       return id.success ? [id.data] : [];
     });
-  const named = planModules(ids, []).modules.flatMap((entry) =>
+  const named = moduleStates(ids).flatMap((entry) =>
     entry.package === undefined ? [] : [`${entry.id} is ${entry.package}`],
   );
   if (named.length === 0) return "";

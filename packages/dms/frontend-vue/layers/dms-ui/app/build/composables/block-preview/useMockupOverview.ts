@@ -13,6 +13,7 @@ import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
   MockupDataMode,
+  MockupModule,
   MockupPageState,
 } from "../../utils/mockup";
 import {
@@ -37,8 +38,11 @@ import {
   type ViewportPoint,
   type ViewportSize,
 } from "../../utils/mockupOverview";
+import {
+  type OverviewSectionTitle,
+  overviewSections,
+} from "../../utils/mockupOverviewSections";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
-import { groupSections } from "../../utils/mockupSections";
 import { pageForest } from "../../utils/mockupPageTree";
 import type { ClientPoint } from "./useMockupPins";
 import {
@@ -80,11 +84,8 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
-}
-
-/** What labels a section's row: its category, none for the default section. */
-export interface OverviewSectionTitle {
-  category?: MockupCategory;
+  /** The installed modules, a row of frames each for the pages it adds or extends. */
+  modules: ComputedRef<readonly MockupModule[]>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. */
@@ -230,19 +231,25 @@ function usePageReports(options: OverviewOptions) {
   );
   const layout = computed(() => {
     const categories = options.categories.value;
-    const isSectioned = categories.length > 0;
     const forest = pageForest(pages.value, {
       idOf: (page) => page.id,
       parentOf: (page) => page.parent,
     });
-    const sections = groupSections(
+    const sections = overviewSections(
       categories,
+      options.modules.value,
       forest.roots,
-      (page) => page.category,
     );
+    const isSectioned =
+      categories.length > 0 ||
+      sections.some(
+        (section) =>
+          section.title.module !== undefined ||
+          section.title.isSettings === true,
+      );
     return layoutSections<OverviewSectionTitle>(
       sections.map((section) => ({
-        ...(isSectioned && { label: { category: section.category } }),
+        ...(isSectioned && { label: section.title }),
         pages: section.pages
           .flatMap((page) => [
             page,

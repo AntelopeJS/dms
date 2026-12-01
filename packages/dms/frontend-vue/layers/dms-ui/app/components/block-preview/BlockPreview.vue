@@ -3,8 +3,10 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { markRaw, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
+import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
 import {
   previewHeader,
+  previewNavigation,
   previewPageLayout,
 } from "../../build/composables/block-preview/previewNavigation";
 import {
@@ -131,6 +133,13 @@ const fillClass = computed(() =>
   frame.value.fillHeight ? FILL_COLUMN_CLASS : undefined,
 );
 
+/** The installed modules, while a mockup's module store is open in place of the blocks. */
+const storeModules = computed(() =>
+  embed && previewNavigation.value?.store
+    ? (previewNavigation.value.modules ?? [])
+    : undefined,
+);
+
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
 const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
@@ -239,6 +248,7 @@ onMounted(async () => {
       icon="i-ph-warning-circle"
       :title="t('dms.block_preview.invalid_state')"
     />
+    <MockupModuleStore v-else-if="storeModules" :modules="storeModules" />
     <p
       v-else-if="!components.length && embed"
       class="text-muted py-8 text-center text-sm"

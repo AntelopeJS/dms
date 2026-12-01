@@ -312,6 +312,18 @@ function positionOf(
   return { index: address.steps.at(-1) ?? 0, count: siblings.length };
 }
 
+/** Whether the open page draws a block of the spec page at `index`: the page itself, or one of the pages extending the same target that the open page merges. */
+function drawsSpecPage(options: EditingOptions, index: number): boolean {
+  if (index === options.pageIndex.value) return true;
+  const page = options.page.value;
+  return (
+    page !== undefined &&
+    Object.values(page.paths).some(
+      (pointer) => parseNodePointer(pointer)?.page === index,
+    )
+  );
+}
+
 function watchSelection(
   core: EditingCore,
   selectedNode: ComputedRef<MockupSpecNode | undefined>,
@@ -321,7 +333,7 @@ function watchSelection(
   watch([spec, () => options.pageIndex.value], () => {
     if (!selectedNode.value) selection.value = undefined;
     const address = selection.value && parseNodePointer(selection.value);
-    if (address && address.page !== options.pageIndex.value) {
+    if (address && !drawsSpecPage(options, address.page)) {
       selection.value = undefined;
     }
   });

@@ -1,4 +1,4 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import { computed, useTemplateRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -9,12 +9,9 @@ import type {
   MockupState,
   MockupWidth,
 } from "../../utils/mockup";
-import { mockupPageRender } from "../../utils/mockupFrame";
-import {
-  type MockupTenancy,
-  tenantOf,
-  withTenantFixtures,
-} from "../../utils/mockupTenancy";
+import { mockupPageRender, mockupStoreRender } from "../../utils/mockupFrame";
+import type { PreviewHeader } from "../../utils/previewHeader";
+import { withTenantFixtures } from "../../utils/mockupTenancy";
 import { followedRecord, mockupPageParams } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
@@ -39,17 +36,31 @@ interface PageFrameOptions {
   /** The query of the page, as its URL gives it. */
   query: Readonly<Ref<Record<string, string> | undefined>>;
   realData: Readonly<Ref<boolean>>;
-  /** How the mockup is seen: in SaaS mode the page reads its fixtures as the active tenant. */
-  tenancy: Readonly<Ref<MockupTenancy>>;
+  /** The tenant the page is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
+  tenant: Readonly<Ref<string | undefined>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
+  /** Whether the module store is drawn in place of the page. */
+  isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The preview's workspace switcher picked the tenant `id`. */
   onTenant: (id: string) => void;
+  /** The preview's Modules button, or its Back entry inside a module, was picked. */
+  onModules: () => void;
   onSectionEdit: (edit: MockupSectionEdit) => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape: () => void;
+}
+
+/** The header the module store is drawn under, in the viewer's language. */
+function useStoreHeader() {
+  const { t } = useI18n();
+  return computed<PreviewHeader>(() => ({
+    title: t("dms.mockup.store_title"),
+    icon: "i-ph-squares-four",
+    description: t("dms.mockup.store_description"),
+  }));
 }
 
 /**
@@ -69,21 +80,24 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const stageElement = useTemplateRef<HTMLElement>("stage");
   const sketchStates = useMockupSketchStates(sync);
 
+  const storeHeader = useStoreHeader();
   function sync(): void {
     const page = options.currentPage.value;
     if (!page) return;
     const tree = sketchStates.treeOf(page, options.realData.value);
-    const tenant = tenantOf(options.tenancy.value);
+    const { tenant } = options;
     bridge.post(
-      mockupPageRender(
-        page,
-        tenant === undefined
-          ? tree
-          : withTenantFixtures(tree, options.name, tenant),
-        options.navigation.value,
-        mockupPageParams(page, options.record.value),
-        options.query.value,
-      ),
+      options.isStoreOpen.value
+        ? mockupStoreRender(page, options.navigation.value, storeHeader.value)
+        : mockupPageRender(
+            page,
+            tenant.value === undefined
+              ? tree
+              : withTenantFixtures(tree, options.name, tenant.value),
+            options.navigation.value,
+            mockupPageParams(page, options.record.value),
+            options.query.value,
+          ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
@@ -119,6 +133,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
           ),
       ),
     onTenant: options.onTenant,
+    onModules: options.onModules,
     onEscape: options.onEscape,
     onSectionEdit: options.onSectionEdit,
     onZoom: (message) => pageZoom.zoomFromFrame(message),
@@ -141,8 +156,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.shown,
       () => options.currentPage.value?.id,
       options.realData,
-      options.tenancy,
+      options.tenant,
       options.navigation,
+      options.isStoreOpen,
+      storeHeader,
       options.record,
       options.query,
     ],

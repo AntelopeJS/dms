@@ -8,14 +8,18 @@ const PAGE_QUERY = "page";
 /** The viewer's query naming the row a page with a route shows. */
 export const RECORD_QUERY = "record";
 
+/** The viewer's query that opens the module store in place of a page. */
+export const STORE_QUERY = "store";
+
 /**
  * The query parameters the viewer and its preview read themselves: the
- * mockup, the page, the canvas width, the data shown, the preview's state and
- * its fixtures-only switch.
+ * mockup, the page, the open module store, the canvas width, the data shown,
+ * the preview's state and its fixtures-only switch.
  */
 const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "name",
   PAGE_QUERY,
+  STORE_QUERY,
   "width",
   "data",
   "state",

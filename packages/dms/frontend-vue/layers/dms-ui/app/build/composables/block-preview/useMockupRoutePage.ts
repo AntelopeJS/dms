@@ -7,7 +7,11 @@ import {
   type ComputedRef,
 } from "vue";
 import { readQueryValue } from "../../utils/mockup";
-import { mockupPageQuery, RECORD_QUERY } from "../../utils/mockupLinks";
+import {
+  mockupPageQuery,
+  RECORD_QUERY,
+  STORE_QUERY,
+} from "../../utils/mockupLinks";
 import { detach } from "../detach";
 
 const PAGE_QUERY = "page";
@@ -28,13 +32,18 @@ export interface MockupRoutePage {
   record: ComputedRef<string | undefined>;
   /** The query of the page on screen: the URL's, without what the viewer reads itself. */
   query: ComputedRef<Record<string, string> | undefined>;
+  /** Whether the module store is open in place of a page. */
+  isStoreOpen: ComputedRef<boolean>;
   /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. */
   open: (id: string | undefined, record?: string) => void;
+  /** Opens the module store. */
+  openStore: () => void;
 }
 
 /**
- * The page on screen and its row as the URL's `?page=` and `?record=`: each
- * page opened, and each return to the Overview, is a new entry of the
+ * The page on screen and its row as the URL's `?page=` and `?record=`, and
+ * whether the module store is open as its `?store=`: each page opened, the
+ * store opened and each return to the Overview is a new entry of the
  * browser's history, so back and forward step through them, in the viewer on
  * screen: Inertia writes its page in each entry it moves to, and the viewer
  * takes it out ({@link VIEWER_ENTRY_STATE}).
@@ -43,23 +52,23 @@ export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
   const router = useDmsRouter();
 
-  function open(id: string | undefined, record?: string): void {
+  function go(query: Record<string, string>): void {
     const kept = Object.fromEntries(
       Object.entries(route.query).filter(
-        ([key]) => key !== PAGE_QUERY && key !== RECORD_QUERY,
+        ([key]) =>
+          key !== PAGE_QUERY && key !== RECORD_QUERY && key !== STORE_QUERY,
       ),
     );
     detach(
-      router
-        .push({
-          query: {
-            ...kept,
-            ...(id !== undefined && { [PAGE_QUERY]: id }),
-            ...(record !== undefined && { [RECORD_QUERY]: record }),
-          },
-        })
-        .then(forgetInertiaPage),
+      router.push({ query: { ...kept, ...query } }).then(forgetInertiaPage),
     );
+  }
+
+  function open(id: string | undefined, record?: string): void {
+    go({
+      ...(id !== undefined && { [PAGE_QUERY]: id }),
+      ...(record !== undefined && { [RECORD_QUERY]: record }),
+    });
   }
 
   let viewerPath: string | undefined;
@@ -83,6 +92,10 @@ export function useMockupRoutePage(): MockupRoutePage {
     }),
     record: computed(() => readQueryValue(route.query[RECORD_QUERY])),
     query: computed(() => mockupPageQuery(route.query)),
+    isStoreOpen: computed(
+      () => readQueryValue(route.query[STORE_QUERY]) !== undefined,
+    ),
     open,
+    openStore: () => go({ [STORE_QUERY]: "1" }),
   };
 }

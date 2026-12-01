@@ -2,8 +2,7 @@ import { isPreviewTheme, type PreviewNode } from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
-  type PreviewNavigationModule,
-  type PreviewNavigationSection,
+  type PreviewNavigationItem,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
   type PreviewWorkspace,
@@ -11,12 +10,18 @@ import {
 import type {
   MockupCategory,
   MockupModule,
-  MockupModuleSide,
   MockupPageState,
   MockupSidebarWidget,
 } from "./mockup";
+import {
+  activeModule,
+  isAppPage,
+  isSettingsPage,
+  moduleWidgets,
+  storeModules,
+} from "./mockupModuleNavigation";
+import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
-import { type MockupTenancy, SINGLE_TENANCY } from "./mockupTenancy";
 import { currentSketchScheme } from "./sketch";
 
 const HOME_ICON = "i-ph-house-light";
@@ -55,7 +60,7 @@ export function mockupPageIcon(
 
 type NavigationPage = Pick<
   MockupPageState,
-  "id" | "title" | "icon" | "category" | "menu" | "parent"
+  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
 >;
 
 /**
@@ -84,13 +89,13 @@ export interface MockupNavigationSource {
   active: string | undefined;
   /** Whether the sidebar edits its sections. */
   editable?: boolean;
-  /** Sketches the sidebar draws among its widgets. */
+  /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
-  /** The modules under the app's menu, each listing the pages it holds. */
+  /** The modules the mockup installs: the Modules button counts them, the store lists them, and their widgets are in the sidebar. */
   modules?: readonly MockupModule[];
-  /** How the mockup is seen: in SaaS mode a module with a tenant side draws it in place of its platform side. Single-tenant when absent. */
-  tenancy?: MockupTenancy;
-  /** The workspace switcher and the banner SaaS mode draws; none when absent. */
+  /** Whether the module store is open in place of the page. */
+  isStoreOpen?: boolean;
+  /** The workspace the switcher widget lists and the banner names; none when absent. */
   workspace?: PreviewWorkspace;
 }
 
@@ -125,95 +130,43 @@ function menuEntryOf(
   return undefined;
 }
 
-/** The side of `module` the menu draws: its tenant side in SaaS mode when it has one, else its platform side. */
-function sideOf(
-  module: MockupModule,
-  tenancy: MockupTenancy,
-): MockupModuleSide {
-  return tenancy.mode === "saas" && module.tenant ? module.tenant : module;
+/** The Settings section's entries: the pages that extend a Settings page, in the spec's order. */
+function settingsItems(
+  pages: readonly NavigationPage[],
+): PreviewNavigationItem[] {
+  return pages
+    .filter((page) => page.menu !== false && isSettingsPage(page))
+    .map((page) => ({ id: page.id, label: page.title, icon: page.icon }));
 }
 
 /**
- * A module as the sidebar lists it: the root pages of its side as a section
- * with no category, then each category that holds a page. A page the module
- * lists and the mockup lacks, or with `menu: false`, is left out.
- */
-function moduleNavigation(
-  module: MockupModule,
-  pages: ReadonlyMap<string, NavigationPage>,
-  tenancy: MockupTenancy,
-): PreviewNavigationModule {
-  const side = sideOf(module, tenancy);
-  const listed = side.pages.flatMap((id) => {
-    const page = pages.get(id);
-    return page && page.menu !== false ? [page] : [];
-  });
-  const sectionOf = (
-    pagesIn: readonly NavigationPage[],
-    category?: MockupCategory,
-  ): PreviewNavigationSection[] =>
-    pagesIn.length === 0
-      ? []
-      : [
-          {
-            ...(category && { category }),
-            items: pagesIn.map((page) => ({
-              id: page.id,
-              label: page.title,
-              icon: page.icon,
-            })),
-          },
-        ];
-  return {
-    id: module.id,
-    title: side.title,
-    icon: module.icon,
-    sections: [
-      ...sectionOf(
-        listed.filter(
-          (page) =>
-            !side.categories.some((category) => category.id === page.category),
-        ),
-      ),
-      ...side.categories.flatMap((category) =>
-        sectionOf(
-          listed.filter((page) => page.category === category.id),
-          category,
-        ),
-      ),
-    ],
-  };
-}
-
-/**
- * The mockup's pages as the preview's sidebar lists them: under their
- * sections, each page with its icon, and `active` as the current one. A page with `menu: false`
- * is left out, and while it is the current one, its nearest listed parent is.
- * A page a module lists, on either side, belongs to that module: it leaves
- * the sections and is listed under the module, which follows them in
- * `modules` order, drawing its tenant side in SaaS mode. The
- * mockup's sidebar widgets follow, each `title` the caption over it.
+ * The mockup's pages as the preview's sidebar lists them: the app's pages
+ * under their sections, each with its icon, then the pages that extend a
+ * Settings page under a Settings header. A page with `menu: false` is left
+ * out, and while it is the current one, its nearest listed parent is. A page
+ * of a module is never in the app's menu: while one is current, the sidebar
+ * draws as inside that module, its pages in place of the app's menu. The
+ * installed modules fill the Modules button and the module store, and put
+ * their widgets in the sidebar; the mockup's own sketches follow.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
 ): PreviewNavigation {
   const modules = source.modules ?? [];
-  const byId = new Map(source.pages.map((page) => [page.id, page]));
-  const tenancy = source.tenancy ?? SINGLE_TENANCY;
-  const inModule = new Set(
-    modules.flatMap((module) => [
-      ...module.pages,
-      ...(module.tenant?.pages ?? []),
-    ]),
-  );
   const indexed = source.pages
     .map((page, index) => ({ page, index }))
-    .filter(({ page }) => page.menu !== false && !inModule.has(page.id));
+    .filter(({ page }) => page.menu !== false && isAppPage(page));
   const sections = groupSections(
     source.categories,
     indexed,
     ({ page }) => page.category,
   );
+  const settings = settingsItems(source.pages);
+  const isStore = source.isStoreOpen === true;
+  const module = isStore
+    ? undefined
+    : activeModule(modules, source.pages, source.active);
+  const widgets = moduleWidgets(modules);
   return {
     title: source.title,
     sections: sections.map((section) => ({
@@ -224,15 +177,19 @@ export function mockupNavigation(
         icon: sidebarIcon(page, index),
       })),
     })),
+    ...(settings.length > 0 && { settings }),
+    ...(module && { module }),
     ...(modules.length > 0 && {
-      modules: modules.map((module) => moduleNavigation(module, byId, tenancy)),
+      modules: storeModules(modules, source.pages),
     }),
-    active: menuEntryOf(source.pages, source.active),
+    ...(isStore && { store: true as const }),
+    active: isStore ? undefined : menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
     ...(source.widgets &&
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
       }),
+    ...(widgets.length > 0 && { moduleWidgets: widgets }),
     ...(source.workspace && { workspace: source.workspace }),
   };
 }
@@ -268,5 +225,27 @@ export function mockupPageRender(
       actions: page.headerActions,
     },
     ...(page.layout && { pageLayout: page.layout }),
+  });
+}
+
+/**
+ * What the preview draws while the module store is open: no block, the
+ * store under `header`, inside `navigation`, in the theme and the locale of
+ * `page`, the page the viewer would otherwise show.
+ */
+export function mockupStoreRender(
+  page: MockupPageState,
+  navigation: PreviewNavigation,
+  header: PreviewHeader,
+): PreviewRenderMessage {
+  return previewRenderMessage({
+    tree: [],
+    theme: isPreviewTheme(page.options.theme)
+      ? page.options.theme
+      : currentSketchScheme(),
+    locale: page.options.locale,
+    padding: true,
+    navigation,
+    header,
   });
 }

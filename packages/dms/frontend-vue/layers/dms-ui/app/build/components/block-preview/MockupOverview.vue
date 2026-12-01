@@ -18,6 +18,7 @@ import type {
 } from "../../utils/mockup";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
+import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
   OVERVIEW_FRAME_WIDTH,
   sectionLabelScale,
@@ -29,6 +30,7 @@ import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
+import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupZoomControls from "./MockupZoomControls.vue";
@@ -135,6 +137,11 @@ function drawCamera(): void {
 const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
 );
+/** The id of the page the frame's page extends, none for a page the spec adds. */
+function extendedTarget(id: string): string | undefined {
+  const place = pageById.value.get(id)?.place;
+  return place?.kind === "extension" ? place.target : undefined;
+}
 const iconById = computed(
   () =>
     new Map(
@@ -381,11 +388,22 @@ onBeforeUnmount(() => {
               {{ parentTitle(frame.id) }} ›
             </span>
             <span
-              class="text-muted truncate font-medium"
+              class="text-muted max-w-full shrink-0 truncate font-medium"
               data-dms-mockup-overview-title
             >
               {{ pageById.get(frame.id)?.title }}
             </span>
+            <code
+              v-if="extendedTarget(frame.id)"
+              class="text-dimmed min-w-0 truncate text-[11px]"
+              data-dms-mockup-overview-target
+            >
+              {{
+                t("dms.mockup.overview_extends", {
+                  target: extendedTarget(frame.id),
+                })
+              }}
+            </code>
             <UIcon
               v-if="pageById.get(frame.id)?.menu === false"
               name="i-ph-eye-slash"
@@ -434,26 +452,13 @@ onBeforeUnmount(() => {
       </div>
       <div
         v-for="entry in overview.labels.value"
-        :key="entry.label.category?.id ?? ''"
+        :key="overviewSectionKey(entry.label)"
         class="pointer-events-none absolute left-0 h-0"
         :style="{ top: `${entry.y}px` }"
-        :data-dms-mockup-overview-section="entry.label.category?.id ?? ''"
+        :data-dms-mockup-overview-section="overviewSectionKey(entry.label)"
       >
         <div class="absolute bottom-full left-0" :style="sectionStyle">
-          <div
-            class="text-highlighted flex items-center gap-2 pb-10 text-base font-semibold"
-          >
-            <UIcon
-              v-if="entry.label.category?.icon"
-              :name="entry.label.category.icon"
-              class="text-muted size-4 shrink-0"
-            />
-            <span class="truncate" data-dms-mockup-overview-section-title>
-              {{
-                entry.label.category?.title ?? t("dms.mockup.section_default")
-              }}
-            </span>
-          </div>
+          <MockupOverviewSectionLabel :label="entry.label" />
         </div>
       </div>
       <MockupOverviewArrows :arrows="litArrows" layer="lit" />

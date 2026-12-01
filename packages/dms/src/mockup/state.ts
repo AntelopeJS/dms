@@ -10,13 +10,17 @@ import type {
   MockupPageLayout,
   MockupPageOptions,
   MockupTenant,
+  ModuleSettingsPage,
+  ModuleWidget,
 } from "./model";
 
 /** A page as the viewer draws it. */
 export interface MockupPageState {
   id: string;
   title: string;
-  /** The id of the sidebar section the page is in; none for the default one. */
+  /** Where the page lives. */
+  place: MockupPagePlace;
+  /** The id of the sidebar section the page is in; none for the default one, and for a page of a module. */
   category?: string;
   /** The sidebar leaves the page out. */
   menu?: false;
@@ -57,18 +61,10 @@ export interface MockupPageState {
   paths: Record<string, string>;
 }
 
-/** One side of a module's menu as the viewer draws it: its title, its sub-sections and the ids of its pages. */
-export interface MockupModuleSide {
-  title: string;
-  /** The side's sub-sections, in menu order. */
-  categories: MockupCategory[];
-  /** The ids of the pages its root lists, in menu order: the manifest's with overrides in place. */
-  pages: string[];
-}
-
 /**
- * A module as the viewer draws it: a menu root with its sub-sections under
- * the app's own menu.
+ * A module as the viewer draws it, in the module store and in the sidebar: a
+ * catalog module's fixed manifest, or a module the spec defines. It lists no
+ * page: a page names its module in its `place`.
  */
 export interface MockupModule {
   /** The module's id: a catalog id, or the id a custom module has. */
@@ -76,15 +72,30 @@ export interface MockupModule {
   title: string;
   /** The catalog entry's icon; a custom module's own, else a default one. */
   icon: string;
+  description?: string;
   /** The npm package building the mockup installs; a custom module has none. */
   package?: string;
-  /** The module's sub-sections, in menu order: the manifest's, none for a custom module. */
-  categories: MockupCategory[];
-  /** The ids of the pages its root lists, in menu order: the manifest's with overrides in place, or a custom module's list. */
-  pages: string[];
-  /** What the menu draws in SaaS mode in place of the sections and pages above; absent for a module with no tenant side. */
-  tenant?: MockupModuleSide;
+  /** Installing the module makes the app multi-tenant: the viewer shows it in SaaS mode. */
+  tenancy?: true;
+  /** What the module puts in the sidebar, in order. */
+  widgets: ModuleWidget[];
+  /** What the module adds under `/settings`. */
+  settings: ModuleSettingsPage[];
 }
+
+/** Where in the menu an extended page is listed. */
+export type MockupExtensionMenu = "app" | "settings" | { module: string };
+
+/**
+ * Where a page lives. `app`: the spec's sections, by `category`. `module`:
+ * `/modules/<module>/...`, owner only. `extension`: the existing page
+ * `target`, with the blocks the spec's extending pages inject into it,
+ * listed where `menu` says.
+ */
+export type MockupPagePlace =
+  | { kind: "app" }
+  | { kind: "module"; module: string }
+  | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 /** A sidebar widget as the viewer draws it: its markup checked, its height set. */
 export interface MockupSidebarWidgetState {
@@ -133,7 +144,7 @@ export interface MockupState {
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
   sidebar?: MockupSidebarState;
-  /** The modules under the app's menu: catalog modules with their manifest pages, and the spec's own; absent when the spec lists none. */
+  /** The modules the spec installs, in its order: the module store lists them; absent when the spec lists none. */
   modules?: MockupModule[];
   /** The spec's entities, in spec order; absent when the spec has none. */
   entities?: MockupEntityState[];

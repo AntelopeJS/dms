@@ -1,6 +1,7 @@
 import { shallowRef, type Ref } from "vue";
 import type { PreviewTheme } from "../../utils/blockPreview";
 import {
+  previewModulesMessage,
   previewNavigateMessage,
   previewSectionEditMessage,
   previewTenantMessage,
@@ -72,6 +73,12 @@ export function requestPreviewPage(id: string, record?: string): void {
 export function requestSectionEdit(edit: MockupSectionEdit): void {
   if (window.parent === window) return;
   window.parent.postMessage(previewSectionEditMessage(edit), "*");
+}
+
+/** Tells the embedding page the sidebar's Modules button, or its Back entry in a module, was picked: it opens the module store. */
+export function requestModuleStore(): void {
+  if (window.parent === window) return;
+  window.parent.postMessage(previewModulesMessage(), "*");
 }
 
 /** Tells the embedding page the workspace switcher picked the tenant `id`. */

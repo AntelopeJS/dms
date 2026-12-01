@@ -1,17 +1,19 @@
 import { stampedIdIssues } from "./anchor";
-import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
-import { CONTROLLER_BLOCKS } from "./controller-blocks";
+import { descriptorOf, readCatalog } from "./block-catalog";
+import {
+  compileEntry,
+  pageGraph,
+  type SpecPage,
+  type SpecScope,
+} from "./compile-pages";
+import {
+  compileNode,
+  type PageScope,
+  ROOT_LAYOUT_PREFIX,
+} from "./compile-nodes";
 import { readOnlyConnectionIssues } from "./data-access";
 import { compileEntities, entityIssues } from "./entities";
-import type { AncestorFixtures, FixtureScope } from "./fixtures";
-import { rewriteObject } from "./fixtures";
-import {
-  checkFixtureAnswer,
-  type FixtureAnswers,
-  fixtureAnswers,
-  sampleAnswer,
-} from "./fixture-answers";
-import { withFieldInputs } from "./form-fields";
+import { fixtureAnswers, sampleAnswer } from "./fixture-answers";
 import { formPageModeIssues } from "./form-page-modes";
 import { materializeFixtures } from "./generate";
 import type {
@@ -19,368 +21,20 @@ import type {
   JsonObject,
   MockupCategory,
   MockupEntityState,
-  MockupModule,
   MockupIssue,
+  MockupModule,
   MockupName,
   MockupNode,
   MockupPageState,
   MockupSpec,
-  MockupSpecPage,
   MockupState,
   MockupTenant,
 } from "./model";
-import { CUSTOM_PAGE_FIELDS } from "./model";
-import { type PagePlacement, planModules } from "./modules";
-import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
-import { confineToFixtures } from "./sample-routes";
+import { moduleStates } from "./module-states";
+import { leadOf, parentsAtLeads, placePages } from "./places";
 import { compileSidebar } from "./sidebar";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
-import { compileSketch, compileSketchPage, SKETCH_TYPE } from "./sketch";
 import { tableCaptionIssues } from "./table-title";
-import {
-  componentOptionsOf,
-  validateBlockChildren,
-  validateBlockOptions,
-} from "./validate";
-
-/** The page a node is compiled on. */
-interface PageScope extends FixtureScope {
-  catalog: Catalog;
-  paths: Record<string, string>;
-  answers: FixtureAnswers;
-}
-
-type NodeCompiler = (pointer: string, layoutPath: string) => MockupNode;
-
-/**
- * One kind of node: `resolve` answers how to compile `node` when it is of
- * this kind. {@link NODE_KINDS} tries each kind in order.
- */
-interface NodeKind {
-  resolve(node: MockupNode, scope: PageScope): NodeCompiler | undefined;
-}
-
-function compileChildren(
-  node: MockupNode,
-  pointer: string,
-  layoutPath: string,
-  scope: PageScope,
-): MockupNode {
-  if (!node.children) return node;
-  const children = node.children.map((child, index) => {
-    const childPointer = `${pointer}/children/${index}`;
-    const childPath = `${layoutPath}.${child.id ?? index}`;
-    if (Object.hasOwn(scope.paths, childPath)) {
-      scope.issues.push({
-        path: child.id === undefined ? childPointer : `${childPointer}/id`,
-        message: `another child of this block already has the id "${child.id ?? index}"`,
-      });
-    }
-    return compileNode(child, childPointer, childPath, scope);
-  });
-  return { ...node, children };
-}
-
-function withOptions(
-  node: MockupNode,
-  pointer: string,
-  scope: PageScope,
-): MockupNode & { options: JsonObject } {
-  return {
-    ...node,
-    options: rewriteObject(node.options ?? {}, `${pointer}/options`, scope),
-  };
-}
-
-const sketchKind: NodeKind = {
-  resolve: (node, scope) =>
-    node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
-      : undefined,
-};
-
-const controllerKind: NodeKind = {
-  resolve(node, scope) {
-    const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor?.controllerArg) return undefined;
-    const block = CONTROLLER_BLOCKS.get(descriptor.type);
-    return (pointer, layoutPath) => {
-      if (block) {
-        const built = block.compile(node, pointer, scope);
-        return compileChildren(built, pointer, layoutPath, scope);
-      }
-      scope.issues.push({
-        path: pointer,
-        message: `${descriptor.type} needs a controller class, which a mockup cannot build: draw it with a sketch`,
-      });
-      return compileChildren(
-        withOptions(node, pointer, scope),
-        pointer,
-        layoutPath,
-        scope,
-      );
-    };
-  },
-};
-
-const blockKind: NodeKind = {
-  resolve(node, scope) {
-    const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor) return undefined;
-    return (pointer, layoutPath) => {
-      const compiled = withOptions(node, pointer, scope);
-      validateBlockOptions(
-        descriptor,
-        node,
-        compiled.options,
-        `${pointer}/options`,
-        scope,
-      );
-      validateBlockChildren(
-        descriptor,
-        node,
-        pointer,
-        scope.issues,
-        (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
-      );
-      const options = withFieldInputs(
-        descriptor,
-        compiled.options,
-        `${pointer}/options`,
-        scope.issues,
-      );
-      return compileChildren(
-        { ...compiled, options: componentOptionsOf(descriptor, options) },
-        pointer,
-        layoutPath,
-        scope,
-      );
-    };
-  },
-};
-
-function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
-  if (node.type !== undefined) {
-    return {
-      path: `${pointer}/type`,
-      message: `no block type is registered as "${node.type}"`,
-    };
-  }
-  if (node.componentName !== undefined) {
-    return {
-      path: `${pointer}/componentName`,
-      message: `no registered block emits the component "${node.componentName}"`,
-    };
-  }
-  return { path: pointer, message: "a node needs a type or a componentName" };
-}
-
-/** Emitted as written: the preview draws its `unknown_block` notice. */
-const unknownKind: NodeKind = {
-  resolve: (node, scope) => (pointer, layoutPath) => {
-    scope.issues.push(unknownIssue(node, pointer));
-    return compileChildren(
-      withOptions(node, pointer, scope),
-      pointer,
-      layoutPath,
-      scope,
-    );
-  },
-};
-
-const NODE_KINDS: readonly NodeKind[] = [
-  sketchKind,
-  controllerKind,
-  blockKind,
-  unknownKind,
-];
-
-/**
- * A compiled node as its tree draws it: on the fixtures alone, its options
- * reach no live route; with Real data, as compiled.
- */
-function drawnOn(node: MockupNode, scope: PageScope): MockupNode {
-  if (scope.routes || !node.options) return node;
-  return { ...node, options: confineToFixtures(node.options, scope) };
-}
-
-function compileNode(
-  node: MockupNode,
-  pointer: string,
-  layoutPath: string,
-  scope: PageScope,
-): MockupNode {
-  scope.paths[layoutPath] = pointer;
-  const descriptor = descriptorOf(node, scope.catalog);
-  if (descriptor) checkFixtureAnswer(descriptor, node, pointer, scope);
-  for (const kind of NODE_KINDS) {
-    const compile = kind.resolve(node, scope);
-    if (compile) return drawnOn(compile(pointer, layoutPath), scope);
-  }
-  return node;
-}
-
-const ROOT_LAYOUT_PREFIX = "block-";
-
-function compileTree(
-  page: MockupSpecPage,
-  pointer: string,
-  scope: PageScope,
-): MockupNode[] {
-  return page.tree.map((node, index) =>
-    compileNode(
-      node,
-      `${pointer}/tree/${index}`,
-      `${ROOT_LAYOUT_PREFIX}${index}`,
-      scope,
-    ),
-  );
-}
-
-/** A custom page's tree: the one sketch its fields draw, which no spec node holds, so it has no layout path. */
-function compileCustomPage(
-  page: MockupSpecPage,
-  pointer: string,
-  scope: PageScope,
-): MockupNode[] {
-  const fields: JsonObject = {};
-  for (const field of CUSTOM_PAGE_FIELDS) {
-    const value = page[field];
-    if (value !== undefined) fields[field] = value;
-  }
-  return [compileSketchPage(fields, pointer, scope.issues, sketchLinks(scope))];
-}
-
-/** The spec's pages as links and sub-pages see them: each one's parent and route parameter. */
-type PageGraph = ReadonlyMap<string, LinkedPage>;
-
-function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
-  return new Map(
-    pages.map((page) => [
-      page.id,
-      {
-        ...(page.parent !== undefined && { parent: page.parent }),
-        ...(page.route !== undefined && { param: page.route.slice(1) }),
-      },
-    ]),
-  );
-}
-
-/** The pages above `id`, nearest first, each once: a loop of parents, which the spec reports, ends the walk. */
-function ancestorsOf(id: string, graph: PageGraph): string[] {
-  const found: string[] = [];
-  for (let at = graph.get(id)?.parent; at !== undefined;) {
-    if (at === id || found.includes(at) || !graph.has(at)) break;
-    found.push(at);
-    at = graph.get(at)?.parent;
-  }
-  return found;
-}
-
-/** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
-interface SpecScope extends Pick<
-  PageScope,
-  "catalog" | "issues" | "warnings" | "answers"
-> {
-  name: MockupName;
-  graph: PageGraph;
-  fixtures: ReadonlyMap<string, JsonObject>;
-  /** The generated form pages the compiled pages' tables open, filled as each page compiles. */
-  generated: MockupPageState[];
-}
-
-/** The scope of `page`'s nodes: its fixtures, its ancestors' and its links. */
-function scopeOf(
-  page: MockupSpecPage,
-  spec: SpecScope,
-  { issues, warnings }: Pick<PageScope, "issues" | "warnings">,
-): PageScope {
-  const ancestors: AncestorFixtures[] = ancestorsOf(page.id, spec.graph).map(
-    (id) => ({ id, fixtures: spec.fixtures.get(id) ?? {} }),
-  );
-  const param = spec.graph.get(page.id)?.param;
-  return {
-    catalog: spec.catalog,
-    issues,
-    warnings,
-    name: spec.name,
-    pageId: page.id,
-    fixtures: spec.fixtures.get(page.id) ?? {},
-    pages: spec.graph,
-    links: new Set(),
-    generatedPages: [],
-    ancestors,
-    answers: spec.answers,
-    ...(param !== undefined && { route: { param } }),
-    paths: {},
-  };
-}
-
-/**
- * The page's tree on its fixtures, and on its live routes when it has some.
- * The issues and warnings are the fixture side's alone: both sides share
- * every node.
- */
-function compilePage(
-  { page, pointer, manifest, placed }: PagePlacement,
-  spec: SpecScope,
-): MockupPageState {
-  const pageScope = scopeOf(page, spec, spec);
-  const isCustom = page.custom === true;
-  const tree = isCustom
-    ? compileCustomPage(page, pointer, pageScope)
-    : compileTree(page, pointer, pageScope);
-  const headerActions =
-    page.headerActions &&
-    headerActionLinks(
-      page.headerActions,
-      `${pointer}/headerActions`,
-      pageScope,
-    );
-  const state: MockupPageState = {
-    id: page.id,
-    title: page.title,
-    options: page.options ?? {},
-    links: [...spec.graph.keys()].filter((id) => pageScope.links.has(id)),
-    tree,
-    paths: pageScope.paths,
-  };
-  spec.generated.push(
-    ...pageScope.generatedPages.map((generated): MockupPageState => ({
-      id: generated.id,
-      title: generated.title,
-      description: generated.description,
-      options: page.options ?? {},
-      links: [],
-      tree: generated.tree,
-      paths: {},
-      menu: false,
-      generated: true,
-      parent: page.id,
-      ...(generated.route && { route: generated.route }),
-    })),
-  );
-  if (page.liveRoutes && !isCustom) {
-    state.realTree = compileTree(page, pointer, {
-      ...scopeOf(page, spec, { issues: [], warnings: [] }),
-      routes: page.liveRoutes,
-    });
-  }
-  if (pageScope.route) state.route = pageScope.route;
-  if (page.menu === false) state.menu = false;
-  if (isCustom) state.custom = true;
-  if (page.parent !== undefined) state.parent = page.parent;
-  const category = placed ? placed.category : page.category;
-  if (category !== undefined) state.category = category;
-  if (manifest) state.generated = true;
-  if (page.icon !== undefined) state.icon = page.icon;
-  if (page.description !== undefined) state.description = page.description;
-  if (headerActions) state.headerActions = headerActions;
-  if (page.layout) state.layout = page.layout;
-  if (page.livePage) state.livePage = { ref: page.livePage.ref };
-  return state;
-}
 
 export type BlockTypeKind = "unknown" | "block" | "controller";
 
@@ -460,7 +114,7 @@ export interface CompiledSpec {
   /** `data.connection` of the spec. */
   connection?: string;
   pages: MockupPageState[];
-  /** Each page's fixtures, keyed by page id. */
+  /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
   /** The fixtures that answer the rows of a tenant-scoped entity, by page id. */
   tenantFixtures: TenantFixtures;
@@ -480,9 +134,15 @@ export function compileSpec(
   spec: MockupSpec,
   now: number = Date.now(),
 ): CompiledSpec {
-  const plan = planModules(spec.modules ?? [], spec.pages);
+  const pages: SpecPage[] = parentsAtLeads(
+    spec.pages.map((page, index) => ({
+      ...page,
+      pointer: `/pages/${index}`,
+    })),
+  );
+  const entries = placePages(spec.modules ?? [], pages);
   const fixtures = new Map(
-    plan.pages.map(({ page }) => [
+    pages.map((page) => [
       page.id,
       materializeFixtures(name, page.id, page.fixtures ?? {}, now),
     ]),
@@ -493,17 +153,18 @@ export function compileSpec(
     issues: [],
     warnings: [],
     name,
-    graph: pageGraph(plan.pages.map(({ page }) => page)),
+    graph: pageGraph(entries.map((entry) => leadOf(entry))),
     fixtures,
     generated: [],
     answers: fixtureAnswers(
-      plan.pages.map(({ page, pointer }) => ({ ...page, pointer })),
+      pages,
       (node) => descriptorOf(node, catalog)?.type === "PeriodSelector",
     ),
   };
-  const pages = plan.pages.map((placement) => compilePage(placement, scope));
-  pages.push(...scope.generated);
+  const compiled = entries.map((entry) => compileEntry(entry, scope));
+  compiled.push(...scope.generated);
   const entities = compileEntities(spec);
+  const modules = moduleStates(spec.modules ?? []);
   return {
     title: spec.title,
     categories: spec.categories,
@@ -511,11 +172,11 @@ export function compileSpec(
       spec.sidebar.widgets.length > 0 && {
         sidebar: compileSidebar(spec.sidebar, scope.issues),
       }),
-    ...(plan.modules.length > 0 && { modules: plan.modules }),
+    ...(modules.length > 0 && { modules }),
     ...(entities && { entities }),
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),
-    pages,
+    pages: compiled,
     fixtures,
     tenantFixtures: tenantFixtures(spec),
     issues: [

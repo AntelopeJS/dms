@@ -39,7 +39,6 @@ function viewerUrl(request: CaptureRequest, pageId: string): string {
   url.searchParams.set("width", "desktop");
   url.searchParams.set("data", "sample");
   if (request.saasTenant !== undefined) {
-    url.searchParams.set("tenancy", "saas");
     url.searchParams.set("tenant", request.saasTenant);
   }
   return url.href;
