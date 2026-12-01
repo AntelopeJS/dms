@@ -320,14 +320,6 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       shared(`cookie:${key}`, options?.default ?? (() => null)),
   );
   document.documentElement.classList.remove("dark");
-  const colorMode = shared("cookie:dms-color-mode", () => "light");
-  watch(
-    colorMode,
-    (mode) =>
-      document.documentElement.classList.toggle("dark", mode === "dark"),
-    { flush: "sync" },
-  );
-  vi.stubGlobal("useColorModePreference", () => colorMode);
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
   return {

@@ -83,10 +83,14 @@ describe("the toolbar of a page in builder mode", () => {
       "[data-dms-mockup-viewer-toolbar]",
     );
     expect(toolbars).toHaveLength(1);
-    const placed = defined(toolbars[0]?.parentElement);
-    expect(placed.classList.contains("inset-x-0")).toBe(true);
-    expect(placed.classList.contains("justify-center")).toBe(true);
-    expect(placed.classList.contains("bottom-4")).toBe(true);
+    const placed = defined(toolbars[0]);
+    for (const centered of [
+      "absolute",
+      "bottom-4",
+      "left-1/2",
+      "-translate-x-1/2",
+    ])
+      expect(placed.classList.contains(centered)).toBe(true);
     for (const control of [
       "undo",
       "redo",
@@ -192,9 +196,7 @@ describe("the toolbar of the explorer", () => {
       ),
     ).toBe("overview");
     expect(
-      find(
-        "[data-dms-mockup-viewer-toolbar]",
-      )?.parentElement?.classList.contains("bottom-4"),
+      find("[data-dms-mockup-viewer-toolbar]")?.classList.contains("bottom-4"),
     ).toBe(true);
   });
 

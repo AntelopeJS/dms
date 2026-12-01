@@ -1,40 +1,61 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useColorMode } from "@vueuse/core";
+import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
+import type { MockupPageZoom } from "../../composables/block-preview/useMockupPageZoom";
 import { currentSketchScheme } from "../../utils/sketch";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * The viewer's floating toolbar, centered at the bottom of the canvas, the
  * same in the Overview and on a page: undo and redo, comment, the color mode,
- * the zoom out, its level and in, and fit. `zoom` is a getter, which only this
- * component calls, so a zoom redraws these buttons and not the view they sit
- * over: the Overview keeps its frames at their screen size with the CSS custom
- * property `--dms-zoom`. The parent places the toolbar.
+ * the zoom out, its level and in, and fit, of the Overview's camera while it
+ * shows and of the page's zoom otherwise. Only this component reads the zoom,
+ * through `pageScale` for a page, so a zoom redraws these buttons and not the
+ * view they sit over: the Overview keeps its frames at their screen size with
+ * the CSS custom property `--dms-zoom`.
  */
 const props = defineProps<{
   canUndo: boolean;
   canRedo: boolean;
-  /** The zoom now, 1 being 100%. */
-  zoom: () => number;
-  /** The view the toolbar zooms, for the tests and the page's own styles to tell two apart. */
-  scope: "overview" | "page";
-  /** What fit does, which the button names. */
-  fitLabel: string;
+  /** Whether the Overview shows, whose camera the zoom buttons move; the open page's zoom otherwise. */
+  isOverview: boolean;
+  overview: MockupOverview;
+  page: MockupPageZoom;
+  /** The open page's zoom now, 1 being 100%. */
+  pageScale: () => number;
 }>();
 const isPlacing = defineModel<boolean>("placing", { required: true });
 const emit = defineEmits<{
   undo: [];
   redo: [];
-  step: [direction: 1 | -1];
-  fit: [];
 }>();
 
 const { t } = useI18n();
-const colorMode = useColorModePreference();
-const percent = computed(() => Math.round(props.zoom() * 100));
+const { store: colorMode } = useColorMode();
+const percent = computed(() =>
+  Math.round(
+    (props.isOverview
+      ? props.overview.camera.value.zoom
+      : props.pageScale()) * 100,
+  ),
+);
+const fitLabel = computed(() =>
+  t(props.isOverview ? "dms.mockup.overview_fit" : "dms.mockup.page_fit"),
+);
+
+function step(direction: 1 | -1): void {
+  if (props.isOverview) props.overview.step(direction);
+  else props.page.step(direction);
+}
+
+function fit(): void {
+  if (props.isOverview) props.overview.fitAll();
+  else props.page.fit();
+}
 const isDark = computed(() => currentSketchScheme() === "dark");
 
-/** Switches the dashboard's color mode as the sidebar's user menu does, which redraws the page in the other theme. */
+/** Switches the dashboard's color mode through the color-mode store Nuxt UI shares, which the dashboard keeps as the user's preference, and which redraws the page in the other theme. */
 function toggleTheme(): void {
   colorMode.value = isDark.value ? "light" : "dark";
 }
@@ -45,7 +66,7 @@ function toggleTheme(): void {
     class="border-default bg-default flex items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg"
     role="toolbar"
     :aria-label="t('dms.mockup.viewer_tools')"
-    :data-dms-mockup-zoom-scope="scope"
+    :data-dms-mockup-zoom-scope="isOverview ? 'overview' : 'page'"
     data-dms-mockup-viewer-toolbar
   >
     <div class="flex items-center gap-0.5">
@@ -132,7 +153,7 @@ function toggleTheme(): void {
           class="rounded-full"
           :aria-label="t('dms.mockup.overview_zoom_out')"
           data-dms-mockup-overview-zoom-out
-          @click="emit('step', -1)"
+          @click="step(-1)"
         />
       </MockupShortcutTip>
       <span
@@ -150,7 +171,7 @@ function toggleTheme(): void {
           class="rounded-full"
           :aria-label="t('dms.mockup.overview_zoom_in')"
           data-dms-mockup-overview-zoom-in
-          @click="emit('step', 1)"
+          @click="step(1)"
         />
       </MockupShortcutTip>
     </div>
@@ -168,7 +189,7 @@ function toggleTheme(): void {
         class="rounded-full"
         :aria-label="fitLabel"
         data-dms-mockup-overview-fit
-        @click="emit('fit')"
+        @click="fit"
       />
     </MockupShortcutTip>
   </div>
