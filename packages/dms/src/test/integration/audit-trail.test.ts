@@ -11,11 +11,14 @@ import { z } from "zod";
 import {
   AUDITED_CONTACTS_LOCATION,
   AUDITED_CONTACTS_TABLE,
+  AUDITED_LOCKED_NAME,
 } from "../attachment-host/audited";
 import { AuditEventModel } from "../../db/models";
-import { issueMemberToken } from "../../implementations/dms-auth";
-import { verifyMemberToken } from "../../implementations/dms-auth/member-tokens";
-import { memberAccessToken } from "../../mcp/data/as-member";
+import {
+  generateMemberAccessToken,
+  issueMemberToken,
+  verifyMemberToken,
+} from "../../implementations/dms-auth";
 import { claimsOf } from "../helpers/data-tools";
 import { forge } from "../helpers/forged-tokens";
 import { authorizedClient, registerUser } from "../helpers/auth";
@@ -28,6 +31,8 @@ const AUDIT_PERMISSION = "settings.workspace.audit";
 const EVENTS_URL = pageRoutePath("/settings/workspace/audit", "/events");
 const WAIT_MS = 5000;
 const POLL_MS = 25;
+const SETTLE_MS = 200;
+const DAY_LENGTH = "YYYY-MM-DD".length;
 const AUDIT_COLLECTION_SUFFIX = "audit_events";
 
 const Created = z.object({ _id: z.string() });
@@ -164,6 +169,18 @@ describe("[integration] record audit trail", () => {
     expect(event.after).to.deep.equal({ name: "Grace H." });
   });
 
+  it("records nothing for an edit that changes no field", async () => {
+    const id = await create({ name: "Same" });
+    await waitForEvents(id, 1);
+
+    await edit(id, { name: "Same" });
+
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect((await eventsOf(id)).map((event) => event.action)).to.deep.equal([
+      "create",
+    ]);
+  });
+
   it("names a changed secret field without ever recording its value", async () => {
     const id = await create({ name: "Linus", apiKey: "first" });
     await waitForEvents(id, 1);
@@ -207,6 +224,57 @@ describe("[integration] record audit trail", () => {
     const removal = (await waitForEvents(second, 3))[2];
     expect(removal.action).to.equal("delete");
     expect(removal.changedFields).to.deep.equal([]);
+  });
+});
+
+describe("[integration] audit trail around refused and failed writes", () => {
+  let owner: AxiosInstance;
+
+  const create = (body: Record<string, string>) => createContact(owner, body);
+
+  async function edit(id: string, body: Record<string, string>) {
+    const response = await owner.put(
+      `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
+      body,
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  }
+
+  before(async () => {
+    const registered = await registerUser({ owner: true, name: "Owner" });
+    owner = authorizedClient(registered.accessToken);
+  });
+
+  it("records only the rows the row rules let a bulk archive or delete write", async () => {
+    const locked = await create({ name: AUDITED_LOCKED_NAME });
+    const free = await create({ name: "Free" });
+    await waitForEvents(locked, 1);
+    await waitForEvents(free, 1);
+
+    const archived = await owner.put(
+      `${AUDITED_CONTACTS_LOCATION}/archive?ids=${locked}&ids=${free}`,
+    );
+    expect(archived.status, JSON.stringify(archived.data)).to.equal(HTTP_OK);
+    await waitForEvents(free, 2);
+    const deleted = await owner.delete(
+      `${AUDITED_CONTACTS_LOCATION}/delete?id=${locked}&id=${free}`,
+    );
+    expect(deleted.status, JSON.stringify(deleted.data)).to.equal(HTTP_OK);
+    const refused = await owner.delete(
+      `${AUDITED_CONTACTS_LOCATION}/delete?id=${locked}`,
+    );
+    expect(refused.status, JSON.stringify(refused.data)).to.equal(HTTP_OK);
+
+    const freeEvents = await waitForEvents(free, 3);
+    expect(freeEvents.map((event) => event.action)).to.deep.equal([
+      "create",
+      "archive",
+      "delete",
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    expect((await eventsOf(locked)).map((event) => event.action)).to.deep.equal(
+      ["create"],
+    );
   });
 
   it("keeps the member's write when the audit trail cannot store its event", async () => {
@@ -259,9 +327,10 @@ describe("[integration] the audit log page", () => {
     const id = await createContact(owner, { name: "Listed" });
     await waitForEvents(id, 1);
     const auditor = await memberWith([AUDIT_PERMISSION]);
+    const today = new Date().toISOString().slice(0, DAY_LENGTH);
 
     const response = await auditor.get(
-      `${EVENTS_URL}?filter_recordId=is:${id}&offset=0&limit=10`,
+      `${EVENTS_URL}?filter_recordId=contains:${id.toUpperCase()}&filter_at=is:${today}&offset=0&limit=10`,
     );
 
     expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
@@ -298,9 +367,7 @@ describe("[integration] an agent's writes through a member token", () => {
     });
     memberTokenId = issued.id;
     const principal = await verifyMemberToken(issued.token);
-    agent = authorizedClient(
-      memberAccessToken({ ...principal, origin: "http://127.0.0.1" }),
-    );
+    agent = authorizedClient(generateMemberAccessToken(principal).token);
   });
 
   it("records a write made with the data tools' token as the member's agent", async () => {

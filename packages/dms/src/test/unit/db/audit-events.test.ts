@@ -4,7 +4,7 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
-import { getConfig } from "../../../config";
+import { assertAuditConfig, type Config, getConfig } from "../../../config";
 import { runPurgeAuditEvents } from "../../../crons";
 import { AuditEventModel } from "../../../db/models";
 import { exportAuditTrail } from "../../../hooks";
@@ -102,5 +102,23 @@ describe("[unit] audit events — tenant lifecycle", () => {
     expect(exported).to.be.an("array").with.length(2);
     expect(exported).to.have.nested.property("[0].recordId", "second");
     expect(exported).to.have.nested.property("[1].recordId", "first");
+  });
+});
+
+describe("[unit] audit events — retention configuration", () => {
+  it("refuses a retention that is not a positive number of days", () => {
+    for (const retentionDays of [0, -1, Number.NaN, Infinity]) {
+      const config: Config = { audit: { retentionDays } };
+      expect(() => assertAuditConfig(config), String(retentionDays)).to.throw(
+        /audit\.retentionDays/,
+      );
+    }
+  });
+
+  it("accepts no retention and a positive one", () => {
+    expect(() => assertAuditConfig({})).not.to.throw();
+    expect(() =>
+      assertAuditConfig({ audit: { retentionDays: 30 } }),
+    ).not.to.throw();
   });
 });

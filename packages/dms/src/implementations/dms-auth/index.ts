@@ -14,7 +14,13 @@ import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getErrorMessage } from "@antelopejs/interface-dms/base/types";
 import { GenerateHtml } from "@antelopejs/interface-dms/html-render";
 export * from "./account-emails";
-export { issueMemberToken, revokeMemberToken } from "./member-tokens";
+export {
+  issueMemberToken,
+  type MemberPrincipal,
+  revokeMemberToken,
+  verifyMemberToken,
+} from "./member-tokens";
+import type { MemberPrincipal } from "./member-tokens";
 import { AdminInviteTemplate } from "./email-templates";
 import type { JwtPayload } from "jsonwebtoken";
 import { getAuthConfig, getClientBaseUrl, getConfig } from "../../config";
@@ -245,7 +251,7 @@ function requireSessionId(sessionId: string | undefined): string {
  *
  * @throws Error when `sessionId` is missing or empty
  */
-export function generateAgentAccessToken(
+function generateAgentAccessToken(
   tenantId: string,
   user: User,
   sessionId: string | undefined,
@@ -263,6 +269,27 @@ export function generateAgentAccessToken(
     Math.floor(config.accessTokenLifetime / 1000),
   );
   return { token, expiresIn: config.accessTokenLifetime };
+}
+
+/**
+ * Sign the access token an agent holding the member token `principal` calls
+ * the DMS's routes with: the member's, bound to their sign-in session, and
+ * marked as the agent's with the member token's id and client.
+ *
+ * @throws Error when the member token is bound to no session
+ */
+export function generateMemberAccessToken(
+  principal: MemberPrincipal,
+): TokenResult {
+  const agent: AgentTokenClaim = {};
+  if (principal.tokenId !== undefined) agent.tokenId = principal.tokenId;
+  if (principal.client !== undefined) agent.client = principal.client;
+  return generateAgentAccessToken(
+    principal.tenantId,
+    principal.user,
+    principal.sessionId,
+    agent,
+  );
 }
 
 /**

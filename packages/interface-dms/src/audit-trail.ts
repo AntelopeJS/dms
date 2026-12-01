@@ -68,12 +68,21 @@ export interface StoredAuditEvent extends AuditEvent {
   at: Date;
 }
 
+/** How a text field of an event is matched: by itself, a value is matched exactly. */
+export type AuditTextFilter =
+  | string
+  | {
+      /** `contains` and `not_contains` ignore case. */
+      mode: "is" | "is_not" | "contains" | "not_contains";
+      value: string;
+    };
+
 /** Which events {@link ListAuditEvents} returns, newest first. */
 export interface AuditEventQuery {
   tenantId: string;
-  table?: string;
-  recordId?: string;
-  actorId?: string;
+  table?: AuditTextFilter;
+  recordId?: AuditTextFilter;
+  actorId?: AuditTextFilter;
   /** Inclusive lower bound on `at`. */
   from?: Date;
   /** Exclusive upper bound on `at`. */

@@ -31,6 +31,7 @@ import {
 import { startBuilder } from "./builder";
 import {
   applyConfig,
+  assertAuditConfig,
   type Config,
   getConfig,
   getFrontendConfig,
@@ -101,6 +102,7 @@ let mcp: typeof import("./mcp") | undefined;
 export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
 
+  assertAuditConfig(config);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),

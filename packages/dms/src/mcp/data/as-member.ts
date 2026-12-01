@@ -1,6 +1,5 @@
 import type { z } from "zod";
-import type { AgentTokenClaim } from "@antelopejs/interface-dms/auth/internal/agent-claim";
-import { generateAgentAccessToken } from "../../implementations/dms-auth";
+import { generateMemberAccessToken } from "../../implementations/dms-auth";
 import type { McpMember } from "../member";
 import { DATA_FETCH_TIMEOUT_MS } from "./constants";
 import { DataRefusal } from "./refusal";
@@ -23,7 +22,7 @@ export interface MemberReader {
  *
  * @throws DataRefusal 401 when the member token is bound to no session
  */
-export function memberAccessToken(member: McpMember): string {
+function memberAccessToken(member: McpMember): string {
   if (member.sessionId === undefined) {
     throw new DataRefusal(
       HTTP_UNAUTHORIZED,
@@ -31,15 +30,7 @@ export function memberAccessToken(member: McpMember): string {
       "This member token is bound to no sign-in session, so it cannot read data as the member.",
     );
   }
-  const agent: AgentTokenClaim = {};
-  if (member.tokenId !== undefined) agent.tokenId = member.tokenId;
-  if (member.client !== undefined) agent.client = member.client;
-  return generateAgentAccessToken(
-    member.tenantId,
-    member.user,
-    member.sessionId,
-    agent,
-  ).token;
+  return generateMemberAccessToken(member).token;
 }
 
 function parseBody<T>(text: string, schema: z.ZodType<T>): T | undefined {

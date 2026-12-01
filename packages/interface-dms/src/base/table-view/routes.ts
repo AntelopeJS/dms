@@ -39,6 +39,7 @@ import {
   type TableViewListPage,
 } from "./data-functions";
 import type { RowBulkOperationParams } from "./internal/data-functions";
+import { withAuditedRows } from "./internal/audit";
 import { withFilePromotion } from "./internal/files";
 import { withColumnConditions } from "./internal/column-conditions";
 import {
@@ -368,7 +369,10 @@ export namespace TableViewRoutes {
       "delete",
       createGuardedConfirmRoute(
         createValidatedRoute(
-          withFilePromotion(DefaultRoutes.Delete, "delete"),
+          withAuditedRows(
+            withFilePromotion(DefaultRoutes.Delete, "delete"),
+            "delete",
+          ),
           "delete",
         ),
         "delete",
@@ -380,7 +384,10 @@ export namespace TableViewRoutes {
     withActionCheck(
       "archive",
       createGuardedConfirmRoute(
-        createValidatedRoute(createBulkOperationRoute(archiveRows), "archive"),
+        createValidatedRoute(
+          withAuditedRows(createBulkOperationRoute(archiveRows), "archive"),
+          "archive",
+        ),
         "archive",
       ),
     ),
@@ -390,7 +397,10 @@ export namespace TableViewRoutes {
     withActionCheck(
       "restore",
       createGuardedConfirmRoute(
-        createValidatedRoute(createBulkOperationRoute(restoreRows), "restore"),
+        createValidatedRoute(
+          withAuditedRows(createBulkOperationRoute(restoreRows), "restore"),
+          "restore",
+        ),
         "restore",
       ),
     ),

@@ -1,13 +1,36 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RegisterTenantDataExportContributor } from "@antelopejs/interface-dms/hooks";
+import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { AuditEventModel } from "../db/models";
-import { JsonValueSchema } from "../mcp/json";
 
 /** The archive's namespace for the audit trail: `modules/dms-audit-trail/`. */
 export const AUDIT_TRAIL_EXPORT_MODULE_ID = "dms-audit-trail";
 
 const EVENTS_PER_ENTRY = 1000;
+
+function eventJson(event: StoredAuditEvent): JsonValue {
+  const { actor, origin } = event;
+  return {
+    id: event.id,
+    table: event.table,
+    recordId: event.recordId,
+    action: event.action,
+    changedFields: event.changedFields,
+    before: event.before ?? null,
+    after: event.after ?? null,
+    actor: { kind: actor.kind, id: actor.id, name: actor.name },
+    origin: {
+      surface: origin.surface,
+      ip: origin.ip ?? null,
+      userAgent: origin.userAgent ?? null,
+      requestId: origin.requestId ?? null,
+      client: origin.client ?? null,
+      tokenId: origin.tokenId ?? null,
+    },
+    at: event.at.toISOString(),
+  };
+}
 
 /**
  * Writes the tenant's audit trail to its data export, newest first, as
@@ -31,7 +54,7 @@ export async function exportAuditTrail(
     if (events.length === 0) return;
     await archive.addJson(
       `audit-events/${part + 1}.json`,
-      JsonValueSchema.parse(JSON.parse(JSON.stringify(events))),
+      events.map(eventJson),
     );
     if (events.length < EVENTS_PER_ENTRY) return;
   }

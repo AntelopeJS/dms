@@ -367,6 +367,20 @@ export function getConfig(): Config {
 const DEFAULT_AUDIT_RETENTION_DAYS = 365;
 const RETENTION_DAYS = z.number().positive().finite();
 
+/**
+ * Refuses an `audit.retentionDays` that is set but not a positive number of
+ * days, so a misconfigured retention stops the start instead of falling back.
+ *
+ * @throws Error naming the configured value
+ */
+export function assertAuditConfig(config: Config): void {
+  const days = config.audit?.retentionDays;
+  if (days === undefined || RETENTION_DAYS.safeParse(days).success) return;
+  throw new Error(
+    `[DMS] audit.retentionDays must be a positive number of days, not ${JSON.stringify(days)}.`,
+  );
+}
+
 /** How long audit events are kept, in milliseconds. */
 export function getAuditRetentionMs(): number {
   const days = RETENTION_DAYS.safeParse(globalConfig.audit?.retentionDays);

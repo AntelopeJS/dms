@@ -725,6 +725,9 @@
         "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
         "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
         "block_held": "{holder} modifie ce bloc"
+      },
+      "audit_log": {
+        "unsupported_filter": "Le journal d'audit ne peut pas filtrer {column} avec « {filter} »."
       }
     }
   }

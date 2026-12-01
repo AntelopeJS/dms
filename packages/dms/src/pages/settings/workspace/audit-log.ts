@@ -1,6 +1,5 @@
 import { Context, Get, type RequestContext } from "@antelopejs/interface-api";
 import {
-  type AuditEventQuery,
   ListAuditEvents,
   type StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
@@ -18,6 +17,7 @@ import {
   workspaceSettingsCategory,
 } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
+import { auditLogFiltersOf, NO_EVENTS } from "./audit-log-filters";
 
 const TEXTS = "$page.settings.audit_log";
 const AUDIT_LOG_PATH = "/settings/workspace/audit";
@@ -25,7 +25,6 @@ const EVENTS_URL = pageRoutePath(AUDIT_LOG_PATH, "/events");
 const AUDIT_LOG_ORDER = 4;
 const PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
-const FILTER_VALUE = /^(?<mode>[a-z_]+):(?<value>.*)$/s;
 
 /** One audit event as a row of the audit log. */
 interface AuditLogRow {
@@ -58,54 +57,6 @@ function rowOf(event: StoredAuditEvent): AuditLogRow {
     client: event.origin.client ?? "",
     ip: event.origin.ip ?? "",
   };
-}
-
-function filterOf(
-  query: URLSearchParams,
-  field: string,
-): { mode: string; value: string } | undefined {
-  const text = query.get(`filter_${field}`);
-  const match = text === null ? null : FILTER_VALUE.exec(text);
-  if (!match?.groups) return undefined;
-  return { mode: match.groups.mode, value: match.groups.value };
-}
-
-function exactFilter(
-  query: URLSearchParams,
-  field: string,
-): string | undefined {
-  const filter = filterOf(query, field);
-  return filter?.mode === "is" && filter.value ? filter.value : undefined;
-}
-
-function dateOf(text: string): Date | undefined {
-  const trimmed = text.trim();
-  if (!trimmed) return undefined;
-  const date = /^\d+$/.test(trimmed)
-    ? new Date(Number(trimmed))
-    : new Date(trimmed);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
-
-function dateRangeOf(
-  query: URLSearchParams,
-): Pick<AuditEventQuery, "from" | "to"> {
-  const filter = filterOf(query, "at");
-  if (!filter) return {};
-  switch (filter.mode) {
-    case "is_between": {
-      const [from, to] = filter.value.split(",").map(dateOf);
-      return { from, to };
-    }
-    case "greater_than":
-    case "greater_than_or_equal_to":
-      return { from: dateOf(filter.value) };
-    case "less_than":
-    case "less_than_or_equal_to":
-      return { to: dateOf(filter.value) };
-    default:
-      return {};
-  }
 }
 
 function boundedNumber(
@@ -211,12 +162,11 @@ export class AuditLogSettingsController extends PageController("audit", {
     @AuthUserWithPermission(AuditLogSettingsController) _user: User,
   ): Promise<{ results: AuditLogRow[]; total: number }> {
     const query = ctx.url.searchParams;
+    const filters = auditLogFiltersOf(query);
+    if (filters === NO_EVENTS) return { results: [], total: 0 };
     const page = await ListAuditEvents({
       tenantId: getRequestTenantId(ctx),
-      table: exactFilter(query, "table"),
-      recordId: exactFilter(query, "recordId"),
-      actorId: exactFilter(query, "actorId"),
-      ...dateRangeOf(query),
+      ...filters,
       offset: boundedNumber(query.get("offset"), 0, Number.MAX_SAFE_INTEGER),
       limit:
         boundedNumber(query.get("limit"), PAGE_SIZE, MAX_PAGE_SIZE) ||

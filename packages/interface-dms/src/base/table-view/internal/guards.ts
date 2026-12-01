@@ -22,11 +22,7 @@ import type { GuardFn } from "../../types/guards";
 import { fetchRowForGuard } from "../data-functions";
 import { TableViewMeta } from "../meta";
 import { DEFAULT_ROW_ID_FIELD } from "../options";
-import {
-  beginAuditedRowWrite,
-  CREATED_ROW,
-  recordAuditedRowsWrite,
-} from "./audit";
+import { beginAuditedRowWrite, CREATED_ROW } from "./audit";
 import { getTableViewMetaFor } from "./meta";
 import { isNull, isObject, isString } from "../../../utils/internal/type-check";
 import { normalizeToArray } from "./row-rules";
@@ -286,12 +282,6 @@ export const guardedGetRoute = DefaultRoutes.WithGetGuard(
   },
 );
 
-function confirmedRowIds(
-  params: GuardedActionParams["delete" | "archive" | "restore"],
-): string[] {
-  return Array.isArray(params) ? params : normalizeToArray(params.id);
-}
-
 function editedRowId(
   params: GuardedActionParams["new" | "edit"],
 ): string | undefined {
@@ -348,7 +338,6 @@ export const createGuardedConfirmRoute = <
         ? await config.invokeGuard(this, ctx, params, confirmBody, guard)
         : undefined;
       const result = await baseRoute.func.call(this, ctx, params);
-      recordAuditedRowsWrite(this, ctx, actionName, confirmedRowIds(params));
       if (afterWrite) await runAfterWrite(afterWrite, actionName);
       return result;
     },

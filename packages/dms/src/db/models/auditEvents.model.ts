@@ -4,11 +4,25 @@ import type {
   AuditEvent,
   AuditEventPage,
   AuditEventQuery,
+  AuditTextFilter,
   StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { AuditEventRow, auditEventsTableName } from "../tables";
+import { escapeRegex } from "./notification-feed-filter";
 
 const AT_INDEX = "at";
+const TEXT_FIELDS = ["table", "recordId", "actorId"] as const;
+
+type AuditTextMatch = Exclude<AuditTextFilter, string>;
+
+function textMatchOf(filter: AuditTextFilter): AuditTextMatch {
+  return isString(filter) ? { mode: "is", value: filter } : filter;
+}
+
+function containsPattern(text: string): string {
+  return `(?i)${escapeRegex(text)}`;
+}
 const EPOCH = new Date(0);
 const END_OF_TIME = new Date(8_640_000_000_000_000);
 
@@ -58,15 +72,23 @@ export class AuditEventModel extends BasicDataModel(
       query.from ?? EPOCH,
       query.to ?? END_OF_TIME,
     );
-    const { table, recordId, actorId } = query;
-    if (table !== undefined) {
-      rows = rows.filter((row) => row.key("table").eq(table));
-    }
-    if (recordId !== undefined) {
-      rows = rows.filter((row) => row.key("recordId").eq(recordId));
-    }
-    if (actorId !== undefined) {
-      rows = rows.filter((row) => row.key("actorId").eq(actorId));
+    for (const field of TEXT_FIELDS) {
+      const filter = query[field];
+      if (filter === undefined) continue;
+      const { mode, value } = textMatchOf(filter);
+      rows = rows.filter((row) => {
+        const stored = row.key(field);
+        switch (mode) {
+          case "is":
+            return stored.eq(value);
+          case "is_not":
+            return stored.ne(value);
+          case "contains":
+            return stored.downcase().match(containsPattern(value));
+          case "not_contains":
+            return stored.downcase().match(containsPattern(value)).not();
+        }
+      });
     }
     return rows;
   }

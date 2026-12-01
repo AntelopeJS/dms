@@ -1,4 +1,6 @@
 import type { RequestContext } from "@antelopejs/interface-api";
+import type { DataControllerCallback } from "@antelopejs/interface-data-api";
+import type { Parameters as DataParameters } from "@antelopejs/interface-data-api/components";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
@@ -297,6 +299,7 @@ export async function beginAuditedRowWrite(
         if (!after) return [];
         const recordId = rowIdOf(after, audited.idField) ?? key;
         const changedFields = changedFieldsOf(before, after);
+        if (action === "update" && changedFields.length === 0) return [];
         const valueFields = changedFields.filter(audited.valueFields);
         const event: AuditEvent = { ...base, recordId, changedFields };
         const beforeValues = before && valuesOf(before, valueFields);
@@ -310,13 +313,43 @@ export async function beginAuditedRowWrite(
 }
 
 /**
- * Records a `delete`, `archive` or `restore` of the rows `ids` once its route
- * answered: one event per row, each naming the archive field for an archive
- * or a restore.
+ * `baseRoute`, the write of a `delete`, `archive` or `restore`, recording one
+ * event per row it was handed once it answered. It sits below the row rules,
+ * so a row they refused is never recorded.
  *
  * @internal
  */
-export function recordAuditedRowsWrite(
+export function withAuditedRows<
+  P extends DataParameters.DeleteParameters | string[],
+  O,
+  R,
+>(
+  baseRoute: DataControllerCallback<O, R, [RequestContext, P]>,
+  action: "delete" | "archive" | "restore",
+): DataControllerCallback<O, R, [RequestContext, P]> {
+  return {
+    func: async function (
+      this: AuditedController,
+      ctx: RequestContext,
+      params: P,
+    ) {
+      const result = await baseRoute.func.call(this, ctx, params);
+      recordAuditedRowsWrite(this, ctx, action, writtenRowIds(params));
+      return result;
+    },
+    args: baseRoute.args,
+    method: baseRoute.method,
+  };
+}
+
+function writtenRowIds(
+  params: DataParameters.DeleteParameters | string[],
+): string[] {
+  if (Array.isArray(params)) return params;
+  return Array.isArray(params.id) ? params.id : [params.id];
+}
+
+function recordAuditedRowsWrite(
   controller: AuditedController,
   ctx: RequestContext,
   action: "delete" | "archive" | "restore",

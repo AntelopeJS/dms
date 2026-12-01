@@ -31,6 +31,8 @@ import {
 
 export const AUDITED_CONTACTS_TABLE = "audited-contacts";
 export const AUDITED_CONTACTS_LOCATION = "/api/audited/contacts";
+/** The name of a contact the row rules refuse to delete or archive. */
+export const AUDITED_LOCKED_NAME = "Locked";
 
 @RegisterTable(AUDITED_CONTACTS_TABLE, CORE_SCHEMA_NAME)
 export class AuditedContact extends Table {
@@ -85,7 +87,11 @@ export class AuditedContactsPage extends RootPageController(
   static content = TableView(AuditedContactController, {
     realtime: false,
     archiveMode: true,
-    rowActions: { add: true },
+    rowActions: {
+      add: true,
+      delete: { rule: { field: "name", notEquals: AUDITED_LOCKED_NAME } },
+      archive: { rule: { field: "name", notEquals: AUDITED_LOCKED_NAME } },
+    },
     audit: { fields: ["name", "apiKey"] },
   });
 }
