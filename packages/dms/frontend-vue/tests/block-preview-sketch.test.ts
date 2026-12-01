@@ -227,7 +227,7 @@ describe("sketch frame", () => {
     );
   });
 
-  it("is labelled Custom, its caption kept off screen behind a help icon whose tooltip shows it to the icon's right and which it describes (fails when the caption is drawn beside the label, the tooltip opens below the icon, or the icon loses its name or description)", async () => {
+  it("is labelled New component, its caption kept off screen behind a help icon whose tooltip shows it to the icon's right and which it describes (fails when the caption is drawn beside the label, the tooltip opens below the icon, or the icon loses its name or description)", async () => {
     mountSketch({ html: "<p>x</p>", height: 320, caption: "Hero idea" });
     await settle();
     expect(

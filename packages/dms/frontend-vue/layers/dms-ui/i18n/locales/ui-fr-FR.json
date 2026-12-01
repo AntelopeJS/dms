@@ -799,8 +799,8 @@
       "empty": "Rien à prévisualiser pour l’instant.",
       "unsafe_method": "{name} n’a pas été affiché : un aperçu ne fait que lire ses données, et {value} écrit.",
       "invalid_sketch": "Une maquette libre n’a pas été affichée : ses options doivent contenir une chaîne html.",
-      "sketch_label": "Sur mesure",
-      "sketch_caption_help": "À propos de cette partie sur mesure"
+      "sketch_label": "Nouveau composant",
+      "sketch_caption_help": "À propos de ce nouveau composant"
     },
     "mockup": {
       "list_title": "Maquettes",

@@ -799,8 +799,8 @@
       "empty": "Nothing to preview yet.",
       "unsafe_method": "{name} was not drawn: a preview only reads its data, and {value} writes.",
       "invalid_sketch": "A sketch was not drawn: its options need an html string.",
-      "sketch_label": "Custom",
-      "sketch_caption_help": "About this custom part"
+      "sketch_label": "New component",
+      "sketch_caption_help": "About this new component"
     },
     "mockup": {
       "list_title": "Mockups",
