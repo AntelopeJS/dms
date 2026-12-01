@@ -17,9 +17,11 @@ import { answerElicitation } from "./actions/elicitation";
 import type { McpChannel } from "./channel";
 import {
   MCP_CLIENT_ACCESS_HEADER,
+  MCP_CLIENT_CAPABILITIES_HEADER,
   MCP_CLIENT_HEADER,
   MCP_SESSION_HEADER,
   McpClientSchema,
+  declaresElicitation,
 } from "./bridge";
 import { getConfig } from "../config";
 import {
@@ -335,7 +337,10 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
     const memberSessionId = sessionId ?? assigned;
     const canElicit =
       acceptsEventStream(ctx.rawRequest.headers.accept) &&
-      sessionCapabilities.elicits(member, memberSessionId);
+      (declaresElicitation(
+        ctx.rawRequest.headers[MCP_CLIENT_CAPABILITIES_HEADER],
+      ) ||
+        sessionCapabilities.elicits(member, memberSessionId));
     const result = await streamedAnswer(
       (channel) =>
         answerMcpMessage(

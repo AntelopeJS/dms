@@ -7,8 +7,9 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
  */
 export interface McpChannel {
   /**
-   * Whether the client's session declared the `elicitation` capability at
-   * `initialize`, and the request accepts an event stream.
+   * Whether the client declared the `elicitation` capability, at its
+   * session's `initialize` or in the request's `mcp-client-capabilities`
+   * header, and the request accepts an event stream.
    */
   canElicit: boolean;
   /** Sends one JSON-RPC message ahead of the call's result, opening the stream on the first. */

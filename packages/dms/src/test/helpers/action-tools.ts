@@ -102,7 +102,8 @@ function eventsOf(text: string) {
 }
 
 /**
- * Calls `execute_action` accepting an event stream, hands each server
+ * Calls `execute_action` accepting an event stream, with `headers` added,
+ * hands each server
  * request the stream carries to `onRequest`, and answers every message the
  * stream carried, the result last.
  */
@@ -111,6 +112,7 @@ export async function streamedExecute(
   sessionId: string,
   proposalId: string,
   onRequest: (request: StreamedMessage) => Promise<void>,
+  headers: Record<string, string> = {},
 ): Promise<{ contentType: string; messages: StreamedMessage[] }> {
   const response = await fetch(`${getBaseUrl()}${MCP_ROUTE}`, {
     method: "POST",
@@ -120,6 +122,7 @@ export async function streamedExecute(
       accept: "application/json, text/event-stream",
       "mcp-session-id": sessionId,
       "x-antelopejs-namespace": "default",
+      ...headers,
     },
     body: JSON.stringify({
       jsonrpc: "2.0",

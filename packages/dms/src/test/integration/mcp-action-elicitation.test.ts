@@ -182,6 +182,69 @@ async function leavesADeclinedProposalOutOfTheRateLimit(): Promise<void> {
   );
 }
 
+async function asksAClientThatDeclaresElicitationInTheHeader(): Promise<void> {
+  const w = await world();
+  const session = `header-only-${Date.now()}`;
+  const declared = { "mcp-client-capabilities": "tools, elicitation" };
+  const archive = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "archive",
+  );
+  const row = idOf(w, "T-one");
+  const answerWith = (action: string) => async (request: StreamedMessage) => {
+    expect(await isArchived(w, row)).to.equal(false);
+    await answerRequest(w.ownerToken.token, session, String(request.id), {
+      action,
+    });
+  };
+  const declined = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const refused = await streamedExecute(
+    w.ownerToken.token,
+    session,
+    declined.proposalId,
+    answerWith("decline"),
+    declared,
+  );
+  expect(elicitationOf(refused.messages)).to.not.equal(undefined);
+  expect(resultOf(refused.messages)).to.include({
+    ok: false,
+    code: "declined",
+  });
+  expect(await isArchived(w, row)).to.equal(false);
+  const accepted = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const ran = await streamedExecute(
+    w.ownerToken.token,
+    session,
+    accepted.proposalId,
+    answerWith("accept"),
+    declared,
+  );
+  expect(elicitationOf(ran.messages)).to.not.equal(undefined);
+  expect(resultOf(ran.messages).ok).to.equal(true);
+  expect(await isArchived(w, row)).to.equal(true);
+  const restore = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "restore",
+  );
+  await execute(
+    w.ownerToken.token,
+    (
+      await proposed(w.ownerToken.token, {
+        actionId: restore,
+        input: { rowIds: [row] },
+      })
+    ).proposalId,
+  );
+}
+
 async function asksTheMemberRefusesAnotherMemberS(): Promise<void> {
   const w = await world();
   const session = await elicitingSession(w.ownerToken, "accept");
@@ -362,6 +425,11 @@ describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
     it(
       "leaves a declined proposal out of the hourly limit (fails if every spent proposal counts as run)",
       leavesADeclinedProposalOutOfTheRateLimit,
+    );
+
+    it(
+      "asks a client that declares elicitation in the mcp-client-capabilities header of a session dms never saw initialize, and runs only on accept (fails if only the initialize record is read)",
+      asksAClientThatDeclaresElicitationInTheHeader,
     );
 
     it(
