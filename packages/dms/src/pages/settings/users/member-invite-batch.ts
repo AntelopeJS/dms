@@ -21,7 +21,9 @@ export type InviteOutcome = "invited" | "added" | "already_member" | "failed";
 
 const keyedRefusalSchema = z.object({
   message: z.string().min(1),
-  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  params: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional(),
 });
 
 /** A refusal's translation key with the params its sentence reads. */
@@ -53,10 +55,18 @@ const JSON_CONTENT_TYPE = "application/json";
 function failureMessage(error: HTTPResult): string | KeyedRefusal {
   if (error.getStatus() >= HTTP_INTERNAL_ERROR) return INVITE_FAILED_MESSAGE;
   const body = error.getBody();
-  if (error.getContentType() !== JSON_CONTENT_TYPE)
+  if (!error.getContentType().startsWith(JSON_CONTENT_TYPE))
     return body || INVITE_FAILED_MESSAGE;
-  const refusal = keyedRefusalSchema.safeParse(JSON.parse(body));
-  return refusal.success ? refusal.data : INVITE_FAILED_MESSAGE;
+  return keyedRefusalOf(body) ?? INVITE_FAILED_MESSAGE;
+}
+
+function keyedRefusalOf(json: string): KeyedRefusal | undefined {
+  try {
+    const refusal = keyedRefusalSchema.safeParse(JSON.parse(json));
+    return refusal.success ? refusal.data : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function isAlreadyMember(
