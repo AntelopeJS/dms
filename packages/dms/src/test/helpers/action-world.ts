@@ -149,6 +149,12 @@ export function world(): Promise<World> {
   return seeding;
 }
 
+/** Seeds a new world, with its own tenant, members and rows, that `world()` answers from now on: a file calls it first so no other file's writes reach it. */
+export function freshWorld(): Promise<World> {
+  seeding = seed();
+  return seeding;
+}
+
 export function idOf(w: World, label: string): string {
   const id = w.tasks.get(label);
   expect(id, `no task ${label}`).to.be.a("string");

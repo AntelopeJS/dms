@@ -34,6 +34,7 @@ import {
   SalesList,
   TEST_TIMEOUT_MS,
   world,
+  freshWorld,
 } from "../helpers/action-world";
 
 async function previewsWithoutWritingEvenForARow(): Promise<void> {
@@ -448,8 +449,9 @@ async function restoresOnlyTheArchivedRows(): Promise<void> {
 describe("[integration] /dms/mcp dashboard actions: proposals and execute", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
+  before(freshWorld);
+
   beforeEach(async () => {
-    await world();
     await setAgentActions(true);
   });
 

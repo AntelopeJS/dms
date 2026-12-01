@@ -25,6 +25,7 @@ import {
   TEST_TIMEOUT_MS,
   toolCallError,
   world,
+  freshWorld,
 } from "../helpers/action-world";
 
 async function leavesTheActionToolsOutOfTools(): Promise<void> {
@@ -165,8 +166,9 @@ async function requiresThePageAndTableAPermission(): Promise<void> {
 describe("[integration] /dms/mcp dashboard actions: access and catalogue", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
+  before(freshWorld);
+
   beforeEach(async () => {
-    await world();
     await setAgentActions(true);
   });
 

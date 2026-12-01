@@ -32,6 +32,7 @@ import {
   TEST_TIMEOUT_MS,
   type World,
   world,
+  freshWorld,
 } from "../helpers/action-world";
 
 async function elicitingSession(
@@ -392,8 +393,9 @@ async function assignsASessionIdToAnInitialize(): Promise<void> {
 describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
   this.timeout(TEST_TIMEOUT_MS);
 
+  before(freshWorld);
+
   beforeEach(async () => {
-    await world();
     await setAgentActions(true);
   });
 
