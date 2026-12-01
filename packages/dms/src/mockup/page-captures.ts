@@ -7,7 +7,7 @@ import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import { type MockupName, pageIdSchema } from "./model";
 
 /** The largest image a page's capture keeps. */
-export const MAX_PAGE_CAPTURE_BYTES = 4 * 1024 * 1024;
+const MAX_PAGE_CAPTURE_BYTES = 4 * 1024 * 1024;
 
 /** The longest key a capture keeps: a digest of what drew the page, which the browser computes. */
 const MAX_KEY_LENGTH = 128;

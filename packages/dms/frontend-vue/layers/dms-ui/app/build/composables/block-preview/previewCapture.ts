@@ -60,7 +60,7 @@ function nextFrame(): Promise<void> {
  * rejects when blocks are still loading then. The capture draws the frame
  * once it resolves, and the preview tells its parent a render is drawn then.
  */
-export async function whenSettled(frame: HTMLElement): Promise<void> {
+async function whenSettled(frame: HTMLElement): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let changedAt = Date.now();
   let height = frame.getBoundingClientRect().height;

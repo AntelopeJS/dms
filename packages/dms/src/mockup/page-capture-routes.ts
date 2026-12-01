@@ -15,8 +15,7 @@ import { type MockupName, pageIdSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import {
   MAX_PAGE_CAPTURE_BODY_BYTES,
-  PageCaptureStore,
-  pageCaptureCacheDir,
+  type PageCaptureStore,
   parsePageCapture,
 } from "./page-captures";
 import { checkParam, nameOf, notFound } from "./refusals";
@@ -46,7 +45,7 @@ const specPagesSchema = z.object({
  */
 export function registerPageCaptureRoutes(
   store: MockupStore,
-  captures = new PageCaptureStore(pageCaptureCacheDir(store.mockupsDir)),
+  captures: PageCaptureStore,
 ) {
   async function pageIdsOf(name: MockupName) {
     const text = await readSpecText(store.mockupsDir, name);

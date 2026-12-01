@@ -19,7 +19,7 @@ export type FixtureBatchPage = Pick<MockupPageState, "id" | "fixtures">;
  * that fails is tried again after each, so a blip of the connection costs a
  * moment, and an outage is reported after the last.
  */
-export const BATCH_RETRY_DELAYS_MS: readonly number[] = [300, 900, 2700];
+const BATCH_RETRY_DELAYS_MS: readonly number[] = [300, 900, 2700];
 
 /** How a mockup's batches are read. */
 export interface FixtureBatchOptions {

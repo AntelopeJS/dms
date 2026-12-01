@@ -21,7 +21,7 @@ import type { TenantFixtures } from "./tenancy";
 export type FixtureBatch = Record<string, Json>;
 
 /** A fixture a tree reads: the page that holds it and its key. */
-export interface FixtureRef {
+interface FixtureRef {
   pageId: string;
   key: string;
 }
@@ -92,7 +92,7 @@ function pagesPrefixOf({ name, seq }: PagesRoute): string {
  * the mockup's fixture routes, as the compiler writes them and as the viewer
  * moves them under a tenant.
  */
-export function fixtureRefsOf(
+function fixtureRefsOf(
   route: PagesRoute,
   trees: ReadonlyArray<readonly MockupNode[]>,
 ): FixtureRef[] {

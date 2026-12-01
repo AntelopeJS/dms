@@ -16,7 +16,7 @@ function allFields<const Listed extends readonly FieldKey[]>(
 }
 
 /** The keys of a {@link MockupState} besides its name, its revision and its pages: each is sent whole when it changed. */
-export const STATE_FIELDS = allFields([
+const STATE_FIELDS = allFields([
   "title",
   "categories",
   "sidebar",
