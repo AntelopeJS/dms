@@ -16,6 +16,7 @@ import {
 } from "../../layers/dms-core/app/utils/menu";
 import MockupLayout from "../../layers/dms-layout/app/custom-layouts/MockupLayout.vue";
 import DashboardSidebar from "../../layers/dms-layout/app/entries/components/layout/DashboardSidebar";
+import type { SidebarWidget } from "../../layers/dms-layout/app/composables/useSidebarWidgets";
 import type { PreviewNavigation } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import { flush, registerMenu } from "./mockup-sidebar";
 
@@ -44,7 +45,7 @@ const DemoWidget = defineComponent({
 });
 
 export function stubSidebarRuntime(
-  widgets = [{ id: "demo", component: "DemoWidget" }],
+  widgets: SidebarWidget[] = [{ id: "demo", component: "DemoWidget" }],
 ) {
   const readApiData = vi.fn(() => ({
     data: ref(null),
