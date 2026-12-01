@@ -89,45 +89,45 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the page a mockup's frame keeps on screen while the next one draws", () => {
-  const render = (scope: string) =>
-    postFromParent({
-      channel: PREVIEW_CHANNEL,
-      type: "render",
-      tree: [{ type: "Banner" }],
-      scope,
-    });
-  const drawn = (scope: string) => ({
+const render = (scope: string) =>
+  postFromParent({
     channel: PREVIEW_CHANNEL,
-    type: "drawn",
+    type: "render",
+    tree: [{ type: "Banner" }],
     scope,
   });
-  const held = () => document.querySelector("[data-dms-preview-swap-hold]");
-  const resizes = () =>
-    sent().filter((message) => JSON.stringify(message).includes('"resize"'));
-  function heldSettle() {
-    const releases: Array<() => void> = [];
-    const settle = vi.fn<FrameSettle>(
-      () => new Promise<void>((resolve) => releases.push(resolve)),
-    );
-    return { settle, release: () => releases.forEach((resolve) => resolve()) };
-  }
+const drawn = (scope: string) => ({
+  channel: PREVIEW_CHANNEL,
+  type: "drawn",
+  scope,
+});
+const held = () => document.querySelector("[data-dms-preview-swap-hold]");
+const resizes = () =>
+  sent().filter((message) => JSON.stringify(message).includes('"resize"'));
+function heldSettle() {
+  const releases: Array<() => void> = [];
+  const settle = vi.fn<FrameSettle>(
+    () => new Promise<void>((resolve) => releases.push(resolve)),
+  );
+  return { settle, release: () => releases.forEach((resolve) => resolve()) };
+}
 
-  function mountDrawn(settle: FrameSettle): HTMLElement {
-    const host = mount(undefined, undefined, { isMockupPage: true, settle });
-    const page = document.createElement("p");
-    page.textContent = "Page A";
-    page.setAttribute("data-dms-preview-block", "");
-    host.firstElementChild?.append(page);
-    return host;
-  }
+function mountDrawn(settle: FrameSettle): HTMLElement {
+  const host = mount(undefined, undefined, { isMockupPage: true, settle });
+  const page = document.createElement("p");
+  page.textContent = "Page A";
+  page.setAttribute("data-dms-preview-block", "");
+  host.firstElementChild?.append(page);
+  return host;
+}
 
-  afterEach(() => {
-    document
-      .querySelectorAll("[data-dms-preview-swap-hold]")
-      .forEach((node) => node.remove());
-  });
+afterEach(() => {
+  document
+    .querySelectorAll("[data-dms-preview-swap-hold]")
+    .forEach((node) => node.remove());
+});
 
+describe("the page a mockup's frame keeps on screen while the next one draws", () => {
   it("covers the frame with a copy of the page drawn when a render of another scope comes, without the attributes the preview finds blocks by, and takes it away once that render is said to be drawn (fails when the next page shows as it mounts, or the copy is read as a block)", async () => {
     const waits = heldSettle();
     mountDrawn(waits.settle);
@@ -151,6 +151,32 @@ describe("the page a mockup's frame keeps on screen while the next one draws", (
     expect(held()).toBeNull();
   });
 
+  it("keeps the theme the page was drawn in on its copy while the next page, which brings its own, draws under it (fails when the copy turns to the new page's theme with the frame)", async () => {
+    const waits = heldSettle();
+    mountDrawn(waits.settle);
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.setProperty("--ui-probe", "night");
+    render("a");
+    await vi.waitFor(() => expect(waits.settle).toHaveBeenCalledTimes(1));
+    waits.release();
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("a")));
+
+    render("b");
+    document.documentElement.classList.remove("dark");
+    document.documentElement.style.setProperty("--ui-probe", "day");
+
+    const copy = held();
+    expect(copy instanceof HTMLElement && copy.classList.contains("dark")).toBe(
+      true,
+    );
+    expect(
+      copy instanceof HTMLElement && copy.style.getPropertyValue("--ui-probe"),
+    ).toBe("night");
+    document.documentElement.style.removeProperty("--ui-probe");
+  });
+});
+
+describe("the page kept on screen across several renders", () => {
   it("keeps the page of the first render held for a third render that comes before the second is drawn, rather than copying the second's loading blocks (fails when each render copies the frame again)", async () => {
     const waits = heldSettle();
     mountDrawn(waits.settle);

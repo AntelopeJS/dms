@@ -6,6 +6,7 @@ export const SWAP_HOLD_TIMEOUT_MS = 2_000;
 /** The attribute that tells the held copy of the page from the page. */
 export const SWAP_HOLD_ATTRIBUTE = "data-dms-preview-swap-hold";
 
+const DARK_THEME_CLASS = "dark";
 const DATA_ATTRIBUTE_PREFIX = "data-dms-";
 const SKELETON_CLASS = "animate-pulse";
 
@@ -27,6 +28,27 @@ function heldCopy(frame: HTMLElement): HTMLElement | undefined {
     element.removeAttribute("id");
   }
   return copy;
+}
+
+/**
+ * What `<html>` gives the page now, as the declarations of the element that
+ * holds its copy: the custom properties the theme sets, and the text color of
+ * `<body>`. The copy keeps the theme it was drawn in when the page drawn next
+ * brings another.
+ */
+function inheritedStyle(holder: HTMLElement): void {
+  const root = getComputedStyle(document.documentElement);
+  for (const name of root) {
+    if (name.startsWith("--")) {
+      holder.style.setProperty(name, root.getPropertyValue(name));
+    }
+  }
+  const body = getComputedStyle(document.body);
+  holder.style.color = body.color;
+  holder.classList.toggle(
+    DARK_THEME_CLASS,
+    document.documentElement.classList.contains(DARK_THEME_CLASS),
+  );
 }
 
 /** What {@link createSwapHold} keeps. */
@@ -73,6 +95,7 @@ export function createSwapHold(onRelease: () => void): SwapHold {
       holder.setAttribute(SWAP_HOLD_ATTRIBUTE, "");
       holder.setAttribute("aria-hidden", "true");
       holder.inert = true;
+      inheritedStyle(holder);
       Object.assign(holder.style, {
         position: "absolute",
         top: `${box.top + window.scrollY}px`,
