@@ -21,7 +21,11 @@ import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
+  ARROW_PAN_FAST_PX,
+  ARROW_PAN_PX,
+  MIDDLE_BUTTON,
   OVERVIEW_FRAME_WIDTH,
+  PAN_DIRECTIONS,
   sectionLabelScale,
   wheelPixels,
   wheelZoomFactor,
@@ -79,17 +83,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
-
-const ARROW_PAN_PX = 80;
-const ARROW_PAN_FAST_PX = 400;
-/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
-const ARROWS = new Map<string, readonly [number, number]>([
-  ["ArrowLeft", [1, 0]],
-  ["ArrowRight", [-1, 0]],
-  ["ArrowUp", [0, 1]],
-  ["ArrowDown", [0, -1]],
-]);
-const MIDDLE_BUTTON = 1;
 
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -289,7 +282,7 @@ function stopPanning(event: PointerEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  const direction = ARROWS.get(event.key);
+  const direction = PAN_DIRECTIONS.get(event.key);
   if (!direction || isFieldKey(event.target) || event.altKey) return;
   event.preventDefault();
   const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;

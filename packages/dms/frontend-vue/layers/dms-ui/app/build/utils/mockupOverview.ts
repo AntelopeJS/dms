@@ -436,3 +436,18 @@ export function assignSlots(
   }
   return next;
 }
+
+/** How far an arrow key pans the canvas, in screen pixels, and how far with Shift held. */
+export const ARROW_PAN_PX = 80;
+export const ARROW_PAN_FAST_PX = 400;
+
+/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
+export const PAN_DIRECTIONS = new Map<string, readonly [number, number]>([
+  ["ArrowLeft", [1, 0]],
+  ["ArrowRight", [-1, 0]],
+  ["ArrowUp", [0, 1]],
+  ["ArrowDown", [0, -1]],
+]);
+
+/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
+export const MIDDLE_BUTTON = 1;
