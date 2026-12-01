@@ -377,9 +377,10 @@ function readOptionPath(
 function declaredSlots(
   blockType: PreviewBlockType,
   options: JsonWritableObject,
-): Set<string> {
-  const slots = new Set(blockType.slots);
+): Set<string> | undefined {
   const dynamic = blockType.dynamicSlots;
+  if (!blockType.slots && !dynamic) return undefined;
+  const slots = new Set(blockType.slots);
   if (!dynamic) return slots;
   const descriptors = readOptionPath(options, dynamic.optionPath);
   if (!Array.isArray(descriptors)) return slots;
@@ -392,7 +393,7 @@ function declaredSlots(
 
 interface SlotParent {
   name: string;
-  slots: Set<string>;
+  slots?: Set<string>;
 }
 
 function clampSketchHeight(height: JsonWritable | undefined): number {
@@ -479,7 +480,7 @@ function resolveChildren(
 ): PreviewResolvedNode[] {
   return (children ?? []).map((child, index) => {
     const id = child.id ?? String(index);
-    if (child.slot && !parent.slots.has(child.slot)) {
+    if (child.slot && parent.slots && !parent.slots.has(child.slot)) {
       return issueInDefaultSlot(id, {
         key: "undeclared_slot",
         name: parent.name,

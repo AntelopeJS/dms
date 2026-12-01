@@ -48,6 +48,7 @@ const BLOCK_TYPES: PreviewBlockTypes = {
     componentName: "dms-tabs",
     dynamicSlots: { optionPath: "items", idKey: "slot" },
   },
+  Section: { componentName: "dms-section-block" },
 };
 
 const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
@@ -226,6 +227,18 @@ describe("a preview tree's options and slots", () => {
     expect(collectPreviewIssues([tabs])).toEqual([
       { key: "undeclared_slot", name: "Tab", value: "history" },
     ]);
+  });
+
+  it("passes any slot through a block that declares none (fails when a block without a slot contract refuses the slots its component renders)", () => {
+    const [section] = resolvePreviewTree(
+      {
+        type: "Section",
+        children: [{ id: "foot", type: "KpiCard", slot: "footer" }],
+      },
+      BLOCK_TYPES,
+    );
+    expect(section.children[0]).toMatchObject({ slot: "footer" });
+    expect(collectPreviewIssues([section])).toEqual([]);
   });
 });
 
