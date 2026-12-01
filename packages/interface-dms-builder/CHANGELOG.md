@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.6.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.4...interface-dms-builder-v0.6.5)
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+- **builder:** Keep the grouped and kanban options ConfigureTableView does not set ([#1364](https://github.com/AntelopeJS/dms/pull/1364))
+- **builder:** Refuse ConfigureTableView over a display option written in code ([#1386](https://github.com/AntelopeJS/dms/pull/1386))
+
+### 📦 Build
+
+- **deps:** Bump tooling-configs to 0.10.15 and run sync ([#1312](https://github.com/AntelopeJS/dms/pull/1312))
+
+### 🏡 Chore
+
+- **deps:** Update @antelopejs/tooling-configs to 0.10.14 and sync ([#1305](https://github.com/AntelopeJS/dms/pull/1305))
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.4
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.3...interface-dms-builder-v0.6.4)
