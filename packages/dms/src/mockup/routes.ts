@@ -23,6 +23,7 @@ import {
   type PlacementRefusal,
   updateAnnotation,
 } from "./annotations";
+import { registerDatabaseRoutes } from "./database-routes";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
@@ -186,6 +187,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerFixtureRoutes(store);
+  registerDatabaseRoutes(store);
   registerSpecRoutes(store.mockupsDir, engine.presence);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
