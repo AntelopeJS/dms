@@ -477,7 +477,10 @@ export class MockupStore {
     if (entry) return { event: "state", data: this.toState(name, entry) };
     const previous = this.entries.get(name);
     const missing = lastGood(previous, previous?.revision ?? 0, [MISSING_SPEC]);
-    return { event: "state", data: this.toState(name, missing) };
+    return {
+      event: "state",
+      data: { ...this.toState(name, missing), specMissing: true },
+    };
   }
 
   private async annotationsEvent(name: MockupName): Promise<MockupEvent> {

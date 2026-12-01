@@ -108,6 +108,8 @@ export interface MockupState {
   revision: number;
   /** Names what draws the first page as the spec holds it: the image of that page is uploaded with it, and refused once the spec changed. Absent when the spec has no first page. */
   firstPageDrawing?: string;
+  /** True while the backend reports `spec.json` gone, as for a mockup deleted or renamed outside the dashboard; absent otherwise. */
+  specMissing?: true;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
@@ -251,23 +253,6 @@ export const MOCKUP_WIDTHS: Record<MockupWidth, number> = {
 };
 
 export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
-
-/** The issue the backend lists in the state of a mockup whose `spec.json` is gone: deleted, or its folder renamed, outside the dashboard. */
-export const MOCKUP_SPEC_MISSING: MockupIssue = {
-  path: "",
-  message: "spec.json is missing",
-};
-
-/** Whether `state` is the last one the backend sent of a mockup whose `spec.json` is gone. */
-export function isMockupSpecMissing(state: MockupState | undefined): boolean {
-  return (
-    state?.issues.some(
-      (issue) =>
-        issue.path === MOCKUP_SPEC_MISSING.path &&
-        issue.message === MOCKUP_SPEC_MISSING.message,
-    ) ?? false
-  );
-}
 
 /** The path under a mockup's endpoint of the stored image of its first page. */
 export const MOCKUP_CAPTURE_SUFFIX = "/capture";
@@ -424,6 +409,13 @@ function isModule(
   );
 }
 
+function isOptionalList(
+  value: Parameters<typeof isObject>[0],
+  isItem: (item: Parameters<typeof isObject>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isItem));
+}
+
 function isMockupState(
   value: Parameters<typeof isObject>[0],
 ): value is MockupState {
@@ -432,18 +424,15 @@ function isMockupState(
     isString(value.name) &&
     isOptionalString(value.title) &&
     isNumber(value.revision) &&
-    (value.categories === undefined ||
-      (Array.isArray(value.categories) &&
-        value.categories.every(isMockupCategory))) &&
+    (value.specMissing === undefined || value.specMissing === true) &&
+    isOptionalList(value.categories, isMockupCategory) &&
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
-    (value.modules === undefined ||
-      (Array.isArray(value.modules) && value.modules.every(isModule))) &&
+    isOptionalList(value.modules, isModule) &&
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
     Array.isArray(value.issues) &&
     value.issues.every(isIssue) &&
-    (value.warnings === undefined ||
-      (Array.isArray(value.warnings) && value.warnings.every(isIssue)))
+    isOptionalList(value.warnings, isIssue)
   );
 }
 

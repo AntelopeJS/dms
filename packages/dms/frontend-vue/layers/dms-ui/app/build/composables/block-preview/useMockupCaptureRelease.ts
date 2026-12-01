@@ -1,5 +1,5 @@
 import { onBeforeUnmount, watch, type ShallowRef } from "vue";
-import { isMockupSpecMissing, type MockupState } from "../../utils/mockup";
+import type { MockupState } from "../../utils/mockup";
 import {
   clearMockupCaptures,
   keepPageCaptures,
@@ -20,7 +20,7 @@ export function useMockupCaptureRelease(
     state,
     (next) => {
       if (!next) return;
-      if (isMockupSpecMissing(next)) clearMockupCaptures(name);
+      if (next.specMissing) clearMockupCaptures(name);
       else
         keepPageCaptures(
           name,
@@ -30,6 +30,6 @@ export function useMockupCaptureRelease(
     { immediate: true },
   );
   onBeforeUnmount(() => {
-    if (isMockupSpecMissing(state.value)) clearMockupCaptures(name);
+    if (state.value?.specMissing) clearMockupCaptures(name);
   });
 }
