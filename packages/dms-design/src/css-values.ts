@@ -13,26 +13,29 @@ import type {
 } from "./token-values";
 
 /**
- * The family names CSS reads as keywords: generic families and the system
- * font names browsers recognize unquoted. Quoted, they would name a font.
+ * The family names CSS reads as keywords, in any case: generic families and
+ * the system font names browsers recognize unquoted. Quoted, they would name
+ * a font.
  */
-const KEYWORD_FAMILIES = new Set([
-  "serif",
-  "sans-serif",
-  "monospace",
-  "cursive",
-  "fantasy",
-  "system-ui",
-  "ui-serif",
-  "ui-sans-serif",
-  "ui-monospace",
-  "ui-rounded",
-  "emoji",
-  "math",
-  "fangsong",
-  "-apple-system",
-  "BlinkMacSystemFont",
-]);
+const KEYWORD_FAMILIES = new Map(
+  [
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-serif",
+    "ui-sans-serif",
+    "ui-monospace",
+    "ui-rounded",
+    "emoji",
+    "math",
+    "fangsong",
+    "-apple-system",
+    "BlinkMacSystemFont",
+  ].map((keyword) => [keyword.toLowerCase(), keyword]),
+);
 
 const COLOR_FUNCTIONS = new Set<ColorSpace>([
   "hsl",
@@ -65,8 +68,9 @@ function cssString(text: string): string {
 
 function fontFamily(families: readonly string[]): string {
   return families
-    .map((family) =>
-      KEYWORD_FAMILIES.has(family) ? family : cssString(family),
+    .map(
+      (family) =>
+        KEYWORD_FAMILIES.get(family.toLowerCase()) ?? cssString(family),
     )
     .join(", ");
 }

@@ -99,6 +99,7 @@ await test("font families are quoted unless CSS reads them as keywords, and numb
             ],
           },
           odd: { $value: 'Quote " and \\ slash' },
+          caps: { $value: ["Geist", "System-UI", "Monospace"] },
         },
         size: {
           $type: "dimension",
@@ -116,6 +117,7 @@ await test("font families are quoted unless CSS reads them as keywords, and numb
     '"Geist Mono", "Menlo", ui-monospace, -apple-system, monospace',
   );
   assert.equal(base.get("--font-odd"), '"Quote \\" and \\\\ slash"');
+  assert.equal(base.get("--font-caps"), '"Geist", system-ui, monospace');
   assert.equal(base.get("--size-zero"), "0px");
   assert.equal(base.get("--size-negative"), "0rem");
   assert.equal(base.get("--size-step"), "1.5rem");
