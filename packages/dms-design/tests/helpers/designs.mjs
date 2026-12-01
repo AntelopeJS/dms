@@ -1,4 +1,12 @@
-import { readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DesignError, parseDesign } from "../../dist/index.js";
@@ -37,6 +45,29 @@ export const designOf = (files) =>
     const content = files[file];
     return isText(content) ? content : JSON.stringify(content);
   });
+
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {Record<string, unknown>} files
+ * @param {Record<string, string>} links
+ * @returns {string}
+ */
+export const onDisk = (t, files, links) => {
+  const root = mkdtempSync(join(tmpdir(), "dms-design-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(
+      join(root, path),
+      isText(content) ? content : JSON.stringify(content),
+    );
+  }
+  for (const [path, target] of Object.entries(links)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    symlinkSync(target, join(root, path));
+  }
+  return root;
+};
 
 /**
  * @param {{ base?: object, light?: object, dark?: object, increased?: object, theme?: object }} tokens

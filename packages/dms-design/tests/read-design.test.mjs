@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import test from "node:test";
 import { readDesign, VISION_MAX_LENGTH } from "../dist/index.js";
 import {
   designOf,
   fixtureFolder,
   issuesOf,
+  onDisk,
   sorted,
   tokensDesign,
 } from "./helpers/designs.mjs";
@@ -38,6 +40,8 @@ const resolverIssues = (resolver) =>
       "base.tokens.json": {},
     }),
   );
+
+const SENTINEL = "PRIVATE-SENTINEL";
 
 await test("the example design system reads whole: envelope, vision and every source the resolver lists; a reader that skips a source or a context fails it", () => {
   const design = readDesign(fixtureFolder("maison-ocre"));
@@ -74,6 +78,102 @@ await test("the example design system reads whole: envelope, vision and every so
 await test("a folder without theme.json holds no design system; a reader that throws on a project without design/ fails it", () => {
   assert.equal(readDesign(fixtureFolder("absent")), undefined);
   assert.equal(designOf({}), undefined);
+});
+
+await test("a file whose real path leaves the design folder is refused, whichever file the link stands for; a reader that follows links out of the folder fails it", (t) => {
+  const root = onDisk(
+    t,
+    {
+      "outside.txt": SENTINEL,
+      "outside-theme.json": { brand: { name: SENTINEL } },
+      "outside.resolver.json": { ...RESOLVER, description: SENTINEL },
+      "outside.tokens.json": {
+        leak: { $type: "number", $value: 1, $description: SENTINEL },
+      },
+      "shared/palette.tokens.json": {
+        leak: { $type: "number", $value: 2, $description: SENTINEL },
+      },
+      "vision/theme.json": { vision: "vision.md" },
+      "resolver/theme.json": { resolver: "design.resolver.json" },
+      "tokens/theme.json": { resolver: "design.resolver.json" },
+      "tokens/design.resolver.json": {
+        ...RESOLVER,
+        sets: {
+          base: {
+            sources: [
+              { $ref: "base.tokens.json" },
+              { $ref: "shared/palette.tokens.json" },
+            ],
+          },
+        },
+      },
+    },
+    {
+      "theme/theme.json": "../outside-theme.json",
+      "vision/vision.md": "../outside.txt",
+      "resolver/design.resolver.json": "../outside.resolver.json",
+      "tokens/base.tokens.json": "../outside.tokens.json",
+      "tokens/shared": "../shared",
+    },
+  );
+  const refused = (/** @type {string} */ folder) =>
+    issuesOf(() => readDesign(join(root, folder)));
+  for (const [folder, files] of [
+    ["theme", ["theme.json"]],
+    ["vision", ["vision.md"]],
+    ["resolver", ["design.resolver.json"]],
+    ["tokens", ["base.tokens.json", "shared/palette.tokens.json"]],
+  ]) {
+    const issues = refused(folder);
+    assert.deepEqual(sorted(issues.map(({ file }) => file)), files);
+    assert.doesNotMatch(JSON.stringify(issues), new RegExp(SENTINEL, "u"));
+  }
+});
+
+await test("a link that stays inside the design folder is read, and so is a design folder reached through a link; a reader that refuses every link fails it", (t) => {
+  const root = onDisk(
+    t,
+    {
+      "design/theme.json": {
+        vision: "vision.md",
+        resolver: "design.resolver.json",
+      },
+      "design/notes/vision.md": "Inside",
+      "design/design.resolver.json": RESOLVER,
+      "design/tokens/base.tokens.json": {
+        size: { $type: "number", $value: 1 },
+      },
+    },
+    {
+      "design/vision.md": "notes/vision.md",
+      "design/base.tokens.json": "tokens/base.tokens.json",
+      linked: "design",
+    },
+  );
+  for (const folder of ["design", "linked"]) {
+    const design = readDesign(join(root, folder));
+    assert.equal(design?.vision, "Inside");
+    assert.deepEqual(
+      design?.layers.flatMap(({ tokens }) => tokens.map(({ path }) => path)),
+      ["size"],
+    );
+  }
+});
+
+await test("a path that names a folder is refused as a problem of the design system; a reader that throws a file system error fails it", (t) => {
+  const root = onDisk(
+    t,
+    {
+      "theme.json": { vision: "notes", resolver: "design.resolver.json" },
+      "notes/vision.md": "Inside",
+      "design.resolver.json/base.tokens.json": {},
+    },
+    {},
+  );
+  assert.deepEqual(
+    sorted(issuesOf(() => readDesign(root)).map(({ file }) => file)),
+    ["design.resolver.json", "notes"],
+  );
 });
 
 await test("an envelope with only a name needs no resolver; a reader that demands token files fails it", () => {
