@@ -71,11 +71,21 @@ interface PendingCapture {
   reject: (reason: Error) => void;
 }
 
-/** Calls `dismiss` on every press in the page's document, which the preview's own document never sees. */
-function useDismissOnOutsidePress(dismiss: () => void): void {
-  onMounted(() => window.addEventListener("pointerdown", dismiss, true));
+/**
+ * Calls `dismiss` on every press in the page's document that lands outside
+ * `frame`. The preview's own document never sees those, and a press on the
+ * frame is the preview's own press replayed, which must not dismiss it.
+ */
+function useDismissOnOutsidePress(
+  frame: Readonly<ShallowRef<HTMLIFrameElement | null>>,
+  dismiss: () => void,
+): void {
+  const onPress = (event: Event) => {
+    if (event.target !== frame.value) dismiss();
+  };
+  onMounted(() => window.addEventListener("pointerdown", onPress, true));
   onBeforeUnmount(() =>
-    window.removeEventListener("pointerdown", dismiss, true),
+    window.removeEventListener("pointerdown", onPress, true),
   );
 }
 
@@ -166,7 +176,9 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     isReady.value = false;
     settleCaptures(new Error("The preview was replaced"));
   });
-  useDismissOnOutsidePress(() => post(previewDismissMessage()));
+  useDismissOnOutsidePress(options.frame, () =>
+    post(previewDismissMessage()),
+  );
   onMounted(() => window.addEventListener("message", onMessage));
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);

@@ -185,6 +185,13 @@ describe("a press outside the preview", () => {
     expect(dismisses()).toHaveLength(1);
   });
 
+  it("ignores the preview's own press replayed on its frame (fails when the replay dismisses the menu it just opened)", () => {
+    say(target, { type: "ready" });
+    say(target, { type: "press", button: 0 });
+
+    expect(dismisses()).toHaveLength(0);
+  });
+
   it("tells nothing to a preview that is not ready, and nothing after the page unmounts", () => {
     document.body.dispatchEvent(
       new MouseEvent("pointerdown", { bubbles: true }),
