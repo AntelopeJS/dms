@@ -1,7 +1,13 @@
-import { INPUT_ROLE, ROLE_SHADE, ROLES, type Role } from "./axes";
+import {
+  INPUT_ROLE,
+  INPUT_ROLE_RULE,
+  ROLE_SHADE,
+  ROLES,
+  type Role,
+} from "./axes";
 import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
-import { INPUT_ROLE_RULE, THEME_FILE } from "./envelope";
+import { THEME_FILE } from "./envelope";
 import type { DesignSource } from "./read-design";
 
 /**
@@ -56,13 +62,12 @@ export function resolveInputRoles(
         path: `inputRoles.${name}`,
         message: `${INPUT_ROLE_RULE}, other than the seven roles`,
       });
-    } else if (isRole(role)) roles.set(name, role);
-    else {
+    } else if (!isRole(role)) {
       issues.push({
         path: `inputRoles.${name}`,
         message: `must follow one of the seven roles: ${ROLES.join(", ")}`,
       });
-    }
+    } else roles.set(name, role);
   }
   const names = new Set(roles.keys());
   for (const source of sources) {

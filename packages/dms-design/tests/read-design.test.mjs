@@ -104,15 +104,15 @@ await test("a file whose real path leaves the design folder is refused, whicheve
       "tokens/shared": "../shared",
     },
   );
-  const refused = (/** @type {string} */ folder) =>
-    issuesOf(() => readDesign(join(root, folder)));
-  for (const [folder, files] of [
+  /** @type {readonly [string, readonly string[]][]} */
+  const refusals = [
     ["theme", ["theme.json"]],
     ["vision", ["vision.md"]],
     ["resolver", ["design.resolver.json"]],
     ["tokens", ["base.tokens.json", "shared/palette.tokens.json"]],
-  ]) {
-    const issues = refused(folder);
+  ];
+  for (const [folder, files] of refusals) {
+    const issues = issuesOf(() => readDesign(join(root, folder)));
     assert.deepEqual(sorted(issues.map(({ file }) => file)), files);
     assert.doesNotMatch(JSON.stringify(issues), new RegExp(SENTINEL, "u"));
   }

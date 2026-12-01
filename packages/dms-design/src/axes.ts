@@ -49,4 +49,7 @@ const INPUT_ROLE_NAME = /[a-z][\da-z]*(?:-[a-z][\da-z]*)*/u.source;
 
 export const INPUT_ROLE = new RegExp(`^${INPUT_ROLE_NAME}$`, "u");
 
+export const INPUT_ROLE_RULE =
+  "an input role is lowercase words joined by -, each starting with a letter";
+
 export const ROLE_SHADE = new RegExp(`^(${INPUT_ROLE_NAME})-(\\d+)$`, "u");

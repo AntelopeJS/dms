@@ -102,7 +102,7 @@ function stepOf(entry: JsonValue): Step | string {
 }
 
 class ResolverReader {
-  readonly #files = new Map<string, readonly SourceToken[]>();
+  readonly #cache = new Map<string, readonly SourceToken[]>();
 
   constructor(
     private readonly source: SourceFiles,
@@ -226,12 +226,12 @@ class ResolverReader {
   }
 
   private tokenFile(file: string): readonly SourceToken[] {
-    const cached = this.#files.get(file);
+    const cached = this.#cache.get(file);
     if (cached !== undefined) return cached;
     const json = readJson(this.source, file);
     const tokens =
       json === undefined ? [] : readTokens(json, file, this.source.issues);
-    this.#files.set(file, tokens);
+    this.#cache.set(file, tokens);
     return tokens;
   }
 }
