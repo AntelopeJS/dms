@@ -20,6 +20,7 @@ import { mockupPageIcon } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
   sectionLabelScale,
+  showsOpenButton,
   wheelPixels,
   wheelZoomFactor,
 } from "../../utils/mockupOverview";
@@ -45,8 +46,10 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * page, and the frames in view while they are wide enough to read, are drawn
  * live. Every frame draws its pins, over its image or its live drawing,
  * and the Comment tool adds to them. Nothing is edited
- * here. A frame hovered, or picked with a click, is outlined and shows Open,
- * which opens its page, as a double-click on it or Enter on it focused do.
+ * here. A frame hovered, or picked with a click, is outlined and, from
+ * the zoom {@link showsOpenButton} allows, shows Open in its bottom
+ * right corner, which opens its page, as a double-click on it or Enter on it
+ * focused do at every zoom.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
  * link to. Every arrow shows at all times, quiet and dashed under the frames
@@ -89,6 +92,10 @@ const isSpaceHeld = ref(false);
 const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
 const panning = ref<{ pointerId: number; x: number; y: number }>();
+/** Whether the frames are large enough for Open: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. */
+const isOpenShown = computed(() =>
+  showsOpenButton(props.overview.camera.value.zoom),
+);
 
 const world = useTemplateRef<HTMLElement>("world");
 
@@ -414,13 +421,13 @@ onBeforeUnmount(() => {
           :icon="pageById.get(frame.id)?.icon"
         />
         <div
-          v-if="hovered === frame.id || picked === frame.id"
-          class="pointer-events-none absolute inset-0 z-20 grid place-items-center"
+          v-if="isOpenShown && (hovered === frame.id || picked === frame.id)"
+          class="dms-overview-open-corner pointer-events-none absolute inset-0 z-20 flex items-end justify-end"
         >
           <UButton
             size="sm"
             icon="i-ph-arrow-square-out"
-            class="dms-overview-unscaled pointer-events-auto shadow-md"
+            class="dms-overview-open pointer-events-auto shadow-md"
             tabindex="-1"
             data-dms-mockup-overview-open
             @click="emit('open', frame.id)"
@@ -506,8 +513,13 @@ onBeforeUnmount(() => {
   --dms-line: calc(1px / var(--dms-zoom, 1));
 }
 
-.dms-overview-unscaled {
+.dms-overview-open-corner {
+  padding: calc(var(--dms-line) * 12);
+}
+
+.dms-overview-open {
   transform: scale(calc(1 / var(--dms-zoom, 1)));
+  transform-origin: bottom right;
 }
 
 .dms-overview-frame {
