@@ -38,15 +38,16 @@ export interface OverviewCaptureOptions {
  * step of the browser's history, so a viewer built again finds them, with
  * the height and blocks each page had when it was captured. A capture is
  * current while its key is the page's own, which leaves out the sidebar, so
- * changing one page recaptures that page alone. A page whose live frame could
- * not draw its image is not asked again for the same key until
+ * changing one page recaptures that page alone. A page whose live frame
+ * could not draw its image is not asked again for the same key until
  * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The capture
  * of the first page, once current and drawn from fixtures, is also sent to
  * the server with the drawing it shows, which keeps it beside the spec for
  * the cards of the Mockups page, and refuses it when the spec changed since.
- * The same capture is sent again when the drawing moves without its key. A drawing of real rows is never sent, since `mockups/` is committed
- * and read by the AI. A newer capture cancels the send of an older one, a
- * failed send is dropped, and a send outlives the Overview.
+ * The same capture is sent again when the drawing moves without its key. A
+ * drawing of real rows is never sent, since `mockups/` is committed and read
+ * by the AI. A newer capture cancels the send of an older one, a failed send
+ * is dropped, and a send outlives the Overview.
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
