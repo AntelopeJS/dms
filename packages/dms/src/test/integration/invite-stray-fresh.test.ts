@@ -123,11 +123,13 @@ describe("[integration] a fresh invite left beside the kept one", () => {
   it("names the undecided fresh invite that blocks a resend of the kept one", async () => {
     const { invites, keptInvite, stray } = await undecidedStrayBesideKept();
     const refused = await refusal(resend(keptInvite));
+    const stored = await invites.get(stray._id);
+    assert.ok(stored);
     assert.deepEqual(JSON.parse(refused.getBody()), {
       message: "$dms.refusals.invite.another_invite_pending",
       params: {
         inviteId: stray._id,
-        createdAt: stray.createdAt.toISOString(),
+        createdAt: stored.createdAt.toISOString(),
       },
     });
     assert.deepEqual(

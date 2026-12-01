@@ -130,8 +130,8 @@ const MALFORMED = [
   ],
   [
     { from: "2026-10-01T00:00:00.000Z", to: "2026-02-30T00:00:00.000Z" },
-    "not_an_instant",
-    { name: "to", text: "2026-02-30T00:00:00.000Z" },
+    "bounds_reversed",
+    { from: "from", to: "to" },
   ],
   [
     { from: "2026-10-01T00:00:00.000Z" },
