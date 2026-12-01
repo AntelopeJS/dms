@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
 import type {
@@ -22,6 +22,7 @@ const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const UNKNOWN_USER_ERROR = "The member token's user does not exist";
 const FOREIGN_SESSION_ERROR = "The sign-in session does not belong to the user";
 const INVALID_TOKEN_ERROR = "Invalid member token";
+const MAX_CLIENT_LENGTH = 120;
 /** The longest a member token may live. */
 export const MEMBER_TOKEN_MAX_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -29,12 +30,17 @@ const GrantLimitsSchema = z.object({
   ttlMs: z.number().positive().max(MEMBER_TOKEN_MAX_TTL_MS),
   tenantId: z.string().trim().min(1),
   scope: z.enum(["read", "read-write"] satisfies MemberTokenScope[]),
+  client: z.string().trim().min(1).max(MAX_CLIENT_LENGTH).optional(),
 });
 
 /** A verified member token: who it acts as, where, how far, and the session it lives with. */
 export interface MemberPrincipal extends RequestPrincipal {
   scope: MemberTokenScope;
   sessionId?: string;
+  /** The token's public id, when it was issued with one. */
+  tokenId?: string;
+  /** The agent's client the token was issued to. */
+  client?: string;
 }
 
 function hashOf(token: string): string {
@@ -99,6 +105,7 @@ export async function issueMemberToken(
   const now = new Date();
   const token = `${MEMBER_TOKEN_PREFIX}${randomBytes(SECRET_BYTES).toString("base64url")}`;
   const expiresAt = new Date(now.getTime() + grant.ttlMs);
+  const tokenId = randomUUID();
   const record: Partial<MemberToken> = {
     _id: hashOf(token),
     userId: grant.userId,
@@ -106,10 +113,12 @@ export async function issueMemberToken(
     scope: grant.scope,
     expiresAt,
     createdAt: now,
+    tokenId,
   };
   if (grant.sessionId !== undefined) record.sessionId = grant.sessionId;
+  if (grant.client !== undefined) record.client = grant.client.trim();
   await tokens.insert(record);
-  return { token, expiresAt };
+  return { token, expiresAt, id: tokenId };
 }
 
 export async function revokeMemberToken(token: string): Promise<void> {
@@ -154,6 +163,8 @@ export async function verifyMemberToken(
     scope: record.scope,
   };
   if (record.sessionId !== undefined) principal.sessionId = record.sessionId;
+  if (record.tokenId !== undefined) principal.tokenId = record.tokenId;
+  if (record.client !== undefined) principal.client = record.client;
   return principal;
 }
 

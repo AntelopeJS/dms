@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { generateAccessToken } from "../../implementations/dms-auth";
+import { generateMemberAccessToken } from "../../implementations/dms-auth";
 import type { McpMember } from "../member";
 import { DATA_FETCH_TIMEOUT_MS } from "./constants";
 import { DataRefusal } from "./refusal";
@@ -14,7 +14,15 @@ export interface MemberReader {
   get<T>(pathAndQuery: string, schema: z.ZodType<T>): Promise<T>;
 }
 
-function accessTokenOf(member: McpMember): string {
+/**
+ * The access token the member's data tools call the DMS's routes with: the
+ * member's, bound to their sign-in session, and signed as the agent's, with
+ * the member token's id and client, so every write it makes is recorded as
+ * the agent's.
+ *
+ * @throws DataRefusal 401 when the member token is bound to no session
+ */
+function memberAccessToken(member: McpMember): string {
   if (member.sessionId === undefined) {
     throw new DataRefusal(
       HTTP_UNAUTHORIZED,
@@ -22,8 +30,7 @@ function accessTokenOf(member: McpMember): string {
       "This member token is bound to no sign-in session, so it cannot read data as the member.",
     );
   }
-  return generateAccessToken(member.tenantId, member.user, member.sessionId)
-    .token;
+  return generateMemberAccessToken(member).token;
 }
 
 function parseBody<T>(text: string, schema: z.ZodType<T>): T | undefined {
@@ -70,7 +77,7 @@ export function memberReader(member: McpMember): MemberReader {
           `dms_refused:${HTTP_BAD_REQUEST}`,
         );
       }
-      token ??= accessTokenOf(member);
+      token ??= memberAccessToken(member);
       const answer = await fetchAs(url, token);
       if (answer.status < 200 || answer.status >= 300) {
         throw new DataRefusal(answer.status, `dms_refused:${answer.status}`);
