@@ -40,8 +40,6 @@ const slots = defineSlots<Slots>();
 
 const BODY_PADDING = "p-[18px] sm:p-5";
 
-const tag = computed(() => safeTag(props.as, "div"));
-
 const hasHead = computed(
   () => !!props.title || !!slots.header || !!slots.actions,
 );
@@ -59,7 +57,7 @@ const cardClass = computed(() => [
 </script>
 
 <template>
-  <component :is="tag" :class="cardClass">
+  <component :is="safeTag(as, 'div')" :class="cardClass">
     <template v-if="isSectioned">
       <div
         v-if="hasHead"

@@ -51,17 +51,14 @@ function refusal(): PreviewIssue | undefined {
   return option ? { key: "unsafe_option", name, value: option } : undefined;
 }
 
-const drawn = computed(() => {
+function drawnProps() {
   const issue = refusal();
-  if (issue) return { is: BlockPreviewIssue, props: { issue } };
+  if (issue) return { issue };
   return {
-    is: props.component.component,
-    props: {
-      ...JSON.parse(JSON.stringify(props.component.options || {})),
-      ...props.rootProps,
-    },
+    ...JSON.parse(JSON.stringify(props.component.options || {})),
+    ...props.rootProps,
   };
-});
+}
 
 let anchored: ComponentPublicInstance | null = null;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
@@ -142,9 +139,9 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
     :persistent="preview.isActive.value"
   >
     <Component
-      :is="drawn.is"
+      :is="refusal() ? BlockPreviewIssue : component.component"
       :ref="anchorBlock"
-      v-bind="drawn.props"
+      v-bind="drawnProps()"
       :page-id="pageId"
       :component-id="componentId"
       :child-count="columnCount"

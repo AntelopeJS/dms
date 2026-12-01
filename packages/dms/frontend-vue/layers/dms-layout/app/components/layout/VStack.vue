@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { computed } from "vue";
 import {
   alignmentMap,
   distributionMap,
@@ -22,7 +21,9 @@ const props = withDefaults(defineProps<VStackProps>(), {
   distribution: "start",
 });
 
-const gap = computed(() => cssLength(props.spacing) ?? DEFAULT_SPACING);
+function gap(): string {
+  return cssLength(props.spacing) ?? DEFAULT_SPACING;
+}
 </script>
 
 <template>
@@ -32,8 +33,8 @@ const gap = computed(() => cssLength(props.spacing) ?? DEFAULT_SPACING);
       flexDirection: 'column',
       alignItems: alignmentMap[props.alignment],
       justifyContent: distributionMap[props.distribution],
-      gap,
-      '--dms-stack-gap': gap,
+      gap: gap(),
+      '--dms-stack-gap': gap(),
       flexGrow: flexGrow(props.grow),
     }"
     class="dms-vstack w-full"

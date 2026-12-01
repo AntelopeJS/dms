@@ -204,12 +204,11 @@ const hasLegend = computed(
     (props.legend && legendEntries.value.length > 0) || !!slots["legend-end"],
 );
 const ui = computed(() => theme({ size: props.size, level: level.value }));
-const tag = computed(() => safeTag(props.as, "div"));
 </script>
 
 <template>
   <component
-    :is="tag"
+    :is="safeTag(props.as, 'div')"
     :class="ui.root()"
     role="meter"
     :aria-label="props.label"
