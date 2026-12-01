@@ -52,9 +52,11 @@ function whenIdle(task: () => void): () => void {
  * Opening a page, as a state machine rather than a set of flags
  * ({@link Activation}): the page view's frame is booted once, in idle time
  * once the Overview settled, and then kept, so opening a page is a render to
- * a warm frame. While that render draws, the page's capture shows in the
- * frame's place at once, and the frame, which may still draw the page it
- * drew last, is not seen. Once the frame acknowledges the render drawn
+ * a warm frame. A page opened from the Overview renders: its capture shows in
+ * the frame's place at once, and the frame, which may still draw a page that
+ * is no longer current, is not seen. A page opened while another is drawn
+ * swaps: the frame keeps showing the drawn page, with no image over it, until
+ * the new one is drawn. Once the frame acknowledges the render drawn
  * ({@link ActivationEvent}, `acknowledge`), it fades in over the image, which
  * goes when the frame is opaque; a frame that never acknowledges is shown
  * {@link DRAWN_ACK_TIMEOUT_MS} after it was handed the render (`posted`), so
@@ -135,15 +137,21 @@ export function useMockupActivation(options: ActivationOptions) {
     /** The frame was handed the render of the page `scope` names: from now it has {@link DRAWN_ACK_TIMEOUT_MS} to acknowledge it. */
     posted: (scope: string): void => {
       const now = state.value;
-      if (now.phase !== "rendering" || now.scope !== scope) return;
+      if (
+        (now.phase !== "rendering" && now.phase !== "swapping") ||
+        now.scope !== scope
+      )
+        return;
       clearTimeout(grace);
       grace = setTimeout(
         () => send({ type: "drawn", scope }),
         DRAWN_ACK_TIMEOUT_MS,
       );
     },
-    /** Whether the frame is to be seen: from the moment it acknowledged the page's render drawn. */
-    isFrameShown: computed(() => state.value.phase === "drawn"),
+    /** Whether the frame is to be seen: from the moment it acknowledged the page's render drawn, and while it swaps one page for another, which it keeps showing the page drawn before. */
+    isFrameShown: computed(
+      () => state.value.phase === "drawn" || state.value.phase === "swapping",
+    ),
     /** The image shown in the frame's place: while the page renders, and until the frame is opaque over it. */
     image: computed(() =>
       isCovered.value ? options.capture.value : undefined,

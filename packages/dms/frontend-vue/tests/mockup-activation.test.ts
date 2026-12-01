@@ -36,16 +36,71 @@ describe("opening a page", () => {
     );
   });
 
-  it("starts over for another scope, so the frame is hidden until it acknowledged that one (fails when a drawn page keeps showing the next one's frame)", () => {
+  it("opens another scope from a drawn page as a swap, so the page on screen stays until the new one is drawn (fails when a drawn page is sent to rendering and hidden as another opens)", () => {
     const drawn = after([
       { type: "open", scope: "orders" },
       { type: "drawn", scope: "orders" },
     ]);
 
     expect(nextActivation(drawn, { type: "open", scope: "stock" })).toEqual({
+      phase: "swapping",
+      scope: "stock",
+    });
+  });
+
+  it("draws a swap on the acknowledgment of the new scope alone, and an acknowledgment of the page it replaces changes nothing (fails when the old page's late acknowledgment ends the swap)", () => {
+    const swapping = after([
+      { type: "open", scope: "orders" },
+      { type: "drawn", scope: "orders" },
+      { type: "open", scope: "stock" },
+    ]);
+
+    expect(after([{ type: "drawn", scope: "orders" }], swapping)).toBe(
+      swapping,
+    );
+    expect(after([{ type: "drawn", scope: "stock" }], swapping)).toEqual({
+      phase: "drawn",
+      scope: "stock",
+    });
+  });
+
+  it("lets a third open replace a swap by another swap, and leaves the scope being swapped in as it is (fails when a second open while swapping goes back to rendering or restarts the same swap)", () => {
+    const swapping = after([
+      { type: "open", scope: "orders" },
+      { type: "drawn", scope: "orders" },
+      { type: "open", scope: "stock" },
+    ]);
+
+    expect(nextActivation(swapping, { type: "open", scope: "stock" })).toBe(
+      swapping,
+    );
+    expect(nextActivation(swapping, { type: "open", scope: "users" })).toEqual({
+      phase: "swapping",
+      scope: "users",
+    });
+  });
+
+  it("renders a page opened from the Overview, where the frame holds a stale page, even after one was drawn (fails when an open after close swaps and shows the stale frame)", () => {
+    const closed = after([
+      { type: "open", scope: "orders" },
+      { type: "drawn", scope: "orders" },
+      { type: "close" },
+    ]);
+
+    expect(nextActivation(closed, { type: "open", scope: "stock" })).toEqual({
       phase: "rendering",
       scope: "stock",
     });
+  });
+
+  it("returns to idle from a swap when the Overview shows again (fails when a swap outlives the close)", () => {
+    const swapping = after([
+      { type: "open", scope: "orders" },
+      { type: "drawn", scope: "orders" },
+      { type: "open", scope: "stock" },
+    ]);
+
+    expect(after([{ type: "close" }], swapping)).toEqual(IDLE);
   });
 
   it("lets a second open replace the first while it renders, so only the second's acknowledgment draws the page (fails when the first scope's acknowledgment draws the second)", () => {

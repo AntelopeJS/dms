@@ -72,3 +72,38 @@ describe("the frame shown without an acknowledgment", () => {
     expect(activation.isFrameShown.value).toBe(false);
   });
 });
+
+describe("the grace of a swap", () => {
+  it("applies to a page swapped in while another is drawn, ending the swap once the render was handed and the frame kept silent (fails when only a page rendered from the Overview has a grace)", async () => {
+    const scope = ref<string | undefined>("page-a");
+    let activation: MockupActivation | undefined;
+    const app = createApp(
+      defineComponent({
+        setup() {
+          activation = useMockupActivation({
+            scope,
+            capture: ref(undefined),
+            isRequested: ref(true),
+            isSettled: ref(true),
+          });
+          return () => null;
+        },
+      }),
+    );
+    app.mount(document.createElement("div"));
+    unmount = () => app.unmount();
+    await nextTick();
+    if (!activation) throw new Error("the activation did not mount");
+    activation.acknowledge("page-a");
+    scope.value = "page-b";
+    await nextTick();
+
+    expect(activation.phase.value).toBe("swapping");
+    expect(activation.isFrameShown.value).toBe(true);
+
+    activation.posted("page-b");
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+
+    expect(activation.phase.value).toBe("drawn");
+  });
+});
