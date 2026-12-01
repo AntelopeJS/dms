@@ -2,6 +2,7 @@
 import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
 import DmsIconWell from "#dms-ui/app/components/icon-well/IconWell.vue";
 import DmsEyebrowLabel from "#dms-ui/app/components/section-header/EyebrowLabel.vue";
+import type { SafeTag } from "#dms-ui/app/build/utils/renderSafety";
 
 /** Card widths of the v2 stage: 420px forms, 560px and 720px wide panels. */
 export type StageCardWidth = "default" | "wide" | "xwide";
@@ -11,7 +12,7 @@ export type StageCardTone =
   "primary" | "success" | "warning" | "error" | "neutral";
 
 interface StageCardProps {
-  as?: string;
+  as?: SafeTag;
   width?: StageCardWidth;
   title?: string;
   description?: string;

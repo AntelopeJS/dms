@@ -20,6 +20,7 @@ import {
   type JsonWritable,
   type JsonWritableObject,
 } from "./json";
+import { isUnsafeOptionKey } from "./renderSafety";
 
 /** A block of a preview tree, named by its registry type or component name. */
 export interface PreviewNode {
@@ -53,6 +54,14 @@ export interface PreviewState {
   transparent?: boolean;
 }
 
+/** Where a block's options name the slots of its children, as `Tab`'s `items[].slot`. */
+export interface PreviewDynamicSlots {
+  /** Dotted path to the option array holding the slot descriptors. */
+  optionPath: string;
+  /** Property of each descriptor holding the slot id. */
+  idKey: string;
+}
+
 /** What the preview knows of one registered block type. */
 export interface PreviewBlockType {
   componentName: string;
@@ -60,15 +69,21 @@ export interface PreviewBlockType {
   fixedOptions?: JsonObject;
   /** Takes a controller class: drawn only when built from a route instead. */
   needsController?: boolean;
+  /** The named slots its children may fill, besides the default one. */
+  slots?: string[];
+  dynamicSlots?: PreviewDynamicSlots;
 }
 
 export type PreviewBlockTypes = Record<string, PreviewBlockType>;
 
 export type PreviewIssueKey =
   | "unknown_block"
+  | "unknown_component"
   | "needs_backend"
   | "unsafe_url"
   | "unsafe_method"
+  | "unsafe_option"
+  | "undeclared_slot"
   | "invalid_sketch";
 
 /** Node type of a sketch: static HTML of a part that is not a DMS block. */
@@ -327,16 +342,9 @@ function readsSerializedForm(
 }
 
 function issueFor(
-  node: PreviewNode,
-  match: MatchedBlockType | undefined,
+  match: MatchedBlockType,
   options: JsonWritableObject,
 ): PreviewIssue | undefined {
-  if (!match) {
-    return {
-      key: "unknown_block",
-      name: node.type ?? node.componentName ?? "",
-    };
-  }
   if (
     match.blockType.needsController &&
     !readsRouteSource(options) &&
@@ -345,9 +353,48 @@ function issueFor(
     return { key: "needs_backend", name: match.name };
   }
   const refused = findRefusedOption(options);
-  return refused
-    ? { key: refused.issue, name: match.name, value: refused.value }
+  if (refused) {
+    return { key: refused.issue, name: match.name, value: refused.value };
+  }
+  const option = Object.keys(options).find(isUnsafeOptionKey);
+  return option
+    ? { key: "unsafe_option", name: match.name, value: option }
     : undefined;
+}
+
+function readOptionPath(
+  options: JsonWritableObject,
+  path: string,
+): JsonWritable | undefined {
+  return path
+    .split(".")
+    .reduce<JsonWritable | undefined>(
+      (value, key) => (isRecord(value) ? value[key] : undefined),
+      options,
+    );
+}
+
+/** The slots a block's children may name: those its type declares, and those its options list. */
+function declaredSlots(
+  blockType: PreviewBlockType,
+  options: JsonWritableObject,
+): Set<string> {
+  const slots = new Set(blockType.slots);
+  const dynamic = blockType.dynamicSlots;
+  if (!dynamic) return slots;
+  const descriptors = readOptionPath(options, dynamic.optionPath);
+  if (!Array.isArray(descriptors)) return slots;
+  for (const descriptor of descriptors) {
+    const id = isRecord(descriptor) ? descriptor[dynamic.idKey] : undefined;
+    if (isString(id)) slots.add(id);
+  }
+  return slots;
+}
+
+/** The block whose children are resolved, and the slots they may fill. */
+interface SlotParent {
+  name: string;
+  slots: Set<string>;
 }
 
 function clampSketchHeight(height: JsonWritable | undefined): number {
@@ -401,24 +448,46 @@ function resolveNode(
   if (node.type === SKETCH_NODE_TYPE) return resolveSketchNode(node, placement);
 
   const match = matchBlockType(node, blockTypes);
-  const options = { ...node.options, ...match?.blockType.fixedOptions };
-  const issue = issueFor(node, match, options);
+  if (!match) {
+    const name = node.type ?? node.componentName ?? "";
+    return { ...placement, issue: { key: "unknown_block", name } };
+  }
+  const options = { ...node.options, ...match.blockType.fixedOptions };
+  const issue = issueFor(match, options);
   if (issue) return { ...placement, issue };
+  const parent: SlotParent = {
+    name: match.name,
+    slots: declaredSlots(match.blockType, options),
+  };
   return {
     ...placement,
     options,
-    children: resolveChildren(node.children, blockTypes),
-    componentName: match?.blockType.componentName,
+    children: resolveChildren(node.children, blockTypes, parent),
+    componentName: match.blockType.componentName,
   };
 }
 
+/**
+ * A child placed in a slot its parent does not declare is not drawn there:
+ * it is an issue, left in the default slot so it shows.
+ */
 function resolveChildren(
   children: PreviewChildNode[] | undefined,
   blockTypes: PreviewBlockTypes,
+  parent: SlotParent,
 ): PreviewResolvedNode[] {
-  return (children ?? []).map((child, index) =>
-    resolveNode(child, child.id ?? String(index), blockTypes),
-  );
+  return (children ?? []).map((child, index) => {
+    const id = child.id ?? String(index);
+    if (child.slot && !parent.slots.has(child.slot)) {
+      return {
+        id,
+        options: {},
+        children: [],
+        issue: { key: "undeclared_slot", name: parent.name, value: child.slot },
+      };
+    }
+    return resolveNode(child, id, blockTypes);
+  });
 }
 
 /**

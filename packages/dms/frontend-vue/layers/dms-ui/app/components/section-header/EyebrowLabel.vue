@@ -2,13 +2,14 @@
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import { keepHyphenatedWords } from "../../build/utils/eyebrow";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type EyebrowTone = "dimmed" | "muted" | "primary" | "error";
 export type EyebrowSize = "xs" | "sm";
 
 interface EyebrowProps {
   /** Element to render (`p`, `span`, `h3`, `dt`…). */
-  as?: string;
+  as?: SafeTag;
   /** Text (the default slot overrides it). */
   label?: string;
   /**
@@ -58,13 +59,15 @@ const text = computed(() =>
   props.label === undefined ? undefined : keepHyphenatedWords(props.label),
 );
 
+const tag = computed(() => safeTag(props.as, "p"));
+
 const classes = computed(() =>
   theme({ tone: props.tone, size: props.size, truncate: props.truncate }),
 );
 </script>
 
 <template>
-  <component :is="props.as" :class="classes">
+  <component :is="tag" :class="classes">
     <slot>{{ text }}</slot>
   </component>
 </template>

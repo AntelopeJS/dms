@@ -9,8 +9,14 @@ import {
   type GridDeclaredColumns,
 } from "./grid/constants";
 import DmsPermissionVeil from "../build/components/permission/PermissionVeil.vue";
+import BlockPreviewIssue from "../build/components/block-preview/BlockPreviewIssue.vue";
 import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
+import type { PreviewIssue } from "../build/utils/blockPreview";
+import {
+  isComponentCode,
+  isUnsafeOptionKey,
+} from "../build/utils/renderSafety";
 
 interface Props {
   component: ResolvedComponentInfo;
@@ -33,6 +39,35 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+/**
+ * Why the node is not drawn: its component is not code (an unregistered
+ * name, or a tag the data names), or an option would write markup, script or
+ * style into the page.
+ */
+function refusal(): PreviewIssue | undefined {
+  const name = props.component.componentName ?? "";
+  if (!isComponentCode(props.component.component)) {
+    return { key: "unknown_component", name };
+  }
+  const option = Object.keys(props.component.options ?? {}).find(
+    isUnsafeOptionKey,
+  );
+  return option ? { key: "unsafe_option", name, value: option } : undefined;
+}
+
+/** The component the node draws and its props: its own, or the issue that refused it. */
+const drawn = computed(() => {
+  const issue = refusal();
+  if (issue) return { is: BlockPreviewIssue, props: { issue } };
+  return {
+    is: props.component.component,
+    props: {
+      ...JSON.parse(JSON.stringify(props.component.options || {})),
+      ...props.rootProps,
+    },
+  };
+});
 
 let anchored: ComponentPublicInstance | null = null;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
@@ -113,12 +148,9 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
     :persistent="preview.isActive.value"
   >
     <Component
-      :is="component.component"
+      :is="drawn.is"
       :ref="anchorBlock"
-      v-bind="{
-        ...JSON.parse(JSON.stringify(component.options || {})),
-        ...rootProps,
-      }"
+      v-bind="drawn.props"
       :page-id="pageId"
       :component-id="componentId"
       :child-count="columnCount"

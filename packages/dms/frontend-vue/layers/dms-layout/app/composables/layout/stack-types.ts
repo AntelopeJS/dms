@@ -1,4 +1,7 @@
 export type StackAlignment = "start" | "center" | "end" | "stretch";
+
+/** The gap between a stack's children when its spacing is unset or not a CSS length. */
+export const STACK_SPACING = "8px";
 export type StackDistribution =
   | "start"
   | "center"

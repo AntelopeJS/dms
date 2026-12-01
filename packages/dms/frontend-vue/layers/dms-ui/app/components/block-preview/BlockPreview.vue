@@ -148,10 +148,10 @@ const resolved = computed<PreviewResolvedNode[]>(() =>
     : [],
 );
 
-function componentFor(node: PreviewResolvedNode): Component | string {
+function componentFor(node: PreviewResolvedNode): Component | undefined {
   if (node.issue) return markRaw(BlockPreviewIssue);
   if (node.sketch) return markRaw(BlockPreviewSketch);
-  return resolveDmsComponent(node.componentName) ?? "div";
+  return resolveDmsComponent(node.componentName);
 }
 
 function optionsFor(node: PreviewResolvedNode) {
