@@ -307,6 +307,23 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
+/** Whether a page's content reads right: its options, its tree and the real one, its fixtures, the live page it converts and the pointers of its paths. */
+function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
+  return (
+    isRecord(value) &&
+    isRecord(value.options) &&
+    Array.isArray(value.tree) &&
+    isPreviewTree(value.tree) &&
+    (value.realTree === undefined ||
+      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
+    isOptionalString(value.fixtures) &&
+    (value.livePage === undefined ||
+      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
+    isRecord(value.paths) &&
+    Object.values(value.paths).every((pointer) => isString(pointer))
+  );
+}
+
 /** Whether `value` is a page of a state, every field of it checked. */
 export function isPageState(
   value: Parameters<typeof isObject>[0],
@@ -325,16 +342,7 @@ export function isPageState(
       actions: value.headerActions,
     }) &&
     (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
-    isRecord(value.options) &&
-    Array.isArray(value.tree) &&
-    isPreviewTree(value.tree) &&
-    (value.realTree === undefined ||
-      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
-    isOptionalString(value.fixtures) &&
-    (value.livePage === undefined ||
-      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
-    isRecord(value.paths) &&
-    Object.values(value.paths).every((pointer) => isString(pointer))
+    hasPageContent(value)
   );
 }
 
