@@ -1,0 +1,225 @@
+import { expect } from "chai";
+import { z } from "zod";
+import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
+import {
+  actionTokenOf,
+  answerRequest,
+  initializeSession,
+  setAgentActions,
+  streamedExecute,
+  type StreamedMessage,
+  type TestToken,
+} from "../helpers/action-tools";
+import {
+  actionId,
+  execute,
+  HTTP_ACCEPTED,
+  HTTP_FORBIDDEN,
+  idOf,
+  isArchived,
+  OutcomeAnswer,
+  proposed,
+  refusalCode,
+  TEST_TIMEOUT_MS,
+  world,
+} from "../helpers/action-world";
+
+async function elicitingSession(
+  token: TestToken,
+  name: string,
+): Promise<string> {
+  const session = `${name}-${Date.now()}`;
+  await initializeSession(token.token, session, true);
+  return session;
+}
+
+function elicitationOf(messages: StreamedMessage[]) {
+  return messages.find((message) => message.method === "elicitation/create");
+}
+
+function resultOf(messages: StreamedMessage[]) {
+  const last = messages.at(-1);
+  const text = z
+    .object({ content: z.array(z.object({ text: z.string() })) })
+    .parse(last?.result).content[0]?.text;
+  return OutcomeAnswer.parse(JSON.parse(text ?? "{}"));
+}
+
+async function asksTheMemberRefusesAnotherMemberS(): Promise<void> {
+  const w = await world();
+  const session = await elicitingSession(w.ownerToken, "accept");
+  const archive = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "archive",
+  );
+  const row = idOf(w, "T-one");
+  const preview = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const stranger = await actionTokenOf(w.archiver, "read-write");
+  const answers: number[] = [];
+  const { contentType, messages } = await streamedExecute(
+    w.ownerToken.token,
+    session,
+    preview.proposalId,
+    async (request) => {
+      expect(await isArchived(w, row)).to.equal(false);
+      const meta = z
+        .looseObject({
+          _meta: z.record(
+            z.string(),
+            z.looseObject({ proposalId: z.string() }),
+          ),
+        })
+        .parse(request.params);
+      expect(meta._meta["antelopejs.dms/actionPreview"]?.proposalId).to.equal(
+        preview.proposalId,
+      );
+      const id = String(request.id);
+      answers.push(
+        await answerRequest(stranger.token, session, id, {
+          action: "accept",
+        }),
+      );
+      answers.push(
+        await answerRequest(w.ownerToken.token, session, id, {
+          action: "accept",
+        }),
+      );
+    },
+  );
+  expect(contentType).to.match(/^text\/event-stream/);
+  expect(elicitationOf(messages)).to.not.equal(undefined);
+  expect(answers).to.deep.equal([HTTP_FORBIDDEN, HTTP_ACCEPTED]);
+  expect(resultOf(messages).ok).to.equal(true);
+  expect(await isArchived(w, row)).to.equal(true);
+  const restore = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "restore",
+  );
+  await execute(
+    w.ownerToken.token,
+    (
+      await proposed(w.ownerToken.token, {
+        actionId: restore,
+        input: { rowIds: [row] },
+      })
+    ).proposalId,
+  );
+}
+
+async function spendsTheProposalAndWritesNothingOn(): Promise<void> {
+  const w = await world();
+  const session = await elicitingSession(w.ownerToken, "decline");
+  const archive = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "archive",
+  );
+  const row = idOf(w, "T-two");
+  const preview = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const { messages } = await streamedExecute(
+    w.ownerToken.token,
+    session,
+    preview.proposalId,
+    async (request) => {
+      await answerRequest(w.ownerToken.token, session, String(request.id), {
+        action: "decline",
+      });
+    },
+  );
+  expect(resultOf(messages)).to.include({ ok: false, code: "declined" });
+  expect(await isArchived(w, row)).to.equal(false);
+  expect(
+    refusalCode(await execute(w.ownerToken.token, preview.proposalId, session)),
+  ).to.equal("used");
+}
+
+async function runsOnTheCallInASession(): Promise<void> {
+  const w = await world();
+  const plain = `plain-${Date.now()}`;
+  await initializeSession(w.ownerToken.token, plain, false);
+  const archive = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "archive",
+  );
+  const restore = await actionId(
+    w.ownerToken.token,
+    AGENT_TASKS_PAGE,
+    "restore",
+  );
+  const row = idOf(w, "T-one");
+  const archived = await proposed(w.ownerToken.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  const { contentType } = await streamedExecute(
+    w.ownerToken.token,
+    plain,
+    archived.proposalId,
+    () => Promise.resolve(),
+  );
+  expect(contentType).to.match(/^application\/json/);
+  expect(await isArchived(w, row)).to.equal(true);
+  const restored = await proposed(w.ownerToken.token, {
+    actionId: restore,
+    input: { rowIds: [row] },
+  });
+  const unseen = await streamedExecute(
+    w.ownerToken.token,
+    `unseen-${Date.now()}`,
+    restored.proposalId,
+    () => Promise.resolve(),
+  );
+  expect(unseen.contentType).to.match(/^application\/json/);
+  expect(await isArchived(w, row)).to.equal(false);
+}
+
+async function assignsASessionIdToAnInitialize(): Promise<void> {
+  const w = await world();
+  expect(await initializeSession(w.ownerToken.token, undefined, true)).to.be.a(
+    "string",
+  );
+}
+
+describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
+  this.timeout(TEST_TIMEOUT_MS);
+
+  beforeEach(async () => {
+    await world();
+    await setAgentActions(true);
+  });
+
+  after(async () => {
+    await setAgentActions(false);
+  });
+
+  describe("confirmation through elicitation", () => {
+    it(
+      "asks the member, refuses another member's answer, and runs on the member's accept (fails if it runs unasked or takes anyone's answer)",
+      asksTheMemberRefusesAnotherMemberS,
+    );
+
+    it(
+      "spends the proposal and writes nothing on decline (fails if a declined proposal runs or stays usable)",
+      spendsTheProposalAndWritesNothingOn,
+    );
+
+    it(
+      "runs on the call in a session that declared no elicitation, and in one dms never saw initialize (fails if either is left waiting)",
+      runsOnTheCallInASession,
+    );
+
+    it(
+      "assigns a session id to an initialize that names none (fails if no Mcp-Session-Id comes back)",
+      assignsASessionIdToAnInitialize,
+    );
+  });
+});
