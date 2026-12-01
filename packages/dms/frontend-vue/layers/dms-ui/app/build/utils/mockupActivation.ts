@@ -4,24 +4,28 @@ export const ACTIVATION_FADE_MS = 150;
 /**
  * What the page view shows of the page being opened. The frame is `idle`
  * while the Overview shows, and `rendering` from the moment a page is opened
+ * from the Overview, where the frame holds a page that is no longer current,
  * until the frame acknowledged that page's render drawn, during which the
  * page's capture, when it has one, shows in the frame's place and the frame
- * itself is not seen, so the page it drew before never is. It is `drawn` from
- * then.
+ * itself is not seen. It is `drawn` from then. A page opened while another is
+ * drawn in the same document is `swapping`: the frame keeps showing the page
+ * it drew, in full, until it acknowledged the new page's render drawn, so the
+ * switch is invisible. A new document has drawn nothing yet, so a page opened
+ * in one renders.
  */
 export type Activation =
   | { phase: "idle" }
-  | { phase: "rendering"; scope: string }
-  | { phase: "drawn"; scope: string };
+  | { phase: "rendering" | "swapping" | "drawn"; scope: string; document: string };
 
 /**
  * What moves the page view from one {@link Activation} to the next: a page is
- * opened, or what the frame draws changed (`open`, which `scope` names); the
+ * opened, or what the frame draws changed (`open`, which `scope` names, in the
+ * frame's `document`, the URL it loads); the
  * frame acknowledged the render of the page `scope` names drawn (`drawn`); the
  * Overview shows again (`close`).
  */
 export type ActivationEvent =
-  | { type: "open"; scope: string }
+  | { type: "open"; scope: string; document: string }
   | { type: "drawn"; scope: string }
   | { type: "close" };
 
@@ -29,7 +33,7 @@ export type ActivationEvent =
  * The identity of what the page view's frame draws: the page, the tenant it
  * is drawn for and whether it reads real data. A render of the same scope
  * redraws the page in place, so it fades nothing; another scope draws
- * something else, so the frame is hidden until it acknowledged that render.
+ * something else, which the frame shows once it acknowledged that render.
  */
 export function activationScope(
   page: string,
@@ -41,9 +45,11 @@ export function activationScope(
 
 /**
  * The activation after `event`. Opening the scope already open leaves it as
- * it is, and opening another while one renders replaces it, so only the
- * render of the new scope draws the page. An acknowledgment of another scope
- * than the one rendering, or while nothing renders, changes nothing.
+ * it is. Opening another from the Overview, or while one renders, renders it;
+ * opening another while a page is drawn or swapping swaps it in, so the page
+ * on screen stays until the new one is drawn. Either way only the render of
+ * the new scope draws the page. An acknowledgment of another scope than the
+ * one rendering or swapping, or while nothing does, changes nothing.
  */
 export function nextActivation(
   state: Activation,
@@ -51,12 +57,26 @@ export function nextActivation(
 ): Activation {
   switch (event.type) {
     case "open":
-      return state.phase !== "idle" && state.scope === event.scope
-        ? state
-        : { phase: "rendering", scope: event.scope };
+      if (
+        state.phase !== "idle" &&
+        state.scope === event.scope &&
+        state.document === event.document
+      )
+        return state;
+      return {
+        phase:
+          state.phase !== "idle" &&
+          state.phase !== "rendering" &&
+          state.document === event.document
+            ? "swapping"
+            : "rendering",
+        scope: event.scope,
+        document: event.document,
+      };
     case "drawn":
-      return state.phase === "rendering" && state.scope === event.scope
-        ? { phase: "drawn", scope: state.scope }
+      return (state.phase === "rendering" || state.phase === "swapping") &&
+        state.scope === event.scope
+        ? { ...state, phase: "drawn" }
         : state;
     case "close":
       return { phase: "idle" };

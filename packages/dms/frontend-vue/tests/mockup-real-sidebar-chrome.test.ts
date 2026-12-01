@@ -324,14 +324,15 @@ describe("the dashboard's sidebar around a mockup", () => {
     expect(sidebarModel.collapsed).toBe(true);
   });
 
-  it("is what the mockup workbench's layout draws beside the viewer, in a group that keeps no size of its own (fails when the layout leaves the sidebar unlocked or out, or the group persists sizes)", async () => {
+  it("draws no app sidebar beside the viewer, which fills the screen, in a group that keeps no size of its own and still docks the assistant's panel (fails when the layout draws the dashboard's sidebar again, loses the viewer's page region, or the group persists sizes or stops docking the side panel)", async () => {
     stubSidebarRuntime();
     await mountSidebar({ inMockupLayout: true });
 
-    expect(sidebarModel.collapsed).toBe(true);
+    expect(find("aside")).toBeNull();
     expect(groupPersists).toBe(false);
     expect(find("main [data-viewer]")).not.toBeNull();
     expect(find("main[data-dms-page-content]")).not.toBeNull();
+    expect(find("[data-group][data-dms-docks-side-panel]")).not.toBeNull();
   });
 
   it("stops its group short of the assistant's folded bar, from the moment the bar is drawn until it goes, so the bar and the docked panel stay above the viewer (fails when the workbench covers the assistant)", async () => {

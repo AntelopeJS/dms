@@ -1,3 +1,4 @@
+import { ref, type Ref } from "vue";
 import type { PreviewSketch } from "./blockPreview";
 import { MOCKUP_VIEWER_PATH } from "./mockupLinks";
 import { isString } from "../../../../dms-core/app/utils/type-check";
@@ -211,11 +212,36 @@ export function computedStyleReader(element: Element): TokenReader {
   return (variable) => style.getPropertyValue(variable);
 }
 
-/** The scheme the dashboard shows now: its dark class on `<html>`, or light. */
-export function currentSketchScheme(): SketchScheme {
+/** The scheme `<html>` carries now. */
+function documentScheme(): SketchScheme {
   return document.documentElement.classList.contains(DARK_THEME_CLASS)
     ? "dark"
     : "light";
+}
+
+/** The scheme `<html>` carries, kept in step with its class once something reads it. */
+let observedScheme: Ref<SketchScheme> | undefined;
+
+function schemeSource(): Ref<SketchScheme> {
+  if (observedScheme) return observedScheme;
+  const scheme = ref(documentScheme());
+  new MutationObserver(() => {
+    scheme.value = documentScheme();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  observedScheme = scheme;
+  return scheme;
+}
+
+/**
+ * The scheme the dashboard shows now: its dark class on `<html>`, or light.
+ * Read in a computed, a watcher or a render function, it is a reactive source:
+ * they run again when the dashboard changes its color mode.
+ */
+export function currentSketchScheme(): SketchScheme {
+  return schemeSource().value;
 }
 
 /**

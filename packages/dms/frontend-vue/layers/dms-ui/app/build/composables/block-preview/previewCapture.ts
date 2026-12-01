@@ -198,7 +198,7 @@ function inheritedDeclarations(): string {
 }
 
 /** Replaces each canvas of `clone` with an image of what `frame` has drawn on its own. */
-function replaceCanvases(frame: Element, clone: Element): void {
+export function replaceCanvases(frame: Element, clone: Element): void {
   const copies = clone.querySelectorAll("canvas");
   frame.querySelectorAll("canvas").forEach((canvas, index) => {
     const copy = copies[index];

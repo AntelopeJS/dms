@@ -232,6 +232,54 @@ describe("zooming the page with the wheel", () => {
   });
 });
 
+describe("a page in builder mode cannot be panned", () => {
+  it("swallows a horizontal wheel turn, a horizontal swipe and a Shift and wheel turn, which the canvas would scroll sideways, and leaves its scroll where it was (fails when a horizontal gesture reaches the canvas's own scroll)", async () => {
+    scroll.left = 30;
+
+    const horizontal = await wheelOnCanvas({ deltaX: 80, deltaY: 0 });
+    const swipe = await wheelOnCanvas({ deltaX: -60, deltaY: 10 });
+    const shifted = await wheelOnCanvas({ shiftKey: true, deltaY: 120 });
+
+    expect(horizontal.defaultPrevented).toBe(true);
+    expect(swipe.defaultPrevented).toBe(true);
+    expect(shifted.defaultPrevented).toBe(true);
+    expect(scroll.left).toBe(30);
+  });
+
+  it("leaves a vertical wheel turn to the canvas, so a long page scrolls down, and a mostly vertical swipe too (fails when every wheel turn is swallowed)", async () => {
+    const down = await wheelOnCanvas({ deltaY: 120 });
+    const diagonal = await wheelOnCanvas({ deltaX: 5, deltaY: 90 });
+
+    expect(down.defaultPrevented).toBe(false);
+    expect(diagonal.defaultPrevented).toBe(false);
+  });
+
+  it("clips the canvas sideways and not down, so a page wider than it is never panned, and gives the toolbar room at the bottom (fails when the canvas scrolls sideways, is padded for the old corner controls, or is clipped down)", () => {
+    const classes = canvas().classList;
+
+    expect(classes.contains("overflow-x-hidden")).toBe(true);
+    expect(classes.contains("overflow-y-auto")).toBe(true);
+    expect(classes.contains("pe-20")).toBe(false);
+    expect(classes.contains("pb-24")).toBe(true);
+  });
+
+  it("still zooms with Ctrl and the wheel, which sets the scroll to keep the point under the pointer, and with the buttons and the fit (fails when swallowing the horizontal gestures takes the zoom with them)", async () => {
+    const zoomed = await wheelOnCanvas({
+      ctrlKey: true,
+      deltaX: 30,
+      deltaY: -20,
+      clientX: 700,
+      clientY: 300,
+    });
+    expect(zoomed.defaultPrevented).toBe(true);
+    expect(scaleNow()).toBeGreaterThan(FITTED);
+
+    await clickZoom("out");
+    await clickZoom("fit");
+    expect(scaleNow()).toBeCloseTo(FITTED);
+  });
+});
+
 describe("zooming the page with what the preview forwards", () => {
   it("zooms around the point of the frame the pointer was over and keeps it where it was on the screen (fails when the point is read as a screen point or ignores the scale)", async () => {
     const point = { x: 737, y: 289 };
@@ -353,15 +401,13 @@ describe("pins at a zoom", () => {
     await flush();
 
     const at = clientOf({ x: 400, y: 200 });
-    viewer.host
-      .querySelector("[data-dms-mockup-pin-capture]")
-      ?.dispatchEvent(
-        new MouseEvent("click", {
-          clientX: at.x,
-          clientY: at.y,
-          bubbles: true,
-        }),
-      );
+    viewer.host.querySelector("[data-dms-mockup-pin-capture]")?.dispatchEvent(
+      new MouseEvent("click", {
+        clientX: at.x,
+        clientY: at.y,
+        bubbles: true,
+      }),
+    );
     await flush();
 
     const draft = viewer.host.querySelector<HTMLElement>(

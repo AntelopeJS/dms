@@ -319,6 +319,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     (key: string, options?: { default?: () => JsonValue }) =>
       shared(`cookie:${key}`, options?.default ?? (() => null)),
   );
+  document.documentElement.classList.remove("dark");
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
   return {

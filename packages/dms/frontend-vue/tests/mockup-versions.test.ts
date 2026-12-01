@@ -158,12 +158,15 @@ describe("mockup version history: the list", () => {
     );
   });
 
-  it("marks the open panel on its button, and closes it with the close button", async () => {
+  it("marks the open panel on the menu that opened it, and closes it with the close button (fails when the menu looks the same with the panel open)", async () => {
     await mount();
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "ghost",
+    );
     await openHistory();
-    expect(
-      find("[data-dms-mockup-history]")?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "soft",
+    );
 
     await click("[data-dms-mockup-history-close]");
 

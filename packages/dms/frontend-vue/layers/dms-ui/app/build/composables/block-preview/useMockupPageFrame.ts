@@ -14,6 +14,7 @@ import { followedRecord } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
+import { currentSketchScheme } from "../../utils/sketch";
 import type { MockupEditing } from "./useMockupEditing";
 import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
@@ -155,6 +156,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       frames.storeHeader,
       options.record,
       options.query,
+      currentSketchScheme,
     ],
     sync,
   );
@@ -164,7 +166,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   watch(
     () => options.currentPage.value?.id,
     () => {
-      if (options.isPreviewing.value) editing.setLayout([]);
+      editing.setLayout([]);
     },
   );
 

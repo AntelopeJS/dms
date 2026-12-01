@@ -38,7 +38,6 @@ import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupZoomControls from "./MockupZoomControls.vue";
 
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
@@ -515,14 +514,6 @@ onBeforeUnmount(() => {
       class="absolute inset-0 z-40"
       :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan
-    />
-    <MockupZoomControls
-      class="absolute end-3 bottom-3 z-40"
-      scope="overview"
-      :zoom="() => overview.camera.value.zoom"
-      :fit-label="t('dms.mockup.overview_fit')"
-      @step="overview.step"
-      @fit="overview.fitAll"
     />
   </div>
 </template>

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
@@ -43,8 +44,7 @@ async function open(
   await viewer.say({ type: "ready" });
 }
 
-const toggle = () =>
-  viewer.host.querySelector<HTMLElement>("[data-dms-mockup-real-data]");
+const toggle = () => menuItem(viewer.host, MENU_ITEM.realData);
 const lastTree = () => rendered(viewer.posted).at(-1)?.tree;
 
 describe("Real data", () => {

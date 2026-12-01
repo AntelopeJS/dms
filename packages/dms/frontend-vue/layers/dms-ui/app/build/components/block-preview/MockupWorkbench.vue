@@ -43,7 +43,7 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
-import MockupZoomControls from "./MockupZoomControls.vue";
+import MockupToolbar from "./MockupToolbar.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -54,29 +54,27 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
  * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, which it is unless the developer turns it
- * off; any other page reads its fixtures alone. Only the open comments show
- * on the current spec. The History panel lists the versions of the spec, with
- * how many comments were pinned on each; one picked is drawn read-only in
- * place of the current spec, with the comments pinned on it, resolved or not,
- * until the viewer goes back to it or restores it. The Overview is the
- * mockup's home, to look at and comment on, never to edit: it shows while no
- * page is open, and stays mounted, hidden, while one is, so coming back to it
- * boots nothing. The page's own frame boots once the Overview settled and
- * stays, drawing nothing while the Overview shows; opening a page shows its
- * capture in the frame's place until the frame says it drew the page, and
- * fades the frame in (`useMockupViewerActivation`). A page opened from the
- * Overview shows a ✕, which, as Escape once nothing else takes it, goes back
- * to it; each page opened, from the Overview or a link, is a new entry of the
+ * routes while Real data is on, the default; any other page reads its
+ * fixtures alone. Only the open comments show on the current spec. The
+ * History panel lists the versions of the spec, with how many comments were
+ * pinned on each; one picked is drawn read-only in place of the current
+ * spec, with the comments pinned on it, until the viewer goes back to it or
+ * restores it. The Overview is the mockup's home, to look at and comment on,
+ * never to edit: it shows while no page is open, and stays mounted, hidden,
+ * while one is, so coming back to it boots nothing. The page's own frame
+ * boots once the Overview settled and stays; a page opened from the Overview
+ * shows its capture until the frame drew it, and one opened from another
+ * page keeps that page on screen until then (`useMockupViewerActivation`).
+ * A page opened from the Overview shows a ✕, which, as Escape once nothing
+ * else takes it, goes back to it; each page opened is a new entry of the
  * browser's history. A page fits the canvas's width until it is zoomed, with
- * Ctrl or ⌘ and the wheel, a pinch, or the buttons beside the canvas, around
- * the pointer, over the preview too; fit goes back to the width. Preview
- * hands every click to the page, as the dashboard runs it
- * (`useMockupToolModes`). The Database button of the top bar puts the DB
- * explorer over the canvas. The sidebar's Modules button opens the store of
- * the installed modules. A module with tenancy, such as `saas`, puts the
- * mockup in SaaS mode, on the first tenant until another is picked. Export
- * PDF prints the mockup as `mockup_export_pdf` does.
+ * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
+ * never pans sideways. Preview hands every click to the page
+ * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * over the canvas. The sidebar's Modules button opens the module store. A
+ * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
+ * first tenant until another is picked. Export PDF prints the mockup as
+ * `mockup_export_pdf` does.
  */
 const props = defineProps<{
   name: string;
@@ -288,6 +286,7 @@ const activation = useMockupViewerActivation({
   tenant,
   realData,
   width,
+  document: previewSrc,
   isRequested: computed(() => requestedPage.value !== undefined),
   isSettled: overview.isSettled,
 });
@@ -344,12 +343,9 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
     <MockupTopBar
       v-model:width="width"
       v-model:real-data="realData"
-      v-model:placing="pins.isPlacing.value"
       v-model:previewing="isPreviewing"
       :has-real-data="hasRealData"
       :title="title"
-      :can-undo="editor.canUndo.value && canEdit"
-      :can-redo="editor.canRedo.value && canEdit"
       :is-overview="isOverview"
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
@@ -363,8 +359,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :export-progress="pdf.progress.value"
       @history="history.toggle"
       @database="database.toggle"
-      @undo="shortcuts.undo"
-      @redo="shortcuts.redo"
       @build="build"
       @export="pdf.run"
       @panel="panels.toggle"
@@ -400,7 +394,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           v-show="!isOverview || !pages.length"
           ref="canvas"
           tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+          class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
           :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
@@ -428,7 +422,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 class="bg-default ring-default relative block rounded-md ring-1"
                 :class="
                   activation.isFrameShown.value
-                    ? 'opacity-100 transition-opacity duration-150 motion-reduce:transition-none'
+                    ? [
+                        'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
+                        !activation.isFrameInteractive.value &&
+                          'pointer-events-none',
+                      ]
                     : 'pointer-events-none opacity-0'
                 "
                 :src="activation.isBooted.value ? previewSrc : undefined"
@@ -491,14 +489,18 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :data-mode="choice"
           @open="openPage"
         />
-        <MockupZoomControls
-          v-if="pages.length && !isOverview"
-          class="absolute end-6 bottom-6 z-40"
-          scope="page"
-          :zoom="() => scale"
-          :fit-label="t('dms.mockup.page_fit')"
-          @step="pageZoom.step"
-          @fit="pageZoom.fit"
+        <MockupToolbar
+          v-if="pages.length && !database.isOpen.value"
+          v-model:placing="pins.isPlacing.value"
+          class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
+          :can-undo="editor.canUndo.value && canEdit"
+          :can-redo="editor.canRedo.value && canEdit"
+          :is-overview="isOverview"
+          :overview="overview"
+          :page="pageZoom"
+          :page-scale="() => scale"
+          @undo="shortcuts.undo"
+          @redo="shortcuts.redo"
         />
         <MockupDatabase
           v-if="database.isOpen.value"

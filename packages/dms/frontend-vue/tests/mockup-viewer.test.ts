@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { defined } from "./helpers/defined";
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import {
@@ -228,10 +230,7 @@ describe("pages, width and size", () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
-    const [, mobile] = viewer.host.querySelectorAll<HTMLElement>(
-      "[data-dms-mockup-width]",
-    );
-    mobile.click();
+    defined(menuItem(viewer.host, MENU_ITEM.mobile)).click();
     await flush();
     expect(viewer.iframe.style.width).toBe("390px");
   });
@@ -484,9 +483,7 @@ describe("side panels of the viewer", () => {
     viewer = await mountViewer();
     expect(shown()).toEqual({ left: true, right: true });
 
-    viewer.host
-      .querySelector<HTMLElement>('[data-dms-mockup-panel-toggle="left"]')
-      ?.click();
+    menuItem(viewer.host, MENU_ITEM.editPanel)?.click();
     await press("]");
     expect(shown()).toEqual({ left: false, right: false });
 

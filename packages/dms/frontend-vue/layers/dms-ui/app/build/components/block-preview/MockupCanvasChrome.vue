@@ -47,7 +47,7 @@ const { t } = useI18n();
       <MockupModeBanner :mode="mode" />
     </div>
     <div
-      class="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center"
+      class="pointer-events-none absolute inset-x-0 bottom-20 z-40 flex justify-center"
     >
       <MockupResolveBar
         class="pointer-events-auto"

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
@@ -325,7 +326,7 @@ describe("the Overview as the mockup's home", () => {
     const previewToggle = () => find("[data-dms-mockup-preview-toggle]");
     expect(previewToggle()).toBeNull();
     expect(
-      find("[data-dms-mockup-panel-toggle=left]")?.hasAttribute("disabled"),
+      menuItem(viewer.host, MENU_ITEM.editPanel)?.hasAttribute("disabled"),
     ).toBe(true);
     expect(find("[data-dms-mockup-empty]")).not.toBeNull();
 
@@ -482,7 +483,7 @@ describe("editing", () => {
     expect(find("[data-dms-mockup-edit-panel]")).toBeNull();
     expect(find("[data-dms-mockup-inspector]")).toBeNull();
     expect(
-      find('[data-dms-mockup-panel-toggle="left"]')?.hasAttribute("disabled"),
+      menuItem(viewer.host, MENU_ITEM.editPanel)?.hasAttribute("disabled"),
     ).toBe(true);
     expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
     for (const key of ["Delete", "Backspace"]) {

@@ -16,6 +16,8 @@ interface ViewerActivationOptions {
   tenant: Readonly<Ref<string | undefined>>;
   realData: Readonly<Ref<boolean>>;
   width: Readonly<Ref<MockupWidth>>;
+  /** The URL the page view's frame loads. */
+  document: Readonly<Ref<string>>;
   /** Whether a page is asked for, as the URL names one. */
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
@@ -34,6 +36,7 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
   const { locale } = useI18n();
   const captures = mockupCaptures(options.name);
   return useMockupActivation({
+    document: options.document,
     scope: computed(() => {
       if (options.isStoreOpen.value) return STORE_SCOPE;
       const page = options.framePage.value;

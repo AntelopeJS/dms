@@ -190,7 +190,8 @@ describe("opening a page", () => {
     runtime.route.query = { name: "demo", page: "p3" };
     await flush();
     await viewer.say({ type: "layout", blocks: LAYOUT });
-    expect(phase()).toBe("rendering");
+    expect(phase()).toBe("swapping");
+    expect(isHidden()).toBe(false);
     await acknowledge();
     expect(phase()).toBe("drawn");
   });
@@ -205,11 +206,61 @@ describe("opening a page", () => {
 
     await viewer.say({ type: "navigate", id: "p3" });
 
-    expect(phase()).toBe("rendering");
-    expect(isHidden()).toBe(true);
+    expect(phase()).toBe("swapping");
+    expect(isHidden()).toBe(false);
     await acknowledge();
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);
+  });
+});
+
+describe("switching pages", () => {
+  it("keeps the drawn page's frame seen and opaque, with no capture over it and taking no click, while another page swaps in, and ends the swap on the acknowledgment of the new page alone (fails when switching pages hides the frame, shows the new page's capture over it, lets a click on the old page select a block of the new one, or lets the old page's acknowledgment end the swap)", async () => {
+    await openBoard(ALL_HELD);
+    await warmFrame();
+    allowMotion();
+    await openPage("p2");
+    await acknowledge();
+    await wait(FADE_WAIT_MS);
+    const first = defined(lastRenderScope());
+
+    runtime.route.query = { name: "demo", page: "p3" };
+    await flush();
+
+    expect(phase()).toBe("swapping");
+    expect(isHidden()).toBe(false);
+    expect(frame()?.classList.contains("pointer-events-none")).toBe(true);
+    expect(image()).toBeNull();
+    expect(rendered(viewer.posted).at(-1)?.header?.title).toBe("Page 3");
+
+    await viewer.say({ type: "drawn", scope: first });
+
+    expect(phase()).toBe("swapping");
+
+    await acknowledge();
+
+    expect(phase()).toBe("drawn");
+    expect(isHidden()).toBe(false);
+    expect(frame()?.classList.contains("pointer-events-none")).toBe(false);
+    expect(image()).toBeNull();
+  });
+
+  it("renders, with the capture and the fade, a page opened from the Overview after another was drawn, as the frame holds a stale page there (fails when the stale frame is shown as the Overview's page opens)", async () => {
+    await openBoard(ALL_HELD);
+    await warmFrame();
+    allowMotion();
+    await openPage("p2");
+    await acknowledge();
+    await wait(FADE_WAIT_MS);
+    await openOverview({ boot: false });
+
+    await openPage("p3");
+
+    expect(phase()).toBe("rendering");
+    expect(isHidden()).toBe(true);
+    expect(image()?.getAttribute("data-dms-mockup-activation-capture")).toBe(
+      "p3",
+    );
   });
 
   it("keeps the frame unseen for the acknowledgment of the page opened before, which names that page's render (fails when any acknowledgment shows the frame)", async () => {
@@ -317,7 +368,7 @@ describe("the image shown in the frame's place", () => {
 });
 
 describe("the module store opened from a page", () => {
-  it("is drawn as a page is, with no page's capture in its place, and shown once the frame says it drew the store (fails when the store shows the capture of the first page, or waits out the time limit for an acknowledgment that never comes)", async () => {
+  it("is swapped in as a page is, with no page's capture in its place, and ends once the frame says it drew the store (fails when the store shows the capture of the first page, hides the page to draw it, or waits out the time limit for an acknowledgment that never comes)", async () => {
     await openBoard(ALL_HELD);
     await warmFrame();
     await openPage("p2");
@@ -326,9 +377,9 @@ describe("the module store opened from a page", () => {
 
     await viewer.say({ type: "modules" });
 
-    expect(phase()).toBe("rendering");
+    expect(phase()).toBe("swapping");
     expect(image()).toBeNull();
-    expect(isHidden()).toBe(true);
+    expect(isHidden()).toBe(false);
     await acknowledge();
     expect(phase()).toBe("drawn");
     expect(isHidden()).toBe(false);

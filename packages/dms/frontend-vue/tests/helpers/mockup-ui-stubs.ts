@@ -117,29 +117,62 @@ const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
   );
 UTooltip.props = ["text", "kbds"];
 
+/** The `data-*` keys of an item, which Nuxt UI puts on the item it draws, as the viewer's menus set them. */
+const PASSED_ATTRIBUTES = [
+  "data-dms-mockup-history",
+  "data-dms-mockup-shortcuts-open",
+  "data-dms-mockup-title-edit",
+] as const;
+
+/** One item of the dropdown menu as the stub reads it: the keys Nuxt UI passes through to the item, and the ones it acts on. */
+interface MenuItem extends Partial<
+  Record<(typeof PASSED_ATTRIBUTES)[number], string>
+> {
+  label?: string;
+  type?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  kbds?: string[];
+  onSelect?: () => void;
+  onUpdateChecked?: (checked: boolean) => void;
+}
+
+function passedAttributes(item: MenuItem): Record<string, string | undefined> {
+  return Object.fromEntries(PASSED_ATTRIBUTES.map((key) => [key, item[key]]));
+}
+
 /**
- * Stands in for Nuxt UI's dropdown menu: it draws its trigger and each item as
- * a button. An item picked runs its action, then closes the menu as Reka does:
- * the content's `onCloseAutoFocus` may keep the focus where it is, else the
- * trigger takes it back.
+ * Stands in for Nuxt UI's dropdown menu: it draws its trigger and each item,
+ * of one group or of several, as a button; the items stay drawn whether the
+ * menu is open or not. An item picked runs its action (a checkbox item
+ * reports its new state), then closes the menu as Reka does: the content's
+ * `onCloseAutoFocus` may keep the focus where it is, else the trigger takes
+ * it back. A disabled item does nothing.
  */
 export const UDropdownMenu: FunctionalComponent<{
-  items?: Array<{ label?: string; onSelect?: () => void }>;
+  items?: MenuItem[] | MenuItem[][];
   content?: { onCloseAutoFocus?: (event: Event) => void };
-}> = (props, { slots }) =>
-  h("div", [
+}> = (props, { slots }) => {
+  const items = (props.items ?? []).flat();
+  return h("div", [
     slots.default?.(),
-    ...(props.items ?? []).map((item) =>
+    ...items.map((item) =>
       h(
         "button",
         {
+          ...passedAttributes(item),
           type: "button",
+          role: item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
+          "aria-checked": item.type === "checkbox" ? !!item.checked : undefined,
+          disabled: item.disabled,
           "data-menu-item": item.label,
+          "data-menu-kbds": JSON.stringify(item.kbds ?? []),
           onClick: async (event: Event) => {
             const trigger =
               event.currentTarget instanceof Element
                 ? event.currentTarget.parentElement?.firstElementChild
                 : undefined;
+            if (item.type === "checkbox") item.onUpdateChecked?.(!item.checked);
             item.onSelect?.();
             await nextTick();
             const close = new Event("closeAutoFocus", { cancelable: true });
@@ -153,6 +186,7 @@ export const UDropdownMenu: FunctionalComponent<{
       ),
     ),
   ]);
+};
 UDropdownMenu.props = ["items", "content"];
 
 /** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open. */
