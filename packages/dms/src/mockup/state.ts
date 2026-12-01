@@ -4,6 +4,7 @@ import type {
   MockupFieldType,
   MockupHeaderAction,
   MockupIssue,
+  MockupWarning,
   MockupLivePage,
   MockupName,
   MockupNode,
@@ -201,7 +202,7 @@ export interface MockupState {
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
   /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
 }
 
 /** The parts of a {@link MockupState} a spec may leave out, each absent rather than undefined when it does. */

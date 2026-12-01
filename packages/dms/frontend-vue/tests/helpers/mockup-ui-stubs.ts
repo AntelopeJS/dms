@@ -155,6 +155,10 @@ export const UDropdownMenu: FunctionalComponent<{
   ]);
 UDropdownMenu.props = ["items", "content"];
 
+/** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open. */
+const UPopover: FunctionalComponent = (_props, { slots }) =>
+  h("div", [slots.default?.(), slots.content?.()]);
+
 /** Stands in for Nuxt UI's key badge. */
 const UKbd: FunctionalComponent<{ value?: string }> = (props) =>
   h("kbd", props.value);
@@ -177,4 +181,5 @@ export const MOCKUP_UI_STUBS = {
   UTooltip,
   UKbd,
   UDropdownMenu,
+  UPopover,
 } satisfies Record<string, Component>;

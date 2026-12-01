@@ -305,6 +305,7 @@ const {
   stageStyle,
   toFrame,
   onCanvasClick,
+  focusWarning,
 } = useMockupPageFrame({
   name: props.name,
   editing,
@@ -312,6 +313,8 @@ const {
   shown,
   pages,
   currentPage: framePage,
+  spec,
+  requested: requestedPage,
   record,
   query,
   realData,
@@ -351,7 +354,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
       :issue-count="issues.length"
-      :warning-count="warnings.length"
+      :warnings="warnings"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
@@ -367,6 +370,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
+      @warning="(database.close(), focusWarning($event))"
     />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"

@@ -25,8 +25,8 @@ function onePage(tree: Json[], fixtures: Json = {}): Json {
   return {
     version: 1,
     pages: [
-      { id: "home", title: "Home", fixtures, tree },
-      { id: "other", title: "Other", tree: [] },
+      { id: "home", title: "Home", description: "Home.", fixtures, tree },
+      { id: "other", title: "Other", description: "Other.", tree: [] },
     ],
   };
 }
@@ -208,6 +208,97 @@ describe("mockup compiler warnings: what the real block logs", () => {
     );
 
     expect(warnings).to.deep.equal([]);
+  });
+});
+
+describe("mockup compiler warnings: a page with no description", () => {
+  const ADD_DESCRIPTION =
+    'add one sentence saying what the page is for, { "op": "add", "path": "/pages/1/description", "value": "<what the page is for>" }';
+
+  it("warns at a page with no description or a blank one, with the patch that adds it (fails when the page passes in silence)", () => {
+    const { issues, warnings } = compile({
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", description: "Home.", tree: [] },
+        { id: "bare", title: "Bare", tree: [] },
+        { id: "blank", title: "Blank", description: " ", tree: [] },
+      ],
+    });
+
+    expect(issues).to.deep.equal([]);
+    expect(warnings).to.deep.equal([
+      {
+        path: "/pages/1",
+        message:
+          'page "bare" has no description, so the built page\'s menu entry and header show none',
+        fix: ADD_DESCRIPTION,
+      },
+      {
+        path: "/pages/2",
+        message:
+          'page "blank" has no description, so the built page\'s menu entry and header show none',
+        fix: ADD_DESCRIPTION.replace("/pages/1/", "/pages/2/"),
+      },
+    ]);
+  });
+
+  it("does not warn at a page that extends another one, which draws that page's description (fails when every page must write one)", () => {
+    const { warnings } = compile({
+      version: 1,
+      pages: [
+        { id: "home", title: "Home", description: "Home.", tree: [] },
+        { id: "more", title: "More", extends: "settings.billing", tree: [] },
+      ],
+    });
+
+    expect(warnings).to.deep.equal([]);
+  });
+});
+
+describe("mockup compiler warnings: the write tools answer done once none is left", () => {
+  const workspace = useWorkspace();
+  const write = mockupTool("mockup_write_spec");
+  const patch = mockupTool("mockup_patch_spec");
+
+  it("answers done: false with the fix while a page has no description, then done: true once the patch applies it (fails when a warning leaves the write done)", async () => {
+    const first = await answer(
+      write,
+      {
+        mockup: NAME,
+        spec: { version: 1, pages: [{ id: "home", title: "Home", tree: [] }] },
+      },
+      writeAnswerSchema,
+    );
+
+    expect(first.ok).to.equal(true);
+    expect(first.done).to.equal(false);
+    expect(
+      first.warnings.map(({ path, fix }) => ({ path, fix })),
+    ).to.deep.equal([
+      {
+        path: "/pages/0",
+        fix: 'add one sentence saying what the page is for, { "op": "add", "path": "/pages/0/description", "value": "<what the page is for>" }',
+      },
+    ]);
+    expect(await workspace.specBytes()).to.contain('"home"');
+
+    const fixed = await answer(
+      patch,
+      {
+        mockup: NAME,
+        patch: [
+          { op: "add", path: "/pages/0/description", value: "The home page." },
+        ],
+      },
+      writeAnswerSchema,
+    );
+
+    expect(fixed).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
   });
 });
 

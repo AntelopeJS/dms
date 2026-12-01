@@ -527,6 +527,14 @@ export interface MockupIssue {
   message: string;
 }
 
+/** What a spec likely does not show as meant, and the change that clears it. */
+export interface MockupWarning extends MockupIssue {
+  /** The exact change to the spec that clears the warning, such as a JSON Patch operation. */
+  fix: string;
+  /** The pointer of the block the warning is about, when `path` is elsewhere, such as the fixture it reads. */
+  block?: string;
+}
+
 /** Whether `value` is a JSON object: neither an array nor a scalar. */
 export function isJsonObject(value: Json | undefined): value is JsonObject {
   return value instanceof Object && !Array.isArray(value);

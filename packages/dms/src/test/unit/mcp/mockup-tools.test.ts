@@ -232,7 +232,12 @@ function writesOrRefusesSpecs(): void {
     );
     const text = await workspace.specBytes();
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
     expect(text).to.equal(`${JSON.stringify(valid, null, 2)}\n`);
     expect(parseSpec(text)).to.have.property("ok", true);
     expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([
@@ -357,6 +362,7 @@ function refusesMalformedSpecs(): void {
 
     expect(result).to.deep.equal({
       ok: false,
+      done: false,
       errors: [
         {
           path: "",
