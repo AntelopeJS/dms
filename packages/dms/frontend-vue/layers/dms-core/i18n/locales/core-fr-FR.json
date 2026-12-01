@@ -729,6 +729,7 @@
         "lock_not_found": "Verrou introuvable",
         "export_not_found": "Export introuvable : un autre export de cette maquette l’a remplacé, ou le serveur a redémarré",
         "capture_not_found": "Cette maquette n'a aucune image capturée",
+        "connection_not_found": "Cette maquette n'a aucune connexion à une base que le DMS connaît",
         "capture_not_image": "Le corps n'est pas une image WebP ou PNG",
         "capture_not_first_page": "L'image n'est pas celle de la première page de la maquette",
         "capture_page_missing": "Indiquez la page que montre l'image dans le paramètre page",
