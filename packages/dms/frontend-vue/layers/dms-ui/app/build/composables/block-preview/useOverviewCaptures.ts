@@ -28,6 +28,8 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What draws the first page of `pages` as the server holds the spec, or undefined while `pages` are not the spec's own, as when a past version is previewed: nothing is sent then. */
+  drawing: Readonly<Ref<string | undefined>>;
 }
 
 /**
@@ -40,8 +42,9 @@ export interface OverviewCaptureOptions {
  * not draw its image is not asked again for the same key until
  * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The capture
  * of the first page, once current and drawn from fixtures, is also sent to
- * the server, which keeps it beside the spec for the cards of the Mockups
- * page. A drawing of real rows is never sent, since `mockups/` is committed
+ * the server with the drawing it shows, which keeps it beside the spec for
+ * the cards of the Mockups page, and refuses it when the spec changed since.
+ * The same capture is sent again when the drawing moves without its key. A drawing of real rows is never sent, since `mockups/` is committed
  * and read by the AI. A newer capture cancels the send of an older one, a
  * failed send is dropped, and a send outlives the Overview.
  */
@@ -77,17 +80,19 @@ export function useOverviewCaptures(
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
-    if (!first || readsRealData(first, options.dataMode.value))
+    const drawing = options.drawing.value;
+    if (!first || !drawing || readsRealData(first, options.dataMode.value))
       return undefined;
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && captures.value.get(page)?.key === key
-      ? { page, key }
+      ? { page, key, drawing }
       : undefined;
   });
-  function send(page: string, key: string): void {
+  function send(page: string, key: string, drawing: string): void {
     const url = captures.value.get(page)?.url;
-    if (!url || !claimCaptureUpload(options.name, page, key)) return;
+    const claim = JSON.stringify([key, drawing]);
+    if (!url || !claimCaptureUpload(options.name, page, claim)) return;
     upload?.abort();
     const current = new AbortController();
     upload = current;
@@ -96,21 +101,21 @@ export function useOverviewCaptures(
       .then((image) =>
         $authFetch(mockupEndpoint(options.name, MOCKUP_CAPTURE_SUFFIX), {
           method: "PUT",
-          query: { page },
+          query: { page, drawing },
           body: image,
           signal: current.signal,
         }),
       )
-      .catch(() => releaseCaptureUpload(options.name, page, key));
+      .catch(() => releaseCaptureUpload(options.name, page, claim));
   }
   watch(
     () => {
       const first = firstCapture.value;
-      return first && JSON.stringify([first.page, first.key]);
+      return first && JSON.stringify([first.page, first.key, first.drawing]);
     },
     () => {
       const first = firstCapture.value;
-      if (first) send(first.page, first.key);
+      if (first) send(first.page, first.key, first.drawing);
     },
     { immediate: true },
   );

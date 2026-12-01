@@ -106,6 +106,8 @@ export interface MockupState {
   title?: string;
   /** Moves on every successful read of the spec file. */
   revision: number;
+  /** Names what draws the first page as the spec holds it: the image of that page is uploaded with it, and refused once the spec changed. Absent when the spec has no first page. */
+  firstPageDrawing?: string;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
