@@ -2,7 +2,7 @@ import { type FSWatcher, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { describeCatalog } from "../store";
+import { describeCatalog, modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
 import { compileSpecWithModules } from "./compile-modules";
@@ -41,6 +41,7 @@ import type {
   MockupTenant,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
+import { isCatalogModule } from "./modules";
 import { type ModuleLoader, loadModuleContext } from "./module-context";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
@@ -80,6 +81,12 @@ interface Entry {
   day: number;
   /** The state this entry makes, built once. */
   state?: MockupState;
+  /**
+   * The `modulesVersion` the entry was compiled at, set only when the spec
+   * lists a catalog module: what such a module registers is read from the
+   * runtime, so the entry is stale once the version moves.
+   */
+  registryVersion?: number;
   title?: string;
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
@@ -159,6 +166,7 @@ export class MockupStore {
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
+  private stopModules: (() => void) | undefined;
 
   /**
    * Without `livePages`, as when the builder is off, no built page reads as
@@ -275,7 +283,8 @@ export class MockupStore {
   private async current(name: MockupName): Promise<Entry | undefined> {
     const today = startOfDay(this.clock());
     const cached = this.entries.get(name);
-    const kept = cached?.day === today ? cached : undefined;
+    const kept =
+      cached?.day === today && !this.isStale(cached) ? cached : undefined;
     if (kept && this.watches.has(name)) return kept;
     const text = await this.readSpec(name);
     if (text === undefined) return undefined;
@@ -325,11 +334,15 @@ export class MockupStore {
     const read = parseSpec(text);
     const now = this.clock();
     const day = startOfDay(now);
+    const version = modulesVersion();
     const entry: Entry = read.ok
       ? withFixtureRoutes(name, {
           revision,
           textHash,
           day,
+          ...(read.spec.modules?.some(isCatalogModule) && {
+            registryVersion: version,
+          }),
           ...(await compileSpecWithModules(
             name,
             read.spec,
@@ -341,6 +354,23 @@ export class MockupStore {
       : lastGood(previous, revision, read.issues, textHash, day);
     this.entries.set(name, entry);
     return entry;
+  }
+
+  /** Whether `entry` read what modules register before it changed. */
+  private isStale(entry: Entry): boolean {
+    return (
+      entry.registryVersion !== undefined &&
+      entry.registryVersion !== modulesVersion()
+    );
+  }
+
+  /** What modules register or run changed: a watched mockup that lists a catalog module reads its spec again. */
+  private modulesChanged(): void {
+    for (const name of this.watches.keys()) {
+      if (this.entries.get(name)?.registryVersion !== undefined) {
+        this.changed(name, SPEC_FILE);
+      }
+    }
   }
 
   /** The state `entry` makes, built once however many times it is asked for. */
@@ -412,6 +442,7 @@ export class MockupStore {
       this.directoryChanged(filename),
     );
     const watched: Watch = { subscribers: new Set(), timers: new Map() };
+    this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
     return watched;
@@ -506,6 +537,8 @@ export class MockupStore {
     for (const timer of watched.timers.values()) clearTimeout(timer);
     watched.watcher?.close();
     if (this.watches.size) return;
+    this.stopModules?.();
+    this.stopModules = undefined;
     this.watcher?.close();
     this.watcher = undefined;
   }

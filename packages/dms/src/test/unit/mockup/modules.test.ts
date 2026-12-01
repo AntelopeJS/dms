@@ -9,10 +9,13 @@ import {
   compileSpecWithModules,
   type Json,
   type JsonObject,
+  type MockupEvent,
   mockupNameSchema,
   MockupStore,
+  type ModuleContext,
   parseSpec,
 } from "../../../mockup";
+import { signalModulesChanged } from "../../../store";
 import { moduleContext } from "../../helpers/mockup-modules";
 
 const DEMO = mockupNameSchema.parse("demo");
@@ -140,49 +143,114 @@ describe("[unit] mockup modules", () => {
     expect(modules.description).to.contain("ajs project modules add");
     expect(modules.description).to.contain("mockup_install_modules");
   });
+});
 
-  describe("in the store", () => {
-    let root: string;
-    let store: MockupStore;
+describe("[unit] mockup modules in the store", () => {
+  let root: string;
+  let store: MockupStore;
 
-    beforeEach(async () => {
-      root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
-      await mkdir(join(root, DEMO));
-      await writeFile(
-        join(root, DEMO, "spec.json"),
-        JSON.stringify(specWith(["mailing"])),
-      );
-      const context = moduleContext();
-      store = new MockupStore(root, undefined, Date.now, async () => context);
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
+    await mkdir(join(root, DEMO));
+    await writeFile(
+      join(root, DEMO, "spec.json"),
+      JSON.stringify(specWith(["mailing"])),
+    );
+    const context = moduleContext();
+    store = new MockupStore(root, undefined, Date.now, async () => context);
+  });
+
+  afterEach(async () => {
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("hands the modules to the viewer with the warning of a missing one, and keeps the modules while spec.json is unreadable (fails when the viewer's state has no modules or no warning)", async () => {
+    const good = await store.state(DEMO);
+    await writeFile(join(root, DEMO, "spec.json"), '{ "version": 1, ');
+    const broken = await store.state(DEMO);
+
+    expect(good?.modules?.map((entry) => entry.id)).to.deep.equal(["mailing"]);
+    expect(good?.warnings.map((warning) => warning.path)).to.deep.equal([
+      "/modules/0",
+    ]);
+    expect(broken?.modules).to.deep.equal(good?.modules);
+  });
+
+  it("drops the modules from the state once the spec lists none (fails when a stale list stays)", async () => {
+    await store.state(DEMO);
+    await writeFile(join(root, DEMO, "spec.json"), JSON.stringify(specWith()));
+
+    expect((await store.state(DEMO))?.modules).to.equal(undefined);
+  });
+});
+
+describe("[unit] mockup modules when the modules the project runs change", () => {
+  let root: string;
+  let context: ModuleContext;
+  let store: MockupStore;
+
+  const installed = (state: Awaited<ReturnType<MockupStore["state"]>>) =>
+    state?.modules?.map((entry) =>
+      entry.kind === "catalog" ? entry.installed : null,
+    );
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
+    await mkdir(join(root, DEMO));
+    await writeFile(
+      join(root, DEMO, "spec.json"),
+      JSON.stringify(specWith(["mailing"])),
+    );
+    context = moduleContext();
+    store = new MockupStore(root, undefined, Date.now, async () => context);
+  });
+
+  afterEach(async () => {
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("reads the modules again on the next state, so a module installed since shows as running (fails when the state stays as the first read left it)", async () => {
+    const before = await store.state(DEMO);
+    context = moduleContext({ running: ["mailing"] });
+    signalModulesChanged();
+    const after = await store.state(DEMO);
+
+    expect(installed(before)).to.deep.equal([false]);
+    expect(installed(after)).to.deep.equal([true]);
+    expect(after?.warnings).to.deep.equal([]);
+  });
+
+  it("keeps the state it has while no module changed (fails when every read compiles the spec again)", async () => {
+    const first = await store.state(DEMO);
+    const again = await store.state(DEMO);
+
+    expect(again).to.equal(first);
+  });
+
+  it("sends a subscriber the change as a patch once the modules change (fails when a watched mockup keeps its state after an install)", async () => {
+    const events: MockupEvent[] = [];
+    const unsubscribe = await store.subscribe(DEMO, (event) =>
+      events.push(event),
+    );
+    context = moduleContext({ running: ["mailing"] });
+    signalModulesChanged();
+    const patch = await new Promise<MockupEvent | undefined>((resolve) => {
+      const waited = setInterval(() => {
+        const found = events.find((event) => event.event === "patch");
+        if (found) {
+          clearInterval(waited);
+          resolve(found);
+        }
+      }, 10);
+      setTimeout(() => {
+        clearInterval(waited);
+        resolve(undefined);
+      }, 2000);
     });
+    unsubscribe?.();
 
-    afterEach(async () => {
-      store.close();
-      await rm(root, { recursive: true, force: true });
-    });
-
-    it("hands the modules to the viewer with the warning of a missing one, and keeps the modules while spec.json is unreadable (fails when the viewer's state has no modules or no warning)", async () => {
-      const good = await store.state(DEMO);
-      await writeFile(join(root, DEMO, "spec.json"), '{ "version": 1, ');
-      const broken = await store.state(DEMO);
-
-      expect(good?.modules?.map((entry) => entry.id)).to.deep.equal([
-        "mailing",
-      ]);
-      expect(good?.warnings.map((warning) => warning.path)).to.deep.equal([
-        "/modules/0",
-      ]);
-      expect(broken?.modules).to.deep.equal(good?.modules);
-    });
-
-    it("drops the modules from the state once the spec lists none (fails when a stale list stays)", async () => {
-      await store.state(DEMO);
-      await writeFile(
-        join(root, DEMO, "spec.json"),
-        JSON.stringify(specWith()),
-      );
-
-      expect((await store.state(DEMO))?.modules).to.equal(undefined);
-    });
+    expect(patch?.event).to.equal("patch");
   });
 });

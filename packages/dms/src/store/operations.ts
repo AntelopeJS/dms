@@ -4,6 +4,7 @@ import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
 import { setStoreOperationRunning } from "./activity";
 import { findCatalogEntry } from "./catalog";
+import { signalModulesChanged } from "./changes";
 import { isCompatible, installedInterfaceVersion } from "./compatibility";
 import {
   hasDeclaration,
@@ -408,6 +409,7 @@ export async function startStoreOperation(
     void enqueue(() =>
       execute(kind, context).finally(() => {
         setCurrent(undefined);
+        signalModulesChanged();
       }),
     ).catch((error: unknown) =>
       Logging.Error(`[DMS] Module store: ${kind} ${id} failed`, error),
