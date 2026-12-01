@@ -83,7 +83,6 @@ export function toneTextClass(tone: string | undefined): string {
     : "";
 }
 
-/** A Nuxt UI colour name: words and digits joined by hyphens (`primary`, `neutral-400`). */
 const UI_COLOR_NAME = /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/i;
 
 /**
@@ -95,7 +94,6 @@ export function uiColorVar(name: string | undefined): string | undefined {
   return name && UI_COLOR_NAME.test(name) ? `var(--ui-${name})` : undefined;
 }
 
-/** What the `color` data type stores: `#` and six hex digits. */
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /**

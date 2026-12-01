@@ -103,6 +103,10 @@ const ui = computed(() => uiVariant({ inline: props.inline }));
 
 const DmsLink = resolveComponent("DmsLink");
 
+const renderedTabs = computed(() =>
+  props.tabs.map((tab) => ({ tab, link: safeLinkTarget(tab.to) })),
+);
+
 const isActive = (tab: TableTabItem): boolean =>
   !tab.to && tab.id === activeId.value;
 
@@ -150,14 +154,10 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="safeLinkTarget(tab.to) ? DmsLink : 'button'"
-      v-for="tab in props.tabs"
+      :is="link ? DmsLink : 'button'"
+      v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
-      v-bind="
-        safeLinkTarget(tab.to)
-          ? { to: safeLinkTarget(tab.to) }
-          : { type: 'button' }
-      "
+      v-bind="link ? { to: link } : { type: 'button' }"
       :class="
         ui.tab({
           active: isActive(tab),

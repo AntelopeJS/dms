@@ -96,7 +96,6 @@ interface Props {
   zoomReadout?: boolean;
 }
 
-/** The canvas fills its parent unless given a CSS length. */
 const CANVAS_HEIGHT = "100%";
 
 /** Undeclared VueFlow props and events pass through `$attrs`. */

@@ -42,6 +42,7 @@ const hasSparklineData = computed(
   () => (props.item.sparkline?.length ?? 0) > 0,
 );
 const deltaForBadge = computed(() => props.item.delta ?? null);
+const link = computed(() => safeLinkTarget(props.item.to));
 const barStyle = computed(() => ({
   width: `${props.barPercent ?? 0}${PERCENT_UNIT}`,
 }));
@@ -56,8 +57,8 @@ const barStyle = computed(() => ({
     ]"
   >
     <DmsLink
-      v-if="safeLinkTarget(item.to)"
-      :to="safeLinkTarget(item.to)"
+      v-if="link"
+      :to="link"
       class="absolute inset-0 z-10"
       :aria-label="titleDisplay"
     />

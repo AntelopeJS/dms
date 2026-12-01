@@ -11,11 +11,6 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { safeLinkTarget } from "./link";
 import { isUnsafeOptionKey } from "./renderSafety";
 
-/**
- * Options a data type hands its component whose names start with `on` but
- * name no event: the `status` type's labels and colours. Bound onto an
- * element, they are plain attributes.
- */
 const OPTIONS_NAMING_NO_EVENT: ReadonlySet<string> = new Set([
   "onlineLabel",
   "onlineColor",

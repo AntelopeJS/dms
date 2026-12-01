@@ -4,7 +4,6 @@ export type LinkKind = "internal" | "anchor" | "external";
 
 const EXTERNAL_LINK_PATTERN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
-/** Schemes a link may open: a page, a mail or a call. */
 const LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 const URL_SCHEME = /^([a-z][\d+.a-z-]*):/i;
 const LAST_TRIMMED_CODE = 0x20;

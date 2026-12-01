@@ -13,15 +13,13 @@ import BlockPreviewIssue from "../components/block-preview/BlockPreviewIssue.vue
 import type { PreviewIssue } from "./blockPreview";
 import { unsafeOptionKey } from "./boundOptions";
 
-/** Draws `issue` where a refused component was asked for, whatever its caller binds. */
 function issueComponent(issue: PreviewIssue): Component {
   const Issue: FunctionalComponent = () => h(BlockPreviewIssue, { issue });
   Issue.inheritAttrs = false;
   return markRaw(Issue);
 }
 
-/** Finds the component registered under a name, as `resolveDmsComponent` does. */
-export type ComponentLookup = (name: string) => Component | undefined;
+type ComponentLookup = (name: string) => Component | undefined;
 
 /**
  * The component `info` names, found by `lookup`: the registered component,
