@@ -250,6 +250,23 @@ export const MOCKUP_WIDTHS: Record<MockupWidth, number> = {
 
 export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 
+/** The issue the backend lists in the state of a mockup whose `spec.json` is gone: deleted, or its folder renamed, outside the dashboard. */
+export const MOCKUP_SPEC_MISSING: MockupIssue = {
+  path: "",
+  message: "spec.json is missing",
+};
+
+/** Whether `state` is the last one the backend sent of a mockup whose `spec.json` is gone. */
+export function isMockupSpecMissing(state: MockupState | undefined): boolean {
+  return (
+    state?.issues.some(
+      (issue) =>
+        issue.path === MOCKUP_SPEC_MISSING.path &&
+        issue.message === MOCKUP_SPEC_MISSING.message,
+    ) ?? false
+  );
+}
+
 /** The path under a mockup's endpoint of the stored image of its first page. */
 export const MOCKUP_CAPTURE_SUFFIX = "/capture";
 

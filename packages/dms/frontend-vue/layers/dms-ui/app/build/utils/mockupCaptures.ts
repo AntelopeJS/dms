@@ -90,6 +90,17 @@ export function storePageCapture(
   if (replaced) URL.revokeObjectURL(replaced.url);
 }
 
+/** Releases the captures of the mockup `name` whose page is not in `pages`, and keeps the others. */
+export function keepPageCaptures(name: string, pages: Iterable<string>): void {
+  const store = stores.get(name);
+  if (!store) return;
+  const kept = new Set(pages);
+  const gone = [...store.value].filter(([page]) => !kept.has(page));
+  if (!gone.length) return;
+  for (const [, { url }] of gone) URL.revokeObjectURL(url);
+  store.value = new Map([...store.value].filter(([page]) => kept.has(page)));
+}
+
 /**
  * What the server holds of each mockup's first page as far as this browser
  * session knows, as the page and the capture key it was sent from.
