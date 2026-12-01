@@ -14,16 +14,24 @@ import {
   resolveInviteeNameParts,
   uniqueInviteEmails,
 } from "../../../validation";
-import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import * as z from "zod";
 
 /** What happened to one address of an invite request. */
 export type InviteOutcome = "invited" | "added" | "already_member" | "failed";
 
+const keyedRefusalSchema = z.object({
+  message: z.string().min(1),
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+});
+
+/** A refusal's translation key with the params its sentence reads. */
+export type KeyedRefusal = z.infer<typeof keyedRefusalSchema>;
+
 export interface InviteEmailResult {
   email: string;
   outcome: InviteOutcome;
-  /** i18n key or message explaining a `failed` outcome. */
-  message?: string;
+  /** The translation key, alone or with its params, explaining a `failed` outcome. */
+  message?: string | KeyedRefusal;
   /** Whether the email of an `invited` address left. */
   emailDelivery?: InviteEmailDelivery;
 }
@@ -40,11 +48,15 @@ const HTTP_INTERNAL_ERROR = 500;
 const INVITE_FAILED_MESSAGE = "$page.settings.members.invite.failed";
 const ALREADY_MEMBER_MESSAGE = "$page.settings.members.invite.already_member";
 const INVITE_EMAILS_FIELD = "emails";
+const JSON_CONTENT_TYPE = "application/json";
 
-function failureMessage(error: HTTPResult): string {
+function failureMessage(error: HTTPResult): string | KeyedRefusal {
   if (error.getStatus() >= HTTP_INTERNAL_ERROR) return INVITE_FAILED_MESSAGE;
-  const body: unknown = error.getBody();
-  return isString(body) && body ? body : INVITE_FAILED_MESSAGE;
+  const body = error.getBody();
+  if (error.getContentType() !== JSON_CONTENT_TYPE)
+    return body || INVITE_FAILED_MESSAGE;
+  const refusal = keyedRefusalSchema.safeParse(JSON.parse(body));
+  return refusal.success ? refusal.data : INVITE_FAILED_MESSAGE;
 }
 
 async function isAlreadyMember(

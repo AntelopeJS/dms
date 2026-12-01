@@ -649,7 +649,8 @@
         "no_token_provided": "No JWT token provided",
         "email_not_validated": "Email not validated",
         "owner_only": "Owner-only",
-        "authentication_required": "Authentication required"
+        "authentication_required": "Authentication required",
+        "invalid_tenant_assignment_token": "Invalid tenant assignment token"
       },
       "export": {
         "not_accessible": "Export not accessible",
@@ -712,7 +713,9 @@
         "different_decision": "Invitation already has a different terminal decision",
         "different_replacement": "Invitation already has a different replacement",
         "expired_before_acceptance": "Invitation expired before acceptance",
-        "created_concurrently": "Invitation for this email was created concurrently with other content"
+        "created_concurrently": "Invitation for this email was created concurrently with other content",
+        "another_invite_pending": "Invitation for this email was created concurrently: cancel invitation {inviteId}, created {createdAt}, first",
+        "email_invited_concurrently": "Invitation for this email was created concurrently"
       },
       "mockup": {
         "not_found": "Mockup not found",
@@ -746,6 +749,16 @@
       },
       "system": {
         "state_not_found": "System state not found"
+      },
+      "period": {
+        "not_an_instant": "The period's \"{name}\" must be an ISO instant such as 2026-10-01T00:00:00.000Z, not \"{text}\".",
+        "bound_missing": "The period sends \"{sent}\" without \"{missing}\": a window needs both.",
+        "bounds_reversed": "The period's \"{from}\" falls after its \"{to}\".",
+        "unknown_preset": "The period names the preset \"{preset}\", which is none of {presets}.",
+        "unknown_comparison": "The period names the comparison \"{comparison}\", which is none of {comparisons}.",
+        "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
+        "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
+        "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
       }
     }
   }
