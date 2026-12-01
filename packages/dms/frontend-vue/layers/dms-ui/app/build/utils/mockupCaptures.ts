@@ -1,5 +1,6 @@
 import { shallowRef, type Ref, type ShallowRef } from "vue";
 import type { JsonValue } from "../../../../dms-core/app/types/json";
+import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
@@ -38,22 +39,6 @@ const NO_NAVIGATION: PreviewNavigation = { sections: [] };
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
 const CAPTURE_VERSION = 1;
 
-/** A 53-bit hash of `text` (cyrb53), in base 36: two texts of one page's render only collide by chance in about 10^15. */
-function hashOf(text: string): string {
-  let first = 0xdeadbeef;
-  let second = 0x41c6ce57;
-  for (let index = 0; index < text.length; index += 1) {
-    const unit = text.charCodeAt(index);
-    first = Math.imul(first ^ unit, 2654435761);
-    second = Math.imul(second ^ unit, 1597334677);
-  }
-  first = Math.imul(first ^ (first >>> 16), 2246822507);
-  first ^= Math.imul(second ^ (second >>> 13), 3266489909);
-  second = Math.imul(second ^ (second >>> 16), 2246822507);
-  second ^= Math.imul(first ^ (first >>> 13), 3266489909);
-  return (4294967296 * (2097151 & second) + (first >>> 0)).toString(36);
-}
-
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
  * it, minus the sidebar, of the route of its fixture batch, which holds the
@@ -71,7 +56,7 @@ export function captureKey(
   realData: boolean,
   locale: string,
 ): string {
-  return `c${CAPTURE_VERSION}-${hashOf(
+  return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       realData,
       page.fixtures ?? null,
