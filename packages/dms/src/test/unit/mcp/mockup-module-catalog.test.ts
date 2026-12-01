@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import { getConfig } from "../../../config";
 import { isToolAllowed } from "../../../mcp/access";
-import { createModuleCatalogTool } from "../../../mcp/tools/mockup-module-catalog";
+import { createModuleCatalogTool } from "../../../mcp/tools";
 import { loadModuleContext } from "../../../mockup";
 import { describeCatalog } from "../../../store";
 import {

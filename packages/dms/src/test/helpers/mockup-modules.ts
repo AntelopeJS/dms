@@ -1,4 +1,4 @@
-import type { RegistrySnapshot } from "../../implementations/dms/registry-snapshot";
+import type { RegistrySnapshot } from "../../implementations/dms/services";
 import { type ModuleContext, NO_MODULES } from "../../mockup";
 import type {
   DescribedCatalogEntry,

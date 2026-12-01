@@ -35,7 +35,7 @@ import {
   dynamicMenuProviders,
 } from "./state";
 import type { SiteLayoutTree } from "./types";
-import { signalModulesChanged } from "../../../store/changes";
+import { signalModulesChanged } from "../../../store";
 import { notifyStructureChanged } from "./notifications";
 
 setSlugProvider(() => Object.keys(pagesBySlug));

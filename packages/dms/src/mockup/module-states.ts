@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RegisteredEntry } from "../implementations/dms/registry-snapshot";
+import type { RegisteredEntry } from "../implementations/dms/services";
 import { CATALOG_I18N_PREFIX, type StoreCatalogEntry } from "../store";
 import { jsonPointer } from "./json";
 import type { ModuleContext } from "./module-context";

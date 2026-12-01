@@ -1,4 +1,4 @@
-import { signalModulesChanged } from "../../store/changes";
+import { signalModulesChanged } from "../../store";
 import type {
   TenantAccessDenial,
   TenantAccessGateInfo,

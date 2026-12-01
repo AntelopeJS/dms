@@ -15,7 +15,7 @@ import {
   internal as tenantAccess,
   RegisterTenantAccessGate,
 } from "@antelopejs/interface-dms/tenant-access";
-import { readRegistrySnapshot } from "../../../implementations/dms/registry-snapshot";
+import { readRegistrySnapshot } from "../../../implementations/dms/services";
 import {
   compileModules,
   type MockupInstalledModule,

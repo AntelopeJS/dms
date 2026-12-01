@@ -5,9 +5,13 @@ import { isToolAllowed } from "../../../mcp/access";
 import {
   createInstallModulesTool,
   createModuleInstaller,
-} from "../../../mcp/tools/mockup-install-modules";
-import { currentOperation, modulesVersion, runStoreWork } from "../../../store";
-import { isStoreOperationRunning } from "../../../store/activity";
+} from "../../../mcp/tools";
+import {
+  currentOperation,
+  isStoreOperationRunning,
+  modulesVersion,
+  runStoreWork,
+} from "../../../store";
 import { mockupTool, NAME, run, useWorkspace } from "../../helpers/mockup-mcp";
 
 const write = mockupTool("mockup_write_spec");

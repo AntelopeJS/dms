@@ -2,7 +2,7 @@ import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
   type RegistrySnapshot,
   readRegistrySnapshot,
-} from "../implementations/dms/registry-snapshot";
+} from "../implementations/dms/services";
 import {
   describeCatalog,
   type DescribedCatalogEntry,

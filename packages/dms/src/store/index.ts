@@ -1,3 +1,4 @@
+export * from "./activity";
 export * from "./cache";
 export * from "./catalog";
 export * from "./changes";

@@ -3,7 +3,7 @@ import path from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
 import { getStoreConfig } from "../config";
-import { npmPackageSchema } from "../validation/store.schema";
+import { npmPackageSchema } from "../validation";
 import type { Freshness } from "./cache";
 import { packageDescription } from "./registry";
 import type { DescribedCatalogEntry, StoreCatalogEntry } from "./types";

@@ -1,4 +1,4 @@
-import { signalModulesChanged } from "../../../store/changes";
+import { signalModulesChanged } from "../../../store";
 import { scheduleBroadcast } from "../../../store/frontend";
 import {
   MENU_BROADCAST_TOPIC,
