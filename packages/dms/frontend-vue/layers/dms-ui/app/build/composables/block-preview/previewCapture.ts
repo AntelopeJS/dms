@@ -87,6 +87,48 @@ export async function whenSettled(frame: HTMLElement): Promise<void> {
   throw new Error("The page is still loading");
 }
 
+/** Resolves when a block's state or the frame's markup changes, or after {@link POLL_MS}, whichever comes first. */
+function whenBlocksChange(frame: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(done);
+    const timer = setTimeout(done, POLL_MS);
+    function done(): void {
+      clearTimeout(timer);
+      observer.disconnect();
+      resolve();
+    }
+    observer.observe(frame, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [BLOCK_ATTRIBUTES.state],
+    });
+  });
+}
+
+/**
+ * Resolves as soon as the fonts have loaded and no data block is still loading
+ * its first answer, one frame later: the preview tells its parent a render is
+ * drawn then, so the live frame replaces the page's image without waiting for
+ * what {@link whenSettled} waits for. It does not wait for the frame to keep
+ * its markup and height, since a count-up or a chart animating restarts that
+ * wait and keeps the page from being seen while it is ready to be. It rejects
+ * when blocks are still loading at {@link SETTLE_TIMEOUT_MS}.
+ */
+export async function whenDrawn(frame: HTMLElement): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  for (;;) {
+    await document.fonts.ready;
+    await nextFrame();
+    const isLoading =
+      document.fonts.status === "loading" ||
+      document.querySelector(LOADING_BLOCK) !== null;
+    if (!isLoading) return;
+    if (Date.now() >= deadline) throw new Error("The page is still loading");
+    await whenBlocksChange(frame);
+  }
+}
+
 function escapeXml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 }

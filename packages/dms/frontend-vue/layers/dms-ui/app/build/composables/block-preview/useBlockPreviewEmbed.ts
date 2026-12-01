@@ -32,7 +32,7 @@ import {
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
-import { capturePreviewFrame, whenSettled } from "./previewCapture";
+import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
@@ -102,14 +102,14 @@ interface EmbedOptions {
   isMockupPage?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
-  /** Waits for the preview's frame to settle, before a render is said to be drawn; {@link whenSettled} by default. */
+  /** Waits for the preview's blocks to have their data, before a render is said to be drawn; {@link whenDrawn} by default. */
   settle?: FrameSettle;
 }
 
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
 
-/** Resolves once a frame's blocks have loaded and its fonts and size are steady, and rejects when they never are. */
+/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are. */
 export type FrameSettle = (frame: HTMLElement) => Promise<void>;
 
 function postToParent(message: PreviewOutboundMessage): void {
@@ -169,13 +169,14 @@ function answerCapture(
 }
 
 /**
- * Tells the parent that a render it named a scope of is drawn, once the frame
- * has settled, which is also what a `capture` waits for. It tells so whether
- * the preview inspects or not. A render that another replaced before it
- * settled is not told, nor is one the frame could not settle: the parent
- * bounds its wait for those.
+ * Tells the parent that a render it named a scope of is drawn, once its blocks
+ * have their data and its fonts are ready ({@link whenDrawn}): not once the
+ * frame is still, which a `capture` waits for and an animation delays. It
+ * tells so whether the preview inspects or not. A render that another
+ * replaced before it was drawn is not told, nor is one whose blocks never
+ * loaded: the parent bounds its wait for those.
  */
-function createDrawnReport({ root, settle = whenSettled }: EmbedOptions) {
+function createDrawnReport({ root, settle = whenDrawn }: EmbedOptions) {
   let latest = 0;
   let isStopped = false;
   async function report(scope: string, turn: number): Promise<void> {

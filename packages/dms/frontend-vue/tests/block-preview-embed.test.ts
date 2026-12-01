@@ -509,3 +509,52 @@ describe("the render an embedded preview says it drew", () => {
     expect(sent()).not.toContainEqual(drawn("home"));
   });
 });
+
+describe("the wait before a render is said to be drawn", () => {
+  it("names the scope once every block has its data while the markup still changes, and not before (fails when the default wait is the capture's quiet window, or ignores a block still loading)", async () => {
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: Promise.resolve(), status: "loaded" },
+    });
+    const host = mount();
+    const block = document.createElement("b");
+    block.setAttribute("data-dms-block-state", "loading");
+    host.firstElementChild?.append(block);
+    let count = 0;
+    const tick = setInterval(() => {
+      count += 1;
+      block.textContent = String(count);
+    }, 5);
+
+    try {
+      postFromParent({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [{ type: "Banner" }],
+        scope: "home",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(sent()).not.toContainEqual({
+        channel: PREVIEW_CHANNEL,
+        type: "drawn",
+        scope: "home",
+      });
+
+      block.setAttribute("data-dms-block-state", "ok");
+      await vi.waitFor(
+        () =>
+          expect(sent()).toContainEqual({
+            channel: PREVIEW_CHANNEL,
+            type: "drawn",
+            scope: "home",
+          }),
+        {
+          timeout: 250,
+        },
+      );
+    } finally {
+      clearInterval(tick);
+      Reflect.deleteProperty(document, "fonts");
+    }
+  });
+});
