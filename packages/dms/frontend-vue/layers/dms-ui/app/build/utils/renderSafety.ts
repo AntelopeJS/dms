@@ -57,9 +57,9 @@ export function isComponentCode(value: unknown): value is Component {
 }
 
 /**
- * The elements an atom's `as` may render: layout, headings, lists and text,
- * plus the `form` and `button` cards use. None runs a script, embeds a
- * document or loads a resource.
+ * The elements an atom's `as` may render: the sections, list items,
+ * headings and text its callers use, plus the `form` and `button` cards
+ * use. None runs a script, embeds a document or loads a resource.
  */
 export const SAFE_TAGS = [
   "div",
@@ -68,23 +68,14 @@ export const SAFE_TAGS = [
   "section",
   "article",
   "aside",
-  "header",
-  "footer",
-  "nav",
-  "figure",
-  "ul",
-  "ol",
   "li",
-  "dl",
   "dt",
-  "dd",
   "h1",
   "h2",
   "h3",
   "h4",
   "h5",
   "h6",
-  "label",
   "form",
   "button",
 ] as const;

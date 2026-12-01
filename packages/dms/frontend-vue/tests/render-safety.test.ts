@@ -32,7 +32,7 @@ import {
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
-/** V5's payload: an image whose error handler runs, and a marker element. */
+/** An image whose error handler runs, and a marker element. */
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
 const LEAK = "0;background:url(https://example.invalid/leak)";
 
@@ -96,7 +96,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the seven attacks of the V5 probe", () => {
+describe("the seven attacks a page tree can carry", () => {
   it("draws a known component with its options (fails when the renderer refuses every node)", async () => {
     const host = await renderNode({
       componentName: "DmsCardPanel",
