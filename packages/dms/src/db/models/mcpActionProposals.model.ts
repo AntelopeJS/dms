@@ -30,11 +30,11 @@ export class McpActionProposalModel extends BasicDataModel(
       .filter((stored) => stored !== undefined);
   }
 
-  /** How many proposals of the rate key ran since `since`. */
-  async countUsedSince(rateKey: string, since: Date): Promise<number> {
+  /** How many proposals of the rate key sent their requests since `since`; one answered without running is not counted. */
+  async countRanSince(rateKey: string, since: Date): Promise<number> {
     return this.table
       .getAll(rateKey, "rateKey")
-      .filter((row) => row.key("usedAt").default(null).ge(since))
+      .filter((row) => row.key("ranAt").default(null).ge(since))
       .count()
       .run();
   }

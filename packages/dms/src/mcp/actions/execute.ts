@@ -27,6 +27,24 @@ interface RowResult {
   error?: JsonValue;
 }
 
+function ranInWindow(
+  member: McpMember,
+  proposal: McpActionProposal,
+  now: Date,
+): Promise<number> {
+  return GetModel(McpActionProposalModel, member.tenantId).countRanSince(
+    proposal.rateKey,
+    new Date(now.getTime() - EXECUTE_WINDOW_MS),
+  );
+}
+
+function rateLimited(): ActionRefusal {
+  return new ActionRefusal(
+    "rate_limited",
+    `This member token ran ${EXECUTES_PER_WINDOW} actions in the past hour: wait before running another.`,
+  );
+}
+
 async function loadProposal(
   member: McpMember,
   proposalId: string,
@@ -59,18 +77,8 @@ async function loadProposal(
       "This proposal expired: propose the action again.",
     );
   }
-  const used = await GetModel(
-    McpActionProposalModel,
-    member.tenantId,
-  ).countUsedSince(
-    proposal.rateKey,
-    new Date(now.getTime() - EXECUTE_WINDOW_MS),
-  );
-  if (used >= EXECUTES_PER_WINDOW) {
-    throw new ActionRefusal(
-      "rate_limited",
-      `This member token ran ${EXECUTES_PER_WINDOW} actions in the past hour: wait before running another.`,
-    );
+  if ((await ranInWindow(member, proposal, now)) >= EXECUTES_PER_WINDOW) {
+    throw rateLimited();
   }
   return proposal;
 }
@@ -164,7 +172,8 @@ export type Confirmation =
  * Runs one proposal as the member, once. With an elicitation session it asks
  * the member first and runs only on accept; a client without elicitation
  * confirmed through its own tool approval. The proposal is spent before the
- * first request leaves, so a failed run spends it too.
+ * first request leaves, so a failed run spends it too; only a proposal whose
+ * requests left counts toward the rate limit.
  */
 export async function execute(
   member: McpMember,
@@ -222,13 +231,21 @@ export async function execute(
       "The confirmation text does not match: propose the action again.",
     );
   }
-  if (!(await model.transition(proposal, { usedAt: now() }))) {
+  const ranAt = now();
+  if (!(await model.transition(proposal, { usedAt: ranAt, ranAt }))) {
     throw new ActionRefusal(
       "used",
       "This proposal was already run: propose the action again.",
     );
   }
   const spent = (await model.find(proposal._id)) ?? proposal;
+  if ((await ranInWindow(member, spent, ranAt)) > EXECUTES_PER_WINDOW) {
+    await model.transition(spent, {
+      ranAt: null,
+      outcome: { ok: false, code: "rate_limited" },
+    });
+    throw rateLimited();
+  }
   let outcome: JsonObject;
   try {
     outcome = await run(member, reader, spent);

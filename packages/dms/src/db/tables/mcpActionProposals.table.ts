@@ -74,5 +74,8 @@ export class McpActionProposal extends Table {
 
   @Field("date") declare usedAt?: Date;
 
+  /** When its requests started to leave, `null` when a run was refused after all: what the rate limit counts. */
+  @Field("date") declare ranAt?: Date | null;
+
   @Field("any") declare outcome?: { [key: string]: JsonValue };
 }

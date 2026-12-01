@@ -265,6 +265,7 @@ async function refusesThe31stExecuteInAnHour(): Promise<void> {
       createdAt: now,
       expiresAt: new Date(now.getTime() + HOUR_MS),
       usedAt: now,
+      ranAt: now,
     });
   }
   const second = await actionTokenOf(w.lister, "read-write", CHAT_CLIENT);

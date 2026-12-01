@@ -1,5 +1,7 @@
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import { expect } from "chai";
 import { z } from "zod";
+import { McpActionProposalModel } from "../../db";
 import { AGENT_TASKS_PAGE } from "../attachment-host/agent-tasks";
 import {
   actionTokenOf,
@@ -10,9 +12,13 @@ import {
   type StreamedMessage,
   type TestToken,
 } from "../helpers/action-tools";
+import { newMember } from "../helpers/data-tools";
 import {
+  ACT,
   actionId,
+  EXECUTES_PER_HOUR,
   execute,
+  HOUR_MS,
   HTTP_ACCEPTED,
   HTTP_FORBIDDEN,
   idOf,
@@ -20,7 +26,9 @@ import {
   OutcomeAnswer,
   proposed,
   refusalCode,
+  taskPermissions,
   TEST_TIMEOUT_MS,
+  type World,
   world,
 } from "../helpers/action-world";
 
@@ -43,6 +51,73 @@ function resultOf(messages: StreamedMessage[]) {
     .object({ content: z.array(z.object({ text: z.string() })) })
     .parse(last?.result).content[0]?.text;
   return OutcomeAnswer.parse(JSON.parse(text ?? "{}"));
+}
+
+async function archiverWithToken(w: World) {
+  const person = await newMember(w.tenant, [
+    ACT,
+    ...taskPermissions("archive", "restore", "viewArchived"),
+  ]);
+  return { person, token: await actionTokenOf(person, "read-write") };
+}
+
+async function leavesADeclinedProposalOutOfTheRateLimit(): Promise<void> {
+  const w = await world();
+  const { token } = await archiverWithToken(w);
+  const model = GetModel(McpActionProposalModel, w.tenant);
+  const now = new Date();
+  for (let index = 0; index < EXECUTES_PER_HOUR - 1; index += 1) {
+    await model.insert({
+      _id: `ran-${token.id}-${index}`,
+      revision: "r",
+      userId: "x",
+      rateKey: `token:${token.id}`,
+      actionId: "x",
+      kind: "archive",
+      canonicalInput: "{}",
+      requests: [],
+      preview: {},
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + HOUR_MS),
+      usedAt: now,
+      ranAt: now,
+    });
+  }
+  const session = await elicitingSession(token, "declined-count");
+  const archive = await actionId(token.token, AGENT_TASKS_PAGE, "archive");
+  const restore = await actionId(token.token, AGENT_TASKS_PAGE, "restore");
+  const row = idOf(w, "T-two");
+  const declined = await proposed(token.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  await streamedExecute(
+    token.token,
+    session,
+    declined.proposalId,
+    async (request) => {
+      await answerRequest(token.token, session, String(request.id), {
+        action: "decline",
+      });
+    },
+  );
+  const archived = await proposed(token.token, {
+    actionId: archive,
+    input: { rowIds: [row] },
+  });
+  expect(
+    OutcomeAnswer.parse((await execute(token.token, archived.proposalId)).body)
+      .ok,
+  ).to.equal(true);
+  await execute(
+    w.ownerToken.token,
+    (
+      await proposed(w.ownerToken.token, {
+        actionId: restore,
+        input: { rowIds: [row] },
+      })
+    ).proposalId,
+  );
 }
 
 async function asksTheMemberRefusesAnotherMemberS(): Promise<void> {
@@ -210,6 +285,11 @@ describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
     it(
       "spends the proposal and writes nothing on decline (fails if a declined proposal runs or stays usable)",
       spendsTheProposalAndWritesNothingOn,
+    );
+
+    it(
+      "leaves a declined proposal out of the hourly limit (fails if every spent proposal counts as run)",
+      leavesADeclinedProposalOutOfTheRateLimit,
     );
 
     it(
