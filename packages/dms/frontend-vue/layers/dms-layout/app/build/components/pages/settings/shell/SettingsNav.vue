@@ -58,12 +58,24 @@ const theme = tv({
 
 const SETTINGS_INDEX_ID = "settings";
 
+/**
+ * The navigation of the settings pages the viewer can open, from the
+ * site layout. A caller that draws another app's settings, as a mockup
+ * preview does, gives its own `groups` in place of them, and the id of the
+ * page `active` among them in place of the route's path.
+ */
+const props = defineProps<{
+  groups?: SettingsNavGroup[];
+  active?: string;
+}>();
+
 const ui = computed(() => theme());
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const route = useDmsRoute();
-const { groups } = useSettingsNavigation();
+const siteGroups = useSettingsNavigation().groups;
+const groups = computed(() => props.groups ?? siteGroups.value);
 
 const query = ref("");
 
@@ -89,7 +101,8 @@ const activePath = computed(() =>
     groups.value.flatMap((group) => group.pages.map((page) => page.to)),
   ),
 );
-const isActive = (to: string): boolean => activePath.value === to;
+const isActive = (page: SettingsNavPage): boolean =>
+  props.groups ? page.fullId === props.active : activePath.value === page.to;
 
 const navRoot = useTemplateRef<HTMLElement>("navRoot");
 function revealActiveItem(): void {
@@ -174,11 +187,11 @@ const previewStateLabel = (
         :to="page.to"
         :class="
           ui.item({
-            active: isActive(page.to),
+            active: isActive(page),
             previewState: preview.entryState(page.fullId) ?? undefined,
           })
         "
-        :aria-current="isActive(page.to) ? 'page' : undefined"
+        :aria-current="isActive(page) ? 'page' : undefined"
       >
         <UIcon :name="page.icon" :class="ui.itemIcon()" />
         <span :class="ui.itemLabel()">{{ processI18n(page.label) }}</span>

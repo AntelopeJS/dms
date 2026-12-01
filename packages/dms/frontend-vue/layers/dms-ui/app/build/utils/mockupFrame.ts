@@ -18,6 +18,7 @@ import {
   isAppPage,
   isSettingsPage,
   moduleWidgets,
+  settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
 import type { PreviewHeader } from "./previewHeader";
@@ -130,7 +131,7 @@ function menuEntryOf(
   return undefined;
 }
 
-/** The Settings section's entries: the pages that extend a Settings page, in the spec's order. */
+/** The Settings section's entries: the spec's settings pages and the pages that extend a Settings page, in the spec's order. */
 function settingsItems(
   pages: readonly NavigationPage[],
 ): PreviewNavigationItem[] {
@@ -141,8 +142,8 @@ function settingsItems(
 
 /**
  * The mockup's pages as the preview's sidebar lists them: the app's pages
- * under their sections, each with its icon, then the pages that extend a
- * Settings page under a Settings header. A page with `menu: false` is left
+ * under their sections, each with its icon, then the settings pages and the
+ * pages that extend a Settings page under a Settings header. A page with `menu: false` is left
  * out, and while it is the current one, its nearest listed parent is. A page
  * of a module is never in the app's menu: while one is current, the sidebar
  * draws as inside that module, its pages in place of the app's menu. The
@@ -162,6 +163,7 @@ export function mockupNavigation(
     ({ page }) => page.category,
   );
   const settings = settingsItems(source.pages);
+  const settingsNav = settingsNavigation(modules, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore
     ? undefined
@@ -178,6 +180,7 @@ export function mockupNavigation(
       })),
     })),
     ...(settings.length > 0 && { settings }),
+    ...(settingsNav.length > 0 && { settingsNav }),
     ...(module && { module }),
     ...(modules.length > 0 && {
       modules: storeModules(modules, source.pages),
