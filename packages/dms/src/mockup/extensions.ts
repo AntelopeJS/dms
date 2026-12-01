@@ -95,6 +95,14 @@ export function extensionLayout<Page extends ExtensionOrdered>(
 const PLACEHOLDER_CSS =
   ".own{display:flex;align-items:center;gap:8px;padding:14px 16px;border:1px dashed var(--sketch-border);border-radius:var(--sketch-radius);background:var(--sketch-surface-muted);color:var(--sketch-text-muted)}.own code{font-family:ui-monospace,monospace;font-size:12px;color:var(--sketch-text-strong)}";
 const PLACEHOLDER_HEIGHT = 80;
+const PLACEHOLDER_OPENING = '<div class="own">';
+
+/** Whether a sketch's `html` is the one {@link targetPlaceholder} draws. */
+export function isTargetPlaceholderHtml(html: string | undefined): boolean {
+  return (
+    html?.startsWith(`${PLACEHOLDER_OPENING}<span>Blocks of</span>`) === true
+  );
+}
 
 /**
  * The node that stands for the target page's own blocks among the extending
@@ -105,7 +113,7 @@ export function targetPlaceholder(target: string): MockupNode {
   return {
     type: SKETCH_TYPE,
     options: {
-      html: `<div class="own"><span>Blocks of</span><code>${target}</code></div>`,
+      html: `${PLACEHOLDER_OPENING}<span>Blocks of</span><code>${target}</code></div>`,
       css: PLACEHOLDER_CSS,
       height: PLACEHOLDER_HEIGHT,
     },
