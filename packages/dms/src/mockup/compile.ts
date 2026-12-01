@@ -57,8 +57,8 @@ export interface NodeOracle {
    */
   isStyleOption(type: string, key: string): boolean;
   /**
-   * The issues of `node` as the first node of a page holding `fixtures`,
-   * each at a pointer relative to the node.
+   * The issues of `node` as the first node of a page converted from a live
+   * page and holding `fixtures`, each at a pointer relative to the node.
    */
   issuesOf(node: MockupNode, fixtures: JsonObject): MockupIssue[];
   /** A plausible answer of what block type `type` reads from its `fetchUrl`, null when none is known. */
@@ -92,6 +92,7 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
         generatedPages: [],
         ancestors: [],
         answers: fixtureAnswers([], () => false),
+        livePage: true,
         paths: {},
       };
       compileNode(node, "", `${ROOT_LAYOUT_PREFIX}0`, scope);

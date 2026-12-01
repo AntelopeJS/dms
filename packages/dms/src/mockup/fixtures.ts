@@ -69,6 +69,12 @@ export interface FixtureScope extends LinkScope {
    */
   route?: { param: string; sample?: string };
   /**
+   * Set when the page stands for a live page: with no `route`, its
+   * parameters are those of the live page's route, which the spec does not
+   * state.
+   */
+  livePage?: true;
+  /**
    * The live route each fixture key stands for, when the page is compiled
    * with Real data; undefined compiles it on its fixtures alone.
    */

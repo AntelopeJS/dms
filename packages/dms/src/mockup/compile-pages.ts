@@ -110,6 +110,7 @@ function scopeOf(
     ancestors,
     answers: spec.answers,
     ...(param !== undefined && { route: { param } }),
+    ...(page.livePage && { livePage: true }),
     paths: {},
   };
 }

@@ -88,7 +88,7 @@
     "@unhead/vue": "^3.0.0",
     "@vitejs/plugin-vue": "^6",
     "eslint": "^10.9.1",
-    "globals": "^15.0.0",
+    "globals": "^17.0.0",
     "jiti": "2.7.0",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.1",
