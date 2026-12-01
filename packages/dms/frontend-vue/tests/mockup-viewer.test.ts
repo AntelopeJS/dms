@@ -518,3 +518,16 @@ describe("side panels of the viewer", () => {
     expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
   });
 });
+
+describe("switching mockup", () => {
+  it("opens the event stream of the mockup the URL's name moves to", async () => {
+    const { route } = stubMockupRuntime();
+    viewer = await mountViewer();
+    const { stream } = viewer;
+    route.query = { name: "other" };
+    await flush();
+    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
+    const urls = FakeEventSource.instances.map((source) => source.url);
+    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events/);
+  });
+});
