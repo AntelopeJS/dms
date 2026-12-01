@@ -139,6 +139,7 @@ const {
   isStoreOpen,
   currentPage,
   viewedPage,
+  framePage,
   isOverview,
   pageIndex,
   isVirtual,
@@ -147,6 +148,7 @@ const {
 const database = useMockupDatabase({ shown, openPage });
 const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   currentPage,
+  framePage,
   pages,
   isOverview,
   props.initialData,
@@ -309,12 +311,8 @@ const shortcuts = useMockupViewerShortcuts({
   fitPage: () => pageZoom.fit(),
 });
 
-/** The page the frame is handed: none while the Overview shows, so the frame, which boots once and stays, draws nothing then. */
-const framePage = computed(() =>
-  isOverview.value ? undefined : currentPage.value,
-);
 const captures = mockupCaptures(props.name);
-/** Opening a page: its capture shows while the frame lays it out, but only a capture of what the frame draws, the page as it is now at the desktop width, with no tenant's rows. */
+/** Opening a page: its capture shows until the frame says it drew the page, but only a capture of what the frame draws, the page as it is now at the desktop width, with no tenant's rows. */
 const activation = useMockupActivation({
   scope: computed(() =>
     framePage.value
