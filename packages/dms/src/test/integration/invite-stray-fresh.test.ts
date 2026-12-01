@@ -123,10 +123,13 @@ describe("[integration] a fresh invite left beside the kept one", () => {
   it("names the undecided fresh invite that blocks a resend of the kept one", async () => {
     const { invites, keptInvite, stray } = await undecidedStrayBesideKept();
     const refused = await refusal(resend(keptInvite));
-    assert.match(
-      refused.getBody(),
-      new RegExp(`cancel invitation ${stray._id}`),
-    );
+    assert.deepEqual(JSON.parse(refused.getBody()), {
+      message: "$dms.refusals.invite.another_invite_pending",
+      params: {
+        inviteId: stray._id,
+        createdAt: stray.createdAt.toISOString(),
+      },
+    });
     assert.deepEqual(
       (await invites.getAll()).map((row) => row._id).sort(),
       [keptInvite._id, stray._id].sort(),
@@ -228,7 +231,10 @@ describe("[integration] an invitation retired while another creation reads it", 
       resentMeanwhile = (await resend(invite)).inviteId;
     });
     const refused = await refusal(resend(invite));
-    assert.doesNotMatch(refused.getBody(), /cancel invitation/);
+    assert.equal(
+      refused.getBody(),
+      "$dms.refusals.invite.email_invited_concurrently",
+    );
     assert.deepEqual(await idsOf(invites), [resentMeanwhile]);
   });
 });

@@ -113,31 +113,44 @@ await test("calls a window sent without its comparison name custom", () => {
   assert.equal(period.comparison, "custom");
 });
 
+const PRESETS =
+  "last-hour, last-24h, today, yesterday, last-7-days, last-30-days, last-90-days, this-month, last-month, this-quarter, last-quarter, ytd, last-year, all, custom";
+
+/** @type {Array<[Record<string, string>, string, Record<string, string>?]>} */
 const MALFORMED = [
   [
     { from: "yesterday", to: "2026-10-31T23:59:59.999Z" },
-    /"from".*ISO instant/,
+    "not_an_instant",
+    { name: "from", text: "yesterday" },
   ],
   [
     { from: "2026-10-01", to: "2026-10-31T23:59:59.999Z" },
-    /"from".*ISO instant/,
+    "not_an_instant",
+    { name: "from", text: "2026-10-01" },
   ],
   [
     { from: "2026-10-01T00:00:00.000Z", to: "2026-02-30T00:00:00.000Z" },
-    /"to"/,
+    "not_an_instant",
+    { name: "to", text: "2026-02-30T00:00:00.000Z" },
   ],
-  [{ from: "2026-10-01T00:00:00.000Z" }, /"from" without "to"/],
+  [
+    { from: "2026-10-01T00:00:00.000Z" },
+    "bound_missing",
+    { sent: "from", missing: "to" },
+  ],
   [
     {
       compareTo: "2026-10-01T00:00:00.000Z",
       from: "2026-10-01T00:00:00.000Z",
       to: "2026-10-02T00:00:00.000Z",
     },
-    /"compareTo" without "compareFrom"/,
+    "bound_missing",
+    { sent: "compareTo", missing: "compareFrom" },
   ],
   [
     { from: "2026-10-31T00:00:00.000Z", to: "2026-10-01T00:00:00.000Z" },
-    /falls after/,
+    "bounds_reversed",
+    { from: "from", to: "to" },
   ],
   [
     {
@@ -145,18 +158,26 @@ const MALFORMED = [
       from: "2026-10-01T00:00:00.000Z",
       to: "2026-10-02T00:00:00.000Z",
     },
-    /preset "fortnight"/,
+    "unknown_preset",
+    { preset: "fortnight", presets: PRESETS },
   ],
-  [{ comparison: "previous-week" }, /comparison "previous-week"/],
+  [
+    { comparison: "previous-week" },
+    "unknown_comparison",
+    {
+      comparison: "previous-week",
+      comparisons: "none, previous-period, previous-year, custom",
+    },
+  ],
   [
     {
       preset: "all",
       from: "2026-10-01T00:00:00.000Z",
       to: "2026-10-02T00:00:00.000Z",
     },
-    /"all" has no bounds/,
+    "all_with_bounds",
   ],
-  [{ preset: "this-month" }, /"this-month" sends no "from"/],
+  [{ preset: "this-month" }, "preset_without_bounds", { preset: "this-month" }],
   [
     {
       from: "2026-10-01T00:00:00.000Z",
@@ -165,15 +186,19 @@ const MALFORMED = [
       compareTo: "2026-09-02T00:00:00.000Z",
       comparison: "none",
     },
-    /compares with nothing/,
+    "none_with_window",
   ],
 ];
 
-await test("answers a malformed period with a 400 and a sentence naming the fault, rather than a wrong range (fails a reader that drops what it cannot read)", () => {
-  for (const [query, sentence] of MALFORMED) {
+await test("answers a malformed period with a 400 whose translation key and params name the fault, rather than a wrong range (fails a reader that drops what it cannot read, or that answers an English sentence the dashboard cannot translate)", () => {
+  for (const [query, key, params] of MALFORMED) {
     const error = refusal(query);
     assert.equal(error.getStatus(), BAD_REQUEST, JSON.stringify(query));
-    assert.match(String(error.getBody()), sentence, JSON.stringify(query));
+    assert.deepEqual(
+      JSON.parse(error.getBody()),
+      { message: `$dms.refusals.period.${key}`, ...(params && { params }) },
+      JSON.stringify(query),
+    );
   }
 });
 
