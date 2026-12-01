@@ -232,7 +232,7 @@ assert.deepEqual(
       'const notice = { key: "trial", variant: "info", component: "DmsAcmeStatusBoard" };',
       'const extra = CustomComponent("dms-acme-extra-panel");',
       'const logger = child({ component: "dms-mailing" });',
-      'const database = connect("dms-database");',
+      'const database = connect("dms-cache");',
       'const component = "dms-mailing";',
       "log.child({ component });",
       "export function build(component) { return CustomComponent(component); }",
