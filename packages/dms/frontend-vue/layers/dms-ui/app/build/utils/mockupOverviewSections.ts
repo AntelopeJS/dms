@@ -9,7 +9,8 @@ import { groupSections } from "./mockupSections";
 /**
  * What labels a section's row of the Overview: a category of the app's menu,
  * none for the default section; a module, whose pages sit at `/modules/<id>`,
- * owner only; or Settings, where the pages that extend a Settings page sit.
+ * owner only; or Settings, where the spec's settings pages and the pages that
+ * extend a Settings page sit.
  */
 export interface OverviewSectionTitle {
   category?: MockupCategory;
@@ -33,8 +34,9 @@ export interface OverviewPageSection {
 /**
  * The top pages of the mockup as the Overview rows them: the app's sections
  * first, the default one then each category, then each installed module with
- * the pages it adds or extends, then Settings with the pages that extend a
- * Settings page. A module or Settings with no page has no row.
+ * the pages it adds or extends, then Settings with the spec's settings pages
+ * and the pages that extend a Settings page. A module or Settings with no
+ * page has no row.
  */
 export function overviewSections(
   categories: readonly MockupCategory[],

@@ -49,12 +49,14 @@ export type MockupExtensionMenu = "app" | "settings" | { module: string };
 
 /**
  * Where a page lives. `app`: the spec's sections. `module`: `/modules/<module>`,
- * owner only. `extension`: the existing page `target`, with the blocks the
+ * owner only. `settings`: `/settings/<id>`, listed under the dashboard's
+ * Settings. `extension`: the existing page `target`, with the blocks the
  * spec's extending pages inject into it, listed where `menu` says.
  */
 export type MockupPagePlace =
   | { kind: "app" }
   | { kind: "module"; module: string }
+  | { kind: "settings" }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
 function isWidgetPosition(
@@ -117,7 +119,7 @@ function isExtensionMenu(value: unknown): value is MockupExtensionMenu {
 /** Whether `value` is a page's place. */
 export function isPagePlace(value: unknown): value is MockupPagePlace {
   if (!isRecord(value)) return false;
-  if (value.kind === "app") return true;
+  if (value.kind === "app" || value.kind === "settings") return true;
   if (value.kind === "module") return isString(value.module);
   return (
     value.kind === "extension" &&

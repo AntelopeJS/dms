@@ -2,6 +2,7 @@ import type {
   PreviewModuleWidget,
   PreviewNavigationItem,
   PreviewNavigationModule,
+  PreviewSettingsNavGroup,
   PreviewStoreModule,
 } from "./blockPreviewNavigation";
 import type { MockupModule, MockupPageState } from "./mockup";
@@ -31,10 +32,16 @@ export function isAppPage(page: Pick<ModulePage, "place">): boolean {
   );
 }
 
-/** Whether the page extends a page of the dashboard's Settings. */
+/** Whether the Settings lists the page: one the spec adds under `/settings`, or one that extends a page of the dashboard's Settings. */
 export function isSettingsPage(page: Pick<ModulePage, "place">): boolean {
-  return page.place.kind === "extension" && page.place.menu === "settings";
+  return (
+    page.place.kind === "settings" ||
+    (page.place.kind === "extension" && page.place.menu === "settings")
+  );
 }
+
+/** The i18n key of the settings navigation's own group, the dashboard's Settings title. */
+export const SETTINGS_GROUP_LABEL = "$page.settings.title";
 
 function itemOf(page: ModulePage): PreviewNavigationItem {
   return { id: page.id, label: page.title, icon: page.icon };
@@ -106,6 +113,39 @@ export function storeModules(
     settings: module.settings.map(({ title, icon }) => ({ title, icon })),
     widgets: module.widgets.map(widgetName),
   }));
+}
+
+/**
+ * The settings navigation beside a page in the settings layout, as the
+ * mockup's app has it: a group for each installed module that brings settings
+ * pages, labelled with its title, listing them; a page of the spec that
+ * extends one stands in for that entry, under the page's id so it is the
+ * active one while the page is open. Then the Settings group, listing the
+ * spec's settings pages and the settings extensions no module entry matches,
+ * in the spec's order. A group with no entry is left out.
+ */
+export function settingsNavigation(
+  modules: readonly MockupModule[],
+  pages: readonly ModulePage[],
+): PreviewSettingsNavGroup[] {
+  const listed = pages.filter(
+    (page) => page.menu !== false && isSettingsPage(page),
+  );
+  const matched = new Set<string>();
+  const ofModules = modules.map((module): PreviewSettingsNavGroup => ({
+    label: module.title,
+    items: module.settings.map(({ id, title, icon }) => {
+      const standIn = listed.find(
+        (page) => page.place.kind === "extension" && page.place.target === id,
+      );
+      if (standIn) matched.add(standIn.id);
+      return { id: standIn?.id ?? id, label: title, icon };
+    }),
+  }));
+  const own = listed.filter((page) => !matched.has(page.id)).map(itemOf);
+  return [...ofModules, { label: SETTINGS_GROUP_LABEL, items: own }].filter(
+    (group) => group.items.length > 0,
+  );
 }
 
 /** What the installed modules put in the sidebar, in the modules' order. */

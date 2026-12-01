@@ -1,5 +1,6 @@
 import type { MenuItemStatus } from "#dms-core/app/types/menu";
 import type { SiteLayoutTree } from "#dms-core/app/types/page";
+import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import {
   listCategoryPages,
   listPagesAmong,
@@ -67,6 +68,44 @@ export function buildSettingsGroups(root: SiteLayoutTree): SettingsNavGroup[] {
   const rootPages = children.filter((child) => child.layoutUrl);
   groups.push(groupOf(root, listPagesAmong(rootPages, root.fullSlug)));
   return groups.filter((group) => group.pages.length > 0);
+}
+
+/** The path a settings page of id `id` opens: `settings.workspace.billing` is `/settings/workspace/billing`. */
+function settingsPathOf(id: string): string {
+  return `/settings/${id.replace(/^settings\./, "").replaceAll(".", "/")}`;
+}
+
+/** The settings navigation a mockup preview draws: the groups, and the `fullId` of the page that is open. */
+export interface PreviewSettingsNav {
+  groups: SettingsNavGroup[];
+  active?: string;
+}
+
+/**
+ * The settings navigation of a mockup's `navigation`, in place of the host
+ * app's: each group an entry the navigation carries, a page under its id,
+ * which is the one marked as the current page. None without a navigation, so
+ * a preview that has none draws the host's. A navigation with no group has an
+ * empty one, so the host's pages are never drawn for a mockup.
+ */
+export function previewSettingsNav(
+  navigation: PreviewNavigation | undefined,
+): PreviewSettingsNav | undefined {
+  if (!navigation) return undefined;
+  const groups = (navigation.settingsNav ?? []).map(
+    (group, index): SettingsNavGroup => ({
+      id: `preview-${index}`,
+      label: group.label,
+      pages: group.items.map((item) => ({
+        fullId: item.id,
+        label: item.label,
+        description: "",
+        icon: item.icon ?? DEFAULT_SETTINGS_ICON,
+        to: settingsPathOf(item.id),
+      })),
+    }),
+  );
+  return { groups, active: navigation.active };
 }
 
 /**

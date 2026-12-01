@@ -14,6 +14,12 @@ export interface PreviewNavigationItem {
   icon?: string;
 }
 
+/** A group of the settings navigation beside a page in the settings layout: its label, an i18n key (`$…`) or a literal, over its entries. */
+export interface PreviewSettingsNavGroup {
+  label: string;
+  items: PreviewNavigationItem[];
+}
+
 /** A category of the sidebar: the header its entries are listed under. */
 export interface PreviewNavigationCategory {
   id: string;
@@ -202,7 +208,8 @@ function isWidgetPosition(value: unknown): value is PreviewWidgetPosition {
   return value === "above-search" || value === "below-search";
 }
 
-function isPreviewSketch(value: unknown): value is PreviewSketch {
+/** Whether `value` is a sketch the preview draws: its markup, its style sheet, its caption and a finite frame height. */
+export function isPreviewSketch(value: unknown): value is PreviewSketch {
   return (
     isRecord(value) &&
     isString(value.html) &&
@@ -233,6 +240,11 @@ export interface PreviewNavigation {
   sections: PreviewNavigationSection[];
   /** The pages that extend a page of the dashboard's Settings, under a Settings header after the sections; read-only, never edited. */
   settings?: PreviewNavigationItem[];
+  /**
+   * The settings navigation beside a page in the settings layout, in place of
+   * the host app's own; inert. The entry of the active page is `active`.
+   */
+  settingsNav?: PreviewSettingsNavGroup[];
   /** The module the active page belongs to: the sidebar draws as inside a module, its pages instead of the app's menu. */
   module?: PreviewNavigationModule;
   /** The installed modules: the Modules button counts them and the module store lists them. */
@@ -257,13 +269,29 @@ function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
 
 type PreviewNavigationPages = Pick<
   PreviewNavigation,
-  "title" | "active" | "editable" | "sections" | "settings" | "widgets"
+  | "title"
+  | "active"
+  | "editable"
+  | "sections"
+  | "settings"
+  | "settingsNav"
+  | "widgets"
 >;
 
 type PreviewNavigationModules = Pick<
   PreviewNavigation,
   "module" | "modules" | "store" | "moduleWidgets" | "workspace"
 >;
+
+function isSettingsNavGroup(value: unknown): value is PreviewSettingsNavGroup {
+  return (
+    isRecord(value) && isString(value.label) && isNavigationItems(value.items)
+  );
+}
+
+function isSettingsNav(value: unknown): value is PreviewSettingsNavGroup[] {
+  return Array.isArray(value) && value.every(isSettingsNavGroup);
+}
 
 function isNavigationPages(value: unknown): value is PreviewNavigationPages {
   return (
@@ -274,6 +302,7 @@ function isNavigationPages(value: unknown): value is PreviewNavigationPages {
     Array.isArray(value.sections) &&
     value.sections.every(isNavigationSection) &&
     (value.settings === undefined || isNavigationItems(value.settings)) &&
+    (value.settingsNav === undefined || isSettingsNav(value.settingsNav)) &&
     (value.widgets === undefined ||
       (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
   );

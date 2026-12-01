@@ -66,7 +66,7 @@ export interface MockupPageRoute {
 export interface MockupPageState {
   id: string;
   title: string;
-  /** Where the page lives: the app's menu, a module's root, or an existing page the spec extends. */
+  /** Where the page lives: the app's menu, a module's root, the Settings, or an existing page the spec extends. */
   place: MockupPagePlace;
   /** The id of the section the page is listed under; none for the default one, and for a page of a module. */
   category?: string;
@@ -86,7 +86,7 @@ export interface MockupPageState {
   icon?: string;
   description?: string;
   headerActions?: PreviewHeaderAction[];
-  /** The layout the page is drawn in; the dashboard frame when absent. */
+  /** The layout the page is drawn in; the dashboard frame when absent. A custom layout is resolved: its regions come with the page. */
   layout?: PreviewPageLayout;
   options: MockupPageOptions;
   /** What `DmsBlockPreview` draws: fixtures resolved, sketch nodes passed through. */

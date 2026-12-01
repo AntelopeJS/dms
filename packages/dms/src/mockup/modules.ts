@@ -58,6 +58,9 @@ function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
 /** The fields of a page that place an extension, and mean nothing on a page that extends none. */
 const EXTENSION_ONLY_FIELDS = ["before", "after", "order"] as const;
 
+/** The fields of a page that place it elsewhere than under the settings. */
+const SETTINGS_EXCLUDED_FIELDS = ["category", "module", "extends"] as const;
+
 function pageIssues(
   page: MockupSpecPagePlacement,
   index: number,
@@ -66,6 +69,16 @@ function pageIssues(
 ): ModuleIssue[] {
   const at = (field: string): Array<string | number> => ["pages", index, field];
   const issues: ModuleIssue[] = [];
+  if (page.settings === true) {
+    for (const field of SETTINGS_EXCLUDED_FIELDS) {
+      if (page[field] !== undefined) {
+        issues.push({
+          path: at("settings"),
+          message: `a settings page is listed under /settings and takes no ${field}: leave ${field} out, or leave settings out`,
+        });
+      }
+    }
+  }
   if (page.module !== undefined) {
     if (!listed.has(page.module)) {
       issues.push({
@@ -119,7 +132,8 @@ function pageIssues(
  * custom module that takes a catalog id, a page whose `module` no listed
  * module has, a page that sets `module` with `extends` or with `category`, a
  * `before`, `after` or `order` without `extends`, an extension with both
- * `before` and `after`, and an `extends` that names a page of the spec.
+ * `before` and `after`, an `extends` that names a page of the spec, and a
+ * settings page that also sets a `category`, a `module` or an `extends`.
  */
 export function moduleIssues(
   modules: readonly MockupSpecModule[],
@@ -128,7 +142,11 @@ export function moduleIssues(
   const listed = new Set(
     modules.map((entry) => (isCatalogModule(entry) ? entry : entry.id)),
   );
-  const pageIds = new Set(pages.map((page) => page.id));
+  const pageIds = new Set(
+    pages.flatMap((page) =>
+      page.settings === true ? [page.id, `settings.${page.id}`] : [page.id],
+    ),
+  );
   return [
     ...entryIssues(modules),
     ...pages.flatMap((page, index) => pageIssues(page, index, listed, pageIds)),

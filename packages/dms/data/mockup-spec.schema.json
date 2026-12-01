@@ -292,6 +292,145 @@
         }
       }
     },
+    "layouts": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Custom layouts a page names with layout: { \"type\": \"custom\", \"id\": <id> }, each drawn around the page from sketches: a header above it, an aside beside it and a footer under it. Each region follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame. The build writes a layout as a layout of the project, never in the DMS.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Draws at least one of header, aside and footer.",
+        "anyOf": [
+          {
+            "required": [
+              "header"
+            ]
+          },
+          {
+            "required": [
+              "aside"
+            ]
+          },
+          {
+            "required": [
+              "footer"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Unique among the layouts."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dashboard": {
+            "type": "boolean",
+            "default": true,
+            "description": "true keeps the dashboard's sidebar, top bar and page header around the page; false leaves them out, as EmptyLayout does."
+          },
+          "header": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn above the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 64,
+                "description": "The sketch's frame height, in pixels."
+              }
+            }
+          },
+          "aside": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn beside the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 480,
+                "description": "The sketch's frame height, in pixels."
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 480,
+                "default": 280,
+                "description": "The aside's width, in pixels."
+              },
+              "side": {
+                "enum": [
+                  "start",
+                  "end"
+                ],
+                "default": "end",
+                "description": "The side of the page the aside is on: start is the left in a left-to-right language."
+              }
+            }
+          },
+          "footer": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn under the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 48,
+                "description": "The sketch's frame height, in pixels."
+              }
+            }
+          }
+        }
+      }
+    },
     "modules": {
       "type": "array",
       "uniqueItems": true,
@@ -434,6 +573,10 @@
         "category": {
           "type": "string",
           "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section. A page with a module sits at its module's root: it sets no category."
+        },
+        "settings": {
+          "const": true,
+          "description": "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`."
         },
         "module": {
           "type": "string",
@@ -625,7 +768,7 @@
           "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them."
         },
         "layout": {
-          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. Absent, the page takes the dashboard frame.",
+          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. { type: \"custom\", id } draws the page in the custom layout of `layouts` with that id. Absent, the page takes the dashboard frame, and a settings page the settings layout.",
           "oneOf": [
             {
               "enum": [
@@ -634,6 +777,24 @@
                 "settings",
                 "empty"
               ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "custom"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "The id of an entry of the spec's `layouts`."
+                }
+              }
             },
             {
               "type": "object",

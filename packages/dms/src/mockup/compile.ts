@@ -1,5 +1,6 @@
 import { stampedIdIssues } from "./anchor";
 import { descriptorOf, readCatalog } from "./block-catalog";
+import { compileLayouts } from "./compile-layouts";
 import {
   compileEntry,
   pageGraph,
@@ -148,11 +149,13 @@ export function compileSpec(
     ]),
   );
   const catalog = readCatalog();
+  const issues: MockupIssue[] = [];
   const scope: SpecScope = {
     catalog,
-    issues: [],
+    issues,
     warnings: [],
     name,
+    layouts: compileLayouts(spec.layouts ?? [], issues),
     graph: pageGraph(entries.map((entry) => leadOf(entry))),
     fixtures,
     generated: [],

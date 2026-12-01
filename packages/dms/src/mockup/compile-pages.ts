@@ -1,4 +1,9 @@
 import {
+  type CustomLayouts,
+  layoutStateOf,
+  SETTINGS_LAYOUT_STATE,
+} from "./compile-layouts";
+import {
   compileNode,
   type PageScope,
   ROOT_LAYOUT_PREFIX,
@@ -74,6 +79,8 @@ export interface SpecScope extends Pick<
   "catalog" | "issues" | "warnings" | "answers"
 > {
   name: MockupName;
+  /** The spec's custom layouts, by id. */
+  layouts: CustomLayouts;
   graph: PageGraph;
   fixtures: ReadonlyMap<string, JsonObject>;
   /** The generated form pages the compiled pages' tables open, filled as each page compiles. */
@@ -176,6 +183,7 @@ function compileBody(
       generated: true,
       parent: host.id,
       ...(generated.route && { route: generated.route }),
+      ...(host.place.kind === "settings" && { layout: SETTINGS_LAYOUT_STATE }),
     })),
   );
   const body: PageBody = {
@@ -229,7 +237,12 @@ function pageState(
   if (lead.icon !== undefined) state.icon = lead.icon;
   if (lead.description !== undefined) state.description = lead.description;
   if (body.headerActions) state.headerActions = body.headerActions;
-  if (lead.layout) state.layout = lead.layout;
+  const layout = layoutStateOf(
+    lead.layout,
+    place.kind === "settings",
+    spec.layouts,
+  );
+  if (layout) state.layout = layout;
   return state;
 }
 

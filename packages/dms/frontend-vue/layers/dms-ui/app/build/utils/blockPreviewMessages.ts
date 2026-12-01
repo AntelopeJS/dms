@@ -44,6 +44,7 @@ export type {
   PreviewNavigationItem,
   PreviewNavigationModule,
   PreviewNavigationSection,
+  PreviewSettingsNavGroup,
   PreviewSidebarWidget,
   PreviewStoreModule,
   PreviewStoreSetting,
