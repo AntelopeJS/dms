@@ -1,6 +1,10 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { RegisteringProxy } from "@antelopejs/interface-core";
 import {
+  type OwnedRegistration,
+  stampRegistrationOwner,
+} from "../internal/registration-owner";
+import {
   categoryIdentity,
   dynamicMenuProviderIdentity,
   moduleIdentity,
@@ -48,6 +52,20 @@ class IdentifiedRegisteringProxy<T extends object> extends RegisteringProxy<
 }
 
 /**
+ * An identified proxy whose registrations carry the module that filed them,
+ * stamped before they cross into the DMS: the runtime's callback runs in its
+ * own context, so it could not tell otherwise.
+ */
+class OwnedRegisteringProxy<
+  T extends OwnedRegistration,
+> extends IdentifiedRegisteringProxy<T> {
+  override register(value: T): void {
+    stampRegistrationOwner(value);
+    super.register(value);
+  }
+}
+
+/**
  * Captures the registering module's context before the extension reaches the
  * DMS, which applies it -- now and on every later sync -- from its own.
  */
@@ -66,13 +84,11 @@ class PageExtensionRegisteringProxy extends IdentifiedRegisteringProxy<PageExten
  * @internal
  */
 export namespace internal {
-  export const RegisterCategory = new IdentifiedRegisteringProxy<CategoryInfo>(
+  export const RegisterCategory = new OwnedRegisteringProxy<CategoryInfo>(
     categoryIdentity,
   );
-  export const RegisterPage = new IdentifiedRegisteringProxy<PageInfo>(
-    pageIdentity,
-  );
-  export const RegisterModule = new IdentifiedRegisteringProxy<ModuleInfo>(
+  export const RegisterPage = new OwnedRegisteringProxy<PageInfo>(pageIdentity);
+  export const RegisterModule = new OwnedRegisteringProxy<ModuleInfo>(
     moduleIdentity,
   );
   export const RegisterDynamicMenuProvider =
