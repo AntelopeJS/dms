@@ -41,7 +41,8 @@
       "settings": "Settings"
     },
     "security": "Security",
-    "audit_log": "Audit log"
+    "audit_log": "Audit log",
+    "agent_actions": "Agent actions"
   },
   "footer": {
     "french": "French",
@@ -125,7 +126,8 @@
         "preset_store": "Discover available presets",
         "module_store": "Discover available modules",
         "component_store": "Discover available components",
-        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent."
+        "audit_log": "Who changed which record, and when: every write made in a table, by a member or their agent.",
+        "agent_actions": "Whether agents acting for members, in the chat or an outside MCP client, may run dashboard actions. Each action is confirmed by the member first."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -721,6 +723,14 @@
           "ip": "IP address",
           "actor_id": "Member ID"
         }
+      },
+      "agent_actions": {
+        "section_title": "Dashboard actions",
+        "section_description": "Off by default. Members also need the \"Run dashboard actions through an agent\" permission.",
+        "enabled_title": "Let agents run dashboard actions",
+        "enabled_description": "Add, edit, archive, restore and custom row actions, as the member, with their permissions.",
+        "permission_title": "Run dashboard actions through an agent",
+        "permission_description": "An agent acting for the member may run the dashboard actions the member holds, once the member confirms each one."
       }
     },
     "dms_preview": {

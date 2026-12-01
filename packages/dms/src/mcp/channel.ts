@@ -1,0 +1,16 @@
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+
+/**
+ * The way back to the client while a tool call runs: a tool that needs to
+ * ask the client something switches the call's answer to a server-sent event
+ * stream and sends JSON-RPC requests on it, ahead of its result.
+ */
+export interface McpChannel {
+  /**
+   * Whether the client's session declared the `elicitation` capability at
+   * `initialize`, and the request accepts an event stream.
+   */
+  canElicit: boolean;
+  /** Sends one JSON-RPC message ahead of the call's result, opening the stream on the first. */
+  send(message: JsonValue): void;
+}
