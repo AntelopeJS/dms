@@ -11,6 +11,7 @@ import {
   isBoolean,
   isRecord,
   isString,
+  nullable,
   objectOf,
   recordOf,
 } from "./json.mjs";
@@ -27,12 +28,20 @@ const JAVASCRIPT_FILE = /\.[cm]?js$/u;
  * @typedef {{ admin: Callable, dropDatabase: Callable }} Database The calls made on a driver database
  * @typedef {{ listDatabases: Callable }} Admin The call made on a driver's admin handle
  * @typedef {{ command: Callable }} Commander The call that runs a server command on a driver's admin handle
+ * @typedef {{ collection: Callable }} Collections The call that opens a collection on a driver database
+ * @typedef {{ findOne: Callable }} Finder The call that reads one document of a driver collection
  */
 
 /** The server version the backend test harness pins, already cached by it. */
 const MONGO_VERSION = "8.0.8";
 const READY_TIMEOUT_MS = 30_000;
 const PRIMARY_POLL_MS = 100;
+
+/** The collection of `@antelopejs/mongodb` that holds the `tenants` table of the `dms-core` schema. */
+const TENANTS_COLLECTION = "dms-core__tenants";
+
+/** The id of the tenant row the backend creates for itself. */
+const DEFAULT_TENANT_ID = "default";
 
 /** The code mongod answers `replSetInitiate` with when its data folder already holds the set, as on a restart. */
 const ALREADY_INITIALIZED = 23;
@@ -129,6 +138,26 @@ function isAdmin(value) {
 function isCommander(value) {
   return isObjectLike(value) && "command" in value && isCallable(value.command);
 }
+
+/**
+ * @param {unknown} value
+ * @returns {value is Collections} True for an object with a `collection` function
+ */
+function isCollections(value) {
+  return (
+    isObjectLike(value) && "collection" in value && isCallable(value.collection)
+  );
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is Finder} True for an object with a `findOne` function
+ */
+function isFinder(value) {
+  return isObjectLike(value) && "findOne" in value && isCallable(value.findOne);
+}
+
+const isTenantRow = objectOf({}, { provisioningPending: isBoolean });
 
 const isDatabaseList = objectOf({
   databases: arrayOf(objectOf({ name: isString })),
@@ -449,5 +478,34 @@ export function dropRunDatabases(url, prefix, from) {
 export function dropDatabase(url, name, from) {
   return withClient(url, from, async (client) => {
     await databaseOf(client, name).dropDatabase();
+  });
+}
+
+/**
+ * Whether the backend on `database` finished provisioning its `default`
+ * tenant: the row exists and its `provisioningPending` marker is not true.
+ *
+ * @param {string} url The server URL
+ * @param {string} database The database the backend serves
+ * @param {string[]} from Folders to resolve the driver from
+ * @returns {Promise<boolean>} True once the tenant is provisioned
+ */
+export function defaultTenantProvisioned(url, database, from) {
+  return withClient(url, from, async (client) => {
+    /** @type {unknown} */
+    const handle = client.db(database);
+    if (!isCollections(handle))
+      throw new TypeError(`MongoClient.db(${database}) has no collection`);
+    /** @type {unknown} */
+    const tenants = handle.collection(TENANTS_COLLECTION);
+    if (!isFinder(tenants))
+      throw new TypeError(`${TENANTS_COLLECTION} has no findOne`);
+    const row = decode(
+      nullable(isTenantRow),
+      await tenants.findOne({ _id: DEFAULT_TENANT_ID }),
+      TENANTS_COLLECTION,
+      "a tenant row or none",
+    );
+    return row !== null && row.provisioningPending !== true;
   });
 }

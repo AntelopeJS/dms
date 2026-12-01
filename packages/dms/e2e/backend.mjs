@@ -5,6 +5,7 @@ import { dropDatabase } from "./mongo.mjs";
 import { resolutionFolders } from "./launch.mjs";
 import { killRecorded, stopRecorded } from "./processes.mjs";
 import {
+  backendReady,
   ensureApi,
   launchBackend,
   liveBackends,
@@ -12,7 +13,6 @@ import {
   runBackendMode,
   startBackend,
 } from "./stack.mjs";
-import { waitForBackend } from "./waits.mjs";
 import { recordTiming, stopwatch, timed } from "./timing.mjs";
 
 /** @typedef {import("./run-state.mjs").RunState} RunState */
@@ -132,7 +132,7 @@ async function fits(state, standby, { database, mode }) {
   if (standby.database !== database) return false;
   if ((standby.mode ?? "production") !== mode) return false;
   const stop = stopwatch();
-  const answers = await waitForBackend(standby).then(
+  const answers = await backendReady(state, standby).then(
     () => true,
     () => false,
   );
@@ -169,7 +169,7 @@ async function backendOn(state, wanted) {
   await retire(state, spares);
   return timed(state, "backend-start", async () => {
     const backend = await launchBackend(state, database, undefined, mode);
-    await waitForBackend(backend);
+    await backendReady(state, backend);
     return backend;
   });
 }

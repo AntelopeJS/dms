@@ -14,7 +14,11 @@ import { checkoutOf } from "./git.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { currentNamespaces, isSameProcess } from "./identity.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
-import { dropRunDatabases, startMongod } from "./mongo.mjs";
+import {
+  defaultTenantProvisioned,
+  dropRunDatabases,
+  startMongod,
+} from "./mongo.mjs";
 import {
   restartablePort,
   runToEnd,
@@ -335,6 +339,25 @@ export function liveBackends(state) {
 }
 
 /**
+ * Waits until a backend of the run answers and has provisioned its `default`
+ * tenant in the run's MongoDB.
+ *
+ * @param {RunState} state The run
+ * @param {import("./run-state.mjs").BackendRecord} backend The backend
+ * @returns {Promise<void>} Resolves once it is ready
+ * @throws When it exits first, or is not ready in time, naming its log
+ */
+export function backendReady(state, backend) {
+  return waitForBackend(backend, () =>
+    defaultTenantProvisioned(
+      state.mongoUrl,
+      backend.database,
+      resolutionFolders(state),
+    ),
+  );
+}
+
+/**
  * Starts the run's backend on `state.database`, from the run's build or
  * `build`, and points the API at it once it answers.
  *
@@ -347,7 +370,7 @@ export async function startBackend(state, build, mode) {
   await ensureApi(state);
   const backend = await launchBackend(state, state.database, build, mode);
   record(state, backend);
-  await waitForBackend(backend);
+  await backendReady(state, backend);
   writeTarget(apiTargetFile(state.dir), backend.port);
   await awaitDashboard(state);
 }
