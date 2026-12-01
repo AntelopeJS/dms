@@ -266,6 +266,18 @@ export class PageCaptureStore {
     });
   }
 
+  /**
+   * Drops everything the store holds of the mockup `name`, from memory and
+   * from disk: the mockup was deleted, or renamed, and one made later under
+   * the name starts with no capture.
+   */
+  forget(name: MockupName): Promise<void> {
+    return this.exclusive(name, async () => {
+      this.mockups.delete(name);
+      await this.discard(this.folder(name));
+    });
+  }
+
   private folder(name: MockupName): string {
     return join(this.root, name);
   }

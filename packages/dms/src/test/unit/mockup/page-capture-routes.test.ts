@@ -303,6 +303,82 @@ describe("[unit] mockup routes: what the captures refuse", () => {
   });
 });
 
+describe("[unit] mockup routes: the captures of a mockup that is deleted or renamed", () => {
+  const served = serveMockupRoutes(spec("home"));
+  const cacheOf = (name: string) =>
+    join(
+      served().dir,
+      "node_modules",
+      ".cache",
+      "dms",
+      "mockup-captures",
+      name,
+    );
+  const hasFolder = (path: string) =>
+    readdir(path).then(
+      () => true,
+      () => false,
+    );
+
+  async function create(name: string): Promise<void> {
+    const folder = join(served().dir, "mockups", name);
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, "spec.json"), spec("home"));
+    const kept = await served().owner.put(
+      `${MOCKUP_API}/${name}/captures/home`,
+      capture(),
+      { validateStatus: () => true },
+    );
+    expect(kept.status).to.equal(200);
+  }
+
+  const listed = async (name: string) =>
+    listedSchema.parse(
+      (await served().owner.get(`${MOCKUP_API}/${name}/captures`)).data,
+    );
+
+  it("drops the captures of a mockup that is deleted, from disk and from memory, so one made under its name starts with none (fails when a deleted mockup's images outlive it)", async () => {
+    await create("stale");
+    expect(await hasFolder(cacheOf("stale"))).to.equal(true);
+
+    const removed = await served().owner.delete(`${MOCKUP_API}/stale`, {
+      validateStatus: () => true,
+    });
+    const folder = join(served().dir, "mockups", "stale");
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, "spec.json"), spec("home"));
+
+    expect(removed.status).to.equal(200);
+    expect(await hasFolder(cacheOf("stale"))).to.equal(false);
+    expect(await listed("stale")).to.deep.equal({});
+  });
+
+  it("drops the captures of the name a mockup is renamed from, and keeps nothing under the new one (fails when a renamed mockup leaves its images under its old name)", async () => {
+    await create("moved");
+
+    const renamed = await served().owner.patch(
+      `${MOCKUP_API}/moved`,
+      { name: "moved-on" },
+      { validateStatus: () => true },
+    );
+    const folder = join(served().dir, "mockups", "moved");
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, "spec.json"), spec("home"));
+
+    expect(renamed.status).to.equal(200);
+    expect(await hasFolder(cacheOf("moved"))).to.equal(false);
+    expect(await listed("moved")).to.deep.equal({});
+  });
+
+  it("keeps the captures of a mockup whose title alone changes, since its pages are the same (fails when any rename drops them)", async () => {
+    await create("titled");
+
+    await served().owner.patch(`${MOCKUP_API}/titled`, { title: "Retitled" });
+
+    expect(Object.keys(await listed("titled"))).to.deep.equal(["home"]);
+  });
+});
+
 describe("[unit] page capture store", () => {
   const DESK = parseMockupName("desk");
   const HOME = new Set(["home"]);
