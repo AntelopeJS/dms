@@ -109,10 +109,20 @@ describe("sketch tokens", () => {
 let app: App | undefined;
 let host: HTMLElement;
 
-/** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text it would show. */
-const UTooltip: FunctionalComponent<{ text?: string }> = (props, { slots }) =>
-  h("span", { "data-tooltip": props.text ?? "" }, slots.default?.());
-UTooltip.props = ["text"];
+/** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text it would show and the side it opens on. */
+const UTooltip: FunctionalComponent<{
+  text?: string;
+  content?: { side?: string };
+}> = (props, { slots }) =>
+  h(
+    "span",
+    {
+      "data-tooltip": props.text ?? "",
+      "data-tooltip-side": props.content?.side ?? "",
+    },
+    slots.default?.(),
+  );
+UTooltip.props = ["text", "content"];
 
 const UIcon: FunctionalComponent<{ name?: string }> = (props) =>
   h("i", { "data-icon": props.name });
@@ -217,7 +227,7 @@ describe("sketch frame", () => {
     );
   });
 
-  it("is labelled Custom, its caption kept off screen behind a help icon whose tooltip shows it and which it describes (fails when the caption is drawn beside the label or the icon loses its name or description)", async () => {
+  it("is labelled Custom, its caption kept off screen behind a help icon whose tooltip shows it to the icon's right and which it describes (fails when the caption is drawn beside the label, the tooltip opens below the icon, or the icon loses its name or description)", async () => {
     mountSketch({ html: "<p>x</p>", height: 320, caption: "Hero idea" });
     await settle();
     expect(
@@ -234,9 +244,9 @@ describe("sketch frame", () => {
       "dms.block_preview.sketch_caption_help",
     );
     expect(help?.getAttribute("aria-describedby")).toBe(caption?.id);
-    expect(help?.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
-      "Hero idea",
-    );
+    const tooltip = help?.closest("[data-tooltip]");
+    expect(tooltip?.getAttribute("data-tooltip")).toBe("Hero idea");
+    expect(tooltip?.getAttribute("data-tooltip-side")).toBe("right");
     expect(frame()?.getAttribute("title")).toBe("Hero idea");
   });
 

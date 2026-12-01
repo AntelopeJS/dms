@@ -21,10 +21,10 @@ defineOptions({ inheritAttrs: false });
 /**
  * Draws a sketch node: static HTML and CSS of a part that is not a DMS block,
  * in a sandboxed frame, marked as custom so it is never mistaken for a block.
- * Its caption shows in a tooltip on a help icon beside the mark, and describes
- * that icon to screen readers. A link of the sketch to a page of the mockup
- * opens it in the window holding the dashboard, on the row `routeParams` names
- * when it passes one.
+ * Its caption shows in a tooltip to the right of a help icon beside the mark,
+ * and describes that icon to screen readers. A link of the sketch to a page of
+ * the mockup opens it in the window holding the dashboard, on the row
+ * `routeParams` names when it passes one.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -77,7 +77,7 @@ const sandbox = computed(() => sketchSandbox(props.sketch.html));
     >
       <span class="ps-2" data-dms-preview-sketch-label>{{ label }}</span>
       <template v-if="sketch.caption">
-        <UTooltip :text="sketch.caption">
+        <UTooltip :text="sketch.caption" :content="{ side: 'right' }">
           <button
             type="button"
             class="hover:text-default focus-visible:ring-primary inline-flex rounded-full focus-visible:ring-2 focus-visible:outline-none"
