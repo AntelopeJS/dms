@@ -275,6 +275,39 @@ describe("what the modules put in the navigation", () => {
     expect(navigationOf([SAAS]).workspace).toBe(undefined);
   });
 
+  it("marks the store card of an installed module that provides tenancy and no other, and the navigation guard keeps the mark and refuses one that is not true (fails when the card drops the mark so the sidebar cannot hide its widgets, a module that does not run or a custom one carries it, or the guard lets a non-true mark in)", () => {
+    const mailing = installedModule({
+      id: "mailing",
+      title: "Mailing",
+      icon: "i-ph-envelope-simple",
+      package: "@antelopejs/dms-mailing",
+    });
+    const payments = missingModule({
+      id: "payments",
+      title: "$modules.store.catalog.payments.title",
+      icon: "i-ph-credit-card",
+      package: "@antelopejs/dms-payments",
+    });
+    const navigation = navigationOf([SAAS, mailing, payments, FLEET]);
+
+    expect(
+      navigation.modules?.map((card) => [card.id, card.tenancy ?? false]),
+    ).toEqual([
+      ["saas", true],
+      ["mailing", false],
+      ["payments", false],
+      ["fleet", false],
+    ]);
+    expect(isPreviewNavigation(navigation)).toBe(true);
+    const [saas, ...others] = navigation.modules ?? [];
+    expect(
+      isPreviewNavigation({
+        ...navigation,
+        modules: [{ ...saas, tenancy: 1 }, ...others],
+      }),
+    ).toBe(false);
+  });
+
   it("never lists a module page in the spec's sections, with or without a tenancy module (fails when a module's page falls back into the default section)", () => {
     for (const modules of [[FLEET], [SAAS, FLEET]]) {
       expect(

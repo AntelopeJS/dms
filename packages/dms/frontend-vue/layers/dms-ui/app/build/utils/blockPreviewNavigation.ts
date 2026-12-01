@@ -78,6 +78,8 @@ export interface PreviewStoreModule {
   installed: boolean;
   /** `ajs project modules add <package>`; only for a catalog module the project does not run. */
   command?: string;
+  /** The module runs and owns a tenant access gate: the app is multi-tenant. */
+  tenancy?: true;
   /** The pages it adds, extends or registers, in order; the first one the mockup draws opens when the card is picked. */
   pages: PreviewStorePage[];
   settings: PreviewStoreSetting[];
@@ -197,6 +199,7 @@ export function isStoreModule(value: unknown): value is PreviewStoreModule {
     isOptionalString(value.package) &&
     isBoolean(value.installed) &&
     isOptionalString(value.command) &&
+    (value.tenancy === undefined || value.tenancy === true) &&
     Array.isArray(value.pages) &&
     value.pages.every(isStorePage) &&
     Array.isArray(value.settings) &&

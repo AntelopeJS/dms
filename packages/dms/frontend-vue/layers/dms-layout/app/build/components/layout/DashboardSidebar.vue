@@ -18,6 +18,7 @@ import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/Blo
 import MockupWorkspaceSwitcher from "#dms-ui/app/entries/components/block-preview/MockupWorkspaceSwitcher";
 import { useInstalledModuleCount } from "../../../composables/page/useInstalledModules";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
+import { widgetBelongsTo } from "#dms-ui/app/entries/utils/mockupModuleNavigation";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestModuleStore,
@@ -34,10 +35,12 @@ import {
  * store, and the app's own menu gone. The app's favorites stay out. The
  * widgets are the ones the dashboard has registered, as the real menu draws
  * them; in SaaS mode a workspace switcher over the spec's tenants is drawn
- * above them, and the mockup's own sketches follow them. Everything else is
- * drawn as in the dashboard and acts on nothing. With `lockedCollapsed` it is the real sidebar fixed to its icon
- * rail: no fold control, the size and the mobile menu ignored, and the
- * dashboard's persisted collapsed state read and written by no one.
+ * above them in place of the widgets of the modules that provide tenancy, and
+ * the mockup's own sketches follow them. Everything else is drawn as in the
+ * dashboard and acts on nothing. With `lockedCollapsed` it is the real sidebar
+ * fixed to its icon rail: no fold control, the size and the mobile menu
+ * ignored, and the dashboard's persisted collapsed state read and written by
+ * no one.
  */
 const props = defineProps<{
   navigation?: PreviewNavigation;
@@ -158,9 +161,19 @@ const sidebarModule = computed(() => {
 const isInModule = computed(() => sidebarModule.value !== undefined);
 const { widgets: sidebarWidgets } = useSidebarWidgets();
 
+/** While the frame draws the mockup's workspace switcher, a module that provides tenancy has none of its own widgets drawn: its real switcher would be a second one. */
+const tenancyModuleIds = computed(() =>
+  props.navigation?.workspace
+    ? (props.navigation.modules ?? [])
+        .filter((module) => module.tenancy === true)
+        .map((module) => module.id)
+    : [],
+);
 const visibleSidebarWidgets = computed(() =>
-  sidebarWidgets.value.filter((widget) =>
-    isSidebarWidgetVisible(widget, sidebarModule.value?.id),
+  sidebarWidgets.value.filter(
+    (widget) =>
+      isSidebarWidgetVisible(widget, sidebarModule.value?.id) &&
+      !tenancyModuleIds.value.some((id) => widgetBelongsTo(widget, id)),
   ),
 );
 const widgetsAtPosition = (position: SidebarWidgetPosition) =>

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { StoreListing } from "#dms-core/app/types/module-store";
 import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
+import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
 
 /**
  * The module store a mockup draws when its sidebar's Modules button is
@@ -59,10 +60,7 @@ function widgetName(id: string): string {
 function widgetsOf(module: PreviewStoreModule): string[] {
   if (module.package === undefined || !module.installed) return [];
   return sidebarWidgets.value
-    .filter(
-      (widget) =>
-        widget.module === module.id || widget.id.startsWith(`${module.id}:`),
-    )
+    .filter((widget) => widgetBelongsTo(widget, module.id))
     .map((widget) => widgetName(widget.id));
 }
 

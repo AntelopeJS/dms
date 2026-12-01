@@ -6,7 +6,7 @@ import type {
   PreviewStorePage,
 } from "./blockPreviewNavigation";
 import type { MockupModule, MockupPageState } from "./mockup";
-import { placeModule } from "./mockupModules";
+import { placeModule, providesTenancy } from "./mockupModules";
 
 /** The fields of a page the module views read. */
 export type ModulePage = Pick<
@@ -84,6 +84,17 @@ export function activeModule(
   };
 }
 
+/** A sidebar widget as far as its module is concerned: the registered id and the module it is scoped to. */
+export interface ModuleWidget {
+  id: string;
+  module?: string;
+}
+
+/** Whether a sidebar widget belongs to the module `id`: it is scoped to it, or its id is prefixed with `<id>:`. */
+export function widgetBelongsTo(widget: ModuleWidget, id: string): boolean {
+  return widget.module === id || widget.id.startsWith(`${id}:`);
+}
+
 function specPage(page: ModulePage): PreviewStorePage {
   return { ...itemOf(page), ownerOnly: page.place.kind === "module" };
 }
@@ -129,6 +140,7 @@ export function storeModules(
     installed: module.kind === "custom" || module.installed,
     ...(module.kind === "catalog" &&
       !module.installed && { command: module.command }),
+    ...(providesTenancy(module) && { tenancy: true as const }),
     pages: [
       ...listedPages(module, pages).map(specPage),
       ...registeredPages(module),
