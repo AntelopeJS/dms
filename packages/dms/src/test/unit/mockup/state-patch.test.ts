@@ -84,7 +84,7 @@ describe("[unit] mockup state patches: what changed between two states", () => {
     });
   });
 
-  it("sends a page that came whole, and the order it came in", () => {
+  it("sends a page that came whole, and the order it came in (fails when a new page is sent by its id alone, or lands at the end whatever its place)", () => {
     const previous = stateOf([home]);
 
     const patch = patchBetween(previous, {
@@ -129,7 +129,7 @@ describe("[unit] mockup state patches: what changed between two states", () => {
     });
   });
 
-  it("sends the fields that changed and the ones that went, and not the ones that stayed", () => {
+  it("sends the fields that changed and the ones that went, and not the ones that stayed (fails when a dropped field is left on the viewer, or every field is resent)", () => {
     const previous = stateOf([home], {
       title: "Desk",
       connection: "crm",
@@ -156,7 +156,7 @@ describe("[unit] mockup state patches: what changed between two states", () => {
     });
   });
 
-  it("compares what a page holds, not the object: a page rebuilt equal is not sent, and a change deep in its tree is", () => {
+  it("compares what a page holds, not the object: a page rebuilt equal is not sent, and a change deep in its tree is (fails when pages are compared by reference, or only their top level)", () => {
     const previous = stateOf([orders]);
     const rebuilt = structuredClone(orders);
     const deeper = page("orders", "Orders", [
