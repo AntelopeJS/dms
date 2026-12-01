@@ -203,6 +203,7 @@ jobs:
           interface: "true"
 
       - run: pnpm --dir packages/dms/frontend-vue typecheck
+      - run: pnpm --dir packages/dms/playground typecheck:frontend
 
   dependents:
     needs: select
