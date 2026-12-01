@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentInfo } from "#dms-core/app/types/page";
+import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { isObject } from "../../../../dms-core/app/utils/type-check";
 import {
   type Slot,
@@ -158,12 +159,19 @@ function checkRequiredFields(): boolean {
   return missing.length === 0;
 }
 
-const resolveComponentRef = (component: ComponentInfo | undefined) => {
-  const name = component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-};
+const fieldComponents = computed(
+  () =>
+    new Map(
+      props.fields.map((field) => [
+        field.id,
+        resolveDataComponent(field.component, resolveDmsComponent),
+      ]),
+    ),
+);
 
-const bodyComponent = computed(() => resolveComponentRef(props.component));
+const bodyComponent = computed(() =>
+  resolveDataComponent(props.component, resolveDmsComponent),
+);
 
 const isOpen = ref(true);
 const typedText = ref("");
@@ -432,7 +440,7 @@ function handleCancel() {
           :data-confirm-field="field.id"
         >
           <component
-            :is="resolveComponentRef(field.component)"
+            :is="fieldComponents.get(field.id)"
             :id="`confirm-field-${field.id}`"
             v-model="values[field.id]"
             v-bind="field.component.options ?? {}"

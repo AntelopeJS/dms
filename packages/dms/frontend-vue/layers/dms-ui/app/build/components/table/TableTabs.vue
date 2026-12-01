@@ -5,7 +5,8 @@ import { MONO_CHIP_CLASS } from "../../utils/monoChip";
 import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
-import { toneTextClass } from "../../utils/tone";
+import { toneTextClass, uiColorVar } from "../../utils/tone";
+import { safeLinkTarget } from "../../utils/link";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
 
 export interface TableTabItem {
@@ -149,10 +150,14 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="tab.to ? DmsLink : 'button'"
+      :is="safeLinkTarget(tab.to) ? DmsLink : 'button'"
       v-for="tab in props.tabs"
       :key="tab.id"
-      v-bind="tab.to ? { to: tab.to } : { type: 'button' }"
+      v-bind="
+        safeLinkTarget(tab.to)
+          ? { to: safeLinkTarget(tab.to) }
+          : { type: 'button' }
+      "
       :class="
         ui.tab({
           active: isActive(tab),
@@ -174,7 +179,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : ''"
         :style="
           tab.iconColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.iconColor})` }
+            ? { color: uiColorVar(tab.iconColor) }
             : undefined
         "
       />
@@ -182,7 +187,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="ui.label()"
         :style="
           tab.textColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.textColor})` }
+            ? { color: uiColorVar(tab.textColor) }
             : undefined
         "
       >

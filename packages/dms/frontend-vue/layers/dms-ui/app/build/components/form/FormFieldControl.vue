@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { pageLink } from "../../composables/page/pageUrlValues";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type {
   FormField,
@@ -38,10 +39,9 @@ const showsDisplay = computed(
       hasRows(state.value[props.field.id])
     ),
 );
-const component = computed(() => {
-  const name = props.field.component.componentName;
-  return name ? resolveDmsComponent(name) || name : null;
-});
+const component = computed(() =>
+  resolveDataComponent(props.field.component, resolveDmsComponent),
+);
 
 const hint = computed(() =>
   props.field.hint && !isDisabled.value

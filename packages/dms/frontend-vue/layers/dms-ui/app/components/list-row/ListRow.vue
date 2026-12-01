@@ -6,6 +6,7 @@ import DmsIconWell, {
   type IconWellTone,
 } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
+import { safeLinkTarget } from "../../build/utils/link";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
@@ -239,10 +240,11 @@ const ui = computed(() =>
   }),
 );
 
+const linkTo = computed(() =>
+  props.bare ? undefined : safeLinkTarget(props.to),
+);
 const rootTag = computed(() =>
-  props.to && !props.bare
-    ? resolveComponent("DmsLink")
-    : safeTag(props.as, "div"),
+  linkTo.value ? resolveComponent("DmsLink") : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),
@@ -250,11 +252,7 @@ const unreadText = computed(
 </script>
 
 <template>
-  <component
-    :is="rootTag"
-    :to="props.to && !props.bare ? props.to : undefined"
-    :class="ui.root()"
-  >
+  <component :is="rootTag" :to="linkTo" :class="ui.root()">
     <div :class="props.bare ? 'contents' : ui.lead()">
       <span
         v-if="hasLeadingMarker"

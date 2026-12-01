@@ -5,6 +5,7 @@ import { useComposedText } from "../../../../../dms-core/app/composables/transla
 
 import DmsTrendBadge from "../../chart/internal/TrendBadge.vue";
 import DmsSparklineChart from "../../chart/internal/SparklineChart.vue";
+import { safeLinkTarget } from "../../../build/utils/link";
 
 interface Props {
   item: TopListItem;
@@ -55,8 +56,8 @@ const barStyle = computed(() => ({
     ]"
   >
     <DmsLink
-      v-if="item.to"
-      :to="item.to"
+      v-if="safeLinkTarget(item.to)"
+      :to="safeLinkTarget(item.to)"
       class="absolute inset-0 z-10"
       :aria-label="titleDisplay"
     />

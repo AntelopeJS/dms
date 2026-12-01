@@ -2,7 +2,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as Vue from "vue";
 import { useFormField } from "@nuxt/ui/composables/useFormField";
+import { registerDmsComponent } from "#dms/frontend-module";
 import Repeater from "../layers/dms-ui/app/components/form/components/InputRepeater.vue";
+
+const CellInput: Vue.FunctionalComponent = (_, { attrs }) =>
+  Vue.h("input", attrs);
+registerDmsComponent("RepeaterStackedCellInput", CellInput);
 
 let app: Vue.App | undefined;
 
@@ -22,7 +27,7 @@ it("hides the column heads and labels each field once stacked", async () => {
         columns: ["Product", "Quantity", "Optional"].map((label) => ({
           id: label.toLowerCase(),
           label,
-          component: { componentName: "input" },
+          component: { componentName: "RepeaterStackedCellInput" },
         })),
         modelValue: [
           { product: "Panel", quantity: 251 },

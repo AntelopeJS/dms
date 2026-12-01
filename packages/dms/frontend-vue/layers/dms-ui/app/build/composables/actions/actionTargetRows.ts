@@ -16,18 +16,12 @@ import { currentPageUrlValues } from "../page/pageUrlValues";
 import { resolveComponentChildren } from "../../../utils/componentTree";
 import TargetComponentTree from "../../components/containers/TargetComponentTree.vue";
 import { resolveConfirmText } from "../confirm/confirmDialogTexts";
+import { resolveDataComponent } from "../../utils/dataComponent";
 
 const DEFAULT_ROW_ID_KEY = "_id";
 const NO_ROW_ROUTE = async (): Promise<undefined> => undefined;
 const NOT_FOUND_TITLE_KEY = "side_panel.not_found.title";
 const NOT_FOUND_DESCRIPTION_KEY = "side_panel.not_found.description";
-
-export function resolveTargetComponent(componentName: string): Component;
-export function resolveTargetComponent(
-  componentName: string,
-): Component | string {
-  return resolveDmsComponent(componentName) || componentName;
-}
 
 export const targetComponentOf = (
   componentName: string,
@@ -35,7 +29,7 @@ export const targetComponentOf = (
 ): Component =>
   info.children?.length
     ? TargetComponentTree
-    : resolveTargetComponent(componentName);
+    : resolveDataComponent({ ...info, componentName }, resolveDmsComponent);
 
 export function createTargetRows(config: ActionTargetsConfig) {
   const rowIdOf = (row?: Data): string | undefined => {
@@ -96,7 +90,7 @@ export function createTargetRows(config: ActionTargetsConfig) {
     if (!component?.componentName || !children?.length) return options;
     const targetTree: ResolvedComponentInfo = {
       id: component.componentName,
-      component: resolveTargetComponent(component.componentName),
+      component: resolveDataComponent(component, resolveDmsComponent),
       componentName: component.componentName,
       children: resolveComponentChildren(
         tokens ? fillRowChildren(children, tokens) : children,

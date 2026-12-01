@@ -16,6 +16,7 @@ import type { Component } from "vue";
 import { computed, useId, useSlots } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
 import { DOT_GRID } from "../../build/utils/dotGrid";
+import { cssLength } from "../../build/utils/renderSafety";
 
 const ZOOM_RESET_LEVEL = 1;
 const ZOOM_TRANSITION_MS = 200;
@@ -95,6 +96,9 @@ interface Props {
   zoomReadout?: boolean;
 }
 
+/** The canvas fills its parent unless given a CSS length. */
+const CANVAS_HEIGHT = "100%";
+
 /** Undeclared VueFlow props and events pass through `$attrs`. */
 const props = withDefaults(defineProps<Props>(), {
   nodes: () => [],
@@ -108,7 +112,7 @@ const props = withDefaults(defineProps<Props>(), {
   controls: true,
   minimap: false,
   fitViewOnInit: true,
-  height: "100%",
+  height: CANVAS_HEIGHT,
   deletableNodes: false,
   deleteKeyCode: undefined,
   deleteBadge: true,
@@ -205,7 +209,11 @@ defineExpose(flow);
 </script>
 
 <template>
-  <div class="dms-flow-canvas" :style="{ height }" @keydown="onKeydown">
+  <div
+    class="dms-flow-canvas"
+    :style="{ height: cssLength(height) ?? CANVAS_HEIGHT }"
+    @keydown="onKeydown"
+  >
     <VueFlow
       :id="flowId"
       :nodes="nodes"
