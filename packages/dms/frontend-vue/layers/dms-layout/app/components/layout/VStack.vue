@@ -3,11 +3,12 @@ import { computed } from "vue";
 import {
   alignmentMap,
   distributionMap,
-  STACK_SPACING,
   type StackAlignment,
   type StackDistribution,
 } from "../../composables/layout/stack-types";
-import { cssLength, flexGrow } from "#dms-ui/app/build/utils/renderSafety";
+import { cssLength, flexGrow } from "#dms-ui/app/entries/utils/renderSafety";
+
+const DEFAULT_SPACING = "8px";
 
 interface VStackProps {
   alignment?: StackAlignment;
@@ -19,10 +20,9 @@ interface VStackProps {
 const props = withDefaults(defineProps<VStackProps>(), {
   alignment: "center",
   distribution: "start",
-  spacing: STACK_SPACING,
 });
 
-const gap = computed(() => cssLength(props.spacing) ?? STACK_SPACING);
+const gap = computed(() => cssLength(props.spacing) ?? DEFAULT_SPACING);
 </script>
 
 <template>

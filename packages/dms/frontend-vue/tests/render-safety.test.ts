@@ -23,7 +23,7 @@ import {
   cssLength,
   isUnsafeOptionKey,
   safeTag,
-} from "../layers/dms-ui/app/build/utils/renderSafety";
+} from "../layers/dms-ui/app/entries/utils/renderSafety";
 import {
   collectPreviewIssues,
   resolvePreviewTree,
@@ -230,7 +230,7 @@ describe("a preview tree's options and slots", () => {
 });
 
 describe("atoms that render a tag their caller names", () => {
-  it.each([
+  it.each<[string, Component]>([
     ["DmsCardPanel", CardPanel],
     ["DmsEyebrowLabel", EyebrowLabel],
     ["DmsSectionHeader", SectionHeader],
@@ -262,7 +262,7 @@ describe("atoms that render a tag their caller names", () => {
 });
 
 describe("stack values written into style", () => {
-  it.each([
+  it.each<[string, Component, Record<string, string>]>([
     [
       "DmsHStack",
       HStack,
