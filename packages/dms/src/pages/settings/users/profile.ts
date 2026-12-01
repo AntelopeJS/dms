@@ -215,7 +215,7 @@ export class ProfileSettingsController extends PageController("profile", {
     assert(
       body && isObject(body) && !Array.isArray(body),
       HTTP_BAD_REQUEST,
-      "Invalid profile",
+      "$dms.refusals.body.not_an_object",
     );
     assert(
       !("password" in body && body.password),
