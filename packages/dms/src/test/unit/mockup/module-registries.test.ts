@@ -3,11 +3,13 @@ import { RunWithModuleContext } from "@antelopejs/interface-core/modules";
 import {
   Category,
   internal as pageInternal,
+  type ModuleInfo,
   PageController,
   PageMetadata,
   RegisterModule,
   workspaceSettingsCategory,
 } from "@antelopejs/interface-dms/page";
+import { moduleRootCategories } from "@antelopejs/interface-dms/page/internal/registry";
 import { expect } from "chai";
 import {
   internal as tenantAccess,
@@ -63,11 +65,17 @@ async function registerFakeModules(): Promise<Array<() => void>> {
     components: [],
   };
   await RunWithModuleContext({ module: OWNER }, async () => {
-    RegisterModule({
+    const info: ModuleInfo = {
       id: ID,
       title: "SaaS",
       description: "Workspaces, plans and subscription billing.",
       icon: "i-ph-buildings",
+    };
+    const root = RegisterModule(info);
+    undo.push(() => {
+      pageInternal.RegisterModule.unregister(info);
+      pageInternal.RegisterCategory.unregister(root);
+      moduleRootCategories.delete(ID);
     });
     for (const [id, name] of [
       [GENERAL, "General"],
@@ -88,7 +96,9 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       module: ID,
       hidden: true,
     });
-    await GetMetadata(hidden, PageMetadata).Register();
+    const hiddenMetadata = GetMetadata(hidden, PageMetadata);
+    await hiddenMetadata.Register();
+    undo.push(() => hiddenMetadata.Dispose());
     pageInternal.RegisterPageExtension.register(extension);
     undo.push(() => pageInternal.RegisterPageExtension.unregister(extension));
     RegisterTenantAccessGate(gate);
@@ -99,14 +109,22 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       displayName: "Not the module's",
       category: workspaceSettingsCategory,
     });
-    await GetMetadata(own, PageMetadata).Register();
+    const ownMetadata = GetMetadata(own, PageMetadata);
+    await ownMetadata.Register();
+    undo.push(() => ownMetadata.Dispose());
     const declared = PageController("mreg-workspaces", {
       displayName: "Workspaces",
       description: "Every workspace of the app.",
       module: ID,
     });
-    await GetMetadata(declared, PageMetadata).Register();
-    Category("mreg-section", { displayName: "Section", module: ID });
+    const declaredMetadata = GetMetadata(declared, PageMetadata);
+    await declaredMetadata.Register();
+    undo.push(() => declaredMetadata.Dispose());
+    const section = Category("mreg-section", {
+      displayName: "Section",
+      module: ID,
+    });
+    undo.push(() => pageInternal.RegisterCategory.unregister(section));
   });
   return undo;
 }
