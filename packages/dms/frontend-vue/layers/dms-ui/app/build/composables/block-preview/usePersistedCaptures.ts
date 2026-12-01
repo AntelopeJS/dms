@@ -110,12 +110,16 @@ export function usePersistedCaptures(name: string) {
     if (isSending) return;
     isSending = true;
     try {
-      for (const [page, upload] of waiting) {
-        if (waiting.get(page) !== upload) continue;
-        const isKept = await put(page, upload);
-        upload.attempts += 1;
-        if (waiting.get(page) !== upload) continue;
-        if (isKept || upload.attempts >= MAX_ATTEMPTS) waiting.delete(page);
+      let pass = [...waiting];
+      while (pass.length > 0) {
+        for (const [page, upload] of pass) {
+          if (waiting.get(page) !== upload) continue;
+          const isKept = await put(page, upload);
+          upload.attempts += 1;
+          if (waiting.get(page) !== upload) continue;
+          if (isKept || upload.attempts >= MAX_ATTEMPTS) waiting.delete(page);
+        }
+        pass = [...waiting].filter(([, upload]) => upload.attempts === 0);
       }
     } finally {
       isSending = false;
