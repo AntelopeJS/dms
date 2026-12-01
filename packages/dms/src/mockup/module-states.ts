@@ -48,7 +48,7 @@ function settingOf(
  * What the registries hold of the module `entry`, run by the runtime modules
  * `owners`: the root it registers under the catalog id, the pages and
  * settings entries those modules registered or a page declared as its own,
- * the page extensions, and whether it owns a tenant access gate. A settings
+ * none of them hidden from the menu, the page extensions, and whether it owns a tenant access gate. A settings
  * page carries no `module`, so its owner is the AntelopeJS module that
  * registered it.
  */
@@ -67,10 +67,15 @@ function installedModule(
     )
     .sort(byFullId);
   const settingCategories = registry.categories
-    .filter((category) => owns(category) && isUnderSettings(category.fullId))
+    .filter(
+      (category) =>
+        owns(category) && !category.hidden && isUnderSettings(category.fullId),
+    )
     .map((category) => settingOf(category, "category"));
   const settingPages = registry.pages
-    .filter((page) => owns(page) && isUnderSettings(page.fullId))
+    .filter(
+      (page) => owns(page) && !page.hidden && isUnderSettings(page.fullId),
+    )
     .map((page) => settingOf(page, "page"));
   return {
     kind: "catalog",

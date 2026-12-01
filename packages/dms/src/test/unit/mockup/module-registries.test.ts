@@ -36,6 +36,8 @@ const CATALOG = [
 const GENERAL = "mreg-general";
 const BILLING = "mreg-billing";
 const EXPORT = "mreg-data-export";
+const HIDDEN_SETTING = "mreg-hidden-setting";
+const HIDDEN_GROUP = "mreg-hidden-group";
 
 function installedState(
   running: readonly string[],
@@ -96,6 +98,20 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       category: workspaceSettingsCategory,
     });
     undo.push(() => pageInternal.RegisterCategory.unregister(group));
+    const hiddenGroup = Category(HIDDEN_GROUP, {
+      displayName: "Hidden group",
+      category: workspaceSettingsCategory,
+      hidden: true,
+    });
+    undo.push(() => pageInternal.RegisterCategory.unregister(hiddenGroup));
+    const hiddenSetting = PageController(HIDDEN_SETTING, {
+      displayName: "Hidden setting",
+      category: workspaceSettingsCategory,
+      hidden: true,
+    });
+    const hiddenSettingMetadata = GetMetadata(hiddenSetting, PageMetadata);
+    await hiddenSettingMetadata.Register();
+    undo.push(() => hiddenSettingMetadata.Dispose());
     const hidden = PageController("mreg-hidden", {
       displayName: "Hidden",
       module: ID,
@@ -182,6 +198,14 @@ describe("[unit] mockup modules read from the DMS registries", () => {
     expect(state?.extensions).to.deep.equal([
       { name: "MreqMembersExtension", target: "settings.workspace.members" },
     ]);
+  });
+
+  it("leaves out a hidden settings page and a hidden settings category, as the menu does (fails when a settings entry registered with hidden is listed as the module's)", () => {
+    const ids = installedState([OWNER])?.settings.map((entry) => entry.id);
+
+    expect(ids).to.not.include(`settings.workspace.${HIDDEN_SETTING}`);
+    expect(ids).to.not.include(`settings.workspace.${HIDDEN_GROUP}`);
+    expect(ids).to.include(`settings.workspace.${GENERAL}`);
   });
 
   it("leaves out the settings page of another module, a hidden page, and every page under /settings from its pages, and files a page that declares the module under the module root (fails when ownership is ignored or a page declaring the module is lost)", () => {
