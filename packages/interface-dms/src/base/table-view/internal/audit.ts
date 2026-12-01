@@ -14,6 +14,12 @@ import {
   type AuditOrigin,
   RecordAuditEvent,
 } from "../../../audit-trail";
+import { internal as authInternal } from "../../../auth";
+import {
+  AGENT_TOKEN_CLAIM,
+  type AgentTokenClaim,
+  AgentTokenClaimSchema,
+} from "../../../auth/internal/agent-claim";
 import { getClientIp } from "../../../client-ip";
 import type { JsonValue } from "../../../json";
 import { getRequestTenantId } from "../../../request-tenant";
@@ -38,6 +44,8 @@ const JSON_VALUE: z.ZodType<JsonValue> = z.lazy(() =>
   ]),
 );
 const JSON_ROW = z.record(z.string(), JSON_VALUE);
+const BEARER = /^Bearer\s+(?<token>\S+)$/i;
+const AGENT_CLAIMS = z.object({ [AGENT_TOKEN_CLAIM]: AgentTokenClaimSchema });
 const ROW_ID = z.union([z.string(), z.number()]).transform(String);
 /**
  * The answer of a `new` route, as far as the audit trail reads it.
@@ -142,6 +150,28 @@ function valuesOf(
   );
 }
 
+/**
+ * The agent claim of the request's access token, once the DMS verified the
+ * token's signature: a request without one, or with a token that fails it,
+ * is the member's own.
+ */
+async function agentClaimOf(
+  ctx: RequestContext,
+): Promise<AgentTokenClaim | undefined> {
+  const header = ctx.rawRequest.headers.authorization;
+  const token = header ? BEARER.exec(header)?.groups?.token : undefined;
+  if (!token) return undefined;
+  const verified = await authInternal.IfAuthUserAuthenticator(token);
+  return AGENT_CLAIMS.safeParse(verified).data?.[AGENT_TOKEN_CLAIM];
+}
+
+function agentOriginOf(agent: AgentTokenClaim): AuditOrigin {
+  const origin: AuditOrigin = { surface: "mcp" };
+  if (agent.client) origin.client = agent.client;
+  if (agent.tokenId) origin.tokenId = agent.tokenId;
+  return origin;
+}
+
 async function originOf(ctx: RequestContext): Promise<AuditOrigin> {
   const origin: AuditOrigin = { surface: "dashboard" };
   const ip = await getClientIp(ctx);
@@ -164,12 +194,13 @@ async function eventBaseOf(
 ): Promise<EventBase | undefined> {
   const user = getAuthorizedRequestUser(ctx);
   if (!user) return undefined;
+  const agent = await agentClaimOf(ctx);
   return {
     tenantId: getRequestTenantId(ctx),
     table,
     action,
-    actor: { kind: "user", id: user._id, name: user.name },
-    origin: await originOf(ctx),
+    actor: { kind: agent ? "agent" : "user", id: user._id, name: user.name },
+    origin: agent ? agentOriginOf(agent) : await originOf(ctx),
     at: new Date(),
   };
 }

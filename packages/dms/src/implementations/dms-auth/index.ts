@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import {
+  AGENT_TOKEN_CLAIM,
+  type AgentTokenClaim,
+} from "@antelopejs/interface-dms/auth/internal/agent-claim";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
@@ -232,6 +236,33 @@ function requireSessionId(sessionId: string | undefined): string {
     throw new Error(MISSING_SESSION_ID_ERROR);
   }
   return sessionId;
+}
+
+/**
+ * Sign an access token for an agent acting as `user` through a member token,
+ * bound to the session `sessionId`: an access token like the member's own,
+ * plus the signed `agent` claim the audit trail reads.
+ *
+ * @throws Error when `sessionId` is missing or empty
+ */
+export function generateAgentAccessToken(
+  tenantId: string,
+  user: User,
+  sessionId: string | undefined,
+  agent: AgentTokenClaim,
+): TokenResult {
+  const config = getAuthConfig();
+  const token = signUserToken(
+    user,
+    {
+      tenantId,
+      sessionId: requireSessionId(sessionId),
+      purpose: ACCESS_TOKEN_PURPOSE,
+      [AGENT_TOKEN_CLAIM]: agent,
+    },
+    Math.floor(config.accessTokenLifetime / 1000),
+  );
+  return { token, expiresIn: config.accessTokenLifetime };
 }
 
 /**

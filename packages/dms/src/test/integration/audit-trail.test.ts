@@ -13,10 +13,16 @@ import {
   AUDITED_CONTACTS_TABLE,
 } from "../attachment-host/audited";
 import { AuditEventModel } from "../../db/models";
+import { issueMemberToken } from "../../implementations/dms-auth";
+import { verifyMemberToken } from "../../implementations/dms-auth/member-tokens";
+import { memberAccessToken } from "../../mcp/data/as-member";
+import { claimsOf } from "../helpers/data-tools";
+import { forge } from "../helpers/forged-tokens";
 import { authorizedClient, registerUser } from "../helpers/auth";
 import { resetDatabase } from "../helpers/db";
 
 const HTTP_OK = 200;
+const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const AUDIT_PERMISSION = "settings.workspace.audit";
 const EVENTS_URL = pageRoutePath("/settings/workspace/audit", "/events");
@@ -266,5 +272,77 @@ describe("[integration] the audit log page", () => {
       action: "create",
       actorId: ownerId,
     });
+  });
+});
+
+describe("[integration] an agent's writes through a member token", () => {
+  const CLIENT = "audit-test-client";
+  let owner: AxiosInstance;
+  let ownerToken: string;
+  let ownerId: string;
+  let memberTokenId: string | undefined;
+  let agent: AxiosInstance;
+
+  before(async () => {
+    const registered = await registerUser({ owner: true, name: "Owner" });
+    ownerToken = registered.accessToken;
+    owner = authorizedClient(ownerToken);
+    ownerId = registered.userId;
+    const issued = await issueMemberToken({
+      userId: ownerId,
+      tenantId: DEFAULT_TENANT_ID,
+      scope: "read-write",
+      ttlMs: 60_000,
+      sessionId: claimsOf(ownerToken).sessionId,
+      client: CLIENT,
+    });
+    memberTokenId = issued.id;
+    const principal = await verifyMemberToken(issued.token);
+    agent = authorizedClient(
+      memberAccessToken({ ...principal, origin: "http://127.0.0.1" }),
+    );
+  });
+
+  it("records a write made with the data tools' token as the member's agent", async () => {
+    const id = await createContact(owner, { name: "Before" });
+    await waitForEvents(id, 1);
+
+    const response = await agent.put(
+      `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
+      { name: "After" },
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+
+    const [, event] = await waitForEvents(id, 2);
+    expect(memberTokenId).to.be.a("string");
+    expect(event.actor).to.deep.equal({
+      kind: "agent",
+      id: ownerId,
+      name: "Owner",
+    });
+    expect(event.origin).to.deep.equal({
+      surface: "mcp",
+      client: CLIENT,
+      tokenId: memberTokenId,
+    });
+  });
+
+  it("refuses a token that claims to be an agent's without the DMS's signature", async () => {
+    const id = await createContact(owner, { name: "Untouched" });
+    await waitForEvents(id, 1);
+    const forged = forge({
+      ...claimsOf(ownerToken),
+      id: ownerId,
+      agent: { client: "forged", tokenId: "forged" },
+    });
+
+    const response = await authorizedClient(forged).put(
+      `${AUDITED_CONTACTS_LOCATION}/edit?id=${id}`,
+      { name: "Forged" },
+    );
+
+    expect(response.status).to.equal(HTTP_UNAUTHORIZED);
+    const events = await eventsOf(id);
+    expect(events.map((event) => event.actor.kind)).to.deep.equal(["user"]);
   });
 });
