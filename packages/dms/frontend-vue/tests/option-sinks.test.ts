@@ -20,8 +20,7 @@ import AutoLink from "../layers/dms-ui/app/components/link/AutoLink.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
 import EmptyState from "../layers/dms-ui/app/components/empty-state/EmptyState.vue";
 import DisplayValue from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
-import ExpandedRowDetail from "../layers/dms-ui/app/build/components/table-view/ExpandedRowDetail.vue";
-import { targetComponentOf } from "../layers/dms-ui/app/build/composables/actions/actionTargetRows";
+import ExpandedRowDetail from "../layers/dms-ui/app/entries/components/table-view/ExpandedRowDetail";
 import { buttonLinkProps } from "../layers/dms-ui/app/entries/utils/link";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 
@@ -127,57 +126,45 @@ afterEach(() => {
 });
 
 describe("a component page data names inside a block", () => {
+  const detailBand = (component: ComponentInfo) =>
+    serverRenderedHost(ExpandedRowDetail, {
+      config: { component },
+      rowProps: { row: {} },
+    });
+
   it("draws a registered component with its options (fails when every named component is refused)", async () => {
-    const info: ComponentInfo = {
+    const host = await detailBand({
       componentName: "OptionSinksCard",
       options: { title: "Orders" },
-    };
-    const host = await serverRenderedHost(
-      targetComponentOf("OptionSinksCard", info),
-      info.options,
-    );
+    });
     expect(host.querySelector(".card")?.textContent).toBe("Orders");
     expect(issueOf(host)).toBeUndefined();
   });
 
   it("draws an issue for a name no component has, never an element of that tag (fails when the name falls back to a tag)", async () => {
-    const info: ComponentInfo = {
-      componentName: "script",
-      options: { src: "https://example.invalid/x.js" },
-    };
-    const host = await serverRenderedHost(
-      targetComponentOf("script", info),
-      info.options,
-    );
-    expect(host.querySelector("script")).toBeNull();
-    expect(issueOf(host)).toBe("dms.block_preview.unknown_component");
+    for (const component of [
+      {
+        componentName: "script",
+        options: { src: "https://example.invalid/x.js" },
+      },
+      {
+        componentName: "img",
+        options: { src: "x", onerror: "window.__pwn = 1" },
+      },
+    ]) {
+      const host = await detailBand(component);
+      expect(executable(host)).toBeNull();
+      expect(issueOf(host)).toBe("dms.block_preview.unknown_component");
+    }
   });
 
   it("draws an issue for an option that would write into the component's element (fails when nested options are bound unchecked)", async () => {
-    const info: ComponentInfo = {
+    const host = await detailBand({
       componentName: "OptionSinksCard",
       options: { innerHTML: XSS },
-    };
-    const host = await serverRenderedHost(
-      targetComponentOf("OptionSinksCard", info),
-      info.options,
-    );
-    expect(executable(host)).toBeNull();
-    expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
-  });
-
-  it("refuses a row detail band named after a tag (fails when the band draws the name as an element)", async () => {
-    const host = await serverRenderedHost(ExpandedRowDetail, {
-      config: {
-        component: {
-          componentName: "img",
-          options: { src: "x", onerror: "window.__pwn = 1" },
-        },
-      },
-      rowProps: { row: {} },
     });
     expect(executable(host)).toBeNull();
-    expect(issueOf(host)).toBe("dms.block_preview.unknown_component");
+    expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
   });
 });
 
