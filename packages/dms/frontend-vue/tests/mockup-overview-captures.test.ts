@@ -34,6 +34,14 @@ const {
 
 const urls = stubObjectUrls();
 
+const PAST_VERSION = {
+  seq: 1,
+  by: "you",
+  comments: 0,
+  summary: "Created",
+  at: "2026-11-13T09:00:00.000Z",
+};
+
 const LAYOUT = [
   { path: "block-0", rect: { x: 0, y: 100, width: 400, height: 200 } },
 ];
@@ -482,6 +490,47 @@ describe("storing the image of the first page", () => {
 
     expect(runtime.toasts).toEqual([]);
     expect(imageOf("p1")).not.toBeNull();
+  });
+});
+
+describe("storing the image of the first page of a past version", () => {
+  it("sends nothing while a past version is previewed, and the capture of the live spec once the preview ends (fails when the previewed pages are sent as the image of the first page, or the preview ends without the capture being sent)", async () => {
+    await openBoard(3);
+    const served = runtime.authFetch.getMockImplementation();
+    runtime.authFetch.mockImplementation(async (url, init) => {
+      if (url === "/api/mockup/demo/history") {
+        return { versions: [{ ...PAST_VERSION, seq: 2 }, PAST_VERSION] };
+      }
+      if (url === "/api/mockup/demo/history/1") {
+        return {
+          ...PAST_VERSION,
+          spec: {},
+          state: mockupState({
+            revision: 0,
+            firstPageDrawing: "drawing-past",
+            pages: overviewPages(3),
+          }),
+          annotations: [],
+        };
+      }
+      return (await served?.(url, init)) ?? {};
+    });
+    await click("[data-dms-mockup-history]");
+    await click('[data-dms-mockup-version="1"]');
+    await measure();
+    await bootLive();
+
+    await captureEveryPage(3);
+    await flush();
+
+    expect(imageOf("p1")).not.toBeNull();
+    expect(runtime.captureUploads).toEqual([]);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flush();
+
+    await vi.waitFor(() => expect(runtime.captureUploads).toHaveLength(1));
+    expect(runtime.captureUploads[0]?.drawing).toBe("drawing-1");
   });
 });
 
