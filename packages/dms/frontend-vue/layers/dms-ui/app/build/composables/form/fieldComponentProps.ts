@@ -89,7 +89,6 @@ interface DeclaredFieldProps {
   names: Set<string>;
 }
 
-/** The names of the props `component` declares, read once it is loaded. */
 async function loadDeclaredProps(
   component: Component | null | undefined,
 ): Promise<DeclaredFieldProps> {

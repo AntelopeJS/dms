@@ -87,8 +87,7 @@ const UI_COLOR_NAME = /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/i;
 
 /**
  * The CSS variable of the Nuxt UI colour `name` (`var(--ui-primary)`), or
- * undefined when `name` is no colour name: written into a style, any other
- * text could close the `var()` and add declarations of its own.
+ * undefined when `name` is no colour name.
  */
 export function uiColorVar(name: string | undefined): string | undefined {
   return name && UI_COLOR_NAME.test(name) ? `var(--ui-${name})` : undefined;
@@ -96,10 +95,7 @@ export function uiColorVar(name: string | undefined): string | undefined {
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-/**
- * `value` when it is a colour field's value (`#1f6feb`), else undefined:
- * written into a style, any other text could add declarations of its own.
- */
+/** `value` when it is a colour field's value (`#1f6feb`), else undefined. */
 export function hexColor(value: string | null | undefined): string | undefined {
   return value && HEX_COLOR.test(value) ? value : undefined;
 }

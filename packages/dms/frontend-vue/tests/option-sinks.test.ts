@@ -25,10 +25,9 @@ import { targetComponentOf } from "../layers/dms-ui/app/build/composables/action
 import { buttonLinkProps } from "../layers/dms-ui/app/entries/utils/link";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 
-/** An image whose error handler runs, and a marker element. */
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
-/** A style value that closes its declaration and opens one that calls out. */
-const LEAK = "0;background:url(https://example.invalid/leak)";
+const SECOND_DECLARATION_LOADING_URL =
+  "0;background:url(https://example.invalid/leak)";
 const SCRIPT_URLS = [
   "javascript:window.__pwn=1",
   " JaVaScRiPt:window.__pwn=1",
@@ -45,7 +44,6 @@ const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
   h("div", { ...attrs, role: "alert" }, props.title);
 UAlert.props = ["title"];
 
-/** Nuxt UI's button as far as a link goes: `to` becomes the anchor's `href`, every other attribute passes. */
 const UButton: FunctionalComponent = (_, { attrs }) => {
   const { to, label, ...rest } = attrs;
   return to
@@ -53,7 +51,6 @@ const UButton: FunctionalComponent = (_, { attrs }) => {
     : h("button", rest, String(label ?? ""));
 };
 
-/** The renderer's link: an anchor to `to`. */
 const DmsLink: FunctionalComponent<{ to?: string }> = (
   props,
   { attrs, slots },
@@ -62,11 +59,9 @@ DmsLink.props = ["to"];
 
 const Inert: FunctionalComponent = () => null;
 
-/** A grid laid out over three columns, so that it writes its responsive stylesheet. */
 const GRID_ID = "grid";
-const GRID_COLUMNS = 3;
+const STYLESHEET_GRID_COLUMNS = 3;
 
-/** What the server writes for `component`, as markup. */
 function serverMarkup(
   component: Component,
   props: Parameters<typeof createSSRApp>[1] = {},
@@ -74,7 +69,7 @@ function serverMarkup(
   const app = createSSRApp(() => h(component, props));
   app.provide(GRID_DECLARED_COLUMNS, {
     componentId: GRID_ID,
-    columns: computed(() => GRID_COLUMNS),
+    columns: computed(() => STYLESHEET_GRID_COLUMNS),
   });
   app.component("UAlert", UAlert);
   app.component("UButton", UButton);
@@ -84,8 +79,7 @@ function serverMarkup(
   return renderToString(app);
 }
 
-/** What the server writes for `component`, as the browser reads it. */
-async function render(
+async function serverRenderedHost(
   component: Component,
   props: Parameters<typeof createSSRApp>[1] = {},
 ): Promise<HTMLElement> {
@@ -100,7 +94,6 @@ const issueOf = (host: HTMLElement) =>
 const executable = (host: HTMLElement) =>
   host.querySelector("script, [onclick], img[onerror], #injected");
 
-/** Every `style` the page carries, attributes and elements. */
 const styles = (host: HTMLElement) => [
   ...Array.from(host.querySelectorAll("[style]"), (node) =>
     node.getAttribute("style"),
@@ -108,7 +101,6 @@ const styles = (host: HTMLElement) => [
   ...Array.from(host.querySelectorAll("style"), (node) => node.textContent),
 ];
 
-/** The scheme each link of the page opens, as a browser reads its `href`. */
 const linkSchemes = (host: HTMLElement) =>
   Array.from(
     host.querySelectorAll("[href]"),
@@ -140,7 +132,7 @@ describe("a component page data names inside a block", () => {
       componentName: "OptionSinksCard",
       options: { title: "Orders" },
     };
-    const host = await render(
+    const host = await serverRenderedHost(
       targetComponentOf("OptionSinksCard", info),
       info.options,
     );
@@ -153,7 +145,10 @@ describe("a component page data names inside a block", () => {
       componentName: "script",
       options: { src: "https://example.invalid/x.js" },
     };
-    const host = await render(targetComponentOf("script", info), info.options);
+    const host = await serverRenderedHost(
+      targetComponentOf("script", info),
+      info.options,
+    );
     expect(host.querySelector("script")).toBeNull();
     expect(issueOf(host)).toBe("dms.block_preview.unknown_component");
   });
@@ -163,7 +158,7 @@ describe("a component page data names inside a block", () => {
       componentName: "OptionSinksCard",
       options: { innerHTML: XSS },
     };
-    const host = await render(
+    const host = await serverRenderedHost(
       targetComponentOf("OptionSinksCard", info),
       info.options,
     );
@@ -172,7 +167,7 @@ describe("a component page data names inside a block", () => {
   });
 
   it("refuses a row detail band named after a tag (fails when the band draws the name as an element)", async () => {
-    const host = await render(ExpandedRowDetail, {
+    const host = await serverRenderedHost(ExpandedRowDetail, {
       config: {
         component: {
           componentName: "img",
@@ -212,8 +207,8 @@ describe("a CSS length page data hands a block", () => {
   it("writes no second declaration into the grid's style (fails when the gap is copied into style)", async () => {
     const markup = await serverMarkup(GridBlock, {
       componentId: GRID_ID,
-      gap: LEAK,
-      minColumnWidth: LEAK,
+      gap: SECOND_DECLARATION_LOADING_URL,
+      minColumnWidth: SECOND_DECLARATION_LOADING_URL,
     });
     expect(markup).not.toContain("url(");
     expect(markup).toContain("gap:1rem;");
@@ -222,12 +217,15 @@ describe("a CSS length page data hands a block", () => {
 
 describe("a colour name page data hands a block", () => {
   it("draws a custom colour by its variable (fails when a colour name is refused)", async () => {
-    const host = await render(StatusPill, { tone: "violet", label: "Draft" });
+    const host = await serverRenderedHost(StatusPill, {
+      tone: "violet",
+      label: "Draft",
+    });
     expect(styles(host).join(" ")).toContain("var(--ui-violet)");
   });
 
   it("writes no second declaration from a colour name (fails when the name is copied into var())", async () => {
-    const host = await render(StatusPill, {
+    const host = await serverRenderedHost(StatusPill, {
       tone: "x);background:url(https://example.invalid/leak);--y:(",
       label: "Draft",
     });
@@ -244,15 +242,15 @@ describe("a link target page data hands a block", () => {
       "mailto:team@example.com",
       "tel:+3220000000",
     ]) {
-      const host = await render(AutoLink, { to });
+      const host = await serverRenderedHost(AutoLink, { to });
       expect(host.querySelector("a")?.getAttribute("href")).toBe(to);
     }
   });
 
   it("opens no script or document scheme, however it is written (fails when a link's href is copied unchecked)", async () => {
     for (const to of SCRIPT_URLS) {
-      const autoLink = await render(AutoLink, { to });
-      const listRow = await render(ListRow, { to, title: "Order" });
+      const autoLink = await serverRenderedHost(AutoLink, { to });
+      const listRow = await serverRenderedHost(ListRow, { to, title: "Order" });
       expect(linkSchemes(autoLink)).toEqual([]);
       expect(linkSchemes(listRow)).toEqual([]);
       expect(buttonLinkProps(to)).toEqual({});
@@ -262,7 +260,7 @@ describe("a link target page data hands a block", () => {
 
 describe("options a block binds onto the components it draws", () => {
   it("binds a button page data hands an empty state (fails when every button is left out)", async () => {
-    const host = await render(EmptyState, {
+    const host = await serverRenderedHost(EmptyState, {
       title: "No orders",
       actions: [{ label: "Create", to: "/orders/new" }],
     });
@@ -270,7 +268,7 @@ describe("options a block binds onto the components it draws", () => {
   });
 
   it("leaves out a button whose options would run a script, and refuses its script link (fails when the actions are bound unchecked)", async () => {
-    const host = await render(EmptyState, {
+    const host = await serverRenderedHost(EmptyState, {
       title: "No orders",
       actions: [
         { label: "Run", onclick: "window.__pwn = 1" },
@@ -282,7 +280,7 @@ describe("options a block binds onto the components it draws", () => {
   });
 
   it("draws a value with a data type's own options, those named on- included (fails when the status type's options are refused)", async () => {
-    const host = await render(DisplayValue, {
+    const host = await serverRenderedHost(DisplayValue, {
       modelValue: "Paid",
       type: "status",
       onlineLabel: "$common.status.online",
@@ -299,7 +297,7 @@ describe("options a block binds onto the components it draws", () => {
       "onmouseover",
       "onlineLabelx",
     ]) {
-      const host = await render(DisplayValue, {
+      const host = await serverRenderedHost(DisplayValue, {
         modelValue: "Paid",
         type: "status",
         onlineLabel: "$common.status.online",
@@ -311,7 +309,7 @@ describe("options a block binds onto the components it draws", () => {
   });
 
   it("draws a value beside a listener-form key, which writes no attribute (fails when listeners and handler attributes are told apart no more)", async () => {
-    const host = await render(DisplayValue, {
+    const host = await serverRenderedHost(DisplayValue, {
       modelValue: "Paid",
       type: "string",
       onClick: "window.__pwn = 1",
@@ -322,7 +320,7 @@ describe("options a block binds onto the components it draws", () => {
   });
 
   it("refuses a value whose options would write into its element (fails when the options fall through to the element)", async () => {
-    const host = await render(DisplayValue, {
+    const host = await serverRenderedHost(DisplayValue, {
       modelValue: "Paid",
       type: "string",
       innerHTML: XSS,

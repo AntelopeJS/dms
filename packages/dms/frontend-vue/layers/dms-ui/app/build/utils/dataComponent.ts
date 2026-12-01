@@ -1,11 +1,3 @@
-/**
- * The component page data names inside a block (a field's input, a card, a
- * row's detail band, a modal's body), for a `<component :is>` that binds the
- * options the data gives it.
- *
- * @packageDocumentation
- */
-
 import { h, markRaw, type Component, type FunctionalComponent } from "vue";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import { isString } from "../../../../dms-core/app/utils/type-check";

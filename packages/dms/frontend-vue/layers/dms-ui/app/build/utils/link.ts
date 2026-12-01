@@ -28,8 +28,7 @@ export function isSafeLink(url: string): boolean {
 /**
  * `to` when a link may lead there ({@link isSafeLink}): a path, query or
  * anchor of this site, or a page, mail or call address. Undefined for any
- * other scheme (`javascript:`, `data:`), which a click would run or open as
- * a document.
+ * other scheme (`javascript:`, `data:`).
  */
 export function safeLinkTarget(to: string | undefined): string | undefined {
   return to && isSafeLink(to) ? to : undefined;

@@ -1,10 +1,3 @@
-/**
- * The options a block binds onto a component or an element it draws, as page
- * data hands them: a field's input, a card's component, a button.
- *
- * @packageDocumentation
- */
-
 import type { ButtonProps } from "@nuxt/ui";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import { isString } from "../../../../dms-core/app/utils/type-check";
