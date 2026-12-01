@@ -113,6 +113,11 @@ export function compileLayouts(
   return compiled;
 }
 
+/** `SettingsLayout()`, which every page under `settingsCategory` takes unless it writes a layout of its own. */
+export const SETTINGS_LAYOUT_STATE: MockupPageLayoutState = {
+  type: "settings",
+};
+
 /**
  * The layout the viewer draws `page` in: the custom layout it names, resolved,
  * else the layout it writes. A settings page that writes none takes
@@ -125,7 +130,7 @@ export function layoutStateOf(
   layouts: CustomLayouts,
 ): MockupPageLayoutState | undefined {
   if (layout === undefined)
-    return inSettings ? { type: "settings" } : undefined;
+    return inSettings ? SETTINGS_LAYOUT_STATE : undefined;
   if (!isCustomLayoutRef(layout)) return layout;
   return layouts.get(layout.id);
 }

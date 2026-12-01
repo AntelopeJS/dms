@@ -125,6 +125,11 @@ export const LAYOUTS_SCHEMA: JsonObject = {
     required: ["id", "title"],
     additionalProperties: false,
     description: "Draws at least one of header, aside and footer.",
+    anyOf: [
+      { required: ["header"] },
+      { required: ["aside"] },
+      { required: ["footer"] },
+    ],
     properties: {
       id: {
         type: "string",

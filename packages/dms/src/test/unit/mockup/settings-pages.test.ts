@@ -186,4 +186,44 @@ describe("[unit] mockup settings pages, what they may not also set", () => {
     expect(validate(spec)).to.equal(false);
     expect(validate(specOf([page("a", { settings: true })]))).to.equal(true);
   });
+
+  it("refuses a page that extends a settings page of the spec, by its full id, at its extends (fails when only the bare ids of the spec's pages are refused)", () => {
+    const spec = specOf([
+      page("notifications", { settings: true }),
+      page("more", { extends: "settings.notifications" }),
+    ]);
+
+    expect(issuesOf(spec).map((issue) => issue.path)).to.deep.equal([
+      "/pages/1/extends",
+    ]);
+  });
+});
+
+describe("[unit] mockup settings pages, their generated form pages", () => {
+  it("draws the form pages a settings page's table opens in the settings layout too, as every page under settingsCategory is (fails when a generated page keeps the dashboard frame)", () => {
+    const spec = specOf([
+      page("senders", {
+        settings: true,
+        fixtures: { senders: [{ _id: "s1", name: "Shop" }] },
+        tree: [
+          {
+            type: "TableView",
+            options: {
+              caption: "Senders",
+              fetchUrl: "fixture:senders",
+              columns: { name: { name: "Name", type: "string", order: 1 } },
+              rowActions: { add: true, edit: true },
+              formContainer: { type: "page" },
+            },
+          },
+        ],
+      }),
+    ]);
+
+    const generated = pagesOf(spec).filter((entry) => entry.generated);
+    expect(generated).to.have.length.greaterThan(0);
+    for (const entry of generated) {
+      expect(entry.layout, entry.id).to.deep.equal({ type: "settings" });
+    }
+  });
 });

@@ -1,4 +1,8 @@
-import { type CustomLayouts, layoutStateOf } from "./compile-layouts";
+import {
+  type CustomLayouts,
+  layoutStateOf,
+  SETTINGS_LAYOUT_STATE,
+} from "./compile-layouts";
 import {
   compileNode,
   type PageScope,
@@ -179,6 +183,7 @@ function compileBody(
       generated: true,
       parent: host.id,
       ...(generated.route && { route: generated.route }),
+      ...(host.place.kind === "settings" && { layout: SETTINGS_LAYOUT_STATE }),
     })),
   );
   const body: PageBody = {

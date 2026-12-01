@@ -191,6 +191,13 @@ describe("[unit] mockup custom layouts, what the spec refuses", () => {
     expect(pathsOf(spec)).to.deep.equal(["/layouts/1/id", "/layouts/2"]);
   });
 
+  it("refuses a layout that draws nothing in the JSON Schema too, so an editor flags it as the spec does (fails when the rule is only the schema's description)", () => {
+    expect(
+      validate(specWith([{ id: "bare", title: "Bare", dashboard: false }])),
+    ).to.equal(false);
+    expect(validate(specWith([KIOSK]))).to.equal(true);
+  });
+
   it("refuses a page that names a layout the spec lacks, at the layout's id, listing the ones it has (fails when a typo in a layout id passes)", () => {
     const typo = {
       ...COUNTER,

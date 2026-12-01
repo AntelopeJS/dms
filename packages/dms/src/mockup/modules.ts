@@ -142,7 +142,11 @@ export function moduleIssues(
   const listed = new Set(
     modules.map((entry) => (isCatalogModule(entry) ? entry : entry.id)),
   );
-  const pageIds = new Set(pages.map((page) => page.id));
+  const pageIds = new Set(
+    pages.flatMap((page) =>
+      page.settings === true ? [page.id, `settings.${page.id}`] : [page.id],
+    ),
+  );
   return [
     ...entryIssues(modules),
     ...pages.flatMap((page, index) => pageIssues(page, index, listed, pageIds)),
