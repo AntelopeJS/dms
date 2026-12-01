@@ -416,8 +416,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
                 :style="{ width: `${frameWidth}px` }"
                 :data-dms-mockup-activation-capture="currentPage.id"
-                :data-title="currentPage.title"
-                :data-blocks="activation.image.value.blocks?.length ?? 0"
               />
               <iframe
                 ref="preview"
