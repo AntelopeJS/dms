@@ -181,10 +181,9 @@ describe("the frames of the Overview as pages come and go from the live set", ()
     await bootLive();
 
     const target = defined(iframeOf(far)?.contentWindow);
-    const renders = postedTo(target).messages.flatMap((message): unknown[] => {
-      if (message.type !== "render") return [];
-      return ["renderId" in message ? message.renderId : undefined];
-    });
+    const renders = postedTo(target).messages.flatMap((message) =>
+      message.type === "render" ? [message.renderId] : [],
+    );
     expect(renders.length).toBeGreaterThan(1);
     const [before, now] = [renders.at(-2), renders.at(-1)];
     expect(iframeOf(far)?.hasAttribute("data-drawn")).toBe(false);

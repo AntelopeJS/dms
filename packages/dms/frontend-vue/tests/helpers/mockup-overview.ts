@@ -219,13 +219,12 @@ function liveFrames(find: Find, findAll: FindAll) {
       message: WithoutChannel<PreviewOutboundMessage>,
     ): Promise<void> => {
       const target = windowOf(page);
-      const renderId =
-        message.type === "layout" && message.renderId === undefined
-          ? postedTo(target).messages.findLast(
-              (posted) => posted.type === "render",
-            )?.renderId
-          : undefined;
-      say(target, renderId === undefined ? message : { ...message, renderId });
+      if (message.type === "layout" && message.renderId === undefined) {
+        const rendered = postedTo(target).messages.findLast(
+          (posted) => posted.type === "render",
+        );
+        say(target, { ...message, renderId: rendered?.renderId });
+      } else say(target, message);
       await flush();
     },
   };

@@ -16,7 +16,7 @@ import {
   type ShallowRef,
   type VNode,
 } from "vue";
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
@@ -301,7 +301,7 @@ export interface CaptureUpload {
 type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
 export interface MockupRuntime {
-  authFetch: ReturnType<typeof vi.fn>;
+  authFetch: Mock<(url: string, init?: FakeRequest) => Promise<object>>;
   /** The notes the fake backend holds. */
   notes: MockupAnnotation[];
   /** `spec.json` as the fake backend holds it, its digest, and the viewer of an editor that wrote this very file. */
