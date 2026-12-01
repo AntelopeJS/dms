@@ -29,6 +29,8 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
+  isReadOnly: Readonly<Ref<boolean>>;
 }
 
 /**
@@ -46,7 +48,8 @@ export interface OverviewCaptureOptions {
  * once current and drawn from fixtures, is also sent to the server, which
  * keeps it beside the spec for the cards of the Mockups page. A drawing of
  * real rows is never sent, since a capture is kept on disk and `mockups/` is
- * committed and read by the AI. A newer capture cancels the send of an older
+ * committed and read by the AI, nor is the drawing of a past version, which
+ * would replace the capture of the page it was before. A newer capture cancels the send of an older
  * first-page one, a failed send is dropped, and a send outlives the Overview.
  */
 export function useOverviewCaptures(
@@ -87,8 +90,13 @@ export function useOverviewCaptures(
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
-    if (!first || readsRealData(first, options.dataMode.value))
+    if (
+      !first ||
+      options.isReadOnly.value ||
+      readsRealData(first, options.dataMode.value)
+    ) {
       return undefined;
+    }
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && captures.value.get(page)?.key === key
@@ -135,7 +143,11 @@ export function useOverviewCaptures(
       const drawn = drawnOf(page);
       storePageCapture(options.name, page, key, image, drawn);
       const captured = options.pages.value.find((entry) => entry.id === page);
-      if (captured && !readsRealData(captured, options.dataMode.value)) {
+      if (
+        captured &&
+        !options.isReadOnly.value &&
+        !readsRealData(captured, options.dataMode.value)
+      ) {
         persisted.send(page, key, image, drawn);
       }
     },

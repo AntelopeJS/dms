@@ -222,6 +222,7 @@ const overview = useMockupOverview({
   categories,
   dataMode: choice,
   modules,
+  isReadOnly,
 });
 const pins = useMockupPins({
   session,

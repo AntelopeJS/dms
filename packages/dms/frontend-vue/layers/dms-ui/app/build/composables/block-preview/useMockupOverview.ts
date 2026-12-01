@@ -87,6 +87,8 @@ interface OverviewOptions {
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** The installed modules, a row of frames each for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
+  /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
+  isReadOnly: Readonly<Ref<boolean>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. */
