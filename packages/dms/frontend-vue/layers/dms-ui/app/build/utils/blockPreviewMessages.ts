@@ -12,6 +12,10 @@ import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
+  isPreviewFixtureBatch,
+  type PreviewFixtureBatch,
+} from "./previewFixtureAnswers";
+import {
   isPreviewTheme,
   isPreviewTree,
   type PreviewTheme,
@@ -92,6 +96,17 @@ export interface PreviewRenderMessage {
   params?: Record<string, string>;
   /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
   query?: Record<string, string>;
+  /**
+   * What the blocks drawn are of: a render of the same scope patches them in
+   * place, and one of another scope remounts them. A render with none
+   * remounts them, as every render did before scopes.
+   */
+  scope?: string;
+  /**
+   * The fixtures the page reads, which the frame answers its blocks' reads
+   * from with no request; the previous ones stay when absent.
+   */
+  fixtures?: PreviewFixtureBatch;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -133,6 +148,20 @@ export type PreviewInboundMessage =
 export interface PreviewReadyMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "ready";
+}
+
+/**
+ * Iframe → parent: the render that named this `scope` is drawn: no block of it
+ * is still loading its first answer and the fonts are loaded. Posted once per
+ * render that names a scope, whether the preview inspects or not, and not for
+ * a render another replaced before it settled; a frame that cannot draw says
+ * nothing, which the parent bounds with a time limit.
+ */
+export interface PreviewDrawnMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "drawn";
+  /** The `scope` of the render this acknowledges. */
+  scope: string;
 }
 
 /** Iframe → parent: the content is now this tall, in CSS pixels. */
@@ -257,6 +286,7 @@ export interface PreviewZoomMessage {
 
 export type PreviewOutboundMessage =
   | PreviewReadyMessage
+  | PreviewDrawnMessage
   | PreviewResizeMessage
   | PreviewErrorMessage
   | PreviewSelectMessage
@@ -287,7 +317,19 @@ function isRenderMessage(
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
-    [value.params, value.query].every(isOptionalStringRecord)
+    [value.params, value.query].every(isOptionalStringRecord) &&
+    hasRenderData(value.scope, value.fixtures)
+  );
+}
+
+/** Whether the scope and the fixtures of a `render`, when it has them, are well formed. */
+function hasRenderData(
+  scope: Parameters<typeof isString>[0],
+  fixtures: Parameters<typeof isPreviewFixtureBatch>[0],
+): boolean {
+  return (
+    (scope === undefined || isString(scope)) &&
+    (fixtures === undefined || isPreviewFixtureBatch(fixtures))
   );
 }
 
@@ -344,6 +386,10 @@ export function parsePreviewMessage(
 
 export function previewReadyMessage(): PreviewReadyMessage {
   return { channel: PREVIEW_CHANNEL, type: "ready" };
+}
+
+export function previewDrawnMessage(scope: string): PreviewDrawnMessage {
+  return { channel: PREVIEW_CHANNEL, type: "drawn", scope };
 }
 
 export function previewResizeMessage(height: number): PreviewResizeMessage {
@@ -434,6 +480,7 @@ export function previewMinHeightMessage(
 
 /** The fields of a posted message the outbound parsers read, unchecked. */
 interface PostedFields {
+  scope?: JsonValue;
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
@@ -464,6 +511,8 @@ const OUTBOUND_PARSERS: Record<
   (data: PostedFields) => PreviewOutboundMessage | undefined
 > = {
   ready: () => previewReadyMessage(),
+  drawn: ({ scope }) =>
+    isString(scope) ? previewDrawnMessage(scope) : undefined,
   resize: ({ height }) =>
     isNumber(height) && Number.isFinite(height)
       ? { channel: PREVIEW_CHANNEL, type: "resize", height }

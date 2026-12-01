@@ -19,6 +19,7 @@ import {
 } from "./manage";
 import { mockupNameSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
+import type { PageCaptureStore } from "./page-captures";
 import { notFound } from "./refusals";
 
 const HTTP_BAD_REQUEST = 400;
@@ -81,9 +82,14 @@ function badBody(error: z.ZodError): HTTPResult {
 /**
  * The routes that create, rename, copy and delete a mockup's folder, which
  * the Mockups page's "New mockup" card and card menu call. Development
- * only, and platform owners only, like the rest of the mockup API.
+ * only, and platform owners only, like the rest of the mockup API. A mockup
+ * deleted, or renamed to another name, takes the images the Overview drew of
+ * its pages with it, so one made later under its name draws its own.
  */
-export function registerManageRoutes(mockupsDir: string) {
+export function registerManageRoutes(
+  mockupsDir: string,
+  captures: PageCaptureStore,
+) {
   function nameOf(raw: string) {
     const name = parseMockupName(raw);
     if (!name) throw notFound("mockup");
@@ -115,6 +121,7 @@ export function registerManageRoutes(mockupsDir: string) {
       if (!change.success) throw badBody(change.error);
       const renamed = await renameMockup(mockupsDir, name, change.data);
       if (renamed.kind !== "done") throw refusal(renamed);
+      if (renamed.name !== name) await captures.forget(name);
       return { name: renamed.name };
     }
 
@@ -140,6 +147,7 @@ export function registerManageRoutes(mockupsDir: string) {
       const name = nameOf(rawName);
       const deleted = await deleteMockup(mockupsDir, name);
       if (deleted.kind !== "done") throw refusal(deleted);
+      await captures.forget(name);
       return { name };
     }
   }

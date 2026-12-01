@@ -732,6 +732,7 @@
         "capture_not_image": "Le corps n'est pas une image WebP ou PNG",
         "capture_not_first_page": "L'image n'est pas celle de la première page de la maquette",
         "capture_page_missing": "Indiquez la page que montre l'image dans le paramètre page",
+        "page_capture_invalid": "La capture demande une clé, et une image WebP ou PNG de 4 Mio au plus, en URL de données",
         "spec_not_object": "spec.json ne contient aucun objet JSON",
         "spec_changed": "spec.json a changé depuis sa lecture",
         "lock_spec_changed": "spec.json a changé depuis sa lecture, le pointeur peut donc désigner un autre bloc : relisez-le et reprenez le verrou",

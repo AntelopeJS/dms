@@ -45,6 +45,8 @@ import type {
   MockupSummary,
 } from "./store";
 import { registerCaptureRoutes } from "./capture-routes";
+import { registerPageCaptureRoutes } from "./page-capture-routes";
+import { PageCaptureStore, pageCaptureCacheDir } from "./page-captures";
 import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
 
@@ -54,21 +56,28 @@ const SSE_CONTENT_TYPE = "text/event-stream";
 const SSE_RECONNECT_MS = 1000;
 const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 
-/** The mockup files, the event streams open on them, who is on each mockup, and the live pages a conversion reads. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, and the images the Overview drew of their pages. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
   presence: PresenceBoard;
   pages: LivePages;
+  captures: PageCaptureStore;
 }
 
-/** An engine over `store` with no stream open and nobody on any mockup. */
+/** An engine over `store` with no stream open, nobody on any mockup, and the captures its project's dependency cache holds. */
 export function createMockupEngine(
   store: MockupStore,
   presence = new PresenceBoard(store),
   pages: LivePages = BUILDER_PAGES,
 ): MockupEngine {
-  return { store, streams: new Set(), presence, pages };
+  return {
+    store,
+    streams: new Set(),
+    presence,
+    pages,
+    captures: new PageCaptureStore(pageCaptureCacheDir(store.mockupsDir)),
+  };
 }
 
 function formatEvent(event: MockupEvent): string {
@@ -180,8 +189,9 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerSpecRoutes(store.mockupsDir, engine.presence);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
-  registerManageRoutes(store.mockupsDir);
+  registerManageRoutes(store.mockupsDir, engine.captures);
   registerCaptureRoutes(store);
+  registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
   return MockupController;
 }

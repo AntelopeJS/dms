@@ -49,11 +49,7 @@ const SPEC = {
 
 const rowListSchema = z.array(z.object({ id: z.string() }).passthrough());
 
-const rowsSchema = z.object({ results: rowListSchema, total: z.number() });
-
 const idsOf = (rows: unknown) => rowListSchema.parse(rows).map((row) => row.id);
-
-const idsOfPage = (page: unknown) => idsOf(rowsSchema.parse(page).results);
 
 const PLAIN = `${BASE}/desk/pages/orders/fixtures`;
 const ACME = `${BASE}/desk/tenants/acme/pages/orders/fixtures`;
@@ -66,53 +62,26 @@ describe("[unit] mockup tenant fixture routes", () => {
     ({ owner } = served());
   });
 
-  it("answers every row of a tenant-scoped entity at the plain routes (fails when the plain routes filter, or no tenant is read from the path)", async () => {
+  it("answers every row of a tenant-scoped entity at the plain route (fails when the plain route filters, or no tenant is read from the path)", async () => {
     const fixture = await owner.get(`${PLAIN}/orders`);
-    const listed = await owner.get(`${PLAIN}/orders/rows`);
-    const record = await owner.get(`${PLAIN}/orders/record?id=o2`);
 
     expect(idsOf(fixture.data)).to.deep.equal(["o1", "o2", "o3", "o4"]);
-    expect(idsOfPage(listed.data)).to.deep.equal(["o1", "o2", "o3", "o4"]);
-    expect(record.data).to.deep.equal(ORDERS[1]);
   });
 
-  it("answers only the tenant's rows at the fixture, rows and rows/list routes (fails when a route under a tenant answers another tenant's rows, or the total counts them)", async () => {
+  it("answers only the tenant's rows at the fixture route (fails when a route under a tenant answers another tenant's rows)", async () => {
     const fixture = await owner.get(`${ACME}/orders`);
-    const listed = await owner.get(`${ACME}/orders/rows`);
-    const board = await owner.get(`${ACME}/orders/rows/list`);
 
     expect(idsOf(fixture.data)).to.deep.equal(["o1", "o3"]);
-    expect(rowsSchema.parse(listed.data).total).to.equal(2);
-    expect(idsOfPage(listed.data)).to.deep.equal(["o1", "o3"]);
-    expect(idsOfPage(board.data)).to.deep.equal(["o1", "o3"]);
-  });
-
-  it("answers the tenant's own record and refuses another tenant's, at record and rows/get (fails when a record leaks across tenants)", async () => {
-    const own = await owner.get(`${ACME}/orders/record?id=o3`);
-    const details = await owner.get(`${ACME}/orders/rows/get?id=o1`);
-    const other = await owner.get(`${ACME}/orders/record?id=o2`, {
-      validateStatus: () => true,
-    });
-    const otherDetails = await owner.get(`${ACME}/orders/rows/get?id=o2`, {
-      validateStatus: () => true,
-    });
-
-    expect(own.data).to.deep.equal(ORDERS[2]);
-    expect(details.data).to.deep.equal(ORDERS[0]);
-    expect(other.status).to.equal(404);
-    expect(otherDetails.status).to.equal(404);
   });
 
   it("answers every row of a fixture of a plain entity, a plain array and an object fixture under a tenant (fails when the filter reads tenantId off any rows, or the entity's scope is guessed from the row field)", async () => {
     const people = await owner.get(`${ACME}/people`);
     const plain = await owner.get(`${ACME}/plain`);
     const kpi = await owner.get(`${ACME}/kpi`);
-    const rows = await owner.get(`${ACME}/people/rows`);
 
     expect(people.data).to.deep.equal(PEOPLE);
     expect(plain.data).to.deep.equal([{ id: "x1", tenantId: "nordic" }]);
     expect(kpi.data).to.deep.equal({ value: 9 });
-    expect(rowsSchema.parse(rows.data).total).to.equal(2);
   });
 
   it("answers no row for a tenant the spec does not list, and reads a tenant id the way the URL encodes it (fails when an unknown tenant sees every row, or an encoded id is not decoded)", async () => {

@@ -43,6 +43,9 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const isReadOnly = computed(
     () => options.history.previewing.value !== undefined,
   );
+  const isOverview = computed(
+    () => requestedPage.value === undefined && !isStoreOpen.value,
+  );
   return {
     shown,
     isReadOnly,
@@ -72,9 +75,11 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     viewedPage: computed(() =>
       isStoreOpen.value ? undefined : currentPage.value,
     ),
-    isOverview: computed(
-      () => requestedPage.value === undefined && !isStoreOpen.value,
+    /** The page the page view's frame is handed: none while the Overview shows, so the frame, which boots once and stays, draws nothing then and has no page to boot for. */
+    framePage: computed(() =>
+      isOverview.value ? undefined : currentPage.value,
     ),
+    isOverview,
     /** The index of the current page in the spec. */
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),

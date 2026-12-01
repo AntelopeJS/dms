@@ -1,3 +1,4 @@
+import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import { isPreviewTheme, type PreviewNode } from "./blockPreview";
 import {
   previewRenderMessage,
@@ -21,6 +22,7 @@ import {
   settingsNavigation,
   storeModules,
 } from "./mockupModuleNavigation";
+import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
 import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
 import { currentSketchScheme } from "./sketch";
@@ -194,6 +196,49 @@ export function mockupNavigation(
       }),
     ...(widgets.length > 0 && { moduleWidgets: widgets }),
     ...(source.workspace && { workspace: source.workspace }),
+  };
+}
+
+/**
+ * What the blocks a render draws are of: the page, as one tenant sees it when
+ * SaaS mode is on, on its fixtures or its live routes, as `tree` draws it and
+ * `params` fill it. Another page, tenant, data mode, tree or row remounts the
+ * blocks, which read their options once when they mount; a change of the
+ * fixtures alone leaves the scope as it was, and the blocks read them again
+ * in place.
+ */
+export function mockupRenderScope(
+  pageId: string,
+  tenant: string | undefined,
+  realData: boolean,
+  tree: readonly PreviewNode[],
+  params?: Record<string, string>,
+): string {
+  return JSON.stringify([
+    pageId,
+    tenant ?? null,
+    realData,
+    textDigest(JSON.stringify([tree, params ?? null])),
+  ]);
+}
+
+/** What a render brings besides the page's tree. */
+export interface MockupRenderData {
+  /** What the blocks are of; a render with none remounts them. */
+  scope?: string;
+  /** The fixtures the page reads, which the frame answers its blocks' reads from. */
+  fixtures?: PreviewFixtureBatch;
+}
+
+/** `message` naming what its blocks are of and carrying the fixtures they read. */
+export function withRenderData(
+  message: PreviewRenderMessage,
+  data: MockupRenderData,
+): PreviewRenderMessage {
+  return {
+    ...message,
+    ...(data.scope !== undefined && { scope: data.scope }),
+    ...(data.fixtures && { fixtures: data.fixtures }),
   };
 }
 

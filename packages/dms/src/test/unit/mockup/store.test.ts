@@ -73,13 +73,15 @@ function nextEvent(
 let root: string;
 let store: MockupStore;
 
-/** One mockup, `desk`, in a fresh mockups directory for each test. */
-function withMockupsDirectory(): void {
+/** One mockup, `desk`, in a fresh mockups directory for each test, read through the store `open` makes of its directory. */
+function withMockupsDirectory(
+  open: () => MockupStore = () => new MockupStore(root),
+): void {
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-mockups-"));
     await mkdir(join(root, NAME));
     await writeFile(join(root, NAME, "spec.json"), spec("First"));
-    store = new MockupStore(root);
+    store = open();
   });
 
   afterEach(async () => {
@@ -106,6 +108,35 @@ describe("[unit] mockup store", () => {
     expect(broken?.revision).to.equal((good?.revision ?? 0) + 1);
   });
 
+  it("compiles a spec once while its text stays the same, watched or not, and again once it changed (fails when each read of the spec compiles it again)", async () => {
+    const first = await store.state(NAME);
+    const second = await store.state(NAME);
+    await writeFile(join(root, NAME, "spec.json"), spec("Changed"));
+    const changed = await store.state(NAME);
+    const again = await store.state(NAME);
+
+    expect(second?.revision).to.equal(first?.revision);
+    expect(second).to.equal(first);
+    expect(changed?.revision).to.equal((first?.revision ?? 0) + 1);
+    expect(changed?.pages[0].title).to.equal("Changed");
+    expect(again).to.equal(changed);
+  });
+
+  it("sends a subscriber the state a read just compiled, not one compiled for it (fails when connecting reads the spec twice)", async () => {
+    const read = await store.state(NAME);
+    const events: MockupEvent[] = [];
+    const unsubscribe = await store.subscribe(NAME, (event) =>
+      events.push(event),
+    );
+    unsubscribe?.();
+
+    expect(events).to.have.length(1);
+    expect(events[0].event).to.equal("state");
+    expect(events[0].event === "state" && events[0].data.revision).to.equal(
+      read?.revision,
+    );
+  });
+
   it("follows a mockup whatever an unreadable sibling directory holds", async () => {
     const locked = join(root, "locked");
     await mkdir(locked);
@@ -115,15 +146,15 @@ describe("[unit] mockup store", () => {
         store,
         NAME,
         (received) =>
-          received.event === "state" &&
-          received.data.pages[0]?.title === "Beside",
+          received.event === "patch" &&
+          received.data.pages?.changed[0]?.title === "Beside",
       );
       const unsubscribe = await ready;
       await writeFile(join(root, NAME, "spec.json"), spec("Beside"));
       const received = await event;
       unsubscribe();
 
-      expect(received.event).to.equal("state");
+      expect(received.event).to.equal("patch");
     } finally {
       await chmod(locked, 0o700);
     }
@@ -134,7 +165,8 @@ describe("[unit] mockup store", () => {
       store,
       NAME,
       (received) =>
-        received.event === "state" && received.data.pages[0]?.title === "Again",
+        received.event === "patch" &&
+        received.data.pages?.changed[0]?.title === "Again",
     );
     const unsubscribe = await ready;
     await rm(join(root, NAME), { recursive: true });
@@ -144,7 +176,7 @@ describe("[unit] mockup store", () => {
     const current = await store.state(NAME);
     unsubscribe();
 
-    expect(received.event).to.equal("state");
+    expect(received.event).to.equal("patch");
     expect(current?.pages[0].title).to.equal("Again");
   });
 
@@ -153,8 +185,8 @@ describe("[unit] mockup store", () => {
       store,
       NAME,
       (received) =>
-        received.event === "state" &&
-        received.data.pages[0]?.title === "Second",
+        received.event === "patch" &&
+        received.data.pages?.changed[0]?.title === "Second",
     );
     const unsubscribe = await ready;
     const saved = Date.now();
@@ -163,7 +195,7 @@ describe("[unit] mockup store", () => {
     const elapsed = Date.now() - saved;
     unsubscribe();
 
-    expect(received.event).to.equal("state");
+    expect(received.event).to.equal("patch");
     expect(elapsed).to.be.below(SAVE_TO_STATE_BUDGET_MS);
   });
 });
@@ -177,6 +209,57 @@ async function updated(
   if (update.kind !== "updated") throw new Error(`not updated: ${update.kind}`);
   return update.annotation;
 }
+
+const DAY_MS = 86_400_000;
+const START = Date.UTC(2026, 10, 2, 8);
+
+/** A mockup whose `people` fixture is made up, each row dated back from the day the spec is compiled on. */
+const GENERATED_SPEC = JSON.stringify({
+  version: 1,
+  pages: [
+    {
+      id: "home",
+      title: "Home",
+      fixtures: { people: { $generate: { rows: 60, fields: { at: "date" } } } },
+      tree: [],
+    },
+  ],
+});
+
+describe("[unit] mockup store: a spec with made-up dates", () => {
+  let now = START;
+  withMockupsDirectory(() => new MockupStore(root, undefined, () => now));
+
+  beforeEach(async () => {
+    now = START;
+    await writeFile(join(root, NAME, "spec.json"), GENERATED_SPEC);
+  });
+
+  it("compiles the spec again once the clock reads another day, and keeps its entry through the hours of one (fails when the cache is keyed on the spec's text alone, so the rows of a server that runs for days stay dated from the day it first read the spec)", async () => {
+    const first = await store.fixture(NAME, "home", "people");
+    now = START + 6 * 60 * 60 * 1000;
+    const sameDay = await store.state(NAME);
+    const sameDayRows = await store.fixture(NAME, "home", "people");
+    now = START + DAY_MS;
+    const nextDay = await store.state(NAME);
+    const nextDayRows = await store.fixture(NAME, "home", "people");
+
+    expect(sameDay?.revision).to.equal(1);
+    expect(sameDayRows).to.deep.equal(first);
+    expect(nextDay?.revision).to.equal(2);
+    expect(nextDayRows).to.not.deep.equal(first);
+  });
+
+  it("compiles it again on a new day while a viewer watches it (fails when a watched entry is served whatever the day)", async () => {
+    const unsubscribe = await store.subscribe(NAME, () => undefined);
+    const first = await store.state(NAME);
+    now = START + DAY_MS;
+    const nextDay = await store.state(NAME);
+    unsubscribe?.();
+
+    expect(nextDay?.revision).to.equal((first?.revision ?? 0) + 1);
+  });
+});
 
 describe("[unit] mockup store names and annotations", () => {
   withMockupsDirectory();

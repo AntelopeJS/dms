@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -20,7 +21,11 @@ import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
+  ARROW_PAN_FAST_PX,
+  ARROW_PAN_PX,
+  MIDDLE_BUTTON,
   OVERVIEW_FRAME_WIDTH,
+  PAN_DIRECTIONS,
   sectionLabelScale,
   wheelPixels,
   wheelZoomFactor,
@@ -59,7 +64,9 @@ import MockupZoomControls from "./MockupZoomControls.vue";
  * pixels, so a pan or a zoom moves them with the frames. A pan or a zoom
  * redraws none of this: the camera is written straight onto the canvas, as a
  * transform, the dot grid and the CSS custom property `--dms-zoom`, which
- * the pieces drawn at their own size on the screen scale by.
+ * the pieces drawn at their own size on the screen scale by. It stays mounted
+ * while a page is open, hidden, with its live frames booted and holding their
+ * pages, and takes the focus again when it shows.
  */
 const props = defineProps<{
   overview: MockupOverview;
@@ -76,17 +83,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
-
-const ARROW_PAN_PX = 80;
-const ARROW_PAN_FAST_PX = 400;
-/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
-const ARROWS = new Map<string, readonly [number, number]>([
-  ["ArrowLeft", [1, 0]],
-  ["ArrowRight", [-1, 0]],
-  ["ArrowUp", [0, 1]],
-  ["ArrowDown", [0, -1]],
-]);
-const MIDDLE_BUTTON = 1;
 
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
@@ -286,7 +282,7 @@ function stopPanning(event: PointerEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  const direction = ARROWS.get(event.key);
+  const direction = PAN_DIRECTIONS.get(event.key);
   if (!direction || isFieldKey(event.target) || event.altKey) return;
   event.preventDefault();
   const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;
@@ -294,6 +290,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function onSpace(event: KeyboardEvent): void {
+  if (!props.overview.isOpen.value) return;
   if (event.code !== "Space" || isFieldKey(event.target)) return;
   event.preventDefault();
   isSpaceHeld.value = event.type === "keydown";
@@ -306,6 +303,14 @@ function releaseSpace(): void {
 watch(viewport, (element) => props.overview.attach(element), {
   immediate: true,
 });
+watch(
+  () => props.overview.isOpen.value,
+  async (isOpen) => {
+    if (!isOpen) return;
+    await nextTick();
+    viewport.value?.focus({ preventScroll: true });
+  },
+);
 watch([() => props.overview.camera.value, viewport, world], drawCamera, {
   flush: "post",
   immediate: true,
@@ -482,6 +487,7 @@ onBeforeUnmount(() => {
             :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
             :wants-capture="wantsCapture(slot.page.id)"
             :is-moving="overview.isMoving"
+            :is-active="overview.isOpen.value"
             @report="overview.report"
             @booted="overview.booted(slot.index)"
             @capture="overview.capture"
@@ -497,7 +503,11 @@ onBeforeUnmount(() => {
         :style="rectStyle(frame.rect)"
         :data-dms-mockup-overview-pins="frame.id"
       >
-        <MockupPinLayer :pins="pins" :page="frame.id" />
+        <MockupPinLayer
+          v-if="overview.isOpen.value"
+          :pins="pins"
+          :page="frame.id"
+        />
       </div>
     </div>
     <div

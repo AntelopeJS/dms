@@ -41,6 +41,7 @@ export * from "./live-page";
 export * from "./model";
 export * from "./module-states";
 export * from "./owner-controller";
+export * from "./page-captures";
 export * from "./places";
 export * from "./presence";
 export * from "./presence-board";
@@ -50,6 +51,7 @@ export * from "./routes";
 export * from "./sample-rows";
 export * from "./source";
 export * from "./source-routes";
+export * from "./state-patch";
 export * from "./store";
 export * from "./table-title";
 

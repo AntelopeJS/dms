@@ -11,12 +11,14 @@ import type {
   PreviewRenderMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
+  flush,
   mockupPage,
   mockupSpec,
   mockupState,
   mountViewer,
   rendered,
   stubMockupRuntime,
+  type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
@@ -79,6 +81,7 @@ const SAAS_STATE: Partial<MockupState> = {
 };
 
 let viewer: MountedViewer;
+let runtime: MockupRuntime;
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
@@ -87,7 +90,7 @@ async function mount(
   state: Partial<MockupState>,
   query?: Record<string, string>,
 ): Promise<void> {
-  stubMockupRuntime({ spec: mockupSpec(), blocks: [], query });
+  runtime = stubMockupRuntime({ spec: mockupSpec(), blocks: [], query });
   viewer = await mountViewer();
   await viewer.publish("state", mockupState(state));
   await viewer.say({ type: "ready" });
@@ -153,8 +156,13 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
     ]);
   });
 
-  it("selects the first tenant while no page is open, on the Overview that opens the viewer (fails when SaaS mode needs a page to be open)", async () => {
+  it("selects the first tenant while no page is open, on the Overview that opens the viewer, so the first page opened is drawn for it with no pick made (fails when SaaS mode needs a page to be open)", async () => {
     await mount(SAAS_STATE, { name: "demo" });
+    expect(rendered(viewer.posted)).toEqual([]);
+
+    runtime.route.query = { name: "demo", page: "orders" };
+    await flush();
+    await viewer.say({ type: "ready" });
 
     const message = lastRender();
     expect(navigationOf(message).workspace?.active).toBe("acme");

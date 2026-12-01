@@ -18,6 +18,7 @@ import {
   parsePreviewMessage,
   previewCaptureFailedMessage,
   previewCaptureMessage,
+  previewDrawnMessage,
   previewErrorMessage,
   previewLayoutMessage,
   previewPressMessage,
@@ -29,8 +30,9 @@ import {
   previewZoomMessage,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
+  type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
-import { capturePreviewFrame } from "./previewCapture";
+import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
@@ -44,12 +46,19 @@ import {
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
+import { createPreviewFixtureAnswers } from "../../utils/previewFixtureAnswers";
+import { setLocalFetchAnswerer } from "../../../../../dms-core/app/utils/localFetchAnswers";
+import { refreshPageBlocks } from "../../../utils/blockRefresh";
 
 /** What the embedded preview shows: `?state=` first, then each message. */
 export interface BlockPreviewEmbed {
   tree: Ref<PreviewTree | undefined>;
-  /** Bumped on each `render`, so the blocks remount with fresh state. */
-  revision: Ref<number>;
+  /**
+   * What the blocks drawn are of: the blocks remount when a `render` brings
+   * another one, and are patched in place when it brings the same. A `render`
+   * with no scope brings a new one each time.
+   */
+  scope: Ref<string>;
   /** Whether the page leaves its background to the embedding page. */
   transparent: Ref<boolean>;
   /** Whether the blocks are padded off the edges, when `?state=` or a `render` said so. */
@@ -93,10 +102,15 @@ interface EmbedOptions {
   isMockupPage?: boolean;
   /** Draws the preview's frame to an image, for a `capture` message; {@link capturePreviewFrame} by default. */
   capture?: FrameCapture;
+  /** Waits for the preview's blocks to have their data, before a render is said to be drawn; {@link whenDrawn} by default. */
+  settle?: FrameSettle;
 }
 
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
+
+/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are. */
+export type FrameSettle = (frame: HTMLElement) => Promise<void>;
 
 function postToParent(message: PreviewOutboundMessage): void {
   if (window.parent === window) return;
@@ -154,6 +168,42 @@ function answerCapture(
   );
 }
 
+/**
+ * Tells the parent that a render it named a scope of is drawn, once its blocks
+ * have their data and its fonts are ready ({@link whenDrawn}): not once the
+ * frame is still, which a `capture` waits for and an animation delays. It
+ * tells so whether the preview inspects or not. A render that another
+ * replaced before it was drawn is not told, nor is one whose blocks never
+ * loaded: the parent bounds its wait for those.
+ */
+function createDrawnReport({ root, settle = whenDrawn }: EmbedOptions) {
+  let latest = 0;
+  let isStopped = false;
+  async function report(scope: string, turn: number): Promise<void> {
+    await nextTick();
+    const frame = root.value ? frameOf(root.value) : undefined;
+    if (!frame) return;
+    try {
+      await settle(frame);
+    } catch {
+      return;
+    }
+    if (turn === latest && !isStopped) {
+      postToParent(previewDrawnMessage(scope));
+    }
+  }
+  return {
+    /** A render came, which names `scope` or none: it replaces the one before. */
+    after(scope: string | undefined): void {
+      latest += 1;
+      if (scope !== undefined) report(scope, latest).catch(() => undefined);
+    },
+    stop(): void {
+      isStopped = true;
+    },
+  };
+}
+
 /** Reports the height of the preview's frame on each change. */
 function observeHeight(
   root: HTMLElement,
@@ -182,6 +232,37 @@ function observeBlocks(root: HTMLElement, onChange: () => void): () => void {
   return () => {
     mutations.disconnect();
     sizes.disconnect();
+  };
+}
+
+/**
+ * The scope of the blocks drawn, how many renders came, and the fixtures the
+ * frame answers its blocks' reads from.
+ */
+function createRenderScope() {
+  const scope = ref("");
+  const renders = ref(0);
+  const fixtures = createPreviewFixtureAnswers();
+  return {
+    scope,
+    renders,
+    answer: fixtures.answer,
+    /**
+     * Takes in the scope and the fixtures of a `render`. Fixtures that changed
+     * under the scope the blocks are of refresh their data in place: they are
+     * not remounted.
+     */
+    enter(message: PreviewRenderMessage): void {
+      const isBatchChanged =
+        message.fixtures !== undefined && fixtures.replace(message.fixtures);
+      renders.value += 1;
+      const next = message.scope ?? `render:${renders.value}`;
+      const isSameScope = next === scope.value;
+      scope.value = next;
+      if (isBatchChanged && isSameScope) {
+        nextTick(refreshPageBlocks).catch(() => undefined);
+      }
+    },
   };
 }
 
@@ -316,7 +397,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const locale = ref(options.initialState?.locale);
   const transparent = ref(options.initialState?.transparent ?? false);
   const padding = ref(options.initialState?.padding);
-  const revision = ref(0);
+  const renderScope = createRenderScope();
+  const drawn = createDrawnReport(options);
   const inspecting = ref(false);
   const params = ref<Record<string, string>>();
   const query = ref<Record<string, string>>();
@@ -352,7 +434,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       previewHeader.value = message.header;
       previewPageLayout.value = message.pageLayout;
       [params.value, query.value] = [message.params, message.query];
-      revision.value += 1;
+      renderScope.enter(message);
+      drawn.after(message.scope);
     },
     theme: (message) => {
       if (message.type !== "theme") return;
@@ -377,9 +460,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     reportLayout();
   }
 
-  function onPress(event: PointerEvent): void {
+  const onPress = (event: PointerEvent) =>
     postToParent(previewPressMessage(event.button));
-  }
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;
@@ -389,7 +471,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
 
   useZoomForwarding(options.isMockupPage ?? false);
 
-  watch(revision, () => nextTick(() => reportLayout(true)));
+  watch(renderScope.renders, () => nextTick(() => reportLayout(true)));
   watch(inspecting, () => reportLayout(true));
 
   onMounted(() => {
@@ -397,6 +479,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       applyFixturesOnlyPolicy(document, window.location);
     }
     applyTheme(theme.value);
+    setLocalFetchAnswerer(renderScope.answer);
     window.addEventListener("message", onMessage);
     window.addEventListener("resize", onObserved);
     window.addEventListener("pointerdown", onPress, true);
@@ -408,17 +491,19 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   });
   onBeforeUnmount(() => {
     previewSketchesFramed.value = true;
+    setLocalFetchAnswerer(undefined);
     window.removeEventListener("message", onMessage);
     window.removeEventListener("resize", onObserved);
     window.removeEventListener("pointerdown", onPress, true);
     layout.cancel();
+    drawn.stop();
     observer?.disconnect();
     stopObservingBlocks?.();
   });
 
   return {
     tree,
-    revision,
+    scope: renderScope.scope,
     transparent,
     padding,
     inspecting,

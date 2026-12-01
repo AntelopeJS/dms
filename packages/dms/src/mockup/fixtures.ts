@@ -7,15 +7,8 @@ import type {
   MockupName,
   MockupNode,
 } from "./model";
-import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
-import { archiveSide } from "./table-archive";
-import {
-  type ColumnFilter,
-  parseColumnFilters,
-  passesFilters,
-} from "./row-filters";
 
 /** Where the mockup API is served. */
 export const MOCKUP_API = "/api/mockup";
@@ -258,174 +251,10 @@ export function rewriteObject(
   );
 }
 
-/** A list query's `groupOrder`, or `undefined` when it is no JSON list of values. */
-function readGroupOrder(
-  raw: string,
-): z.infer<typeof groupOrderSchema> | undefined {
-  try {
-    const parsed = groupOrderSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-const rowsQuerySchema = z.object({
-  offset: z.coerce.number().int().min(0).catch(0),
-  limit: z.coerce.number().int().min(1).optional().catch(undefined),
-  search: z.string().trim().toLowerCase().catch(""),
-  sortKey: z.string().optional().catch(undefined),
-  sortDirection: z.enum(["asc", "desc"]).catch("asc"),
-  showArchived: z
-    .enum(["true", "false"])
-    .transform((side) => side === "true")
-    .optional()
-    .catch(undefined),
-  groupOrder: z.string().transform(readGroupOrder).optional().catch(undefined),
-});
-
-/** The list query a table sends its `fetchUrl`. */
-export type RowsQuery = z.infer<typeof rowsQuerySchema> & {
-  /** Its `filter_<field>=<mode>:<value>` parameters. */
-  filters: ColumnFilter[];
-};
-
-/** Reads a list query; a malformed parameter falls back to its default. */
-export function parseRowsQuery(params: URLSearchParams): RowsQuery {
-  return {
-    ...rowsQuerySchema.parse({
-      offset: params.get("offset") ?? undefined,
-      limit: params.get("limit") ?? undefined,
-      search: params.get("search") ?? undefined,
-      sortKey: params.get("sortKey") ?? undefined,
-      sortDirection: params.get("sortDirection") ?? undefined,
-      showArchived: params.get("showArchived") ?? undefined,
-      groupOrder: params.get("groupOrder") ?? undefined,
-    }),
-    filters: parseColumnFilters(params),
-  };
-}
-
-/** One page of rows, as `TableView.fromSource` reads it. */
-export interface RowsPage {
-  results: JsonObject[];
-  total: number;
-}
-
 const rowsSchema = z.array(jsonObjectSchema);
 
 /** The rows of a fixture, or undefined when it is not an array of objects. */
 export function parseRows(fixture: Json): JsonObject[] | undefined {
   const parsed = rowsSchema.safeParse(fixture);
   return parsed.success ? parsed.data : undefined;
-}
-
-const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
-
-function matches(row: JsonObject, search: string): boolean {
-  return Object.values(row).some((value) => {
-    const scalar = scalarSchema.safeParse(value);
-    return scalar.success && String(scalar.data).toLowerCase().includes(search);
-  });
-}
-
-const numberSchema = z.number();
-
-const stringSchema = z.string();
-
-/**
- * Where a value sorts: numbers, and text that reads as one, by value; other
- * text as people read it; anything else by its JSON text. Each class sorts
- * before the next, so the order is total over mixed values.
- */
-type SortKey =
-  | { rank: 0; value: number }
-  | { rank: 1; text: string }
-  | { rank: 2; text: string };
-
-function sortKeyOf(value: Json): SortKey {
-  const number = numberSchema.safeParse(value);
-  if (number.success) return { rank: 0, value: number.data };
-  const text = stringSchema.safeParse(value);
-  if (!text.success) return { rank: 2, text: JSON.stringify(value) };
-  const numeric = Number(text.data);
-  return text.data.trim() !== "" && Number.isFinite(numeric)
-    ? { rank: 0, value: numeric }
-    : { rank: 1, text: text.data };
-}
-
-const TEXT_ORDER = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
-
-function compareValues(left: Json, right: Json): number {
-  const a = sortKeyOf(left);
-  const b = sortKeyOf(right);
-  if (a.rank !== b.rank) return a.rank - b.rank;
-  if (a.rank === 0 && b.rank === 0) return a.value - b.value;
-  if (a.rank !== 0 && b.rank !== 0) return TEXT_ORDER.compare(a.text, b.text);
-  return 0;
-}
-
-/** Sorts in `direction`, rows missing the value last either way. */
-function compareRows(
-  left: Json | undefined,
-  right: Json | undefined,
-  direction: number,
-): number {
-  const leftMissing = left === undefined || left === null;
-  const rightMissing = right === undefined || right === null;
-  if (leftMissing || rightMissing) {
-    return Number(leftMissing) - Number(rightMissing);
-  }
-  return compareValues(left, right) * direction;
-}
-
-/**
- * Where a value's group stands in a list query's `groupOrder`, reversed on a
- * descending sort; a value it leaves out, or none, after every listed one.
- */
-function groupRank(
-  order: RowsQuery["groupOrder"],
-  direction: number,
-): (value: Json | undefined) => number {
-  if (!order) return () => 0;
-  const listed = direction < 0 ? [...order].reverse() : order;
-  return (value) => {
-    const rank = listed.findIndex((entry) => entry === value);
-    return rank < 0 ? listed.length : rank;
-  };
-}
-
-/**
- * Filters, searches, sorts and pages `rows` as the list query asks. A table in
- * archive mode sends `showArchived`: it lists the archived rows, or the others,
- * each row carrying its archived state.
- */
-export function listRows(rows: JsonObject[], query: RowsQuery): RowsPage {
-  const sided =
-    query.showArchived === undefined
-      ? rows
-      : archiveSide(rows, query.showArchived);
-  const found = sided.filter(
-    (row) =>
-      passesFilters(row, query.filters) &&
-      (!query.search || matches(row, query.search)),
-  );
-  const { sortKey, groupOrder } = query;
-  if (sortKey) {
-    const direction = query.sortDirection === "desc" ? -1 : 1;
-    const valueOf = (row: JsonObject) =>
-      Object.hasOwn(row, sortKey) ? row[sortKey] : undefined;
-    const groupOf = groupRank(groupOrder, direction);
-    found.sort(
-      (a, b) =>
-        groupOf(valueOf(a)) - groupOf(valueOf(b)) ||
-        compareRows(valueOf(a), valueOf(b), direction),
-    );
-  }
-  const end =
-    query.limit === undefined ? undefined : query.offset + query.limit;
-  return { results: found.slice(query.offset, end), total: found.length };
 }

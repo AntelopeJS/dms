@@ -96,6 +96,13 @@ export interface MockupPageState {
    * on. Present only when the page names live routes.
    */
   realTree?: PreviewNode[];
+  /**
+   * The route of the page's fixture batch, `?v=` the digest of its content
+   * and of which fixtures a tenant sees only its own rows of: it changes with
+   * the fixtures the page reads, for every tenant, so a page whose fixtures
+   * changed is another page object. Absent when the page reads no fixture.
+   */
+  fixtures?: string;
   livePage?: MockupLivePage;
   /** Spec JSON pointer of each node, keyed by the layout path the preview gives it. */
   paths: Record<string, string>;
@@ -208,8 +215,14 @@ export const MOCKUP_LIST_ENDPOINT = "/api/mockup";
 /** The path under a mockup's endpoint of the stored image of its first page. */
 export const MOCKUP_CAPTURE_SUFFIX = "/capture";
 
+/** The path under a mockup's endpoint of the images the Overview captured of its pages: all of them on a `GET`, `/<page>` on a `PUT`. */
+export const MOCKUP_PAGE_CAPTURES_SUFFIX = "/captures";
+
 /** Event of the state stream carrying a {@link MockupState}. */
 export const MOCKUP_STATE_EVENT = "state";
+
+/** Event of the state stream carrying the patch from the state the stream sent last to the state now. */
+export const MOCKUP_PATCH_EVENT = "patch";
 
 /** Event of the state stream carrying `{ annotations }`. */
 export const MOCKUP_ANNOTATIONS_EVENT = "annotations";
@@ -294,7 +307,25 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
-function isPageState(
+/** Whether a page's content reads right: its options, its tree and the real one, its fixtures, the live page it converts and the pointers of its paths. */
+function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
+  return (
+    isRecord(value) &&
+    isRecord(value.options) &&
+    Array.isArray(value.tree) &&
+    isPreviewTree(value.tree) &&
+    (value.realTree === undefined ||
+      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
+    isOptionalString(value.fixtures) &&
+    (value.livePage === undefined ||
+      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
+    isRecord(value.paths) &&
+    Object.values(value.paths).every((pointer) => isString(pointer))
+  );
+}
+
+/** Whether `value` is a page of a state, every field of it checked. */
+export function isPageState(
   value: Parameters<typeof isObject>[0],
 ): value is MockupPageState {
   return (
@@ -311,15 +342,7 @@ function isPageState(
       actions: value.headerActions,
     }) &&
     (value.layout === undefined || isPreviewPageLayout(value.layout)) &&
-    isRecord(value.options) &&
-    Array.isArray(value.tree) &&
-    isPreviewTree(value.tree) &&
-    (value.realTree === undefined ||
-      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
-    (value.livePage === undefined ||
-      (isRecord(value.livePage) && isString(value.livePage.ref))) &&
-    isRecord(value.paths) &&
-    Object.values(value.paths).every((pointer) => isString(pointer))
+    hasPageContent(value)
   );
 }
 

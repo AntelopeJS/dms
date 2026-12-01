@@ -10,6 +10,7 @@ import {
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -86,6 +87,8 @@ interface OverviewOptions {
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** The installed modules, a row of frames each for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
+  /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
+  isReadOnly: Readonly<Ref<boolean>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. */
@@ -106,6 +109,10 @@ export interface MockupOverview {
   pick: (page: string | undefined) => void;
   /** Whether the camera is moving: from a move until it has been still for a while. Live frames neither change page nor are captured meanwhile. */
   isMoving: Readonly<Ref<boolean>>;
+  /** Whether the overview is on screen: while it is not, it holds its slots and does no work. */
+  isOpen: Readonly<Ref<boolean>>;
+  /** Whether the mockup has pages, every page has an image current for it or gave up on one, and the server's captures were read: nothing is left to draw live. */
+  isSettled: ComputedRef<boolean>;
   /** The key each page's capture is current for, by page id. */
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
@@ -200,7 +207,8 @@ function useViewport() {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
     attach: (next: Element | null) => {
-      element.value = next instanceof HTMLElement ? next : undefined;
+      element.value =
+        next !== null && next instanceof HTMLElement ? next : undefined;
     },
     middle: (): ViewportPoint => ({
       x: size.value.width / 2,
@@ -280,7 +288,9 @@ function usePageReports(options: OverviewOptions) {
     if (height !== undefined && heights.value.get(page) !== height) {
       heights.value = new Map(heights.value).set(page, height);
     }
-    if (blocks) layouts.value = new Map(layouts.value).set(page, blocks);
+    if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
+      layouts.value = new Map(layouts.value).set(page, blocks);
+    }
   }
   return {
     frames,
@@ -309,10 +319,14 @@ interface LiveSlotPages {
  * thread, so the pool grows by one iframe at a time, once every iframe it
  * has booted: the page nearest the middle draws first, and the canvas keeps
  * answering while the others boot. Each page draws once, is captured, and
- * keeps that image for as long as it is not drawn live. While the camera
+ * keeps that image for as long as it is not drawn live. No page is handed a
+ * slot before the server's captures were read, or failed to be, so a page
+ * whose capture the server holds boots no iframe. While the camera
  * moves, the slots stay as they are, since an iframe drawing another page or
  * booting holds the main thread for a whole frame or more; they follow the
- * camera once it rests.
+ * camera once it rests. While the overview is closed, a page is open and the
+ * slots stay as they are too, iframes booted and all, so coming back to the
+ * overview draws no boot; they follow the camera again once it opens.
  */
 function useLiveSlots(
   isOpen: Readonly<Ref<boolean>>,
@@ -335,14 +349,12 @@ function useLiveSlots(
       captured.captures,
       captured.keys,
       captured.failed,
+      captured.isSettled,
     ],
     () => {
-      if (!isOpen.value) {
-        if (slots.value.length) slots.value = [];
-        if (booted.value.size) booted.value = new Set();
-        return;
-      }
+      if (!isOpen.value) return;
       if (!viewport.hasSize.value || isMoving.value) return;
+      if (!captured.isSettled.value) return;
       const wanted = wantedLivePages({
         frames: frames.value,
         camera: camera.value,
@@ -363,7 +375,7 @@ function useLiveSlots(
   return {
     slots,
     booted: (slot: number) => {
-      if (isOpen.value && !booted.value.has(slot)) {
+      if (!booted.value.has(slot)) {
         booted.value = new Set(booted.value).add(slot);
       }
     },
@@ -521,6 +533,16 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
       picked.value = page;
     },
     isMoving,
+    isOpen,
+    isSettled: computed(
+      () =>
+        captured.isSettled.value &&
+        frames.value.length > 0 &&
+        frames.value.every(({ id }) => {
+          const key = captured.keys.value.get(id);
+          return key === undefined || !captured.needsCapture(id, key);
+        }),
+    ),
     captureKeys: captured.keys,
     captures: captured.captures,
     needsCapture: captured.needsCapture,

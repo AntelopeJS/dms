@@ -19,7 +19,17 @@ import type {
   MockupModule,
   MockupPageState,
 } from "../../utils/mockup";
-import { mockupNavigation, mockupPageRender } from "../../utils/mockupFrame";
+import {
+  mockupNavigation,
+  mockupPageRender,
+  mockupRenderScope,
+  withRenderData,
+} from "../../utils/mockupFrame";
+import {
+  fixturesForRender,
+  useFixtureBatches,
+  useFixtureFailureReport,
+} from "../../composables/block-preview/useFixtureBatches";
 import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
@@ -68,6 +78,8 @@ const props = defineProps<{
   wantsCapture: boolean;
   /** Whether the camera is moving: a capture waits for it to rest. */
   isMoving: Readonly<Ref<boolean>>;
+  /** Whether the Overview is on screen: while it is not, the slot keeps its iframe and the page it holds, and draws and captures nothing until it is. */
+  isActive: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -127,16 +139,23 @@ const drawTimeout = useTimeoutFn(
   { immediate: false },
 );
 
-function sync(): void {
+const batches = useFixtureBatches(useAuthFetch().$authFetch);
+const reportFailure = useFixtureFailureReport();
+
+async function sync(): Promise<void> {
+  const { page } = props;
   renders += 1;
-  asked = { page: props.page.id, key: props.captureKey };
+  asked = { page: page.id, key: props.captureKey };
   drawTimeout.start();
+  const read = await fixturesForRender(batches, page, undefined, reportFailure);
+  if (page !== props.page || !read) return;
+  const { fixtures } = read;
+  const tree = mockupDataTree(page, props.realData);
   bridge.post(
-    mockupPageRender(
-      props.page,
-      mockupDataTree(props.page, props.realData),
-      navigation.value,
-    ),
+    withRenderData(mockupPageRender(page, tree, navigation.value), {
+      scope: mockupRenderScope(page.id, undefined, props.realData, tree),
+      fixtures,
+    }),
   );
   bridge.post(previewInspectMessage(true));
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
@@ -146,12 +165,24 @@ const src = computed(() => mockupPreviewPath(props.realData, "overview"));
 
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 
+let isBehind = false;
+
+/** Hands the preview its page now, or once the Overview is on screen again if it is not: a hidden Overview draws nothing. */
+function syncWhenActive(): void {
+  if (props.isActive) {
+    isBehind = false;
+    void sync();
+    return;
+  }
+  isBehind = true;
+}
+
 const bridge = usePreviewFrame({
   frame,
   onReady: () => {
     fallback.stop();
     emit("booted");
-    sync();
+    syncWhenActive();
   },
   onSelect: () => undefined,
   onLayout: (blocks) => {
@@ -168,6 +199,7 @@ function askCapture(): void {
   const shown = drawn.value;
   if (
     isCapturing ||
+    !props.isActive ||
     props.isMoving.value ||
     !props.wantsCapture ||
     shown?.page !== props.page.id ||
@@ -194,13 +226,20 @@ function askCapture(): void {
     });
 }
 
-watch([() => props.page, () => props.realData, navigation], sync);
+watch([() => props.page, () => props.realData, navigation], syncWhenActive);
+watch(
+  () => props.isActive,
+  (isActive) => {
+    if (isActive && isBehind) syncWhenActive();
+  },
+);
 watch(
   [
     drawn,
     () => props.captureKey,
     () => props.wantsCapture,
     () => props.isMoving.value,
+    () => props.isActive,
   ],
   askCapture,
 );

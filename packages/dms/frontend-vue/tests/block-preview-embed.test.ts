@@ -12,6 +12,7 @@ import {
   useBlockPreviewEmbed,
   type BlockPreviewEmbed,
   type FrameCapture,
+  type FrameSettle,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { previewPreferences } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
@@ -37,7 +38,11 @@ class FakeResizeObserver {
 function mount(
   initialState?: PreviewState,
   capture?: FrameCapture,
-  flags: { fixturesOnly?: boolean; isMockupPage?: boolean } = {},
+  flags: {
+    fixturesOnly?: boolean;
+    isMockupPage?: boolean;
+    settle?: FrameSettle;
+  } = {},
 ): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
@@ -199,8 +204,10 @@ describe("embedded block preview", () => {
     expect(setLocale).toHaveBeenCalledWith("fr-FR", { remember: false });
     expect(sent()).toContainEqual({ channel: PREVIEW_CHANNEL, type: "ready" });
   });
+});
 
-  it("draws the tree of a render message and remounts the blocks", async () => {
+describe("the scope of the blocks an embedded preview draws", () => {
+  it("draws the tree of a render message and remounts the blocks of a render that names no scope (fails when a render with no scope keeps the scope of the last)", async () => {
     mount();
     postFromParent({
       channel: PREVIEW_CHANNEL,
@@ -209,11 +216,37 @@ describe("embedded block preview", () => {
       theme: "dark",
     });
     await nextTick();
-    expect(embed.tree.value).toEqual([{ type: "Banner" }]);
-    expect(embed.revision.value).toBe(1);
+    const first = embed.scope.value;
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "render", tree: [] });
+    await nextTick();
+    expect(embed.tree.value).toEqual([]);
+    expect(embed.scope.value).not.toBe(first);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("keeps the scope a render names, so the blocks stay mounted while it stays and remount when it changes (fails when each render moves the scope)", async () => {
+    mount();
+    const render = (scope: string) =>
+      postFromParent({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [{ type: "Banner" }],
+        scope,
+      });
+
+    render("home");
+    const home = embed.scope.value;
+    render("home");
+    const again = embed.scope.value;
+    render("orders");
+
+    expect(home).toBe("home");
+    expect(again).toBe(home);
+    expect(embed.scope.value).toBe("orders");
+  });
+});
+
+describe("the frame an embedded preview draws in", () => {
   it("holds the frame at the floor height the parent asks for, and lifts it on 0 (fails when a short page stops above the window's bottom)", async () => {
     const host = mount();
     host.setAttribute("data-dms-preview-frame", "");
@@ -278,7 +311,7 @@ describe("embedded block preview", () => {
       padding: "no",
     });
     await nextTick();
-    expect(embed.revision.value).toBe(0);
+    expect(embed.scope.value).toBe("");
   });
 
   it("switches the theme on a theme message", async () => {
@@ -299,7 +332,7 @@ describe("embedded block preview", () => {
     postFromParent({ channel: "other", type: "render", tree: [] });
     await nextTick();
     expect(embed.tree.value).toEqual({ type: "KpiCard" });
-    expect(embed.revision.value).toBe(0);
+    expect(embed.scope.value).toBe("");
   });
 
   it("reports each height change and each error to the parent", () => {
@@ -352,5 +385,182 @@ describe("embedded block preview captures", () => {
       id: 8,
       error: "The page is still loading",
     });
+  });
+});
+
+describe("the render an embedded preview says it drew", () => {
+  const drawn = (scope: string) => ({
+    channel: PREVIEW_CHANNEL,
+    type: "drawn",
+    scope,
+  });
+  const render = (scope?: string) =>
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "render",
+      tree: [{ type: "Banner" }],
+      ...(scope !== undefined && { scope }),
+    });
+  const inspect = (enabled: boolean) =>
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "inspect", enabled });
+  function heldSettle() {
+    const releases: Array<() => void> = [];
+    const settle = vi.fn<FrameSettle>(
+      () => new Promise<void>((resolve) => releases.push(resolve)),
+    );
+    return { settle, release: () => releases.forEach((resolve) => resolve()) };
+  }
+  const idle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("names the scope of the render once the frame settled, and not as the render arrives, while its blocks still load (fails when a render is said to be drawn at once)", async () => {
+    const held = heldSettle();
+    const host = mount(undefined, undefined, { settle: held.settle });
+    host.setAttribute("data-dms-preview-frame", "");
+
+    render("home");
+    await vi.waitFor(() => expect(held.settle).toHaveBeenCalledWith(host));
+    await idle();
+
+    expect(sent()).not.toContainEqual(drawn("home"));
+
+    held.release();
+
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("home")));
+  });
+
+  it("says so whether the preview inspects or not, since Preview mode reports no layout (fails when the acknowledgment waits on what only an inspecting preview posts)", async () => {
+    mount(undefined, undefined, { settle: async () => undefined });
+
+    render("plain");
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("plain")));
+
+    inspect(true);
+    render("inspected");
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("inspected")));
+
+    inspect(false);
+    render("previewed");
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("previewed")));
+  });
+
+  it("says so again for a render of the scope it drew already, as the page reopened is rendered again (fails when a scope is told once per preview)", async () => {
+    mount(undefined, undefined, { settle: async () => undefined });
+
+    render("home");
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("home")));
+    parentWindow.postMessage.mockClear();
+    render("home");
+
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("home")));
+  });
+
+  it("names only the render that came last when another comes before the first settled (fails when each render is told, so the first scope shows the frame early)", async () => {
+    const held = heldSettle();
+    mount(undefined, undefined, { settle: held.settle });
+
+    render("home");
+    render("orders");
+    await vi.waitFor(() => expect(held.settle).toHaveBeenCalledTimes(2));
+    held.release();
+
+    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("orders")));
+    expect(sent()).not.toContainEqual(drawn("home"));
+  });
+
+  it("names nothing for a render that has no scope, and drops the one it replaced (fails when a scope is made up, or the replaced render is still told)", async () => {
+    const held = heldSettle();
+    mount(undefined, undefined, { settle: held.settle });
+
+    render("home");
+    render();
+    await idle();
+    held.release();
+    await idle();
+
+    expect(
+      sent().filter((message) => JSON.stringify(message).includes('"drawn"')),
+    ).toEqual([]);
+  });
+
+  it("says nothing for a frame that cannot settle, so the parent's own limit decides (fails when a frame that never finishes loading is said to be drawn)", async () => {
+    const settle = vi.fn<FrameSettle>(async () => {
+      throw new Error("The page is still loading");
+    });
+    mount(undefined, undefined, { settle });
+
+    render("home");
+    await vi.waitFor(() => expect(settle).toHaveBeenCalled());
+    await idle();
+
+    expect(sent()).not.toContainEqual(drawn("home"));
+  });
+
+  it("says nothing once the preview is gone (fails when a settle that ends after the unmount still posts)", async () => {
+    const held = heldSettle();
+    mount(undefined, undefined, { settle: held.settle });
+    render("home");
+    await vi.waitFor(() => expect(held.settle).toHaveBeenCalled());
+
+    app?.unmount();
+    app = undefined;
+    held.release();
+    await idle();
+
+    expect(sent()).not.toContainEqual(drawn("home"));
+  });
+});
+
+describe("the wait before a render is said to be drawn", () => {
+  it("names the scope once every block has its data while the markup still changes, and not before (fails when the default wait is the capture's quiet window, or ignores a block still loading)", async () => {
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: Promise.resolve(), status: "loaded" },
+    });
+    const host = mount();
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-dms-preview-block", "");
+    vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 1440, 100),
+    );
+    const block = document.createElement("b");
+    block.setAttribute("data-dms-block-state", "loading");
+    wrapper.append(block);
+    host.firstElementChild?.append(wrapper);
+    let count = 0;
+    const tick = setInterval(() => {
+      count += 1;
+      block.textContent = String(count);
+    }, 5);
+
+    try {
+      postFromParent({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [{ type: "Banner" }],
+        scope: "home",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(sent()).not.toContainEqual({
+        channel: PREVIEW_CHANNEL,
+        type: "drawn",
+        scope: "home",
+      });
+
+      block.setAttribute("data-dms-block-state", "ok");
+      await vi.waitFor(
+        () =>
+          expect(sent()).toContainEqual({
+            channel: PREVIEW_CHANNEL,
+            type: "drawn",
+            scope: "home",
+          }),
+        {
+          timeout: 250,
+        },
+      );
+    } finally {
+      clearInterval(tick);
+      Reflect.deleteProperty(document, "fonts");
+    }
   });
 });

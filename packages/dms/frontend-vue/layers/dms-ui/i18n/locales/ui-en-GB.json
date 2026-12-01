@@ -1018,6 +1018,7 @@
       "save_failed": "The mockup could not be saved.",
       "refused_discarded": "Edits made while it was being saved were dropped.",
       "save_retrying": "The mockup is not saved yet. Retrying until it is.",
+      "fixtures_failed": "The mockup's data could not be loaded. The page shows what it had.",
       "prompt_title": "Ask your AI",
       "prompt_hint": "No assistant took this request here. Copy it into your AI tool.",
       "prompt_custom_zone": "In mockup {mockup}, page \"{page}\": change the custom zone \"{label}\".",
