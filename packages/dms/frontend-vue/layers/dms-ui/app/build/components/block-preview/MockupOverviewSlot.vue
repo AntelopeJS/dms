@@ -32,7 +32,7 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
  * iframe of the Overview boot: on its preview's first `ready`, or after a
  * while without one, so a preview that fails does not hold the others back.
  * The iframe stays invisible until its preview reported the page it was
- * handed laid out, so a slot that moves to another page never shows a blank
+ * handed laid out, in a layout that names the render it was last handed, so a slot that moves to another page never shows a blank
  * frame, or the page it drew before, over the new frame: the frame's image
  * shows meanwhile. Once the page is drawn for `captureKey`, and while the
  * camera rests, a page that `wantsCapture` has its preview draw it to an
@@ -94,6 +94,8 @@ const navigation = computed(() =>
 interface Drawing {
   page: string;
   key: string;
+  /** The render that asked for it: only a layout that names it answers it. */
+  render: number;
 }
 
 const drawn = shallowRef<Drawing>();
@@ -122,15 +124,16 @@ const drawTimeout = useTimeoutFn(
 
 function sync(): void {
   renders += 1;
-  asked = { page: props.page.id, key: props.captureKey };
+  asked = { page: props.page.id, key: props.captureKey, render: renders };
   drawTimeout.start();
-  bridge.post(
-    mockupPageRender(
+  bridge.post({
+    ...mockupPageRender(
       props.page,
       mockupDataTree(props.page, props.realData),
       navigation.value,
     ),
-  );
+    renderId: renders,
+  });
   bridge.post(previewInspectMessage(true));
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
@@ -147,7 +150,8 @@ const bridge = usePreviewFrame({
     sync();
   },
   onSelect: () => undefined,
-  onLayout: (blocks) => {
+  onLayout: (blocks, renderId) => {
+    if (asked && renderId !== asked.render) return;
     emit("report", props.page.id, { blocks, height: bridge.height.value });
     if (asked) {
       drawn.value = asked;
