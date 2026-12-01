@@ -8,6 +8,8 @@ import {
 import type { McpClient } from "./bridge";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
+
+export type { McpMember } from "./member";
 import {
   type McpInputSchema,
   type McpTool,

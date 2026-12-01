@@ -1,11 +1,12 @@
 import { expect } from "chai";
-import type { MemberReader } from "../../../mcp/data/as-member";
-import { readRows, type RowsQuery } from "../../../mcp/data/catalog";
 import {
   DATA_PAGE_CONCURRENCY,
   DATA_PAGE_SIZE,
-} from "../../../mcp/data/constants";
-import type { DataTable } from "../../../mcp/data/layouts";
+  type DataTable,
+  type MemberReader,
+  readRows,
+  type RowsQuery,
+} from "../../../mcp/data";
 
 const ROW_COUNT = 1050;
 const ALL_ROWS = Array.from({ length: ROW_COUNT }, (_, i) => ({

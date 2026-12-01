@@ -1,8 +1,10 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { DATASET_NAME_PATTERN } from "../../../mcp/data/constants";
-import { isReservedDatasetName } from "../../../mcp/data/datasets";
-import { runDataScript } from "../../../mcp/data/sandbox";
+import {
+  DATASET_NAME_PATTERN,
+  isReservedDatasetName,
+  runDataScript,
+} from "../../../mcp/data";
 
 const ORDERS = new Map([
   [

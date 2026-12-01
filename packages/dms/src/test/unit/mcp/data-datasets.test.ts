@@ -1,13 +1,13 @@
 import { expect } from "chai";
-import { DATASET_NAME_PATTERN } from "../../../mcp/data/constants";
 import {
+  DATASET_NAME_PATTERN,
   createDatasetPool,
   createDatasetRegistry,
   createSessionDatasets,
   type DataRow,
   type DatasetSize,
   isReservedDatasetName,
-} from "../../../mcp/data/datasets";
+} from "../../../mcp/data";
 
 const SESSION_CAP: DatasetSize = { rows: 10, bytes: 1_000_000 };
 const NO_BYTE_LIMIT = 1_000_000;

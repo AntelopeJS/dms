@@ -19,8 +19,10 @@ import {
   McpClientSchema,
 } from "./bridge";
 import { getConfig } from "../config";
-import { DatabaseUnavailable } from "../implementations/dms-auth/database-deadline";
-import { memberTokenAuthenticator } from "../implementations/dms-auth/member-tokens";
+import {
+  DatabaseUnavailable,
+  memberTokenAuthenticator,
+} from "../implementations/dms-auth/services";
 import { isLoopbackUrl } from "./backend-url";
 import { JsonValueSchema } from "./json";
 import type { McpMember } from "./member";

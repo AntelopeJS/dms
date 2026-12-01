@@ -3,7 +3,7 @@ import { expect } from "chai";
 import {
   issueMemberToken,
   MEMBER_TOKEN_MAX_TTL_MS,
-} from "../../../implementations/dms-auth/member-tokens";
+} from "../../../implementations/dms-auth/services";
 
 const VALID: MemberTokenGrant = {
   userId: "member-token-grant-user",

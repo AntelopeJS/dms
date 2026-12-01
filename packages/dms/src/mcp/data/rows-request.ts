@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MIN_SEARCH_LENGTH } from "../../implementations/dms-base/search-route";
+import { MIN_SEARCH_LENGTH } from "../../implementations/dms-base/services";
 import {
   ARCHIVED_QUERY_KEY,
   DEFAULT_FILTER_MODE,

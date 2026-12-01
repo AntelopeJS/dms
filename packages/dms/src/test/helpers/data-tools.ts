@@ -8,7 +8,7 @@ import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { issueMemberToken } from "../../implementations/dms-auth/member-tokens";
+import { issueMemberToken } from "../../implementations/dms-auth/services";
 import { authorizedClient, parseAuthBody, registerUser } from "./auth";
 import { createClient } from "./http";
 

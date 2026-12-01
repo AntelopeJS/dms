@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "chai";
 import { z } from "zod";
-import { revokeMemberToken } from "../../implementations/dms-auth/member-tokens";
+import { revokeMemberToken } from "../../implementations/dms-auth/services";
 import { resetDatabase } from "../helpers/db";
 import { createClient } from "../helpers/http";
 import {

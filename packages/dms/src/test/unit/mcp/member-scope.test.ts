@@ -1,8 +1,11 @@
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { expect } from "chai";
 import { z } from "zod";
-import type { McpMember } from "../../../mcp/member";
-import { answerMcpMessage, type McpSession } from "../../../mcp/protocol";
+import {
+  answerMcpMessage,
+  type McpMember,
+  type McpSession,
+} from "../../../mcp/protocol";
 import { defineTool, type McpTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
 

@@ -1,4 +1,4 @@
-import type { MemberPrincipal } from "../implementations/dms-auth/member-tokens";
+import type { MemberPrincipal } from "../implementations/dms-auth/services";
 
 /**
  * The member a `/dms/mcp` request acts as, through a verified member token,
