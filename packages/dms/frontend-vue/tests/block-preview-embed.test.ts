@@ -517,9 +517,15 @@ describe("the wait before a render is said to be drawn", () => {
       value: { ready: Promise.resolve(), status: "loaded" },
     });
     const host = mount();
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-dms-preview-block", "");
+    vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 1440, 100),
+    );
     const block = document.createElement("b");
     block.setAttribute("data-dms-block-state", "loading");
-    host.firstElementChild?.append(block);
+    wrapper.append(block);
+    host.firstElementChild?.append(wrapper);
     let count = 0;
     const tick = setInterval(() => {
       count += 1;

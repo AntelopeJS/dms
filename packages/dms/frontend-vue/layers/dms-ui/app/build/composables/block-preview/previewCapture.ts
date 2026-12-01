@@ -32,10 +32,13 @@ const SVG = "http://www.w3.org/2000/svg";
 
 const LOADING_BLOCK = `[${BLOCK_ATTRIBUTES.state}="loading"]`;
 
-/** A page's block that has drawn nothing yet (its component is still loading), or a skeleton a block shows while it loads what it draws. */
-const UNDRAWN_BLOCK = "[data-dms-preview-block]:empty, .animate-pulse";
+/** The wrapper of each block of a page, which the preview draws whether the block has mounted or not. */
+const PAGE_BLOCK = "[data-dms-preview-block]";
 
-/** How long a page's block may stay empty, or show a skeleton, before it is taken for one that draws nothing. */
+/** What a block shows while it loads what it draws. */
+const SKELETON = ".animate-pulse";
+
+/** How long the page may have no block drawn, or one still a skeleton, before it is taken for one that draws nothing. */
 const UNDRAWN_GRACE_MS = 400;
 
 function nextFrame(): Promise<void> {
@@ -93,6 +96,16 @@ export async function whenSettled(frame: HTMLElement): Promise<void> {
   throw new Error("The page is still loading");
 }
 
+/** Whether the page has no block yet, one that has drawn nothing (its component is still loading), or a skeleton. */
+function hasUndrawnBlocks(): boolean {
+  const blocks = [...document.querySelectorAll(PAGE_BLOCK)];
+  return (
+    blocks.length === 0 ||
+    blocks.some((block) => block.getBoundingClientRect().height === 0) ||
+    document.querySelector(SKELETON) !== null
+  );
+}
+
 /** Resolves when a block's state or the frame's markup changes, or after {@link POLL_MS}, whichever comes first. */
 function whenBlocksChange(frame: HTMLElement): Promise<void> {
   return new Promise((resolve) => {
@@ -115,9 +128,10 @@ function whenBlocksChange(frame: HTMLElement): Promise<void> {
 /**
  * Resolves as soon as the fonts have loaded, no data block is still loading
  * its first answer, and every block of the page has drawn something and no
- * skeleton shows (for {@link UNDRAWN_GRACE_MS} at most, since a block may draw
- * nothing), one frame later: the preview tells its parent a render is drawn then, so the live frame replaces the page's image without waiting for
- * what {@link whenSettled} waits for. It does not wait for the frame to keep
+ * skeleton shows (for {@link UNDRAWN_GRACE_MS} at most, since a page may draw
+ * no block), one frame later: the preview tells its parent a render is drawn
+ * then, so the live frame replaces the page's image without waiting for what
+ * {@link whenSettled} waits for. It does not wait for the frame to keep
  * its markup and height, since a count-up or a chart animating restarts that
  * wait and keeps the page from being seen while it is ready to be. It rejects
  * when blocks are still loading at {@link SETTLE_TIMEOUT_MS}.
@@ -132,8 +146,7 @@ export async function whenDrawn(frame: HTMLElement): Promise<void> {
       document.fonts.status === "loading" ||
       document.querySelector(LOADING_BLOCK) !== null;
     const isUndrawn =
-      Date.now() - startedAt < UNDRAWN_GRACE_MS &&
-      document.querySelector(UNDRAWN_BLOCK) !== null;
+      Date.now() - startedAt < UNDRAWN_GRACE_MS && hasUndrawnBlocks();
     if (!isLoading && !isUndrawn) return;
     if (Date.now() >= deadline) throw new Error("The page is still loading");
     await whenBlocksChange(frame);
