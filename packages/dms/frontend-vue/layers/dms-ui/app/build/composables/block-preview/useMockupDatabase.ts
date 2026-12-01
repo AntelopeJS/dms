@@ -20,6 +20,8 @@ interface DatabaseOptions {
   name: string;
   /** The state on screen: the previewed version's, else the current one's. */
   shown: Readonly<Ref<MockupState | undefined>>;
+  /** The current state, whose connection is the one the backend introspects. */
+  current: Readonly<Ref<MockupState | undefined>>;
   /** Opens the page `id` of the mockup. */
   openPage: (id: string) => void;
   authFetch: AuthFetch;
@@ -81,12 +83,18 @@ export interface MockupDatabase {
  * source or the JSON the state on screen no longer offers falls back to the
  * default, so a past version without entities never leaves the explorer on a
  * dead choice. The connected database's tables are read from
- * `GET /api/mockup/<name>/database` each time the explorer opens on that
- * source.
+ * `GET /api/mockup/<name>/database`, which introspects the current spec's
+ * connection, so a past version on screen offers that source only while it
+ * names the same connection.
  */
 export function useMockupDatabase(options: DatabaseOptions): MockupDatabase {
   const entities = computed(() => options.shown.value?.entities ?? []);
-  const connection = computed(() => options.shown.value?.connection);
+  const connection = computed(() => {
+    const shownConnection = options.shown.value?.connection;
+    return shownConnection === options.current.value?.connection
+      ? shownConnection
+      : undefined;
+  });
   const hasEntities = computed(() => entities.value.length > 0);
   const isAvailable = computed(
     () => hasEntities.value || connection.value !== undefined,

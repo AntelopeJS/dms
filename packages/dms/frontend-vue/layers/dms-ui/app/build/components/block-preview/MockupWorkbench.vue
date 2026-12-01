@@ -136,6 +136,7 @@ const {
 const database = useMockupDatabase({
   name: props.name,
   shown,
+  current: state,
   openPage,
   authFetch: $authFetch,
 });

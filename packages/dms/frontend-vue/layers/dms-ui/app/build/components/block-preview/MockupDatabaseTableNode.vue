@@ -90,7 +90,7 @@ const rows = computed(() =>
         class="relative flex h-6 items-center gap-1.5 pr-2.5 pl-3 font-mono"
         :class="row.column.role === 'relation' ? 'text-primary' : 'text-toned'"
       >
-        <template v-if="row.column.role === 'relation'">
+        <template v-if="row.column.to !== undefined">
           <Handle
             v-for="side in SIDES"
             :id="handleId(row.column.name, side, 'source')"
@@ -99,7 +99,7 @@ const rows = computed(() =>
             :position="HANDLE_POSITIONS[side]"
           />
         </template>
-        <template v-else-if="row.column.role === 'key'">
+        <template v-if="row.column.role === 'key'">
           <Handle
             v-for="side in SIDES"
             :id="handleId(row.column.name, side, 'target')"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Node, NodeMouseEvent } from "@vue-flow/core";
+import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
 import { computed, provide } from "vue";
 import FlowCanvas from "../../../components/flow-canvas/FlowCanvas.vue";
 import {
@@ -43,6 +43,11 @@ const nodes = computed(() =>
 );
 const edges = computed(() => relationEdges(props.tables, positions.value));
 
+/** Fits every table on the canvas, never above 100%, so a small schema opens at its true size. */
+function fit({ fitView }: VueFlowStore): void {
+  void fitView({ maxZoom: 1, padding: 0.15 });
+}
+
 function open({ node }: NodeMouseEvent): void {
   table.value = node.id;
 }
@@ -57,9 +62,11 @@ function open({ node }: NodeMouseEvent): void {
         :node-types="NODE_TYPES"
         :edge-types="EDGE_TYPES"
         :min-zoom="0.05"
+        :fit-view-on-init="false"
         :nodes-connectable="false"
         :elements-selectable="false"
         minimap
+        @pane-ready="fit"
         @node-click="open"
         @pane-click="table = undefined"
       >

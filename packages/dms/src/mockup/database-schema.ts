@@ -52,20 +52,24 @@ function columnOf(
   keyColumns: ReadonlySet<string>,
   targets: ReadonlyMap<string, string>,
 ): ExplorerColumn {
-  if (keyColumns.has(column.name)) {
-    return { name: column.name, type: column.native, role: "key" };
-  }
   const to = targets.get(column.name);
+  const role = keyColumns.has(column.name)
+    ? "key"
+    : to === undefined
+      ? "plain"
+      : "relation";
   return to === undefined
-    ? { name: column.name, type: column.native, role: "plain" }
-    : { name: column.name, type: column.native, role: "relation", to };
+    ? { name: column.name, type: column.native, role }
+    : { name: column.name, type: column.native, role, to };
 }
 
 /**
  * The tables of `descriptions` as the explorer draws them, sorted by name. A
  * column in the relation's key is `key`; else the one column of a foreign key
- * is `relation` and names its target. A column of a composite foreign key
- * stays `plain`: one arrow cannot leave from several columns.
+ * is `relation`. The one column of a foreign key names its target whatever its
+ * role, so a join table keyed by its foreign keys keeps its arrows. A column
+ * of a composite foreign key names none: one arrow cannot leave from several
+ * columns.
  */
 export function catalogSchema(
   descriptions: readonly RelationDescription[],

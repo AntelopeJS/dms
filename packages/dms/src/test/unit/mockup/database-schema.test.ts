@@ -101,7 +101,7 @@ describe("[unit] catalogSchema: a database's relations as the explorer draws the
     expect(orders.columns[2]).to.not.have.property("to");
   });
 
-  it("marks a column that is both key and foreign key as key (fails when the relation role wins over the key)", () => {
+  it("marks a column that is both key and foreign key as key and keeps its target (fails when the relation role wins over the key, or the key loses the arrow of a join table)", () => {
     const link = relation(
       "public",
       "link",
@@ -114,6 +114,7 @@ describe("[unit] catalogSchema: a database's relations as the explorer draws the
       name: "customer_id",
       type: "integer",
       role: "key",
+      to: "public.customers",
     });
   });
 

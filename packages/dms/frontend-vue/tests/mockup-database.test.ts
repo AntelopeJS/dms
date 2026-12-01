@@ -126,7 +126,7 @@ describe("the DB explorer's diagram", () => {
     ).not.toContain("Tenant-scoped");
   });
 
-  it("draws every handle its edges name, a key's target handles, a relation's source handles and a node's, so no edge hangs loose (fails when a node lacks a handle an edge ties to, which VueFlow answers by not drawing the edge)", async () => {
+  it("draws every handle its edges name, a key's target handles, the source handles of a column with a target, key or not, and a node's, so no edge hangs loose (fails when a node lacks a handle an edge ties to, which VueFlow answers by not drawing the edge)", async () => {
     await mount({ connection: "crm" });
     answerDatabase(async () => ({ tables: AWKWARD }));
     await click(DATABASE_SEGMENT);
@@ -135,12 +135,13 @@ describe("the DB explorer's diagram", () => {
     expect(edges.map((edge) => edge.id)).toEqual([
       "post_tags.tag",
       "nodes.parent",
+      "node_details.node",
     ]);
     for (const edge of edges) {
       expect(handlesOf(edge.source)).toContain(edge.sourceHandle);
       expect(handlesOf(edge.target)).toContain(edge.targetHandle);
     }
-    expect(drawnEdges()).toHaveLength(2);
+    expect(drawnEdges()).toHaveLength(3);
   });
 
   it("opens the table a click lands on, and closes it on a click of the canvas (fails when a click opens another table, or the canvas keeps the table open)", async () => {

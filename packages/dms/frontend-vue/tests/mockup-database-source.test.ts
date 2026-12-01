@@ -135,6 +135,29 @@ describe("the DB explorer's read of a connected database", () => {
     expect(drawnTables()).toEqual(["public.customers", "public.orders"]);
   });
 
+  it("leaves a failed read behind when the toggle goes to the spec's entities, and draws them (fails when the failure stays over the entities, or they never draw)", async () => {
+    await mount({ entities: ENTITIES, connection: "crm" });
+    answerDatabase(() => Promise.reject(new Error("down")));
+    await click(DATABASE_SEGMENT);
+    expect(find("[data-dms-mockup-database-failed]")).not.toBeNull();
+
+    await click("[data-dms-mockup-database-source=spec]");
+
+    expect(find("[data-dms-mockup-database-failed]")).toBeNull();
+    expect(drawnTables()).toEqual(["customers", "orders"]);
+  });
+
+  it("keeps the tables it read when the explorer closes and opens again on the same connection (fails when every opening reads the whole database again)", async () => {
+    await mount({ connection: "crm" });
+    await click(DATABASE_SEGMENT);
+    await click(PAGES_SEGMENT);
+
+    await click(DATABASE_SEGMENT);
+
+    expect(databaseReads()).toBe(1);
+    expect(drawnTables()).toEqual(["public.customers", "public.orders"]);
+  });
+
   it("takes an answer that is not a list of tables for a failure, whatever its tables hold (fails when a column of an unknown role or a table with no columns is drawn)", async () => {
     await mount({ connection: "crm" });
     answerDatabase(async () => ({
@@ -155,7 +178,7 @@ describe("the DB explorer's read of a connected database", () => {
 });
 
 describe("the DB explorer's choice of source", () => {
-  it("starts on the introspected DB when the spec has a connection, and the toggle goes to the spec's entities and back (fails when it starts on the entities, or the toggle does not switch the source)", async () => {
+  it("starts on the introspected DB when the spec has a connection, and the toggle goes to the spec's entities and back without reading the database again (fails when it starts on the entities, the toggle does not switch the source, or coming back reads the same connection twice)", async () => {
     await openExplorer({ entities: ENTITIES, connection: "crm" });
 
     expect(
@@ -170,7 +193,7 @@ describe("the DB explorer's choice of source", () => {
 
     await click("[data-dms-mockup-database-source=connection]");
     expect(drawnTables()).toEqual(["public.customers", "public.orders"]);
-    expect(databaseReads()).toBe(2);
+    expect(databaseReads()).toBe(1);
   });
 
   it("forgets the open table when the source changes, and shows no rows bar over an introspected table (fails when a table of one source stays open on the other)", async () => {

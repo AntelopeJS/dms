@@ -264,15 +264,13 @@ function cellClass(column: ExplorerColumn): string {
             data-dms-mockup-database-previous
             @click="page = shown.page - 1"
           />
-          <UButton
-            color="primary"
-            variant="soft"
-            size="xs"
-            class="tabular-nums"
+          <span
+            class="bg-primary/10 text-primary rounded-md px-2 py-1 text-xs font-medium tabular-nums"
+            aria-current="page"
             data-dms-mockup-database-page-number
           >
             {{ shown.page }}
-          </UButton>
+          </span>
           <UButton
             icon="i-ph-caret-right"
             color="neutral"

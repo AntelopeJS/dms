@@ -64,7 +64,7 @@ export const CONNECTED: ExplorerTable[] = [
   },
 ];
 
-/** Tables the diagram must tie with handles the nodes draw: a table with no key that is pointed at, and a self-reference. */
+/** Tables the diagram must tie with handles the nodes draw: a table with no key that is pointed at, a self-reference, and a key that is also a foreign key. */
 export const AWKWARD: ExplorerTable[] = [
   {
     name: "tags",
@@ -86,6 +86,11 @@ export const AWKWARD: ExplorerTable[] = [
       { name: "id", type: "string", role: "key" },
       { name: "parent", type: "nodes", role: "relation", to: "nodes" },
     ],
+  },
+  {
+    name: "node_details",
+    badges: [],
+    columns: [{ name: "node", type: "integer", role: "key", to: "nodes" }],
   },
 ];
 
