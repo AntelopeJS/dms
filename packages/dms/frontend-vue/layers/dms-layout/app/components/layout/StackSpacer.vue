@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { cssLength, flexGrow } from "#dms-ui/app/build/utils/renderSafety";
+import { cssLength, flexGrow } from "#dms-ui/app/entries/utils/renderSafety";
 
 interface SpacerProps {
   minSize?: string;

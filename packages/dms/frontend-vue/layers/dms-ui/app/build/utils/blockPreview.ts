@@ -374,13 +374,13 @@ function readOptionPath(
     );
 }
 
-/** The slots a block's children may name: those its type declares, and those its options list. */
 function declaredSlots(
   blockType: PreviewBlockType,
   options: JsonWritableObject,
-): Set<string> {
-  const slots = new Set(blockType.slots);
+): Set<string> | undefined {
   const dynamic = blockType.dynamicSlots;
+  if (!blockType.slots && !dynamic) return undefined;
+  const slots = new Set(blockType.slots);
   if (!dynamic) return slots;
   const descriptors = readOptionPath(options, dynamic.optionPath);
   if (!Array.isArray(descriptors)) return slots;
@@ -391,10 +391,9 @@ function declaredSlots(
   return slots;
 }
 
-/** The block whose children are resolved, and the slots they may fill. */
 interface SlotParent {
   name: string;
-  slots: Set<string>;
+  slots?: Set<string>;
 }
 
 function clampSketchHeight(height: JsonWritable | undefined): number {
@@ -467,10 +466,13 @@ function resolveNode(
   };
 }
 
-/**
- * A child placed in a slot its parent does not declare is not drawn there:
- * it is an issue, left in the default slot so it shows.
- */
+function issueInDefaultSlot(
+  id: string,
+  issue: PreviewIssue,
+): PreviewResolvedNode {
+  return { id, options: {}, children: [], issue };
+}
+
 function resolveChildren(
   children: PreviewChildNode[] | undefined,
   blockTypes: PreviewBlockTypes,
@@ -478,13 +480,12 @@ function resolveChildren(
 ): PreviewResolvedNode[] {
   return (children ?? []).map((child, index) => {
     const id = child.id ?? String(index);
-    if (child.slot && !parent.slots.has(child.slot)) {
-      return {
-        id,
-        options: {},
-        children: [],
-        issue: { key: "undeclared_slot", name: parent.name, value: child.slot },
-      };
+    if (child.slot && parent.slots && !parent.slots.has(child.slot)) {
+      return issueInDefaultSlot(id, {
+        key: "undeclared_slot",
+        name: parent.name,
+        value: child.slot,
+      });
     }
     return resolveNode(child, id, blockTypes);
   });

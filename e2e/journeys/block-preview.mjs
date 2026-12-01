@@ -92,6 +92,53 @@ export const journeys = [
     },
   },
   {
+    id: "preview-refuses-unsafe-rendering",
+    title: "a tree whose options write markup, script or style, or fill a slot its block lacks, renders notices and runs nothing",
+    entryPoint: "/dms-preview?state=<tree carrying the attacks>",
+    onboard: false,
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await previewTab(ctx);
+      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
+      const tree = [
+        { type: "NoSuchBlock", options: { innerHTML: xss } },
+        { componentName: "DmsTableRoot" },
+        { type: "KpiCard", options: { title: "Injected", innerHTML: xss } },
+        { type: "KpiCard", options: { title: "Clicked", onclick: "document.body.dataset.pwn = 'clicked'" } },
+        { type: "HStack", options: { spacing: "0;background:url(https://example.invalid/leak)" }, children: [KPI] },
+        { type: "Card", children: [{ ...KPI, slot: "evil" }] },
+      ];
+      /** @type {string[]} */
+      const warnings = [];
+      tab.page.on("console", (message) => {
+        if (/hydrat/i.test(message.text())) warnings.push(message.text());
+      });
+      /** @type {string[]} */
+      const requests = [];
+      tab.page.on("request", (request) => requests.push(request.url()));
+      await tab.goto(`/dms-preview?state=${stateParam({ tree })}`);
+      await ctx.verify("each refused node says why", [
+        tab.shows(/“NoSuchBlock” is not a registered block type/),
+        tab.shows(/“DmsTableRoot” is not a registered block type/),
+        tab.shows(/KpiCard was not drawn: its “innerHTML” option would write markup, a script or a style into the page/),
+        tab.shows(/KpiCard was not drawn: its “onclick” option/),
+        tab.shows(/A block was not drawn: Card has no “evil” slot/),
+        tab.shows(/48\.2K/),
+      ]);
+      const page = await tab.page.evaluate(() => ({
+        handled: document.body.dataset.pwn ?? "none",
+        injected: document.querySelectorAll("#injected, img[onerror], [onclick], script.dms-card").length,
+        leaks: [...document.querySelectorAll(".dms-hstack")].filter((stack) => /background/.test(stack.getAttribute("style") ?? "")).length,
+      }));
+      await ctx.verify("nothing the tree carried runs, loads or styles the page", [
+        ctx.holds("no handler ran", page.handled === "none", page.handled),
+        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+        ctx.holds("no stack style carries a second declaration", page.leaks === 0, page.leaks),
+        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
+        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
+      ]);
+    },
+  },
+  {
     id: "preview-empty-and-unreadable",
     title: "no state says there is nothing to preview, and an unreadable state says so",
     entryPoint: "/dms-preview with no or a malformed ?state=",

@@ -40,11 +40,6 @@ interface Props {
 
 const props = defineProps<Props>();
 
-/**
- * Why the node is not drawn: its component is not code (an unregistered
- * name, or a tag the data names), or an option would write markup, script or
- * style into the page.
- */
 function refusal(): PreviewIssue | undefined {
   const name = props.component.componentName ?? "";
   if (!isComponentCode(props.component.component)) {
@@ -56,7 +51,6 @@ function refusal(): PreviewIssue | undefined {
   return option ? { key: "unsafe_option", name, value: option } : undefined;
 }
 
-/** The component the node draws and its props: its own, or the issue that refused it. */
 const drawn = computed(() => {
   const issue = refusal();
   if (issue) return { is: BlockPreviewIssue, props: { issue } };

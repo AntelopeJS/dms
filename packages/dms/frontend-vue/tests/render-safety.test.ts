@@ -23,7 +23,7 @@ import {
   cssLength,
   isUnsafeOptionKey,
   safeTag,
-} from "../layers/dms-ui/app/build/utils/renderSafety";
+} from "../layers/dms-ui/app/entries/utils/renderSafety";
 import {
   collectPreviewIssues,
   resolvePreviewTree,
@@ -32,7 +32,6 @@ import {
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
-/** V5's payload: an image whose error handler runs, and a marker element. */
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
 const LEAK = "0;background:url(https://example.invalid/leak)";
 
@@ -49,6 +48,7 @@ const BLOCK_TYPES: PreviewBlockTypes = {
     componentName: "dms-tabs",
     dynamicSlots: { optionPath: "items", idKey: "slot" },
   },
+  Section: { componentName: "dms-section-block" },
 };
 
 const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
@@ -65,7 +65,6 @@ async function serverHtml(
   return host;
 }
 
-/** A page node drawn on the server as a page draws it: resolved by name, then by `RecursiveComponent`. */
 function renderNode(node: ComponentInfo): Promise<HTMLElement> {
   const [component] = resolveComponentChildren([
     { id: "node", component: node },
@@ -96,7 +95,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the seven attacks of the V5 probe", () => {
+describe("the seven attacks a page tree can carry", () => {
   it("draws a known component with its options (fails when the renderer refuses every node)", async () => {
     const host = await renderNode({
       componentName: "DmsCardPanel",
@@ -229,10 +228,22 @@ describe("a preview tree's options and slots", () => {
       { key: "undeclared_slot", name: "Tab", value: "history" },
     ]);
   });
+
+  it("passes any slot through a block that declares none (fails when a block without a slot contract refuses the slots its component renders)", () => {
+    const [section] = resolvePreviewTree(
+      {
+        type: "Section",
+        children: [{ id: "foot", type: "KpiCard", slot: "footer" }],
+      },
+      BLOCK_TYPES,
+    );
+    expect(section.children[0]).toMatchObject({ slot: "footer" });
+    expect(collectPreviewIssues([section])).toEqual([]);
+  });
 });
 
 describe("atoms that render a tag their caller names", () => {
-  it.each([
+  it.each<[string, Component]>([
     ["DmsCardPanel", CardPanel],
     ["DmsEyebrowLabel", EyebrowLabel],
     ["DmsSectionHeader", SectionHeader],
@@ -264,7 +275,7 @@ describe("atoms that render a tag their caller names", () => {
 });
 
 describe("stack values written into style", () => {
-  it.each([
+  it.each<[string, Component, Record<string, string>]>([
     [
       "DmsHStack",
       HStack,
