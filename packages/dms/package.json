@@ -172,7 +172,7 @@
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "^7.0.2001",
     "pg": "^8.22.0",
-    "release-it": "^19.2.4",
+    "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
     "rethinkdb-ts": "^2.7.0",
     "rimraf": "^6.1.3",
