@@ -1,3 +1,4 @@
+import { signalModulesChanged } from "../../store/changes";
 import type {
   TenantAccessDenial,
   TenantAccessGateInfo,
@@ -16,10 +17,12 @@ export namespace internal {
         gates.push(info);
       }
       gates.sort((a, b) => a.order - b.order);
+      signalModulesChanged();
     },
     unregister: (info: TenantAccessGateInfo): void => {
       const index = gates.findIndex((g) => g.id === info.id);
       if (index >= 0) gates.splice(index, 1);
+      signalModulesChanged();
     },
   };
 }
