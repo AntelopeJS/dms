@@ -232,7 +232,7 @@ export class PageCaptureStore {
       entries.pages.set(page, kept);
       entries.view = undefined;
       if (before && before.imageDigest !== kept.imageDigest) {
-        await this.files.remove(this.imageFile(name, page, before.imageDigest));
+        await this.discard(this.imageFile(name, page, before.imageDigest));
       }
     });
   }
@@ -256,11 +256,9 @@ export class PageCaptureStore {
         const dropped = entries.pages.get(page);
         entries.pages.delete(page);
         entries.view = undefined;
-        await this.files.remove(this.recordFile(name, page));
+        await this.discard(this.recordFile(name, page));
         if (dropped) {
-          await this.files.remove(
-            this.imageFile(name, page, dropped.imageDigest),
-          );
+          await this.discard(this.imageFile(name, page, dropped.imageDigest));
         }
       }
       entries.view ??= answerOf(entries.pages);
@@ -284,6 +282,15 @@ export class PageCaptureStore {
     return join(this.folder(name), `${page}.json`);
   }
 
+  /** Removes `path` when it can be: a file left behind is swept the next time the mockup's folder is read, and never served. */
+  private async discard(path: string): Promise<void> {
+    try {
+      await this.files.remove(path);
+    } catch {
+      return;
+    }
+  }
+
   /** Runs `task` after every task of the mockup `name` queued before it. */
   private exclusive<Result>(
     name: MockupName,
@@ -302,6 +309,9 @@ export class PageCaptureStore {
     if (known) return known;
     const loading = this.load(name);
     this.mockups.set(name, loading);
+    loading.catch(() => {
+      if (this.mockups.get(name) === loading) this.mockups.delete(name);
+    });
     return loading;
   }
 
@@ -331,7 +341,7 @@ export class PageCaptureStore {
     for (const file of files) {
       const isOwn = file.endsWith(".img") || file.endsWith(".tmp");
       if (isOwn && !named.has(file)) {
-        await this.files.remove(join(this.folder(name), file));
+        await this.discard(join(this.folder(name), file));
       }
     }
     return { pages };

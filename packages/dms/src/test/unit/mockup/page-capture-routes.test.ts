@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AxiosInstance } from "axios";
@@ -379,6 +379,60 @@ describe("[unit] page capture store", () => {
       home: { key: "k1", height: 900, blocks: BLOCKS, src: dataUrl(WEBP) },
     });
     expect(await imagesOf()).to.have.length(1);
+  });
+
+  it("reads the folder again after a read that failed, so one disk error does not break the mockup's captures until the server restarts (fails when a rejected load is kept)", async () => {
+    const blocked = join(root, "cache");
+    await writeFile(blocked, "a file where the folder should be");
+    const store = new PageCaptureStore(blocked);
+    let hasFailed = false;
+    try {
+      await store.view(desk(), HOME);
+    } catch {
+      hasFailed = true;
+    }
+
+    await rm(blocked);
+    await mkdir(blocked);
+    await store.put(desk(), "home", parsed());
+    const answer = await store.view(desk(), HOME);
+
+    expect(hasFailed).to.equal(true);
+    expect(
+      Object.keys(listedSchema.parse(JSON.parse(answer.json))),
+    ).to.deep.equal(["home"]);
+  });
+
+  it("answers from what it holds when a file it drops or replaces cannot be removed (fails when a refused removal fails the read or the write)", async () => {
+    const refusing: CaptureFiles = {
+      write: writeAtomically,
+      remove: async () => {
+        throw Object.assign(new Error("denied"), { code: "EACCES" });
+      },
+    };
+    const store = new PageCaptureStore(root, refusing);
+    await store.put(desk(), "home", parsed());
+    await store.put(
+      desk(),
+      "orders",
+      parsed({ key: "k2", image: dataUrl(WEBP_NEXT) }),
+    );
+
+    await store.put(
+      desk(),
+      "home",
+      parsed({ key: "k3", image: dataUrl(WEBP_NEXT) }),
+    );
+    const answer = await store.view(desk(), HOME);
+
+    expect(JSON.parse(answer.json)).to.deep.equal({
+      home: {
+        key: "k3",
+        height: 900,
+        blocks: BLOCKS,
+        src: dataUrl(WEBP_NEXT),
+      },
+    });
   });
 
   it("leaves out a capture whose image is not the one its record names, as a torn write leaves it, though it is a WEBP (fails when only the image's signature is checked)", async () => {
