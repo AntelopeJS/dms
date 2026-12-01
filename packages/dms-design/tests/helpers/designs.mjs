@@ -10,14 +10,12 @@ const fixtures = join(
 );
 
 /**
- * The folder of a fixture design system.
  * @param {string} name
  * @returns {string}
  */
 export const fixtureFolder = (name) => join(fixtures, name);
 
 /**
- * The text of a fixture file.
  * @param {string} path
  * @returns {string}
  */
@@ -30,8 +28,6 @@ export const fixtureText = (path) => readFileSync(join(fixtures, path), "utf8");
 const isText = (value) => typeof value === "string";
 
 /**
- * A design system parsed from files held in memory: a string is the file's
- * text, anything else is written as JSON.
  * @param {Record<string, unknown>} files
  * @returns {import("../../dist/index.js").DesignSource | undefined}
  */
@@ -43,8 +39,6 @@ export const designOf = (files) =>
   });
 
 /**
- * A design system whose resolver has a `base` set and, for each context
- * given, one token file.
  * @param {{ base?: object, light?: object, dark?: object, increased?: object, theme?: object }} tokens
  * @returns {import("../../dist/index.js").DesignSource}
  */
@@ -95,7 +89,6 @@ export const tokensDesign = ({
 };
 
 /**
- * The issues a call throws as a DesignError.
  * @param {() => unknown} action
  * @returns {readonly import("../../dist/index.js").DesignIssue[]}
  */
@@ -110,7 +103,6 @@ export const issuesOf = (action) => {
 };
 
 /**
- * A color token value in sRGB from a six-digit hex.
  * @param {string} hex
  * @param {number} [alpha]
  */
@@ -125,7 +117,6 @@ export const srgb = (hex, alpha) => {
 };
 
 /**
- * The texts in code unit order.
  * @param {readonly (string | undefined)[]} texts
  * @returns {string[]}
  */
@@ -135,7 +126,6 @@ export const sorted = (texts) =>
     .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 
 /**
- * The declarations of one block of compiled CSS, by selector.
  * @param {string} css
  * @param {string} selector
  * @returns {Map<string, string>}

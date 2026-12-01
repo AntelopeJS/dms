@@ -1,4 +1,3 @@
-/** A value `JSON.parse` returns. */
 export type JsonValue =
   | null
   | boolean
@@ -7,12 +6,10 @@ export type JsonValue =
   | readonly JsonValue[]
   | JsonObject;
 
-/** A JSON object. */
 export interface JsonObject {
   readonly [key: string]: JsonValue;
 }
 
-/** Whether `value` is JSON data, nested values included, with finite numbers only. */
 export function isJsonValue(value: unknown): value is JsonValue {
   if (value === null) return true;
   switch (typeof value) {
@@ -30,17 +27,14 @@ export function isJsonValue(value: unknown): value is JsonValue {
   }
 }
 
-/** Whether a JSON value is an object, not an array or a scalar. */
 export function isJsonObject(value: JsonValue): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether a JSON value is a string. */
 export function isString(value: JsonValue | undefined): value is string {
   return typeof value === "string";
 }
 
-/** The own property `key` of a JSON object, or undefined when it has none. */
 export function property(
   object: JsonObject,
   key: string,
@@ -48,7 +42,6 @@ export function property(
   return Object.hasOwn(object, key) ? object[key] : undefined;
 }
 
-/** The JSON data of `text`, or the reason it is not JSON. */
 export function parseJson(text: string): JsonValue | Error {
   try {
     const parsed: unknown = JSON.parse(text);

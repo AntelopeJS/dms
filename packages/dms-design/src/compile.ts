@@ -46,17 +46,19 @@ export interface CompiledDesign {
   readonly context: string;
 }
 
+type BlocksByPrecedence = readonly CssBlock[];
+
+interface Fallbacks {
+  readonly classesOnRoot: BlocksByPrecedence;
+  readonly darkOnDescendant?: BlocksByPrecedence;
+}
+
 interface Block {
   readonly name: CssBlock;
   readonly input: DesignInput;
   readonly layer: "theme" | "dms";
   readonly selector: string;
-  /**
-   * The blocks before this one that reach an element it styles, highest
-   * precedence first: one list per way the classes sit, both on the root
-   * element, or `.dark` on a descendant of it.
-   */
-  readonly cascades: readonly (readonly CssBlock[])[];
+  readonly fallbacks?: Fallbacks;
 }
 
 const DARK_INPUT: DesignInput = { theme: "dark", contrast: "normal" };
@@ -67,56 +69,54 @@ const BLOCKS: readonly Block[] = [
     input: DEFAULT_INPUT,
     layer: "theme",
     selector: ":root, :host",
-    cascades: [],
   },
   {
     name: "light",
     input: DEFAULT_INPUT,
     layer: "dms",
     selector: ":root",
-    cascades: [["base"]],
+    fallbacks: { classesOnRoot: ["base"] },
   },
   {
     name: "dark",
     input: DARK_INPUT,
     layer: "dms",
     selector: ".dark",
-    cascades: [["light", "base"]],
+    fallbacks: { classesOnRoot: ["light", "base"] },
   },
   {
     name: "light-increased-contrast",
     input: { theme: "light", contrast: "increased" },
     layer: "dms",
     selector: ":root.dms-increase-contrast",
-    cascades: [["light", "base"]],
+    fallbacks: { classesOnRoot: ["light", "base"] },
   },
   {
     name: "dark-increased-contrast",
     input: { theme: "dark", contrast: "increased" },
     layer: "dms",
     selector: ":root.dms-increase-contrast.dark, .dms-increase-contrast .dark",
-    cascades: [
-      ["light-increased-contrast", "dark", "light", "base"],
-      ["dark", "light-increased-contrast", "light", "base"],
-    ],
+    fallbacks: {
+      classesOnRoot: ["light-increased-contrast", "dark", "light", "base"],
+      darkOnDescendant: ["dark", "light-increased-contrast", "light", "base"],
+    },
   },
 ];
 
-type HomeBlocks = {
+type ContextBlocks = {
   readonly [A in Axis]: Readonly<Record<AxisContext<A>, CssBlock>>;
 };
 
-/** The block where the tokens of a resolver source are written: the block of its context, the other axes at their default. */
-const HOME_BLOCKS: HomeBlocks = {
+const CONTEXT_BLOCKS: ContextBlocks = {
   theme: { light: "light", dark: "dark" },
   contrast: { normal: "light", increased: "light-increased-contrast" },
 };
 
-function homeBlock(when: AxisCondition | undefined): CssBlock {
+function contextBlock(when: AxisCondition | undefined): CssBlock {
   if (when === undefined) return "base";
   return when.axis === "theme"
-    ? HOME_BLOCKS.theme[when.context]
-    : HOME_BLOCKS.contrast[when.context];
+    ? CONTEXT_BLOCKS.theme[when.context]
+    : CONTEXT_BLOCKS.contrast[when.context];
 }
 
 function checkVariableNames(
@@ -140,15 +140,14 @@ function checkVariableNames(
   }
 }
 
-/** The variables of the tokens whose resolver source writes them in `block`. */
-function homeVariables(
+function variablesDeclaredIn(
   sources: readonly DesignSource[],
   block: CssBlock,
 ): Set<string> {
   return new Set(
     sources.flatMap((source) =>
       source.layers
-        .filter((layer) => homeBlock(layer.when) === block)
+        .filter((layer) => contextBlock(layer.when) === block)
         .flatMap((layer) =>
           layer.tokens.map((token) => variableName(token.path)),
         ),
@@ -178,31 +177,28 @@ function byName(entries: Iterable<[string, string]>): Record<string, string> {
 class Cascade {
   readonly #declared = new Map<CssBlock, Map<string, string>>();
 
-  /**
-   * Writes `block`: the tokens its sources declare, its formulas (a token of
-   * the same variable taking the formula's place), and every other token
-   * whose value differs from what the earlier blocks give an element.
-   */
   add(
     block: Block,
     values: ReadonlyMap<string, string>,
-    homes: ReadonlySet<string>,
+    declared: ReadonlySet<string>,
     formulas: ReadonlyMap<string, string>,
   ): void {
     const declarations = new Map<string, string>();
-    for (const variable of homes) {
+    for (const variable of declared) {
       const value = values.get(variable);
       if (value !== undefined) declarations.set(variable, value);
     }
     for (const [variable, formula] of formulas) {
       declarations.set(variable, values.get(variable) ?? formula);
     }
+    const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
+    const fallbackOrders = [classesOnRoot, darkOnDescendant].filter(
+      (order) => order !== undefined,
+    );
     for (const [variable, value] of values) {
       if (declarations.has(variable)) continue;
       if (
-        block.cascades.some(
-          (blocks) => this.inherited(blocks, variable) !== value,
-        )
+        fallbackOrders.some((order) => this.fallback(order, variable) !== value)
       ) {
         declarations.set(variable, value);
       }
@@ -229,12 +225,11 @@ class Cascade {
     return layers.join("\n");
   }
 
-  /** The value an element would get from `blocks` alone, highest precedence first. */
-  private inherited(
-    blocks: readonly CssBlock[],
+  private fallback(
+    order: BlocksByPrecedence,
     variable: string,
   ): string | undefined {
-    for (const block of blocks) {
+    for (const block of order) {
       const value = this.#declared.get(block)?.get(variable);
       if (value !== undefined) return value;
     }
@@ -276,7 +271,7 @@ export function compileDesign(
     cascade.add(
       block,
       valuesOf(block.input),
-      homeVariables(sources, block.name),
+      variablesDeclaredIn(sources, block.name),
       formulas.get(block.name) ?? new Map<string, string>(),
     );
   }

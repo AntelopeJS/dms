@@ -1,6 +1,5 @@
 import { DesignError, type DesignIssue } from "./design-error";
 
-/** Throws a {@link DesignError} with each distinct issue once, when `issues` holds any. */
 export function throwIssues(issues: readonly DesignIssue[]): void {
   if (issues.length === 0) return;
   const distinct = new Map(

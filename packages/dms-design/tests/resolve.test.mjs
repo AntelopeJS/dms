@@ -14,7 +14,6 @@ const DARK = { theme: "dark", contrast: "normal" };
 const DARK_INCREASED = { theme: "dark", contrast: "increased" };
 
 /**
- * The CSS text of each token, by path.
  * @param {ReadonlyMap<string, { css: string }>} tokens
  */
 const cssOf = (tokens) =>

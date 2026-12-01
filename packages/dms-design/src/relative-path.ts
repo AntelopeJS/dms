@@ -2,11 +2,6 @@ import { posix } from "node:path";
 
 const URI_SCHEME = /^[a-z][\d+.a-z-]*:/iu;
 
-/**
- * The file that `reference`, written in the file `from`, points at, relative
- * to the design directory; undefined when the reference is absolute, a URI,
- * uses backslashes or leaves the design directory.
- */
 export function resolvePath(
   from: string,
   reference: string,

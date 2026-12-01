@@ -45,11 +45,6 @@ function isRole(name: string): name is Role {
   return ROLES.some((role) => role === name);
 }
 
-/**
- * The role each input role follows: the DMS default, then each design
- * system's `inputRoles` in turn. An input role the DMS does not declare is
- * an issue, since a project points the DMS input roles and declares none.
- */
 export function resolveInputRoles(
   sources: readonly DesignSource[],
   declared: Readonly<Record<string, Role>>,
@@ -99,11 +94,6 @@ function withInputRoles(
   );
 }
 
-/**
- * The formulas of each block, checked, with every input role replaced by the
- * role it follows. A formula must be a custom property and a value that
- * cannot end its declaration, and read only roles and declared input roles.
- */
 export function prepareFormulas(
   formulas: Formulas,
   inputRoles: ReadonlyMap<string, Role>,

@@ -13,11 +13,6 @@ function compareRuns(left: string, right: string): number {
   return left < right ? -1 : 1;
 }
 
-/**
- * Orders names by their text, with runs of digits compared as numbers, so
- * `--color-dms-50` comes before `--color-dms-100`. It reads no locale, so the
- * order is the same on every machine.
- */
 export function compareNames(left: string, right: string): number {
   const leftRuns = left.match(RUNS) ?? [];
   const rightRuns = right.match(RUNS) ?? [];

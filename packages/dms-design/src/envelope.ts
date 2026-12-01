@@ -46,7 +46,6 @@ const palette = z
     "a palette name holds lowercase letters, digits and - and starts with a letter",
   );
 
-/** The schema of `theme.json`. */
 export const envelopeSchema = z.strictObject({
   $schema: z.string().optional(),
   brand: z

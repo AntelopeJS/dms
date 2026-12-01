@@ -28,10 +28,8 @@ export const TOKEN_TYPES = [
 /** One of {@link TOKEN_TYPES}. */
 export type TokenType = (typeof TOKEN_TYPES)[number];
 
-/** The DTCG types a design system may not use, because they compile to no CSS value. */
 export const TYPES_WITHOUT_CSS = ["typography", "gradient"] as const;
 
-/** A reference to a whole token, `{group.token}`, with the token path captured. */
 export const ALIAS = /^\{([\w-]+(?:\.[\w-]+)*)\}$/u;
 
 /** The DTCG keywords of a `strokeStyle`. */
@@ -70,7 +68,6 @@ const FONT_WEIGHT_KEYWORDS = [
   "ultra-black",
 ] as const;
 
-/** The numeric weight of each DTCG `fontWeight` keyword. */
 const FONT_WEIGHTS: Readonly<
   Record<(typeof FONT_WEIGHT_KEYWORDS)[number], number>
 > = {
@@ -226,7 +223,6 @@ const cubicBezier = z.tuple([
 
 const strokeStyle = z.enum(STROKE_STYLES);
 
-/** A shadow layer as its schema parses it, aliases still in place. */
 export type RawShadowLayer = z.output<typeof shadowLayer>;
 
 const shadowLayer = z.strictObject({
@@ -260,15 +256,10 @@ const VALUE_SCHEMAS = {
   }),
 };
 
-/** A literal `$value` of each type as its schema parses it, aliases still in place. */
 export type RawValues = {
   readonly [T in TokenType]: z.output<(typeof VALUE_SCHEMAS)[T]>;
 };
 
 type LiteralSchemas = { readonly [T in TokenType]: z.ZodType<RawValues[T]> };
 
-/**
- * The schema of a literal `$value` of each type. A sub-value of a composite
- * may be an alias to a token of the sub-value's type.
- */
 export const LITERAL_SCHEMAS: LiteralSchemas = VALUE_SCHEMAS;

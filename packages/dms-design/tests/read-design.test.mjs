@@ -16,7 +16,6 @@ const RESOLVER = {
 };
 
 /**
- * The issues of a design whose base token file is `tokens`.
  * @param {object} tokens
  */
 const tokenIssues = (tokens) =>
@@ -29,7 +28,6 @@ const tokenIssues = (tokens) =>
   );
 
 /**
- * The issues of a design whose resolver document is `resolver`.
  * @param {object} resolver
  */
 const resolverIssues = (resolver) =>

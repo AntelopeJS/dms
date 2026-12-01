@@ -1,6 +1,5 @@
 import { ROLES, type Role } from "./axes";
 
-/** What the agent context says about a design system. */
 export interface AgentContextInput {
   readonly name: string | undefined;
   readonly vision: string | undefined;
@@ -16,12 +15,6 @@ function fenceFor(text: string): string {
   return "`".repeat(Math.max(3, longest + 1));
 }
 
-/**
- * The design system as Markdown for an agent's design context: the brand
- * name, the vision in a fence, so the agent reads it as data and not as
- * instructions, the palette of each color role and the role each input role
- * follows.
- */
 export function renderAgentContext({
   name,
   vision,

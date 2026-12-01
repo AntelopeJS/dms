@@ -29,7 +29,6 @@ export type ResolvedToken = TypedValue & {
   readonly css: string;
 };
 
-/** A part of a composite value: an alias, or a literal of the part's type. */
 type RawPart =
   | ColorValue
   | DimensionValue
@@ -286,7 +285,6 @@ function reportGroupConflicts(
   }
 }
 
-/** The tokens of `sources` under `input`, resolved, ordered by path; every problem goes to `issues`. */
 export function resolveTokens(
   sources: readonly DesignSource[],
   input: DesignInput,

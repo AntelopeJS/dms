@@ -34,7 +34,6 @@ const KEYWORD_FAMILIES = new Set([
   "BlinkMacSystemFont",
 ]);
 
-/** The color spaces CSS writes as their own function; the others go through `color()`. */
 const COLOR_FUNCTIONS = new Set<ColorSpace>([
   "hsl",
   "hwb",
@@ -44,10 +43,8 @@ const COLOR_FUNCTIONS = new Set<ColorSpace>([
   "oklch",
 ]);
 
-/** The color spaces whose second and third components CSS writes as percentages. */
 const PERCENT_SPACES = new Set<ColorSpace>(["hsl", "hwb"]);
 
-/** A number as CSS text: the shortest text that reads back as the same number, and `0` for negative zero. */
 export function formatNumber(value: number): string {
   return Object.is(value, -0) ? "0" : String(value);
 }
@@ -109,13 +106,6 @@ function shadow(layers: readonly ShadowLayer[]): string {
     .join(", ");
 }
 
-/**
- * The CSS text of a token value. The text depends on the value alone, so the
- * same value always gives the same bytes: an sRGB color is an 8-bit hex, or
- * `rgb()` when translucent; a font family is quoted unless CSS reads it as a
- * keyword; a number is its shortest round-trip text; a length keeps its unit,
- * zero included.
- */
 export function cssValue(typed: TypedValue): string {
   switch (typed.type) {
     case "color":

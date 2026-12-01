@@ -222,7 +222,6 @@ function visitGroup(
   }
 }
 
-/** The tokens of a DTCG token document, in document order; every problem goes to `issues`. */
 export function readTokens(
   document: JsonValue,
   file: string,

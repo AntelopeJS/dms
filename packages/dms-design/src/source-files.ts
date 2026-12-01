@@ -3,15 +3,12 @@ import type { DesignIssue } from "./design-error";
 import { type JsonValue, parseJson } from "./json";
 import type { DesignReader } from "./read-design";
 
-/** The files read while parsing one design system, and the problems found. */
 export interface SourceFiles {
   readonly read: DesignReader;
   readonly issues: DesignIssue[];
-  /** Each file read, once, in reading order. */
   readonly files: string[];
 }
 
-/** The text of `file`, or undefined after reporting that it is missing. */
 export function readText(
   source: SourceFiles,
   file: string,
@@ -25,7 +22,6 @@ export function readText(
   return text;
 }
 
-/** The JSON data of `file`, or undefined after reporting why it has none. */
 export function readJson(
   source: SourceFiles,
   file: string,
@@ -50,7 +46,6 @@ function issueAt(
     : { file, path: path.map(String).join("."), message };
 }
 
-/** The problems of a schema parse of `file`, each at its JSON path; an unknown key at its own path. */
 export function schemaIssues(file: string, error: z.ZodError): DesignIssue[] {
   return error.issues.flatMap((issue) =>
     issue.code === "unrecognized_keys"

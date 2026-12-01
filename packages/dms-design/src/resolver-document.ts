@@ -14,12 +14,12 @@ export interface TokenLayer {
   readonly tokens: readonly SourceToken[];
 }
 
-/** Every axis context, in the order of {@link AXES}. */
 const CONDITIONS: readonly AxisCondition[] = [
-  { axis: "theme", context: "light" },
-  { axis: "theme", context: "dark" },
-  { axis: "contrast", context: "normal" },
-  { axis: "contrast", context: "increased" },
+  ...AXES.theme.map((context): AxisCondition => ({ axis: "theme", context })),
+  ...AXES.contrast.map((context): AxisCondition => ({
+    axis: "contrast",
+    context,
+  })),
 ];
 
 const sources = z.array(z.json());
@@ -199,7 +199,6 @@ class ResolverReader {
   }
 }
 
-/** The token layers of the DTCG resolver document `file`, in resolution order. */
 export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
   const json = readJson(source, file);
   if (json === undefined) return [];

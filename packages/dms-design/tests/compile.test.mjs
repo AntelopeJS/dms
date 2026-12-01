@@ -36,7 +36,6 @@ const isObject = (value) =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * A copy of a JSON value with the keys of every object in reverse order.
  * @param {unknown} value
  * @returns {unknown}
  */

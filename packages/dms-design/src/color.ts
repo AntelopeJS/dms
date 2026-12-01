@@ -47,7 +47,6 @@ const CHROMA: Bound = { low: 0, high: Infinity, highExcluded: false };
 const FREE: Bound = { low: -Infinity, high: Infinity, highExcluded: false };
 const RGB: readonly [Bound, Bound, Bound] = [UNIT, UNIT, UNIT];
 
-/** The range of each component, by color space, from the table of the DTCG color module. */
 const BOUNDS: Readonly<Record<ColorSpace, readonly [Bound, Bound, Bound]>> = {
   srgb: RGB,
   "srgb-linear": RGB,
@@ -74,7 +73,6 @@ function outOfBound(
   );
 }
 
-/** Why a component of `color` lies outside the range of its color space, or undefined when every one fits. */
 export function componentRangeError(color: ColorValue): string | undefined {
   const bounds = BOUNDS[color.colorSpace];
   for (const [index, component] of color.components.entries()) {
@@ -91,7 +89,6 @@ function channel(component: ColorComponent): number {
   return Math.round((component === "none" ? 0 : component) * 255);
 }
 
-/** The 8-bit red, green and blue of an sRGB color; `none` counts as 0. */
 export function srgbChannels(
   components: ColorValue["components"],
 ): readonly [number, number, number] {
@@ -102,7 +99,6 @@ export function srgbChannels(
   ];
 }
 
-/** The lowercase six-digit hex of an sRGB color. */
 export function srgbHex(components: ColorValue["components"]): string {
   const digits = srgbChannels(components).map((value) =>
     value.toString(16).padStart(2, "0"),
