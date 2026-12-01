@@ -517,7 +517,8 @@ describe("the captures of a page or a mockup that is gone", () => {
       "state",
       mockupState({
         pages: overviewPages(3),
-        issues: [{ path: "", message: "spec.json is missing" }],
+        issues: [{ path: "", message: "Whatever the backend words it" }],
+        specMissing: true,
       }),
     );
 
