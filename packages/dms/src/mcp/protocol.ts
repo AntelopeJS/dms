@@ -8,8 +8,6 @@ import {
 import type { McpClient } from "./bridge";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
-
-export type { McpMember } from "./member";
 import {
   type McpInputSchema,
   type McpTool,
@@ -17,6 +15,8 @@ import {
   ThrownReasonSchema,
   thrownResult,
 } from "./tool";
+
+export type { McpMember } from "./member";
 
 /** The protocol revisions this server speaks, newest first. */
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
