@@ -43,6 +43,7 @@ import {
   previewSketchesFramed,
   type PreviewColorMode,
 } from "./previewNavigation";
+import { createSwapHold } from "./previewSwapHold";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -174,9 +175,13 @@ function answerCapture(
  * frame is still, which a `capture` waits for and an animation delays. It
  * tells so whether the preview inspects or not. A render that another
  * replaced before it was drawn is not told, nor is one whose blocks never
- * loaded: the parent bounds its wait for those.
+ * loaded: the parent bounds its wait for those. `onDrawn` is called once the
+ * parent was told.
  */
-function createDrawnReport({ root, settle = whenDrawn }: EmbedOptions) {
+function createDrawnReport(
+  { root, settle = whenDrawn }: EmbedOptions,
+  onDrawn: () => void,
+) {
   let latest = 0;
   let isStopped = false;
   async function report(scope: string, turn: number): Promise<void> {
@@ -190,6 +195,7 @@ function createDrawnReport({ root, settle = whenDrawn }: EmbedOptions) {
     }
     if (turn === latest && !isStopped) {
       postToParent(previewDrawnMessage(scope));
+      onDrawn();
     }
   }
   return {
@@ -204,18 +210,23 @@ function createDrawnReport({ root, settle = whenDrawn }: EmbedOptions) {
   };
 }
 
-/** Reports the height of the preview's frame on each change. */
+/** Reports the height of the preview's frame on each change, except while `isHeld`: the page held on screen keeps the height it was drawn with. */
 function observeHeight(
   root: HTMLElement,
   onResize: () => void,
+  isHeld: () => boolean,
 ): ResizeObserver {
   const target = frameOf(root);
   const observer = new ResizeObserver(() => {
-    postToParent(previewResizeMessage(target.getBoundingClientRect().height));
+    if (!isHeld()) reportHeight(target);
     onResize();
   });
   observer.observe(target);
   return observer;
+}
+
+function reportHeight(target: HTMLElement): void {
+  postToParent(previewResizeMessage(target.getBoundingClientRect().height));
 }
 
 /**
@@ -232,6 +243,30 @@ function observeBlocks(root: HTMLElement, onChange: () => void): () => void {
   return () => {
     mutations.disconnect();
     sizes.disconnect();
+  };
+}
+
+/**
+ * What keeps the page drawn on screen while a mockup's frame draws a render of
+ * another scope ({@link createSwapHold}): `beforeRender` is called as a render
+ * comes, before it is applied, and `release` once it is drawn.
+ */
+function createPageHold(options: EmbedOptions, scope: Readonly<Ref<string>>) {
+  const hold = createSwapHold(() => {
+    if (options.root.value) reportHeight(frameOf(options.root.value));
+  });
+  return {
+    isHeld: hold.isHeld,
+    release: hold.release,
+    beforeRender(message: PreviewRenderMessage): void {
+      const isOtherScope =
+        message.scope !== undefined &&
+        scope.value !== "" &&
+        message.scope !== scope.value;
+      if (options.isMockupPage && options.root.value && isOtherScope) {
+        hold.begin(frameOf(options.root.value));
+      }
+    },
   };
 }
 
@@ -408,7 +443,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const transparent = ref(options.initialState?.transparent ?? false);
   const padding = ref(options.initialState?.padding);
   const renderScope = createRenderScope();
-  const drawn = createDrawnReport(options);
+  const hold = createPageHold(options, renderScope.scope);
+  const drawn = createDrawnReport(options, hold.release);
   const inspecting = ref(false);
   const params = ref<Record<string, string>>();
   const query = ref<Record<string, string>>();
@@ -435,6 +471,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   > = {
     render: (message) => {
       if (message.type !== "render") return;
+      hold.beforeRender(message);
       tree.value = message.tree;
       theme.value = message.theme ?? theme.value;
       locale.value = message.locale ?? locale.value;
@@ -498,7 +535,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     window.addEventListener("resize", onObserved);
     window.addEventListener("pointerdown", onPress, true);
     if (options.root.value) {
-      observer = observeHeight(options.root.value, onObserved);
+      observer = observeHeight(options.root.value, onObserved, hold.isHeld);
       stopObservingBlocks = observeBlocks(options.root.value, onObserved);
     }
     postToParent(previewReadyMessage());
@@ -511,6 +548,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     window.removeEventListener("pointerdown", onPress, true);
     layout.cancel();
     drawn.stop();
+    hold.release();
     observer?.disconnect();
     stopObservingBlocks?.();
   });
