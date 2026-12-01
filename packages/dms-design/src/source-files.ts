@@ -1,10 +1,13 @@
 import type { z } from "zod";
 import type { DesignIssue } from "./design-error";
 import { type JsonValue, parseJson } from "./json";
-import type { DesignReader } from "./read-design";
+
+export type FileRead = { readonly text: string } | { readonly refused: string };
+
+export type FileReader = (file: string) => FileRead | undefined;
 
 export interface SourceFiles {
-  readonly read: DesignReader;
+  readonly read: FileReader;
   readonly issues: DesignIssue[];
   readonly files: string[];
 }
@@ -13,13 +16,13 @@ export function readText(
   source: SourceFiles,
   file: string,
 ): string | undefined {
-  const text = source.read(file);
-  if (text === undefined) {
-    source.issues.push({ file, message: "does not exist" });
+  const read = source.read(file);
+  if (read === undefined || "refused" in read) {
+    source.issues.push({ file, message: read?.refused ?? "does not exist" });
     return undefined;
   }
   if (!source.files.includes(file)) source.files.push(file);
-  return text;
+  return read.text;
 }
 
 export function readJson(
