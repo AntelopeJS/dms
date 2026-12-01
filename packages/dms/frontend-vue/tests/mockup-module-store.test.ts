@@ -1,12 +1,5 @@
 // @vitest-environment jsdom
-import {
-  createApp,
-  h,
-  nextTick,
-  ref,
-  type App,
-  type FunctionalComponent,
-} from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
 import type {
@@ -29,6 +22,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { customModule } from "./helpers/mockup-module-fixtures";
+import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
 
 const parentWindow = {
   postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
@@ -90,38 +84,6 @@ const REGISTERED_WIDGETS = [
   { id: "demo", component: "DemoWidget" },
 ];
 
-const UIcon: FunctionalComponent<{ name?: string }> = (props) =>
-  h("i", { "data-icon": props.name });
-UIcon.props = ["name"];
-const UButton: FunctionalComponent<{
-  loading?: boolean;
-  disabled?: boolean;
-}> = (props, { slots, attrs }) =>
-  h(
-    "button",
-    { type: "button", disabled: props.disabled, ...attrs },
-    slots.default?.(),
-  );
-UButton.props = ["loading", "disabled", "color", "size", "icon", "variant"];
-/** A modal that draws its body and footer while open, and nothing otherwise. */
-const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
-  props,
-  { slots },
-) =>
-  props.open
-    ? h("div", { "data-modal": props.title }, [
-        slots.body?.(),
-        slots.footer?.(),
-      ])
-    : null;
-UModal.props = ["open", "title"];
-const DmsIconWell: FunctionalComponent<{ icon?: string }> = (props) =>
-  h("span", { "data-well": props.icon });
-DmsIconWell.props = ["icon"];
-const DmsStatusPill: FunctionalComponent<{ label?: string }> = (props) =>
-  h("span", { "data-pill": "" }, props.label);
-DmsStatusPill.props = ["label"];
-
 let app: App | undefined;
 let host: HTMLElement;
 
@@ -172,17 +134,14 @@ afterEach(() => {
   app = undefined;
   host.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function mountStore(modules: PreviewStoreModule[]): void {
   app = createApp({
     render: () => h(MockupModuleStore, { modules }),
   });
-  app.component("UIcon", UIcon);
-  app.component("UButton", UButton);
-  app.component("UModal", UModal);
-  app.component("DmsIconWell", DmsIconWell);
-  app.component("DmsStatusPill", DmsStatusPill);
+  registerStoreComponents(app);
   app.mount(host);
 }
 
@@ -363,6 +322,33 @@ describe("the mockup's module store of modules to install", () => {
       }),
     );
     expect(host.querySelector("[data-modal]")).toBeNull();
+  });
+
+  it("stops reading the store's listing once the card is gone, however long the install runs (fails when the polling of an install outlives the card)", async () => {
+    vi.useFakeTimers();
+    authFetch.mockImplementation((url) =>
+      Promise.resolve({ busy: url === "/dms/store/listing", modules: [] }),
+    );
+    mountStore([SAAS_MISSING]);
+    const listingReads = () =>
+      authFetch.mock.calls.filter(([url]) => url === "/dms/store/listing")
+        .length;
+
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
+      ?.click();
+    await nextTick();
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-confirm]")
+      ?.click();
+    await vi.advanceTimersByTimeAsync(2500);
+    const whileMounted = listingReads();
+    app?.unmount();
+    app = undefined;
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(whileMounted).toBeGreaterThan(1);
+    expect(listingReads()).toBe(whileMounted);
   });
 
   it("names why an install was refused on the card (fails when a refused install leaves no trace)", async () => {

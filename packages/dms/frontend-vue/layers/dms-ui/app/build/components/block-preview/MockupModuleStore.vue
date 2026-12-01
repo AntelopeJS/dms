@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import type { StoreListing } from "#dms-core/app/types/module-store";
 import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
@@ -64,13 +64,31 @@ function widgetsOf(module: PreviewStoreModule): string[] {
     .map((widget) => widgetName(widget.id));
 }
 
+/** Aborted when the card unmounts: the polling of an install stops with it. */
+const unmounted = new AbortController();
+onBeforeUnmount(() => unmounted.abort());
+
 function pause(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, FOLLOW_INTERVAL_MS));
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, FOLLOW_INTERVAL_MS);
+    unmounted.signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
 }
 
-/** Reads the store's listing until its operation is over, and answers the error it ended with. */
+/** Reads the store's listing until its operation is over or the card goes, and answers the error it ended with. */
 async function follow(id: string): Promise<string | undefined> {
-  for (let read = 0; read < MAX_FOLLOWS; read += 1) {
+  for (
+    let read = 0;
+    read < MAX_FOLLOWS && !unmounted.signal.aborted;
+    read += 1
+  ) {
     const listing = await $authFetch<StoreListing>(ENDPOINT_LISTING);
     if (!listing.busy) {
       return listing.modules.find((entry) => entry.id === id)?.error;
