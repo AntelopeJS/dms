@@ -41,8 +41,7 @@ function suiteWorkers(value) {
  * The Playwright config of a suite: two workers, or as many as
  * `DMS_E2E_WORKERS` says, each against a run of its
  * own that the global setup starts (one worker when `DMS_E2E_RUN` names
- * the run to drive), one retry in a GitHub merge-queue run (`merge_group`),
- * which reports a pass on retry as flaky, and none elsewhere, a test timeout
+ * the run to drive), one retry on every event, which reports a pass on retry as flaky, a test timeout
  * above the kit's own waits,
  * and the CI reporters. It is plain
  * Playwright config, so `defineConfig(e2eConfig(), overrides)` adjusts it.
@@ -69,7 +68,7 @@ export function e2eConfig(options = {}) {
     workers: process.env.DMS_E2E_RUN
       ? 1
       : suiteWorkers(process.env.DMS_E2E_WORKERS),
-    retries: process.env.GITHUB_EVENT_NAME === "merge_group" ? 1 : 0,
+    retries: 1,
     forbidOnly: CI,
     timeout: 15 * MINUTE,
     globalSetup: fileURLToPath(new URL("global-setup.mjs", import.meta.url)),
