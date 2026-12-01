@@ -44,12 +44,17 @@ interface CanvasView {
   origin: OverviewCamera;
 }
 
+/** Whether a wheel turn or a swipe moves the canvas sideways: a page is never panned, only scrolled down and zoomed. */
+function isHorizontal(event: WheelEvent): boolean {
+  return event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+}
+
 /**
- * The page view's zoom, around a point: the page keeps its native scroll, so
- * the frame's origin is placed by the canvas's centring and its scroll
- * offsets, and a zoom that keeps the point under the pointer still sets them
- * once the frame has the new size. The zoom is the overview's: its bounds,
- * its wheel factor, and {@link zoomAt}.
+ * The page view's zoom, around a point: the page keeps its vertical scroll,
+ * but is never panned sideways, so the frame's origin is placed by the
+ * canvas's centring and its scroll offsets, and a zoom that keeps the point
+ * under the pointer still sets them once the frame has the new size. The zoom
+ * is the overview's: its bounds, its wheel factor, and {@link zoomAt}.
  */
 export function useMockupPageZoom(options: PageZoomOptions): MockupPageZoom {
   function view(): CanvasView | undefined {
@@ -102,7 +107,10 @@ export function useMockupPageZoom(options: PageZoomOptions): MockupPageZoom {
     options.canvas,
     "wheel",
     (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.ctrlKey && !event.metaKey) {
+        if (isHorizontal(event)) event.preventDefault();
+        return;
+      }
       event.preventDefault();
       const size = view()?.size ?? { width: 0, height: 0 };
       zoomBy(wheelZoomFactor(wheelPixels(event, size).y), {

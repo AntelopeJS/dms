@@ -470,14 +470,22 @@ describe("tooltips with the keys", () => {
         kbdsOf(tip),
       ]),
     );
+  const menuKeys = (label: string): string[] => {
+    const parsed: unknown = JSON.parse(
+      viewer.host
+        .querySelector(`[data-menu-item="${label}"]`)
+        ?.getAttribute("data-menu-kbds") ?? "[]",
+    );
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  };
 
-  it("shows the key of each top bar button as badges (fails when a button has a tooltip without its key)", () => {
+  it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", () => {
     const shown = tips();
-    expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
-    expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);
+    expect(menuKeys("dms.mockup.edit_panel")).toEqual(["["]);
+    expect(menuKeys("dms.mockup.inspector")).toEqual(["]"]);
+    expect(menuKeys("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(shown.get("dms.mockup.undo")).toEqual(["Ctrl", "Z"]);
     expect(shown.get("dms.mockup.redo")).toEqual(["Ctrl", "Shift", "Z"]);
-    expect(shown.get("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(
       viewer.host
         .querySelector("[data-dms-mockup-comment]")
@@ -489,10 +497,10 @@ describe("tooltips with the keys", () => {
   it("gives every top bar button a tooltip, with no badge where it has no shortcut", () => {
     const buttons = [
       ...viewer.host.querySelectorAll(
-        "[data-dms-mockup-topbar] button:not([data-dms-mockup-title-edit])",
+        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu])',
       ),
     ];
-    expect(buttons.length).toBeGreaterThan(8);
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
     for (const button of buttons) {
       expect(button.closest("[data-tooltip]"), button.outerHTML).not.toBeNull();
     }

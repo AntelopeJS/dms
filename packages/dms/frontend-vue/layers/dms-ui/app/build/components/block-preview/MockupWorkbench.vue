@@ -43,7 +43,7 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
-import MockupZoomControls from "./MockupZoomControls.vue";
+import MockupToolbar from "./MockupToolbar.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -332,6 +332,14 @@ const {
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
 });
 
+/** The zoom the toolbar shows: a getter that only the toolbar calls, so a zoom redraws it and not the viewer. */
+const toolbarZoom = (): number =>
+  isOverview.value ? overview.camera.value.zoom : scale.value;
+const stepZoom = (direction: 1 | -1): void =>
+  isOverview.value ? overview.step(direction) : pageZoom.step(direction);
+const fitZoom = (): void =>
+  isOverview.value ? overview.fitAll() : pageZoom.fit();
+
 const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
   panels,
   canEdit,
@@ -344,12 +352,9 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
     <MockupTopBar
       v-model:width="width"
       v-model:real-data="realData"
-      v-model:placing="pins.isPlacing.value"
       v-model:previewing="isPreviewing"
       :has-real-data="hasRealData"
       :title="title"
-      :can-undo="editor.canUndo.value && canEdit"
-      :can-redo="editor.canRedo.value && canEdit"
       :is-overview="isOverview"
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
@@ -363,8 +368,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :export-progress="pdf.progress.value"
       @history="history.toggle"
       @database="database.toggle"
-      @undo="shortcuts.undo"
-      @redo="shortcuts.redo"
       @build="build"
       @export="pdf.run"
       @panel="panels.toggle"
@@ -400,7 +403,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           v-show="!isOverview || !pages.length"
           ref="canvas"
           tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+          class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
           :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
@@ -491,15 +494,26 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :data-mode="choice"
           @open="openPage"
         />
-        <MockupZoomControls
-          v-if="pages.length && !isOverview"
-          class="absolute end-6 bottom-6 z-40"
-          scope="page"
-          :zoom="() => scale"
-          :fit-label="t('dms.mockup.page_fit')"
-          @step="pageZoom.step"
-          @fit="pageZoom.fit"
-        />
+        <div
+          v-if="pages.length && !database.isOpen.value"
+          class="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center"
+        >
+          <MockupToolbar
+            v-model:placing="pins.isPlacing.value"
+            class="pointer-events-auto"
+            :can-undo="editor.canUndo.value && canEdit"
+            :can-redo="editor.canRedo.value && canEdit"
+            :zoom="toolbarZoom"
+            :scope="isOverview ? 'overview' : 'page'"
+            :fit-label="
+              t(isOverview ? 'dms.mockup.overview_fit' : 'dms.mockup.page_fit')
+            "
+            @undo="shortcuts.undo"
+            @redo="shortcuts.redo"
+            @step="stepZoom"
+            @fit="fitZoom"
+          />
+        </div>
         <MockupDatabase
           v-if="database.isOpen.value"
           class="absolute inset-0 z-40"

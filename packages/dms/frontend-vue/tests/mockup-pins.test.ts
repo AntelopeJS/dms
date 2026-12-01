@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { defined } from "./helpers/defined";
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
@@ -278,10 +280,7 @@ describe("where pins show", () => {
   it("draws a page note at the same fractions of the page on desktop and on mobile (fails when the offset is read as pixels)", async () => {
     expect(spotOf("on-page")).toEqual({ left: "640px", top: "150px" });
 
-    const [, mobile] = viewer.host.querySelectorAll<HTMLElement>(
-      "[data-dms-mockup-width]",
-    );
-    mobile.click();
+    defined(menuItem(viewer.host, MENU_ITEM.mobile)).click();
     await flush();
 
     expect(spotOf("on-page")).toEqual({ left: "195px", top: "150px" });

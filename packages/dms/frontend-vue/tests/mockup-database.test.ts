@@ -76,6 +76,12 @@ const ENTITIES = [CUSTOMERS, ORDERS];
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
 
+/** The Database segment of the top bar's Pages / Database switch. */
+const DATABASE_SEGMENT =
+  '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]';
+const PAGES_SEGMENT =
+  '[data-dms-mockup-view] [aria-label="dms.mockup.view_pages"]';
+
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const all = (selector: string) => [
@@ -118,7 +124,7 @@ async function openExplorer(
   options: { isInstalled?: boolean } = {},
 ): Promise<void> {
   await mount(state, options);
-  await click("[data-dms-mockup-database-toggle]");
+  await click(DATABASE_SEGMENT);
 }
 
 afterEach(() => {
@@ -126,37 +132,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the Database button of the top bar", () => {
-  it("shows while the state has entities or a connection, and not otherwise (fails when it shows for a mockup with no data model, or hides for a connection with no entities)", async () => {
+describe("the Pages / Database switch of the top bar", () => {
+  it("enables the Database segment while the state has entities or a connection, and disables it otherwise (fails when it is enabled for a mockup with no data model, or disabled for a connection with no entities)", async () => {
     await mount({});
-    expect(find("[data-dms-mockup-database-toggle]")).toBeNull();
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
 
     await viewer.publish(
       "state",
       mockupState({ pages: PAGES, entities: ENTITIES }),
     );
-    expect(find("[data-dms-mockup-database-toggle]")).not.toBeNull();
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(false);
 
     await viewer.publish(
       "state",
       mockupState({ pages: PAGES, connection: "crm" }),
     );
-    expect(find("[data-dms-mockup-database-toggle]")).not.toBeNull();
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(false);
   });
 
-  it("opens and closes the explorer over the canvas, and the explorer's own ✕ closes it too (fails when the button only opens)", async () => {
+  it("opens the explorer over the canvas on Database and closes it on Pages, and the explorer's own ✕ closes it too (fails when Pages does not close it, or the segment stays on Database after the ✕)", async () => {
     await mount({ entities: ENTITIES });
     expect(find("[data-dms-mockup-database]")).toBeNull();
+    expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
 
-    await click("[data-dms-mockup-database-toggle]");
+    await click(DATABASE_SEGMENT);
     expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    expect(find(DATABASE_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
 
-    await click("[data-dms-mockup-database-toggle]");
+    await click(PAGES_SEGMENT);
     expect(find("[data-dms-mockup-database]")).toBeNull();
+    expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
 
-    await click("[data-dms-mockup-database-toggle]");
+    await click(DATABASE_SEGMENT);
     await click("[data-dms-mockup-database-close]");
     expect(find("[data-dms-mockup-database]")).toBeNull();
+    expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("hides the bottom toolbar while the explorer shows, and brings it back with the pages (fails when the toolbar floats over the explorer)", async () => {
+    await mount({ entities: ENTITIES });
+    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
+
+    await click(DATABASE_SEGMENT);
+    expect(find("[data-dms-mockup-viewer-toolbar]")).toBeNull();
+
+    await click(PAGES_SEGMENT);
+    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
   });
 
   it("closes the explorer when the state on screen loses its data model (fails when the explorer stays over a mockup with nothing to explore)", async () => {
@@ -165,7 +186,7 @@ describe("the Database button of the top bar", () => {
     await viewer.publish("state", mockupState({ pages: PAGES }));
 
     expect(find("[data-dms-mockup-database]")).toBeNull();
-    expect(find("[data-dms-mockup-database-toggle]")).toBeNull();
+    expect(find(DATABASE_SEGMENT)?.hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -381,10 +402,9 @@ describe("the keyboard under the DB explorer", () => {
       find("[data-dms-mockup-comment]")?.getAttribute("aria-pressed");
 
     await press("c");
-    expect(comment()).toBe("false");
-
     await press("Escape");
     expect(find("[data-dms-mockup-database]")).toBeNull();
+    expect(comment()).toBe("false");
 
     await press("c");
     expect(comment()).toBe("true");
