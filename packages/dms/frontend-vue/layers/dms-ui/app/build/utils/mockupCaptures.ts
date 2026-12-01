@@ -101,6 +101,11 @@ export function keepPageCaptures(name: string, pages: Iterable<string>): void {
   store.value = new Map([...store.value].filter(([page]) => kept.has(page)));
 }
 
+/** Whether this tab holds the capture of a page of any mockup. */
+export function holdsMockupCaptures(): boolean {
+  return [...stores.values()].some((store) => store.value.size > 0);
+}
+
 /**
  * What the server holds of each mockup's first page as far as this browser
  * session knows, as the page and the capture key it was sent from.
@@ -138,4 +143,12 @@ export function clearMockupCaptures(name: string): void {
   const store = storeOf(name);
   for (const { url } of store.value.values()) URL.revokeObjectURL(url);
   store.value = new Map();
+}
+
+/** Releases the captures and the upload claim of every mockup not in `names`, and keeps the others. */
+export function keepMockupCaptures(names: Iterable<string>): void {
+  const kept = new Set(names);
+  for (const name of new Set([...stores.keys(), ...sent.keys()])) {
+    if (!kept.has(name)) clearMockupCaptures(name);
+  }
 }
