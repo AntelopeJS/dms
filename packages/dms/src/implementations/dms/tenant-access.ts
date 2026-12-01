@@ -24,6 +24,11 @@ export namespace internal {
   };
 }
 
+/** The gates registered now, in the order they run. */
+export function listTenantAccessGates(): readonly TenantAccessGateInfo[] {
+  return gates.slice();
+}
+
 export async function CheckTenantAccess(
   userId: string | undefined,
   tenantId: string,

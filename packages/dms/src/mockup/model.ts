@@ -20,7 +20,6 @@ export * from "./slug";
 export * from "./state";
 export * from "./route-patterns";
 export * from "./modules";
-export * from "./module-manifests";
 export * from "./tenancy";
 export * from "./tenant-rows";
 export * from "./header-action";

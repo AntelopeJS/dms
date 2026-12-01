@@ -11,8 +11,6 @@ import type {
   MockupPageLayout,
   MockupPageOptions,
   MockupTenant,
-  ModuleSettingsPage,
-  ModuleWidget,
 } from "./model";
 
 /** A page as the viewer draws it. */
@@ -105,27 +103,101 @@ export type MockupPageLayoutState =
   | Exclude<MockupPageLayout, { type: "custom" }>
   | MockupCustomLayoutState;
 
-/**
- * A module as the viewer draws it, in the module store and in the sidebar: a
- * catalog module's fixed manifest, or a module the spec defines. It lists no
- * page: a page names its module in its `place`.
- */
-export interface MockupModule {
-  /** The module's id: a catalog id, or the id a custom module has. */
+/** The root a module registers with `RegisterModule`, as the runtime holds it. */
+export interface MockupModuleRoot {
+  id: string;
+  /** As registered, an i18n key (`$page.x.title`) included: the viewer resolves it as the menu does. */
+  title: string;
+  icon?: string;
+  description?: string;
+}
+
+/** A page an installed module owns outside `/settings`. */
+export interface MockupModulePage {
+  /** The page's full id, such as `saas.billing`. */
   id: string;
   title: string;
-  /** The catalog entry's icon; a custom module's own, else a default one. */
+  icon?: string;
+  description?: string;
+  /** The full id of the category the page is filed under. */
+  category?: string;
+  /** The keys of the blocks the page declares. */
+  blocks: string[];
+}
+
+/** A `RegisterPageExtension` an installed module registers: the extension's name and the full id of the page it extends. */
+export interface MockupModuleExtension {
+  name: string;
+  target: string;
+}
+
+/** A category or a page an installed module adds under the settings root. */
+export interface MockupModuleSetting {
+  /** The entry's full id, such as `settings.workspace.billing`. */
+  id: string;
+  title: string;
+  icon?: string;
+  kind: "category" | "page";
+  /** The full id of the category it is filed under. */
+  category?: string;
+}
+
+/** A module the spec defines, listed in the module store. */
+export interface MockupCustomModule {
+  kind: "custom";
+  id: string;
+  title: string;
+  /** The module's own icon, else a default one. */
   icon: string;
   description?: string;
-  /** The npm package building the mockup installs; a custom module has none. */
-  package?: string;
-  /** Installing the module makes the app multi-tenant: the viewer shows it in SaaS mode. */
-  tenancy?: true;
-  /** What the module puts in the sidebar, in order. */
-  widgets: ModuleWidget[];
-  /** What the module adds under `/settings`. */
-  settings: ModuleSettingsPage[];
 }
+
+/** A catalog module the project does not run: what the module store offers, and the command that installs it. */
+export interface MockupMissingModule {
+  kind: "catalog";
+  installed: false;
+  /** The catalog id, which is the id of the module's `RegisterModule` root. */
+  id: string;
+  /** The npm package that installs it. */
+  package: string;
+  /** The catalog entry's icon. */
+  icon: string;
+  /** The store's i18n key for the module's name. */
+  title: string;
+  /** The package's npm description, when npm can say. */
+  description?: string;
+  /** `ajs project modules add <package>`. */
+  command: string;
+}
+
+/** A catalog module the project runs, with what it registers in the DMS runtime. */
+export interface MockupInstalledModule {
+  kind: "catalog";
+  installed: true;
+  id: string;
+  package: string;
+  icon: string;
+  /** The module root's title, as registered. */
+  title: string;
+  description?: string;
+  /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
+  tenancy?: true;
+  root?: MockupModuleRoot;
+  pages: MockupModulePage[];
+  extensions: MockupModuleExtension[];
+  settings: MockupModuleSetting[];
+}
+
+/**
+ * A module as the viewer draws it, in the module store and the sidebar: a
+ * module the spec defines, or a catalog module, which is either missing from
+ * the project or running and read from the runtime's registries. It lists
+ * no page of the spec: a page names its module in its `place`.
+ */
+export type MockupModule =
+  | MockupCustomModule
+  | MockupMissingModule
+  | MockupInstalledModule;
 
 /** Where in the menu an extended page is listed. */
 export type MockupExtensionMenu = "app" | "settings" | { module: string };

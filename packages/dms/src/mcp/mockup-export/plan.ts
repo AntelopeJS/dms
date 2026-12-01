@@ -4,10 +4,10 @@ import {
   hasTenancy,
   leadOf,
   menuModule,
+  type MockupModule,
   type MockupNode,
   type MockupSpec,
   type MockupSpecPage,
-  moduleStates,
   placePages,
 } from "../../mockup";
 
@@ -303,6 +303,7 @@ function screensOf(spec: MockupSpec): Screened[] {
  */
 function draftGroups(
   spec: MockupSpec,
+  installed: readonly MockupModule[],
   screened: readonly Screened[],
 ): DraftGroup[] {
   const pages = screened.map((entry) => entry.page);
@@ -314,7 +315,7 @@ function draftGroups(
       .map((entry) => entry.page)
       .filter((page) => page.parent === undefined || !ids.has(page.parent));
   };
-  const listed = moduleStates(spec.modules ?? []).map((module) => ({
+  const listed = installed.map((module) => ({
     module,
     tops: tops(module.id),
   }));
@@ -335,7 +336,7 @@ function draftGroups(
     for (const page of entry.tops) placed.delete(page.id);
   const modules = listed.map(({ module, tops: moduleTops }): DraftGroup => ({
     title: module.title,
-    kind: module.package === undefined ? "custom" : "catalog",
+    kind: module.kind,
     pages: withSubPages(moduleTops, pages, roots, placed),
   }));
   return [app, ...modules].filter((group) => group.pages.length > 0);
@@ -365,9 +366,10 @@ function schemaOf(spec: MockupSpec): ExportEntity[] {
 
 function tenantOf(
   spec: MockupSpec,
+  modules: readonly MockupModule[],
   id: string | undefined,
 ): { ok: true; tenant?: ExportPlan["tenant"] } | PlanRefusal {
-  const tenancy = hasTenancy(spec.modules ?? []);
+  const tenancy = hasTenancy(modules);
   if (id !== undefined && !tenancy) return { kind: "no_saas" };
   if (!tenancy) return { ok: true };
   const tenants = spec.fixtures?.tenants ?? [];
@@ -393,18 +395,20 @@ function tenantOf(
  * the spec's order, each group's pages in menu order, a page a group already
  * holds left out of the others), then the data model
  * when asked and the spec has entities. `notes` are the mockup's
- * annotations; only the open ones print, and only when asked.
+ * annotations; only the open ones print, and only when asked. `modules` are
+ * the spec's modules as the viewer draws them: see `moduleStates`.
  */
 export function planExport(
   spec: MockupSpec,
   notes: readonly AnnotationInSpec[],
   options: ExportOptions,
   now: Date,
+  modules: readonly MockupModule[],
 ): PlanResult {
-  const tenant = tenantOf(spec, options.saasTenant);
+  const tenant = tenantOf(spec, modules, options.saasTenant);
   if (!("ok" in tenant)) return { ok: false, refusal: tenant };
   const screened = screensOf(spec);
-  const drafts = draftGroups(spec, screened);
+  const drafts = draftGroups(spec, modules, screened);
   const unknown = refuseUnknownPages(drafts, options.pages);
   if (unknown) return { ok: false, refusal: unknown };
   const asked = options.pages && new Set(options.pages);

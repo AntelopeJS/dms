@@ -28,6 +28,7 @@ import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
 import { readExampleSpec } from "./example";
+import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
 import type { JsonObject, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
@@ -116,7 +117,11 @@ export function registerMockupRoutes(engine: MockupEngine) {
     @Get("schema")
     async schema(): Promise<JsonObject> {
       await this.assertOwner();
-      return buildMockupSchema(ListBlockTypes());
+      const catalog = await loadStoreCatalog();
+      return buildMockupSchema(
+        ListBlockTypes(),
+        catalog.map((entry) => entry.id),
+      );
     }
 
     @Get("example")

@@ -1,14 +1,8 @@
-import { bundledCatalog } from "../store/catalog";
 import type { MockupSpecModule, MockupSpecPagePlacement } from "./model";
 
 /** Whether a spec's `modules` entry names a catalog module, as a custom module is an object. */
 export function isCatalogModule(entry: MockupSpecModule): entry is string {
   return typeof entry === "string";
-}
-
-/** The ids of the bundled store catalog, the modules a spec may list. */
-export function knownModuleIds(): string[] {
-  return bundledCatalog().map((entry) => entry.id);
 }
 
 /** A problem of a spec's `modules` or of a page that names one, at its path into the spec. */
@@ -18,41 +12,53 @@ export interface ModuleIssue {
 }
 
 function entryIssues(modules: readonly MockupSpecModule[]): ModuleIssue[] {
-  const known = knownModuleIds();
   const seen = new Set<string>();
   const issues: ModuleIssue[] = [];
   modules.forEach((entry, index) => {
-    if (isCatalogModule(entry)) {
-      if (!known.includes(entry)) {
-        issues.push({
-          path: ["modules", index],
-          message: `no module has the id "${entry}": the modules are ${known.join(", ")}`,
-        });
-        return;
-      }
-      if (seen.has(entry)) {
-        issues.push({
-          path: ["modules", index],
-          message: `the module "${entry}" is already listed`,
-        });
-      }
-      seen.add(entry);
-      return;
-    }
-    if (known.includes(entry.id)) {
+    const id = isCatalogModule(entry) ? entry : entry.id;
+    if (seen.has(id)) {
       issues.push({
-        path: ["modules", index, "id"],
-        message: `"${entry.id}" is the catalog module's id: give the custom module another one`,
-      });
-    } else if (seen.has(entry.id)) {
-      issues.push({
-        path: ["modules", index, "id"],
-        message: `the module "${entry.id}" is already listed`,
+        path: isCatalogModule(entry)
+          ? ["modules", index]
+          : ["modules", index, "id"],
+        message: `the module "${id}" is already listed`,
       });
     }
-    seen.add(entry.id);
+    seen.add(id);
   });
   return issues;
+}
+
+/**
+ * The problems of a spec's `modules` against `catalog`, the entries the
+ * store's one loader answers: an id the catalog does not list, and a custom
+ * module that takes a catalog id.
+ */
+export function catalogModuleIssues(
+  modules: readonly MockupSpecModule[],
+  catalog: ReadonlyArray<{ id: string }>,
+): ModuleIssue[] {
+  const known = catalog.map((entry) => entry.id);
+  return modules.flatMap((entry, index): ModuleIssue[] => {
+    if (isCatalogModule(entry)) {
+      return known.includes(entry)
+        ? []
+        : [
+            {
+              path: ["modules", index],
+              message: `no module has the id "${entry}": the modules are ${known.join(", ")}`,
+            },
+          ];
+    }
+    return known.includes(entry.id)
+      ? [
+          {
+            path: ["modules", index, "id"],
+            message: `"${entry.id}" is the catalog module's id: give the custom module another one`,
+          },
+        ]
+      : [];
+  });
 }
 
 /** The fields of a page that place an extension, and mean nothing on a page that extends none. */
@@ -127,10 +133,9 @@ function pageIssues(
 }
 
 /**
- * The problems of a spec's `modules` and of the pages that name them, each at
- * its path: an id the bundled catalog does not list, a module listed twice, a
- * custom module that takes a catalog id, a page whose `module` no listed
- * module has, a page that sets `module` with `extends` or with `category`, a
+ * The problems of a spec's `modules` and of the pages that name them that need
+ * no catalog, each at its path: a module listed twice, a page whose `module`
+ * no listed module has, a page that sets `module` with `extends` or with `category`, a
  * `before`, `after` or `order` without `extends`, an extension with both
  * `before` and `after`, an `extends` that names a page of the spec, and a
  * settings page that also sets a `category`, a `module` or an `extends`.

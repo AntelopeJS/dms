@@ -2,9 +2,10 @@ import { type FSWatcher, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { describeCatalog } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
-import { compileSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
 import {
   CreatedWatcher,
   type MockupCreated,
@@ -40,6 +41,7 @@ import type {
   MockupTenant,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
+import { type ModuleLoader, loadModuleContext } from "./module-context";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
 import { digestOf, readSpecText, withSpecLock } from "./source";
@@ -166,6 +168,8 @@ export class MockupStore {
     readonly mockupsDir: string,
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
+    private readonly loadModules: ModuleLoader = (modules) =>
+      loadModuleContext(modules, { describe: describeCatalog }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
@@ -326,7 +330,12 @@ export class MockupStore {
           revision,
           textHash,
           day,
-          ...compileSpec(name, read.spec, now),
+          ...(await compileSpecWithModules(
+            name,
+            read.spec,
+            now,
+            this.loadModules,
+          )),
           batches: new Map(),
         })
       : lastGood(previous, revision, read.issues, textHash, day);

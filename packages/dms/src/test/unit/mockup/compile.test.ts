@@ -455,7 +455,7 @@ function validatesDepthAndRuntimeBlocks(): void {
         { type: "MockupTestGauge", options: { level: 40 } },
       ]),
     );
-    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes()));
+    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes(), []));
 
     expect(issues.map((issue) => issue.path)).to.deep.equal([
       "/pages/0/tree/1/options/level",

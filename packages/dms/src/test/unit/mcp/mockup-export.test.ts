@@ -10,8 +10,11 @@ import {
 import {
   type AnnotationInSpec,
   type JsonObject,
+  type MockupSpec,
+  moduleStates,
   parseSpec,
 } from "../../../mockup";
+import { saasContext } from "../../helpers/mockup-modules";
 
 const NOW = new Date("2026-11-29T10:00:00Z");
 const ALL: ExportOptions = { annotations: false, includeSchema: false };
@@ -55,6 +58,11 @@ function spec(raw: JsonObject = SPEC) {
   return read.spec;
 }
 
+/** The spec's modules as the viewer draws them, with dms-saas running. */
+function modulesOf(planned: MockupSpec) {
+  return moduleStates(planned.modules ?? [], saasContext());
+}
+
 function note(
   page: string,
   text: string,
@@ -76,13 +84,15 @@ function plan(
   notes: AnnotationInSpec[] = [],
   raw?: JsonObject,
 ): ExportPlan {
-  const planned = planExport(spec(raw), notes, options, NOW);
+  const parsed = spec(raw);
+  const planned = planExport(parsed, notes, options, NOW, modulesOf(parsed));
   if (!planned.ok) throw new Error(JSON.stringify(planned.refusal));
   return planned.plan;
 }
 
 function refusal(options: ExportOptions): PlanRefusal | undefined {
-  const planned = planExport(spec(), [], options, NOW);
+  const parsed = spec();
+  const planned = planExport(parsed, [], options, NOW, modulesOf(parsed));
   return planned.ok ? undefined : planned.refusal;
 }
 
@@ -274,11 +284,13 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       known: ["acme"],
     });
     for (const modules of [[], ["mailing"]]) {
+      const parsed = spec({ ...SPEC, modules, pages: [] });
       const planned = planExport(
-        spec({ ...SPEC, modules, pages: [] }),
+        parsed,
         [],
         { ...ALL, saasTenant: "acme" },
         NOW,
+        modulesOf(parsed),
       );
       expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
         kind: "no_saas",
@@ -347,11 +359,13 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
   });
 
   it("refuses the id of a page merged into another, which the viewer does not draw (fails when it prints a screen of the lead's frame twice)", () => {
+    const parsed = spec(extended);
     const planned = planExport(
-      spec(extended),
+      parsed,
       [],
       { ...ALL, pages: ["seat-banner"] },
       NOW,
+      modulesOf(parsed),
     );
 
     expect(planned.ok ? undefined : planned.refusal).to.include({

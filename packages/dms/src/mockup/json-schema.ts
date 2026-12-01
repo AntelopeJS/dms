@@ -450,10 +450,13 @@ function builtDefinition(): JsonObject {
 
 /**
  * The JSON Schema of `spec.json`, with one node branch per block type of
- * `descriptors`, keyed on `type`, plus the sketch and `componentName` nodes.
+ * `descriptors`, keyed on `type`, plus the sketch and `componentName` nodes,
+ * and `moduleIds`, the ids of the module store's catalog, as the modules a
+ * spec may list.
  */
 export function buildMockupSchema(
   descriptors: readonly BlockTypeDescriptor[],
+  moduleIds: readonly string[],
 ): JsonObject {
   const sorted = [...descriptors].sort((left, right) =>
     left.type < right.type ? -1 : 1,
@@ -501,7 +504,7 @@ export function buildMockupSchema(
       },
       sidebar: SIDEBAR_SCHEMA,
       layouts: LAYOUTS_SCHEMA,
-      modules: modulesSchema(),
+      modules: modulesSchema(moduleIds),
       pages: {
         type: "array",
         description:

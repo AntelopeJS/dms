@@ -33,7 +33,6 @@ import type {
   MockupState,
   MockupTenant,
 } from "./model";
-import { moduleStates } from "./module-states";
 import { leadOf, parentsAtLeads, placePages } from "./places";
 import { compileSidebar } from "./sidebar";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
@@ -128,7 +127,8 @@ export interface CompiledSpec {
 }
 
 /**
- * Compiles a parsed spec against the block types registered now. Lenient: a
+ * Compiles a parsed spec against the block types registered now, leaving its
+ * `modules` unread: see {@link compileSpecWithModules}. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
  * emitted, and its issues are listed. `now` anchors the dates a `$generate`
  * fixture makes up: the last 30 days before it.
@@ -170,7 +170,6 @@ export function compileSpec(
   const compiled = entries.map((entry) => compileEntry(entry, scope));
   compiled.push(...scope.generated);
   const entities = compileEntities(spec);
-  const modules = moduleStates(spec.modules ?? []);
   return {
     title: spec.title,
     categories: spec.categories,
@@ -178,7 +177,6 @@ export function compileSpec(
       spec.sidebar.widgets.length > 0 && {
         sidebar: compileSidebar(spec.sidebar, scope.issues),
       }),
-    ...(modules.length > 0 && { modules }),
     ...(entities && { entities }),
     ...(spec.fixtures && { tenants: spec.fixtures.tenants }),
     ...(spec.data && { connection: spec.data.connection }),
