@@ -91,6 +91,11 @@ async function registerFakeModules(): Promise<Array<() => void>> {
       await metadata.Register();
       undo.push(() => metadata.Dispose());
     }
+    const group = Category("mreg-group", {
+      displayName: "Group",
+      category: workspaceSettingsCategory,
+    });
+    undo.push(() => pageInternal.RegisterCategory.unregister(group));
     const hidden = PageController("mreg-hidden", {
       displayName: "Hidden",
       module: ID,
@@ -151,7 +156,17 @@ describe("[unit] mockup modules read from the DMS registries", () => {
     });
     expect(state?.title).to.equal("SaaS");
     expect(state?.tenancy).to.equal(true);
-    expect(state?.settings).to.deep.equal(
+    expect(
+      state?.settings.map((entry) => [entry.id, entry.kind]),
+    ).to.deep.equal([
+      ["settings.workspace.mreg-billing", "page"],
+      ["settings.workspace.mreg-data-export", "page"],
+      ["settings.workspace.mreg-general", "page"],
+      ["settings.workspace.mreg-group", "category"],
+    ]);
+    expect(
+      state?.settings.filter((entry) => entry.kind === "page"),
+    ).to.deep.equal(
       [BILLING, EXPORT, GENERAL].map((id) => ({
         id: `settings.workspace.${id}`,
         title: {

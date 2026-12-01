@@ -1,15 +1,12 @@
 import { z } from "zod";
 import {
   type MockupInstalledModule,
+  describeWithinBudget,
   type ModuleLoader,
   loadModuleContext,
   moduleStates,
 } from "../../mockup";
-import {
-  describeCatalog,
-  loadStoreCatalog,
-  type StoreCatalogEntry,
-} from "../../store";
+import { loadStoreCatalog, type StoreCatalogEntry } from "../../store";
 import { JsonValueSchema } from "../json";
 import { defineTool, jsonResult } from "../tool";
 
@@ -93,5 +90,5 @@ export function createModuleCatalogTool(load: ModuleLoader) {
 
 /** `mockup_module_catalog`: the modules of the module store, with what each installed one registers. */
 export const mockupModuleCatalogTool = createModuleCatalogTool((modules) =>
-  loadModuleContext(modules, { describe: describeCatalog }),
+  loadModuleContext(modules, { describe: describeWithinBudget }),
 );

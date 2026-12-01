@@ -2,7 +2,7 @@ import { type FSWatcher, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { describeCatalog, modulesVersion, onModulesChanged } from "../store";
+import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
 import { compileSpecWithModules } from "./compile-modules";
@@ -42,7 +42,11 @@ import type {
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
 import { isCatalogModule } from "./modules";
-import { type ModuleLoader, loadModuleContext } from "./module-context";
+import {
+  describeWithinBudget,
+  type ModuleLoader,
+  loadModuleContext,
+} from "./module-context";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
 import { digestOf, readSpecText, withSpecLock } from "./source";
@@ -177,7 +181,7 @@ export class MockupStore {
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
     private readonly loadModules: ModuleLoader = (modules) =>
-      loadModuleContext(modules, { describe: describeCatalog }),
+      loadModuleContext(modules, { describe: describeWithinBudget }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
