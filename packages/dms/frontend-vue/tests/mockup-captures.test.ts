@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { computed, nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   captureKey,
@@ -28,6 +29,7 @@ const keyOf = (
 ) => captureKey(page, realData, locale);
 
 afterEach(() => {
+  document.documentElement.classList.remove("dark");
   clearMockupCaptures("demo");
   clearMockupCaptures("other");
 });
@@ -50,6 +52,33 @@ describe("the key of a page's capture", () => {
     ).not.toBe(key);
     expect(keyOf({ ...page, title: "Renamed" }, false)).not.toBe(key);
     expect(keyOf(page, true)).not.toBe(key);
+  });
+
+  it("follows the dashboard's color mode for a page that names no theme, in a computed that read it, so a capture of the other theme is never current (fails when the scheme is read once and the key stays the light one after the switch to dark)", async () => {
+    const unthemed = { ...page, options: { locale: "fr" } };
+    const key = computed(() => keyOf(unthemed, false));
+    const light = key.value;
+
+    document.documentElement.classList.add("dark");
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const dark = key.value;
+    document.documentElement.classList.remove("dark");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dark).not.toBe(light);
+    expect(key.value).toBe(light);
+  });
+
+  it("keeps the page's own theme whatever the dashboard shows (fails when a page pinned to light is keyed by the dashboard's dark)", async () => {
+    const pinned = { ...page, options: { theme: "light" as const } };
+    const key = computed(() => keyOf(pinned, false));
+    const light = key.value;
+
+    document.documentElement.classList.add("dark");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(key.value).toBe(light);
   });
 
   it("changes with the route of the page's fixture batch, whose digest is the rows it draws and which its tree never holds (fails when editing a fixture's rows keeps the old image current)", () => {

@@ -226,7 +226,15 @@ function askCapture(): void {
     });
 }
 
-watch([() => props.page, () => props.realData, navigation], syncWhenActive);
+watch(
+  [
+    () => props.page,
+    () => props.realData,
+    () => props.captureKey,
+    navigation,
+  ],
+  syncWhenActive,
+);
 watch(
   () => props.isActive,
   (isActive) => {
