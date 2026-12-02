@@ -1,4 +1,4 @@
-import type { Role } from "@antelopejs/dms-design";
+import type { ComponentUi, Role } from "@antelopejs/dms-design";
 
 /** A logo of one slot, as URLs the dashboard serves: its light file, and its dark file when the design system names one. */
 export interface DmsDesignLogo {
@@ -24,6 +24,8 @@ export interface DmsDesign {
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
   /** The role each DMS input role follows. */
   readonly inputRoles: Readonly<Record<string, Role>>;
+  /** What the design system's atom settings add to the Nuxt UI `ui` app config, by key. */
+  readonly ui: ComponentUi;
   readonly brand: DmsDesignBrand;
 }
 

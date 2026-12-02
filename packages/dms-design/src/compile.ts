@@ -1,5 +1,11 @@
 import { renderAgentContext } from "./agent-context";
 import {
+  componentCss,
+  type ComponentUi,
+  componentUi,
+  mergeComponents,
+} from "./components";
+import {
   type Axis,
   type AxisCondition,
   type AxisContext,
@@ -38,13 +44,20 @@ export interface CompiledDesign {
   /**
    * The CSS: the set tokens in `@layer theme`, and the light, dark and
    * increased-contrast blocks in `@layer dms` under the selectors the DMS
-   * toggles. A token whose `declaredBy` names a package is left out, since
-   * that package's stylesheet already declares it. The same sources give the
-   * same bytes.
+   * toggles, then the classes of the atom settings in `@layer utilities`. A
+   * token whose `declaredBy` names a package is left out, since that
+   * package's stylesheet already declares it. The same sources give the same
+   * bytes.
    */
   readonly css: string;
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
   readonly uiColors: Readonly<Partial<Record<Role, string>>>;
+  /**
+   * The Nuxt UI `ui` app config the atom settings compile to, by key: the
+   * fill and the color role as `defaultVariants`, and the classes of each
+   * scope's shape, which `css` styles.
+   */
+  readonly ui: ComponentUi;
   /** The role each DMS input role follows, already applied to the formulas. */
   readonly inputRoles: Readonly<Record<string, Role>>;
   /**
@@ -386,9 +399,13 @@ export function compileDesign(
       ]),
     );
   }
+  const components = mergeComponents(
+    sources.map((source) => source.envelope.components),
+  );
   return {
-    css: cascade.css(),
+    css: `${cascade.css()}${componentCss(components)}`,
     uiColors: roles,
+    ui: componentUi(components),
     inputRoles: Object.fromEntries(inputRoles),
     resolved: {
       light: resolvedValues(contextValues(blockNamed("light"), formulas)),

@@ -71,6 +71,11 @@ const THEME_PATCH = z
       .describe(
         'The role each DMS input role follows, such as `{ "assistant": "secondary" }`; `null` gives it back to its default.',
       ),
+    components: DESIGN_OBJECT.nullable()
+      .optional()
+      .describe(
+        'The settings of the atoms the design system tunes, per scope: `{ "button": { "*": { "radius": "full" }, "primary-solid": { "padX": "4" } } }`. The atoms are `button`, `badge`, `input` and `card`; a scope is `*`, a color role, or a role and a fill; the settings are `padX`, `padY`, `text` and `radius` on their steps, and `fill` and `color` under `*` only. `null` removes a setting, a scope or an atom.',
+      ),
   })
   .optional()
   .describe("A merge patch over `document.theme`.");

@@ -219,6 +219,7 @@ function designModule(
   const design = objectCode([
     ["uiColors", JSON.stringify(compiled.uiColors)],
     ["inputRoles", JSON.stringify(compiled.inputRoles)],
+    ["ui", JSON.stringify(compiled.ui)],
     ["brand", brandCode],
   ]);
   const lines = [...imports].map(
@@ -271,7 +272,7 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  *   `@theme reference` block that gives the design's palettes, fonts and text
  *   steps their utility classes, and the compiled CSS. Tailwind, which runs
  *   first, compiles them, and compiles again when that file changes on disk.
- * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
+ * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
  * - The development server serves `design/brand/` and `design/fonts/`, and

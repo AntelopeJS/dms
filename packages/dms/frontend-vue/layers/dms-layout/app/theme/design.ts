@@ -25,6 +25,36 @@ export function designUiColors({ uiColors, inputRoles }: DmsDesign) {
   return colors;
 }
 
+/** A theme under one Nuxt UI `ui` key, as far as the design system's atom settings add to it. */
+interface DesignAtomTheme {
+  readonly defaultVariants?: Readonly<Record<string, string | boolean>>;
+  readonly compoundVariants?: readonly object[];
+}
+
+/**
+ * The DMS's own themes of the keys the atom settings touch, with the
+ * settings on top: their default variants over the DMS's, and their compound
+ * variants after the DMS's, so they apply last.
+ */
+export function designUi<T extends DesignAtomTheme>(
+  dms: Readonly<Record<string, T>>,
+  { ui }: DmsDesign,
+): Record<string, T | DesignAtomTheme> {
+  const themes = new Map<string, T | DesignAtomTheme>();
+  for (const [key, added] of Object.entries(ui)) {
+    const own: DesignAtomTheme = Object.hasOwn(dms, key) ? dms[key] : {};
+    themes.set(key, {
+      ...own,
+      defaultVariants: { ...own.defaultVariants, ...added.defaultVariants },
+      compoundVariants: [
+        ...(own.compoundVariants ?? []),
+        ...(added.compoundVariants ?? []),
+      ],
+    });
+  }
+  return Object.fromEntries(themes);
+}
+
 function withDarkFallback({ light, dark }: DmsDesignLogo): DmsLogoSources {
   return { light, dark: dark ?? light };
 }

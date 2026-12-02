@@ -11,5 +11,6 @@ export default {
     neutral: "neutral",
   },
   inputRoles: { assistant: "secondary" },
+  ui: {},
   brand: {},
 } satisfies DmsDesign;
