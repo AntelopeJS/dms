@@ -34,9 +34,13 @@ function variableLines(variables: readonly PublicVariable[]): string[] {
  * of each role, the input roles), then its public variables, the only ones a
  * sketch or a custom component may read, grouped by what they style. The
  * variables come by name, without value: an agent picks a role or a
- * variable, never a color.
+ * variable, never a color. `sections`, Markdown the caller adds such as the
+ * component registry, come after the variables, before the closing line.
  */
-export function renderDesignMarkdown(compiled: CompiledDesign): string {
+export function renderDesignMarkdown(
+  compiled: CompiledDesign,
+  sections: readonly string[] = [],
+): string {
   const lines = variableLines(compiled.publicVariables);
   const variables = [
     "## Public variables",
@@ -47,5 +51,5 @@ export function renderDesignMarkdown(compiled: CompiledDesign): string {
     "",
     "Pick a color by its role, such as a `tone` prop, or by one of these variables: write no hex, rgb or hsl value, and read no other variable.",
   ].join("\n");
-  return `${compiled.context}\n${variables}\n\nGenerated from the design system in \`design/\`: change the design system, not this file.\n`;
+  return `${compiled.context}\n${[variables, ...sections].join("\n\n")}\n\nGenerated from the design system in \`design/\`: change the design system, not this file.\n`;
 }

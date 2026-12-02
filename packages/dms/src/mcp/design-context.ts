@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { renderDesignMarkdown } from "@antelopejs/dms-design";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { defaultMockupsDir, projectDefinitions } from "../mockup";
 import { renderDesignContext } from "../mockup/design-context";
@@ -29,7 +28,7 @@ async function projectDesignContext(): Promise<string> {
     await import("../implementations/dms-builder/engine/design");
   const compiled = compileProjectDesign();
   const context = renderDesignContext({
-    designMarkdown: compiled && renderDesignMarkdown(compiled),
+    compiled,
     namedCompositions: await projectDefinitions(defaultMockupsDir()),
   });
   return `${PREAMBLE}\n\n${context}`;

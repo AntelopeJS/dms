@@ -1,3 +1,7 @@
+import {
+  type CompiledDesign,
+  renderDesignMarkdown,
+} from "@antelopejs/dms-design";
 import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
 import type { DefinitionRead } from "../utils/named-compositions";
@@ -134,27 +138,10 @@ function namedCompositionRows(
   ];
 }
 
-export interface DesignContextInput {
-  /** The project's `DESIGN.md`, or undefined when its `design/` does not compile. */
-  designMarkdown: string | undefined;
-  /** As the mockup validator reads them: one it refuses is left out. */
-  namedCompositions: ReadonlyMap<string, DefinitionRead>;
-}
-
-/**
- * Markdown for an agent that designs for the project: its `DESIGN.md`, or a
- * note that `design/` does not compile, the component registry generated from
- * `COMPOSITION_ATOMS`, the project's named compositions, and the rules.
- */
-export function renderDesignContext({
-  designMarkdown,
-  namedCompositions,
-}: DesignContextInput): string {
-  const design =
-    designMarkdown ??
-    "The project's `design/` does not compile, so its design system is left out here: design_get lists the problems.\n";
+function registrySection(
+  namedCompositions: ReadonlyMap<string, DefinitionRead>,
+): string {
   return [
-    design,
     "## Component registry",
     "",
     'A custom part of a page is composed from the registry, never drawn in HTML: a block `{ "type": "Composition", "options": { "tree": <node> } }`. A node is `{ "component", "props", "children", "slots" }`: `component` is a name below, `props` only the props listed, each with a value it allows, `children` nodes or text for the `default` slot, and `slots` `{ "<slot>": [nodes] }` for the other slots listed. Write no HTML, CSS or color value: a color is a `tone`, a gap a `spacing` step. Every write checks the tree, and the preview draws a node out of its contract as an issue in its place.',
@@ -165,7 +152,43 @@ export function renderDesignContext({
       atomRow(name, contract),
     ),
     ...namedCompositionRows(namedCompositions),
-    "",
+  ].join("\n");
+}
+
+/**
+ * The project's `DESIGN.md`: its design system as `renderDesignMarkdown`
+ * writes it, with the component registry generated from `COMPOSITION_ATOMS`
+ * and the project's named compositions before the closing line.
+ */
+export function renderProjectDesignMarkdown(
+  compiled: CompiledDesign,
+  namedCompositions: ReadonlyMap<string, DefinitionRead>,
+): string {
+  return renderDesignMarkdown(compiled, [registrySection(namedCompositions)]);
+}
+
+export interface DesignContextInput {
+  /** Undefined when the project's `design/` does not compile. */
+  compiled: CompiledDesign | undefined;
+  /** As the mockup validator reads them: one it refuses is left out. */
+  namedCompositions: ReadonlyMap<string, DefinitionRead>;
+}
+
+/**
+ * Markdown for an agent that designs for the project: its `DESIGN.md` with
+ * the component registry, or a note that `design/` does not compile and the
+ * registry, then the rules.
+ */
+export function renderDesignContext({
+  compiled,
+  namedCompositions,
+}: DesignContextInput): string {
+  const design =
+    compiled === undefined
+      ? `The project's \`design/\` does not compile, so its design system is left out here: design_get lists the problems.\n\n${registrySection(namedCompositions)}\n`
+      : renderProjectDesignMarkdown(compiled, namedCompositions);
+  return [
+    design,
     "## Rules",
     "",
     `- ${COMPOSE_THEN_LIST}`,
