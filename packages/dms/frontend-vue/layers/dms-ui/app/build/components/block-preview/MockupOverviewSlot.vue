@@ -35,11 +35,7 @@ import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
 } from "../../utils/mockupOverview";
-import {
-  liveApisOf,
-  mockupDataTree,
-  mockupPreviewPath,
-} from "../../utils/mockupRealData";
+import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
 
 /**
  * One live frame of the Overview: the real `/dms-preview`, on the mockup's
@@ -169,9 +165,7 @@ async function sync(): Promise<void> {
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
 
-const src = computed(() =>
-  mockupPreviewPath(props.realData, "overview", liveApisOf([props.page])),
-);
+const src = computed(() => mockupPreviewPath(props.realData, "overview"));
 
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 

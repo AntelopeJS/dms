@@ -13,6 +13,7 @@ import {
   type PreviewState,
   type PreviewTheme,
   type PreviewTree,
+  withoutLiveNodes,
 } from "../../utils/blockPreview";
 import {
   parsePreviewMessage,
@@ -94,11 +95,12 @@ interface EmbedOptions {
    */
   fixturesOnly?: boolean;
   /**
-   * The API paths of the registered pages whose real blocks the mockup draws:
-   * the policy of a fixtures-only document admits connections to each one's
-   * routes, after checking it.
+   * Draws a frame of the mockup viewer, the page view's or the Overview's: a
+   * `render` message from the dashboard's own origin may then bring real
+   * blocks of registered pages. In any other frame, or from any other origin,
+   * no node of a tree is one.
    */
-  liveApis?: readonly string[];
+  isMockupFrame?: boolean;
   /**
    * Draws the mockup viewer's page view, on sample or real data: it hands
    * the viewer the Ctrl or ⌘ wheel and the pinch turned over it, as a `zoom`
@@ -418,6 +420,24 @@ function useZoomForwarding(isEnabled: boolean): void {
   });
 }
 
+/**
+ * What the frame draws of `message`: a render from the mockup viewer's own
+ * window, a frame of the viewer from the dashboard's origin, as it is. One
+ * from any other window, as a docs page embedding `/dms-preview` sends, has no
+ * real block in its tree: each node is held to the registered block types like
+ * any tree an embedding page writes.
+ */
+function admitted(
+  message: PreviewInboundMessage,
+  event: MessageEvent,
+  { isMockupFrame }: EmbedOptions,
+): PreviewInboundMessage {
+  const isViewer =
+    isMockupFrame === true && event.origin === window.location.origin;
+  if (isViewer || message.type !== "render") return message;
+  return { ...message, tree: withoutLiveNodes(message.tree) };
+}
+
 /** The presses `dismiss` makes, which are the parent's and not the frame's own. */
 const dismissPresses = new WeakSet<Event>();
 
@@ -523,7 +543,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;
     const message = parsePreviewMessage(event.data);
-    if (message) handlers[message.type](message);
+    if (message) handlers[message.type](admitted(message, event, options));
   }
 
   useZoomForwarding(options.isMockupPage ?? false);
@@ -533,7 +553,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
 
   onMounted(() => {
     if (options.fixturesOnly) {
-      applyFixturesOnlyPolicy(document, window.location, options.liveApis);
+      applyFixturesOnlyPolicy(document, window.location);
     }
     applyTheme(theme.value);
     setLocalFetchAnswerer(renderScope.answer);

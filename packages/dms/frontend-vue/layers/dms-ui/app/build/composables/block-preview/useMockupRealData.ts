@@ -1,16 +1,12 @@
 import { computed, ref, type Ref } from "vue";
 import type { MockupDataMode, MockupPageState } from "../../utils/mockup";
-import {
-  liveApisOf,
-  mockupPreviewPath,
-  readsRealData,
-} from "../../utils/mockupRealData";
+import { mockupPreviewPath, readsRealData } from "../../utils/mockupRealData";
 
 /**
  * Whether the page on screen reads its live routes, and the preview frame's
  * document for it. A page converted from a live page reads them unless the
  * developer turns Real data off; any other page reads its fixtures alone, on
- * a document that refuses every live route. Switching Real data replaces the
+ * a document that loads no live resource. Switching Real data replaces the
  * frame, so no tree is drawn in the document of the other mode. On the
  * Overview the switch covers every page of the board, which draws each by the
  * same rule through `choice`. The frame's document follows the page the frame
@@ -43,18 +39,10 @@ export function useMockupRealData(
       choice.value = isOn ? "real" : "sample";
     },
   });
-  const liveApis = computed((held: string[] | undefined) => {
-    const next = liveApisOf(pages.value);
-    return held && held.join() === next.join() ? held : next;
-  });
   const previewSrc = computed<string>((held) =>
     framePage.value
-      ? mockupPreviewPath(
-          readsRealData(framePage.value, choice.value),
-          "page",
-          liveApis.value,
-        )
-      : (held ?? mockupPreviewPath(false, "page", liveApis.value)),
+      ? mockupPreviewPath(readsRealData(framePage.value, choice.value), "page")
+      : (held ?? mockupPreviewPath(false, "page")),
   );
   return { choice, hasRealData, realData, previewSrc };
 }

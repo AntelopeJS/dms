@@ -232,9 +232,6 @@ describe("the viewer on a page of the real settings", () => {
       "$page.settings.title",
     );
     const src = new URL(frameSrc(), "http://dms.test");
-    expect(src.searchParams.getAll("live")).toEqual([
-      "/dms/pages/settings",
-      BILLING_API,
-    ]);
+    expect(src.search).toBe("?fixtures=only&frame=page");
   });
 });

@@ -26,7 +26,7 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
-  LIVE_QUERY,
+  MOCKUP_OVERVIEW_FRAME_VALUE,
   MOCKUP_PAGE_FRAME_QUERY,
   MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
@@ -91,20 +91,18 @@ const switchLocale: PreviewLocaleSetter = (code, options) => {
   if (known && code !== locale.value) void setLocale(code, options);
 };
 
-const liveQuery = route.query[LIVE_QUERY];
-const liveApis = (Array.isArray(liveQuery) ? liveQuery : [liveQuery]).filter(
-  isString,
-);
+const isFixturesOnly = route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE;
+const frameKind = route.query[MOCKUP_PAGE_FRAME_QUERY];
+const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
 
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
       initialState,
       setLocale: switchLocale,
-      fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
-      liveApis,
-      isMockupPage:
-        route.query[MOCKUP_PAGE_FRAME_QUERY] === MOCKUP_PAGE_FRAME_VALUE,
+      fixturesOnly: isFixturesOnly,
+      isMockupPage,
+      isMockupFrame: isMockupPage || frameKind === MOCKUP_OVERVIEW_FRAME_VALUE,
     })
   : undefined;
 
@@ -167,7 +165,9 @@ watch(
 
 const resolved = computed<PreviewResolvedNode[]>(() =>
   tree.value && blockTypes.value
-    ? resolvePreviewTree(tree.value, blockTypes.value)
+    ? resolvePreviewTree(tree.value, blockTypes.value, {
+        fixturesOnly: isFixturesOnly,
+      })
     : [],
 );
 

@@ -5,12 +5,11 @@ import {
   isPreviewTree,
   type PreviewBlockTypes,
   type PreviewNode,
+  reachesSiteApi,
   resolvePreviewTree,
+  withoutLiveNodes,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import {
-  liveApisOf,
-  mockupPreviewPath,
-} from "../layers/dms-ui/app/entries/utils/mockupRealData";
+import { mockupPreviewPath } from "../layers/dms-ui/app/entries/utils/mockupRealData";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
   KpiCard: { componentName: "dms-kpi-card" },
@@ -113,46 +112,179 @@ describe("a real block of a registered page in the preview", () => {
         isPreviewTree({ componentName: "dms-table-view", live: wrong }),
       ).toBe(false);
     }
-    const encoded = encodePreviewState({ tree: [live("plans")] });
-    expect(decodePreviewState(encoded)?.tree).toEqual([live("plans")]);
+  });
+});
+
+describe("a live block's URL options", () => {
+  const rowTemplate = (url: string) =>
+    resolvePreviewTree(
+      live("rows", { options: { invoicePdfUrl: url } }),
+      BLOCK_TYPES,
+    )[0].issue;
+
+  it("accepts a template the real block fills per row or per route, and refuses a foreign literal, a literal that merely contains a token, and a method that writes (fails when `{{row.X}}` is refused as not a path of this site, or a token lets a foreign host through)", () => {
+    expect(rowTemplate("{{row.invoicePdfUrl}}")).toBeUndefined();
+    expect(rowTemplate("{{ row.invoice.url }}")).toBeUndefined();
+    expect(rowTemplate("{{params.id}}/pdf")).toBeUndefined();
+    expect(rowTemplate("{{query.next}}")).toBeUndefined();
+    expect(rowTemplate(`${API}/invoices/{{row._id}}/pdf`)).toBeUndefined();
+    expect(rowTemplate("https://elsewhere.test/{{row._id}}")?.key).toBe(
+      "unsafe_url",
+    );
+    expect(rowTemplate("//elsewhere.test/{{row._id}}")?.key).toBe("unsafe_url");
+    expect(rowTemplate("{{ nope }}")?.key).toBe("unsafe_url");
+    expect(rowTemplate("{{row.x")?.key).toBe("unsafe_url");
+    const [writes] = resolvePreviewTree(
+      live("w", {
+        options: { fetchUrl: "{{row.next}}", fetchUrlMethod: "DELETE" },
+      }),
+      BLOCK_TYPES,
+    );
+    expect(writes.issue?.key).toBe("unsafe_method");
+  });
+
+  it("does not accept the template on a node the spec writes (fails when a spec node may name a row template as its URL)", () => {
+    const [spec] = resolvePreviewTree(
+      { type: "KpiCard", options: { fetchUrl: "{{row.invoicePdfUrl}}" } },
+      BLOCK_TYPES,
+    );
+
+    expect(spec.issue).toEqual({
+      key: "unsafe_url",
+      name: "KpiCard",
+      value: "{{row.invoicePdfUrl}}",
+    });
+  });
+});
+
+describe("what keeps a spec's blocks off the site's API in a fixtures-only frame", () => {
+  const fixturesOnly = { fixturesOnly: true };
+  const spec = (url: string, options: PreviewNode["options"] = {}) =>
+    resolvePreviewTree(
+      { type: "KpiCard", options: { ...options, fetchUrl: url } },
+      BLOCK_TYPES,
+      fixturesOnly,
+    )[0].issue;
+
+  it("refuses a URL of a node the spec writes under /api/ or /dms/, the mockup's own routes aside, and the same URL on a real block is read (fails when the CSP's open API is reachable by a spec node, or a real block is refused it)", () => {
+    expect(spec("/api/users")?.key).toBe("unsafe_url");
+    expect(spec("/dms/pages/settings/workspace/members/x")?.key).toBe(
+      "unsafe_url",
+    );
+    expect(spec("/dms/pagelayout?slug=settings")?.key).toBe("unsafe_url");
+    expect(spec("/api/mockup/demo/pages/home/fixtures/rows")).toBeUndefined();
+    const [real] = resolvePreviewTree(
+      [
+        live("a", { options: { fetchUrl: "/api/users" } }),
+        live("b", {
+          options: {
+            fetchUrl: "/dms/pages/settings/workspace/members/x",
+          },
+        }),
+      ],
+      BLOCK_TYPES,
+      fixturesOnly,
+    );
+    expect(real.issue).toBeUndefined();
+  });
+
+  it("reads the path the browser requests: dot segments and percent-encoding do not hide a route (fails when `/api/mockup/../users` passes for a mockup route, or `/%61pi/users` for a path outside the API)", () => {
+    for (const url of [
+      "/api/mockup/../users",
+      "/api/mockup/%2e%2e/users",
+      "/%61pi/users",
+      "/dms/./pages/x",
+      "/api/mockup/..%2fusers",
+      "/api/%zz",
+    ]) {
+      expect(reachesSiteApi(url), url).toBe(true);
+    }
+    for (const url of [
+      "/orders",
+      "/orders?next=/api/users",
+      "/images/logo.png",
+      "/api/mockup/demo/pages/p/fixtures/k",
+      "/dms-preview",
+    ]) {
+      expect(reachesSiteApi(url), url).toBe(false);
+    }
+  });
+
+  it("leaves a link, an image and a fixture of the mockup alone, and does not apply outside a fixtures-only frame (fails when navigation links or sample images are refused, or a docs embed loses its /api/ blocks)", () => {
+    expect(spec("/orders")).toBeUndefined();
+    expect(spec("/images/logo.png")).toBeUndefined();
+    const [docs] = resolvePreviewTree(
+      { type: "KpiCard", options: { fetchUrl: "/api/blocks/stats" } },
+      BLOCK_TYPES,
+    );
+    expect(docs.issue).toBeUndefined();
+  });
+});
+
+describe("a live block from outside the viewer", () => {
+  const tree: PreviewNode[] = [
+    { ...live("a"), children: [live("b"), { type: "KpiCard" }] },
+    { type: "KpiCard" },
+  ];
+
+  it("loses its mark, on every node of a tree, and the tree is otherwise as it was (fails when a nested live node keeps its mark, or a plain node changes)", () => {
+    const stripped = withoutLiveNodes(tree);
+
+    expect(JSON.stringify(stripped)).not.toContain('"live"');
+    expect(stripped).toEqual([
+      {
+        id: "a",
+        componentName: "dms-table-view",
+        options: { fetchUrl: `${API}/a/rows` },
+        children: [
+          {
+            id: "b",
+            componentName: "dms-table-view",
+            options: { fetchUrl: `${API}/b/rows` },
+          },
+          { type: "KpiCard" },
+        ],
+      },
+      { type: "KpiCard" },
+    ]);
+    expect(withoutLiveNodes(live("one"))).not.toHaveProperty("live");
+  });
+
+  it("is not carried by `?state=`, whatever the link holds (fails when a linked state mounts a real block by the name it carries)", () => {
+    const encoded = encodePreviewState({ tree });
+
+    expect(JSON.stringify(decodePreviewState(encoded)?.tree)).not.toContain(
+      '"live"',
+    );
+    expect(decodePreviewState(encoded)?.tree).toEqual(withoutLiveNodes(tree));
+  });
+
+  it("then goes through the block types as a node of the spec does: a controller block it names is refused, as is a component no block type has (fails when the mark's absence still draws the named component)", () => {
+    const [table, custom] = resolvePreviewTree(
+      withoutLiveNodes([
+        live("t"),
+        { id: "c", componentName: "saas-secret-panel", live: live("c").live },
+      ]),
+      BLOCK_TYPES,
+    );
+
+    expect(table.issue).toEqual({ key: "needs_backend", name: "TableView" });
+    expect(custom.issue?.key).toBe("unknown_block");
+    expect(custom.live).toBeUndefined();
   });
 });
 
 describe("the frame of a mockup that draws a registered page", () => {
-  const page = (tree: PreviewNode[], realTree?: PreviewNode[]) => ({
-    tree,
-    ...(realTree && { realTree }),
-  });
-
-  it("names, once and in order, the API paths of the real blocks on every page it may draw, nested ones and the real tree's included (fails when a page's own set changes the document of another or a nested block is missed)", () => {
-    const apis = liveApisOf([
-      page([{ ...live("a"), children: [live("b")] }]),
-      page(
-        [],
-        [
-          {
-            componentName: "dms-table-view",
-            live: { page: "x", api: "/dms/pages/x", key: "t" },
-          },
-        ],
-      ),
-      page([{ type: "KpiCard" }]),
-    ]);
-
-    expect(apis).toEqual([API, "/dms/pages/x"]);
-  });
-
-  it("carries those paths on a fixtures-only document and on no other, so Real data keeps its document (fails when the Real data document gets a policy query or a fixtures one loses it)", () => {
-    const sample = mockupPreviewPath(false, "page", [API, "/dms/pages/x"]);
-    const real = mockupPreviewPath(true, "page", [API]);
-
-    expect(new URL(sample, "http://x").searchParams.getAll("live")).toEqual([
-      API,
-      "/dms/pages/x",
-    ]);
-    expect(new URL(real, "http://x").searchParams.has("live")).toBe(false);
+  it("is the same document whichever page it draws and whatever real blocks that page has, fixtures-only unless Real data, marked as the viewer's page or Overview frame (fails when the document carries a page's routes, which would reload the frame when the page changes)", () => {
     expect(mockupPreviewPath(false, "page")).toBe(
       "/dms-preview?fixtures=only&frame=page",
+    );
+    expect(mockupPreviewPath(true, "page")).toBe("/dms-preview?frame=page");
+    expect(mockupPreviewPath(false, "overview")).toBe(
+      "/dms-preview?fixtures=only&frame=overview",
+    );
+    expect(mockupPreviewPath(true, "overview")).toBe(
+      "/dms-preview?frame=overview",
     );
   });
 });

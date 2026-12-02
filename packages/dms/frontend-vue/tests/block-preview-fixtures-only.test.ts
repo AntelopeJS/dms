@@ -4,12 +4,22 @@ import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
-const LIVE = [
+/** What a block's value could name that is not the site's own API: another host, another path of this one. */
+const OUTSIDE = [
+  "/avatar.png",
+  "/uploads/photo.png",
+  "https://elsewhere.test/api/mockup/demo/pages/p/fixtures/k",
+  "https://elsewhere.test/api/user/list",
+];
+
+/** The site's own API: where the real blocks of a registered page and the dashboard's shell read. */
+const SITE_API = [
   "/api/dashboard/kpi/revenue",
   "/api/files/metadata?resourceKey=k",
   "/api/user/list",
-  "/avatar.png",
-  "https://elsewhere.test/api/mockup/demo/pages/p/fixtures/k",
+  "/api/saas/workspaces/current",
+  "/dms/pages/settings/workspace/billing/plans/rows?offset=0",
+  "/dms/pagelayout?slug=settings",
 ];
 
 let app: App | undefined;
@@ -20,10 +30,7 @@ class FakeResizeObserver {
 }
 
 /** Mounts the embed side of `/dms-preview`, and answers the policy its document then carries. */
-function mountEmbed(
-  fixturesOnly: boolean,
-  liveApis: readonly string[] = [],
-): string | undefined {
+function mountEmbed(fixturesOnly: boolean): string | undefined {
   const host = document.createElement("div");
   document.body.append(host);
   app = createApp(
@@ -35,7 +42,6 @@ function mountEmbed(
           initialState: undefined,
           setLocale: () => undefined,
           fixturesOnly,
-          liveApis,
         });
         return () => h("div", { ref: root });
       },
@@ -96,16 +102,30 @@ afterEach(() => {
 });
 
 describe("a preview drawn on fixtures", () => {
-  it("lets no image, media, style, font, worker, manifest or connection reach a route outside the mockup's own", () => {
+  it("lets no image, media, style, font, worker or manifest reach a route outside the mockup's own, the site's API included, and no connection reach another host or another path of the site (fails when a block's value can load a live resource, or a connection leaves the site's API)", () => {
     const policy = mountEmbed(true) ?? "";
     for (const directive of LOADS) {
       const sources = sourcesOf(policy, directive);
       expect(sources.length, directive).toBeGreaterThan(0);
-      for (const url of LIVE)
+      for (const url of OUTSIDE)
         expect(admits(sources, url), `${directive} ${url}`).toBe(false);
+    }
+    for (const directive of LOADS.filter((entry) => entry !== "connect-src")) {
+      for (const url of SITE_API) {
+        expect(
+          admits(sourcesOf(policy, directive), url),
+          `${directive} ${url}`,
+        ).toBe(false);
+      }
     }
     expect(sourcesOf(policy, "frame-src")).toEqual(["'none'"]);
     expect(sourcesOf(policy, "object-src")).toEqual(["'none'"]);
+  });
+
+  it("lets a connection reach the site's own API, whichever page a mockup draws, so a registered page's real blocks load their data (fails when the document admits only the pages of a list, or no API path of a module)", () => {
+    const connect = sourcesOf(mountEmbed(true) ?? "", "connect-src");
+
+    for (const url of SITE_API) expect(admits(connect, url), url).toBe(true);
   });
 
   it("still reads the mockup's fixtures, its realtime session and its assets", () => {
@@ -126,46 +146,5 @@ describe("a preview drawn on fixtures", () => {
 
   it("puts no policy on a preview that reads live routes, such as a docs or Real data one", () => {
     expect(mountEmbed(false)).toBeUndefined();
-  });
-});
-
-describe("a preview drawn on fixtures with a registered page's real blocks", () => {
-  const BILLING = "/dms/pages/settings/workspace/billing";
-
-  it("lets connections reach that page's routes and no other page's, and no other kind of load reach them (fails when the whole /dms/pages prefix is admitted, or an image may load from it)", () => {
-    const policy = mountEmbed(true, [BILLING]) ?? "";
-    const connect = sourcesOf(policy, "connect-src");
-
-    expect(admits(connect, BILLING)).toBe(true);
-    expect(admits(connect, `${BILLING}/plans/rows?offset=0`)).toBe(true);
-    expect(admits(connect, `${BILLING}-extra/plans`)).toBe(false);
-    expect(admits(connect, "/dms/pages/settings/workspace/members")).toBe(
-      false,
-    );
-    expect(admits(connect, "/dms/pages/settings/workspace")).toBe(false);
-    expect(admits(connect, "/api/dashboard/kpi/revenue")).toBe(false);
-    for (const directive of LOADS.filter((entry) => entry !== "connect-src")) {
-      expect(
-        admits(sourcesOf(policy, directive), `${BILLING}/logo.png`),
-        directive,
-      ).toBe(false);
-    }
-  });
-
-  it("drops an API path that is no page's: another host, a dot segment, a space, a semicolon (fails when a crafted path reaches the policy and widens or splits it)", () => {
-    const crafted = [
-      "https://elsewhere.test/dms/pages/x",
-      "/dms/pages/../../api/users",
-      "/dms/pages/a b",
-      "/dms/pages/x; connect-src *",
-      "/dms/pages",
-      "/api/user",
-    ];
-    const plain = mountEmbed(true) ?? "";
-    app?.unmount();
-    document.head.querySelectorAll(POLICY).forEach((meta) => meta.remove());
-    const policy = mountEmbed(true, crafted) ?? "";
-
-    expect(policy).toBe(plain);
   });
 });
