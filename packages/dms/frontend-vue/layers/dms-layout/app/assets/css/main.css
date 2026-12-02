@@ -42,10 +42,10 @@
       black
     );
 
-    --ui-success: var(--ui-color-success-700);
+    --ui-success: var(--ui-color-success-800);
     --ui-warning: var(--ui-color-warning-800);
     --ui-error: var(--ui-color-error-700);
-    --ui-info: var(--ui-color-info-700);
+    --ui-info: var(--ui-color-info-800);
 
     --ui-secondary: var(--ui-color-secondary-600);
 
