@@ -1,8 +1,5 @@
 import { expect } from "chai";
-import {
-  sanitizeSvg,
-  validateVariables,
-} from "../../../implementations/dms-builder/engine";
+import { sanitizeSvg } from "../../../implementations/dms-builder/engine";
 
 const OPEN =
   '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">';
@@ -109,39 +106,6 @@ describe("theme SVG sanitizing", () => {
       illustrator,
     ]) {
       expect(sanitizeSvg(text).invalidReason, text).to.be.a("string");
-    }
-  });
-});
-
-describe("theme variable values", () => {
-  function problems(value: string): string[] {
-    return validateVariables({
-      shared: { "--ui-radius": value },
-      light: {},
-      dark: {},
-    }).map((issue) => issue.message);
-  }
-
-  it("refuses a value that leaves a parenthesis, a bracket or a quote open", () => {
-    for (const value of [
-      "calc(1rem",
-      "1rem)",
-      "[a",
-      "calc(1rem]",
-      '"Inter',
-      "'Inter, sans-serif",
-    ]) {
-      expect(problems(value), value).to.have.length(1);
-    }
-  });
-
-  it("takes balanced values, brackets inside quotes included", () => {
-    for (const value of [
-      "calc(1rem + (2px * 3))",
-      '"Inter (display)", sans-serif',
-      "oklch(0.7 0.1 250 / 50%)",
-    ]) {
-      expect(problems(value), value).to.deep.equal([]);
     }
   });
 });

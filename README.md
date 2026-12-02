@@ -429,6 +429,7 @@ The `@antelopejs/*` ranges `@antelopejs/dms` supports are in the compatibility b
 
 - [`@antelopejs/dms`](https://www.npmjs.com/package/@antelopejs/dms) in [`packages/dms`](./packages/dms) is the runtime module: pages, components, auth and tenancy, files, notifications and realtime.
 - [`@antelopejs/interface-dms`](https://www.npmjs.com/package/@antelopejs/interface-dms) in [`packages/interface-dms`](./packages/interface-dms) holds the public contracts a module imports to extend the dashboard.
+- [`@antelopejs/dms-design`](https://www.npmjs.com/package/@antelopejs/dms-design) in [`packages/dms-design`](./packages/dms-design) reads a design system (DTCG tokens in a `theme.json` envelope) and compiles it to CSS variables, Nuxt UI colors, resolved values and agent context.
 - The frontend loader and Vue renderer live in [`AntelopeJS/dms-frontend`](https://github.com/AntelopeJS/dms-frontend).
 - Supported `@antelopejs/*` ranges are in the [`dms` README](packages/dms/README.md#compatibility).
 

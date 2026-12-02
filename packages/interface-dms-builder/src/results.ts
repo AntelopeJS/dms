@@ -45,6 +45,12 @@ type RelationMissingCode = "relation_missing";
 /** An SVG logo had scripts, event handlers or external references removed. */
 type SvgSanitizedCode = "svg_sanitized";
 
+/** A logo file an earlier builder wrote stays in the layer's `public/`: the design holds its copy. */
+type LogoLeftInPublicCode = "logo_left_in_public";
+
+/** The app config sets `branding.logo` in code the builder does not rewrite, so its logos stay there. */
+type LogoSetInCodeCode = "logo_set_in_code";
+
 /**
  * A relation was mapped without the `display` of its text columns, and neither a profile nor
  * an analysis was there to propose a badge from, so those columns were written plain.
@@ -89,6 +95,8 @@ export interface OpWarning {
     | PageNotWrittenCode
     | RelationMissingCode
     | SvgSanitizedCode
+    | LogoLeftInPublicCode
+    | LogoSetInCodeCode
     | DisplayNotProposedCode
     | ModuleNotLoadedCode
     | SettingDroppedCode

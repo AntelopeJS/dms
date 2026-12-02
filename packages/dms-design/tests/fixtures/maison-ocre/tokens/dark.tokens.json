@@ -1,0 +1,32 @@
+{
+  "ui": {
+    "$type": "color",
+    "bg": {
+      "$value": "{color.clay.900}"
+    },
+    "bg-muted": {
+      "$value": "{color.clay.1000}"
+    },
+    "bg-elevated": {
+      "$value": "{color.clay.850}"
+    },
+    "border": {
+      "$value": "{color.clay.800}"
+    },
+    "text": {
+      "$value": "{color.clay.200}"
+    },
+    "text-muted": {
+      "$value": "{color.clay.300}"
+    },
+    "text-highlighted": {
+      "$value": "{color.clay.50}"
+    }
+  },
+  "dms": {
+    "bg-sidebar": {
+      "$type": "color",
+      "$value": "{color.clay.950}"
+    }
+  }
+}

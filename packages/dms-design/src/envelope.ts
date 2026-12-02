@@ -1,0 +1,93 @@
+import { z } from "zod";
+import { INPUT_ROLE, INPUT_ROLE_RULE, ROLES, type Role } from "./axes";
+import { resolvePath } from "./relative-path";
+
+/** The file that makes a directory a design system: the envelope around the DTCG tokens. */
+export const THEME_FILE = "theme.json";
+
+/** The longest vision a design system may hold, in characters: the agent context carries it whole. */
+export const VISION_MAX_LENGTH = 2000;
+
+const RASTER_IMAGE = /\.(?:png|jpe?g)$/iu;
+
+const relativePath = z.string().transform((path, context) => {
+  const resolved = resolvePath(THEME_FILE, path);
+  if (resolved === undefined) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "must be a plain relative path that stays inside the design directory: no percent-encoding, no control character",
+    });
+    return z.NEVER;
+  }
+  return resolved;
+});
+
+const brandPath = relativePath.refine(
+  (path) => path.startsWith("brand/"),
+  "a logo lives in brand/, the only folder of the design directory the dashboard serves",
+);
+
+const emailPath = brandPath.refine(
+  (path) => RASTER_IMAGE.test(path),
+  "an e-mail logo must be a PNG or a JPEG: mail clients refuse SVG",
+);
+
+const lightAndDark = z.strictObject({
+  light: brandPath,
+  dark: brandPath.optional(),
+});
+
+const oneLine = z.string().regex(/^[^\n\r]+$/u, "must be one non-empty line");
+
+const palette = z
+  .string()
+  .regex(
+    /^[a-z][\da-z-]*$/u,
+    "a palette name holds lowercase letters, digits and - and starts with a letter",
+  );
+
+export const envelopeSchema = z.strictObject({
+  $schema: z.string().optional(),
+  brand: z
+    .strictObject({
+      name: oneLine.optional(),
+      logo: z
+        .strictObject({
+          alt: oneLine.optional(),
+          default: lightAndDark.optional(),
+          collapsed: lightAndDark.optional(),
+          favicon: lightAndDark.optional(),
+          email: z
+            .strictObject({ light: emailPath, dark: emailPath.optional() })
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  vision: relativePath.optional(),
+  resolver: relativePath.optional(),
+  roles: z
+    .strictObject({
+      primary: palette.optional(),
+      secondary: palette.optional(),
+      success: palette.optional(),
+      info: palette.optional(),
+      warning: palette.optional(),
+      error: palette.optional(),
+      neutral: palette.optional(),
+    } satisfies Record<Role, z.ZodType>)
+    .optional(),
+  inputRoles: z
+    .record(z.string().regex(INPUT_ROLE, INPUT_ROLE_RULE), z.enum(ROLES))
+    .optional(),
+  $extensions: z.record(z.string(), z.json()).optional(),
+});
+
+/**
+ * A parsed `theme.json`: the brand (name and logos in `brand/`), the vision
+ * file, the DTCG resolver document, the palette of each color role and the
+ * role each DMS input role follows. Paths are relative to the design
+ * directory.
+ */
+export type DesignEnvelope = z.output<typeof envelopeSchema>;
