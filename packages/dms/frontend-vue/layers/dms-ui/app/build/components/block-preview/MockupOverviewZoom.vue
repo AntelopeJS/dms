@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
+import { zoomPercent } from "../../utils/mockupOverview";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * The Overview's zoom controls: out, the zoom in percent, in, and fit. This
- * is the one part of the Overview that reads the zoom, so a zoom redraws
- * these buttons and not the frames, which the CSS custom property `--dms-zoom`
- * keeps at their screen size.
+ * is the one part of the Overview that every zoom redraws: the frames redraw
+ * only when the zoom crosses the Open button's threshold, and the CSS custom
+ * property `--dms-zoom` keeps their pieces at their screen size.
  */
 const props = defineProps<{ overview: MockupOverview }>();
 
 const { t } = useI18n();
-const percent = computed(() =>
-  Math.round(props.overview.camera.value.zoom * 100),
-);
+const percent = computed(() => zoomPercent(props.overview.camera.value.zoom));
 </script>
 
 <template>

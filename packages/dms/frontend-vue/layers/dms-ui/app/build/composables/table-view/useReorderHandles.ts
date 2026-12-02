@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { nextTick, onScopeDispose, ref } from "vue";
 import {
   REORDER_ITEM_ATTRIBUTE,
@@ -113,7 +114,7 @@ export function useReorderHandles(options: ReorderHandlesOptions) {
   };
 
   const stepByKey = (index: number, event: KeyboardEvent) => {
-    const delta = STEP_BY_KEY[event.key];
+    const delta = ownValue(STEP_BY_KEY, event.key);
     if (delta === undefined) return;
     event.preventDefault();
     const handle = event.currentTarget;

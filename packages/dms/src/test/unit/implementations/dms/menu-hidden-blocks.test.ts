@@ -24,6 +24,7 @@ import * as permissionsResolverInterface from "@antelopejs/interface-dms/permiss
 import * as tenantAccessInterface from "@antelopejs/interface-dms/tenant-access";
 import { stubPageAccessModels } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { ownValue } from "../../../../utils/own-value";
 
 const TENANT = "mhb-tenant";
 const MEMBER = userFixture({ _id: "mhb-member" });
@@ -76,7 +77,9 @@ async function pagesLevelFor(permissions: string[]) {
     roleModel,
     TENANT,
   );
-  return payload.siteLayoutTree.children[pagesCategory.id]?.children ?? {};
+  return (
+    ownValue(payload.siteLayoutTree.children, pagesCategory.id)?.children ?? {}
+  );
 }
 
 async function previewHiddenEntries(permissions: string[]): Promise<string[]> {

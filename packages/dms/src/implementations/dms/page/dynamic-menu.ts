@@ -146,7 +146,7 @@ export function mergeDynamicChildren(
 
   const category = findNavigationEntryByFullId(categoryFullId);
   for (const node of dynamicChildren) {
-    if (merged[node.id]) {
+    if (ownValue(merged, node.id)) {
       const source = nodeProviders.get(node) ?? category;
       if (source) {
         warnOnceFor(
@@ -252,7 +252,7 @@ export function resolveEntryTarget(
     );
     return undefined;
   }
-  const target = pagesBySlug[item.fullSlug];
+  const target = ownValue(pagesBySlug, item.fullSlug);
   if (!target) {
     warnOnceFor(
       provider,
