@@ -92,15 +92,6 @@ function withColorMixes(text: string): string | undefined {
   return result;
 }
 
-/**
- * The values of one input for targets that cannot run CSS variables: each
- * token, every color in sRGB; each role's palette as Nuxt UI names it,
- * `--ui-color-<role>-<step>`, the `neutral` palette read from `old-neutral`
- * as Nuxt UI reads it; and each formula no token replaces, once its `var()`
- * references resolve and its `color-mix(in srgb, …)` are computed. A formula
- * that reads an unknown variable, or mixes in another space or another color
- * syntax, has no value.
- */
 export function resolvedValues(
   tokens: readonly ResolvedToken[],
   formulas: ReadonlyMap<string, string>,

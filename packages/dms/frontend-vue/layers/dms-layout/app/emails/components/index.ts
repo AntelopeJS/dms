@@ -6,12 +6,6 @@ export * from "./email-logo";
 export const emailFontFamily =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-/**
- * The inline styles of the DMS e-mails, every color read from the light
- * values of a design system (`virtual:dms-design/resolved`): e-mail clients
- * run no CSS variable and apply no dark scheme reliably. The call to action is
- * the primary solid button.
- */
 export function emailStylesOf({ light: color }: DmsDesignResolved) {
   const action = {
     fill: color["--dms-accent-fill"],
@@ -110,8 +104,8 @@ export function emailStylesOf({ light: color }: DmsDesignResolved) {
 }
 
 /**
- * The inline styles of the DMS e-mails in the project's design system. A pure
- * call on the whole resolved module, so a client that imports only
- * `emailLogoUrl` from here bundles none of the resolved values.
+ * The inline styles of the DMS e-mails, in the light values of the project's
+ * design system. A client that imports only `emailLogoUrl` from here bundles
+ * none of those values.
  */
 export const emailStyles = /* @__PURE__ */ emailStylesOf(resolved);
