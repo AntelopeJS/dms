@@ -18,7 +18,7 @@ interface ViewerActivationOptions {
   width: Readonly<Ref<MockupWidth>>;
   /** The URL the page view's frame loads. */
   document: Readonly<Ref<string>>;
-  /** Whether a page or the module store is asked for, as the URL names one. */
+  /** Whether a page is asked for, as the URL names one. */
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
   isSettled: Readonly<Ref<boolean>>;
@@ -30,7 +30,7 @@ interface ViewerActivationOptions {
  * says it drew it, but only a capture of what the frame draws, the page as it
  * is now, in the viewer's language, at the desktop width, with no tenant's
  * rows. The store, which no page's capture shows in its place, is opened the
- * same way.
+ * same way, and boots the frame as a page asked for does.
  */
 export function useMockupViewerActivation(options: ViewerActivationOptions) {
   const { locale } = useI18n();
@@ -53,7 +53,9 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       const key = captureKey(page, options.realData.value, locale.value);
       return capture?.key === key ? capture : undefined;
     }),
-    isRequested: options.isRequested,
+    isRequested: computed(
+      () => options.isRequested.value || options.isStoreOpen.value,
+    ),
     isSettled: options.isSettled,
   });
 }

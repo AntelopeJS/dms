@@ -1,6 +1,7 @@
 import { onBeforeUnmount, watch, type Ref } from "vue";
 import { blockAnchorAt, blockAnchorElements } from "../page/blockAnchors";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
+import { hasOpenDialog } from "../containers/closingLayers";
 import {
   PREVIEW_HEADER_ATTRIBUTE,
   PREVIEW_NAVIGATION_ATTRIBUTE,
@@ -47,22 +48,21 @@ function isFollowClick(event: Event): event is MouseEvent {
 /** A menu of the page, its submenus included; a tooltip or a popover is none. */
 const MENU = '[role="menu"]';
 
-/** A dialog of the page, such as the confirmation of an install from the module store. */
-const DIALOG = '[role="dialog"], [role="alertdialog"]';
-
 /**
  * Whether the sidebar or the module store takes the event: it lands in one,
  * or in a menu it opened, which the body holds outside it. A block opens no
  * menu or dialog while inspecting, its trigger swallowed, so an open one is
- * theirs. While a dialog is open it takes every pointer, its overlay
- * included. While a modal menu is open, the page takes no pointer and a click
- * outside it lands on `<html>`: the menu closes on it.
+ * theirs. While a modal dialog is open, such as the confirmation of an
+ * install from the module store, it takes every pointer, its overlay
+ * included; a dialog that covers nothing, as a floating prompt, takes none.
+ * While a modal menu is open, the page takes no pointer and a click outside
+ * it lands on `<html>`: the menu closes on it.
  */
 function isInNavigation(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   if (target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}], ${MENU}`)) return true;
   const document = target.ownerDocument;
-  if (document.querySelector(DIALOG) !== null) return true;
+  if (hasOpenDialog(document)) return true;
   return (
     target === document.documentElement && document.querySelector(MENU) !== null
   );
