@@ -156,16 +156,17 @@ class Sets {
         const inner: Expansion = isString(value)
           ? (expanded.get(found) ?? LOOP)
           : { text: isNumber(value) ? String(value) : whole, references: 0 };
-        if ("failure" in inner) failure = inner.failure;
-        else {
-          references += 1 + inner.references;
-          length += inner.text.length;
-          if (references > MAX_DEPTH)
-            failure = `follows more than ${MAX_DEPTH} references, the most an import reads`;
-          else if (length > MAX_EXPANDED_LENGTH)
-            failure = `expands to more than ${MAX_EXPANDED_LENGTH} characters through its references, the most an import reads`;
+        if ("failure" in inner) {
+          failure = inner.failure;
+          return whole;
         }
-        if (failure !== undefined || "failure" in inner) return whole;
+        references += 1 + inner.references;
+        length += inner.text.length;
+        if (references > MAX_DEPTH)
+          failure = `follows more than ${MAX_DEPTH} references, the most an import reads`;
+        else if (length > MAX_EXPANDED_LENGTH)
+          failure = `expands to more than ${MAX_EXPANDED_LENGTH} characters through its references, the most an import reads`;
+        if (failure !== undefined) return whole;
         return evaluate(inner.text) === undefined ||
           parseNumber(inner.text) !== undefined
           ? inner.text
