@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import type { ComponentOptionsData } from "#dms-core/app/types/component";
 import { EYEBROW_CLASS } from "../../../build/utils/eyebrow";
@@ -178,7 +179,7 @@ type MoveKeys = Record<KeyboardEvent["key"], number>;
 const MOVE_KEYS: MoveKeys = { ArrowUp: -1, ArrowDown: 1 };
 
 function onHandleKeydown(event: KeyboardEvent, index: number): void {
-  const step = MOVE_KEYS[event.key];
+  const step = ownValue(MOVE_KEYS, event.key);
   if (step === undefined) return;
   event.preventDefault();
   moveRow(index, index + step);

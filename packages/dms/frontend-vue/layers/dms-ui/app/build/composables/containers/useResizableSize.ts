@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 
 /** @internal */
@@ -151,7 +152,7 @@ export function useResizableSize(options: ResizableSizeOptions): ResizableSize {
   }
 
   function resizeFromKey(event: KeyboardEvent, renderedSize?: number): void {
-    const step = keySteps[event.key];
+    const step = ownValue(keySteps, event.key);
     const current = size.value ?? renderedSize;
     if (!step || current === undefined) return;
     event.preventDefault();

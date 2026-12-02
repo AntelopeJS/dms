@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 interface Props {
   mode: string;
 }
@@ -22,7 +23,9 @@ const MODE_VARIANTS: Record<Props["mode"], PreviewVariant> = {
   system: DEFAULT_VARIANT,
 };
 
-const variant = computed(() => MODE_VARIANTS[props.mode] ?? DEFAULT_VARIANT);
+const variant = computed(
+  () => ownValue(MODE_VARIANTS, props.mode) ?? DEFAULT_VARIANT,
+);
 </script>
 
 <template>
