@@ -186,7 +186,7 @@ await test("a token set beside $ref is declared in the resolver document, so its
   );
   assert.deepEqual(sorted(issues.map(({ file, path }) => `${file} ${path}`)), [
     "base.tokens.json gap.$value",
-    "design.resolver.json size.$value",
+    "design.resolver.json sets.base.sources.0.size.$value",
   ]);
 });
 
@@ -458,5 +458,35 @@ await test("a key beside a $ref to a set must be a key of a set, since it overri
   assert.deepEqual(
     issues.map(({ path }) => path),
     ["sets.extra.sources.0.size"],
+  );
+});
+
+await test("a problem in tokens the resolver document holds is reported at its JSON path in that document: inline in a set, in $defs, and beside a $ref that overrides a key; a reader that reports the path inside the tokens alone, which names no place in the resolver, fails it", () => {
+  const notTokens =
+    "must be a token (an object with $value) or a group (an object)";
+  assert.deepEqual(
+    resolverIssues({
+      version: "2025.10",
+      $defs: { d2: { a: number(1), b: [1] } },
+      sets: {
+        c: {
+          sources: [{ inline: [1] }, { $ref: "#/$defs/d2", sources: [1] }],
+        },
+      },
+      resolutionOrder: [{ $ref: "#/sets/c" }],
+    }),
+    [
+      {
+        file: "design.resolver.json",
+        path: "sets.c.sources.0.inline",
+        message: notTokens,
+      },
+      { file: "design.resolver.json", path: "$defs.d2.b", message: notTokens },
+      {
+        file: "design.resolver.json",
+        path: "sets.c.sources.1.sources",
+        message: notTokens,
+      },
+    ],
   );
 });

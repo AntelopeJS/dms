@@ -110,8 +110,7 @@ function shadow(layers: readonly ShadowLayer[], colorText: ColorText): string {
     .join(", ");
 }
 
-/** How a value writes a color: as the CSS does by default. */
-export type ColorText = (value: ColorValue) => string;
+type ColorText = (value: ColorValue) => string;
 
 export function cssValue(
   typed: TypedValue,
