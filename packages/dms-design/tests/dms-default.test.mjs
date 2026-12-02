@@ -10,6 +10,8 @@ import {
 
 const NO_GLOW_IN_LIGHT =
   "none: light draws no glow, and no DTCG type holds the keyword; dark derives its glow from primary";
+const ICON_ASSET =
+  "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value";
 
 /** @type {Record<string, import("./helpers/layout.mjs").NotToken>} */
 const NOT_TOKENS = {
@@ -25,11 +27,7 @@ const NOT_TOKENS = {
   },
   "light --dms-canvas-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
   "light --dms-stage-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
-  "light --dms-icon-warning-circle": {
-    kept: "layout",
-    reason:
-      "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value",
-  },
+  "light --dms-icon-warning-circle": { kept: "layout", reason: ICON_ASSET },
 };
 
 await test("the DMS default compiles to the variables the dashboard's stylesheets declare today: each fixed value from a token, each formula verbatim, and nothing else but the per-theme values its contrast modifier aliases; a default that drops, changes or adds a value fails it", () => {
@@ -98,7 +96,7 @@ await test("a stylesheet change the DMS default does not follow is one finding t
       declarations: declarations.filter(
         ({ variable }) => variable !== "--dms-icon-warning-circle",
       ),
-      finding: `light --dms-icon-warning-circle: classified (${NOT_TOKENS["light --dms-icon-warning-circle"]?.reason ?? ""}) but no stylesheet declares it`,
+      finding: `light --dms-icon-warning-circle: classified (${ICON_ASSET}) but no stylesheet declares it`,
     },
   ];
   for (const { declarations: stylesheets, finding } of cases) {
