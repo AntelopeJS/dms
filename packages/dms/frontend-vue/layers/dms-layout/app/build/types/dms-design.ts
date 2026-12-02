@@ -27,7 +27,7 @@ export interface DmsDesign {
   readonly brand: DmsDesignBrand;
 }
 
-/** The default export of `virtual:dms-design/resolved`: the CSS value of each token variable in light and in dark, at normal contrast. */
+/** The default export of `virtual:dms-design/resolved`: the value of each variable in light and in dark, at normal contrast, every color in sRGB, for targets that run no CSS variables, such as e-mails. */
 export interface DmsDesignResolved {
   readonly light: Readonly<Record<string, string>>;
   readonly dark: Readonly<Record<string, string>>;
