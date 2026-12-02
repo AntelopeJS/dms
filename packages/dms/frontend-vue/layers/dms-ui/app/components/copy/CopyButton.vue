@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useClipboard } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 const props = defineProps<{
   value: string;
@@ -37,6 +38,7 @@ const ui = computed(() => copyButton({ copied: copied.value }));
     :title="label"
     :aria-label="label"
     :class="ui.base()"
+    v-bind="atomMarker({ copyButton: 'default' })"
     @click="copy(props.value)"
   >
     <UIcon

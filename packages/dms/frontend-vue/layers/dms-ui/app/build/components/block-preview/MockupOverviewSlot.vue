@@ -13,7 +13,10 @@ import { usePreviewFrame } from "../../composables/block-preview/usePreviewFrame
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type { MockupCategory, MockupPageState } from "../../utils/mockup";
 import { mockupNavigation, mockupPageRender } from "../../utils/mockupFrame";
 import {
@@ -63,6 +66,10 @@ const props = defineProps<{
   wantsCapture: boolean;
   /** Whether the camera is moving: a capture waits for it to rest. */
   isMoving: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's; a change is posted without drawing the page again. */
+  variables: PreviewVariables;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: PreviewTheme;
 }>();
 
 const emit = defineEmits<{
@@ -132,6 +139,7 @@ function sync(): void {
       props.page,
       mockupDataTree(props.page, props.realData),
       navigation.value,
+      props.scheme,
     ),
     renderId: renders,
   });
@@ -148,6 +156,7 @@ const bridge = usePreviewFrame({
   onReady: () => {
     fallback.stop();
     emit("booted");
+    bridge.post(previewVariablesMessage(props.variables));
     sync();
   },
   onSelect: () => undefined,
@@ -192,7 +201,14 @@ function askCapture(): void {
     });
 }
 
-watch([() => props.page, () => props.realData, navigation], sync);
+watch(
+  [() => props.page, () => props.realData, navigation, () => props.scheme],
+  sync,
+);
+watch(
+  () => props.variables,
+  (variables) => bridge.post(previewVariablesMessage(variables)),
+);
 watch(
   [
     drawn,

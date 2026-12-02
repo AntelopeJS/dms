@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -56,7 +57,10 @@ const uiTableMenuDensity = computed(() => uiTableMenuDensityVariant());
 </script>
 
 <template>
-  <ul :class="uiTableMenuDensity.list()">
+  <ul
+    :class="uiTableMenuDensity.list()"
+    v-bind="atomMarker({ tableMenuDensity: 'default' })"
+  >
     <li
       v-for="item in DENSITY_ITEMS"
       :key="item.value"

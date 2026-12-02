@@ -4,6 +4,7 @@ import { tv } from "tailwind-variants";
 import { MONO_BADGE } from "../../build/atoms/badge";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellTone } from "../icon-well/IconWell.vue";
 import type { Tone } from "#dms-core/app/types/tone";
 import { isString } from "#dms-core/app/utils/type-check";
@@ -80,11 +81,19 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <DmsAutoLink :to="props.to" :class="rootClass" v-bind="passthrough">
+  <DmsAutoLink
+    :to="props.to"
+    :class="rootClass"
+    v-bind="{ ...passthrough, ...atomMarker({ card: 'default' }) }"
+  >
     <div class="flex items-center gap-3">
       <DmsIconWell :icon="props.icon" :tone="props.iconTone" />
       <h3 :class="ui.title()">{{ props.title }}</h3>
-      <span v-if="props.tag" :class="tagBadge.base({ class: ui.tag() })">
+      <span
+        v-if="props.tag"
+        :class="tagBadge.base({ class: ui.tag() })"
+        v-bind="atomMarker({ badge: 'tag' })"
+      >
         {{ props.tag }}
       </span>
       <UIcon name="i-ph-arrow-right" :class="ui.arrow()" :aria-hidden="true" />

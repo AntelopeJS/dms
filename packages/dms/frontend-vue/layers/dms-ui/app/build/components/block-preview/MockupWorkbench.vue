@@ -1,40 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { useMockupCaptureRelease } from "../../composables/block-preview/useMockupCaptureRelease";
-import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
-import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
-import { useMockupEditing } from "../../composables/block-preview/useMockupEditing";
-import { useMockupGridLayout } from "../../composables/block-preview/useMockupGridLayout";
-import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
-import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
-import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
-import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
-import { useMockupPins } from "../../composables/block-preview/useMockupPins";
-import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
-import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
-import { useMockupSession } from "../../composables/block-preview/useMockupSession";
-import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
-import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
-import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
-import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
-import { dotGridStyle } from "../../utils/dotGrid";
+import { computed, onMounted, ref, watch } from "vue";
+import { useMockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { mockupNavigation } from "../../utils/mockupFrame";
-import { outlineRows } from "../../utils/mockupOutline";
-import { specCategories } from "../../utils/mockupSections";
-import MockupEditOverlay from "./MockupEditOverlay.vue";
-import MockupEditPanel from "./MockupEditPanel.vue";
-import MockupHistoryPanel from "./MockupHistoryPanel.vue";
-import MockupInspector from "./MockupInspector.vue";
+import { drawnModes, type MockupMode } from "../../utils/mockupModes";
+import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupModules from "./MockupModules.vue";
-import MockupOverview from "./MockupOverview.vue";
-import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupPlacementChip from "./MockupPlacementChip.vue";
 import MockupPromptModal from "./MockupPromptModal.vue";
-import MockupReplaceModal from "./MockupReplaceModal.vue";
-import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
-import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 
@@ -58,7 +30,14 @@ import MockupTopBar from "./MockupTopBar.vue";
  * page opened from it shows a ✕, which, as Escape once nothing else takes it,
  * goes back to the Overview where it was. Preview hands every click to the
  * page, as the dashboard runs it; Escape leaves it. Each page opened, from
- * the Overview or a link, is a new entry of the browser's history.
+ * the Overview or a link, is a new entry of the browser's history. The
+ * workbench draws the top bar and, under it, the view of the current mode:
+ * Pages, described above, or Design system, the project's design system
+ * drawn on a board and tuned from its inspector. A mode's view is drawn the
+ * first time it is opened and stays mounted, hidden, while another shows,
+ * so the page previews of Pages never load again. The mode and the
+ * Components selection live in the URL, so a reload reopens them; a mode
+ * other than Pages is drawn once the workbench is mounted in the browser.
  */
 const props = defineProps<{
   name: string;
@@ -66,420 +45,46 @@ const props = defineProps<{
   initialData?: MockupDataMode;
 }>();
 
-const { t } = useI18n();
-const { $authFetch } = useAuthFetch();
-const config = useDmsRuntimeConfig();
-
-const session = useMockupSession({
-  name: props.name,
-  baseURL: config.public.dms?.baseURL?.replace(/\/+$/, "") ?? "",
-  authFetch: $authFetch,
-});
-const { state, isConnected, hasRequestFailed } = session;
-useMockupCaptureRelease(props.name, state);
-const heldBlock = ref<string>();
-const { editor, history } = useMockupDocument({
-  name: props.name,
-  state,
-  viewer: session.viewer,
-  held: heldBlock,
-  onNotice: () => editing.settle(),
-});
-const catalog = useMockupCatalog($authFetch);
-const panels = useMockupPanels();
-
-const width = ref<MockupWidth>(props.initialWidth ?? "desktop");
-const replacing = ref<string>();
-const showsShortcuts = ref(false);
-
-const spec = editor.spec;
+const workbench = useMockupWorkbench(props);
 const {
-  shown,
-  isReadOnly,
-  title,
-  pages,
-  categories,
-  modules,
-  issues,
-  warnings,
-  requestedPage,
-  record,
-  query,
-  open: openPage,
-  currentPage,
-  isOverview,
-  pageIndex,
-  isVirtual,
-  close: closePage,
-} = useMockupViewerPages({ name: props.name, state, history, spec });
-const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
-  currentPage,
-  pages,
-  isOverview,
-  props.initialData,
-);
-const { handoff, runs, handOff, build, resolveComments } =
-  useMockupViewerHandoff({
-    name: props.name,
-    title: () => title.value,
-    spec,
-    currentPage,
-    pages,
-    catalog,
-    isOverview,
-  });
-
-const selection = ref<string>();
-const locks = useMockupLocks({
-  name: props.name,
-  authFetch: $authFetch,
-  viewer: session.viewer,
-  presence: session.presence,
-  isConnected,
-  ownEdit: editor.ownEdit,
-  selection,
-  isPending: editor.isPending,
-  spec: editor.spec,
-  digest: editor.digest,
-  held: heldBlock,
-});
-const editing = useMockupEditing({
+  mode,
   editor,
-  catalog,
-  page: currentPage,
-  pageIndex,
-  openPage: (id) => (requestedPage.value = id),
-  revision: computed(() => state.value?.revision),
-  selection,
-  isHeld: locks.isHeld,
-});
-const overview = useMockupOverview({
-  name: props.name,
-  isOpen: isOverview,
-  pages,
-  categories,
-  dataMode: choice,
-  drawing: computed(() =>
-    history.previewing.value ? undefined : state.value?.firstPageDrawing,
-  ),
-});
-const pins = useMockupPins({
-  session,
-  canvases: computed(() => {
-    if (isOverview.value) return overview.canvases.value;
-    const page = currentPage.value;
-    if (!page) return [];
-    return [
-      {
-        page,
-        blocks: editing.rects.value,
-        width: frameWidth.value,
-        height: frameHeight.value,
-        states: sketchStates.of(page.id),
-      },
-    ];
-  }),
-  toFrame: (client) =>
-    isOverview.value ? overview.toFrame(client) : toFrame(client),
-  previewed: computed(() => history.previewing.value?.annotations),
-});
-const { isPreviewing, mode } = useMockupToolModes({
-  editing,
-  pins,
-  isOverview,
-  post: (message) => bridge.post(message),
-  focusCanvas: () => focusCanvas(),
-});
-
-const rows = computed(() =>
-  spec.value
-    ? outlineRows(
-        spec.value,
-        pageIndex.value,
-        catalog.byType.value,
-        locks.holders.value,
-      )
-    : [],
-);
-/** The editing panels show on the current spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
-const canEdit = computed(
-  () =>
-    !!spec.value &&
-    !isReadOnly.value &&
-    !isOverview.value &&
-    !isPreviewing.value &&
-    !isVirtual.value,
-);
-const navigation = computed(() =>
-  mockupNavigation({
-    title: title.value,
-    categories: categories.value,
-    pages: pages.value,
-    active: currentPage.value?.id,
-    editable: canEdit.value,
-    widgets: shown.value?.sidebar?.widgets,
-  }),
-);
-const sections = useMockupSectionWrites({
-  spec,
-  canEdit,
-  edit: editing.edit,
-});
-const shortcuts = useMockupViewerShortcuts({
-  editor,
-  editing,
-  pins,
-  panels,
+  hasRequestFailed,
   history,
-  overview,
-  isOverview,
-  isReadOnly,
-  isPreviewing,
+  modules,
+  handoff,
   showsShortcuts,
-  closePage,
-});
+} = workbench;
 
-const {
-  bridge,
-  sketchStates,
-  focusCanvas,
-  frameWidth,
-  frameHeight,
-  scale,
-  previewStyle,
-  boxStyle,
-  stageStyle,
-  toFrame,
-  onCanvasClick,
-} = useMockupPageFrame({
-  editing,
-  width,
-  shown,
-  pages,
-  currentPage,
-  record,
-  query,
-  realData,
-  navigation,
-  isPreviewing,
-  openPage,
-  onSectionEdit: (edit) => sections.write(edit),
-  onEscape: () =>
-    shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
-});
-
-const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
-  panels,
-  canEdit,
-  isHistoryOpen: history.isOpen,
-});
+const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
+watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
+const isMounted = ref(false);
+onMounted(() => (isMounted.value = true));
+const drawn = computed(() => drawnModes(opened.value, isMounted.value));
 </script>
 
 <template>
-  <div class="bg-default flex h-dvh flex-col" data-dms-mockup-viewer>
-    <MockupTopBar
-      v-model:width="width"
-      v-model:real-data="realData"
-      v-model:placing="pins.isPlacing.value"
-      v-model:previewing="isPreviewing"
-      :has-real-data="hasRealData"
-      :title="title"
-      :can-undo="editor.canUndo.value && canEdit"
-      :can-redo="editor.canRedo.value && canEdit"
-      :is-overview="isOverview"
-      :issue-count="issues.length"
-      :is-connected="isConnected"
-      :panels="panels.open.value"
-      :is-history-open="history.isOpen.value"
-      :is-building="runs.isRunning('build')"
-      @history="history.toggle"
-      @undo="shortcuts.undo"
-      @redo="shortcuts.redo"
-      @build="build"
-      @panel="panels.toggle"
-      @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
-      @shortcuts="showsShortcuts = true"
-    />
+  <div
+    class="bg-default flex h-dvh flex-col"
+    data-dms-mockup-viewer
+    data-dms-chrome
+  >
+    <MockupTopBar :workbench="workbench" />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
     <MockupModules :modules="modules" />
-    <div class="grid min-h-0 flex-1" :class="gridClass">
-      <MockupEditPanel
-        v-if="showsLeft && spec"
-        :blocks="catalog.blocks.value"
-        :has-catalog-failed="catalog.hasFailed.value"
-        :rows="rows"
-        :selection="editing.selection.value"
-        :pages="spec.pages"
-        :categories="specCategories(spec)"
-        :current-page="currentPage?.id"
-        @arm="editing.armPlacing"
-        @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
-        @drag-end="editing.drag.value = undefined"
-        @select="(pointer) => (editing.selection.value = pointer)"
-        @open="(id) => (requestedPage = id)"
-        @edit="editing.edit"
-        @section="sections.write"
+    <template v-for="view in drawn" :key="view">
+      <component
+        :is="MOCKUP_MODE_VIEWS[view]"
+        v-show="view === mode"
+        :workbench="workbench"
+        :data-dms-mockup-mode-view="view"
       />
-      <div class="relative min-h-0 min-w-0">
-        <main
-          v-show="!isOverview"
-          ref="canvas"
-          tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
-          :style="dotGridStyle()"
-          data-dms-mockup-canvas
-          @click="onCanvasClick"
-        >
-          <div
-            v-if="!pages.length"
-            class="flex h-full flex-col items-center justify-center gap-2"
-            data-dms-mockup-empty
-          >
-            <UIcon
-              name="i-ph-sparkle"
-              class="text-primary size-6 animate-pulse motion-reduce:animate-none"
-            />
-            <p class="text-muted text-sm">
-              {{ state ? t("dms.mockup.writing") : t("dms.mockup.waiting") }}
-            </p>
-          </div>
-          <div v-show="pages.length" class="mx-auto" :style="boxStyle">
-            <div ref="stage" class="relative" :style="stageStyle">
-              <iframe
-                ref="preview"
-                :key="previewSrc"
-                class="bg-default ring-default block rounded-md ring-1"
-                :src="previewSrc"
-                :title="t('dms.mockup.frame_title')"
-                :style="previewStyle"
-              />
-              <MockupEditOverlay
-                v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
-                :selected="
-                  locks.blocker.value ? undefined : editing.selected.value
-                "
-                :can-move-up="editing.canMoveUp.value"
-                :can-move-down="editing.canMoveDown.value"
-                :is-dragging="!!editing.drag.value"
-                :is-placing="!!editing.placing.value"
-                :drop-line="editing.drop.value?.line"
-                :text="editing.text.value"
-                :scale="scale"
-                @move-up="editing.moveBy(-1)"
-                @move-down="editing.moveBy(1)"
-                @duplicate="editing.duplicate"
-                @remove="editing.remove"
-                @drag-start="
-                  editing.drag.value = editing.selection.value
-                    ? {
-                        kind: 'move',
-                        pointer: editing.selection.value,
-                        type: editing.selected.value?.label ?? '',
-                      }
-                    : undefined
-                "
-                @drag-end="editing.drag.value = undefined"
-                @drag-over="editing.dragOver"
-                @drag-leave="editing.drop.value = undefined"
-                @drop="editing.dropAt"
-                @place-hover="editing.hoverPlacing"
-                @place="editing.placeAt"
-                @text-commit="editing.commitText"
-                @text-cancel="editing.text.value = undefined"
-              />
-              <MockupPinLayer
-                v-if="currentPage && !isVirtual && !isOverview && !isPreviewing"
-                :pins="pins"
-                :page="currentPage.id"
-                :scale="scale"
-              />
-            </div>
-          </div>
-        </main>
-        <MockupOverview
-          v-if="isOverview"
-          class="absolute inset-0"
-          :overview="overview"
-          :pins="pins"
-          :pages="pages"
-          :categories="categories"
-          :navigation-title="title"
-          :data-mode="choice"
-          @open="openPage"
-        />
-        <div
-          v-if="state && !isConnected"
-          class="bg-muted/80 absolute inset-0 z-40 flex items-center justify-center gap-2 backdrop-blur-sm"
-          role="status"
-          data-dms-mockup-reconnecting
-        >
-          <UIcon
-            name="i-ph-arrows-clockwise"
-            class="text-muted size-5 animate-spin motion-reduce:animate-none"
-          />
-          <p class="text-muted text-sm">{{ t("dms.mockup.disconnected") }}</p>
-        </div>
-        <MockupCanvasChrome
-          :has-open-page="!isOverview && pages.length > 0"
-          :is-locked="isReadOnly || isPreviewing"
-          :pins="pins"
-          :mode="mode"
-          :is-unclaimed="handoff.isUnclaimed.value"
-          :is-resolving="runs.isRunning('resolve-comments')"
-          @close="closePage"
-          @resolve="resolveComments"
-        />
-      </div>
-      <MockupHistoryPanel
-        v-if="history.isOpen.value"
-        :versions="history.versions.value"
-        :previewing="history.previewing.value?.seq"
-        :is-loading="history.isLoading.value"
-        :has-failed="history.hasFailed.value"
-        @preview="history.preview"
-        @current="history.backToCurrent"
-        @close="history.close"
-      />
-      <MockupInspector
-        v-else-if="showsInspector && spec"
-        :spec="spec"
-        :page="pageIndex"
-        :selection="editing.selection.value"
-        :catalog="catalog.byType.value"
-        :issues="issues"
-        :warnings="warnings"
-        :locked-by="locks.blocker.value?.name"
-        :sketch-state="
-          sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
-        "
-        @edit="editing.edit"
-        @ask-ai="handOff"
-        @replace="(pointer) => (replacing = pointer)"
-        @sketch-state="
-          (pointer, state) =>
-            currentPage && sketchStates.pick(currentPage.id, pointer, state)
-        "
-      />
-    </div>
-    <MockupPlacementChip
-      v-if="editing.placing.value"
-      :name="editing.placing.value.name"
-    />
+    </template>
     <MockupPromptModal v-model:prompt="handoff.fallback.value" />
     <MockupShortcutsModal v-model:open="showsShortcuts" />
-    <MockupSectionDeleteModal
-      :removing="sections.removing.value"
-      @cancel="sections.cancel"
-      @confirm="sections.confirm"
-    />
-    <MockupReplaceModal
-      v-model:pointer="replacing"
-      :blocks="catalog.blocks.value"
-      @pick="editing.replaceWith"
-    />
   </div>
 </template>

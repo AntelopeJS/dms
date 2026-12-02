@@ -1,4 +1,5 @@
 import type { PreviewRect } from "./blockPreviewMessages";
+import type { ViewportRoom } from "./canvasRoom";
 import { MOCKUP_WIDTHS } from "./mockup";
 import type { PagePoint } from "./mockupPins";
 
@@ -221,6 +222,24 @@ export function toWorld(camera: OverviewCamera, at: ViewportPoint): WorldPoint {
   };
 }
 
+/** How many of `rects`, in the world, the camera draws nowhere in the room: a rect cut by an edge is on screen, one under a toolbar is not. */
+export function outsideView(
+  rects: readonly PreviewRect[],
+  camera: OverviewCamera,
+  room: ViewportRoom,
+): number {
+  const { x = 0, y = 0 } = room;
+  const start = toWorld(camera, { x, y });
+  const end = toWorld(camera, { x: x + room.width, y: y + room.height });
+  return rects.filter(
+    (rect) =>
+      rect.x + rect.width < start.x ||
+      rect.x > end.x ||
+      rect.y + rect.height < start.y ||
+      rect.y > end.y,
+  ).length;
+}
+
 /** The camera at `zoom`, clamped, that keeps the world point under `at` where it is on the viewport. */
 export function zoomAt(
   camera: OverviewCamera,
@@ -261,48 +280,51 @@ export function wheelZoomFactor(pixels: number): number {
 }
 
 /**
- * The camera that shows the whole of `bounds` inside the viewport, `padding`
- * pixels off each edge, centred, never past 100%, so a single small page is
- * drawn at its real size. It goes below {@link OVERVIEW_ZOOM}'s `min` when
- * the pages fit only there.
+ * The camera that shows the whole of `bounds` inside the room, `padding`
+ * pixels off each of its edges, centred, never past `maxZoom` (100% unless
+ * said), so a single small page is drawn at its real size. It goes below
+ * {@link OVERVIEW_ZOOM}'s `min` when the pages fit only there.
  */
 export function fitCamera(
   bounds: PreviewRect,
-  viewport: ViewportSize,
+  room: ViewportRoom,
   padding: number,
+  maxZoom = 1,
 ): OverviewCamera {
-  const width = Math.max(1, viewport.width - padding * 2);
-  const height = Math.max(1, viewport.height - padding * 2);
-  const zoom = Math.min(width / bounds.width, height / bounds.height, 1);
+  const { x = 0, y = 0 } = room;
+  const width = Math.max(1, room.width - padding * 2);
+  const height = Math.max(1, room.height - padding * 2);
+  const zoom = Math.min(width / bounds.width, height / bounds.height, maxZoom);
   return {
-    x: viewport.width / 2 - (bounds.x + bounds.width / 2) * zoom,
-    y: viewport.height / 2 - (bounds.y + bounds.height / 2) * zoom,
+    x: x + room.width / 2 - (bounds.x + bounds.width / 2) * zoom,
+    y: y + room.height / 2 - (bounds.y + bounds.height / 2) * zoom,
     zoom,
   };
 }
 
-/** The pan, along one axis, that brings a span into the room between `padding` and `size - padding`. */
 function panToShow(
-  start: number,
-  length: number,
-  size: number,
+  span: { start: number; length: number },
+  room: { from: number; size: number },
   padding: number,
 ): number {
-  const end = start + length;
-  if (length > size - padding * 2 || start < padding) return padding - start;
-  if (end > size - padding) return size - padding - end;
+  const start = span.start - room.from;
+  const end = start + span.length;
+  if (span.length > room.size - padding * 2 || start < padding) {
+    return padding - start;
+  }
+  if (end > room.size - padding) return room.size - padding - end;
   return 0;
 }
 
 /**
- * The camera, at the same zoom, panned the least that shows `rect` with
- * `padding` around it, as a browser scrolls a focused element into view; a
- * rect larger than the viewport shows from its top left corner.
+ * The camera, at the same zoom, panned the least that shows `rect` in the
+ * room with `padding` around it, as a browser scrolls a focused element into
+ * view; a rect larger than the room shows from its top left corner.
  */
 export function revealCamera(
   camera: OverviewCamera,
   rect: PreviewRect,
-  viewport: ViewportSize,
+  room: ViewportRoom,
   padding: number,
 ): OverviewCamera {
   const { zoom } = camera;
@@ -310,17 +332,15 @@ export function revealCamera(
     x:
       camera.x +
       panToShow(
-        camera.x + rect.x * zoom,
-        rect.width * zoom,
-        viewport.width,
+        { start: camera.x + rect.x * zoom, length: rect.width * zoom },
+        { from: room.x ?? 0, size: room.width },
         padding,
       ),
     y:
       camera.y +
       panToShow(
-        camera.y + rect.y * zoom,
-        rect.height * zoom,
-        viewport.height,
+        { start: camera.y + rect.y * zoom, length: rect.height * zoom },
+        { from: room.y ?? 0, size: room.height },
         padding,
       ),
     zoom,

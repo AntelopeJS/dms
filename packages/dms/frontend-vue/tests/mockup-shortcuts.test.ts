@@ -417,6 +417,7 @@ describe("the shortcuts sheet", () => {
       "history",
       "overview",
       "preview",
+      "canvas",
     ]);
   });
 
@@ -479,10 +480,10 @@ describe("tooltips with the keys", () => {
     ).toBe('["C"]');
   });
 
-  it("gives every top bar button a tooltip, with no badge where it has no shortcut", () => {
+  it("gives every button of the top bar and the canvas toolbar a tooltip, with no badge where it has no shortcut", () => {
     const buttons = [
       ...viewer.host.querySelectorAll(
-        "[data-dms-mockup-topbar] button:not([data-dms-mockup-title-edit])",
+        "[data-dms-mockup-topbar] button:not([data-dms-mockup-title-edit], [data-dms-mockup-mode-switch] button), [data-dms-canvas-toolbar] button",
       ),
     ];
     expect(buttons.length).toBeGreaterThan(8);

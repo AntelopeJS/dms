@@ -4,6 +4,7 @@ import {
   checkboxGroupTheme,
   switchTheme,
 } from "./choice-controls";
+import { atomClassOf } from "#dms-ui/app/entries/utils/atoms";
 import { pinInputTheme } from "./pin-input";
 
 /**
@@ -368,7 +369,10 @@ const fileUploadTheme = {
  * Every class stays a literal string so Tailwind finds it when scanning.
  */
 export const formControlsTheme = {
-  input: inputTheme,
+  input: {
+    ...inputTheme,
+    slots: { ...inputTheme.slots, root: atomClassOf("input") },
+  },
   textarea: {
     ...inputTheme,
     variants: {

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 import type { StatGroupItem } from "#dms-ui/app/components/stat-group/StatGroup.vue";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
@@ -159,7 +163,11 @@ const cardUi = atomTheme("card", DMS_CARD)();
 
 <template>
   <!-- v2 .cs-status: one card split in four links, each jumping to its block. -->
-  <div v-if="hasLoadError" :class="cardUi.root({ class: 'mb-7' })">
+  <div
+    v-if="hasLoadError"
+    :class="cardUi.root({ class: 'mb-7' })"
+    v-bind="atomMarker({ card: 'default' })"
+  >
     <DmsEmptyState
       variant="error"
       :title="t('dms.table.load_error_title')"

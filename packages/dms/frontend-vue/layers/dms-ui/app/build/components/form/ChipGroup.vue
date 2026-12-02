@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 
 /** One chip: its value, its label and, optionally, a mono count after it. */
 export interface ChipGroupItem {
@@ -83,6 +84,7 @@ const chipAria = (item: ChipGroupItem) =>
 <template>
   <div
     :class="chipGroup().root()"
+    v-bind="atomMarker({ chipGroup: 'default' })"
     :role="groupRole"
     :aria-label="props.label"
     :aria-disabled="props.disabled || undefined"

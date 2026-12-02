@@ -2,6 +2,7 @@
 import { type Slot, computed } from "vue";
 import { STATUS_PILL } from "../../build/atoms/badge";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import {
   DMS_TONE_OUTLINE,
   DMS_TONE_SOFT,
@@ -104,7 +105,11 @@ const ui = computed(() =>
 </script>
 
 <template>
-  <span :class="[ui.base(), toneClass]" :style="customStyle">
+  <span
+    :class="[ui.base(), toneClass]"
+    :style="customStyle"
+    v-bind="atomMarker({ badge: props.variant })"
+  >
     <UIcon
       v-if="props.icon"
       :name="props.icon"

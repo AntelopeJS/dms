@@ -1,0 +1,233 @@
+import { existsSync } from "node:fs";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import { getBuilderConfig, setBuilderConfig } from "../../../config";
+import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
+import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
+import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
+import {
+  createDesignFixture,
+  designPath,
+  destroyDesignFixture,
+  OP_TIMEOUT,
+} from "../builder/helpers/design-harness";
+import { serveMockupRoutes } from "../../helpers/mockup-routes";
+
+const RADIUS = {
+  ui: {
+    radius: { $type: "dimension", $value: { value: 0.5, unit: "rem" } },
+  },
+};
+
+const ENGINE: DesignOperations = {
+  get: GetDesign,
+  update: UpdateDesign,
+  preview: previewDesign,
+  usages: projectCodeUsages,
+};
+
+const badRequest = z.object({ message: z.string() });
+
+function nestedBody(levels: number): string {
+  return `{"action":"Nest","tokens":{"base":${'{"a":'.repeat(levels)}1${"}".repeat(levels)}}}`;
+}
+
+const PREVIEW = `${MOCKUP_DESIGN_API}/preview`;
+
+function sendNested(client: AxiosInstance, method: string, url: string) {
+  return client.request({
+    method,
+    url,
+    data: nestedBody(100_000),
+    headers: { "content-type": "application/json" },
+  });
+}
+
+async function withBuilderDisabled<T>(run: () => Promise<T>): Promise<T> {
+  const builder = getBuilderConfig();
+  setBuilderConfig({ ...builder, enabled: false });
+  try {
+    return await run();
+  } finally {
+    setBuilderConfig(builder);
+  }
+}
+
+const designAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    design: z.object({ exists: z.boolean(), version: z.string() }),
+    publicVariables: z.array(z.object({ name: z.string() })),
+    hostedFonts: z.array(z.string()),
+  }),
+});
+
+const previewAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    values: z.object({
+      light: z.record(z.string(), z.string()),
+      dark: z.record(z.string(), z.string()),
+    }),
+  }),
+});
+
+const refusal = z.object({
+  ok: z.literal(false),
+  error: z.object({ code: z.string() }),
+});
+
+const paletteAnswer = z.object({
+  anchor: z.string(),
+  tokens: z.record(
+    z.string(),
+    z.object({
+      $type: z.literal("color"),
+      $value: z.object({ hex: z.string().optional() }),
+    }),
+  ),
+});
+
+describe("[unit] mockup design routes", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, pages: [] }),
+    undefined,
+    undefined,
+    ENGINE,
+  );
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("reads the DMS default with its public variables on a project without design/", async () => {
+    const answer = await served().owner.get(MOCKUP_DESIGN_API);
+
+    const { data } = designAnswer.parse(answer.data);
+    expect(data.design.exists).to.equal(false);
+    expect(data.publicVariables.map(({ name }) => name)).to.include(
+      "--ui-radius",
+    );
+    expect(data.hostedFonts).to.include("Inter");
+  });
+
+  it("previews a change in light and dark and writes nothing", async () => {
+    const answer = await served().owner.post(`${MOCKUP_DESIGN_API}/preview`, {
+      tokens: { base: RADIUS },
+    });
+
+    const { values } = previewAnswer.parse(answer.data).data;
+    expect(values.light["--ui-radius"]).to.equal("0.5rem");
+    expect(values.dark["--ui-radius"]).to.equal("0.5rem");
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("writes a change, and refuses the next one sent against the version before it", async () => {
+    const { owner } = served();
+    const before = designAnswer.parse((await owner.get(MOCKUP_DESIGN_API)).data)
+      .data.design.version;
+
+    const written = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the corners more",
+      tokens: { base: RADIUS },
+      expectedVersion: before,
+    });
+    const stale = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the corners less",
+      tokens: { base: { ui: { radius: null } } },
+      expectedVersion: before,
+    });
+
+    expect(written.data).to.include({ ok: true });
+    expect(refusal.parse(stale.data).error.code).to.equal("stale");
+    const after = designAnswer.parse((await owner.get(MOCKUP_DESIGN_API)).data)
+      .data.design;
+    expect(after.exists).to.equal(true);
+    expect(after.version).to.not.equal(before);
+  });
+
+  it("refuses a body design_update would refuse, and a preview with logo files", async () => {
+    const { owner } = served();
+
+    const unknownKey = await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Tune",
+      colours: {},
+    });
+    const withUpload = await owner.post(`${MOCKUP_DESIGN_API}/preview`, {
+      uploads: [
+        {
+          slot: "default",
+          mode: "light",
+          contentType: "image/png",
+          base64Content: "",
+        },
+      ],
+    });
+
+    expect(unknownKey.status).to.equal(400);
+    expect(withUpload.status).to.equal(400);
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("refuses a theme design_update would refuse, with the same 400 as any other key (fails when the theme is any JSON object)", async () => {
+    const answer = await served().owner.patch(MOCKUP_DESIGN_API, {
+      action: "Tune",
+      theme: { colours: { primary: "violet" } },
+    });
+
+    expect(answer.status).to.equal(400);
+    expect(badRequest.parse(answer.data).message).to.include("colours");
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("refuses a body nested deeper than any design with a 400 (fails when the schema recurses into it and the stack overflows)", async () => {
+    const { owner } = served();
+
+    const written = await sendNested(owner, "PATCH", MOCKUP_DESIGN_API);
+    const previewed = await sendNested(owner, "POST", PREVIEW);
+
+    expect(written.status).to.equal(400);
+    expect(previewed.status).to.equal(400);
+    expect(badRequest.parse(written.data).message).to.include("deep");
+  });
+
+  it("refuses a palette, like a preview, where the builder is not enabled (fails when the palette route skips the check)", async () => {
+    const { owner } = served();
+
+    const [palette, preview] = await withBuilderDisabled(() =>
+      Promise.all([
+        owner.post(`${MOCKUP_DESIGN_API}/palette`, { color: "#ff00ff" }),
+        owner.post(`${MOCKUP_DESIGN_API}/preview`, {}),
+      ]),
+    );
+
+    expect(preview.status).to.not.equal(200);
+    expect(palette.status).to.equal(preview.status);
+    expect(palette.data).to.deep.equal(preview.data);
+  });
+
+  it("makes eleven steps from one colour, the colour itself on its anchor step", async () => {
+    const answer = await served().owner.post(`${MOCKUP_DESIGN_API}/palette`, {
+      color: "#ff00ff",
+    });
+
+    const { anchor, tokens } = paletteAnswer.parse(answer.data);
+    expect(Object.keys(tokens)).to.have.length(11);
+    expect(tokens[anchor]?.$value.hex).to.equal("#ff00ff");
+  });
+
+  it("refuses a palette from what is not a colour", async () => {
+    const answer = await served().owner.post(`${MOCKUP_DESIGN_API}/palette`, {
+      color: "url(x)",
+    });
+
+    expect(answer.status).to.equal(400);
+  });
+});

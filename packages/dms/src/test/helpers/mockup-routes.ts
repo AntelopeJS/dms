@@ -10,6 +10,7 @@ import { expect } from "chai";
 import {
   closeMockupStreams,
   createMockupEngine,
+  type DesignOperations,
   type LivePages,
   type MockupEngine,
   MockupStore,
@@ -42,12 +43,14 @@ function mockupRouteIds(): number[] {
  * Serves `spec` as the mockup `desk` through `/api/mockup` routes registered
  * for the enclosing suite, signs a platform owner up, and removes the routes
  * and the files after the suite. `clock` replaces the time the viewers' locks
- * run out by, and `pages` the live pages a conversion reads.
+ * run out by, `pages` the live pages a conversion reads, and `design` the
+ * builder's design operations.
  */
 export function serveMockupRoutes(
   spec: string,
   clock?: PresenceClock,
   pages?: LivePages,
+  design?: DesignOperations,
 ): () => ServedMockups {
   let served: ServedMockups | undefined;
 
@@ -62,6 +65,7 @@ export function serveMockupRoutes(
       store,
       new PresenceBoard(store, clock),
       pages,
+      design,
     );
     registerMockupRoutes(engine);
     served = { dir, engine, owner: authorizedClient(ownerToken), ownerToken };

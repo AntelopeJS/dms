@@ -28,9 +28,14 @@ import {
   type PreviewCaptureAnswer,
   type PreviewCaptureRequestMessage,
 } from "./blockPreviewCapture";
+import {
+  isVariablesMessage,
+  type PreviewVariablesMessage,
+} from "./blockPreviewVariables";
 
 export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
+export * from "./blockPreviewVariables";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -143,12 +148,24 @@ export interface PreviewMinHeightMessage {
   height: number;
 }
 
+/**
+ * Parent → iframe: the parent listens now. A mounted preview says `ready`
+ * again, because a parent can start listening after the preview said it:
+ * the frame of a page rendered on the server loads before the page hydrates.
+ */
+export interface PreviewHelloMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "hello";
+}
+
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
   | PreviewMinHeightMessage
-  | PreviewCaptureRequestMessage;
+  | PreviewCaptureRequestMessage
+  | PreviewHelloMessage
+  | PreviewVariablesMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -176,6 +193,14 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
+  /** The innermost atom of the Components canvas the click landed on in that block. */
+  atom?: PreviewAtom;
+}
+
+/** An atom of the Components canvas, as the preview names a marked element. */
+export interface PreviewAtom {
+  atom: string;
+  variant: string;
 }
 
 /** Where one block of the preview sits. */
@@ -366,6 +391,16 @@ function isInspectMessage(
   );
 }
 
+function isHelloMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewHelloMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "hello"
+  );
+}
+
 function isMinHeightMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewMinHeightMessage {
@@ -390,9 +425,15 @@ export function parsePreviewMessage(
     isThemeMessage(data) ||
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
-    isCaptureRequestMessage(data)
+    isCaptureRequestMessage(data) ||
+    isHelloMessage(data) ||
+    isVariablesMessage(data)
     ? data
     : undefined;
+}
+
+export function previewHelloMessage(): PreviewHelloMessage {
+  return { channel: PREVIEW_CHANNEL, type: "hello" };
 }
 
 export function previewReadyMessage(): PreviewReadyMessage {
@@ -411,8 +452,29 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  atom?: PreviewAtom,
+): PreviewSelectMessage {
+  return atom
+    ? { channel: PREVIEW_CHANNEL, type: "select", path, atom }
+    : { channel: PREVIEW_CHANNEL, type: "select", path };
+}
+
+const ATOM_NAME = /^[a-z][a-zA-Z]{0,39}$/;
+const ATOM_VARIANT = /^[\w?-]{1,80}$/;
+
+function parsePreviewAtom(
+  value: JsonValue | undefined,
+): PreviewAtom | undefined {
+  if (!isObjectValue(value)) return undefined;
+  const { atom, variant } = value;
+  return isString(atom) &&
+    isString(variant) &&
+    ATOM_NAME.test(atom) &&
+    ATOM_VARIANT.test(variant)
+    ? { atom, variant }
+    : undefined;
 }
 
 export function previewLayoutMessage(
@@ -491,6 +553,7 @@ interface PostedFields {
   button?: JsonValue;
   edit?: JsonValue;
   renderId?: JsonValue;
+  atom?: JsonValue;
 }
 
 const OUTBOUND_PARSERS: Record<
@@ -504,8 +567,10 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
+  select: ({ path, atom }) =>
+    isString(path)
+      ? previewSelectMessage(path, parsePreviewAtom(atom))
+      : undefined,
   layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
     if (!parsed || (renderId !== undefined && !isNumber(renderId))) {

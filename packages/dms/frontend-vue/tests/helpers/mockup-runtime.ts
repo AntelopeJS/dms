@@ -12,6 +12,7 @@ import {
   useTemplateRef,
   watch,
   type App,
+  type Component,
   type FunctionalComponent,
   type ShallowRef,
   type VNode,
@@ -37,6 +38,8 @@ import type {
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
+import { FakeEventSource } from "./fake-event-source";
+import { type FakeDesign, fakeDesign } from "./mockup-design-backend";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
   annotation,
@@ -46,29 +49,7 @@ import {
 
 export { annotation };
 
-export class FakeEventSource {
-  static readonly CLOSED = 2;
-  static instances: FakeEventSource[] = [];
-  readyState = 1;
-  private readonly listeners = new Map<string, Array<(event: Event) => void>>();
-
-  constructor(readonly url: string) {
-    FakeEventSource.instances.push(this);
-  }
-
-  addEventListener(type: string, listener: (event: Event) => void): void {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  close(): void {
-    this.readyState = FakeEventSource.CLOSED;
-  }
-
-  emit(type: string, data: Parameters<typeof JSON.stringify>[0]): void {
-    const event = new MessageEvent(type, { data: JSON.stringify(data) });
-    for (const listener of this.listeners.get(type) ?? []) listener(event);
-  }
-}
+export { FakeEventSource };
 
 export const UButton: FunctionalComponent = (_props, { slots, attrs }) =>
   h("button", { type: "button", ...attrs }, slots.default?.());
@@ -288,6 +269,7 @@ interface RuntimeOptions {
   blocks?: MockupBlockType[];
   /** The notes the fake backend starts with. */
   notes?: MockupAnnotation[];
+  design?: FakeDesign;
 }
 
 /** One `PUT` of the stored image of a mockup's first page. */
@@ -302,6 +284,7 @@ type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
 export interface MockupRuntime {
   authFetch: Mock<(url: string, init?: FakeRequest) => Promise<object>>;
+  design: FakeDesign;
   /** The notes the fake backend holds. */
   notes: MockupAnnotation[];
   /** `spec.json` as the fake backend holds it, its digest, and the viewer of an editor that wrote this very file. */
@@ -341,6 +324,18 @@ const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
 const CAPTURE_URL = "/api/mockup/demo/capture";
 
+/** The Vue functions Nuxt auto-imports, which the viewer's code calls bare. */
+const VUE_GLOBALS = {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+};
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
@@ -352,7 +347,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   };
   const lockTable = new FakeLocks();
   const captureUploads: CaptureUpload[] = [];
+  const design = options.design ?? fakeDesign();
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
+    if (url.startsWith("/api/mockup-design")) return design.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
@@ -394,16 +391,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     }
     return answerAnnotations(notes, url, init);
   });
-  for (const [name, value] of Object.entries({
-    computed,
-    onBeforeUnmount,
-    onMounted,
-    provide,
-    ref,
-    shallowRef,
-    useTemplateRef,
-    watch,
-  })) {
+  for (const [name, value] of Object.entries(VUE_GLOBALS)) {
     vi.stubGlobal(name, value);
   }
   vi.stubGlobal("EventSource", FakeEventSource);
@@ -424,11 +412,15 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       pushes.push(to.query);
       route.query = to.query;
     },
+    replace: async (to: { query?: Record<string, string> }) => {
+      if (to.query) route.query = to.query;
+    },
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend/" } },
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  vi.stubGlobal("useDmsAppConfig", () => ({ branding: {} }));
   const presentError: ApiErrorPresenter["presentError"] = (_error, init) =>
     toasts.push({ color: "error", ...init });
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
@@ -448,6 +440,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   vi.stubGlobal("isDmsHydrating", () => false);
   return {
     authFetch,
+    design,
     notes,
     file,
     locks: lockTable.requests,
@@ -492,7 +485,9 @@ export async function flush(): Promise<void> {
  * The spy follows the preview's current window, because switching Real data
  * replaces the frame.
  */
-export async function mountViewer(): Promise<MountedViewer> {
+export async function mountViewer(
+  standIns: Readonly<Record<string, Component>> = {},
+): Promise<MountedViewer> {
   const { default: MockupViewer } =
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const host = document.createElement("div");
@@ -510,6 +505,8 @@ export async function mountViewer(): Promise<MountedViewer> {
   app.component("UTooltip", UTooltip);
   app.component("UKbd", UKbd);
   app.component("UDropdownMenu", UDropdownMenu);
+  for (const [name, component] of Object.entries(standIns))
+    app.component(name, component);
   app.mount(host);
   await flush();
   const posted: PreviewInboundMessage[] = [];
@@ -526,14 +523,16 @@ export async function mountViewer(): Promise<MountedViewer> {
     }
     return current;
   };
-  const iframe = host.querySelector("iframe");
-  if (!iframe) throw new Error("The viewer drew no preview");
-  frameWindow();
+  if (host.querySelector("iframe")) frameWindow();
   const stream = FakeEventSource.instances[0];
   return {
     host,
     stream,
-    iframe,
+    get iframe() {
+      const drawn = host.querySelector("iframe");
+      if (!drawn) throw new Error("The viewer drew no preview");
+      return drawn;
+    },
     posted,
     publish: async (type, data) => {
       stream.emit(type, data);

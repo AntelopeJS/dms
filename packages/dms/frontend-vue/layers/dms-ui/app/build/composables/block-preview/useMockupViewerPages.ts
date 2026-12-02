@@ -2,7 +2,7 @@ import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type { MockupState } from "../../utils/mockup";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
-import { useMockupRoutePage } from "./useMockupRoutePage";
+import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
 
 interface ViewerPagesOptions {
@@ -12,6 +12,8 @@ interface ViewerPagesOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   history: MockupVersions;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  /** The page, its row and the editor's mode as the URL names them. */
+  route: MockupRoutePage;
 }
 
 /**
@@ -22,7 +24,7 @@ interface ViewerPagesOptions {
  * Overview, is a new entry of the browser's history.
  */
 export function useMockupViewerPages(options: ViewerPagesOptions) {
-  const { page: requestedPage, record, query, open } = useMockupRoutePage();
+  const { page: requestedPage, record, query, open } = options.route;
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );

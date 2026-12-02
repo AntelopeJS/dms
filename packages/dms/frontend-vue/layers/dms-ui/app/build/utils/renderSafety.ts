@@ -12,6 +12,7 @@ import {
   isFunction,
   isObject,
 } from "../../../../dms-core/app/utils/type-check";
+import { ATOM_ATTRIBUTE } from "../atoms/marker";
 
 const CONTENT_SINKS = new Set([
   "innerhtml",
@@ -31,7 +32,9 @@ const LISTENER = /^on[A-Z]/;
  * writes the value into the page as markup, script or style: a content
  * property, a forced binding, `style`, an event handler attribute such as
  * `onclick`, or the URL a form or a button submits to (`action`,
- * `formaction`), where a `javascript:` URL runs. Attribute names are
+ * `formaction`), where a `javascript:` URL runs, or an atom's marker
+ * (`data-dms-atom`, `data-dms-atom-variant`), which only the atom writes so
+ * that the page cannot pass an element off as one. Attribute names are
  * compared without case, as the browser lowercases them. `onClick` stays
  * allowed: Vue reads it as a listener and drops a value that is not a
  * function.
@@ -47,6 +50,7 @@ export function isUnsafeOptionKey(key: string): boolean {
     CONTENT_SINKS.has(name) ||
     SUBMIT_URLS.has(name) ||
     name === "style" ||
+    name.startsWith(ATOM_ATTRIBUTE) ||
     FORCED_BINDING.test(key) ||
     (EVENT_ATTRIBUTE.test(key) && !LISTENER.test(key))
   );

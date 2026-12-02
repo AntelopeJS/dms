@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { withoutTrailingSlash } from "ufo";
-import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 import { holdPageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
 import { useDevReloading } from "../build/composables/dev-reload/useDevReloadHolder";
 import { usePageLiveHost } from "#dms-ui/app/entries/composables/live/usePageLiveHost";
@@ -472,6 +476,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
   <div
     v-else-if="hidesEveryBlock"
     :class="cardUi.root({ class: 'overflow-hidden' })"
+    v-bind="atomMarker({ card: 'default' })"
   >
     <DmsEmptyState
       variant="no-access"

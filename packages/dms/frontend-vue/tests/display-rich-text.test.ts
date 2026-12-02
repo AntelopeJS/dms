@@ -82,6 +82,16 @@ describe("DisplayRichText", () => {
     expect(host.firstElementChild?.innerHTML).toBe('<p>Safe<img src="x"></p>');
   });
 
+  it("drops an atom's marker, so a record's text cannot pass for an atom (fails when the sanitiser keeps data attributes)", () => {
+    const host = mountRichText(
+      '<p><span data-dms-atom="card" data-dms-atom-variant="elevated" data-note="kept">Fake</span></p>',
+    );
+
+    expect(host.firstElementChild?.innerHTML).toBe(
+      '<p><span data-note="kept">Fake</span></p>',
+    );
+  });
+
   it("keeps text that looks like markup as text", () => {
     const host = mountRichText("<p>1 &lt; 2 &amp;&amp; 3 &gt; 2</p>");
 

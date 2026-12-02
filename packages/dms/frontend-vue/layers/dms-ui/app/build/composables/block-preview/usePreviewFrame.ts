@@ -10,7 +10,9 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
   previewCaptureRequestMessage,
+  previewHelloMessage,
   type PreviewBlockRect,
+  type PreviewAtom,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
@@ -21,8 +23,8 @@ interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
-  /** A block of the preview was picked, by its layout path. */
-  onSelect: (path: string) => void;
+  /** A block of the preview was picked, by its layout path, and the atom of the canvas the click landed on in it. */
+  onSelect: (path: string, atom?: PreviewAtom) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
   /** Where each block now sits, while inspecting. */
@@ -64,8 +66,10 @@ interface PendingCapture {
 /**
  * Talks to the preview iframe: posts it messages once it said `ready`, and
  * follows what it reports back. Only the frame's own window is listened to.
- * A new frame element is a new document, so nothing is posted to it before
- * it says `ready` in turn. A press in the preview is replayed as a
+ * Once it listens, it greets the frame with `hello`, which a preview that
+ * said `ready` before anyone listened answers with `ready` again. A new frame
+ * element is a new document, so nothing is posted to it before it says
+ * `ready` in turn. A press in the preview is replayed as a
  * `pointerdown` on the frame element, so the page's own listeners see it as
  * a press on the frame.
  */
@@ -100,7 +104,8 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       else waiting?.reject(new Error(message.error));
     },
     select: (message) => {
-      if (message.type === "select") options.onSelect(message.path);
+      if (message.type === "select")
+        options.onSelect(message.path, message.atom);
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
@@ -139,7 +144,13 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     isReady.value = false;
     settleCaptures(new Error("The preview was replaced"));
   });
-  onMounted(() => window.addEventListener("message", onMessage));
+  onMounted(() => {
+    window.addEventListener("message", onMessage);
+    options.frame.value?.contentWindow?.postMessage(
+      previewHelloMessage(),
+      window.location.origin,
+    );
+  });
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
     settleCaptures(new Error("The preview is gone"));

@@ -31,6 +31,7 @@ import {
 import { capturePreviewFrame } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import { PREVIEW_FRAME_ATTRIBUTE, takeRenderChrome } from "./previewNavigation";
+import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -161,11 +162,16 @@ function postText(path: string, element: Element): void {
   );
 }
 
+function onPress(event: PointerEvent): void {
+  postToParent(previewPressMessage(event.button));
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
- * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, it also reports
- * where each block sits and the text a double-click lands on.
+ * the parent window, applies the theme, the locale and the CSS variables a
+ * `variables` message hands it, and reports `ready`, each height change and
+ * errors back to it. While inspecting, it also reports where each block sits
+ * and the text a double-click lands on.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
@@ -209,7 +215,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
-    onSelect: (path) => postToParent(previewSelectMessage(path)),
+    onSelect: (path, atom) => postToParent(previewSelectMessage(path, atom)),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,
@@ -232,12 +238,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       revision.value += 1;
     },
     theme: (message) => {
-      if (message.type !== "theme") return;
-      theme.value = message.theme;
+      if (message.type === "theme") theme.value = message.theme;
     },
     inspect: (message) => {
-      if (message.type !== "inspect") return;
-      inspecting.value = message.enabled;
+      if (message.type === "inspect") inspecting.value = message.enabled;
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;
@@ -246,14 +250,14 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
+    hello: () => postToParent(previewReadyMessage()),
+    variables: (message) => {
+      if (message.type === "variables") applyVariables(message.variables);
+    },
   };
 
   function onObserved(): void {
     reportLayout();
-  }
-
-  function onPress(event: PointerEvent): void {
-    postToParent(previewPressMessage(event.button));
   }
 
   function onMessage(event: MessageEvent): void {

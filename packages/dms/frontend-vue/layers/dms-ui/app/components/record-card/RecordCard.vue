@@ -5,6 +5,7 @@ import type { ButtonProps } from "@nuxt/ui";
 import { tv } from "tailwind-variants";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { boundButtons } from "../../build/utils/boundOptions";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -123,6 +124,7 @@ const open = () => {
 <template>
   <article
     :class="cardUi.root({ class: ui.root() })"
+    v-bind="atomMarker({ card: 'default' })"
     :tabindex="interactive ? 0 : undefined"
     :aria-selected="interactive ? selected : undefined"
     @click="open"

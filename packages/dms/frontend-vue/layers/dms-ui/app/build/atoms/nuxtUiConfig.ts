@@ -1,40 +1,38 @@
+import { atomClassOf, variantMarkers } from "./markerClass";
 import { EYEBROW_CLASS } from "../utils/eyebrow";
 
-/**
- * Semantic fills that are not the accent: bright steps with dark ink, as the
- * accent fill, and white ink on the error fill.
- */
+/** Semantic fills that are not the accent: bright steps with the ink the design system chose for each (`--ui-on-<role>`), as the accent fill. */
 export const SOLID_FILL_COMPOUNDS = [
   {
     color: "secondary",
     variant: "solid",
     class:
-      "bg-(--ui-color-secondary-400) text-(--ui-color-secondary-950) hover:bg-(--ui-color-secondary-300) active:bg-(--ui-color-secondary-300) disabled:bg-(--ui-color-secondary-400) aria-disabled:bg-(--ui-color-secondary-400)",
+      "bg-(--ui-color-secondary-400) text-(--ui-on-secondary) hover:bg-(--ui-color-secondary-300) active:bg-(--ui-color-secondary-300) disabled:bg-(--ui-color-secondary-400) aria-disabled:bg-(--ui-color-secondary-400)",
   },
   {
     color: "success",
     variant: "solid",
     class:
-      "bg-(--ui-color-success-500) text-(--ui-color-success-950) hover:bg-(--ui-color-success-400) active:bg-(--ui-color-success-400) disabled:bg-(--ui-color-success-500) aria-disabled:bg-(--ui-color-success-500)",
+      "bg-(--ui-color-success-500) text-(--ui-on-success) hover:bg-(--ui-color-success-400) active:bg-(--ui-color-success-400) disabled:bg-(--ui-color-success-500) aria-disabled:bg-(--ui-color-success-500)",
   },
   {
     color: "info",
     variant: "solid",
     class:
-      "bg-(--ui-color-info-400) text-(--ui-color-info-950) hover:bg-(--ui-color-info-300) active:bg-(--ui-color-info-300) disabled:bg-(--ui-color-info-400) aria-disabled:bg-(--ui-color-info-400)",
+      "bg-(--ui-color-info-400) text-(--ui-on-info) hover:bg-(--ui-color-info-300) active:bg-(--ui-color-info-300) disabled:bg-(--ui-color-info-400) aria-disabled:bg-(--ui-color-info-400)",
   },
   {
     color: "warning",
     variant: "solid",
     class:
-      "bg-(--ui-color-warning-400) text-(--ui-color-warning-950) hover:bg-(--ui-color-warning-300) active:bg-(--ui-color-warning-300) disabled:bg-(--ui-color-warning-400) aria-disabled:bg-(--ui-color-warning-400)",
+      "bg-(--ui-color-warning-400) text-(--ui-on-warning) hover:bg-(--ui-color-warning-300) active:bg-(--ui-color-warning-300) disabled:bg-(--ui-color-warning-400) aria-disabled:bg-(--ui-color-warning-400)",
   },
 
   {
     color: "error",
     variant: "solid",
     class:
-      "bg-(--ui-color-error-500) text-white hover:bg-(--ui-color-error-400) active:bg-(--ui-color-error-400) disabled:bg-(--ui-color-error-500) aria-disabled:bg-(--ui-color-error-500)",
+      "bg-(--ui-color-error-500) text-(--ui-on-error) hover:bg-(--ui-color-error-400) active:bg-(--ui-color-error-400) disabled:bg-(--ui-color-error-500) aria-disabled:bg-(--ui-color-error-500)",
   },
 ];
 
@@ -85,7 +83,7 @@ const BADGE_SQUARE_COMPOUNDS = [
  */
 export const BADGE_UI = {
   slots: {
-    base: "font-semibold leading-none whitespace-nowrap",
+    base: `font-semibold leading-none whitespace-nowrap ${atomClassOf("badge")}`,
   },
   variants: {
     size: BADGE_SIZES,
@@ -98,6 +96,7 @@ export const BADGE_UI = {
     },
     ...SOLID_FILL_COMPOUNDS,
     ...BADGE_SQUARE_COMPOUNDS,
+    ...variantMarkers("base", ["solid", "outline", "soft", "subtle"]),
   ],
 
   defaultVariants: {
@@ -111,6 +110,7 @@ export const BADGE_UI = {
  */
 export const CARD_UI = {
   slots: {
+    root: atomClassOf("card"),
     header:
       "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
     title: `${EYEBROW_CLASS} text-muted`,

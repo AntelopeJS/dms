@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { injectLocal, useIntersectionObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -121,6 +122,7 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
     v-if="firstPageLoading"
     aria-hidden="true"
     :class="[uiTablePagination.root(), uiTablePagination.placeholderRoot()]"
+    v-bind="atomMarker({ tablePagination: 'default' })"
   >
     <USkeleton
       :aria-label="t('dms.a11y.loading')"
@@ -134,6 +136,7 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
   <nav
     v-else-if="rowCount"
     :class="uiTablePagination.root()"
+    v-bind="atomMarker({ tablePagination: 'default' })"
     :aria-label="t('dms.pagination.label')"
   >
     <span :class="uiTablePagination.lead()">

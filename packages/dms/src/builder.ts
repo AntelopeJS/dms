@@ -3,13 +3,11 @@ import {
   type InterfaceToImpl,
 } from "@antelopejs/interface-core";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import { isBuilderEnabled } from "./config";
+import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "./config";
 
 type BuilderInterface = typeof import("@antelopejs/interface-dms-builder");
 
-/** What every builder call rejects with when this environment does not serve the builder. */
-export const BUILDER_DISABLED_MESSAGE =
-  "The DMS builder is not enabled in this environment. Set builder.enabled to true in the dms module's config, or leave it unset and run the project with ajs project dev.";
+export { BUILDER_DISABLED_MESSAGE };
 
 function refuseBuilderCall(): Promise<never> {
   return Promise.reject(new Error(BUILDER_DISABLED_MESSAGE));

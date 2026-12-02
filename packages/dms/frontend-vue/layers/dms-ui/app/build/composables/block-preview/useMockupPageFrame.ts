@@ -1,9 +1,13 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import { shallowRef, watch, type Ref } from "vue";
+import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
   type PreviewNavigation,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupPageState,
   MockupState,
@@ -33,6 +37,10 @@ interface PageFrameOptions {
   realData: Readonly<Ref<boolean>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's. */
+  variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   onSectionEdit: (edit: MockupSectionEdit) => void;
@@ -41,18 +49,25 @@ interface PageFrameOptions {
 }
 
 /**
- * The page view's frame: the preview iframe of the template's `preview`
- * element, drawn at the size the canvas gives it, which the page is posted to
+ * The page view's frame: the preview iframe the page view binds as its
+ * `preview` element, drawn at the size the canvas gives it, which the page is posted to
  * whenever what it draws changes, and what the frame reports back, a block
  * picked, a link followed, the sections of its sidebar edited. The sketch
  * states picked in the inspector are drawn through it too, so a pick redraws.
+ * A change of the CSS variables is posted alone: the page is not drawn again.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
   const { editing } = options;
-  const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
-  const canvasElement = useTemplateRef<HTMLElement>("canvas");
-  const stageElement = useTemplateRef<HTMLElement>("stage");
+  const previewElement = shallowRef<HTMLIFrameElement | null>(null);
+  const canvasElement = shallowRef<HTMLElement | null>(null);
+  const stageElement = shallowRef<HTMLElement | null>(null);
   const sketchStates = useMockupSketchStates(sync);
+  const picked = shallowRef<{ pointer: string; atom: CanvasAtom }>();
+  watch(editing.selection, (pointer) => {
+    if (picked.value && pointer !== picked.value.pointer) {
+      picked.value = undefined;
+    }
+  });
 
   function sync(): void {
     const page = options.currentPage.value;
@@ -62,8 +77,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
         page,
         sketchStates.treeOf(page, options.realData.value),
         options.navigation.value,
-        mockupPageParams(page, options.record.value),
-        options.query.value,
+        options.scheme.value,
+        {
+          params: mockupPageParams(page, options.record.value),
+          query: options.query.value,
+        },
       ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
@@ -81,9 +99,15 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   const bridge = usePreviewFrame({
     frame: previewElement,
-    onReady: sync,
-    onSelect: (layoutPath) => {
+    onReady: () => {
+      bridge.post(previewVariablesMessage(options.variables.value));
+      sync();
+    },
+    onSelect: (layoutPath, reported) => {
       editing.selectPath(layoutPath);
+      const pointer = editing.selection.value;
+      const atom = reported && reportedCanvasAtom(reported);
+      picked.value = pointer && atom ? { pointer, atom } : undefined;
       focusCanvas();
     },
     onSelectPage: deselect,
@@ -116,24 +140,36 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.navigation,
       options.record,
       options.query,
+      options.scheme,
     ],
     sync,
+  );
+  watch(options.variables, (variables) =>
+    bridge.post(previewVariablesMessage(variables)),
   );
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),
   );
 
   return {
+    /** The page view's iframe, its canvas, and the stage the iframe is scaled in. */
+    elements: {
+      preview: previewElement,
+      canvas: canvasElement,
+      stage: stageElement,
+    },
     bridge,
     sketchStates,
     focusCanvas,
+    /** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+    picked,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
-    onCanvasClick(event: MouseEvent): void {
+    onCanvasClick: (event: MouseEvent): void => {
       if (event.target === event.currentTarget) deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
-    toFrame(client: ClientPoint): PagePoint | undefined {
+    toFrame: (client: ClientPoint): PagePoint | undefined => {
       const stage = stageElement.value?.getBoundingClientRect();
       const page = options.currentPage.value?.id;
       if (!stage || page === undefined) return undefined;

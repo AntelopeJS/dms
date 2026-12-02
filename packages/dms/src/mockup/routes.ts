@@ -55,6 +55,11 @@ import { registerHistoryRoutes } from "./history-routes";
 import type { MockupEvent, MockupStore, MockupSummary } from "./store";
 import type { MockupCreated } from "./store-created";
 import { registerCaptureRoutes } from "./capture-routes";
+import {
+  BUILDER_DESIGN,
+  type DesignOperations,
+  registerDesignRoutes,
+} from "./design-routes";
 import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";
 
@@ -67,12 +72,13 @@ const SSE_HELLO = `retry: ${SSE_RECONNECT_MS}\n: connected\n\n`;
 /** The bulk routes a table in archive mode sends its rows to. */
 const ARCHIVE_CHANGES: ReadonlySet<string> = new Set(["archive", "restore"]);
 
-/** The mockup files, the event streams open on them, who is on each mockup, and the live pages a conversion reads. */
+/** The mockup files, the event streams open on them, who is on each mockup, the live pages a conversion reads, and the design system the editor tunes. */
 export interface MockupEngine {
   store: MockupStore;
   streams: Set<PassThrough>;
   presence: PresenceBoard;
   pages: LivePages;
+  design: DesignOperations;
 }
 
 /** An engine over `store` with no stream open and nobody on any mockup. */
@@ -80,8 +86,9 @@ export function createMockupEngine(
   store: MockupStore,
   presence = new PresenceBoard(store),
   pages: LivePages = BUILDER_PAGES,
+  design: DesignOperations = BUILDER_DESIGN,
 ): MockupEngine {
-  return { store, streams: new Set(), presence, pages };
+  return { store, streams: new Set(), presence, pages, design };
 }
 
 /** The row of `rows` that `?id=` names, read at `?key=` when the query gives one. */
@@ -279,16 +286,23 @@ export function registerMockupRoutes(engine: MockupEngine) {
       return this.rows(rawName, rawPage, rawKey, context);
     }
   }
+  registerEngineRoutes(engine);
+  return MockupController;
+}
+
+/** The routes of the mockup API that live beside the mockup controller, each in its own module. */
+function registerEngineRoutes(engine: MockupEngine): void {
+  const { store, presence } = engine;
   registerCreatedRoute(engine);
   registerAnnotationRoutes(store);
   registerRecordRoutes(store);
-  registerSpecRoutes(store.mockupsDir, engine.presence);
-  registerPresenceRoutes(engine.presence, store.mockupsDir);
-  registerHistoryRoutes(store.mockupsDir, engine.presence);
+  registerSpecRoutes(store.mockupsDir, presence);
+  registerPresenceRoutes(presence, store.mockupsDir);
+  registerHistoryRoutes(store.mockupsDir, presence);
   registerManageRoutes(store.mockupsDir);
+  registerDesignRoutes(engine.design);
   registerCaptureRoutes(store);
-  registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);
-  return MockupController;
+  registerFromPageRoute(store.mockupsDir, presence, engine.pages);
 }
 
 /**
