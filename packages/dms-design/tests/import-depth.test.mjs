@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import {
   applyImport,
@@ -175,7 +176,7 @@ await test("a Tokens Studio value that expands through more than 64 references i
   const looping = importTokensStudio(
     JSON.stringify({ global: { c: { value: "{c} + 1", type: "spacing" } } }),
   );
-  assert.match(leftoverOf(looping, "global: c")?.reason ?? "", /64/u);
+  assert.match(leftoverOf(looping, "global: c")?.reason ?? "", /loop/u);
 });
 
 await test("applying a proposal whose token target is more than 64 names deep is refused with a DesignError naming the limit, never a stack overflow; a writer that builds the token tree by recursion fails it", () => {
@@ -195,4 +196,87 @@ await test("applying a proposal whose token target is more than 64 names deep is
       `${names}: ${issues.map((issue) => issue.message).join("; ")}`,
     );
   }
+});
+
+/**
+ * Imports, in a child process with a 128 MB heap and a 10 s limit, a Tokens
+ * Studio export whose token L is 1 followed by `leaf` repeated `times` times,
+ * and `tokens` values that each write `body`.
+ * @param {{ leaf: string, times: number, tokens: number, body: string }} source
+ */
+const importInSmallHeap = ({ leaf, times, tokens, body }) => {
+  const script = `
+    const { importTokensStudio } = await import(${JSON.stringify(new URL("../dist/index.js", import.meta.url).href)});
+    const global = { L: { value: "1" + ${JSON.stringify(leaf)}.repeat(${times}), type: "spacing" } };
+    for (let index = 0; index < ${tokens}; index++)
+      global["t" + index] = { value: ${JSON.stringify(body)}, type: "spacing" };
+    const proposal = importTokensStudio(JSON.stringify({ global }));
+    console.log(proposal.rows.map((row) => row.id).join(","));
+    for (const reason of new Set(proposal.leftovers.map((leftover) => leftover.kind + ": " + leftover.reason)))
+      console.log(reason);`;
+  const run = spawnSync(
+    process.execPath,
+    ["--max-old-space-size=128", "--input-type=module", "-e", script],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+  assert.equal(run.status, 0, `${run.signal ?? ""} ${run.stderr.slice(-400)}`);
+  const [rows = "", ...reasons] = run.stdout.trimEnd().split("\n");
+  return { rows, reasons };
+};
+
+await test("a Tokens Studio value whose references expand past 1024 characters is left out as a reference naming the limit, in bounded memory: a thousand values that each repeat a 100,000-character token 63 times, or one value that repeats a 9,000,000-character token 63 times; an importer that copies the token into each reference runs out of memory or string length and fails it", () => {
+  for (const [times, tokens] of [
+    [100_000, 1000],
+    [9_000_000, 1],
+  ]) {
+    const result = importInSmallHeap({
+      leaf: " ",
+      times,
+      tokens,
+      body: "{L}".repeat(63),
+    });
+    assert.equal(result.rows, "L", String(times));
+    assert.equal(result.reasons.length, 1, result.reasons.join("; "));
+    assert.match(result.reasons[0], /^reference: .*1024/u);
+  }
+});
+
+await test("a token many values reference is expanded once per import: forty thousand values that each reference one 400,000-character token import within 10 s; an importer that expands it again for every value, quadratic in the export's size, fails it", () => {
+  const result = importInSmallHeap({
+    leaf: " {",
+    times: 200_000,
+    tokens: 40_000,
+    body: "{L} + 1",
+  });
+  assert.equal(result.rows, "");
+  assert.ok(
+    result.reasons.some((reason) => /^reference: .*1024/u.test(reason)),
+    result.reasons.join("; "),
+  );
+});
+
+await test("realistic Tokens Studio math stays well under the expansion limit: a modular type scale chained eight levels and a value combining three of its sizes with spacing evaluate; a limit that refuses ordinary math fails it", () => {
+  /** @type {Record<string, { value: string, type: string }>} */
+  const global = {
+    base: { value: "16", type: "fontSizes" },
+    ratio: { value: "1.25", type: "number" },
+    space: { value: "4", type: "spacing" },
+  };
+  let previous = "base";
+  for (let level = 1; level <= 8; level++) {
+    global[`h${level}`] = {
+      value: `{${previous}} * {ratio}`,
+      type: "fontSizes",
+    };
+    previous = `h${level}`;
+  }
+  global.fluid = {
+    value: "({h8} + {h7} + {h6}) / 3 + {space} * 4 - {space} * 2",
+    type: "fontSizes",
+  };
+  const proposal = importTokensStudio(JSON.stringify({ global }));
+  assert.deepEqual(proposal.leftovers, []);
+  const fluid = proposal.rows.find((row) => row.id === "fluid")?.values.base;
+  assert.equal(fluid?.kind, "literal");
+  assert.ok(fluid.css.endsWith("px"), fluid.css);
 });
