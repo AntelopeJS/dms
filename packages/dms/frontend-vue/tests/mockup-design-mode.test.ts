@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
-import { fakeDesign } from "./helpers/mockup-design-backend";
+import { FAKE_SEED_ANCHOR, fakeDesign } from "./helpers/mockup-design-backend";
 import {
   flush,
   mockupState,
@@ -44,6 +45,53 @@ async function press(
   window.dispatchEvent(event);
   await settle();
   return event.defaultPrevented;
+}
+
+function seedPicker(): HTMLInputElement {
+  const picker = find("[data-dms-design-seed-picker]");
+  if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
+  return picker;
+}
+
+async function dragSeed(...steps: string[]): Promise<void> {
+  const picker = seedPicker();
+  for (const hex of steps) {
+    picker.value = hex;
+    picker.dispatchEvent(new Event("input"));
+    await settle();
+  }
+  picker.dispatchEvent(new Event("change"));
+  await settle();
+}
+
+function seedHex(): string {
+  const field = find(
+    "[data-dms-design-seed-hex] input, input[data-dms-design-seed-hex]",
+  );
+  if (!(field instanceof HTMLInputElement)) throw new Error("no seed hex");
+  return field.value;
+}
+
+const seedTokens = z.object({
+  color: z.object({
+    seed: z.record(
+      z.string(),
+      z.object({ $value: z.object({ hex: z.string() }) }),
+    ),
+  }),
+});
+
+function seedOnDisk(): string | undefined {
+  const base = seedTokens.safeParse(runtime.design.document.tokens.base);
+  return base.success
+    ? base.data.color.seed[FAKE_SEED_ANCHOR]?.$value.hex
+    : undefined;
+}
+
+function boardPrimary(): string | undefined {
+  return find("[data-dms-design-board]")?.style.getPropertyValue(
+    `--ui-color-primary-${FAKE_SEED_ANCHOR}`,
+  );
 }
 
 async function pickPalette(role: string, palette: string): Promise<void> {
@@ -111,6 +159,28 @@ describe("the Design system mode", () => {
       "none",
     );
   });
+
+  it("switches the canvas, and the canvas alone, between light and dark on Shift+D (fails when the board keeps its scheme)", async () => {
+    await openDesign();
+    expect(
+      find("[data-dms-design-board]")?.getAttribute("data-dms-design-board"),
+    ).toBe("light");
+
+    expect(await press("D", { shiftKey: true })).toBe(true);
+
+    const board = find("[data-dms-design-board]");
+    expect(board?.getAttribute("data-dms-design-board")).toBe("dark");
+    expect(board?.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+  });
+
+  it("lets no key reach the hidden page outside Pages: Escape and Delete do nothing (fails when Escape closes the page unseen)", async () => {
+    await openDesign();
+
+    expect(await press("Escape")).toBe(false);
+    expect(await press("Delete")).toBe(false);
+    expect(runtime.file.version).toBe(1);
+  });
 });
 
 describe("a change made in the Design system mode", () => {
@@ -147,7 +217,9 @@ describe("a change made in the Design system mode", () => {
     });
     expect(runtime.design.writes).toHaveLength(3);
   });
+});
 
+describe("a seed colour picked in the Design system mode", () => {
   it("draws a seed colour being dragged in the previews, in both schemes, before it writes it (fails when a drag writes design/ or reaches only light)", async () => {
     await openDesign();
     viewer.posted.length = 0;
@@ -169,28 +241,45 @@ describe("a change made in the Design system mode", () => {
     );
     expect(sent.at(-1)).toMatchObject({
       variables: {
-        light: { "--ui-color-primary-500": "#ff2056" },
-        dark: { "--ui-color-primary-500": "#ff2056" },
+        light: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#ff2056" },
+        dark: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#ff2056" },
       },
     });
   });
 
   it("writes the colour a drag lets go on, though the drag already draws it (fails when the release is compared with the drawn draft)", async () => {
     await openDesign();
-    const picker = find("[data-dms-design-seed-picker]");
-    if (!(picker instanceof HTMLInputElement))
-      throw new Error("no seed picker");
-
-    picker.value = "#0a7fc0";
-    picker.dispatchEvent(new Event("input"));
-    await settle();
-    picker.dispatchEvent(new Event("change"));
-    await settle();
+    await dragSeed("#0ea5e9", "#0a7fc0");
 
     expect(runtime.design.writes).toHaveLength(1);
     expect(runtime.design.document.theme).toMatchObject({
       roles: { primary: "seed" },
     });
+    expect(seedOnDisk()).toBe("#0a7fc0");
+  });
+
+  it("writes the colour a drag lets go on when it is the step the field shows (fails when the release is compared with step 500 and not the seed)", async () => {
+    await openDesign();
+    await dragSeed("#0ea5e9", "#7c3aed");
+    const shown = seedHex();
+    expect(shown).not.toBe("#7c3aed");
+
+    await dragSeed("#0ea5e9", shown);
+
+    expect(runtime.design.writes).toHaveLength(2);
+    expect(seedOnDisk()).toBe(shown);
+    expect(boardPrimary()).toBe(shown);
+  });
+
+  it("writes nothing for a drag let go on the seed design/ holds, and draws design/ again (fails when the drag stays drawn)", async () => {
+    await openDesign();
+    await dragSeed("#0ea5e9", "#7c3aed");
+
+    await dragSeed("#0ea5e9", "#7c3aed");
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(boardPrimary()).toBe("#7c3aed");
+    expect(find("[data-dms-design-status]")?.textContent).not.toMatch(/fail/i);
   });
 
   it("posts a drag's variables to the previews at most once per wait, and its last step at the end (fails when every step redraws the frames)", async () => {
@@ -222,29 +311,9 @@ describe("a change made in the Design system mode", () => {
     );
     expect(sent.length).toBeLessThan(3);
     expect(sent.at(-1)).toMatchObject({
-      variables: { light: { "--ui-color-primary-500": "#600000" } },
+      variables: {
+        light: { [`--ui-color-primary-${FAKE_SEED_ANCHOR}`]: "#600000" },
+      },
     });
-  });
-
-  it("switches the canvas, and the canvas alone, between light and dark on Shift+D (fails when the board keeps its scheme)", async () => {
-    await openDesign();
-    expect(
-      find("[data-dms-design-board]")?.getAttribute("data-dms-design-board"),
-    ).toBe("light");
-
-    expect(await press("D", { shiftKey: true })).toBe(true);
-
-    const board = find("[data-dms-design-board]");
-    expect(board?.getAttribute("data-dms-design-board")).toBe("dark");
-    expect(board?.classList.contains("dark")).toBe(true);
-    expect(document.documentElement.classList.contains("dark")).toBe(false);
-  });
-
-  it("lets no key reach the hidden page outside Pages: Escape and Delete do nothing (fails when Escape closes the page unseen)", async () => {
-    await openDesign();
-
-    expect(await press("Escape")).toBe(false);
-    expect(await press("Delete")).toBe(false);
-    expect(runtime.file.version).toBe(1);
   });
 });
