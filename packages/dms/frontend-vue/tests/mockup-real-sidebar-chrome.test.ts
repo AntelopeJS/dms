@@ -42,6 +42,12 @@ async function mountSidebar(
   app = await mountSidebarIn(host, props);
 }
 
+/** The frame a sketch is drawn in, not the hidden twin it is measured on. */
+const sketchFrame = (root: Element) =>
+  root.querySelector<HTMLIFrameElement>(
+    "iframe[data-dms-preview-sketch-frame]",
+  );
+
 describe("the dashboard's sidebar around a mockup", () => {
   it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages and the account menu's trigger act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
     const { readApiData, cleanupFavorites } = stubSidebarRuntime();
@@ -94,7 +100,7 @@ describe("the dashboard's sidebar around a mockup", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(widget.textContent).toContain("Your plan");
-    const frame = widget.querySelector("iframe");
+    const frame = sketchFrame(widget);
     expect(frame?.getAttribute("sandbox")).toBe("");
     expect(frame?.getAttribute("srcdoc")).toContain("<p>Pro</p>");
     expect(frame?.style.height).toBe("120px");
