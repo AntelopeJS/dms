@@ -65,7 +65,7 @@ it("keys each source file of a surface's chunk to the chunk's entry, so the serv
     file: "assets/mockup-viewer-1.js",
     css: ["assets/mockup-viewer-1.css"],
   };
-  const manifest = new Map([
+  const manifest = new Map<string, { file: string; css?: string[] }>([
     ["_mockup-viewer-1.js", chunk],
     [
       "layers/dms-ui/app/components/kpi/KpiCard.vue",

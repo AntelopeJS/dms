@@ -1,6 +1,7 @@
 import { fieldOf, itemsOf, parseJson } from "../mcp-bridge.mjs";
 import { createRole, joinedMember } from "./settings-members/steps.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { PREVIEW_PATH, previewStates } from "./mockups/preview.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -27,18 +28,8 @@ const SAMPLE_RECORD = {
 };
 /** The file metadata route an image or file cell reads a key from. */
 const FILE_METADATA = "/api/files/metadata";
-const PREVIEW_PATH = "/dms-preview";
 const DRAW_TIMEOUT_MS = 30_000;
 const POLL_MS = 500;
-const SETTLE_MS = 3_000;
-/**
- * The request budget of a cold-cache entry of the viewer: the page, its preview frame, their code and their data, 118
- * on a production build once the viewer's own code is one chunk.
- */
-const COLD_ENTRY_MAX_REQUESTS = 125;
-/** How many cold entries, each in a new browser context, and warm entries after the last one, the viewer journey times. */
-const COLD_ENTRIES = 3;
-const WARM_ENTRIES = 5;
 /**
  * The dashboard's own API requests on any page, which read no block's data: its icons, its realtime session and
  * the page topics it subscribes to, and the onboarding and system state its shell checks.
@@ -96,74 +87,6 @@ async function compiledTree(ctx, count) {
   }
 }
 
-
-/**
- * The data state each block of the preview frame reports, once none is loading.
- *
- * @param {import("playwright-core").Page} page
- */
-async function previewStates(page) {
-  const deadline = Date.now() + DRAW_TIMEOUT_MS;
-  /** @type {string[]} */
-  let states = [];
-  while (Date.now() < deadline) {
-    const frame = page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
-    states = frame
-      ? await frame
-          .evaluate(() => [...document.querySelectorAll("[data-dms-block-state]")].map((element) => element.getAttribute("data-dms-block-state") ?? ""))
-          .catch(() => [])
-      : [];
-    if (states.length >= Object.keys(LIVE).length && !states.includes("loading")) break;
-    await page.waitForTimeout(POLL_MS);
-  }
-  await page.waitForTimeout(SETTLE_MS);
-  return states;
-}
-
-/**
- * What one entry of the viewer sent until its preview frame drew: each request the network answered, of the page and
- * its frames, and how long the frame took to draw.
- *
- * @typedef {{ requests: { entry: string, kind: string, inPreview: boolean }[], states: string[], drawnMs: number }} ViewerEntry
- */
-
-/**
- * Opens the viewer at `url` in a new page of `context`, and records its requests until the preview frame drew.
- *
- * @param {import("playwright-core").BrowserContext} context
- * @param {string} url
- * @returns {Promise<ViewerEntry>}
- */
-async function viewerEntry(context, url) {
-  const page = await context.newPage();
-  const network = await context.newCDPSession(page);
-  await network.send("Network.enable");
-  /** @type {Map<string, ViewerEntry["requests"][number] & { frameId: string | undefined }>} */
-  const sent = new Map();
-  /** @type {Set<string>} */
-  const fromCache = new Set();
-  /** @type {Set<string>} */
-  const finished = new Set();
-  network.on("Network.requestWillBeSent", ({ requestId, request, type, frameId }) => {
-    if (request.url.startsWith("data:")) return;
-    sent.set(requestId, { entry: `${request.method} ${new URL(request.url).pathname}`, kind: type ?? "Other", inPreview: false, frameId });
-  });
-  network.on("Network.requestServedFromCache", ({ requestId }) => fromCache.add(requestId));
-  network.on("Network.responseReceived", ({ requestId, response }) => {
-    if (response.fromDiskCache || response.fromPrefetchCache) fromCache.add(requestId);
-  });
-  network.on("Network.loadingFinished", ({ requestId }) => finished.add(requestId));
-  const startedAt = Date.now();
-  await page.goto(url);
-  const states = await previewStates(page);
-  const drawnMs = Date.now() - startedAt - SETTLE_MS;
-  const mainFrame = [...sent.values()].find(({ kind }) => kind === "Document")?.frameId;
-  await page.close();
-  const requests = [...sent]
-    .filter(([requestId]) => finished.has(requestId) && !fromCache.has(requestId))
-    .map(([, { entry, kind, frameId }]) => ({ entry, kind, inPreview: frameId !== mainFrame }));
-  return { requests, states, drawnMs };
-}
 
 /**
  * Where each Overview frame's label is painted at the current zoom: each part's box cut to the ancestors that clip
@@ -321,7 +244,7 @@ export const journeys = [
         requests.push({ entry: `${request.method()} ${new URL(request.url()).pathname}`, inPreview: request.frame().url().includes(PREVIEW_PATH) });
       });
       await viewer.goto(new URL(`/mockup?name=${SAMPLE_MOCKUP}&page=live&data=sample`, admin.page.url()).href);
-      const states = await previewStates(viewer);
+      const states = await previewStates(viewer, Object.keys(LIVE).length);
       const frame = viewer.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
       const policy = await frame
         ?.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "")
@@ -343,45 +266,6 @@ export const journeys = [
         ctx.holds("the API requests of the preview frame", requests.length > 0, JSON.stringify(apiOf(true))),
         ctx.holds("the API requests of the page around it", true, JSON.stringify(apiOf(false))),
         ctx.holds("what the preview's policy refused", true, JSON.stringify(refused)),
-      ]);
-    },
-  },
-  {
-    id: "mockup-viewer-cold-entry-requests",
-    title: `a cold-cache entry of the /mockup viewer, its preview frame included, sends fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`,
-    entryPoint: `/mockup?name=${SAMPLE_MOCKUP}`,
-    backend: "dev",
-    async run(/** @type {Ctx} */ ctx) {
-      writeSampleSpec(ctx, [
-        { type: "KpiCard", options: { title: "Revenue", fetchUrl: LIVE.kpi, valueFormat: "currency" } },
-        { type: "ChartCard", options: { title: "Sales", fetchUrl: LIVE.chart, valueFormat: "currency" }, children: [{ id: "chart", type: "ChartArea" }] },
-        { type: "TableView", options: { caption: "Users", fetchUrl: `fixture:${ROWS_FIXTURE}`, rowIdKey: "_id", columns: { name: { name: "Name", type: "string" } } } },
-      ]);
-      await compiledTree(ctx, 3);
-      const admin = await ctx.tab("admin");
-      await admin.signIn("admin");
-      const url = new URL(`/mockup?name=${SAMPLE_MOCKUP}&page=live`, admin.page.url()).href;
-      const cookies = await admin.page.context().cookies();
-      /** @type {ViewerEntry[]} */
-      const colds = [];
-      /** @type {ViewerEntry[]} */
-      const warms = [];
-      for (let run = 0; run < COLD_ENTRIES; run += 1) {
-        const context = await ctx.browser.newContext({ viewport: admin.page.viewportSize() ?? undefined, locale: "en-US", colorScheme: "light" });
-        await context.addCookies(cookies);
-        colds.push(await viewerEntry(context, url));
-        for (let again = 0; run === COLD_ENTRIES - 1 && again < WARM_ENTRIES; again += 1) warms.push(await viewerEntry(context, url));
-        await context.close();
-      }
-      const [entry] = colds;
-      const warm = warms[0];
-      const byKind = (/** @type {ViewerEntry} */ { requests }) =>
-        Object.fromEntries(Object.entries(Object.groupBy(requests, ({ kind, inPreview }) => `${inPreview ? "frame" : "page"} ${kind}`)).map(([key, list]) => [key, list?.length ?? 0]));
-      await ctx.verify("the cold entry stays under the request budget", [
-        ctx.holds("the preview drew the data blocks", entry.states.length >= Object.keys(LIVE).length, JSON.stringify(entry.states)),
-        ctx.holds(`fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`, entry.requests.length < COLD_ENTRY_MAX_REQUESTS, JSON.stringify({ total: entry.requests.length, byKind: byKind(entry) })),
-        ctx.holds("the requests of the cold entry", true, JSON.stringify(entry.requests.map(({ inPreview, entry: line }) => `${inPreview ? "frame" : "page"} ${line}`))),
-        ctx.holds("the warm entry", true, JSON.stringify({ total: warm.requests.length, byKind: byKind(warm), warmDrawnMs: warms.map(({ drawnMs }) => drawnMs), coldDrawnMs: colds.map(({ drawnMs }) => drawnMs) })),
       ]);
     },
   },
