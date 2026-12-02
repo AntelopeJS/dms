@@ -30,12 +30,7 @@ import {
 } from "../../utils/blockPreviewMessages";
 import { capturePreviewFrame } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
-import {
-  PREVIEW_FRAME_ATTRIBUTE,
-  previewHeader,
-  previewPageLayout,
-  previewNavigation,
-} from "./previewNavigation";
+import { PREVIEW_FRAME_ATTRIBUTE, takeRenderChrome } from "./previewNavigation";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -192,6 +187,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   let layoutFrame: number | undefined;
   let lastLayout: string | undefined;
   let isForced = false;
+  let renderId: number | undefined;
 
   function reportLayout(force = false): void {
     if (!inspecting.value) return;
@@ -206,7 +202,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       const layout = JSON.stringify(blocks);
       if (!forced && layout === lastLayout) return;
       lastLayout = layout;
-      postToParent(previewLayoutMessage(blocks));
+      postToParent(previewLayoutMessage(blocks, renderId));
     });
   }
 
@@ -230,10 +226,9 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       locale.value = message.locale ?? locale.value;
       transparent.value = message.transparent ?? transparent.value;
       padding.value = message.padding ?? padding.value;
-      previewNavigation.value = message.navigation;
-      previewHeader.value = message.header;
-      previewPageLayout.value = message.pageLayout;
+      takeRenderChrome(message);
       [params.value, query.value] = [message.params, message.query];
+      renderId = message.renderId;
       revision.value += 1;
     },
     theme: (message) => {

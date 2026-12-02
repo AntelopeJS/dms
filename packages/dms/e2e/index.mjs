@@ -2,7 +2,11 @@ import { fileURLToPath } from "node:url";
 import { test } from "./fixtures.mjs";
 import { loadJourneys } from "./journey-load.mjs";
 import { declareSuite, declaredSuite, suiteJourneys } from "./suite.mjs";
-import { journeysFile, loadSuiteConfig } from "./journeys-config.mjs";
+import {
+  journeysFile,
+  loadSuiteConfig,
+  weightsFile,
+} from "./journeys-config.mjs";
 
 export * from "./fixtures.mjs";
 
@@ -15,6 +19,9 @@ export * from "./fixtures.mjs";
  * @typedef {import("./journeys-config.mjs").JourneysConfig} JourneysConfig The default export of `e2e/journeys.config.ts`
  */
 
+const WEIGHTED_SHARDS = fileURLToPath(
+  new URL("weighted-shards.mjs", import.meta.url),
+);
 const MINUTE = 60_000;
 const CI = Boolean(process.env.CI);
 const DEFAULT_WORKERS = 2;
@@ -43,7 +50,8 @@ function suiteWorkers(value) {
  * own that the global setup starts (one worker when `DMS_E2E_RUN` names
  * the run to drive), one retry on every event, which reports a pass on retry as flaky, a test timeout
  * above the kit's own waits,
- * and the CI reporters. It is plain
+ * the CI reporters, and the weighted-shards reporter that cuts `--shard` by
+ * the seconds in the `test-weights.json` beside the journeys config. It is plain
  * Playwright config, so `defineConfig(e2eConfig(), overrides)` adjusts it.
  * The suite's journeys come from `e2e/journeys.config.ts` and
  * `e2e/journeys/`, or the journeys config `config` names and the
@@ -72,17 +80,23 @@ export function e2eConfig(options = {}) {
     forbidOnly: CI,
     timeout: 15 * MINUTE,
     globalSetup: fileURLToPath(new URL("global-setup.mjs", import.meta.url)),
-    reporter: CI
-      ? [
-          ["list"],
-          ["github"],
-          [
-            "html",
-            { open: "never", outputFolder: `playwright-report${suffix}` },
-          ],
-          ["json", { outputFile: `playwright-report${suffix}/results.json` }],
-        ]
-      : "list",
+    reporter: [
+      ...(CI
+        ? [
+            ["list"],
+            ["github"],
+            [
+              "html",
+              { open: "never", outputFolder: `playwright-report${suffix}` },
+            ],
+            ["json", { outputFile: `playwright-report${suffix}/results.json` }],
+          ]
+        : [["list"]]),
+      [
+        WEIGHTED_SHARDS,
+        { weights: weightsFile(process.cwd(), options.config) },
+      ],
+    ],
     use: { trace: "retain-on-failure", dmsSuite: suite },
     projects: [{ name: "chromium" }],
   };

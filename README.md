@@ -1,12 +1,10 @@
-<img data-illustration src="./docs/media/readme/hero.svg" width="100%" alt="PostgreSQL, MySQL or MariaDB, MongoDB and RethinkDB databases connect into one back office, where pages for Dashboard, Customers, Orders, Products and Invoices appear. Caption: Your database. Your back office.">
+<img data-illustration src="./docs/media/readme/hero.svg" width="100%" alt="Postgres, MySQL/MariaDB or MongoDB databases connect into one back office, where pages for Dashboard, Customers, Orders, Products and Invoices appear. Caption: Your database. Your back office.">
 
 <div align="center">
 
 # AntelopeJS DMS
 
-**The open-source back office for your product.**<br>
-Paste your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB connection string.<br>
-Your coding agent drafts a live mockup you comment on, then builds the admin pages and dashboards as TypeScript in your repo.
+Open-source back office for your database. AI mocks up the admin pages, you comment, then it builds them as TypeScript in your repo.
 
 [Quick start](#quick-start) · [Live demo](https://dms-demo.antelopejs.com) · [Docs](https://dms.antelopejs.com/docs) · [Discord](https://discord.gg/g4pFt6eXqu)
 
