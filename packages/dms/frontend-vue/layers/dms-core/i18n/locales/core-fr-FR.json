@@ -390,9 +390,9 @@
       "contains": "Un mot de passe idéal doit contenir :",
       "upercase": "Au moins une lettre en majuscule",
       "number": "Au moins un chiffre",
-      "special": "Au moins un caractère spécial",
-      "min": "Au moins 8 caractères",
-      "allowed_only": "Uniquement lettres, chiffres et caractères spéciaux autorisés"
+      "special": "Au moins un caractère spécial (symbole, ponctuation ou espace)",
+      "min": "Entre 8 et 128 caractères",
+      "allowed_only": "Aucun caractère de contrôle (tabulation, saut de ligne)"
     },
     "error": {
       "length_code_error": "Le code doit faire 24 caractères",
