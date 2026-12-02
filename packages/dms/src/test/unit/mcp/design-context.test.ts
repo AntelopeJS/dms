@@ -1,0 +1,227 @@
+import { randomBytes } from "node:crypto";
+import { mkdir, rm, rmdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ImplementInterface } from "@antelopejs/interface-core";
+import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+import * as Builder from "@antelopejs/interface-dms-builder";
+import { expect } from "chai";
+import { z } from "zod";
+import * as implementation from "../../../implementations/dms-builder";
+import { answerMcpMessage } from "../../../mcp/protocol";
+import { MCP_TOOLS } from "../../../mcp/tools";
+import { MISSING_FILE, parseFsError } from "../../../mockup";
+import {
+  COMPOSE_THEN_LIST,
+  READ_THE_PREVIEW,
+} from "../../../mockup/design-context";
+import {
+  createDesignFixture,
+  destroyDesignFixture,
+  OP_TIMEOUT,
+} from "../builder/helpers/design-harness";
+import { NAME, sketch, spec, useWorkspace } from "../../helpers/mockup-mcp";
+
+const AnswerSchema = z.object({
+  result: z.object({
+    content: z.array(z.object({ text: z.string() })),
+    isError: z.boolean().optional(),
+  }),
+});
+
+const PREAMBLE = "Design context of this project.";
+const VISION = "Warm, artisanal, calm. Terracotta accents on quiet neutrals.";
+const BANNER = `p6c-banner-${randomBytes(4).toString("hex")}`;
+const BROKEN = `p6c-broken-${randomBytes(4).toString("hex")}`;
+const COMPONENTS = join(process.cwd(), "design", "components");
+
+let sessions = 0;
+
+function newSession(): string {
+  sessions += 1;
+  return `design-context-${sessions}`;
+}
+
+async function call(
+  sessionId: string | undefined,
+  name: string,
+  args: JsonValue,
+): Promise<{ texts: string[]; isError: boolean }> {
+  const reply = await answerMcpMessage(
+    { access: "safe", tools: MCP_TOOLS },
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
+    sessionId,
+  );
+  const { content, isError } = AnswerSchema.parse(reply).result;
+  return { texts: content.map(({ text }) => text), isError: isError === true };
+}
+
+function contextOf(texts: readonly string[]): string | undefined {
+  return texts.find((text) => text.startsWith(PREAMBLE));
+}
+
+const writeSpec = (sessionId: string | undefined) =>
+  call(sessionId, "mockup_write_spec", {
+    mockup: NAME,
+    spec: spec(sketch("<p>a</p>")),
+  });
+
+async function writeDefinition(name: string, json: JsonValue): Promise<void> {
+  await mkdir(COMPONENTS, { recursive: true });
+  await writeFile(join(COMPONENTS, `${name}.json`), JSON.stringify(json));
+}
+
+async function removeIfEmpty(directory: string): Promise<void> {
+  await rmdir(directory).catch((error: unknown) => {
+    const { code } = parseFsError(error);
+    if (code !== MISSING_FILE && code !== "ENOTEMPTY") throw error;
+  });
+}
+
+async function removeDefinitions(): Promise<void> {
+  for (const name of [BANNER, BROKEN]) {
+    await rm(join(COMPONENTS, `${name}.json`), { force: true });
+  }
+  await removeIfEmpty(COMPONENTS);
+  await removeIfEmpty(join(process.cwd(), "design"));
+}
+
+function rowOf(context: string, name: string): string {
+  const row = context
+    .split("\n")
+    .find((line) => line.startsWith(`| \`${name}\` |`));
+  expect(row, `no registry row for ${name}`).to.be.a("string");
+  return row ?? "";
+}
+
+useWorkspace();
+
+describe("[unit] the design context the MCP server gives a design session", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(async () => {
+    createDesignFixture();
+    const written = await call(undefined, "design_update", {
+      action: "Set the brand",
+      theme: { brand: { name: "Maison Ocre" }, roles: { primary: "orange" } },
+      vision: VISION,
+    });
+    expect(written.isError, written.texts[0]).to.equal(false);
+  });
+
+  afterEach(async () => {
+    destroyDesignFixture();
+    await removeDefinitions();
+  });
+
+  it("gives the first mockup answer of a session the brand, its vision, its color roles and public variables, then the registry and the rules (fails when any of them is left out or the tool's own answer moves)", async () => {
+    const { texts, isError } = await writeSpec(newSession());
+
+    expect(isError).to.equal(false);
+    expect(JSON.parse(texts[0] ?? "")).to.include({ ok: true });
+    const context = contextOf(texts) ?? "";
+    expect(texts.indexOf(context)).to.equal(texts.length - 1);
+    expect(context).to.contain("# Maison Ocre");
+    expect(context).to.contain(VISION);
+    expect(context).to.contain("| primary | orange |");
+    expect(context).to.contain("`--ui-primary`");
+    expect(context).to.contain("## Component registry");
+    expect(context).to.contain(COMPOSE_THEN_LIST);
+    expect(context).to.contain(READ_THE_PREVIEW);
+  });
+
+  it("lists every atom of the contract the mockup validator checks, with each of its props, each value an enum prop allows and its slots, and no other component (fails when the registry and the validator drift apart)", async () => {
+    const context = contextOf((await writeSpec(newSession())).texts) ?? "";
+
+    for (const [name, contract] of Object.entries(COMPOSITION_ATOMS)) {
+      const row = rowOf(context, name);
+      expect(row).to.contain(contract.description);
+      for (const [prop, schema] of Object.entries(contract.props)) {
+        expect(row, `${name}.${prop}`).to.contain(`\`${prop}\`:`);
+        const values = z.toJSONSchema(schema).enum ?? [];
+        for (const value of values) {
+          expect(row, `${name}.${prop}`).to.contain(String(value));
+        }
+      }
+      for (const slot of contract.slots) expect(row).to.contain(slot);
+    }
+    const listed = [...context.matchAll(/^\| `(Dms\w+)` \|/gmu)].map(
+      ([, name]) => name,
+    );
+    expect(listed).to.deep.equal(Object.keys(COMPOSITION_ATOMS));
+  });
+
+  it("lists the project's named compositions with their props, and leaves out one the validator refuses (fails when an agent is offered a composition it cannot use)", async () => {
+    await writeDefinition(BANNER, {
+      description: "The loyalty banner of the customer pages.",
+      props: {
+        title: { default: "Loyalty programme", description: "Its heading." },
+      },
+      tree: {
+        component: "DmsCardPanel",
+        children: [
+          { component: "DmsSectionHeader", props: { title: "$props.title" } },
+        ],
+      },
+    });
+    await writeDefinition(BROKEN, { tree: { component: "DmsMarquee" } });
+
+    const context = contextOf((await writeSpec(newSession())).texts) ?? "";
+
+    expect(rowOf(context, BANNER)).to.contain(
+      '`title` (default "Loyalty programme"): Its heading.',
+    );
+    expect(context).to.contain('"uses": "<name>"');
+    expect(context).not.to.contain(BROKEN);
+  });
+
+  it("gives a session the context once, again when the design system or a named composition changes, and each session its own (fails when it repeats on every answer or never comes back)", async () => {
+    const session = newSession();
+
+    expect(contextOf((await writeSpec(session)).texts)).to.be.a("string");
+    expect(
+      contextOf(
+        (await call(session, "mockup_read_spec", { mockup: NAME })).texts,
+      ),
+    ).to.equal(undefined);
+    expect(contextOf((await writeSpec(newSession())).texts)).to.be.a("string");
+
+    await call(undefined, "design_update", {
+      action: "Change the vision",
+      vision: "Cool and precise.",
+    });
+    const changed = contextOf((await writeSpec(session)).texts) ?? "";
+    expect(changed).to.contain("Cool and precise.");
+    expect(contextOf((await writeSpec(session)).texts)).to.equal(undefined);
+
+    await writeDefinition(BANNER, { tree: { component: "DmsCardPanel" } });
+    expect(contextOf((await writeSpec(session)).texts)).to.contain(BANNER);
+  });
+
+  it("stays out of answers outside a design and of a failed design answer (fails when every tool, or an error, carries it)", async () => {
+    const session = newSession();
+
+    const read = await call(session, "design_get", {});
+    expect(read.isError).to.equal(false);
+    expect(contextOf(read.texts)).to.equal(undefined);
+    const missing = await call(session, "mockup_read_spec", { mockup: NAME });
+    expect(missing.isError).to.equal(true);
+    expect(contextOf(missing.texts)).to.equal(undefined);
+    expect(contextOf((await writeSpec(session)).texts)).to.be.a("string");
+  });
+
+  it("keeps the context of the DMS default with a vision under 8 kB, about two V7 contexts (fails when it grows past what a session should carry)", async () => {
+    const context = contextOf((await writeSpec(newSession())).texts) ?? "";
+
+    expect(Buffer.byteLength(context)).to.be.within(1, 8000);
+  });
+});

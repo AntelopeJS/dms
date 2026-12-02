@@ -41,6 +41,11 @@ export interface McpTool {
    * behind its tool search, as `_meta["anthropic/alwaysLoad"]` in `tools/list`.
    */
   alwaysLoad?: boolean;
+  /**
+   * Whether the tool works on a design (a mockup, its build): the protocol
+   * then gives the session the project's design context with its answer.
+   */
+  designContext?: boolean;
   inputSchema: McpInputSchema;
   /**
    * Parses the arguments against the tool's schema, then runs it.

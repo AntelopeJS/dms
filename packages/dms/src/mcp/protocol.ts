@@ -2,6 +2,7 @@ import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
 import { isToolAllowed, type McpAccess } from "./access";
 import type { McpClient } from "./bridge";
+import { withDesignContext } from "./design-context";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
 import {
   type McpInputSchema,
@@ -125,7 +126,11 @@ async function callTool(
       `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`,
     );
   }
-  const result = await runTool(tool, parsed.data.arguments ?? {}, caller);
+  const ran = await runTool(tool, parsed.data.arguments ?? {}, caller);
+  const result =
+    tool.designContext === true && ran.isError !== true
+      ? await withDesignContext(ran, caller.sessionId)
+      : ran;
   const content = result.content.map(({ type, text }) => ({ type, text }));
   return result.isError === true ? { content, isError: true } : { content };
 }

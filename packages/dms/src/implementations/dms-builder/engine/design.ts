@@ -126,6 +126,14 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   };
 }
 
+/** The project's `design/` compiled over the DMS default, or undefined when it does not compile. */
+export function compileProjectDesign(): CompiledDesign | undefined {
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(readDesignFiles().directory),
+  );
+  return isCompiled(compiled) ? compiled : undefined;
+}
+
 export async function getDesign(): Promise<OpResult<DesignStructure>> {
   const files = readDesignFiles();
   let source: DesignSource | undefined;
