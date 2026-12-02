@@ -28,7 +28,7 @@ import { ownLogo } from "../../utils/designSystemView";
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
 /** Where the Design system mode stands: loading, ready, writing a change, or failed with why. */
-export type DesignStatus = "loading" | "ready" | "writing" | "failed";
+type DesignStatus = "loading" | "ready" | "writing" | "failed";
 
 /** A write the history can take back: the change, what made it, and what undoes it. */
 interface DesignEntry {

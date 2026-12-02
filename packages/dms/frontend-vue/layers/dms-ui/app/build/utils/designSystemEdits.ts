@@ -20,10 +20,10 @@ export type DensityChoice = (typeof DENSITY_CHOICES)[number];
 export type FontSlot = "sans" | "mono";
 
 /** The name of the palette a seed colour writes (D39), which the primary role then reads. */
-export const SEED_PALETTE = "seed";
+const SEED_PALETTE = "seed";
 
 /** The palette of the DMS default's neutral role: picking it gives the surfaces back to the DMS default. */
-export const DMS_NEUTRAL_PALETTE = "neutral";
+const DMS_NEUTRAL_PALETTE = "neutral";
 
 /** A logo file sent with a change, as design_update takes it. */
 export interface DesignUpload {
@@ -128,7 +128,7 @@ const SURFACES: Record<DesignScheme, Record<string, PaletteStep>> = {
 };
 
 /** `value` at the dotted `path`, as nested groups of a token file. */
-export function atPath(path: string, value: DesignJson): DesignJsonObject {
+function atPath(path: string, value: DesignJson): DesignJsonObject {
   const [key = "", ...rest] = path.split(".");
   return { [key]: rest.length === 0 ? value : atPath(rest.join("."), value) };
 }

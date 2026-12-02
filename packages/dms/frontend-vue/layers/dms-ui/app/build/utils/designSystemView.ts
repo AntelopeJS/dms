@@ -266,7 +266,7 @@ const ROLE_FILLS: Record<Exclude<DesignRole, "neutral">, string> = {
 };
 
 /** The label a solid fill of a role draws: the fill, the ink, and their contrast. */
-export interface OnFill {
+interface OnFill {
   fill: string;
   ink: string;
   ratio: number;

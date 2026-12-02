@@ -24,7 +24,6 @@ const RADIUS = {
   },
 };
 
-/** The builder's engine itself: the unit harness does not enable the builder the interface routes to. */
 const ENGINE: DesignOperations = {
   get: getDesign,
   update: updateDesign,

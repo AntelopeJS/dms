@@ -75,7 +75,7 @@ const publicVariable = z.object({
   type: z.string().optional(),
   description: z.string().optional(),
 });
-export type DesignPublicVariable = z.infer<typeof publicVariable>;
+type DesignPublicVariable = z.infer<typeof publicVariable>;
 
 const answerSchema = z.object({
   ok: z.literal(true),
@@ -137,7 +137,7 @@ export interface DesignSnapshot {
   hostedFonts: readonly string[];
 }
 
-export type DesignAnswer<T> =
+type DesignAnswer<T> =
   { ok: true; data: T } | { ok: false; error: DesignRefusal };
 
 /** What `GET /api/mockup-design` answered, or undefined when it is not shaped like an answer. */
