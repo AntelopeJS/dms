@@ -25,6 +25,14 @@ export const COMPOSITION_TYPE = "Composition";
 
 const DEFINITION_FILE = /^(.+)\.json$/;
 
+/** The named composition the file `file` of `design/components/` holds, or undefined when it holds none. */
+export function definitionNameOf(file: string): string | undefined {
+  const name = DEFINITION_FILE.exec(file)?.[1];
+  return name && compositionNameSchema.safeParse(name).success
+    ? name
+    : undefined;
+}
+
 /** Where a project keeps its named compositions: `design/components/` at its root. */
 export function compositionsDirectory(projectRoot: string): string {
   return join(projectRoot, "design", "components");
@@ -119,10 +127,7 @@ export async function readDefinitions(
     if (parseFsError(error).code === MISSING_FILE) return new Map();
     throw error;
   }
-  const names = files.flatMap((file) => {
-    const name = DEFINITION_FILE.exec(file)?.[1];
-    return name && compositionNameSchema.safeParse(name).success ? [name] : [];
-  });
+  const names = files.flatMap((file) => definitionNameOf(file) ?? []);
   const reads = await Promise.all(
     names.map(async (name) => {
       const read = await readDefinitionFile(projectRoot, name);

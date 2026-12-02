@@ -1,13 +1,15 @@
 import { type FSWatcher, watch } from "node:fs";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { keepDefinitions } from "./composition-history";
-import { compositionsDirectory, readDefinitions } from "./compositions";
+import {
+  compositionsDirectory,
+  definitionNameOf,
+  readDefinitions,
+} from "./compositions";
 import { MISSING_FILE, parseFsError } from "./files";
 
 /** How long a burst of writes to one definition is waited out before it is read. */
 const SETTLE_MS = 40;
-
-const DEFINITION_FILE = /^(.+)\.json$/;
 
 /**
  * A watch on a project's `design/components/`: once the writes to a named
@@ -52,8 +54,7 @@ export class DefinitionsWatch {
   }
 
   private fileChanged(filename: string | null): void {
-    const name =
-      filename === null ? "" : (DEFINITION_FILE.exec(filename)?.[1] ?? "");
+    const name = filename === null ? "" : (definitionNameOf(filename) ?? "");
     if (filename !== null && !name) return;
     clearTimeout(this.timers.get(name));
     this.timers.set(
