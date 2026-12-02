@@ -257,15 +257,13 @@ class ResolverReader {
     followed: readonly string[],
   ): (readonly SourceToken[])[] {
     this.#sources += 1;
-    if (this.#sources > SOURCE_COUNT) {
-      if (this.#sources === SOURCE_COUNT + 1) {
-        this.report(
-          at,
-          `takes the resolver document past ${SOURCE_COUNT} sources, the most it may expand to`,
-        );
-      }
-      return [];
+    if (this.#sources === SOURCE_COUNT + 1) {
+      this.report(
+        at,
+        `takes the resolver document past ${SOURCE_COUNT} sources, the most it may expand to`,
+      );
     }
+    if (this.#sources > SOURCE_COUNT) return [];
     if (!isReference(entry)) {
       return [readTokens(entry, this.file, this.source.issues)];
     }

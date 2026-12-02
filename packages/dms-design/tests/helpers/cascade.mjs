@@ -78,10 +78,6 @@ const specificity = (selector) =>
   );
 
 /**
- * The value of `variable` on `element` as a browser cascades the compiled CSS:
- * among the rules that match the element and declare the variable, the later
- * layer wins, then the higher specificity, then the later rule; an element no
- * such rule matches inherits the value of its parent.
  * @param {readonly Rule[]} rules
  * @param {string} variable
  * @param {Element} element
@@ -130,8 +126,6 @@ const CONTEXTS = {
 };
 
 /**
- * The value of `variable` in each context the DMS toggles, the classes on the
- * root element or `.dark` on a part of the page.
  * @param {string} css
  * @param {string} variable
  * @returns {Record<string, string | undefined>}

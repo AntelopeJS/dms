@@ -281,11 +281,13 @@ export function compileDesign(
     values.get(input) ?? new Map<string, string>();
   const cascade = new Cascade();
   for (const block of BLOCKS) {
-    const own = formulas.get(block.name) ?? new Map<string, string>();
     cascade.add(
       block,
       new Map([...formulasHeldBy(block, formulas), ...valuesOf(block.input)]),
-      new Set([...variablesDeclaredIn(sources, block.name), ...own.keys()]),
+      new Set([
+        ...variablesDeclaredIn(sources, block.name),
+        ...(formulas.get(block.name)?.keys() ?? []),
+      ]),
     );
   }
   const darkFormulas = formulasHeldBy(DARK_BLOCK, formulas);
