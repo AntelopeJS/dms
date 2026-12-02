@@ -35,8 +35,8 @@ import MockupTopBar from "./MockupTopBar.vue";
  * workbench draws the top bar and, under it, the view of the current mode:
  * Pages, described above, or Design system, the project's design system
  * drawn on a board and tuned from its inspector. The top bar counts the
- * mockup's health, which its panel lists with "Go to". A mode's view is drawn the
- * first time it is opened and stays mounted, hidden, while another shows,
+ * mockup's health, which its panel lists with "Go to". A mode's view is
+ * drawn the first time it is opened and stays mounted, hidden, while another shows,
  * so the page previews of Pages never load again.
  */
 const props = defineProps<{

@@ -134,7 +134,6 @@ const ownInk = z.object({
   ui: z.record(z.string(), z.object({ $value: z.object({ hex: z.string() }) })),
 });
 
-/** The `--ui-on-<role>` colours a token file of the project sets. */
 function ownInks(tokens: DesignJsonObject): Map<string, string> {
   const own = ownInk.safeParse(tokens);
   if (!own.success) return new Map();
@@ -153,7 +152,6 @@ function luminance(hex: string): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
-/** Black or white, whichever reads better on `fill`, as the compiler falls back to. */
 function inkOn(fill: string): string {
   const light = luminance(fill);
   return (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) ? "#000000" : "#ffffff";

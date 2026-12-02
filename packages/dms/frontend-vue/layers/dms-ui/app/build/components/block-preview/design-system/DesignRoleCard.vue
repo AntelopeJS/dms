@@ -33,7 +33,7 @@ const props = defineProps<{
   scheme: DesignScheme;
   findings: readonly ContrastFinding[];
   /** Moves on each "Go to" that leads to this card. */
-  focus: number | undefined;
+  focusedAt: number | undefined;
 }>();
 const emit = defineEmits<{ health: [] }>();
 const { t } = useI18n();
@@ -50,13 +50,13 @@ function bringIntoView(): void {
 }
 
 watch(
-  () => props.focus,
+  () => props.focusedAt,
   (at) => {
     if (at !== undefined) bringIntoView();
   },
 );
 onMounted(() => {
-  if (props.focus !== undefined) bringIntoView();
+  if (props.focusedAt !== undefined) bringIntoView();
 });
 onBeforeUnmount(() => clearTimeout(unfocus));
 

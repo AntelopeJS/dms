@@ -34,8 +34,7 @@ const CUSTOMERS = {
   ],
 };
 
-/** A design whose project sets white on the primary fill, in light only. */
-const WHITE_ON_PRIMARY = {
+const WHITE_ON_PRIMARY_LIGHT = {
   theme: {},
   tokens: {
     base: {},
@@ -118,7 +117,7 @@ describe("the Health badge and panel", () => {
   });
 
   it("reports white the project sets on the primary fill, with the contrast the compiler would reach, and marks the primary card (fails when a manual override goes unreported)", async () => {
-    const design = fakeDesign(WHITE_ON_PRIMARY);
+    const design = fakeDesign(WHITE_ON_PRIMARY_LIGHT);
     await mount(design);
 
     expect(find("[data-dms-mockup-health]")?.textContent).toContain(

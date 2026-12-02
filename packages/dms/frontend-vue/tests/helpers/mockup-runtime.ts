@@ -146,7 +146,6 @@ const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
     : null;
 UModal.props = ["open", "title"];
 
-/** Stands in for Nuxt UI's slideover: drawn in place while open, its title and body, closed through `update:open`. */
 const USlideover: FunctionalComponent<
   { open?: boolean; title?: string },
   ["update:open"]

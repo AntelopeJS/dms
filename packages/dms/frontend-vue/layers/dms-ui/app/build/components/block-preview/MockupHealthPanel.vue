@@ -53,14 +53,14 @@ function message(finding: HealthFinding): string {
     scheme: t(`dms.mockup.design_system.scheme_${finding.scheme}`),
     text: finding.text,
     surface: finding.surface,
-    computed: finding.computed ?? "",
+    computed: finding.computedRatio ?? "",
   };
   if (finding.pair !== "on-fill") {
     return t(`${K}.contrast_${finding.pair.replace("-", "_")}`, values);
   }
-  if (!finding.own) return t(`${K}.contrast_on_fill`, values);
+  if (!finding.ownInk) return t(`${K}.contrast_on_fill`, values);
   return t(
-    finding.computed === undefined
+    finding.computedRatio === undefined
       ? `${K}.contrast_own_ink`
       : `${K}.contrast_own_ink_computed`,
     values,

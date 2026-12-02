@@ -29,14 +29,12 @@ import type { DesignSystem } from "./useDesignSystem";
 
 const INK_TOKEN = /^ui\.(on-[a-z]+)$/;
 
-/** The project's own `--ui-on-<role>` tokens. */
 function ownInks(tokens: readonly AdvancedToken[]): AdvancedToken[] {
   return tokens.filter(
     (token) => INK_TOKEN.test(token.path) && token.ownFiles.length > 0,
   );
 }
 
-/** The patch that takes the project's own labels out, so the compiler chooses them again. */
 function withoutOwnInks(inks: readonly AdvancedToken[]): DesignPatch {
   const byFile = new Map<TokenFile, Record<string, null>>();
   for (const { path, ownFiles } of inks) {
@@ -53,16 +51,16 @@ function withoutOwnInks(inks: readonly AdvancedToken[]): DesignPatch {
   };
 }
 
-/** A role card the board shows and brings into view, `at` telling one "Go to" from the next. */
+/** A role card the board shows and brings into view, `focusedAt` telling one "Go to" from the next. */
 export interface HealthFocus {
   role: DesignRole | undefined;
-  at: number;
+  focusedAt: number;
 }
 
 interface DesignHealthOptions {
   design: DesignSystem;
   /** Every variable the board draws in each scheme. */
-  drawn: Readonly<Ref<DesignValues | undefined>>;
+  canvasValues: Readonly<Ref<DesignValues | undefined>>;
   issues: Readonly<Ref<readonly MockupIssue[]>>;
   warnings: Readonly<Ref<readonly MockupIssue[]>>;
   mode: Ref<MockupMode>;
@@ -110,7 +108,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
   const findings = computed<HealthFinding[]>(() =>
     designHealth({
       values: design.shown.value,
-      drawn: options.drawn.value,
+      canvasValues: options.canvasValues.value,
       ownInks: new Set(inks.value.map(({ name }) => name)),
       computedInks: computedInks.value,
       issues: options.issues.value,
@@ -142,7 +140,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
     if (place.mode === "design") {
       options.mode.value = "design";
       if (place.scheme) options.canvasScheme.value = place.scheme;
-      focus.value = { role: place.role, at: Date.now() };
+      focus.value = { role: place.role, focusedAt: Date.now() };
       return;
     }
     options.mode.value = "pages";

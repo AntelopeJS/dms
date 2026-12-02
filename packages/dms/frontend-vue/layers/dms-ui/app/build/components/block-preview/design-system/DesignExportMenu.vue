@@ -12,7 +12,8 @@ import { brandName } from "../../../utils/designSystemView";
 
 /**
  * Export of what `design/` holds (D42): one DTCG document another tool
- * reads, or the `DESIGN.md` an agent reads, each saved as a file.
+ * reads, offered once `design/` exists, or the `DESIGN.md` an agent reads,
+ * each saved as a file.
  */
 const props = defineProps<{ design: DesignSystem }>();
 const { t } = useI18n();
@@ -36,6 +37,7 @@ const items = computed(() =>
   DESIGN_EXPORT_FORMATS.map((format) => ({
     label: t(`${K}.export_${format}`),
     icon: format === "dtcg" ? "i-ph-brackets-curly" : "i-ph-file-text",
+    disabled: format === "dtcg" && !props.design.snapshot.value?.exists,
     onSelect: () => detach(save(format)),
   })),
 );

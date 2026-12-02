@@ -140,7 +140,6 @@ function inverseOf(
   };
 }
 
-/** The values `design/` with `patch` over it compiles to, nothing written; undefined when the dev server refuses it. */
 async function compile(
   options: DesignSystemOptions,
   patch: DesignPatch,

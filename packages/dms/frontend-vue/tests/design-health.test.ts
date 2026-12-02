@@ -10,8 +10,7 @@ import {
 import type { DesignValues } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const dmsDefault = dmsDefaultDesign();
-/** The DMS default as P1d compiles it, its on-colours chosen by contrast: every pair at AA or more. */
-const DMS: DesignValues = compileDesign(
+const COMPILED_DMS_DEFAULT: DesignValues = compileDesign(
   dmsDefault.sources,
   dmsDefault,
 ).resolved;
@@ -27,8 +26,8 @@ function dms(
   dark: Record<string, string> = {},
 ): DesignValues {
   return {
-    light: { ...DMS.light, ...light },
-    dark: { ...DMS.dark, ...dark },
+    light: { ...COMPILED_DMS_DEFAULT.light, ...light },
+    dark: { ...COMPILED_DMS_DEFAULT.dark, ...dark },
   };
 }
 
@@ -36,7 +35,7 @@ function input(overrides: Partial<HealthInput> = {}): HealthInput {
   const values = overrides.values ?? dms();
   return {
     values,
-    drawn: {
+    canvasValues: {
       light: { ...DECLARED.light, ...values.light },
       dark: { ...DECLARED.light, ...DECLARED.dark, ...values.dark },
     },
@@ -86,8 +85,8 @@ describe("the design system's health", () => {
       "warning on-fill primary dark 3.14",
     ]);
     expect(findings[0]).toMatchObject({
-      own: true,
-      computed: 5.86,
+      ownInk: true,
+      computedRatio: 5.86,
       text: "#ffffff",
       surface: "#ff00ff",
     });

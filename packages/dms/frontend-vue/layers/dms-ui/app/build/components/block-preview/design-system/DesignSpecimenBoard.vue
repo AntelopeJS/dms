@@ -116,7 +116,7 @@ const radiusAndDensity = computed(() =>
         :values="values"
         :scheme="scheme"
         :findings="roleFindings(findings, role, scheme)"
-        :focus="focus?.role === role ? focus.at : undefined"
+        :focused-at="focus?.role === role ? focus.focusedAt : undefined"
         @health="emit('health')"
       />
       <section

@@ -19,13 +19,11 @@ function cardSurface() {
 }
 
 /**
- * Writes `design/` with one light token, `ui.<name>`, set to `hex`.
- *
  * @param {string} root
  * @param {string} hex
- * @param {string} [name]
+ * @param {string} [token]
  */
-function writeDesign(root, hex, name = "bg") {
+function writeLightToken(root, hex, token = "bg") {
   /** @param {string} path @param {unknown} value */
   const write = (path, value) => {
     const file = join(root, "design", path);
@@ -45,7 +43,7 @@ function writeDesign(root, hex, name = "bg") {
   });
   const components = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
   write("tokens/light.tokens.json", {
-    ui: { [name]: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
+    ui: { [token]: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
   });
 }
 
@@ -88,8 +86,6 @@ const status = (page, prefix) =>
     );
 
 /**
- * The Health findings the panel lists, each with its kind and, for a contrast, its role.
- *
  * @param {import("@playwright/test").Page} page
  */
 const healthRows = (page) =>
@@ -100,8 +96,6 @@ const healthRows = (page) =>
   );
 
 /**
- * Opens the Health panel from the top bar and waits for its list.
- *
  * @param {import("@playwright/test").Page} page
  */
 async function openHealth(page) {
@@ -118,7 +112,7 @@ export const journeys = [
     entryPoint: "design/tokens/light.tokens.json, edited while ajs dms dev serves the dashboard",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
-      writeDesign(root, BEFORE);
+      writeLightToken(root, BEFORE);
       try {
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
@@ -129,7 +123,7 @@ export const journeys = [
         await tab.page.evaluate(() => {
           document.documentElement.dataset.designEdit = "open";
         });
-        writeDesign(root, AFTER);
+        writeLightToken(root, AFTER);
         const repainted = await tab.page
           .waitForFunction((hex) => getComputedStyle(document.documentElement).getPropertyValue("--ui-bg").trim() === hex, AFTER, { timeout: REPAINT_TIMEOUT_MS })
           .then(
@@ -214,7 +208,7 @@ export const journeys = [
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
       const name = "health";
-      writeDesign(root, "#ffffff", "on-primary");
+      writeLightToken(root, "#ffffff", "on-primary");
       writeSpec(ctx, name, {
         title: "Health",
         pages: [

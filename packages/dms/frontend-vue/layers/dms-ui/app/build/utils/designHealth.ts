@@ -29,9 +29,9 @@ export interface ContrastFinding {
   text: string;
   surface: string;
   /** For a label on a fill: the project sets the label's colour itself. */
-  own: boolean;
+  ownInk: boolean;
   /** For a label the project sets: the contrast of the label the compiler would choose. */
-  computed?: number;
+  computedRatio?: number;
 }
 
 export interface SpecFinding {
@@ -59,10 +59,10 @@ export interface HealthInput {
   /** The design's compiled values, which the solid labels are chosen on. */
   values: DesignValues | undefined;
   /** Every variable the board draws in each scheme, the stylesheets' declarations under the compiled values. */
-  drawn: DesignValues | undefined;
+  canvasValues: DesignValues | undefined;
   /** The `--ui-on-<role>` variables the project sets itself. */
   ownInks: ReadonlySet<string>;
-  /** The compiled values with the project's own labels taken out: what the compiler would choose. */
+  /** The compiled values with the project's own inks taken out: what the compiler would choose. */
   computedInks: DesignValues | undefined;
   issues: readonly MockupIssue[];
   warnings: readonly MockupIssue[];
@@ -120,10 +120,10 @@ const TEXT_PROBES: readonly TextProbe[] = [
 ];
 
 function textFindings(
-  drawn: DesignValues,
+  canvasValues: DesignValues,
   scheme: DesignScheme,
 ): ContrastFinding[] {
-  const variables = drawn[scheme];
+  const variables = canvasValues[scheme];
   const surface = resolvedColour(variables, "--ui-bg");
   if (surface === undefined) return [];
   return TEXT_PROBES.flatMap((probe): ContrastFinding[] => {
@@ -141,13 +141,13 @@ function textFindings(
         ratio,
         text,
         surface,
-        own: false,
+        ownInk: false,
       },
     ];
   });
 }
 
-function labelFindings(
+function inkFindings(
   input: HealthInput,
   values: DesignValues,
   scheme: DesignScheme,
@@ -156,9 +156,9 @@ function labelFindings(
     const label = onFill(values, role, scheme);
     const severity = label && severityOf(label.ratio);
     if (!label || !severity) return [];
-    const own = input.ownInks.has(`--ui-on-${role}`);
-    const computed =
-      own && input.computedInks
+    const ownInk = input.ownInks.has(`--ui-on-${role}`);
+    const computedRatio =
+      ownInk && input.computedInks
         ? onFill(input.computedInks, role, scheme)?.ratio
         : undefined;
     const finding: ContrastFinding = {
@@ -170,9 +170,9 @@ function labelFindings(
       ratio: label.ratio,
       text: label.ink,
       surface: label.fill,
-      own,
+      ownInk,
     };
-    if (computed !== undefined) finding.computed = computed;
+    if (computedRatio !== undefined) finding.computedRatio = computedRatio;
     return [finding];
   });
 }
@@ -188,10 +188,10 @@ const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
  * issues and warnings, which carry the sketches' vocabulary findings.
  */
 export function designHealth(input: HealthInput): HealthFinding[] {
-  const { values, drawn } = input;
+  const { values, canvasValues } = input;
   const contrast = DESIGN_SCHEMES.flatMap((scheme) => [
-    ...(values ? labelFindings(input, values, scheme) : []),
-    ...(drawn ? textFindings(drawn, scheme) : []),
+    ...(values ? inkFindings(input, values, scheme) : []),
+    ...(canvasValues ? textFindings(canvasValues, scheme) : []),
   ]);
   const findings: HealthFinding[] = [
     ...(input.designProblem === undefined
@@ -215,14 +215,10 @@ export function designHealth(input: HealthInput): HealthFinding[] {
       ...warning,
     })),
   ];
-  return findings
-    .map((finding, index) => ({ finding, index }))
-    .sort(
-      (left, right) =>
-        SEVERITY_ORDER[left.finding.severity] -
-          SEVERITY_ORDER[right.finding.severity] || left.index - right.index,
-    )
-    .map(({ finding }) => finding);
+  return findings.sort(
+    (left, right) =>
+      SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity],
+  );
 }
 
 const SPEC_PAGE = /^\/pages\/(\d+)(\/tree\/\d+(?:\/children\/\d+)*)?/;
@@ -241,14 +237,14 @@ export function healthPlace(finding: HealthFinding): HealthPlace | undefined {
     : { mode: "pages", page: index, pointer: `/pages/${index}${node}` };
 }
 
-/** A stable key for `finding` among the others. */
+/** A key unique to `finding` among the others. */
 export function healthKey(finding: HealthFinding, index: number): string {
   return finding.kind === "contrast"
     ? `contrast:${finding.pair}:${finding.role}:${finding.scheme}`
     : `${finding.kind}:${index}`;
 }
 
-/** The contrast findings that mark the card of `role` on a board drawn in `scheme`. */
+/** The contrast findings that mark the card of `role` on a board canvasValues in `scheme`. */
 export function roleFindings(
   findings: readonly HealthFinding[],
   role: DesignRole,

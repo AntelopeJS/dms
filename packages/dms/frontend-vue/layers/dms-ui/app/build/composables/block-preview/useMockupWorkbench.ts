@@ -118,11 +118,6 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/**
- * The editor's mode, light or dark for its canvas alone, and the project's
- * design system, which every mode reads, with every variable it draws in
- * each scheme: the stylesheets' declarations under its values.
- */
 function useWorkbenchDesign() {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
@@ -341,7 +336,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
   const edits = useWorkbenchEditing(options, mockup, studio);
   const health = useDesignHealth({
     design: studio.design,
-    drawn: studio.canvasValues,
+    canvasValues: studio.canvasValues,
     issues: mockup.issues,
     warnings: mockup.warnings,
     mode: studio.mode,
