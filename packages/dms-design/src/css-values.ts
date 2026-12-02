@@ -96,7 +96,7 @@ function cubicBezier(points: CubicBezierValue): string {
   return `cubic-bezier(${points.map(formatNumber).join(", ")})`;
 }
 
-function shadow(layers: readonly ShadowLayer[]): string {
+function shadow(layers: readonly ShadowLayer[], colorText: ColorText): string {
   return layers
     .map((layer) => {
       const lengths = [
@@ -105,15 +105,20 @@ function shadow(layers: readonly ShadowLayer[]): string {
         layer.blur,
         layer.spread,
       ].map(dimension);
-      return `${layer.inset ? "inset " : ""}${lengths.join(" ")} ${color(layer.color)}`;
+      return `${layer.inset ? "inset " : ""}${lengths.join(" ")} ${colorText(layer.color)}`;
     })
     .join(", ");
 }
 
-export function cssValue(typed: TypedValue): string {
+type ColorText = (value: ColorValue) => string;
+
+export function cssValue(
+  typed: TypedValue,
+  colorText: ColorText = color,
+): string {
   switch (typed.type) {
     case "color":
-      return color(typed.value);
+      return colorText(typed.value);
     case "dimension":
     case "duration":
       return dimension(typed.value);
@@ -125,11 +130,11 @@ export function cssValue(typed: TypedValue): string {
     case "cubicBezier":
       return cubicBezier(typed.value);
     case "shadow":
-      return shadow(typed.value);
+      return shadow(typed.value, colorText);
     case "strokeStyle":
       return typed.value;
     case "border":
-      return `${dimension(typed.value.width)} ${typed.value.style} ${color(typed.value.color)}`;
+      return `${dimension(typed.value.width)} ${typed.value.style} ${colorText(typed.value.color)}`;
     case "transition":
       return `${dimension(typed.value.duration)} ${cubicBezier(typed.value.timingFunction)} ${dimension(typed.value.delay)}`;
   }

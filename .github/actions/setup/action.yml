@@ -5,7 +5,7 @@ description: >
 
 inputs:
   interface:
-    description: Also build the interface, which the runtime and some Vue tests import.
+    description: Also build the interface and the design compiler, which the runtime, the Vue layer and its tests import.
     default: "false"
 
 runs:
@@ -33,8 +33,6 @@ runs:
     - shell: bash
       run: pnpm install --frozen-lockfile
 
-    # The runtime compiles against the interface's declarations, so the
-    # interface is built before anything reads them.
     - if: inputs.interface == 'true'
       shell: bash
-      run: pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder build
+      run: pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build

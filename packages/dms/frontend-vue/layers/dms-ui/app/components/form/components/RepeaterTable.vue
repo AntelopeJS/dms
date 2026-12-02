@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { useId, type VNodeChild } from "vue";
 import { EYEBROW_CLASS } from "../../../build/utils/eyebrow";
 import {
@@ -104,7 +105,7 @@ function cellValue(
   column: RepeaterTableColumn,
   row: RepeaterTableProps["rows"][number],
 ) {
-  const value = row[column.id];
+  const value = ownValue(row, column.id);
   const relation = relationRows.get(column.id);
   if (!relation) return value;
   return joinRelationValue(

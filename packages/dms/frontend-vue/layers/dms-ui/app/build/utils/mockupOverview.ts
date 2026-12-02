@@ -24,6 +24,23 @@ const ROW_GAP = 400;
  */
 export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
 
+/**
+ * The least zoom, in the percent the zoom control shows, at which a frame
+ * hovered or picked shows its Open button: below it the frames are too small
+ * for the button, and a double-click or Enter opens the page instead.
+ */
+export const OVERVIEW_OPEN_BUTTON_MIN_PERCENT = 40;
+
+/** `zoom` in the whole percent the zoom control shows. */
+export function zoomPercent(zoom: number): number {
+  return Math.round(zoom * 100);
+}
+
+/** Whether a frame drawn at `zoom` is large enough to show its Open button. */
+export function showsOpenButton(zoom: number): boolean {
+  return zoomPercent(zoom) >= OVERVIEW_OPEN_BUTTON_MIN_PERCENT;
+}
+
 /** How many screen pixels of wheel turn the zoom by a factor of e. */
 const WHEEL_PIXELS_PER_ZOOM = 100;
 

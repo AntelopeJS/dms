@@ -3,6 +3,7 @@ import {
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
+import type { MockupSpecPage } from "./mockupSpec";
 
 /**
  * The layouts a mockup page is drawn in, named after their factories:
@@ -94,6 +95,21 @@ export function isPreviewPageLayout(
     isLayoutType(value.type) &&
     (value.options === undefined || isLayoutOptions(value.options))
   );
+}
+
+/** A page's `layout`: as `spec.json` writes it (a layout's name, or `{ type, options }`), or as the viewer's state holds it. */
+export type PageLayoutField = PreviewPageLayout | MockupSpecPage[string];
+
+/** The layout `layout` names: `default` when the page names none, nothing when it names no layout the pages take. */
+export function pageLayoutType(
+  layout: PageLayoutField | undefined,
+): PreviewPageLayoutType | undefined {
+  if (layout === undefined) return "default";
+  const name =
+    isObject(layout) && layout !== null && !Array.isArray(layout)
+      ? layout.type
+      : layout;
+  return PREVIEW_PAGE_LAYOUTS.find((type) => type === name);
 }
 
 /** Whether `value` is absent, or a layout a page is drawn in. */

@@ -124,7 +124,10 @@ describe("updating the tokens of design/", function () {
     expect(readDesignJson("tokens/light.tokens.json")).to.deep.equal({
       ui: { radius: REM_HALF },
     });
-    expect(updated.changed.light).to.deep.equal({ "--ui-radius": "0.5rem" });
+    expect(updated.changed.light).to.include({
+      "--ui-radius": "0.5rem",
+      "--radius-md": "calc(0.5rem * 1.5)",
+    });
     expect(updated.changed.dark).to.deep.equal({});
     const design = expectOk(await GetDesign(), "GetDesign");
     expect(design.editable && design.document.tokens.light).to.deep.equal({
@@ -196,7 +199,7 @@ describe("updating the tokens of design/", function () {
       ),
       "UpdateDesign",
     );
-    expect(updated.changed.light).to.deep.equal({ "--ui-radius": null });
+    expect(updated.changed.light["--ui-radius"]).to.equal("calc(0.5rem / 1.5)");
     expect(designFileNames()).to.deep.equal(["theme.json"]);
     expect(readDesignJson("theme.json")).to.deep.equal({
       roles: { primary: "violet" },

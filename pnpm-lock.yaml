@@ -308,12 +308,18 @@ importers:
       rimraf:
         specifier: ^6.1.3
         version: 6.1.4
+      tailwindcss:
+        specifier: ^4.0.0
+        version: 4.3.5
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
 
   packages/dms/frontend-vue:
     dependencies:
+      '@antelopejs/dms-design':
+        specifier: workspace:~
+        version: link:../../dms-design
       '@codemirror/autocomplete':
         specifier: ^6.18.6
         version: 6.20.4

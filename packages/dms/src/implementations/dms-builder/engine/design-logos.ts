@@ -28,18 +28,11 @@ import { isString } from "./scalar-guards";
 
 export type { LogoPaths } from "./design-legacy-logos";
 
-/** The only folder of the design directory the dashboard serves files from. */
 export const BRAND_DIRECTORY = "brand";
 
 const OWNED_DESIGN_LOGO = new RegExp(`^${BRAND_DIRECTORY}/${OWNED_LOGO_NAME}$`);
 
 const PATH_SEGMENT = /^[\w.-]+$/;
-
-/**
- * A path an earlier builder gave a logo in the layer's `public/`: rooted,
- * never climbing out, and never `//host/…`.
- */
-const PUBLIC_PATH = /^\/(?!\/)(?!.*\.\.)[\w./-]+$/;
 
 /**
  * `brand.logo` of a design's `theme.json`: the file of each slot, light and
@@ -96,7 +89,6 @@ export interface StagedDesignLogos {
   issues: ValidationIssue[];
 }
 
-/** A slot and a mode, as `default.light`. */
 type SlotMode = `${LogoSlot}.${LogoMode}`;
 
 interface StagedFile {
@@ -109,16 +101,22 @@ function keyOf(slot: LogoSlot, mode: LogoMode): SlotMode {
   return `${slot}.${mode}`;
 }
 
+function isPlainSegment(segment: string): boolean {
+  return PATH_SEGMENT.test(segment) && segment !== "." && segment !== "..";
+}
+
 function isDesignPath(value: string): boolean {
   const segments = value.split("/");
   return (
     segments.length > 1 &&
     segments[0] === BRAND_DIRECTORY &&
-    segments.every(
-      (segment) =>
-        PATH_SEGMENT.test(segment) && segment !== "." && segment !== "..",
-    )
+    segments.every(isPlainSegment)
   );
+}
+
+function isRootedPublicPath(value: string): boolean {
+  const [root, ...segments] = value.split("/");
+  return root === "" && segments.length > 0 && segments.every(isPlainSegment);
 }
 
 function isFile(filePath: string): boolean {
@@ -129,11 +127,22 @@ function readFile(filePath: string): Buffer | undefined {
   return isFile(filePath) ? fs.readFileSync(filePath) : undefined;
 }
 
+function isFileInside(designDirectory: string, designPath: string): boolean {
+  const filePath = path.join(designDirectory, designPath);
+  if (!isFile(filePath)) {
+    return false;
+  }
+  const inside = path.relative(
+    fs.realpathSync(designDirectory),
+    fs.realpathSync(filePath),
+  );
+  return !inside.startsWith("..") && !path.isAbsolute(inside);
+}
+
 class LogoStaging {
   readonly issues: ValidationIssue[] = [];
   readonly files: StagedFile[] = [];
-  /** The path in the design directory each slot and mode gets. */
-  readonly chosen = new Map<SlotMode, string>();
+  readonly designPathBySlotMode = new Map<SlotMode, string>();
 
   constructor(private readonly change: DesignLogoChange) {}
 
@@ -152,7 +161,7 @@ class LogoStaging {
       this.files.push(file);
     }
     file.slots.push(logo.slot);
-    this.chosen.set(keyOf(logo.slot, logo.mode), file.path);
+    this.designPathBySlotMode.set(keyOf(logo.slot, logo.mode), file.path);
   }
 
   check(pointer: string, file: LogoFile): CheckedLogo | undefined {
@@ -185,7 +194,7 @@ class LogoStaging {
     const pointer = `/logos/${slot}/${mode}`;
     const { designDirectory, publicDirectory } = this.change;
     if (isDesignPath(value)) {
-      if (!isFile(path.join(designDirectory, value))) {
+      if (!isFileInside(designDirectory, value)) {
         this.issues.push({
           pointer,
           message: `the design directory has no file ${value}`,
@@ -196,12 +205,12 @@ class LogoStaging {
           message: `the ${slot} logo must be a PNG or a JPEG, such as brand/logo.png: mail clients show no other image`,
         });
       } else {
-        this.chosen.set(keyOf(slot, mode), value);
+        this.designPathBySlotMode.set(keyOf(slot, mode), value);
       }
       return;
     }
     const bytes =
-      publicDirectory !== undefined && PUBLIC_PATH.test(value)
+      publicDirectory !== undefined && isRootedPublicPath(value)
         ? readFile(path.join(publicDirectory, value))
         : undefined;
     const contentType = logoContentType(value);
@@ -245,13 +254,13 @@ class LogoStaging {
 
 function assembleLogo(
   alt: string | undefined,
-  chosen: Map<SlotMode, string>,
+  designPathBySlotMode: Map<SlotMode, string>,
   issues: ValidationIssue[],
 ): DesignLogo | undefined {
   const logo: DesignLogo = alt === undefined ? {} : { alt };
   for (const slot of LOGO_SLOTS) {
-    const light = chosen.get(keyOf(slot, "light"));
-    const dark = chosen.get(keyOf(slot, "dark"));
+    const light = designPathBySlotMode.get(keyOf(slot, "light"));
+    const dark = designPathBySlotMode.get(keyOf(slot, "dark"));
     if (light === undefined) {
       if (dark !== undefined) {
         issues.push({
@@ -293,7 +302,7 @@ export function stageDesignLogos(change: DesignLogoChange): StagedDesignLogos {
   const staging = new LogoStaging(change);
   staging.chooseRequestedPaths(staging.stageUploads());
   const issues = [...staging.issues];
-  const logo = assembleLogo(change.alt, staging.chosen, issues);
+  const logo = assembleLogo(change.alt, staging.designPathBySlotMode, issues);
   if (issues.length > 0) {
     return { logo, writes: [], removals: [], warnings: [], issues };
   }

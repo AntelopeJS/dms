@@ -20,7 +20,6 @@ import {
 const UNSAFE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect onclick="alert(1)" width="8" height="8"/></svg>';
 
-/** The name the builder gives a file of these bytes for a slot and mode. */
 function ownedName(
   slot: string,
   mode: string,
@@ -136,6 +135,14 @@ function choosesPaths(): void {
     ]);
   });
 
+  it("refuses a file of brand/ that a link takes out of the design directory", () => {
+    project.linkOutOfDesign("brand/linked.svg", SVG_LOGO);
+    const staged = change({
+      logos: { default: { light: "brand/linked.svg" } },
+    });
+    expect(pointers(staged)).to.deep.equal(["/logos/default/light"]);
+  });
+
   it("copies a file of the layer's public/ into brand/", () => {
     project.writePublic("branding/logo.png", PNG_LOGO);
     const staged = change({
@@ -244,6 +251,34 @@ function migratesTheAppConfig(): void {
       "export default defineDmsAppConfig({});\n",
     );
   });
+}
+
+function leavesWhatCodeSets(): void {
+  it("migrates beside a property the app config sets in code, and leaves one that a spread may hide", () => {
+    project.writePublic("branding/logo.png", PNG_LOGO);
+    const logo = `branding: { logo: { default: { light: "/branding/logo.png" } } }`;
+    const migrate = (source: string) =>
+      stageLogoMigration({
+        appConfig: appConfig(source),
+        publicDirectory: project.publicDirectory,
+        designDirectory: project.designDirectory,
+        current: undefined,
+      });
+    expect(
+      migrate(
+        `const ui = { colors: { primary: "violet" } };\nexport default defineDmsAppConfig({ ui, ${logo} });\n`,
+      ).logo,
+    ).to.deep.equal({
+      default: { light: ownedName("default", "light", PNG_LOGO) },
+    });
+    const hidden = migrate(
+      `const base = {};\nexport default defineDmsAppConfig({ ...base, ${logo} });\n`,
+    );
+    expect(hidden.logo).to.equal(undefined);
+    expect(hidden.warnings.map((warning) => warning.code)).to.deep.equal([
+      "logo_set_in_code",
+    ]);
+  });
 
   it("leaves an app config that sets branding.logo in code, and says so", () => {
     const source = `const LOGO = "/branding/logo.svg";\nexport default defineDmsAppConfig({ branding: { logo: { default: { light: LOGO } } } });\n`;
@@ -295,4 +330,5 @@ describe("design logos", () => {
   stagesUploads();
   choosesPaths();
   migratesTheAppConfig();
+  leavesWhatCodeSets();
 });
