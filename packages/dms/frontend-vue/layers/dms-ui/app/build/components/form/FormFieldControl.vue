@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageLink } from "../../composables/page/pageUrlValues";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type {
@@ -35,7 +36,7 @@ const showsDisplay = computed(
     !!props.field.type &&
     !(
       READS_AS_CONTROL.has(props.field.type) &&
-      hasRows(state.value[props.field.id])
+      hasRows(ownValue(state.value, props.field.id))
     ),
 );
 const component = computed(() => {
@@ -58,8 +59,10 @@ const hasError = computed(() => {
 const { getDataType } = useDataTypes();
 const readonlyValue = computed(() =>
   readonlyFieldValue(
-    state.value[props.field.id],
-    initialValues.value?.[props.field.id],
+    ownValue(state.value, props.field.id),
+    initialValues.value
+      ? ownValue(initialValues.value, props.field.id)
+      : undefined,
     props.field.type ? getDataType(props.field.type) : undefined,
     props.field.component.options,
   ),
@@ -73,7 +76,9 @@ const rendered = computed(() => (showsDisplay.value ? null : component.value));
 const { isReady, offer } = await useDeclaredFieldProps(rendered);
 const offered = computed(() =>
   offer({
-    initialValue: initialValues.value?.[props.field.id],
+    initialValue: initialValues.value
+      ? ownValue(initialValues.value, props.field.id)
+      : undefined,
     loading: loading.value,
     componentId: context.componentId,
     pageId: context.pageId,

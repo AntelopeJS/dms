@@ -16,6 +16,7 @@ import {
 } from "../../utils/mockupPageTree";
 import type { MockupSpecPage } from "../../utils/mockupSpec";
 import MockupIconInput from "./MockupIconInput.vue";
+import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
 
 /**
  * The mockup's pages under their sections: open one, add, rename, reorder or
@@ -243,6 +244,7 @@ const isLast = computed(() => props.pages.length <= 1);
                 :aria-label="t('dms.mockup.page_hidden')"
                 data-dms-mockup-page-hidden
               />
+              <MockupPageLayoutLabel :layout="page.layout" class="block" />
             </button>
             <UButton
               size="xs"
@@ -324,6 +326,10 @@ const isLast = computed(() => props.pages.length <= 1);
                   class="text-dimmed ms-1 inline-block size-3.5 align-[-2px]"
                   :aria-label="t('dms.mockup.page_hidden')"
                   data-dms-mockup-page-hidden
+                />
+                <MockupPageLayoutLabel
+                  :layout="child.page.layout"
+                  class="block"
                 />
               </button>
               <UButton
