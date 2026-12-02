@@ -91,7 +91,9 @@ interface EmbedOptions {
   setLocale: PreviewLocaleSetter;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
-   * puts on its document a policy that refuses every live route.
+   * puts on its document a policy that loads no live resource and lets
+   * connections reach the mockup's routes, the dashboard's and the site's own
+   * API, which the real blocks of a registered page read.
    */
   fixturesOnly?: boolean;
   /**
