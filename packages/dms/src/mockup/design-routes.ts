@@ -4,6 +4,7 @@ import {
   HTTPResult,
   Post,
   RawBody,
+  ReadBody,
   Route,
 } from "@antelopejs/interface-api";
 import {
@@ -199,11 +200,12 @@ export function registerDesignRoutes(
     }
 
     @Post("import")
-    async import(
-      @RawBody(IMPORT_BODY_LIMIT) body: Buffer,
-    ): Promise<OpResult<MockupImportAnswer>> {
+    async import(): Promise<OpResult<MockupImportAnswer>> {
       await this.assertOwner();
-      const input = parsed(importInput, body);
+      const input = parsed(
+        importInput,
+        await ReadBody(this.requestContext, IMPORT_BODY_LIMIT),
+      );
       const current = await design.get();
       if (!current.ok) return current;
       if (!current.data.editable) {

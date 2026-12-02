@@ -7,12 +7,14 @@ import {
   previewDocument,
 } from "../../../implementations/dms-builder/engine/design-preview";
 import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
+import { IMPORT_BODY_LIMIT } from "../../../mockup/design-import";
 import {
   createDesignFixture,
   designPath,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
+import { authorizedClient, registerUser } from "../../helpers/auth";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const ENGINE: DesignOperations = {
@@ -237,6 +239,18 @@ describe("[unit] mockup design import route limits", function () {
     expect(importAnswer.parse(answer.data).data.proposal.vocabulary).to.equal(
       "shadcn",
     );
+  });
+
+  it("refuses a caller who is not the owner before reading the body", async () => {
+    const member = authorizedClient((await registerUser()).accessToken);
+
+    const answer = await member.post(
+      IMPORT_API,
+      tailwind("a".repeat(IMPORT_BODY_LIMIT)),
+      LARGE,
+    );
+
+    expect(answer.status).to.equal(403);
   });
 
   it("refuses a body nested deeper than the routes read, before parsing it", async () => {
