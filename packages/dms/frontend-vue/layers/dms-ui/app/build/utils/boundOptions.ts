@@ -10,8 +10,8 @@ const OPTIONS_NAMING_NO_EVENT: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The first key of `options` that binding them onto a component or an
- * element would write into the page as markup, a script or a style, if any.
+ * The first key of `options` that {@link isUnsafeOptionKey} refuses for
+ * binding them onto a component or an element, if any.
  */
 export function unsafeOptionKey(
   options: ComponentInfo["options"] | null,
@@ -27,7 +27,7 @@ function linkTarget(to: ButtonProps["to"]): string | undefined {
 
 /**
  * The buttons page data hands a block, as the block may bind them: a button
- * with an option that would write markup, a script or a style is left out,
+ * with an option {@link unsafeOptionKey} refuses is left out,
  * and a link leads only where {@link safeLinkTarget} allows.
  */
 export function boundButtons(

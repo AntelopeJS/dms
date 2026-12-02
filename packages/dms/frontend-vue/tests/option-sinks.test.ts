@@ -190,6 +190,44 @@ describe("a component page data names inside a block", () => {
   });
 });
 
+describe("a submit URL or a prototype key page data hands a nested component", () => {
+  const SUBMIT_URL_KEYS = ["action", "formaction", "formAction", "ACTION"];
+  const ownPrototypeKey = () =>
+    Object.fromEntries([["__proto__", { innerHTML: XSS }]]);
+
+  it("draws an issue in place of a component given a submit URL or its own prototype key, in any case (fails when nested options skip the render rule)", async () => {
+    for (const options of [
+      ...SUBMIT_URL_KEYS.map((key) => ({ [key]: SCRIPT_URLS[0] })),
+      ownPrototypeKey(),
+    ]) {
+      const host = await serverRenderedHost(ExpandedRowDetail, {
+        config: { component: { componentName: "OptionSinksCard", options } },
+        rowProps: { row: {} },
+      });
+      expect(host.querySelector(".card")).toBeNull();
+      expect(executable(host)).toBeNull();
+      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+    }
+  });
+
+  it("refuses a value or an action given a submit URL, in any case (fails when a bound value or button skips the render rule)", async () => {
+    for (const key of SUBMIT_URL_KEYS) {
+      const value = await serverRenderedHost(DisplayValue, {
+        modelValue: "Paid",
+        type: "string",
+        [key]: SCRIPT_URLS[0],
+      });
+      const emptyState = await serverRenderedHost(EmptyState, {
+        title: "No orders",
+        actions: [{ label: "Send", type: "submit", [key]: SCRIPT_URLS[0] }],
+      });
+      expect(issueOf(value)).toBe("dms.block_preview.unsafe_option");
+      expect(emptyState.querySelector("button, a")).toBeNull();
+      expect(emptyState.querySelector("[action], [formaction]")).toBeNull();
+    }
+  });
+});
+
 describe("a CSS length page data hands a block", () => {
   it("keeps a grid's lengths when they are lengths (fails when every value is replaced by the default)", async () => {
     const markup = await serverMarkup(GridBlock, {
