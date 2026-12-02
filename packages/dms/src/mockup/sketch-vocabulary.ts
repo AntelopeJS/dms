@@ -61,16 +61,16 @@ function vocabularyOf(compiled: CompiledDesign): SketchVocabulary {
 }
 
 /**
- * The vocabulary of the design system the dashboard of `projectRoot` shows:
+ * The vocabulary of the design system the project's dashboard shows:
  * the DMS default with the project's `design/` over it, or the DMS default
  * alone while `design/` holds a problem, which the dashboard reports itself.
  */
-export function sketchVocabulary(
-  projectRoot: string = resolveProjectRoot(),
-): SketchVocabulary {
+export function sketchVocabulary(): SketchVocabulary {
   const dms = dmsDefaultDesign();
   try {
-    const project = readDesign(path.join(projectRoot, DESIGN_DIRECTORY));
+    const project = readDesign(
+      path.join(resolveProjectRoot(), DESIGN_DIRECTORY),
+    );
     return vocabularyOf(
       compileDesign(
         project === undefined ? dms.sources : [...dms.sources, project],
@@ -316,10 +316,6 @@ function readCss({ kind, css }: CssText, use: CssUse): void {
   }
 }
 
-function emptyUse(): CssUse {
-  return { read: new Set(), declared: new Set(), literals: new Set() };
-}
-
 function variableFinding(
   name: string,
   vocabulary: SketchVocabulary,
@@ -350,7 +346,7 @@ function literalFinding(literal: string, vocabulary: SketchVocabulary): string {
 }
 
 /** A sketch's markup or style sheet, and the spec pointer that holds it. */
-export interface SketchField {
+interface SketchField {
   readonly at: string;
   readonly css: readonly CssText[];
 }
@@ -361,12 +357,16 @@ export interface SketchField {
  * colour, with the nearest public colour (D32). A custom property the sketch
  * declares itself is its own. The sketch is drawn anyway.
  */
-export function vocabularyWarnings(
+function vocabularyWarnings(
   fields: readonly SketchField[],
   vocabulary: SketchVocabulary,
 ): MockupIssue[] {
   const uses = fields.map((field) => {
-    const use = emptyUse();
+    const use: CssUse = {
+      read: new Set(),
+      declared: new Set(),
+      literals: new Set(),
+    };
     for (const text of field.css) readCss(text, use);
     return { at: field.at, use };
   });
@@ -386,7 +386,7 @@ export function vocabularyWarnings(
 }
 
 /** The fields of a checked sketch: the CSS its markup at `htmlAt` holds, and its style sheet at `cssAt`. */
-export function sketchFields(
+function sketchFields(
   sketch: { readonly html: string; readonly css?: string },
   htmlAt: string,
   cssAt: string,
