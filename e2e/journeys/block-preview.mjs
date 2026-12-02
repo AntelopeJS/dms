@@ -44,6 +44,17 @@ function embedderHtml(webUrl) {
 }
 
 /**
+ * Opens a page at `url` whose content is `embedderHtml`, so the embedding page lives on that origin.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} url
+ * @param {string} webUrl
+ */
+async function openEmbedder(page, url, webUrl) {
+  await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: embedderHtml(webUrl) }));
+  await page.goto(url);
+}
+
+/**
  * The page-side expression that is true once the embedding page has recorded a message of `type` on the preview channel.
  * @param {string} type
  */
@@ -106,12 +117,19 @@ export const journeys = [
   },
   {
     id: "preview-postmessage-render",
-    title: "an embedding page draws a tree through postMessage after the frame says it is ready",
+    title: "a page of the dashboard draws a tree through postMessage after the frame says it is ready, and another site cannot frame it",
     entryPoint: "/dms-preview in an iframe, postMessage channel dms-preview",
     onboard: false,
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
-      await tab.page.setContent(embedderHtml(ctx.state.webUrl));
+      await openEmbedder(tab.page, "http://embedder.test/", ctx.state.webUrl);
+      const heardElsewhere = await tab.page
+        .waitForFunction(recordedMessage("ready"), undefined, { timeout: 10_000 })
+        .then(() => true, () => false);
+      await ctx.verify("a page on another origin cannot frame the preview", [
+        ctx.holds("the other origin heard nothing", !heardElsewhere, heardElsewhere ? "ready reached it" : "no message"),
+      ]);
+      await openEmbedder(tab.page, `${ctx.state.webUrl}/preview-embedder`, ctx.state.webUrl);
       const ready = await tab.page
         .waitForFunction(recordedMessage("ready"), undefined, { timeout: 30_000 })
         .then(() => true, () => false);
