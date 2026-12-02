@@ -283,6 +283,9 @@ importers:
 
   packages/dms-design:
     dependencies:
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
       zod:
         specifier: ^4.5.0
         version: 4.6.7
@@ -296,9 +299,6 @@ importers:
       knip:
         specifier: ^6.34.0
         version: 6.48.0
-      postcss:
-        specifier: ^8.5.34
-        version: 8.5.34
       release-it:
         specifier: ^21.0.0
         version: 21.1.3(@types/node@24.19.4)

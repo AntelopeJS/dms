@@ -24,6 +24,7 @@
     "README.md",
     "dist",
     "dms-default",
+    "docs",
     "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
@@ -50,13 +51,13 @@
     "knip:all": "knip"
   },
   "dependencies": {
+    "postcss": "^8.5.34",
     "zod": "^4.5.0"
   },
   "devDependencies": {
     "@antelopejs/tooling-configs": ">=0.10.15 <0.11.0",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
-    "postcss": "^8.5.34",
     "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
     "rimraf": "^6.1.3",
