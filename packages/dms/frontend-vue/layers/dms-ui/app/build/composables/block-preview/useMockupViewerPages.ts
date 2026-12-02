@@ -1,6 +1,7 @@
 import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type { MockupState } from "../../utils/mockup";
+import { settingsPageStates } from "../../utils/mockupSettings";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
 import { useMockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
@@ -34,7 +35,10 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
-  const pages = computed(() => shown.value?.pages ?? []);
+  const pages = computed(() => [
+    ...(shown.value?.pages ?? []),
+    ...settingsPageStates(shown.value?.settings),
+  ]);
   const currentPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??
@@ -62,6 +66,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     pages,
     categories: computed(() => shown.value?.categories ?? []),
     modules: computed(() => shown.value?.modules ?? []),
+    settings: computed(() => shown.value?.settings),
     issues: computed(() => shown.value?.issues ?? []),
     warnings: computed(() => shown.value?.warnings ?? []),
     requestedPage,

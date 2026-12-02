@@ -16,6 +16,7 @@ import type {
   MockupDataMode,
   MockupModule,
   MockupPageState,
+  MockupSettings,
 } from "../../utils/mockup";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
@@ -75,6 +76,8 @@ const props = defineProps<{
   categories: readonly MockupCategory[];
   /** The modules under the app's menu. */
   modules: readonly MockupModule[];
+  /** The dashboard's real settings, which a page in the settings layout lists beside it. */
+  settings?: MockupSettings;
   /** The mockup's title, which each preview's top bar shows when a page has none. */
   navigationTitle: string;
   /** The developer's Real data choice, if any: each page draws by it. */
@@ -480,6 +483,7 @@ onBeforeUnmount(() => {
             :pages="pages"
             :categories="categories"
             :modules="modules"
+            :settings="settings"
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
             :height="slot.frame.rect.height"

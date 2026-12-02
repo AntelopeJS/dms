@@ -18,6 +18,7 @@ import type {
   MockupCategory,
   MockupModule,
   MockupPageState,
+  MockupSettings,
 } from "../../utils/mockup";
 import {
   mockupNavigation,
@@ -70,6 +71,8 @@ const props = defineProps<{
   categories: readonly MockupCategory[];
   /** The modules under the app's menu. */
   modules: readonly MockupModule[];
+  /** The dashboard's real settings, which a page in the settings layout lists beside it. */
+  settings?: MockupSettings;
   /** The mockup's title, at the top of the sidebar. */
   title: string;
   /** Whether `page` is drawn on its live routes, with its live tree. */
@@ -110,6 +113,7 @@ const navigation = computed(() =>
     pages: props.pages,
     active: props.page.id,
     modules: props.modules,
+    settings: props.settings,
   }),
 );
 
@@ -233,12 +237,7 @@ function askCapture(): void {
 }
 
 watch(
-  [
-    () => props.page,
-    () => props.realData,
-    () => props.captureKey,
-    navigation,
-  ],
+  [() => props.page, () => props.realData, () => props.captureKey, navigation],
   syncWhenActive,
 );
 watch(

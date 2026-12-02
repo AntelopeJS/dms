@@ -5,7 +5,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
-import { compileSpecWithModules, readsRegistries } from "./compile-modules";
+import { compileSpecWithModules } from "./compile-modules";
 import {
   CreatedWatcher,
   type MockupCreated,
@@ -37,6 +37,7 @@ import type {
   MockupWarning,
   MockupName,
   MockupPageState,
+  MockupSettings,
   MockupState,
   MockupTenant,
 } from "./model";
@@ -85,9 +86,10 @@ interface Entry {
   /** The state this entry makes, built once. */
   state?: MockupState;
   /**
-   * The `modulesVersion` the entry was compiled at, set only when the spec
-   * lists a catalog module: what such a module registers is read from the
-   * runtime, so the entry is stale once the version moves.
+   * The `modulesVersion` the entry was compiled at, set on every entry: the
+   * real settings and the pages a spec extends, as well as what a catalog
+   * module registers, are read from the runtime, so the entry is stale once
+   * the version moves.
    */
   registryVersion?: number;
   title?: string;
@@ -97,6 +99,7 @@ interface Entry {
   entities?: MockupEntityState[];
   tenants?: MockupTenant[];
   connection?: string;
+  settings?: MockupSettings;
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
@@ -148,6 +151,7 @@ function lastGood(
     entities: previous?.entities,
     tenants: previous?.tenants,
     connection: previous?.connection,
+    settings: previous?.settings,
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
@@ -182,7 +186,11 @@ export class MockupStore {
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
     private readonly loadModules: ModuleLoader = (modules, targets) =>
-      loadModuleContext(modules, { describe: describeWithinBudget, targets }),
+      loadModuleContext(modules, {
+        describe: describeWithinBudget,
+        targets,
+        withSettings: true,
+      }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
@@ -345,7 +353,7 @@ export class MockupStore {
           revision,
           textHash,
           day,
-          ...(readsRegistries(read.spec) && { registryVersion: version }),
+          registryVersion: version,
           ...(await compileSpecWithModules(
             name,
             read.spec,

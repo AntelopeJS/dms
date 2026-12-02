@@ -268,12 +268,12 @@ describe("the preview's layout around a page", () => {
     expect(previewHost().querySelector("output")?.textContent).toBe("false");
   });
 
-  it("draws the settings navigation of the real settings shell, inert, beside the page (fails when the preview leaves its navigation live, or the shell makes every navigation inert)", async () => {
+  it("draws the settings navigation of the real settings shell beside the page, and leaves it live for the viewer, as the dashboard's own is (fails when the preview makes its navigation inert again)", async () => {
     const settingsNav = () =>
       previewHost().querySelector('nav[aria-label="page.settings.title"]');
 
     await mountLayout({ type: "settings" });
-    expect(settingsNav()?.hasAttribute("inert")).toBe(true);
+    expect(settingsNav()?.hasAttribute("inert")).toBe(false);
     expect(
       settingsNav()?.nextElementSibling?.querySelector("[data-page]"),
     ).not.toBeNull();
@@ -283,6 +283,9 @@ describe("the preview's layout around a page", () => {
       await import("../layers/dms-layout/app/entries/components/pages/settings/shell/SettingsShell");
     mountInPreview(() => h(SettingsShell));
     expect(settingsNav()?.hasAttribute("inert")).toBe(false);
+    expect(settingsNav()?.hasAttribute("data-dms-preview-navigation")).toBe(
+      false,
+    );
   });
 
   it("keeps the page mounted when its layout changes, so its blocks are not drawn again from scratch (fails when each layout draws its own slot)", async () => {

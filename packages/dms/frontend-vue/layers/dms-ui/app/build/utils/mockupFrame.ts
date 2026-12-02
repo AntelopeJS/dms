@@ -12,6 +12,7 @@ import type {
   MockupCategory,
   MockupModule,
   MockupPageState,
+  MockupSettings,
   MockupSidebarWidget,
 } from "./mockup";
 import {
@@ -95,6 +96,8 @@ export interface MockupNavigationSource {
   widgets?: readonly MockupSidebarWidget[];
   /** The modules the mockup installs: the Modules button counts them, the store lists them, and their widgets are in the sidebar. */
   modules?: readonly MockupModule[];
+  /** The dashboard's real settings, whose menu the settings navigation beside a settings page lists. */
+  settings?: MockupSettings;
   /** Whether the module store is open in place of the page. */
   isStoreOpen?: boolean;
   /** The workspace the switcher widget lists and the banner names; none when absent. */
@@ -164,7 +167,7 @@ export function mockupNavigation(
     ({ page }) => page.category,
   );
   const settings = settingsItems(source.pages);
-  const settingsNav = settingsNavigation(modules, source.pages);
+  const settingsNav = settingsNavigation(source.settings, source.pages);
   const isStore = source.isStoreOpen === true;
   const module = isStore
     ? undefined

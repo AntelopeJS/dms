@@ -117,6 +117,7 @@ const {
   pages,
   categories,
   modules,
+  settings,
   issues,
   warnings,
   requestedPage,
@@ -254,6 +255,7 @@ const navigation = computed(() =>
     editable: canEdit.value,
     widgets: shown.value?.sidebar?.widgets,
     modules: modules.value,
+    settings: settings.value,
     isStoreOpen: isStoreOpen.value,
     workspace: mockupWorkspace(
       shown.value?.tenants,
@@ -491,6 +493,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :pages="pages"
           :categories="categories"
           :modules="modules"
+          :settings="settings"
           :navigation-title="title"
           :data-mode="choice"
           @open="openPage"

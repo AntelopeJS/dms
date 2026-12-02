@@ -7,7 +7,6 @@ import type {
 } from "./model";
 import { type ModuleLoader, loadModuleContext } from "./module-context";
 import { compileModules } from "./module-states";
-import { isCatalogModule } from "./modules";
 
 /** The full ids of the pages the spec's pages extend, each once, in the spec's order. */
 export function extensionTargets(
@@ -20,14 +19,6 @@ export function extensionTargets(
       ),
     ),
   ];
-}
-
-/** Whether compiling `spec` reads what modules register: it lists a catalog module, or extends a page. */
-export function readsRegistries(spec: MockupSpec): boolean {
-  return (
-    spec.modules?.some(isCatalogModule) === true ||
-    extensionTargets(spec.pages).length > 0
-  );
 }
 
 const EXTENDS_WARNING_PATH = /^\/pages\/(\d+)\/extends$/;
@@ -63,7 +54,7 @@ export async function compileSpecWithModules(
   spec: MockupSpec,
   now: number = Date.now(),
   load: ModuleLoader = (modules, targets) =>
-    loadModuleContext(modules, { targets }),
+    loadModuleContext(modules, { targets, withSettings: true }),
 ): Promise<CompiledSpec> {
   const listed = spec.modules ?? [];
   const context = await load(listed, extensionTargets(spec.pages));
@@ -77,6 +68,7 @@ export async function compileSpecWithModules(
   return {
     ...compiled,
     ...(modules.length > 0 && { modules }),
+    ...(context.settings && { settings: context.settings }),
     issues: [...compiled.issues, ...issues],
     warnings: [
       ...withoutCoveredTargets(compiled.warnings, spec, missing),

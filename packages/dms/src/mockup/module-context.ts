@@ -1,8 +1,10 @@
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
   type RegisteredPage,
+  type RegisteredSettings,
   type RegistrySnapshot,
   readRegisteredPage,
+  readRegisteredSettings,
   readRegistrySnapshot,
 } from "../implementations/dms/services";
 import {
@@ -34,6 +36,8 @@ export interface ModuleContext {
   registry: RegistrySnapshot;
   /** The pages the project registers that the spec extends, as the real dashboard serves them, by full id. A page no module registers is absent. */
   live: ReadonlyMap<string, RegisteredPage>;
+  /** The real dashboard's settings; absent while the settings root is not registered. */
+  settings?: RegisteredSettings;
 }
 
 /**
@@ -66,6 +70,8 @@ export const NO_MODULES: ModuleContext = {
 export interface ModuleLoadOptions {
   /** The full ids of the pages the spec extends, read from the registries as `live`. */
   targets?: readonly string[];
+  /** Reads the real dashboard's settings as `settings`, which a mockup's state carries. */
+  withSettings?: boolean;
   /** Reads the npm description of the catalog modules the spec lists; without it none is read. */
   describe?: (
     entries: readonly StoreCatalogEntry[],
@@ -114,17 +120,22 @@ async function readLivePages(
  * Loads what `modules` are read against. The catalog comes from the store's
  * one loader, the remote `store.catalogUrl` one when it answers. A spec with
  * no module reads no catalog, and one with custom modules only reads the
- * catalog alone. The pages of `targets` are read in every case.
+ * catalog alone. The pages of `targets` are read in every case, and the
+ * real settings when `withSettings` is set.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
-  { describe, targets = [] }: ModuleLoadOptions = {},
+  { describe, targets = [], withSettings = false }: ModuleLoadOptions = {},
 ): Promise<ModuleContext> {
-  const live = await readLivePages(targets);
-  if (modules.length === 0) return { ...NO_MODULES, live };
+  const [live, settings] = await Promise.all([
+    readLivePages(targets),
+    withSettings ? readRegisteredSettings() : undefined,
+  ]);
+  const read = { live, ...(settings && { settings }) };
+  if (modules.length === 0) return { ...NO_MODULES, ...read };
   const catalog = await loadStoreCatalog();
   const listed = new Set(modules.filter(isCatalogModule));
-  if (listed.size === 0) return { ...NO_MODULES, catalog, live };
+  if (listed.size === 0) return { ...NO_MODULES, catalog, ...read };
   const { projectPath } = await GetRuntimeInfo();
   const [described, runtime, declarations] = await Promise.all([
     describe
@@ -144,6 +155,6 @@ export async function loadModuleContext(
     runtime: [...runtime.values()],
     declarations,
     registry: readRegistrySnapshot(),
-    live,
+    ...read,
   };
 }

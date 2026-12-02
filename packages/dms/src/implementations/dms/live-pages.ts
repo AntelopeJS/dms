@@ -10,6 +10,8 @@ import { metadataOwner } from "@antelopejs/interface-dms/page/internal/metadata-
 import { pageMetadataByFullId } from "@antelopejs/interface-dms/page/internal/registry";
 import { withTableViewPlacements } from "@antelopejs/interface-dms/page/internal/table-view-ids";
 import { z } from "zod";
+import { navigationTree } from "./page/state";
+import type { SiteLayoutTree } from "./page/types";
 
 /** A JSON object, keyed by property name. */
 export interface LiveJsonObject {
@@ -122,5 +124,78 @@ export async function readRegisteredPage(
       id,
       ...liveComponent(component),
     })),
+  };
+}
+
+/** An entry of the real dashboard's menu: a category, or a page it opens. */
+export interface RegisteredMenuNode {
+  id: string;
+  fullId: string;
+  fullSlug: string;
+  /** As registered, an i18n key (`$…`) included. */
+  displayName: string;
+  description?: string;
+  icon?: string;
+  /** Set on a page, the path it is served at; a category has none. */
+  layoutUrl?: string;
+  children: Record<string, RegisteredMenuNode>;
+  /** The ids of `children` in the order the menu lists them. */
+  childrenOrders: string[];
+}
+
+/** The settings of the real dashboard: its menu under the settings root, and the pages that menu opens. */
+export interface RegisteredSettings {
+  /** The settings root and everything the menu lists under it. */
+  menu: RegisteredMenuNode;
+  /** The root's own page, the overview, and every page the menu lists under it, as served. */
+  pages: RegisteredPage[];
+}
+
+const SETTINGS_ROOT_ID = "settings";
+
+function menuNodeOf(node: SiteLayoutTree): RegisteredMenuNode {
+  const children = Object.fromEntries(
+    node.childrenOrders.flatMap((key) => {
+      const child = node.children[key];
+      return child && !child.hidden && child.fullId !== ""
+        ? [[key, menuNodeOf(child)] as const]
+        : [];
+    }),
+  );
+  return {
+    id: node.id,
+    fullId: node.fullId,
+    fullSlug: node.fullSlug,
+    displayName: node.displayName,
+    ...(node.description !== undefined && { description: node.description }),
+    ...(node.icon !== undefined && { icon: node.icon }),
+    ...(node.layoutUrl !== undefined && { layoutUrl: node.layoutUrl }),
+    children,
+    childrenOrders: Object.keys(children),
+  };
+}
+
+function pageIdsOf(node: RegisteredMenuNode): string[] {
+  return [
+    ...(node.layoutUrl === undefined ? [] : [node.fullId]),
+    ...Object.values(node.children).flatMap(pageIdsOf),
+  ];
+}
+
+/**
+ * The settings of the real dashboard as the owner is served them: the menu
+ * under the settings root, hidden entries left out, and each page it lists.
+ * `undefined` while the settings root is not registered.
+ */
+export async function readRegisteredSettings(): Promise<
+  RegisteredSettings | undefined
+> {
+  const root = navigationTree.children[SETTINGS_ROOT_ID];
+  if (!root) return undefined;
+  const menu = menuNodeOf(root);
+  const pages = await Promise.all(pageIdsOf(menu).map(readRegisteredPage));
+  return {
+    menu,
+    pages: pages.flatMap((page) => (page ? [page] : [])),
   };
 }

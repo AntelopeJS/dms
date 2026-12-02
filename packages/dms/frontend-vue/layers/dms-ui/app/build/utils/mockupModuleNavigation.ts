@@ -7,6 +7,8 @@ import type {
 } from "./blockPreviewNavigation";
 import type { MockupModule, MockupPageState } from "./mockup";
 import { placeModule, providesTenancy } from "./mockupModules";
+import { type MockupSettings, settingsMenuWith } from "./mockupSettings";
+import { buildSettingsGroups } from "./settingsGroups";
 
 /** The fields of a page the module views read. */
 export type ModulePage = Pick<
@@ -36,9 +38,6 @@ export function isSettingsPage(page: Pick<ModulePage, "place">): boolean {
     (page.place.kind === "extension" && page.place.menu === "settings")
   );
 }
-
-/** The i18n key of the settings navigation's own group, the dashboard's Settings title. */
-export const SETTINGS_GROUP_LABEL = "$page.settings.title";
 
 function itemOf(page: ModulePage): PreviewNavigationItem {
   return { id: page.id, label: page.title, icon: page.icon };
@@ -153,38 +152,61 @@ export function storeModules(
 }
 
 /**
- * The settings navigation beside a page in the settings layout, as the
- * mockup's app has it: a group for each installed module that brings settings
- * pages, labelled with its title, listing them; a page of the spec that
- * extends one stands in for that entry, under the page's id so it is the
- * active one while the page is open. Then the Settings group, listing the
- * spec's settings pages and the settings extensions no module entry matches,
- * in the spec's order. A group with no entry is left out.
+ * The settings navigation beside a page in the settings layout, as the real
+ * dashboard builds it from its menu under the settings root: a group for each
+ * category in menu order, then the pages filed directly under the root. The
+ * spec's settings pages join the root's pages, after the real ones, in the
+ * spec's order; a page of the spec that extends a real settings page stands
+ * in for that entry, under the page's id so it is the active one while the
+ * page is open, and one that extends a page the menu lacks is listed with
+ * the root's pages. A group with no entry is left out.
  */
 export function settingsNavigation(
-  modules: readonly MockupModule[],
+  settings: MockupSettings | undefined,
   pages: readonly ModulePage[],
 ): PreviewSettingsNavGroup[] {
   const listed = pages.filter(
     (page) => page.menu !== false && isSettingsPage(page),
   );
-  const matched = new Set<string>();
-  const ofModules = modules.map((module): PreviewSettingsNavGroup => ({
-    label: module.title,
-    items: settingsPages(module).map(({ id, title, icon }) => {
-      const standIn = listed.find(
-        (page) => page.place.kind === "extension" && page.place.target === id,
-      );
-      if (standIn) matched.add(standIn.id);
-      return {
-        id: standIn?.id ?? id,
-        label: title,
+  const standIns = new Map<string, string>();
+  for (const page of listed) {
+    if (page.place.kind === "extension" && !standIns.has(page.place.target)) {
+      standIns.set(page.place.target, page.id);
+    }
+  }
+  const menu = settingsMenuWith(
+    settings?.menu,
+    listed
+      .filter((page) => page.place.kind === "settings")
+      .map(({ id, title, icon }) => ({
+        id,
+        title,
         ...(icon !== undefined && { icon }),
-      };
-    }),
-  }));
-  const own = listed.filter((page) => !matched.has(page.id)).map(itemOf);
-  return [...ofModules, { label: SETTINGS_GROUP_LABEL, items: own }].filter(
-    (group) => group.items.length > 0,
+      })),
   );
+  const matched = new Set<string>();
+  const groups = buildSettingsGroups(menu).map(
+    (group): PreviewSettingsNavGroup & { isRoot: boolean } => ({
+      label: group.label,
+      isRoot: group.id === menu.fullId,
+      items: group.pages.map((page) => {
+        const standIn = standIns.get(page.fullId);
+        if (standIn) matched.add(standIn);
+        return {
+          id: standIn ?? page.fullId,
+          label: page.label,
+          icon: page.icon,
+        };
+      }),
+    }),
+  );
+  const unmatched = listed
+    .filter((page) => page.place.kind === "extension" && !matched.has(page.id))
+    .map(itemOf);
+  const root = groups.find((group) => group.isRoot);
+  if (root) root.items.push(...unmatched);
+  else groups.push({ label: menu.displayName, isRoot: true, items: unmatched });
+  return groups
+    .filter((group) => group.items.length > 0)
+    .map(({ label, items }) => ({ label, items }));
 }

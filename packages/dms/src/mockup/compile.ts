@@ -30,6 +30,7 @@ import type {
   MockupName,
   MockupNode,
   MockupPageState,
+  MockupSettings,
   MockupSpec,
   MockupState,
   MockupTenant,
@@ -117,6 +118,8 @@ export interface CompiledSpec {
   tenants?: MockupTenant[];
   /** `data.connection` of the spec. */
   connection?: string;
+  /** The dashboard's real settings, read from the registries. */
+  settings?: MockupSettings;
   pages: MockupPageState[];
   /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;

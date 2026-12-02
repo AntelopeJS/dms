@@ -119,18 +119,21 @@ export function moduleContext({
   declarations = new Map<string, StoreDeclaration>(),
   catalog = TEST_CATALOG,
   live = NO_MODULES.live,
+  settings,
 }: {
   running?: readonly string[];
   registry?: RegistrySnapshot;
   declarations?: ReadonlyMap<string, StoreDeclaration>;
   catalog?: readonly DescribedCatalogEntry[];
   live?: ModuleContext["live"];
+  settings?: ModuleContext["settings"];
 } = {}): ModuleContext {
   return {
     catalog,
     declarations,
     registry,
     live,
+    ...(settings && { settings }),
     runtime: running.flatMap((id) => {
       const entry = catalog.find((candidate) => candidate.id === id);
       return entry
