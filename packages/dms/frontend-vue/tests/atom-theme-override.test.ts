@@ -4,8 +4,7 @@ import { reactive } from "vue";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import { themeOverride } from "../layers/dms-ui/app/entries/utils/atoms";
 
-/** The app config the renderer builds: copies of the layers merged, highest first. */
-function useLayers(...layers: object[]) {
+function stubAppConfigFromLayers(...layers: object[]) {
   const merged = reactive(
     defu(
       {},
@@ -21,7 +20,7 @@ afterEach(() => {
 
 describe("themeOverride", () => {
   it("leaves out the DMS's own config for the Nuxt UI component of the key", () => {
-    useLayers();
+    stubAppConfigFromLayers();
 
     expect(themeOverride("badge")).toBeUndefined();
     expect(themeOverride("card")).toBeUndefined();
@@ -29,7 +28,7 @@ describe("themeOverride", () => {
   });
 
   it("gives what a layer above the DMS sets under a key the DMS also sets", () => {
-    useLayers({
+    stubAppConfigFromLayers({
       ui: {
         badge: {
           slots: { base: "rounded-none" },
@@ -47,7 +46,7 @@ describe("themeOverride", () => {
   });
 
   it("gives every layer above the DMS, the highest's string winning", () => {
-    useLayers(
+    stubAppConfigFromLayers(
       { ui: { card: { slots: { root: "rounded-none" } } } },
       {
         ui: {
@@ -67,7 +66,7 @@ describe("themeOverride", () => {
 
   it("gives a layer's entry whole under a key the DMS does not set", () => {
     const tabs = { slots: { tab: "uppercase" } };
-    useLayers({ ui: { tableTabs: tabs } });
+    stubAppConfigFromLayers({ ui: { tableTabs: tabs } });
 
     expect(themeOverride("tableTabs")).toEqual(tabs);
   });
@@ -83,7 +82,7 @@ describe("themeOverride", () => {
   });
 
   it("gives nothing for a key no layer sets, or sets to something else than a config", () => {
-    useLayers({ ui: { tableViews: "uppercase" } });
+    stubAppConfigFromLayers({ ui: { tableViews: "uppercase" } });
 
     expect(themeOverride("tableTabs")).toBeUndefined();
     expect(themeOverride("tableViews")).toBeUndefined();

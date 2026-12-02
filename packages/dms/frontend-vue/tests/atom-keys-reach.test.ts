@@ -37,10 +37,6 @@ import {
   type DmsAtomKey,
 } from "../layers/dms-ui/app/entries/utils/atoms";
 
-/**
- * One way an atom is drawn, and how to find its outermost elements in what
- * it rendered.
- */
 interface AtomRendering {
   name: string;
   render: () => VNodeChild;
@@ -72,7 +68,6 @@ const PILL_VARIANTS = ["soft", "outline", "text"] as const;
 const PILL_SIZES = ["sm", "md"] as const;
 const SAVE_STATES = ["idle", "saving", "saved", "error"] as const;
 
-/** The renderings of each atom whose key reaches them. */
 const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
   {
     key: "badge",
@@ -292,8 +287,7 @@ async function rendered(rendering: AtomRendering): Promise<HTMLElement> {
   return host;
 }
 
-/** The app config the renderer builds: copies of the layers merged, highest first. */
-function useLayers(...layers: object[]) {
+function stubAppConfigFromLayers(...layers: object[]) {
   const merged = defu(
     {},
     ...[...layers, dmsAppConfig].map((layer) => structuredClone(layer)),
@@ -348,7 +342,7 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
   it.each(renderings.map((rendering) => [rendering.name, rendering]))(
     "reaches %s",
     async (_name, rendering) => {
-      useLayers({
+      stubAppConfigFromLayers({
         ui: { [key]: { compoundVariants: [{ class: { [root]: marker } }] } },
       });
       const roots = rendering.roots(await rendered(rendering));
@@ -363,7 +357,7 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
   it.each(renderings.map((rendering) => [rendering.name, rendering]))(
     "leaves %s as the DMS draws it when only the DMS sets the key",
     async (_name, rendering) => {
-      useLayers();
+      stubAppConfigFromLayers();
       const withDefaults = (await rendered(rendering)).innerHTML;
       app?.unmount();
       vi.stubGlobal("useDmsAppConfig", () => ({}));
@@ -374,7 +368,7 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
 });
 
 it("styles DmsCardPanel's head, body and foot through ui.card", async () => {
-  useLayers({
+  stubAppConfigFromLayers({
     ui: {
       card: { slots: { header: "x-head", body: "x-body", footer: "x-foot" } },
     },

@@ -6,11 +6,8 @@ import ts from "typescript";
 const CARD_FRAME_CLASS = /(?<![\w-])dms-card(?:--[a-z]+)?(?![\w-])/g;
 
 /**
- * Only the card atom may write a `dms-card` class: a frame drawn without it
- * does not read `ui.card`.
- *
  * @param {{ layersDir: string, sources: { file: string, source: string }[] }} input
- * @returns {string[]} The `dms-card` classes written outside it, as `file:class`.
+ * @returns {string[]} The `dms-card` classes written outside build/atoms/card.ts, as `file:class`.
  */
 export function cardFramesOutsideAtom({ layersDir, sources }) {
   const cardAtom = join(layersDir, "dms-ui/app/build/atoms/card.ts");

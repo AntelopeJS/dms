@@ -1,16 +1,9 @@
-/**
- * The badge atom: the DMS's own `ui.badge` for Nuxt UI's `UBadge`, and the
- * themes of the DMS's other badges, which take only what the app's layers
- * set under `ui.badge`.
- *
- * Every class stays a literal string so Tailwind finds it when scanning.
- *
- * @packageDocumentation
- */
-
 import { tv } from "tailwind-variants";
 
-/** Semantic fills that are not the accent: bright steps with dark ink, as the accent fill. */
+/**
+ * Semantic fills that are not the accent: bright steps with dark ink, as the
+ * accent fill, and white ink on the error fill.
+ */
 export const SOLID_FILL_COMPOUNDS = [
   {
     color: "secondary",

@@ -39,9 +39,8 @@ export interface DmsAtom {
 }
 
 /**
- * Every atom an app can restyle through its own `ui` key, by key. A button
- * is `ui.button`; an atom that is not a button has its own key rather than
- * being drawn as one.
+ * Every atom an app can restyle through its own `ui` key, by key. Buttons
+ * take Nuxt UI's `ui.button`.
  */
 export const DMS_ATOMS = {
   badge: {

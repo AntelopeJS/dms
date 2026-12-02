@@ -16,7 +16,6 @@ import {
   DMS_ATOMS,
 } from "./atoms";
 
-/** A theme an atom's key can extend: what `tv()` returns. */
 type AtomTheme = NonNullable<Parameters<typeof tv>[0]["extend"]>;
 
 function isConfigValue(value: unknown): value is ConfigValue {
@@ -65,13 +64,10 @@ function isSameValue(left: ConfigValue, right: ConfigValue): boolean {
   return Object.is(left, right);
 }
 
-/**
- * What the merged `value` holds besides the DMS's `dmsValue`. The layers
- * above the DMS win each string and put their array items first, so the
- * DMS's part is each value left equal to its own and each array item equal
- * to one of its items.
- */
-function aboveDms(value: ConfigValue, dmsValue: ConfigValue): ConfigValue {
+function withoutDmsConfig(
+  value: ConfigValue,
+  dmsValue: ConfigValue,
+): ConfigValue {
   if (dmsValue === undefined) return value;
   if (isList(value) && isList(dmsValue)) {
     const items = value.filter(
@@ -81,7 +77,7 @@ function aboveDms(value: ConfigValue, dmsValue: ConfigValue): ConfigValue {
   }
   if (isRecord(value) && isRecord(dmsValue)) {
     const entries = Object.entries(value).flatMap(([key, entry]) => {
-      const above = aboveDms(entry, dmsValue[key]);
+      const above = withoutDmsConfig(entry, dmsValue[key]);
       return above === undefined ? [] : [[key, above] as const];
     });
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
@@ -97,7 +93,7 @@ function readOverride(
   const value = isObject(ui) && !isNull(ui) ? ui[key] : undefined;
   if (!isConfigRecord(value)) return undefined;
   const atom: DmsAtom = DMS_ATOMS[key];
-  const above = aboveDms(value, atom.nuxtUi);
+  const above = withoutDmsConfig(value, atom.nuxtUi);
   return isRecord(above) ? above : undefined;
 }
 
@@ -109,8 +105,7 @@ const overrides = new WeakMap<
 /**
  * The tailwind-variants config the app's layers set under `ui[key]` to
  * restyle an atom, or none. The DMS's own config under the key, for the Nuxt
- * UI component of that name, is left out. It is read once per app config,
- * and again when a development edit changes the config.
+ * UI component of that name, is left out.
  */
 export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
   const config = useDmsAppConfig();

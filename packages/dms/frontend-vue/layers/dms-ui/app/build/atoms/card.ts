@@ -4,8 +4,6 @@ import { EYEBROW_CLASS } from "../utils/eyebrow";
 /**
  * The DMS's own `ui.card` for Nuxt UI's `UCard`: the card head, body and
  * muted footer, and an outline card that matches `.dms-card`.
- *
- * Every class stays a literal string so Tailwind finds it when scanning.
  */
 export const CARD_UI = {
   slots: {
