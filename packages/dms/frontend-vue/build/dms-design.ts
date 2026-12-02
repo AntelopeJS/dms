@@ -25,7 +25,7 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -49,6 +49,7 @@ const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
+const FS_PREFIX = "/@fs/";
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -81,6 +82,44 @@ function isInside(directory: string, path: string): boolean {
     !fromDirectory.startsWith(`..${sep}`) &&
     !isAbsolute(fromDirectory)
   );
+}
+
+function requestedPath(url: string, base: string): string | undefined {
+  let pathname: string;
+  try {
+    pathname = decodeURI(new URL(url, "http://localhost").pathname);
+  } catch {
+    return undefined;
+  }
+  const path = pathname.startsWith(base)
+    ? `/${pathname.slice(base.length)}`
+    : pathname;
+  return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
+}
+
+function leavesItsFolder(folders: readonly string[], file: string): boolean {
+  const folder = folders.find((candidate) => isInside(candidate, file));
+  return (
+    folder !== undefined &&
+    existsSync(file) &&
+    !isInside(folder, realpathSync(file))
+  );
+}
+
+function refuseLinksOut(
+  folders: readonly string[],
+  base: string,
+): Connect.NextHandleFunction {
+  return (request, response, next) => {
+    const file =
+      request.url === undefined ? undefined : requestedPath(request.url, base);
+    if (file !== undefined && leavesItsFolder(folders, file)) {
+      response.statusCode = 403;
+      response.end();
+      return;
+    }
+    next();
+  };
 }
 
 function servedFile(root: string, path: string): Served {
@@ -274,8 +313,9 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
- * - The development server serves `design/brand/` and `design/fonts/`, and
- *   no other file of `design/`.
+ * - The development server serves the files of `design/brand/` and
+ *   `design/fonts/` whose real path stays in their folder, and no other file
+ *   of `design/`.
  * - On a change to a file of `design/`, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
@@ -292,6 +332,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   let compiled: Compiled | undefined;
   let compiledAt: number | undefined;
   let changed: readonly Output[] = [];
+  let served: readonly string[] = [];
 
   const compile = (): Compiled => {
     try {
@@ -338,7 +379,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       const root = existsSync(directory)
         ? realpathSync(directory)
         : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-      const served = SERVED_FOLDERS.map((folder) => join(root, folder));
+      served = SERVED_FOLDERS.map((folder) => join(root, folder));
       const allow =
         config.server?.fs?.allow === undefined
           ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
@@ -350,6 +391,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
+      server.middlewares.use(refuseLinksOut(served, server.config.base));
     },
     resolveId(id) {
       return id === DESIGN_MODULE || id === RESOLVED_MODULE
