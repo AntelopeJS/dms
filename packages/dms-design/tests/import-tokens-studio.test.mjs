@@ -79,6 +79,48 @@ await test('math over references is evaluated with a note, in both forms; an imp
   );
 });
 
+await test("a set that applies everywhere evaluates a value over a token each theme defines once per theme; an import that evaluates it once, from light, fails it", () => {
+  const proposal = importTokensStudio(
+    JSON.stringify({
+      global: {
+        space: { value: "{unit} * 2", type: "spacing" },
+        elevation: {
+          value: { x: "0", y: "1", blur: "2", spread: "0", color: "{tint}" },
+          type: "boxShadow",
+        },
+      },
+      light: {
+        unit: { value: "2", type: "spacing" },
+        tint: { value: "#000000", type: "color" },
+        gap: { value: "{space}", type: "spacing" },
+      },
+      dark: {
+        unit: { value: "3", type: "spacing" },
+        tint: { value: "#ffffff", type: "color" },
+        gap: { value: "{space}", type: "spacing" },
+      },
+    }),
+  );
+  /**
+   * @param {string} id
+   * @param {import("../dist/index.js").ImportContext} context
+   */
+  const css = (id, context) => {
+    const value = row(proposal, id)?.values[context];
+    return value?.kind === "literal" ? value.css : value?.kind;
+  };
+  assert.deepEqual(
+    [css("space", "light"), css("space", "dark")],
+    ["4px", "6px"],
+  );
+  assert.equal(css("space", "base"), undefined);
+  assert.deepEqual(
+    [css("elevation", "light"), css("elevation", "dark")],
+    ["0px 1px 2px 0px #000000", "0px 1px 2px 0px #ffffff"],
+  );
+  assert.equal(css("gap", "dark"), "alias");
+});
+
 await test('what DTCG cannot hold is left out with its reason: composites, color functions over references, multi-values, percentages and Tokens Studio functions; an import that writes "8 64" as a length fails it', () => {
   const kinds = new Map(
     importTokensStudio(DTCG).leftovers.map((leftover) => [
