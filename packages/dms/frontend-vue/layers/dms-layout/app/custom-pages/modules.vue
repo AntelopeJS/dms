@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import type { StatGroupItem } from "#dms-ui/app/components/stat-group/StatGroup.vue";
@@ -45,14 +45,22 @@ const siteLayout = useSiteLayout();
 const modulesListing = useModulesListing();
 const moduleHistory = useModuleHistory();
 
+const endpointClass = monoBadgeClass(
+  "chip",
+  "bg-elevated text-highlighted text-xs",
+);
+const ownerClass = monoBadgeClass(
+  "pill",
+  "border-(--ui-border-accented) text-toned max-sm:hidden",
+);
+
 usePageHeaderActions(() => {
   if (isForbidden.value) return null;
   return [
     h(
       "span",
       {
-        class:
-          "inline-flex h-7 items-center gap-1.5 rounded-full border border-(--ui-border-accented) px-[11px] font-mono text-[11px] font-semibold text-toned max-sm:hidden",
+        class: ownerClass,
       },
       [
         h(UIcon, { name: "i-ph-shield-check", class: "size-3.5" }),
@@ -294,12 +302,7 @@ const summaryCards = computed<StatGroupItem[]>(() =>
         <template #description>
           <i18n-t keypath="modules.error.description" scope="global" tag="span">
             <template #endpoint>
-              <code
-                :class="[
-                  MONO_CHIP_CLASS,
-                  'bg-elevated text-highlighted text-xs',
-                ]"
-              >
+              <code :class="endpointClass">
                 {{ ENDPOINT_MODULES_LISTING }}
               </code>
             </template>

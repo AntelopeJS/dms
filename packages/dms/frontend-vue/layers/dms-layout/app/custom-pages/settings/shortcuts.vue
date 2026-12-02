@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { publicComponent } from "#dms-ui/app/entries/utils/publicComponent";
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import { useShortcutRegistry } from "#dms-ui/app/entries/composables/shortcuts/useShortcutRegistry";
 import KeyboardShortcut from "../../build/components/pages/settings/shortcut/KeyboardShortcut.vue";
 import { usePageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
@@ -122,6 +122,11 @@ const detectedLabel = computed(() =>
     ? t("page.settings.shortcuts.os_mac")
     : t("page.settings.shortcuts.os_other"),
 );
+
+const countClass = monoBadgeClass(
+  "chip",
+  "bg-elevated text-dimmed text-[10.5px] font-semibold",
+);
 </script>
 
 <!-- Rendered on the server too: the list is static, and the platform comes
@@ -160,12 +165,7 @@ const detectedLabel = computed(() =>
       :description="group.description"
     >
       <template #badge>
-        <span
-          :class="[
-            MONO_CHIP_CLASS,
-            'bg-elevated text-dimmed text-[10.5px] font-semibold',
-          ]"
-        >
+        <span :class="countClass">
           {{ group.shortcuts.length }}
         </span>
       </template>

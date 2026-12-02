@@ -1,5 +1,4 @@
 import { formatDate } from "#dms-core/app/utils/formatter";
-import { MONO_TAG_CLASS } from "#dms-ui/app/entries/utils/monoChip";
 import {
   formatShortDate,
   type RelativeDayBucket,
@@ -157,8 +156,9 @@ export const MATRIX_SUBJECT_INDENT_CLASS = "pl-[66px] @max-md/matrix:pl-0";
 export const categorySubjectsElementId = (categoryId: string) =>
   `notification-category-subjects-${categoryId}`;
 
-/** v2 .cs-mod: the mono module / source tag. */
-export const SOURCE_TAG_CLASS = `${MONO_TAG_CLASS} inline-flex h-[18px] items-center border border-accented whitespace-nowrap text-muted`;
+/** v2 .cs-mod: the frame of the module / source tag, a mono `tag` badge. */
+export const SOURCE_TAG_CLASS =
+  "inline-flex h-[18px] items-center border border-accented whitespace-nowrap text-muted";
 
 export const MODULE_TAG_CLASS =
   "border-(--dms-accent-line) bg-(--dms-accent-tint) text-primary";

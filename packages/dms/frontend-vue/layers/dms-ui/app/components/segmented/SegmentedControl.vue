@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { MONO_CHIP_CLASS } from "../../build/utils/monoChip";
 import { computed, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { MONO_BADGE } from "../../build/atoms/badge";
 
 interface SegItem {
   /** The visible text; empty for an icon-only segment. */
@@ -45,7 +45,7 @@ const theme = tv({
     root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset",
     item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
     icon: "size-3.5",
-    count: `${MONO_CHIP_CLASS} text-[10px] font-semibold`,
+    count: "text-[10px] font-semibold",
   },
   variants: {
     size: {
@@ -108,6 +108,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const segmentedControl = atomTheme("segmentedControl", theme);
+const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
 const ui = computed(() =>
   segmentedControl({
     size: props.size,
@@ -228,7 +229,7 @@ function itemUi(item: SegItem, index: number) {
       {{ item.label }}
       <span
         v-if="item.count !== undefined"
-        :class="itemUi(item, index).count()"
+        :class="countBadge.base({ class: itemUi(item, index).count() })"
       >
         {{ item.count }}
       </span>

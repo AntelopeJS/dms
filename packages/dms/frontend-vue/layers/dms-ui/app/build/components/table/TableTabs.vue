@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { atomTheme } from "../../atoms/themeOverride";
+import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
-import { MONO_CHIP_CLASS } from "../../utils/monoChip";
 import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -57,7 +57,7 @@ const theme = tv({
     root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-[18px]",
     tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-[13px] transition-colors [&>svg]:size-3.5",
     label: "",
-    count: `${MONO_CHIP_CLASS} bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed`,
+    count: "bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed",
     countPlaceholder: "h-[17px] w-[18px] rounded-[4px]",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
     modified: "size-1.5 shrink-0 rounded-full bg-warning",
@@ -95,6 +95,7 @@ const theme = tv({
 
 const uiVariant = atomTheme("tableTabs", theme);
 
+const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
 const ui = computed(() => uiVariant({ inline: props.inline }));
 
 const DmsLink = resolveComponent("DmsLink");
@@ -194,7 +195,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
       <span
         v-else-if="tab.count !== undefined"
         :class="[
-          ui.count({ active: isActive(tab) }),
+          countBadge.base({ class: ui.count({ active: isActive(tab) }) }),
           tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : '',
         ]"
       >
