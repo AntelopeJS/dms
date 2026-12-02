@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { LogoUpload, ThemeDraft } from "@antelopejs/interface-dms-builder";
@@ -101,6 +102,56 @@ export function writeLayerFile(relative: string, content: string): void {
 
 export function readLayerFile(relative: string): string {
   return fs.readFileSync(layerPath(relative), "utf8");
+}
+
+/** A path inside the design directory of the fixture last created. */
+export function designPath(relative: string): string {
+  return path.join(root, "design", relative);
+}
+
+export function writeDesignFile(relative: string, content: string): void {
+  fs.mkdirSync(path.dirname(designPath(relative)), { recursive: true });
+  fs.writeFileSync(designPath(relative), content);
+}
+
+/** The fixture's `design/theme.json`, parsed. */
+export function readDesignTheme(): z.infer<ReturnType<typeof z.json>> {
+  const text = fs.readFileSync(designPath("theme.json"), "utf8");
+  const parsed: unknown = JSON.parse(text);
+  return z.json().parse(parsed);
+}
+
+/** The files of the design directory's `brand/`, or none when it is absent. */
+export function designBrandFiles(): string[] {
+  return fs.existsSync(designPath("brand"))
+    ? fs.readdirSync(designPath("brand")).sort()
+    : [];
+}
+
+/** The public path an earlier builder gave a logo it wrote into the layer's `public/branding`. */
+export function legacyLogoPath(
+  slot: LogoUpload["slot"],
+  mode: LogoUpload["mode"],
+  bytes: Buffer,
+  extension = "png",
+): string {
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 8);
+  return `/branding/${slot}-${mode}-${hash}.${extension}`;
+}
+
+/**
+ * Writes a logo into the layer's `public/branding` as an earlier builder
+ * named it, and returns its public path, for the app config to point at.
+ */
+export function seedLegacyLogo(
+  slot: LogoUpload["slot"] = "default",
+  mode: LogoUpload["mode"] = "light",
+  bytes: Buffer = PNG_LOGO,
+): string {
+  const publicPath = legacyLogoPath(slot, mode, bytes);
+  fs.mkdirSync(layerPath("public/branding"), { recursive: true });
+  fs.writeFileSync(layerPath(`public${publicPath}`), bytes);
+  return publicPath;
 }
 
 /** The files of the layer's `public/branding`, or none when it is absent. */

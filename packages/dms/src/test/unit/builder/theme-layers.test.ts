@@ -6,8 +6,8 @@ import { scaffoldThemeLayer } from "../../../implementations/dms-builder/engine"
 import { destroyFixture, expectOk, type Fixture } from "./harness";
 import {
   APP_CONFIG_SOURCE,
-  brandingFiles,
   createThemeFixture,
+  designBrandFiles,
   draft,
   layerPath,
   OP_TIMEOUT,
@@ -54,8 +54,8 @@ describe("theme in a layer split into layers", function () {
     expect(readLayerFile("layers/core/app/assets/css/theme.css")).to.contain(
       "--ui-bg: #fafafa;",
     );
-    expect(brandingFiles("layers/core/public/branding")).to.have.length(1);
-    expect(theme.logos.default?.light).to.match(/^\/branding\/default-light-/);
+    expect(designBrandFiles()).to.have.length(1);
+    expect(theme.logos.default?.light).to.match(/^brand\/default-light-/);
     expect(readLayerFile("app/app.config.ts")).to.equal(APP_CONFIG_SOURCE);
     expect(fs.existsSync(layerPath("public"))).to.equal(false);
   });

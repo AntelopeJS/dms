@@ -8,7 +8,7 @@ import type { ThemeFiles, ThemeLayer } from "@antelopejs/interface-dms-builder";
 import { getBuilderConfig } from "../../../config";
 import { resolveProjectRoot } from "./project";
 import { APP_CONFIG_FILE } from "./theme-app-config";
-import { LOGO_UPLOAD_DIRECTORY, PUBLIC_DIRECTORY } from "./theme-assets";
+import { BRANDING_DIRECTORY, PUBLIC_DIRECTORY } from "./theme-assets";
 import { ENTRY_FILE, STYLESHEET_FILE } from "./theme-entry";
 
 const DEPENDENCY_DIRECTORY = "node_modules";
@@ -141,7 +141,7 @@ export function themeFiles(themeRoot: string): ThemeFiles {
     assetsDirectory: path.posix.join(
       themeRoot,
       PUBLIC_DIRECTORY,
-      LOGO_UPLOAD_DIRECTORY,
+      BRANDING_DIRECTORY,
     ),
   };
 }

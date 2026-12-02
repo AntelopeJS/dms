@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
 import fc from "fast-check";
-import { GetTheme, SetTheme } from "../../../implementations/dms-builder";
+import { SetTheme } from "../../../implementations/dms-builder";
 import { destroyFixture, expectOk } from "./harness";
 import {
   appConfigFor,
@@ -15,9 +15,10 @@ import {
   configDraft,
   createThemeFixture,
   layerPath,
+  legacyLogoPath,
   OP_TIMEOUT,
   PNG_LOGO,
-  upload,
+  seedLegacyLogo,
   writeLayerFile,
 } from "./helpers/theme-harness";
 
@@ -25,41 +26,13 @@ const SEED = 20261116;
 const RUNS = 400;
 const SAVED_PUBLIC = "public";
 
-async function uploadedLogoPath(): Promise<string> {
-  createThemeFixture();
-  try {
-    expectOk(
-      await SetTheme(
-        configDraft({
-          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
-        }),
-      ),
-      "SetTheme",
-    );
-    return expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
-  } finally {
-    destroyFixture();
-  }
-}
-
 /**
- * Writes the logo, then an app config that spells it with `spelling`, and
- * returns the logo's file when the next save has to keep it.
+ * Writes a logo as an earlier builder did, into the layer's `public/branding`,
+ * then an app config that spells its path with `spelling`, and returns the
+ * logo's file when the next save has to keep it.
  */
-async function layerWith(
-  spelling: Spelling,
-  specifier: string,
-): Promise<{ filePath: string; value: string }> {
-  expectOk(
-    await SetTheme(
-      configDraft({
-        uploads: [upload("default", "light", PNG_LOGO, "image/png")],
-      }),
-    ),
-    "SetTheme",
-  );
-  const publicPath =
-    expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
+function layerWith(spelling: Spelling, specifier: string) {
+  const publicPath = seedLegacyLogo();
   const config = appConfigFor(spelling, publicPath, specifier);
   writeLayerFile("app/brand/logos.ts", config.logosSource);
   writeLayerFile("app/brand/paths.ts", config.pathsSource);
@@ -81,7 +54,7 @@ function keepsReachableFile(
     async (spelling, specifier) => {
       createThemeFixture();
       try {
-        const { filePath, value } = await layerWith(spelling, specifier);
+        const { filePath, value } = layerWith(spelling, specifier);
         fc.pre(namesFile(value, fileName));
         expectOk(await SetTheme(configDraft()), "SetTheme");
         return fs.existsSync(filePath);
@@ -92,14 +65,10 @@ function keepsReachableFile(
   );
 }
 
-describe("formal: SetTheme keeps every logo file the app config can produce", function () {
+describe("formal: SetTheme keeps every logo file of public/branding the app config can still produce", function () {
   this.timeout(0);
 
-  let publicPath = "";
-
-  before(async () => {
-    publicPath = await uploadedLogoPath();
-  });
+  const publicPath = legacyLogoPath("default", "light", PNG_LOGO);
 
   it("deletes no file the saved config reaches through constants, imports, templates, +, concat, join and URL encoding", async () => {
     const outcome = await fc.check(keepsReachableFile(publicPath), {
@@ -138,16 +107,7 @@ describe("formal: findings of the orphan cleanup on the code today", function ()
 
   for (const [finding, configFor] of Object.entries(FINDINGS)) {
     it(`${finding}: SetTheme still deletes the file the config names`, async () => {
-      expectOk(
-        await SetTheme(
-          configDraft({
-            uploads: [upload("default", "light", PNG_LOGO, "image/png")],
-          }),
-        ),
-        "SetTheme",
-      );
-      const publicPath =
-        expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
+      const publicPath = seedLegacyLogo();
       const hash = /-([0-9a-f]{8})\.png$/.exec(publicPath)?.[1] ?? "";
       writeLayerFile("app/app.config.ts", configFor(publicPath, hash));
       expectOk(await SetTheme(configDraft()), "SetTheme");

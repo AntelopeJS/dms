@@ -39,10 +39,15 @@ export type ThemeColors = Partial<Record<ThemeColorRole, string>>;
 /** Where the dashboard shows a logo. */
 export type LogoSlot = "default" | "collapsed" | "email" | "favicon";
 
-/** Public paths, as the browser requests them: `/branding/logo.svg`. */
+/**
+ * The file of a slot by mode: a path in the project's design directory
+ * (`brand/logo.svg`), or a public path an earlier builder wrote into the app
+ * config (`/branding/logo.svg`), which a save moves into the design
+ * directory.
+ */
 export type LogoPathsByMode = Partial<Record<ThemeMode, string>>;
 
-/** A slot or a mode left out keeps the DMS logo. */
+/** A slot left out keeps the DMS logo, and a dark file left out follows the light one. */
 export type ThemeLogos = Partial<Record<LogoSlot, LogoPathsByMode>>;
 
 /** A logo file sent with a save, for one slot in one color mode. */
@@ -75,13 +80,15 @@ export interface ThemeLayer {
 export interface ThemeFiles {
   /** The unlayered stylesheet holding the variables. */
   stylesheetPath: string;
-  /** The app config holding `ui.colors` and `branding.logo`. */
+  /** The app config holding `ui.colors`. */
   appConfigPath: string;
   /** The layer's entry, which imports the stylesheet. */
   entryPath: string;
   /**
-   * Where uploaded logos are written, under the theme's `public/`, and the
-   * files of the fonts it hosts, in its `fonts/`.
+   * Where the files of the fonts the theme hosts are written, in its
+   * `fonts/`, under the theme's `public/`. An earlier builder wrote logos there
+   * too: a save moves those the theme keeps into the project's design
+   * directory.
    */
   assetsDirectory: string;
 }
@@ -116,8 +123,8 @@ export interface ThemeStructure {
    */
   stylesheetImported: boolean;
   /**
-   * Hash of the stylesheet, app config and entry (not the logo files) → pass
-   * back as `expectedVersion`.
+   * Hash of the stylesheet, the app config, the entry and the design's
+   * `theme.json` (not the logo files) → pass back as `expectedVersion`.
    */
   version: string;
 }
@@ -144,15 +151,19 @@ export interface ThemeDraft {
  *   `CreateThemeLayer` would create it; or when the layer's entry file is
  *   missing, its `ref` naming that file (`CreateThemeLayer` does not fix it);
  * - `unsupported` when the stylesheet holds rules the builder does not write,
- *   or when the layer has a `layers/` directory with no layer in it.
+ *   when the layer has a `layers/` directory with no layer in it, or when the
+ *   project's `design/` is not a design system the dashboard can read.
  */
 export const GetTheme =
   InterfaceFunction<() => Promise<OpResult<ThemeStructure>>>();
 
 /**
- * Write a theme: its stylesheet, `ui.colors` and the logo paths of its app
- * config, the logo files, and the entry's import of the stylesheet when it
- * lacks one. One transaction: every file is checked before any is written.
+ * Write a theme: its stylesheet, the `ui.colors` of its app config, its logos
+ * into the project's design directory (`design/theme.json` and
+ * `design/brand/`), and the entry's import of the stylesheet when it lacks
+ * one. One transaction: every file is checked before any is written. The
+ * logo paths an earlier builder wrote into the app config leave it, the files
+ * of those the draft keeps copied into `design/brand/`.
  *
  * A variable whose value starts with a font the builder hosts
  * (`--font-sans: "Inter", sans-serif`) gets that font's files, downloaded
@@ -161,11 +172,12 @@ export const GetTheme =
  * `unsupported`, nothing written.
  *
  * SVG logos are written sanitized; the save warns (`svg_sanitized`) when that
- * removed anything that runs or fetches. A palette or a logo path the
- * builder cannot rewrite (anything but a string literal, or any key of an
- * object with a spread) is kept as written; a draft that changes one is
- * refused with `unsupported`, naming its key path. A draft not shaped like
- * `ThemeDraft` is refused with `invalid_config`.
+ * removed anything that runs or fetches. A palette, or a logo slot, the app
+ * config holds in code the builder cannot rewrite (anything but a string
+ * literal, or any key of an object with a spread) is kept as written; a draft
+ * that changes one is refused with `unsupported`, naming its key path. A
+ * draft not shaped like `ThemeDraft`, or a dark logo without a light one, is
+ * refused with `invalid_config`.
  */
 export const SetTheme =
   InterfaceFunction<

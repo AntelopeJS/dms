@@ -9,6 +9,8 @@ import {
   layerPath,
   OP_TIMEOUT,
   readLayerFile,
+  SVG_LOGO,
+  writeDesignFile,
 } from "./helpers/theme-harness";
 
 const APP_CONFIG = "app/app.config.ts";
@@ -94,15 +96,11 @@ describe("theme app config written by hand", function () {
     expect(readLayerFile(APP_CONFIG)).to.equal(AUTHORED_CONFIG);
   });
 
-  it("sets another key and keeps the keys held in code", async () => {
+  it("sets another palette and keeps the keys held in code", async () => {
     createThemeFixture({ appConfig: AUTHORED_CONFIG });
     const read = await readBack();
     expectOk(
-      await SetTheme({
-        ...read,
-        colors: { ...read.colors, error: "rose" },
-        logos: { default: { dark: "/branding/night.svg" } },
-      }),
+      await SetTheme({ ...read, colors: { ...read.colors, error: "rose" } }),
       "SetTheme",
     );
     const config = readLayerFile(APP_CONFIG);
@@ -110,8 +108,19 @@ describe("theme app config written by hand", function () {
     expect(config).to.contain("success: accent,");
     expect(config).to.contain('error: "rose"');
     expect(config).to.contain(
-      'default: { light: logo, dark: "/branding/night.svg" }',
+      'default: { light: logo, dark: "/branding/dark.svg" }',
     );
+  });
+
+  it("refuses to change a logo of a slot the app config holds in code, naming it, and writes nothing", async () => {
+    createThemeFixture({ appConfig: AUTHORED_CONFIG });
+    const read = await readBack();
+    const result = await SetTheme({
+      ...read,
+      logos: { default: { dark: "/branding/night.svg" } },
+    });
+    expect(refusal(result)).to.contain("branding.logo.default.light");
+    expect(readLayerFile(APP_CONFIG)).to.equal(AUTHORED_CONFIG);
   });
 
   it("drops a literal the draft leaves out, never a key held in code", async () => {
@@ -197,15 +206,18 @@ describe("theme logo paths", function () {
   });
 
   it("takes only a PNG or a JPEG for the email", async () => {
+    writeDesignFile("brand/logo.svg", SVG_LOGO);
+    writeDesignFile("brand/logo.jpg", "");
+    writeDesignFile("brand/logo.PNG", "");
     const svg = await SetTheme(
-      configDraft({ logos: { email: { light: "/branding/logo.svg" } } }),
+      configDraft({ logos: { email: { light: "brand/logo.svg" } } }),
     );
     expect(issuePointers(svg)).to.deep.equal(["/logos/email/light"]);
     expectOk(
       await SetTheme(
         configDraft({
           logos: {
-            email: { light: "/branding/logo.jpg", dark: "/branding/logo.PNG" },
+            email: { light: "brand/logo.jpg", dark: "brand/logo.PNG" },
           },
         }),
       ),
