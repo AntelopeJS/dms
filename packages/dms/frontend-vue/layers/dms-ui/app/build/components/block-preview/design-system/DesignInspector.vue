@@ -191,7 +191,7 @@ function commitVision(): void {
         <section>
           <h3 :class="LABEL">{{ t(`${K}.seed`) }}</h3>
           <DesignSeedField
-            :value="shown.light['--ui-color-primary-500']"
+            :value="snapshot?.values.light['--ui-color-primary-500']"
             :disabled="isLocked"
             @preview="design.previewSeed"
             @commit="design.applySeed"

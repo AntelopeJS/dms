@@ -49,6 +49,7 @@ function writeLightToken(root, hex, token = "bg") {
 
 const MODE_TIMEOUT_MS = 30_000;
 const GROUPS = ["brand", "colours", "shape", "typography", "components"];
+const SEED = "#0a7fc0";
 const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
 
 /**
@@ -60,6 +61,45 @@ function secondaryOnDisk(root) {
   const file = join(root, "design", "theme.json");
   return existsSync(file) ? fieldOf(fieldOf(JSON.parse(readFileSync(file, "utf8")), "roles"), "secondary") : null;
 }
+
+/**
+ * @param {string} root
+ * @param {string} path
+ * @param {string} key
+ */
+function fieldOnDisk(root, path, key) {
+  const file = join(root, "design", path);
+  return existsSync(file) ? fieldOf(JSON.parse(readFileSync(file, "utf8")), key) : undefined;
+}
+
+/**
+ * @param {string} root
+ */
+function seedOnDisk(root) {
+  return {
+    primary: fieldOf(fieldOnDisk(root, "theme.json", "roles"), "primary") ?? null,
+    hex: fieldOf(fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "tokens/base.tokens.json", "color"), "seed"), "500"), "$value"), "hex") ?? null,
+  };
+}
+
+/**
+ * @param {import("@playwright/test").Page} page
+ * @param {string[]} hexes
+ * @param {boolean} release
+ */
+const dragSeed = (page, hexes, release) =>
+  page.evaluate(
+    ({ steps, letGo }) => {
+      const picker = document.querySelector("[data-dms-design-seed-picker]");
+      if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
+      for (const hex of steps) {
+        picker.value = hex;
+        picker.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (letGo) picker.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    { steps: hexes, letGo: release },
+  );
 
 /**
  * Opens the editor's Design system mode, its board shown.
@@ -193,6 +233,19 @@ export const journeys = [
         await tab.page.keyboard.press("Control+Shift+Z");
         const redone = await status(tab.page, "Written");
         await ctx.verify("redo writes it again", [ctx.holds("the status says written", redone, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
+
+        await dragSeed(tab.page, ["#3366aa", "#1a70b5", SEED], false);
+        const drawn = await tab.page
+          .waitForFunction((hex) => getComputedStyle(document.querySelector("[data-dms-design-board]") ?? document.body).getPropertyValue("--ui-color-primary-500").trim() === hex, SEED, { timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
+        await ctx.verify("dragging the seed colour draws it on the board and writes nothing", [ctx.holds("the board draws the dragged colour", drawn, "--ui-color-primary-500"), ctx.equal("design/ while dragging", seedOnDisk(root), { primary: null, hex: null })]);
+
+        await dragSeed(tab.page, [SEED], true);
+        const seeded = await status(tab.page, "Written to design/: seed colour");
+        await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });

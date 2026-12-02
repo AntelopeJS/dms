@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { importDtcg } from "@antelopejs/dms-design";
+import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
+import { getBuilderConfig, setBuilderConfig } from "../../../config";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
 import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
@@ -28,6 +30,33 @@ const ENGINE: DesignOperations = {
   preview: previewDesign,
   export: exportDesign,
 };
+
+const badRequest = z.object({ message: z.string() });
+
+function nestedBody(levels: number): string {
+  return `{"action":"Nest","tokens":{"base":${'{"a":'.repeat(levels)}1${"}".repeat(levels)}}}`;
+}
+
+const PREVIEW = `${MOCKUP_DESIGN_API}/preview`;
+
+function sendNested(client: AxiosInstance, method: string, url: string) {
+  return client.request({
+    method,
+    url,
+    data: nestedBody(100_000),
+    headers: { "content-type": "application/json" },
+  });
+}
+
+async function withBuilderDisabled<T>(run: () => Promise<T>): Promise<T> {
+  const builder = getBuilderConfig();
+  setBuilderConfig({ ...builder, enabled: false });
+  try {
+    return await run();
+  } finally {
+    setBuilderConfig(builder);
+  }
+}
 
 const designAnswer = z.object({
   ok: z.literal(true),
@@ -153,6 +182,43 @@ describe("[unit] mockup design routes", function () {
     expect(unknownKey.status).to.equal(400);
     expect(withUpload.status).to.equal(400);
     expect(existsSync(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("refuses a theme design_update would refuse, with the same 400 as any other key (fails when the theme is any JSON object)", async () => {
+    const answer = await served().owner.patch(MOCKUP_DESIGN_API, {
+      action: "Tune",
+      theme: { colours: { primary: "violet" } },
+    });
+
+    expect(answer.status).to.equal(400);
+    expect(badRequest.parse(answer.data).message).to.include("colours");
+    expect(existsSync(designPath("theme.json"))).to.equal(false);
+  });
+
+  it("refuses a body nested deeper than any design with a 400 (fails when the schema recurses into it and the stack overflows)", async () => {
+    const { owner } = served();
+
+    const written = await sendNested(owner, "PATCH", MOCKUP_DESIGN_API);
+    const previewed = await sendNested(owner, "POST", PREVIEW);
+
+    expect(written.status).to.equal(400);
+    expect(previewed.status).to.equal(400);
+    expect(badRequest.parse(written.data).message).to.include("deep");
+  });
+
+  it("refuses a palette, like a preview, where the builder is not enabled (fails when the palette route skips the check)", async () => {
+    const { owner } = served();
+
+    const [palette, preview] = await withBuilderDisabled(() =>
+      Promise.all([
+        owner.post(`${MOCKUP_DESIGN_API}/palette`, { color: "#ff00ff" }),
+        owner.post(`${MOCKUP_DESIGN_API}/preview`, {}),
+      ]),
+    );
+
+    expect(preview.status).to.not.equal(200);
+    expect(palette.status).to.equal(preview.status);
+    expect(palette.data).to.deep.equal(preview.data);
   });
 
   it("makes eleven steps from one colour, the colour itself on its anchor step", async () => {
