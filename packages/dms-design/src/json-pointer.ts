@@ -1,13 +1,9 @@
-import { isJsonObject, type JsonValue, property } from "./json";
+import { isJsonArray, isJsonObject, type JsonValue, property } from "./json";
 
 export type Pointer = readonly string[];
 
 const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/u;
 const UNDEFINED_ESCAPE = /~(?![01])/u;
-
-function isJsonArray(value: JsonValue): value is readonly JsonValue[] {
-  return Array.isArray(value);
-}
 
 function decoded(fragment: string): string | undefined {
   try {

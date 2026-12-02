@@ -29,6 +29,8 @@ export type ResolvedToken = TypedValue & {
   readonly css: string;
 };
 
+const ALIAS_DEPTH = 64;
+
 type RawPart =
   | ColorValue
   | DimensionValue
@@ -71,6 +73,13 @@ class AliasResolver {
       this.report(
         source,
         `is part of an alias cycle: ${[...this.#stack.slice(start), path].join(" -> ")}`,
+      );
+      return undefined;
+    }
+    if (this.#stack.length > ALIAS_DEPTH) {
+      this.report(
+        source,
+        `is more than ${ALIAS_DEPTH} aliases deep: a chain of aliases holds at most ${ALIAS_DEPTH}`,
       );
       return undefined;
     }
@@ -320,7 +329,8 @@ export function resolveTokens(
  * resolution order, the later sources over the earlier ones, a later token
  * replacing an earlier one of the same path whole; then every alias is
  * replaced by the value it names. Throws a {@link DesignError} listing every
- * alias that names no token, has the wrong type or loops.
+ * alias that names no token, has the wrong type, loops or ends a chain of
+ * more than 64 aliases.
  */
 export function resolveDesign(
   sources: readonly DesignSource[],
