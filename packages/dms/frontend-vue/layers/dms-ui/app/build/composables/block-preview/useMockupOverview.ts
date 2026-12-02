@@ -10,6 +10,7 @@ import type {
   PreviewBlockRect,
   PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -75,6 +76,8 @@ interface OverviewOptions {
   drawing: Readonly<Ref<string | undefined>>;
   /** The CSS variables the live frames draw with. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /** What labels a section's row: its category, none for the default section. */

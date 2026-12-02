@@ -6,6 +6,7 @@ import {
   type PreviewNavigation,
   type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupPageState,
   MockupState,
@@ -37,6 +38,8 @@ interface PageFrameOptions {
   isPreviewing: Readonly<Ref<boolean>>;
   /** The CSS variables the page is drawn with, over the stylesheet's. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   onSectionEdit: (edit: MockupSectionEdit) => void;
@@ -67,8 +70,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
         page,
         sketchStates.treeOf(page, options.realData.value),
         options.navigation.value,
-        mockupPageParams(page, options.record.value),
-        options.query.value,
+        options.scheme.value,
+        {
+          params: mockupPageParams(page, options.record.value),
+          query: options.query.value,
+        },
       ),
     );
     bridge.post(previewInspectMessage(!options.isPreviewing.value));
@@ -124,6 +130,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.navigation,
       options.record,
       options.query,
+      options.scheme,
     ],
     sync,
   );

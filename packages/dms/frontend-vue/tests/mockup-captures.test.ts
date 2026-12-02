@@ -28,15 +28,16 @@ afterEach(() => {
 describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
-  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme, Real data or the CSS variables keeps the old image current)", () => {
-    const key = captureKey(page, false, {});
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme, the canvas's scheme, Real data or the CSS variables keeps the old image current)", () => {
+    const key = captureKey(page, false, {}, "light");
 
-    expect(captureKey({ ...page }, false, {})).toBe(key);
+    expect(captureKey({ ...page }, false, {}, "light")).toBe(key);
     expect(
       captureKey(
         { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
         false,
         {},
+        "light",
       ),
     ).not.toBe(key);
     expect(
@@ -44,12 +45,22 @@ describe("the key of a page's capture", () => {
         { ...page, options: { ...page.options, theme: "light" } },
         false,
         {},
+        "light",
       ),
     ).not.toBe(key);
-    expect(captureKey({ ...page, title: "Renamed" }, false, {})).not.toBe(key);
-    expect(captureKey(page, true, {})).not.toBe(key);
-    expect(captureKey(page, false, { light: { "--ui-bg": "#000" } })).not.toBe(
-      key,
+    expect(
+      captureKey({ ...page, title: "Renamed" }, false, {}, "light"),
+    ).not.toBe(key);
+    expect(captureKey(page, true, {}, "light")).not.toBe(key);
+    expect(
+      captureKey(page, false, { light: { "--ui-bg": "#000" } }, "light"),
+    ).not.toBe(key);
+    const unthemed = {
+      ...page,
+      options: { ...page.options, theme: undefined },
+    };
+    expect(captureKey(unthemed, false, {}, "dark")).not.toBe(
+      captureKey(unthemed, false, {}, "light"),
     );
   });
 
@@ -59,8 +70,8 @@ describe("the key of a page's capture", () => {
       realTree: [{ type: "KpiCard", options: { title: "Live" } }],
     };
 
-    expect(captureKey(live, true, {})).toContain("Live");
-    expect(captureKey(live, false, {})).not.toContain("Live");
+    expect(captureKey(live, true, {}, "light")).toContain("Live");
+    expect(captureKey(live, false, {}, "light")).not.toContain("Live");
   });
 });
 

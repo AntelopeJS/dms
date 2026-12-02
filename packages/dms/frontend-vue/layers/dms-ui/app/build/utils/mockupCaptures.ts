@@ -4,6 +4,7 @@ import type {
   PreviewNavigation,
   PreviewVariables,
 } from "./blockPreviewMessages";
+import type { PreviewTheme } from "./blockPreview";
 import type { MockupPageState } from "./mockup";
 import { mockupPageRender } from "./mockupFrame";
 import { mockupDataTree } from "./mockupRealData";
@@ -35,18 +36,24 @@ const NO_NAVIGATION: PreviewNavigation = { sections: [] };
 /**
  * What draws `page` alone: its own state as the preview is sent it, minus
  * the sidebar, whether it reads real data, and the CSS variables it is drawn
- * with. Another page changing, or the pages' order or titles, leaves the key
- * as it was; changing the page itself, its theme or locale, Real data or the
- * variables does not.
+ * with, in the canvas's `scheme`. Another page changing, or the pages' order
+ * or titles, leaves the key as it was; changing the page itself, its theme or
+ * locale, the scheme, Real data or the variables does not.
  */
 export function captureKey(
   page: MockupPageState,
   realData: boolean,
   variables: PreviewVariables,
+  scheme: PreviewTheme,
 ): string {
   return JSON.stringify([
     realData,
-    mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
+    mockupPageRender(
+      page,
+      mockupDataTree(page, realData),
+      NO_NAVIGATION,
+      scheme,
+    ),
     variables,
   ]);
 }

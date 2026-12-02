@@ -36,6 +36,7 @@ const designAnswer = z.object({
   data: z.object({
     design: z.object({ exists: z.boolean(), version: z.string() }),
     publicVariables: z.array(z.object({ name: z.string() })),
+    hostedFonts: z.array(z.string()),
   }),
 });
 
@@ -90,6 +91,7 @@ describe("[unit] mockup design routes", function () {
     expect(data.publicVariables.map(({ name }) => name)).to.include(
       "--ui-radius",
     );
+    expect(data.hostedFonts).to.include("Inter");
   });
 
   it("previews a change in light and dark and writes nothing", async () => {

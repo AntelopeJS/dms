@@ -9,6 +9,7 @@ import {
 import {
   type ColorValue,
   generatePalette,
+  HOSTED_FONTS,
   PALETTE_STEPS,
   type PaletteStep,
   parseCssColor,
@@ -63,10 +64,15 @@ export interface DesignPaletteAnswer {
   tokens: Record<string, { $type: "color"; $value: ColorValue }>;
 }
 
-/** What `GET /api/mockup-design` answers: design_get's structure, and the public variables of the design compiled now, when it is editable. */
+/**
+ * What `GET /api/mockup-design` answers: design_get's structure, the public
+ * variables of the design compiled now when it is editable, and the font
+ * families the builder hosts.
+ */
 export interface MockupDesignAnswer {
   design: DesignStructure;
   publicVariables: DesignPreview["publicVariables"];
+  hostedFonts: string[];
 }
 
 /** What the design routes run: design_get, design_update, and a compile of an update that writes nothing. */
@@ -139,6 +145,7 @@ export function registerDesignRoutes(
         data: {
           design: answer.data,
           publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
+          hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         },
       };
     }

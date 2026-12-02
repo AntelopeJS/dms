@@ -1,0 +1,223 @@
+import { z } from "zod";
+import { PREVIEW_THEMES, type PreviewTheme } from "./blockPreview";
+
+/** Where the mockup editor reads and writes the project's design system. */
+export const DESIGN_API = "/api/mockup-design";
+
+/** A scheme the Design system mode draws the design in: the canvas's light or dark. */
+export type DesignScheme = PreviewTheme;
+export const DESIGN_SCHEMES: readonly DesignScheme[] = PREVIEW_THEMES;
+
+export const DESIGN_ROLES = [
+  "primary",
+  "secondary",
+  "success",
+  "info",
+  "warning",
+  "error",
+  "neutral",
+] as const;
+export type DesignRole = (typeof DESIGN_ROLES)[number];
+
+export const PALETTE_STEPS = [
+  "50",
+  "100",
+  "200",
+  "300",
+  "400",
+  "500",
+  "600",
+  "700",
+  "800",
+  "900",
+  "950",
+] as const;
+export type PaletteStep = (typeof PALETTE_STEPS)[number];
+
+export type DesignJson =
+  | string
+  | number
+  | boolean
+  | null
+  | DesignJson[]
+  | { [key: string]: DesignJson };
+export type DesignJsonObject = { [key: string]: DesignJson };
+
+export const TOKEN_FILES = ["base", "light", "dark"] as const;
+export type TokenFile = (typeof TOKEN_FILES)[number];
+
+const json: z.ZodType<DesignJson> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(json),
+    z.record(z.string(), json),
+  ]),
+);
+const jsonObject = z.record(z.string(), json);
+const values = z.record(z.string(), z.string());
+const schemeValues = z.object({ light: values, dark: values });
+
+const documentSchema = z.object({
+  theme: jsonObject,
+  vision: z.string().optional(),
+  tokens: z.object({ base: jsonObject, light: jsonObject, dark: jsonObject }),
+});
+
+/** The project's own `design/`, as design_get answers it: what the editor changes. */
+export type DesignDocument = z.infer<typeof documentSchema>;
+
+const publicVariable = z.object({
+  name: z.string(),
+  token: z.string().optional(),
+  type: z.string().optional(),
+  description: z.string().optional(),
+});
+export type DesignPublicVariable = z.infer<typeof publicVariable>;
+
+const answerSchema = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    design: z.object({
+      exists: z.boolean(),
+      version: z.string(),
+      editable: z.boolean(),
+      reason: z.string().optional(),
+      document: documentSchema.optional(),
+      compiled: z.object({
+        colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
+        values: schemeValues,
+      }),
+    }),
+    publicVariables: z.array(publicVariable),
+    hostedFonts: z.array(z.string()),
+  }),
+});
+
+const refusalSchema = z.object({
+  ok: z.literal(false),
+  error: z.object({
+    code: z.string(),
+    message: z.string().optional(),
+    issues: z
+      .array(z.object({ pointer: z.string(), message: z.string() }))
+      .optional(),
+  }),
+});
+export type DesignRefusal = z.infer<typeof refusalSchema>["error"];
+
+const writtenSchema = z.object({
+  ok: z.literal(true),
+  data: z.object({ version: z.string() }),
+});
+const previewSchema = z.object({
+  ok: z.literal(true),
+  data: z.object({ values: schemeValues }),
+});
+const paletteSchema = z.object({
+  anchor: z.enum(PALETTE_STEPS),
+  tokens: z.record(z.string(), jsonObject),
+});
+
+/** The CSS value of every variable of a design in light and in dark, at normal contrast. */
+export type DesignValues = z.infer<typeof schemeValues>;
+
+/** The project's design system as the editor holds it: the files, what they compile to, and the version to write against. */
+export interface DesignSnapshot {
+  exists: boolean;
+  version: string;
+  /** `design/` as the builder writes it, or why it cannot be edited here. */
+  document: DesignDocument | undefined;
+  reason: string | undefined;
+  colors: Partial<Record<DesignRole, string>>;
+  values: DesignValues;
+  publicVariables: readonly DesignPublicVariable[];
+  hostedFonts: readonly string[];
+}
+
+export type DesignAnswer<T> =
+  { ok: true; data: T } | { ok: false; error: DesignRefusal };
+
+/** What `GET /api/mockup-design` answered, or undefined when it is not shaped like an answer. */
+export function parseDesignAnswer(
+  answer: unknown,
+): DesignAnswer<DesignSnapshot> | undefined {
+  const parsed = z.union([answerSchema, refusalSchema]).safeParse(answer);
+  if (!parsed.success) return undefined;
+  if (!parsed.data.ok) return parsed.data;
+  const { design, publicVariables, hostedFonts } = parsed.data.data;
+  return {
+    ok: true,
+    data: {
+      exists: design.exists,
+      version: design.version,
+      document: design.editable ? design.document : undefined,
+      reason: design.reason,
+      colors: design.compiled.colors,
+      values: design.compiled.values,
+      publicVariables,
+      hostedFonts,
+    },
+  };
+}
+
+/** What a write answered: the new version, or why it was refused. */
+export function parseWritten(
+  answer: unknown,
+): DesignAnswer<{ version: string }> | undefined {
+  const parsed = z.union([writtenSchema, refusalSchema]).safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** What a preview answered: the values the change compiles to, or why it was refused. */
+export function parsePreview(
+  answer: unknown,
+): DesignAnswer<{ values: DesignValues }> | undefined {
+  const parsed = z.union([previewSchema, refusalSchema]).safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** A palette the dev server made from one colour: its tokens by step, and the step that holds the colour. */
+export type DesignPaletteTokens = z.infer<typeof paletteSchema>;
+
+export function parsePalette(answer: unknown): DesignPaletteTokens | undefined {
+  const parsed = paletteSchema.safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/**
+ * The variables `shown` sets to another value than `under` in either scheme,
+ * each with its `shown` value in both: what a preview drawn with `under`'s
+ * stylesheet needs to draw `shown`. A variable changed in light alone is set
+ * in dark too, since the preview's unlayered light rule would otherwise win
+ * over the stylesheet's dark one.
+ */
+export function changedValues(
+  under: DesignValues,
+  shown: DesignValues,
+): DesignValues {
+  const names = new Set(
+    DESIGN_SCHEMES.flatMap((scheme) =>
+      Object.entries(shown[scheme])
+        .filter(([name, value]) => under[scheme][name] !== value)
+        .map(([name]) => name),
+    ),
+  );
+  const changed: DesignValues = { light: {}, dark: {} };
+  for (const name of names) {
+    for (const scheme of DESIGN_SCHEMES) {
+      const value = shown[scheme][name];
+      if (value !== undefined) changed[scheme][name] = value;
+    }
+  }
+  return changed;
+}
+
+/** Whether `values` sets nothing in either scheme. */
+export function isEmptyValues(values: DesignValues): boolean {
+  return DESIGN_SCHEMES.every(
+    (scheme) => Object.keys(values[scheme]).length === 0,
+  );
+}

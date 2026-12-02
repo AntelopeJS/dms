@@ -3,6 +3,7 @@ import type { MockupWorkbench } from "../../composables/block-preview/useMockupW
 import { dotGridStyle } from "../../utils/dotGrid";
 import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
@@ -54,6 +55,7 @@ const {
   showsInspector,
   gridClass,
   previewVariables,
+  canvasScheme,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
@@ -90,7 +92,7 @@ const {
         v-show="!isOverview"
         ref="canvas"
         tabindex="-1"
-        class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+        class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 pb-20 outline-none"
         :style="dotGridStyle()"
         data-dms-mockup-canvas
         @click="onCanvasClick"
@@ -171,6 +173,7 @@ const {
         :navigation-title="title"
         :data-mode="choice"
         :variables="previewVariables"
+        :scheme="canvasScheme"
         @open="openPage"
       />
       <div
@@ -195,6 +198,7 @@ const {
         @close="closePage"
         @resolve="resolveComments"
       />
+      <MockupCanvasTools :workbench="workbench" />
     </div>
     <MockupHistoryPanel
       v-if="history.isOpen.value"

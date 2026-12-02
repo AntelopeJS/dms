@@ -7,6 +7,7 @@ import type {
   PreviewRect,
   PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -67,6 +68,8 @@ const props = defineProps<{
   dataMode?: MockupDataMode;
   /** The CSS variables each live frame draws its page with. */
   variables: PreviewVariables;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: PreviewTheme;
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
@@ -377,6 +380,7 @@ function onPointerDown(event: PointerEvent): void {
             :wants-capture="wantsCapture(slot.page.id)"
             :is-moving="overview.isMoving"
             :variables="variables"
+            :scheme="scheme"
             @report="overview.report"
             @booted="overview.booted(slot.index)"
             @capture="overview.capture"

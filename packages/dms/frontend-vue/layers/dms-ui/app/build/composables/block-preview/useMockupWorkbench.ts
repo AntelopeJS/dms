@@ -1,9 +1,12 @@
-import { computed, ref, shallowRef } from "vue";
+import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
+import type { DesignScheme } from "../../utils/designSystem";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import type { MockupMode } from "../../utils/mockupModes";
 import { outlineRows } from "../../utils/mockupOutline";
+import { currentSketchScheme } from "../../utils/sketch";
+import { useDesignSystem } from "./useDesignSystem";
 import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupDocument } from "./useMockupDocument";
@@ -101,9 +104,28 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
+/** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
+function useWorkbenchDesign() {
+  const { $authFetch } = useAuthFetch();
+  const appConfig = useDmsAppConfig();
+  const design = useDesignSystem({
+    authFetch: $authFetch,
+    logoUrl: (scheme) => appConfig.branding?.logo?.default[scheme],
+  });
+  const canvasScheme = ref<DesignScheme>("light");
+  onMounted(() => {
+    canvasScheme.value = currentSketchScheme();
+    design.load().catch(() => undefined);
+  });
+  return { mode: ref<MockupMode>("pages"), canvasScheme, design };
+}
+
+type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
+
 function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
+  { design, canvasScheme }: WorkbenchDesign,
 ) {
   const { state, editor, history, requestedPage } = mockup;
   const selection = ref<string>();
@@ -131,6 +153,11 @@ function useWorkbenchEditing(
     isHeld: locks.isHeld,
   });
   const previewVariables = shallowRef<PreviewVariables>({});
+  watch(design.previewVariables, (variables) => {
+    if (JSON.stringify(variables) !== JSON.stringify(previewVariables.value)) {
+      previewVariables.value = variables;
+    }
+  });
   const overview = useMockupOverview({
     name: options.name,
     isOpen: mockup.isOverview,
@@ -141,6 +168,7 @@ function useWorkbenchEditing(
       history.previewing.value ? undefined : state.value?.firstPageDrawing,
     ),
     variables: previewVariables,
+    scheme: canvasScheme,
   });
   return { locks, editing, overview, previewVariables };
 }
@@ -150,6 +178,7 @@ type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
 function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   { locks, editing, overview, previewVariables }: WorkbenchEditing,
+  studio: WorkbenchDesign,
 ) {
   const { spec, history, currentPage, isOverview, isReadOnly, isVirtual } =
     mockup;
@@ -226,6 +255,7 @@ function useWorkbenchCanvas(
     isPreviewing,
     showsShortcuts: mockup.showsShortcuts,
     closePage: mockup.closePage,
+    ...studio,
   });
 
   const frame = useMockupPageFrame({
@@ -240,6 +270,7 @@ function useWorkbenchCanvas(
     navigation,
     isPreviewing,
     variables: previewVariables,
+    scheme: studio.canvasScheme,
     openPage: mockup.openPage,
     onSectionEdit: (edit) => sections.write(edit),
     onEscape: () =>
@@ -269,15 +300,16 @@ function useWorkbenchCanvas(
   };
 }
 
-/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, and what the Pages mode edits and draws. */
+/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
+  const studio = useWorkbenchDesign();
   const mockup = useWorkbenchMockup(options, () => edits.editing.settle());
-  const edits = useWorkbenchEditing(options, mockup);
+  const edits = useWorkbenchEditing(options, mockup, studio);
   return {
-    mode: ref<MockupMode>("pages"),
+    ...studio,
     ...mockup,
     ...edits,
-    ...useWorkbenchCanvas(mockup, edits),
+    ...useWorkbenchCanvas(mockup, edits, studio),
   };
 }
 

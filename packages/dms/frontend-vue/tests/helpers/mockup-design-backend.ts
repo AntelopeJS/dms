@@ -1,0 +1,237 @@
+import { z } from "zod";
+import type {
+  DesignDocument,
+  DesignJson,
+  DesignJsonObject,
+  DesignValues,
+} from "#dms-ui/app/build/utils/designSystem";
+import { DESIGN_API } from "#dms-ui/app/build/utils/designSystem";
+
+const json: z.ZodType<DesignJson> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(json),
+    z.record(z.string(), json),
+  ]),
+);
+const group = z.record(z.string(), json);
+const writeBody = z.object({
+  action: z.string().default(""),
+  theme: group.optional(),
+  tokens: z.object({ base: group.optional() }).optional(),
+  vision: z.string().nullable().optional(),
+  expectedVersion: z.string().optional(),
+  color: z.string().optional(),
+});
+
+/** One write, preview or palette request the editor sent the design routes, its body as parsed. */
+export type DesignWrite = z.infer<typeof writeBody>;
+
+/** The fake `/api/mockup-design` routes: a `design/` the writes merge into, and the values each role's palette gives. */
+export interface FakeDesign {
+  document: DesignDocument;
+  version: number;
+  writes: DesignWrite[];
+  previews: DesignWrite[];
+  answer: (url: string, init?: { method?: string; body?: unknown }) => object;
+}
+
+function mergePatch(
+  target: DesignJson | undefined,
+  patch: DesignJson,
+): DesignJson {
+  const patchGroup = group.safeParse(patch);
+  if (!patchGroup.success) return patch;
+  const targetGroup = group.safeParse(target);
+  const result = new Map(
+    Object.entries(targetGroup.success ? targetGroup.data : {}),
+  );
+  for (const [key, value] of Object.entries(patchGroup.data)) {
+    if (value === null) result.delete(key);
+    else result.set(key, mergePatch(result.get(key), value));
+  }
+  return Object.fromEntries(result);
+}
+
+function mergeGroup(
+  target: DesignJsonObject,
+  patch: DesignJsonObject = {},
+): DesignJsonObject {
+  const merged = group.safeParse(mergePatch(target, patch));
+  return merged.success ? merged.data : {};
+}
+
+const PALETTE_500 = new Map([
+  ["dms", "#4dd9e6"],
+  ["violet", "#8e51ff"],
+  ["emerald", "#00bc7d"],
+  ["cyan", "#00b8db"],
+  ["amber", "#fe9a00"],
+  ["red", "#fb2c36"],
+  ["neutral", "#5b6671"],
+  ["slate", "#62748e"],
+  ["stone", "#79716b"],
+  ["rose", "#ff2056"],
+]);
+
+const STEPS = [
+  "50",
+  "100",
+  "200",
+  "300",
+  "400",
+  "500",
+  "600",
+  "700",
+  "800",
+  "900",
+  "950",
+];
+
+const DEFAULT_ROLES = new Map([
+  ["primary", "dms"],
+  ["secondary", "violet"],
+  ["success", "emerald"],
+  ["info", "cyan"],
+  ["warning", "amber"],
+  ["error", "red"],
+  ["neutral", "neutral"],
+]);
+
+const ownPalette = z.object({
+  500: z.object({ $value: z.object({ hex: z.string() }) }),
+});
+const ownRoles = z.object({ roles: z.record(z.string(), z.string()) });
+
+function palettesOf(document: DesignDocument): Map<string, string> {
+  const palettes = new Map(PALETTE_500);
+  const color = group.safeParse(document.tokens.base.color);
+  for (const [name, steps] of Object.entries(color.success ? color.data : {})) {
+    const palette = ownPalette.safeParse(steps);
+    if (palette.success) palettes.set(name, palette.data[500].$value.hex);
+  }
+  return palettes;
+}
+
+function rolesOf(document: DesignDocument): Map<string, string> {
+  const own = ownRoles.safeParse(document.theme);
+  return new Map([
+    ...DEFAULT_ROLES,
+    ...Object.entries(own.success ? own.data.roles : {}),
+  ]);
+}
+
+/** The values a document compiles to here: each palette's steps all its 500, each role's steps its palette's, white ink on every fill. */
+export function fakeValues(document: DesignDocument): DesignValues {
+  const palettes = palettesOf(document);
+  const light = new Map([
+    ["--font-sans", '"Geist", "Inter", ui-sans-serif, system-ui, sans-serif'],
+    ["--font-mono", '"Geist Mono", ui-monospace, monospace'],
+    ["--text-xs", "0.75rem"],
+    ["--text-xs--line-height", "1.3333"],
+    ["--text-base", "1rem"],
+    ["--text-base--line-height", "1.5"],
+    ["--ui-radius", "calc(0.5rem / 1.5)"],
+  ]);
+  for (const [palette, hex] of palettes) {
+    for (const step of STEPS) light.set(`--color-${palette}-${step}`, hex);
+  }
+  for (const [role, palette] of rolesOf(document)) {
+    const hex = palettes.get(palette) ?? "#000000";
+    for (const step of STEPS) light.set(`--ui-color-${role}-${step}`, hex);
+    light.set(`--ui-${role}`, hex);
+    light.set(`--ui-on-${role}`, "#ffffff");
+  }
+  light.set(
+    "--dms-accent-fill",
+    light.get("--ui-color-primary-400") ?? "#000000",
+  );
+  const values = Object.fromEntries(light);
+  return { light: values, dark: { ...values } };
+}
+
+function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
+  return {
+    ...document,
+    theme: mergeGroup(document.theme, body.theme),
+    tokens: {
+      ...document.tokens,
+      base: mergeGroup(document.tokens.base, body.tokens?.base),
+    },
+  };
+}
+
+function snapshotAnswer(design: FakeDesign) {
+  return {
+    ok: true,
+    data: {
+      design: {
+        exists: true,
+        version: `v${design.version}`,
+        editable: true,
+        document: design.document,
+        compiled: {
+          colors: Object.fromEntries(rolesOf(design.document)),
+          values: fakeValues(design.document),
+        },
+      },
+      publicVariables: [
+        { name: "--ui-radius", type: "dimension" },
+        { name: "--dms-accent-fill" },
+      ],
+      hostedFonts: ["Inter"],
+    },
+  };
+}
+
+/** A fake of the design routes over `document`, an empty `design/` unless given. */
+export function fakeDesign(
+  document: DesignDocument = {
+    theme: {},
+    tokens: { base: {}, light: {}, dark: {} },
+  },
+): FakeDesign {
+  const design: FakeDesign = {
+    document,
+    version: 1,
+    writes: [],
+    previews: [],
+    answer: (url, init) => {
+      const body = writeBody.parse(init?.body ?? {});
+      if (url === `${DESIGN_API}/palette`) {
+        const token = {
+          $type: "color",
+          $value: {
+            colorSpace: "srgb",
+            components: [0, 0, 0],
+            hex: body.color,
+          },
+        };
+        return {
+          anchor: "500",
+          tokens: Object.fromEntries(STEPS.map((step) => [step, token])),
+        };
+      }
+      if (url === `${DESIGN_API}/preview`) {
+        design.previews.push(body);
+        return {
+          ok: true,
+          data: { values: fakeValues(merged(design.document, body)) },
+        };
+      }
+      if (url !== DESIGN_API || init?.method !== "PATCH")
+        return snapshotAnswer(design);
+      design.writes.push(body);
+      if (body.expectedVersion !== `v${design.version}`) {
+        return { ok: false, error: { code: "stale" } };
+      }
+      design.document = merged(design.document, body);
+      design.version += 1;
+      return { ok: true, data: { version: `v${design.version}` } };
+    },
+  };
+  return design;
+}

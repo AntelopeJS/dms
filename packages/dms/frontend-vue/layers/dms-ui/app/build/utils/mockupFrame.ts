@@ -1,4 +1,8 @@
-import { isPreviewTheme, type PreviewNode } from "./blockPreview";
+import {
+  isPreviewTheme,
+  type PreviewNode,
+  type PreviewTheme,
+} from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
@@ -11,7 +15,6 @@ import type {
   MockupSidebarWidget,
 } from "./mockup";
 import { groupSections } from "./mockupSections";
-import { currentSketchScheme } from "./sketch";
 
 const HOME_ICON = "i-ph-house-light";
 /** What the preview's sidebar draws for a page without an icon. */
@@ -151,7 +154,7 @@ export function mockupNavigation(
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
- * its live one, in the page's theme, else the dashboard's, and its locale,
+ * its live one, in the page's theme, else the canvas's `scheme`, and its locale,
  * inside `navigation`, under the page header its spec writes, in the page's
  * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
  * page's URL query `query`.
@@ -160,16 +163,17 @@ export function mockupPageRender(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
-  params?: Record<string, string>,
-  query?: Record<string, string>,
+  scheme: PreviewTheme,
+  {
+    params,
+    query,
+  }: { params?: Record<string, string>; query?: Record<string, string> } = {},
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
     ...(query && { query }),
     tree,
-    theme: isPreviewTheme(page.options.theme)
-      ? page.options.theme
-      : currentSketchScheme(),
+    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
     locale: page.options.locale,
     padding: page.options.padding ?? true,
     navigation,

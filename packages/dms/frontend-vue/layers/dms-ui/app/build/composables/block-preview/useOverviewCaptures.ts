@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import {
   MOCKUP_CAPTURE_SUFFIX,
@@ -33,6 +34,8 @@ export interface OverviewCaptureOptions {
   drawing: Readonly<Ref<string | undefined>>;
   /** The CSS variables the live frames draw with, which a capture is current for. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** The canvas's scheme, which a capture is current for. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /**
@@ -83,6 +86,7 @@ export function useOverviewCaptures(
             page,
             readsRealData(page, options.dataMode.value),
             options.variables.value,
+            options.scheme.value,
           ),
         ]),
       ),
