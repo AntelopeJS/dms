@@ -50,7 +50,8 @@ import {
   layerStaleError,
   pendingThemeLayer,
   providedFonts,
-  stageThemeMigration,
+  stageLayerEdits,
+  stageMigratedDesign,
   themeMigration,
 } from "./design-migration-apply";
 import { applyMergePatch, mergeTokens } from "./design-patch";
@@ -296,7 +297,7 @@ function writeUpdate(
   migration: ThemeMigrationPlan | undefined,
 ): FileChange[] {
   const batch = new FileBatch();
-  if (migration !== undefined) stageThemeMigration(migration, batch);
+  if (migration !== undefined) stageMigratedDesign(migration, batch);
   stageDocument(files, plan.texts, batch);
   for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
     batch.stageWrite(write.filePath, write.bytes);
@@ -307,6 +308,7 @@ function writeUpdate(
   ]) {
     batch.stageRemoval(orphan);
   }
+  if (migration !== undefined) stageLayerEdits(migration, batch);
   const changes = batch.flush();
   for (const folder of [TOKEN_DIRECTORY, FONT_DIRECTORY, BRAND_DIRECTORY]) {
     removeIfEmpty(path.join(files.directory, folder));

@@ -75,7 +75,17 @@ export function layerStaleError(
       };
 }
 
-export function stageThemeMigration(
+export function stageMigratedDesign(
+  plan: ThemeMigrationPlan,
+  batch: FileBatch,
+): void {
+  for (const copy of plan.copies) batch.stageWrite(copy.to, copy.bytes);
+  for (const write of plan.writes)
+    batch.stageWrite(write.filePath, write.bytes);
+  for (const removal of plan.removals) batch.stageRemoval(removal);
+}
+
+export function stageLayerEdits(
   plan: ThemeMigrationPlan,
   batch: FileBatch,
 ): void {
@@ -83,10 +93,4 @@ export function stageThemeMigration(
     if (edit.after === null) batch.stageRemoval(edit.filePath);
     else batch.stageWrite(edit.filePath, edit.after);
   }
-  for (const copy of plan.copies) {
-    batch.stageWrite(copy.to, fs.readFileSync(copy.from));
-  }
-  for (const write of plan.writes)
-    batch.stageWrite(write.filePath, write.bytes);
-  for (const removal of plan.removals) batch.stageRemoval(removal);
 }

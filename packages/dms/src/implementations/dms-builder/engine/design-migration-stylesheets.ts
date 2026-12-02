@@ -18,6 +18,7 @@ import {
   fontFilesOf,
   type HostedFace,
   hostedFace,
+  type LegacyFontFile,
 } from "./design-migration-fonts";
 import { removeRanges, rangeWithLeadingComment } from "./design-migration-text";
 import {
@@ -48,7 +49,7 @@ export interface StylesheetMigration {
 }
 
 export interface FontContext {
-  readonly files: ReadonlySet<string>;
+  readonly files: ReadonlyMap<string, LegacyFontFile>;
   readonly designFamilies: ReadonlySet<string>;
 }
 
@@ -400,17 +401,18 @@ function movedFaces(
   const kept: KeptThemeValue[] = [];
   for (const { file, statement, face } of reading.faces) {
     const what = `@font-face ${face.font.family} (${face.fontFile})`;
+    const fontFile = fonts.files.get(face.fontFile);
     if (!families.has(face.font.family.toLowerCase())) {
       kept.push({
         from: file,
         what,
         reason: `no font token of the design starts with ${face.font.family}, so the design would not host it`,
       });
-    } else if (!fonts.files.has(face.fontFile)) {
+    } else if (fontFile === undefined || "problem" in fontFile) {
       kept.push({
         from: file,
         what,
-        reason: `its file public/branding/fonts/${face.fontFile} is missing`,
+        reason: `its file public/branding/fonts/${face.fontFile} ${fontFile?.problem ?? "is missing"}`,
       });
     } else {
       statements.add(statement);
@@ -420,7 +422,7 @@ function movedFaces(
   }
   return {
     statements,
-    files: [...hosted].flatMap((font) => fontFilesOf(font, fonts.files)),
+    files: [...hosted].flatMap((font) => fontFilesOf(font, fonts.files.keys())),
     moved,
     kept,
   };

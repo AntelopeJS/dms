@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import type { ThemeLayerMigration } from "@antelopejs/interface-dms-builder";
 import { expect } from "chai";
 import { UpdateDesign } from "../../../implementations/dms-builder";
@@ -9,9 +10,11 @@ import {
   destroyDesignFixture,
   layerPath,
   OP_TIMEOUT,
+  readDesignFile,
   readLayerFile,
   registerProjectLayer,
   writeDesignFile,
+  writeLayerFile,
 } from "./helpers/design-harness";
 import { compiledDesign, writeLayer } from "./helpers/theme-migration-oracle";
 
@@ -368,3 +371,111 @@ describe("migrating a theme layer over a design that does not parse", function (
     expect(readLayerFile(STYLESHEET)).to.equal(stylesheet);
   });
 });
+
+describe("migrating a theme layer: files outside the layer", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => createDesignFixture());
+  afterEach(() => destroyDesignFixture());
+
+  const PALETTE = ":root {\n  --color-brand-500: #10b981;\n}\n";
+
+  it("keeps a stylesheet the entry imports from outside the layer and never writes it", async () => {
+    writeLayerFile("../shared/theme.css", PALETTE);
+    const report = await migrate("", {
+      "dms.frontend.ts": `import "../shared/theme.css";\n${ENTRY}`,
+    });
+    expect(report.moved).to.deep.equal([]);
+    expect(reasonOf(report, 'import "../shared/theme.css"')).to.include(
+      "outside the layer",
+    );
+    expect(readLayerFile("../shared/theme.css")).to.equal(PALETTE);
+    expect(readLayerFile("dms.frontend.ts")).to.include("../shared/theme.css");
+  });
+
+  it("keeps a stylesheet whose real path leaves the layer through a symlink", async () => {
+    writeLayerFile("../shared/theme.css", PALETTE);
+    writeLayer({ "dms.frontend.ts": ENTRY });
+    fs.mkdirSync(path.dirname(layerPath(STYLESHEET)), { recursive: true });
+    fs.symlinkSync(layerPath("../shared/theme.css"), layerPath(STYLESHEET));
+    await registerProjectLayer();
+    const report = expectOk(
+      await UpdateDesign({ action: "Migrate", migrateThemeLayer: true }),
+      "UpdateDesign",
+    ).themeLayer;
+    expect(report?.moved).to.deep.equal([]);
+    expect(readLayerFile("../shared/theme.css")).to.equal(PALETTE);
+    expect(fs.lstatSync(layerPath(STYLESHEET)).isSymbolicLink()).to.equal(true);
+  });
+
+  it("keeps the face of a font file that is a symlink out of public/, and copies the rest", async () => {
+    const symlinked = "inter-5.3.0-latin-wght-normal.woff2";
+    writeLayerFile("../secret.txt", "wOF2 not the layer's");
+    writeDesignFile(`fonts/${symlinked}`, "wOF2 design");
+    const report = await migrateInter(symlinked, (filePath) =>
+      fs.symlinkSync(layerPath("../secret.txt"), filePath),
+    );
+    expect(reasonOf(report, `@font-face Inter (${symlinked})`)).to.include(
+      "inside public/ by its real path",
+    );
+    expect(readDesignFile(`fonts/${symlinked}`)).to.equal("wOF2 design");
+    expect(readLayerFile(STYLESHEET)).to.include(symlinked);
+    expect(
+      readDesignFile("fonts/inter-5.3.0-latin-wght-italic.woff2"),
+    ).to.equal("wOF2 inter-5.3.0-latin-wght-italic.woff2");
+  });
+
+  it("keeps the face of a font file that is not a WOFF2 font", async () => {
+    const text = "inter-5.3.0-latin-wght-normal.woff2";
+    writeDesignFile(`fonts/${text}`, "wOF2 design");
+    const report = await migrateInter(text, (filePath) =>
+      fs.writeFileSync(filePath, "a text file"),
+    );
+    expect(reasonOf(report, `@font-face Inter (${text})`)).to.include(
+      "is not a WOFF2 font",
+    );
+    expect(readDesignFile(`fonts/${text}`)).to.equal("wOF2 design");
+    expect(readLayerFile(STYLESHEET)).to.include(text);
+  });
+
+  it("writes design/ before it edits the layer, so a crash between them leaves the values in both", async () => {
+    writeLayer({ "dms.frontend.ts": ENTRY, [STYLESHEET]: PALETTE });
+    await registerProjectLayer();
+    const result = await UpdateDesign({
+      action: "Migrate",
+      migrateThemeLayer: true,
+    });
+    expect(result.ok).to.equal(true);
+    const paths = result.ok ? result.changes.map((change) => change.path) : [];
+    const layerChanges = paths.filter((filePath) =>
+      filePath.startsWith(layerPath("")),
+    );
+    expect(layerChanges).to.have.length.greaterThan(0);
+    expect(paths.slice(-layerChanges.length)).to.deep.equal(layerChanges);
+  });
+});
+
+async function migrateInter(
+  replaced: string,
+  replace: (filePath: string) => void,
+): Promise<ThemeLayerMigration> {
+  const woff2 = INTER_FILES.filter((name) => name.endsWith(".woff2"));
+  writeLayer({
+    "dms.frontend.ts": ENTRY,
+    [STYLESHEET]: `${woff2.map(interFace).join("\n")}\n:root {\n  --font-sans: "Inter", sans-serif;\n}\n`,
+    ...Object.fromEntries(
+      INTER_FILES.filter((name) => name !== replaced).map((name) => [
+        `public/branding/fonts/${name}`,
+        `wOF2 ${name}`,
+      ]),
+    ),
+  });
+  replace(layerPath(`public/branding/fonts/${replaced}`));
+  await registerProjectLayer();
+  const updated = expectOk(
+    await UpdateDesign({ action: "Migrate", migrateThemeLayer: true }),
+    "UpdateDesign",
+  );
+  if (updated.themeLayer === undefined) throw new Error("no migration report");
+  return updated.themeLayer;
+}

@@ -98,6 +98,13 @@ function licenseProblem(bytes: Buffer): string | undefined {
     : `is not the ${OFL_NAME} the font should come with`;
 }
 
+export function ownedFontFileProblem(
+  name: string,
+  bytes: Buffer,
+): string | undefined {
+  return name.endsWith(".woff2") ? faceProblem(bytes) : licenseProblem(bytes);
+}
+
 function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
   const directory = fontDirectory(designDirectory);
   return fonts.flatMap((font) => [

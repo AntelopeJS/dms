@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { HOSTED_FONTS, type HostedFont } from "@antelopejs/dms-design";
-import { OWNED_FONT_FILE } from "./design-fonts";
+import { OWNED_FONT_FILE, ownedFontFileProblem } from "./design-fonts";
+import { readFileInside } from "./design-logos";
 import type { CssDeclaration } from "./design-migration-css";
 
 export const LEGACY_FONT_DIRECTORY = "branding/fonts";
@@ -54,4 +57,32 @@ export function fontFilesOf(
   return [...names]
     .filter((name) => name.startsWith(stem) && OWNED_FONT_FILE.test(name))
     .sort();
+}
+
+export type LegacyFontFile =
+  | { readonly bytes: Buffer }
+  | { readonly problem: string };
+
+function legacyFontFile(publicDirectory: string, name: string): LegacyFontFile {
+  const bytes = readFileInside(
+    publicDirectory,
+    path.join(LEGACY_FONT_DIRECTORY, name),
+  );
+  if (bytes === undefined) {
+    return { problem: "is not a file inside public/ by its real path" };
+  }
+  const problem = ownedFontFileProblem(name, bytes);
+  return problem === undefined ? { bytes } : { problem };
+}
+
+export function readLegacyFontFiles(
+  publicDirectory: string,
+): ReadonlyMap<string, LegacyFontFile> {
+  const directory = path.join(publicDirectory, LEGACY_FONT_DIRECTORY);
+  const names = fs.statSync(directory, { throwIfNoEntry: false })?.isDirectory()
+    ? fs.readdirSync(directory).filter((name) => OWNED_FONT_FILE.test(name))
+    : [];
+  return new Map(
+    names.map((name) => [name, legacyFontFile(publicDirectory, name)]),
+  );
 }

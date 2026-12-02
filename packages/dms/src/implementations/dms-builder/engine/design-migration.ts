@@ -23,8 +23,16 @@ import {
   keptConfigKeys,
   migrateColors,
 } from "./design-migration-config";
-import type { DesignLogo, StagedWrite } from "./design-logos";
-import { LEGACY_FONT_DIRECTORY } from "./design-migration-fonts";
+import {
+  type DesignLogo,
+  isFileInside,
+  type StagedWrite,
+} from "./design-logos";
+import {
+  LEGACY_FONT_DIRECTORY,
+  type LegacyFontFile,
+  readLegacyFontFiles,
+} from "./design-migration-fonts";
 import {
   type LogoMoves,
   migrateLogos,
@@ -55,6 +63,7 @@ export interface LayerEdit {
 export interface CopiedFile {
   readonly from: string;
   readonly to: string;
+  readonly bytes: Buffer;
 }
 
 export interface ThemeMigrationPlan {
@@ -94,6 +103,18 @@ function readText(filePath: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function readLayerText(
+  layer: FrontendLayer,
+  filePath: string,
+): string | undefined {
+  return isFileInside(
+    layer.sourcePath,
+    path.relative(layer.sourcePath, filePath),
+  )
+    ? readText(filePath)
+    : undefined;
 }
 
 function inMemory(filePath: string, text: string): SourceFile {
@@ -192,7 +213,7 @@ interface LayerTheme {
   readonly entryText: string;
   readonly entry: SourceFile;
   readonly sheets: readonly Stylesheet[];
-  readonly missing: readonly KeptThemeValue[];
+  readonly keptImports: readonly KeptThemeValue[];
   readonly publicDirectory: string;
   readonly appConfigPath: string;
   readonly appConfigText: string | undefined;
@@ -202,31 +223,33 @@ interface LayerTheme {
 function readLayerTheme(layer: FrontendLayer): LayerTheme | undefined {
   const root = folderTheLoaderReads(layer.sourcePath);
   const entryPath = path.join(layer.sourcePath, ENTRY_FILE);
-  const entryText = readText(entryPath);
+  const entryText = readLayerText(layer, entryPath);
   if (root === undefined || entryText === undefined) return undefined;
   const entry = inMemory(entryPath, entryText);
   const sheets: Stylesheet[] = [];
-  const missing: KeptThemeValue[] = [];
+  const keptImports: KeptThemeValue[] = [];
   for (const specifier of importedStylesheets(entry)) {
     const filePath = path.resolve(layer.sourcePath, specifier);
-    const text = readText(filePath);
+    const text = readLayerText(layer, filePath);
     if (text === undefined) {
-      missing.push({
+      keptImports.push({
         from: ENTRY_FILE,
         what: `import "${specifier}"`,
-        reason: "the stylesheet it imports does not exist",
+        reason: fs.existsSync(filePath)
+          ? "the stylesheet it imports is outside the layer by its real path, and the migration writes only inside the layer"
+          : "the stylesheet it imports does not exist",
       });
     } else sheets.push({ path: relativeTo(layer.sourcePath, filePath), text });
   }
   const appConfigPath = path.join(root, APP_CONFIG_FILE);
-  const appConfigText = readText(appConfigPath);
+  const appConfigText = readLayerText(layer, appConfigPath);
   return {
     layer,
     entryPath,
     entryText,
     entry,
     sheets,
-    missing,
+    keptImports,
     publicDirectory: path.join(root, PUBLIC_DIRECTORY),
     appConfigPath,
     appConfigText,
@@ -316,6 +339,32 @@ function keptPublicFiles(
   ];
 }
 
+function legacyFontPath(theme: LayerTheme, name: string): string {
+  return path.join(theme.publicDirectory, LEGACY_FONT_DIRECTORY, name);
+}
+
+function refusedFontFiles(
+  theme: LayerTheme,
+  names: readonly string[],
+  files: ReadonlyMap<string, LegacyFontFile>,
+): KeptThemeValue[] {
+  return names.flatMap((name) => {
+    const file = files.get(name);
+    return file !== undefined && "problem" in file
+      ? [
+          {
+            from: relativeTo(
+              theme.layer.sourcePath,
+              legacyFontPath(theme, name),
+            ),
+            what: "font file",
+            reason: `not copied to design/${FONT_DIRECTORY}: it ${file.problem}`,
+          },
+        ]
+      : [];
+  });
+}
+
 interface ConfigMoves {
   readonly roles: Readonly<Partial<Record<Role, string>>>;
   readonly logos: LogoMoves;
@@ -383,9 +432,9 @@ export function planLayerMigration(
   const theme = readLayerTheme(layer);
   if (theme === undefined) return undefined;
   const base = migrationBase(project);
-  const legacyFonts = path.join(theme.publicDirectory, LEGACY_FONT_DIRECTORY);
+  const fontFiles = readLegacyFontFiles(theme.publicDirectory);
   const stylesheets = migrateStylesheets(theme.sheets, base, {
-    files: new Set(listing(legacyFonts)),
+    files: fontFiles,
     designFamilies: base.fontFamilies,
   });
   const config = migrateAppConfig(
@@ -394,10 +443,18 @@ export function planLayerMigration(
     designDirectory,
     project?.envelope.brand?.logo,
   );
-  const copies = stylesheets.fontFiles.map((name) => ({
-    from: path.join(legacyFonts, name),
-    to: path.join(designDirectory, FONT_DIRECTORY, name),
-  }));
+  const copies = stylesheets.fontFiles.flatMap((name) => {
+    const file = fontFiles.get(name);
+    return file === undefined || "problem" in file
+      ? []
+      : [
+          {
+            from: legacyFontPath(theme, name),
+            to: path.join(designDirectory, FONT_DIRECTORY, name),
+            bytes: file.bytes,
+          },
+        ];
+  });
   const configEdits = config.edit === undefined ? [] : [config.edit];
   return {
     theme: themePatch(config, stylesheets.inputRoles),
@@ -411,10 +468,11 @@ export function planLayerMigration(
       layer: layer.sourcePath,
       moved: [...stylesheets.moved, ...config.moved],
       kept: [
-        ...theme.missing,
+        ...theme.keptImports,
         ...stylesheets.kept,
         ...config.kept,
         ...keptPublicFiles(theme, copies),
+        ...refusedFontFiles(theme, stylesheets.fontFiles, fontFiles),
       ],
     },
   };
