@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { atomMarker } from "../../../../atoms/marker";
 import { computed, ref } from "vue";
 import type {
   RegistryVariant,
@@ -63,7 +62,6 @@ const rows = computed(() => [
 <template>
   <UButton
     v-if="sample.atom === 'button'"
-    v-bind="atomMarker({ button: sample.variant })"
     :color="parts.color"
     :variant="parts.variant"
     :label="s('button_neutral')"
@@ -85,7 +83,6 @@ const rows = computed(() => [
   />
   <UInput
     v-else-if="sample.atom === 'input'"
-    v-bind="atomMarker({ input: sample.variant })"
     class="w-full"
     :icon="sample.variant === 'search' ? 'i-ph-magnifying-glass' : undefined"
     :placeholder="s('search')"

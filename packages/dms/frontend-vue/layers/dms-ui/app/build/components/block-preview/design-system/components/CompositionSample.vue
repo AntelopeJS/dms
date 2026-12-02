@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { atomMarker } from "../../../../atoms/marker";
 import { computed, ref } from "vue";
 
 defineProps<{
@@ -57,23 +56,17 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
     data-dms-composition-sample
   >
     <UInput
-      v-bind="atomMarker({ input: 'search' })"
       class="min-w-0 flex-1"
       icon="i-ph-magnifying-glass"
       :placeholder="s('search')"
     />
     <UButton
-      v-bind="atomMarker({ button: 'neutral-outline' })"
       color="neutral"
       variant="outline"
       icon="i-ph-funnel-simple"
       :label="s('filters')"
     />
-    <UButton
-      v-bind="atomMarker({ button: 'primary-default' })"
-      icon="i-ph-plus"
-      :label="s('button_neutral')"
-    />
+    <UButton icon="i-ph-plus" :label="s('button_neutral')" />
   </div>
   <div
     v-else-if="id === 'period'"
@@ -87,7 +80,6 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
       :aria-label="s('period')"
     />
     <UButton
-      v-bind="atomMarker({ button: 'neutral-outline' })"
       color="neutral"
       variant="outline"
       icon="i-ph-calendar-blank"
@@ -101,11 +93,7 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
     :help="s('field_help')"
     data-dms-composition-sample
   >
-    <UInput
-      v-bind="atomMarker({ input: 'default' })"
-      class="w-full"
-      placeholder="contact@maison-ocre.fr"
-    />
+    <UInput class="w-full" placeholder="contact@maison-ocre.fr" />
   </UFormField>
   <DmsKpiCard
     v-else-if="id === 'kpi_card'"
@@ -137,23 +125,17 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
   >
     <div class="flex items-center gap-2">
       <UInput
-        v-bind="atomMarker({ input: 'search' })"
         class="min-w-0 flex-1"
         icon="i-ph-magnifying-glass"
         :placeholder="s('search')"
       />
       <UButton
-        v-bind="atomMarker({ button: 'neutral-outline' })"
         color="neutral"
         variant="outline"
         icon="i-ph-funnel-simple"
         :label="s('filters')"
       />
-      <UButton
-        v-bind="atomMarker({ button: 'primary-default' })"
-        icon="i-ph-plus"
-        :label="s('button_neutral')"
-      />
+      <UButton icon="i-ph-plus" :label="s('button_neutral')" />
     </div>
     <UTabs :items="tabs" :content="false" default-value="all" size="sm" />
     <UTable :data="rows" :columns="columns">
@@ -166,7 +148,6 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
       </template>
       <template #actions-cell>
         <UButton
-          v-bind="atomMarker({ button: 'neutral-ghost' })"
           size="sm"
           color="neutral"
           variant="ghost"
@@ -183,30 +164,14 @@ const record = { title: "Atelier Brun", subtitle: "CUS-0142" };
   >
     <div class="flex flex-col gap-4">
       <UFormField :label="s('field_name')">
-        <UInput
-          v-bind="atomMarker({ input: 'default' })"
-          class="w-full"
-          model-value="Atelier Brun"
-        />
+        <UInput class="w-full" model-value="Atelier Brun" />
       </UFormField>
       <UFormField :label="s('field_email')" :hint="s('field_required')">
-        <UInput
-          v-bind="atomMarker({ input: 'default' })"
-          class="w-full"
-          placeholder="contact@maison-ocre.fr"
-        />
+        <UInput class="w-full" placeholder="contact@maison-ocre.fr" />
       </UFormField>
       <div class="flex justify-end gap-2">
-        <UButton
-          v-bind="atomMarker({ button: 'neutral-outline' })"
-          color="neutral"
-          variant="outline"
-          :label="s('cancel')"
-        />
-        <UButton
-          v-bind="atomMarker({ button: 'primary-default' })"
-          :label="s('save')"
-        />
+        <UButton color="neutral" variant="outline" :label="s('cancel')" />
+        <UButton :label="s('save')" />
       </div>
     </div>
   </DmsCardPanel>

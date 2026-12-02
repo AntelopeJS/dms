@@ -1,3 +1,4 @@
+import { atomClassOf, variantMarkers } from "./markerClass";
 import { EYEBROW_CLASS } from "../utils/eyebrow";
 
 /** Semantic fills that are not the accent: bright steps with the ink the design system chose for each (`--ui-on-<role>`), as the accent fill. */
@@ -82,7 +83,7 @@ const BADGE_SQUARE_COMPOUNDS = [
  */
 export const BADGE_UI = {
   slots: {
-    base: "font-semibold leading-none whitespace-nowrap",
+    base: `font-semibold leading-none whitespace-nowrap ${atomClassOf("badge")}`,
   },
   variants: {
     size: BADGE_SIZES,
@@ -95,6 +96,7 @@ export const BADGE_UI = {
     },
     ...SOLID_FILL_COMPOUNDS,
     ...BADGE_SQUARE_COMPOUNDS,
+    ...variantMarkers("base", ["solid", "outline", "soft", "subtle"]),
   ],
 
   defaultVariants: {
@@ -108,6 +110,7 @@ export const BADGE_UI = {
  */
 export const CARD_UI = {
   slots: {
+    root: atomClassOf("card"),
     header:
       "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
     title: `${EYEBROW_CLASS} text-muted`,

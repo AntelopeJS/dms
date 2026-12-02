@@ -1,4 +1,4 @@
-import { ATOM_ATTRIBUTE, atomMarks, type MarkedAtom } from "../../atoms/marker";
+import { atomMarks, type MarkedAtom, markedAtoms } from "../../atoms/marker";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import { type CardReach, unitReach } from "../../utils/canvasReach";
 import { cardById } from "../../utils/designComposition";
@@ -13,7 +13,6 @@ export interface CanvasReach {
   cards: ReadonlyMap<string, CardReach>;
 }
 
-/** The canvas atom each marked atom is drawn as: a table's tabs are the tabs, a segmented control the segmented atom. */
 const CANVAS_ATOM_OF_MARK: ReadonlyMap<MarkedAtom, AtomName> = new Map<
   MarkedAtom,
   AtomName
@@ -27,7 +26,6 @@ const CANVAS_ATOM_OF_MARK: ReadonlyMap<MarkedAtom, AtomName> = new Map<
   ["segmentedControl", "segmented"],
 ]);
 
-/** Whether `test` reaches an atom `element` is marked the root of, by P5c's `data-dms-atom` markers. */
 function isReachedInstance(element: Element, test: ReachTest): boolean {
   return atomMarks(element).some((mark) => {
     const atom = CANVAS_ATOM_OF_MARK.get(mark.atom);
@@ -39,8 +37,7 @@ function isReachedInstance(element: Element, test: ReachTest): boolean {
 export const VARIANT_UNITS =
   "[data-dms-workshop-row], [data-dms-design-variant]";
 
-/** Where `node` sits in `root`, from the layout boxes up to it: a transform does not change them. */
-function offsetIn(node: HTMLElement, root: HTMLElement) {
+function layoutOffsetIn(node: HTMLElement, root: HTMLElement) {
   let x = 0;
   let y = 0;
   for (
@@ -56,12 +53,11 @@ function offsetIn(node: HTMLElement, root: HTMLElement) {
 
 /** The layout box of `node` in `root`, which must be one of its offset parents. */
 export const rectIn = (node: HTMLElement, root: HTMLElement): PreviewRect => ({
-  ...offsetIn(node, root),
+  ...layoutOffsetIn(node, root),
   width: node.offsetWidth,
   height: node.offsetHeight,
 });
 
-/** The variant a row or a figure of an atom card draws. */
 function unitVariant(card: string, unit: HTMLElement) {
   const key = unit.dataset.dmsWorkshopRow ?? unit.dataset.dmsDesignVariant;
   return cardById(card)?.family?.variants.find(
@@ -69,13 +65,11 @@ function unitVariant(card: string, unit: HTMLElement) {
   );
 }
 
-/** What a change reaches in one card: as its body draws it, and the elements themselves. */
 interface CardFound {
   reach: CardReach | undefined;
   found: HTMLElement[];
 }
 
-/** What `test` reaches in one card. */
 function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   const id = card.dataset.dmsComponentCard ?? "";
   const body = card.querySelector<HTMLElement>(
@@ -98,9 +92,10 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
       found: marked.filter((entry) => entry.isReached).map(({ unit }) => unit),
     };
   }
-  const found = [
-    ...body.querySelectorAll<HTMLElement>(`[${ATOM_ATTRIBUTE}]`),
-  ].filter((element) => isReachedInstance(element, test));
+  const found = markedAtoms(body).filter(
+    (element): element is HTMLElement =>
+      element instanceof HTMLElement && isReachedInstance(element, test),
+  );
   const pads = found.map((element) => ({
     ...rectIn(element, body),
     radius: getComputedStyle(element).borderRadius,

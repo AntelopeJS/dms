@@ -1,4 +1,5 @@
 import { DMS_ATOMS, type DmsAtomKey } from "./atoms";
+import { ATOM_CLASS_PREFIX, ATOM_VARIANT_CLASS_PREFIX } from "./markerClass";
 
 /** The attribute naming the atoms an element is the root of, innermost first. */
 export const ATOM_ATTRIBUTE = "data-dms-atom";
@@ -8,11 +9,6 @@ export const ATOM_VARIANT_ATTRIBUTE = "data-dms-atom-variant";
 
 const DEFAULT_ATOM_VARIANT = "default";
 
-/**
- * The Nuxt UI atoms an element may be marked the root of besides the DMS
- * atoms: they have their own `ui` key and no DMS component, so a surface that
- * draws one marks it itself, as the mockup editor's samples do.
- */
 const NUXT_UI_ATOMS = ["button", "input"] as const;
 
 const NUXT_UI_ATOM_NAMES: ReadonlySet<string> = new Set(NUXT_UI_ATOMS);
@@ -55,25 +51,56 @@ function isMarkedAtom(name: string): name is MarkedAtom {
   return Object.hasOwn(DMS_ATOMS, name) || NUXT_UI_ATOM_NAMES.has(name);
 }
 
-/** The atoms `element` is marked the root of, in their order; unknown names are left out. */
+function classMark(element: Element): AtomMark | undefined {
+  let atom: string | undefined;
+  let variant = DEFAULT_ATOM_VARIANT;
+  for (const name of element.classList) {
+    if (name.startsWith(ATOM_VARIANT_CLASS_PREFIX))
+      variant = name.slice(ATOM_VARIANT_CLASS_PREFIX.length);
+    else if (name.startsWith(ATOM_CLASS_PREFIX))
+      atom = name.slice(ATOM_CLASS_PREFIX.length);
+  }
+  return atom !== undefined && isMarkedAtom(atom)
+    ? { atom, variant }
+    : undefined;
+}
+
+/**
+ * The atoms `element` is marked the root of, in their order: those its
+ * attributes name, then the one its theme's class names when no attribute
+ * does; unknown names are left out.
+ */
 export function atomMarks(element: Element): AtomMark[] {
   const atoms = (element.getAttribute(ATOM_ATTRIBUTE) ?? "").split(" ");
   const variants = (element.getAttribute(ATOM_VARIANT_ATTRIBUTE) ?? "").split(
     " ",
   );
-  return atoms.flatMap((atom, index) =>
+  const marked = atoms.flatMap((atom, index) =>
     isMarkedAtom(atom)
       ? [{ atom, variant: variants[index] || DEFAULT_ATOM_VARIANT }]
       : [],
   );
+  const byClass = classMark(element);
+  return byClass && !marked.some((mark) => mark.atom === byClass.atom)
+    ? [...marked, byClass]
+    : marked;
 }
+
+const MARKER_SELECTOR = `[${ATOM_ATTRIBUTE}], [class*="${ATOM_CLASS_PREFIX}"]`;
 
 /** The innermost atom root around `target`, `target` included, and the atoms it is the root of. */
 export function atomAt(
   target: Element,
 ): { root: Element; marks: AtomMark[] } | undefined {
-  const root = target.closest(`[${ATOM_ATTRIBUTE}]`);
+  const root = target.closest(MARKER_SELECTOR);
   if (!root) return undefined;
   const marks = atomMarks(root);
   return marks.length > 0 ? { root, marks } : undefined;
+}
+
+/** Every element under `root` marked the root of an atom, by attribute or by class. */
+export function markedAtoms(root: ParentNode): Element[] {
+  return [...root.querySelectorAll(MARKER_SELECTOR)].filter(
+    (element) => atomMarks(element).length > 0,
+  );
 }
