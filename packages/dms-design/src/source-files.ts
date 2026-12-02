@@ -33,7 +33,7 @@ export function readJson(
   if (text === undefined) return undefined;
   const json = parseJson(text);
   if (json instanceof Error) {
-    source.issues.push({ file, message: `is not valid JSON: ${json.message}` });
+    source.issues.push({ file, message: json.message });
     return undefined;
   }
   return json;
@@ -52,13 +52,14 @@ function issueAt(
 export function schemaIssues(
   file: string,
   error: z.ZodError,
-  at: readonly PropertyKey[] = [],
+  placeOf: (path: readonly PropertyKey[]) => readonly PropertyKey[] = (path) =>
+    path,
 ): DesignIssue[] {
   return error.issues.flatMap((issue) =>
     issue.code === "unrecognized_keys"
       ? issue.keys.map((key) =>
-          issueAt(file, [...at, ...issue.path, key], "is not a known field"),
+          issueAt(file, placeOf([...issue.path, key]), "is not a known field"),
         )
-      : [issueAt(file, [...at, ...issue.path], issue.message)],
+      : [issueAt(file, placeOf(issue.path), issue.message)],
   );
 }

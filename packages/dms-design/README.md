@@ -92,6 +92,10 @@ These references are refused where they stand:
 - a part of a file, `base.tokens.json#/color`;
 - a file outside the folder or on the network, or a file path with a percent-escape or a control character.
 
+Every set and modifier under `sets` and `modifiers` is checked with the references it holds, whether `resolutionOrder` lists it or not, and also where a reference that lists it overrides its sources or contexts.
+
+A design file nests at most 64 levels, a chain of references holds at most 64 references, and a resolver document expands to at most 10000 sources, each reference to a set counting the sources it takes. Past these bounds the reader reports a problem instead of running out of stack or time.
+
 ### Tokens
 
 Token files follow the DTCG 2025.10 format, with these limits, since every token must reach the CSS:
