@@ -191,10 +191,11 @@ function layoutProblem(
   if (theme.resolver !== undefined && theme.resolver !== RESOLVER_FILE) {
     return `${THEME_FILE} names ${JSON.stringify(theme.resolver)} as its resolver, where the builder writes ${RESOLVER_FILE}`;
   }
-  if (
-    theme.resolver !== undefined &&
-    !isDeepStrictEqual(resolver ?? {}, RESOLVER)
-  ) {
+  if (theme.resolver === undefined) return undefined;
+  if (resolver === undefined) {
+    return `${THEME_FILE} names ${RESOLVER_FILE} as its resolver, but ${RESOLVER_FILE} does not exist`;
+  }
+  if (!isDeepStrictEqual(resolver, RESOLVER)) {
     return `${RESOLVER_FILE} is not the one the builder writes: it lists other token files or other modifiers`;
   }
   return undefined;
