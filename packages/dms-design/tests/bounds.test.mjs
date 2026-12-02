@@ -147,3 +147,49 @@ await test("a chain of token aliases holds 64 and refuses 65 or 5000 whichever e
     }
   }
 });
+
+await test("a design file nested 100,000 levels gets the nesting problem, a token file and a resolver document alike; a reader that counts the levels only after JSON.parse, whose stack overflows first, fails it", () => {
+  const deep = nestedGroups(100_000);
+  const tokens = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "deep.tokens.json" }] } },
+        resolutionOrder: [{ $ref: "#/sets/base" }],
+      },
+      "deep.tokens.json": deep,
+    }),
+  );
+  assert.deepEqual(tokens, [{ file: "deep.tokens.json", message: JSON_DEPTH }]);
+  const resolver = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": `{"version":"2025.10","sets":{"base":{"sources":[${deep}]}},"resolutionOrder":[{"$ref":"#/sets/base"}]}`,
+    }),
+  );
+  assert.deepEqual(resolver, [
+    { file: "design.resolver.json", message: JSON_DEPTH },
+  ]);
+});
+
+await test("a design file nests 64 levels and not 65, counted on its text, where brackets inside strings and escaped quotes do not count; a counter that counts the brackets of a string, or ends a string at an escaped quote, fails it", () => {
+  const tokensAt = (/** @type {string} */ text) => () =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+        resolutionOrder: [{ $ref: "#/sets/base" }],
+      },
+      "base.tokens.json": text,
+    });
+  const brackets =
+    '"$description":"\\"{{{{[[[[\\"","$type":"number","$value":1';
+  const nested = (/** @type {number} */ levels) =>
+    `${'{"g":'.repeat(levels - 1)}{${brackets}}${"}".repeat(levels - 1)}`;
+  assert.doesNotThrow(tokensAt(nested(64)));
+  assert.deepEqual(issuesOf(tokensAt(nested(65))), [
+    { file: "base.tokens.json", message: JSON_DEPTH },
+  ]);
+});
