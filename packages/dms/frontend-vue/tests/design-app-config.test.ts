@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DmsBrandingLogo } from "../layers/dms-core/app/entries/shared/types/app-config";
-import type { DmsDesign } from "../layers/dms-layout/app/build/types/dms-design";
 import appConfig from "../layers/dms-layout/app/app.config";
 import {
+  type DmsDesign,
   designBrandingLogo,
   designUiColors,
 } from "../layers/dms-layout/app/theme/design";
