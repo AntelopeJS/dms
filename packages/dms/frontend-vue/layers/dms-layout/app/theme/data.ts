@@ -1,4 +1,4 @@
-import { TABLE_UI } from "#dms-ui/app/entries/utils/atoms";
+import { TABLE_UI } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 
 /**

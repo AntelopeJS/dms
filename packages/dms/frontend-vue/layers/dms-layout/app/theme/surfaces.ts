@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-import { CARD_UI } from "#dms-ui/app/entries/utils/atoms";
+import { CARD_UI } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import {
   CLOSING_OVERLAY_CLASS,

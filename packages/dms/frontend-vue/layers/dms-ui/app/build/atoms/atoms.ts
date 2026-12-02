@@ -1,6 +1,4 @@
-import { BADGE_UI } from "./badge";
-import { CARD_UI } from "./card";
-import { TABLE_UI } from "./table";
+import { BADGE_UI, CARD_UI, TABLE_UI } from "./nuxtUiConfig";
 
 /** A value an app config holds: plain data. */
 export type ConfigValue =

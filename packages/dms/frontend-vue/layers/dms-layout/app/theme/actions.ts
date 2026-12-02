@@ -1,7 +1,7 @@
 import {
   BADGE_UI,
   SOLID_FILL_COMPOUNDS,
-} from "#dms-ui/app/entries/utils/atoms";
+} from "#dms-ui/app/entries/utils/nuxtUiConfig";
 
 const FILLED_VARIANTS = ["solid", "outline", "soft", "subtle", "ghost"];
 
