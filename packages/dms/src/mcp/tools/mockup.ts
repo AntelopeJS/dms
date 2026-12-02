@@ -22,4 +22,4 @@ export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupPatchSpecTool,
   mockupFromPageTool,
   mockupApplyToPageTool,
-].map((tool) => ({ ...tool, designContext: true }));
+];

@@ -102,9 +102,7 @@ function rowOf(context: string, name: string): string {
 
 useWorkspace();
 
-describe("[unit] the design context the MCP server gives a design session", function () {
-  this.timeout(OP_TIMEOUT);
-
+function useBrandedProject(): void {
   before(() => {
     ImplementInterface(Builder, implementation);
   });
@@ -123,6 +121,11 @@ describe("[unit] the design context the MCP server gives a design session", func
     destroyDesignFixture();
     await removeDefinitions();
   });
+}
+
+describe("[unit] the design context the MCP server gives a design session", function () {
+  this.timeout(OP_TIMEOUT);
+  useBrandedProject();
 
   it("gives the first mockup answer of a session the brand, its vision, its color roles and public variables, then the registry and the rules, the study's compose-then-list text word for word with the substituted tone after it (fails when any of them is left out or reworded, or the tool's own answer moves)", async () => {
     const { texts, isError } = await writeSpec(newSession());
@@ -208,21 +211,67 @@ describe("[unit] the design context the MCP server gives a design session", func
     expect(contextOf((await writeSpec(session)).texts)).to.contain(BANNER);
   });
 
-  it("stays out of answers outside a design and of a failed design answer (fails when every tool, or an error, carries it)", async () => {
-    const session = newSession();
-
-    const read = await call(session, "design_get", {});
-    expect(read.isError).to.equal(false);
-    expect(contextOf(read.texts)).to.equal(undefined);
-    const missing = await call(session, "mockup_read_spec", { mockup: NAME });
-    expect(missing.isError).to.equal(true);
-    expect(contextOf(missing.texts)).to.equal(undefined);
-    expect(contextOf((await writeSpec(session)).texts)).to.be.a("string");
-  });
-
   it("keeps the context of the DMS default with a vision under 8 kB, about two V7 contexts (fails when it grows past what a session should carry)", async () => {
     const context = contextOf((await writeSpec(newSession())).texts) ?? "";
 
     expect(Buffer.byteLength(context)).to.be.within(1, 8000);
+  });
+});
+
+describe("[unit] the design tools of a real page and the tools outside a design", function () {
+  this.timeout(OP_TIMEOUT);
+  useBrandedProject();
+
+  it("gives the first answer of a tool that designs a real page the context, before anything is composed, and the same session no second copy from a mockup tool (fails when only mockup tools carry it, as the chat designing the Home page found)", async () => {
+    const session = newSession();
+
+    const catalog = await call(session, "builder_catalog", {});
+    expect(catalog.isError, catalog.texts[0]).to.equal(false);
+    expect(contextOf(catalog.texts)).to.contain("## Component registry");
+    expect(contextOf((await call(session, "design_get", {})).texts)).to.equal(
+      undefined,
+    );
+    expect(contextOf((await writeSpec(session)).texts)).to.equal(undefined);
+    expect(
+      contextOf((await call(newSession(), "design_get", {})).texts),
+    ).to.contain(VISION);
+  });
+
+  it("marks the tools that read or write a design: the mockup tools, the block catalog, a page's structure and blocks, the design system read and the frontend layer a custom component needs (fails when a design tool is left out, or a data tool carries it)", () => {
+    const marked = MCP_TOOLS.filter((tool) => tool.designContext === true)
+      .map((tool) => tool.name)
+      .sort();
+
+    expect(marked).to.deep.equal([
+      "builder_add_block",
+      "builder_catalog",
+      "builder_compose_page",
+      "builder_configure_block",
+      "builder_create_frontend_layer",
+      "builder_create_page",
+      "builder_page_structure",
+      "design_get",
+      "mockup_annotations",
+      "mockup_apply_to_page",
+      "mockup_from_page",
+      "mockup_patch_spec",
+      "mockup_read_spec",
+      "mockup_resolve_annotation",
+      "mockup_write_spec",
+    ]);
+  });
+
+  it("stays out of answers outside a design and of a failed design answer (fails when every tool, or an error, carries it)", async () => {
+    const session = newSession();
+
+    for (const name of ["builder_list_pages", "builder_list_resources"]) {
+      const read = await call(session, name, {});
+      expect(read.isError, read.texts[0]).to.equal(false);
+      expect(contextOf(read.texts), name).to.equal(undefined);
+    }
+    const missing = await call(session, "mockup_read_spec", { mockup: NAME });
+    expect(missing.isError).to.equal(true);
+    expect(contextOf(missing.texts)).to.equal(undefined);
+    expect(contextOf((await writeSpec(session)).texts)).to.be.a("string");
   });
 });

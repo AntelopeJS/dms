@@ -56,6 +56,7 @@ const pageStructure = defineTool({
     `Returns a page's block tree (each block's path, type, editability, config) plus a version hash for optimistic concurrency. ${BLOCK_PATH_FORMAT} A mapped TableView reads its tabs from a column (\`tabsFrom: { column }\`), which the DMS reads from the rows when it serves the page. A TableView's \`tabs\`, a select's \`items\` and a price's \`currency\` that a mapping from a connected database wrote before that read \`{ $hidden: n }\`, n the values it read from rows: leave that key out of a patch to keep it. The ones you wrote read as written.`,
   ),
   effect: "read",
+  designContext: true,
   input: z.object({ pageRef: z.string() }),
   async run({ pageRef }) {
     const answer = await GetPageStructure(pageRef);
@@ -72,6 +73,7 @@ const createPage = defineTool({
     "Creates a new page under an existing category and wires it into the barrel so it registers.",
   ),
   effect: "builder",
+  designContext: true,
   input: z.object({
     name: z.string(),
     displayName: z.string(),
@@ -130,6 +132,7 @@ const addBlock = defineTool({
     "Adds a block. Omit `parent` for a top-level block, or pass a container block's path to nest. `type` and `config` must match the catalog. Block types the catalog marks `controllerArg: true` (e.g. `TableView`) bind to a data resource: pass `controller` = the resource `ref` from builder_list_resources (its DataAPI class becomes the block's leading argument) and put the display options in `config`.",
   ),
   effect: "builder",
+  designContext: true,
   input: z.object({
     page: z.string(),
     parent: PARENT_PATH.optional(),
@@ -199,6 +202,7 @@ const configureBlock = defineTool({
     "Merges (or replaces, with replace:true) options into a block's config. Children are managed with Add/Move/Remove, not here. replace:true is refused while it would drop an option builder_page_structure shows as `{ $hidden: n }`: merge instead, or send that option yourself.",
   ),
   effect: "builder",
+  designContext: true,
   input: z.object({
     path: BLOCK_PATH,
     patch: JsonObjectSchema,

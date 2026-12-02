@@ -42,7 +42,8 @@ export interface McpTool {
    */
   alwaysLoad?: boolean;
   /**
-   * Whether the tool works on a design (a mockup, its build): the protocol
+   * Whether the tool reads or writes a design (a mockup, a page's blocks, the
+   * design system, the layer of a custom component): the protocol
    * then adds the project's design context to a successful answer, when the
    * session has not been given that version of it yet.
    */
@@ -77,6 +78,8 @@ export interface McpToolSpec<Fields extends McpInputFields> {
    * behind its tool search, as `_meta["anthropic/alwaysLoad"]` in `tools/list`.
    */
   alwaysLoad?: boolean;
+  /** See {@link McpTool.designContext}. */
+  designContext?: boolean;
   input: z.ZodObject<Fields>;
   run(
     args: z.infer<z.ZodObject<Fields>>,
@@ -161,6 +164,7 @@ export function defineTool<Fields extends McpInputFields>(
     description: spec.description,
     effect: spec.effect,
     alwaysLoad: spec.alwaysLoad === true,
+    designContext: spec.designContext === true,
     inputSchema: inputSchemaOf(spec.input),
     async call(args, sessionId, client) {
       const parsed = spec.input.safeParse(args ?? {});
