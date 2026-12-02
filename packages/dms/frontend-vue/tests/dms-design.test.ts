@@ -357,6 +357,18 @@ it("escapes < in the compiled CSS, so a font name cannot close a <style> holding
   expect(css).not.toMatch(/<\/style/iu);
 });
 
+it("picks up a design/ created after the server started; a plugin that only watches a folder that exists at startup fails it", async () => {
+  const server = await serve();
+  expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
+  await vi.waitFor(
+    async () => {
+      design({ ui: { bg: color("#123456") } });
+      expect(await stylesheet(server)).toContain("--ui-bg: #123456;");
+    },
+    { timeout: 10_000, interval: 500 },
+  );
+});
+
 it("fails the stylesheet with every problem of design/, under its path; a plugin that falls back to the default in silence fails it", async () => {
   writeJson("design/theme.json", { roles: { primary: "Not A Palette" } });
   await expect(stylesheet(await serve())).rejects.toThrow(
