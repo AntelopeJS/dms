@@ -10,8 +10,10 @@ import {
 
 const NO_GLOW_IN_LIGHT =
   "none: light draws no glow, and no DTCG type holds the keyword; dark derives its glow from primary";
+const ICON_ASSET =
+  "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value";
 
-/** @type {Record<string, import("./helpers/layout.mjs").NotToken>} */
+/** @type {Partial<Record<import("./helpers/layout.mjs").NotTokenKey, import("./helpers/layout.mjs").NotToken>>} */
 const NOT_TOKENS = {
   "light --ui-radius": {
     kept: "formula",
@@ -25,11 +27,7 @@ const NOT_TOKENS = {
   },
   "light --dms-canvas-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
   "light --dms-stage-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
-  "light --dms-icon-warning-circle": {
-    kept: "layout",
-    reason:
-      "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value",
-  },
+  "light --dms-icon-warning-circle": { kept: "layout", reason: ICON_ASSET },
 };
 
 const DATA_PALETTE =
@@ -94,6 +92,7 @@ await test("a stylesheet change the DMS default does not follow, or an added var
         ? { ...declaration, value }
         : declaration,
     );
+  /** @type {{ declarations: import("./helpers/layout.mjs").Declaration[], finding: string }[]} */
   const cases = [
     {
       declarations: [
@@ -151,7 +150,7 @@ await test("a stylesheet change the DMS default does not follow, or an added var
       declarations: declarations.filter(
         ({ variable }) => variable !== "--dms-icon-warning-circle",
       ),
-      finding: `light --dms-icon-warning-circle: classified (${NOT_TOKENS["light --dms-icon-warning-circle"]?.reason ?? ""}) but no stylesheet declares it`,
+      finding: `light --dms-icon-warning-circle: classified (${ICON_ASSET}) but no stylesheet declares it`,
     },
   ];
   for (const { declarations: stylesheets, finding } of cases) {
