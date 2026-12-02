@@ -18,6 +18,7 @@ const LAYOUT = join(
 /** @typedef {import("../../dist/index.js").DmsDefaultDesign} DmsDefaultDesign */
 /** @typedef {CssBlock | `outside${string}`} DeclarationBlock */
 /** @typedef {`${CssBlock} --${string}`} NotTokenKey */
+/** @typedef {Readonly<Partial<Record<`--${string}`, string>>>} AddedReasons */
 
 /**
  * @typedef {object} Declaration
@@ -327,7 +328,7 @@ const declarationFinding = (
  * @param {readonly Declaration[]} declarations
  * @param {DmsDefaultDesign} dms
  * @param {Readonly<Partial<Record<NotTokenKey, NotToken>>>} notTokens
- * @param {Readonly<Record<string, string>>} [added] Why the default adds each variable no stylesheet declares.
+ * @param {AddedReasons} [added]
  * @returns {string[]}
  */
 export const coverageFindings = (declarations, dms, notTokens, added = {}) => {

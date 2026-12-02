@@ -143,6 +143,7 @@ A variable stays public when a later design system sets its value without the fl
   Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
 - `publicVariables`: the contract the DMS gives agents and sketches, sorted by name. Each entry is a variable `name`, the path and `type` of the `token` that sets it, or none for a DMS formula, and its `description`.
+- `tailwindTheme`: a Tailwind `@theme reference` block naming the variables `css` declares under the default input in Tailwind's color, font, text and default namespaces. Included in the stylesheet Tailwind processes, after Tailwind and Nuxt UI, it gives `bg-dms-500` or `text-md` a class, while `css` alone gives their values: Tailwind writes none of them. A token Tailwind declares itself, changed in dark only, stays Tailwind's, so its light value is kept.
 
 `formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
 
@@ -152,7 +153,7 @@ A variable stays public when a later design system sets its value without the fl
 
 The package ships the design system of the DMS in `dms-default/`, a design folder like a project's `design/`:
 
-- the base set holds the palettes of Tailwind 4.3.5, the fonts, the text scale and weights, the `dms` and `neutral` palettes and the on-media scrims;
+- the base set holds every Tailwind palette, the fonts, the text scale and weights, the `dms` and `neutral` palettes and the on-media scrims;
 - the `theme` contexts hold the surfaces, text, borders, shadows, motion and data palette of light and of dark;
 - the `increased` context of `contrast` points the text and border tokens at their `-hc` tokens, the values each theme takes under Increase contrast: a context applies under one axis only, so a value for dark with increased contrast lives in the dark context under its own name;
 - `theme.json` points the seven roles at the palettes the dashboard uses, `primary` at `dms` and `secondary` at `violet`.

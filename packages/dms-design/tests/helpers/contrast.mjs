@@ -13,13 +13,11 @@ const luminance = (hex) => {
 };
 
 /**
- * The WCAG 2 contrast ratio of two opaque sRGB colors.
- *
  * @param {string} first
  * @param {string} second
  * @returns {number}
  */
-export const contrast = (first, second) => {
+export const wcagContrast = (first, second) => {
   const [high = 0, low = 0] = [luminance(first), luminance(second)].sort(
     (a, b) => b - a,
   );

@@ -63,6 +63,15 @@ export interface CompiledDesign {
    * variable.
    */
   readonly publicVariables: readonly PublicVariable[];
+  /**
+   * A Tailwind v4 `@theme reference` block naming the variables Tailwind
+   * turns into classes, as `css` declares them under the default input:
+   * colors, font families and weights, text sizes with their line heights,
+   * and the defaults Tailwind's base styles read. Included in the stylesheet
+   * Tailwind processes, after Tailwind and Nuxt UI, it makes `bg-dms-500` or
+   * `text-md` exist, while `css` alone gives their values.
+   */
+  readonly tailwindTheme: string;
 }
 
 type BlocksByPrecedence = readonly CssBlock[];
@@ -187,6 +196,8 @@ function uiColors(
   return colors;
 }
 
+const TAILWIND_NAMESPACES = ["--color-", "--font-", "--text-", "--default-"];
+
 class Cascade {
   readonly #declared = new Map<CssBlock, Map<string, string>>();
 
@@ -217,6 +228,22 @@ class Cascade {
       }
     }
     this.#declared.set(block.name, declarations);
+  }
+
+  tailwindTheme(): string {
+    const values = new Map([
+      ...(this.#declared.get("light") ?? []),
+      ...(this.#declared.get("base") ?? []),
+    ]);
+    const lines = [...values]
+      .filter(([variable]) =>
+        TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace)),
+      )
+      .sort(([left], [right]) => compareNames(left, right))
+      .map(([variable, value]) => `  ${variable}: ${value};`);
+    return lines.length === 0
+      ? ""
+      : `@theme reference {\n${lines.join("\n")}\n}\n`;
   }
 
   css(): string {
@@ -325,5 +352,6 @@ export function compileDesign(
       inputRoles,
     }),
     publicVariables: contract,
+    tailwindTheme: cascade.tailwindTheme(),
   };
 }

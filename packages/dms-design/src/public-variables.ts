@@ -22,8 +22,8 @@ export interface PublicVariable {
 }
 
 interface TokenFacts {
-  public: boolean;
-  description: string | undefined;
+  readonly public: boolean;
+  readonly description: string | undefined;
 }
 
 function tokenFacts(sources: readonly DesignSource[]): Map<string, TokenFacts> {
@@ -33,7 +33,7 @@ function tokenFacts(sources: readonly DesignSource[]): Map<string, TokenFacts> {
   )) {
     const known = facts.get(token.path);
     facts.set(token.path, {
-      public: (known?.public ?? false) || token.public,
+      public: known?.public === true || token.public,
       description: token.description ?? known?.description,
     });
   }
