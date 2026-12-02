@@ -104,11 +104,9 @@ async function mountBoard(componentName: string) {
     app.component(name, defineComponent({ setup: () => () => h("span") }));
   }
   app.component("UAlert", {
-    props: ["title"],
-    setup:
-      (props: { title?: string }) =>
-      () =>
-        h("p", { "data-dms-preview-issue": "" }, props.title),
+    props: { title: String },
+    setup: (props: { title?: string }) => () =>
+      h("p", { "data-dms-preview-issue": "" }, props.title),
   });
   app.mount(host);
   await flushPromises();

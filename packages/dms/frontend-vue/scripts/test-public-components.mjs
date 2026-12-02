@@ -27,7 +27,10 @@ const vue = (/** @type {string} */ script, /** @type {string} */ template) =>
 assert.deepEqual(
   await reports(
     BLOCK,
-    vue(`import DmsCardPanel from "../card/CardPanel.vue";`, "<DmsCardPanel />"),
+    vue(
+      `import DmsCardPanel from "../card/CardPanel.vue";`,
+      "<DmsCardPanel />",
+    ),
   ),
   ["2:import"],
   "A relative path import of a public component is reported",
@@ -50,6 +53,32 @@ assert.deepEqual(
   ),
   ["1:import"],
   "A path import in script code is reported, whatever its local name",
+);
+assert.deepEqual(
+  await reports(
+    "dms-ui/app/build/composables/data-types/probeDisplays.ts",
+    [
+      `export const image = () => import("../../../components/form/components/DisplayImage.vue");`,
+      "export const card = () => import(`#dms-ui/app/components/card/CardPanel.vue`);",
+      `export { default as DmsCardPanel } from "../../../components/card/CardPanel.vue";`,
+      `export * from "../../../components/card/CardPanel.vue";`,
+    ].join("\n"),
+  ),
+  ["1:import", "2:import", "3:import", "4:import"],
+  "A dynamic import and a re-export of a public component are reported",
+);
+assert.deepEqual(
+  await reports(
+    "dms-ui/app/build/composables/data-types/probeDisplays.ts",
+    [
+      `export type { KeyValueItem } from "../../../components/key-value-list/KeyValueList.vue";`,
+      `export const actions = () => import("../../components/blocks/BlockActions.vue");`,
+      `export { cssLength } from "../../utils/renderSafety";`,
+      `export const named = (path: string) => import(path);`,
+    ].join("\n"),
+  ),
+  [],
+  "A type re-export, a dynamic import of an internal part, another module and a computed path pass",
 );
 assert.deepEqual(
   await reports(

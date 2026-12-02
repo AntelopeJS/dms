@@ -124,7 +124,7 @@ async function mountField(
   app.component("UCard", Slot);
   app.component("DmsLocalizedField", LocalizedField);
   app.component("UAlert", {
-    props: ["title"],
+    props: { title: String },
     setup:
       (props: { title?: string }) =>
       () =>

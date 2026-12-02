@@ -87,7 +87,7 @@ it("draws an issue in place of an internal component a column names (fails when 
       }),
   });
   app.component("UAlert", {
-    props: ["title"],
+    props: { title: String },
     setup:
       (props: { title?: string }) =>
       () =>

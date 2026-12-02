@@ -147,7 +147,7 @@ describe("cards display with a custom card", () => {
     const { context } = createContext();
     app = createApp({ render: () => h(CardsDisplay, { context }) });
     app.component("UAlert", {
-      props: ["title"],
+      props: { title: String },
       setup:
         (props: { title?: string }) =>
         () =>

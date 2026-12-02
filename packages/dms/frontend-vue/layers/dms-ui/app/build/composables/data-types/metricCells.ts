@@ -23,8 +23,8 @@ import {
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
 
-const Sparkline = defineAsyncComponent(
-  () => import("../../../components/chart/internal/SparklineChart.vue"),
+const Sparkline = defineAsyncComponent(() =>
+  Promise.resolve(publicComponent("DmsSparklineChart")),
 );
 
 const CELL_TEXT_CLASS = "text-[12.5px]";

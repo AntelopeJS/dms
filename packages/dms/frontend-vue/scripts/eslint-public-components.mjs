@@ -7,6 +7,9 @@ import { publicComponentName } from "./public-components.mjs";
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
  * @typedef {import("eslint").Rule.Node} Node
  * @typedef {import("estree").ImportDeclaration} ImportDeclaration
+ * @typedef {import("estree").ImportExpression} ImportExpression
+ * @typedef {import("estree").ExportNamedDeclaration} ExportNamedDeclaration
+ * @typedef {import("estree").ExportAllDeclaration} ExportAllDeclaration
  * @typedef {import("estree").Identifier} Identifier
  * @typedef {import("estree").SourceLocation} SourceLocation
  * @typedef {{ name: string, loc: SourceLocation | null | undefined }} Read
@@ -26,6 +29,29 @@ function importedPath(specifier, importer) {
   if (specifier.startsWith(".")) return resolve(dirname(importer), specifier);
   const alias = LAYER_ALIAS.exec(specifier);
   return alias ? join(LAYERS, alias[1], alias[2]) : undefined;
+}
+
+/**
+ * @param {ImportExpression["source"]} source
+ * @returns {string | undefined} The specifier a dynamic import names, when it is written as one string.
+ */
+function staticSpecifier(source) {
+  if (source.type === "Literal") return String(source.value);
+  if (source.type === "TemplateLiteral" && source.expressions.length === 0)
+    return source.quasis[0]?.value.cooked ?? undefined;
+  return undefined;
+}
+
+/**
+ * @param {ExportNamedDeclaration | ExportAllDeclaration} node
+ * @returns {boolean} Whether a re-export hands on a value, not only types.
+ */
+function reExportsValue(node) {
+  if (node.exportKind === "type") return false;
+  return (
+    node.type === "ExportAllDeclaration" ||
+    node.specifiers.some((specifier) => specifier.exportKind !== "type")
+  );
 }
 
 /**
@@ -100,6 +126,15 @@ const noPublicComponentImport = {
     const imported = new Map();
     /** @type {Set<string>} */
     const declared = new Set();
+    /**
+     * @param {Node} node
+     * @param {string | undefined} specifier
+     */
+    function reportPublicSource(node, specifier) {
+      const path = specifier && importedPath(specifier, context.filename);
+      const name = path && publicComponentName(path);
+      if (name) context.report({ node, messageId: "import", data: { name } });
+    }
     const script = {
       /** @param {ImportDeclaration & Node} node */
       ImportDeclaration(node) {
@@ -110,6 +145,20 @@ const noPublicComponentImport = {
         if (!name || bindings.length === 0) return;
         for (const binding of bindings) imported.set(binding.name, name);
         context.report({ node, messageId: "import", data: { name } });
+      },
+      /** @param {ImportExpression & Node} node */
+      ImportExpression(node) {
+        reportPublicSource(node, staticSpecifier(node.source));
+      },
+      /** @param {ExportNamedDeclaration & Node} node */
+      ExportNamedDeclaration(node) {
+        if (node.source && reExportsValue(node))
+          reportPublicSource(node, String(node.source.value));
+      },
+      /** @param {ExportAllDeclaration & Node} node */
+      ExportAllDeclaration(node) {
+        if (reExportsValue(node))
+          reportPublicSource(node, String(node.source.value));
       },
       /** @param {Node} node */
       "Program > VariableDeclaration > VariableDeclarator"(node) {
