@@ -402,7 +402,7 @@ function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
  * their Tailwind names, and the shadcn names map onto the DMS variables and
  * roles. Animations, utility bindings, formulas and units outside DTCG are
  * left out with their reason. Throws a {@link DesignError} when the text is
- * not CSS.
+ * not CSS or is longer than 16,000,000 characters.
  */
 export function importTailwind(css: string): ImportProposal {
   refuseLongSource([css]);

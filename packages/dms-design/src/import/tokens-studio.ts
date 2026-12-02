@@ -338,7 +338,8 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * math is evaluated, and Tokens Studio's types map onto the DTCG ones; its
  * composite types (typography, composition, border) and color functions over
  * references are left out with their reason. Names are scored, since Tokens
- * Studio has no fixed vocabulary.
+ * Studio has no fixed vocabulary. Throws a `DesignError` when the text
+ * is not JSON or is longer than 16,000,000 characters.
  */
 export function importTokensStudio(text: string): ImportProposal {
   refuseLongSource([text]);

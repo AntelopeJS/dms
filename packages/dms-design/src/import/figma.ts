@@ -201,7 +201,9 @@ function readTyped(token: FoundToken, name: string): Reading {
  * takes its first mode; the other modes are left out as another theme, or as
  * a contrast the DMS lacks. Names map onto the DMS variables through the
  * Material 3 or iOS table when the file uses one, and are otherwise scored.
- * The result is a proposal the person checks before it is applied.
+ * The result is a proposal the person checks before it is applied. Throws a
+ * `DesignError` when a file is not JSON or the files together are
+ * longer than 16,000,000 characters.
  */
 export function importFigma(files: readonly ImportFile[]): ImportProposal {
   refuseLongSource(files.map((file) => file.text));

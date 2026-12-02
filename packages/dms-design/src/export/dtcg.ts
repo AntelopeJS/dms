@@ -134,7 +134,8 @@ export function exportDtcg(read: DesignReader): string | undefined {
  * `tokens/design.resolver.json` with `theme.json` naming it. The files are
  * read back as a design system before they are returned; compiling it is the
  * caller's, over the DMS default it may reference. Throws a
- * {@link DesignError} when the text is not JSON or the files do not read.
+ * {@link DesignError} when the text is not JSON, is longer than 16,000,000
+ * characters, or the files do not read.
  */
 export function importDtcg(text: string): DesignFiles {
   refuseLongSource([text]);
