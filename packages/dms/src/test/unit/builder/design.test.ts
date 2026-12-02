@@ -118,6 +118,49 @@ describe("a project without design/", function () {
   });
 });
 
+describe("the dashboard values an update answers", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("reads an input role's steps from its palette, as Nuxt UI does, when a token sets a step of its role; an answer that copies the role's step fails it", async () => {
+    const updated = expectOk(
+      await UpdateDesign(
+        update({
+          tokens: {
+            base: {
+              ui: {
+                color: {
+                  secondary: {
+                    500: {
+                      $type: "color",
+                      $value: { colorSpace: "srgb", components: [1, 0, 0] },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ),
+      "UpdateDesign",
+    );
+    expect(updated.changed.light["--ui-color-secondary-500"]).to.equal(
+      "#ff0000",
+    );
+    expect(updated.changed.light).to.not.have.any.keys(
+      "--ui-color-assistant-500",
+      "--ui-assistant",
+    );
+  });
+});
+
 describe("updating the tokens of design/", function () {
   this.timeout(OP_TIMEOUT);
 

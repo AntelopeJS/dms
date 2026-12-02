@@ -61,6 +61,9 @@ import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
 
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
+
 function issuePointer(
   file: string | undefined,
   at: string | undefined,
@@ -217,22 +220,21 @@ function dashboardValues(
   compiled: CompiledDesign,
   mode: ColorMode,
 ): Map<string, string> {
-  const resolved = Object.entries(compiled.resolved[mode]);
-  const values = new Map(resolved);
+  const values = new Map(Object.entries(compiled.resolved[mode]));
   const derive = (variable: string, value: string | undefined) => {
     if (value !== undefined && !values.has(variable)) {
       values.set(variable, value);
     }
   };
   for (const [inputRole, role] of Object.entries(compiled.inputRoles)) {
-    const prefix = `--ui-color-${role}-`;
-    for (const [variable, value] of resolved) {
-      if (variable.startsWith(prefix)) {
-        derive(
-          `--ui-color-${inputRole}-${variable.slice(prefix.length)}`,
-          value,
-        );
-      }
+    const palette = compiled.uiColors[role];
+    if (palette === undefined) continue;
+    const name = palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
+    for (const shade of SHADES) {
+      derive(
+        `--ui-color-${inputRole}-${shade}`,
+        values.get(`--color-${name}-${shade}`),
+      );
     }
   }
   const step = mode === "light" ? 500 : 400;
