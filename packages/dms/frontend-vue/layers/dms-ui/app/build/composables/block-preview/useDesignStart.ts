@@ -88,7 +88,14 @@ async function readImport(
   const { document, compiled } = answer.data;
   return {
     analysis: answer.data,
-    after: { document, values: compiled.values, colors: compiled.colors },
+    after: {
+      document,
+      values: {
+        ...compiled.values,
+        increasedContrast: compiled.increasedContrast,
+      },
+      colors: compiled.colors,
+    },
   };
 }
 
@@ -108,8 +115,10 @@ async function readStart(
   );
   if (!answer) return { problem: "unexpected answer" };
   if (!answer.ok) return { problem: refusalText(answer.error) };
-  const { values, colors = {} } = answer.data;
-  return { after: { document, values, colors } };
+  const { values, increasedContrast, colors = {} } = answer.data;
+  return {
+    after: { document, values: { ...values, increasedContrast }, colors },
+  };
 }
 
 /**

@@ -149,17 +149,16 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
     scanStylesheets();
     design.load().catch(() => undefined);
   });
-  const { mode, component } = route;
-  const components = useComponentsCanvas({ name, mode, component });
-  const designStart = useDesignStart(design, $authFetch);
-  return { mode, canvasScheme, design, components, designStart };
   watch(design.snapshot, () => nextTick(scanStylesheets));
   const canvasValues = computed(
     () =>
       design.shown.value &&
       selfContained(declarations.value, design.shown.value),
   );
-  return { mode: ref<MockupMode>("pages"), canvasScheme, design, canvasValues };
+  const { mode, component } = route;
+  const components = useComponentsCanvas({ name, mode, component });
+  const designStart = useDesignStart(design, $authFetch);
+  return { mode, canvasScheme, design, components, designStart, canvasValues };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;

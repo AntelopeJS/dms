@@ -332,6 +332,7 @@ function importAnswer(current: DesignDocument, read: ImportRead) {
       compiled: {
         colors: Object.fromEntries(rolesOf(imported)),
         values: fakeValues(imported),
+        increasedContrast: fakeValues(imported),
       },
       targets: { color: ["ui.bg", "ui.bg-elevated", "ui.text"] },
     },

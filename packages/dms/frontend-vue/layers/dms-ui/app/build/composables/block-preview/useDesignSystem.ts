@@ -240,7 +240,7 @@ function useDesignDraft(
       draft.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
-    show: (values: DesignValues | undefined) => {
+    show: (values: CompiledValues | undefined) => {
       generation += 1;
       draft.value = values;
     },

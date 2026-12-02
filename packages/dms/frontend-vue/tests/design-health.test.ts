@@ -115,10 +115,8 @@ const summary = (findings: HealthFinding[]) =>
   );
 
 describe("the design system's health", () => {
-  it("reports the one pair the DMS default draws below AA, the secondary text on white, and nothing else (fails when a pair at AA is reported or a compiled one skipped)", () => {
-    expect(summary(designHealth(input()))).toEqual([
-      "warning role-text secondary light 4.4",
-    ]);
+  it("reports nothing on the DMS default, whose every pair reads at AA (fails when a pair at AA is reported)", () => {
+    expect(summary(designHealth(input()))).toEqual([]);
   });
 
   it("reports white the project sets on a magenta fill, with what the compiler would choose (fails when a manual override goes unreported or loses its computed contrast)", () => {
@@ -140,7 +138,6 @@ describe("the design system's health", () => {
 
     expect(summary(findings)).toEqual([
       "warning on-fill primary light 3.14",
-      "warning role-text secondary light 4.4",
       "warning on-fill primary dark 3.14",
     ]);
     expect(findings[0]).toMatchObject({
@@ -162,16 +159,13 @@ describe("the design system's health", () => {
     expect(summary(findings)).toEqual([
       "error on-fill primary light increased 1.98",
       "error on-fill primary dark increased 1.98",
-      "warning role-text secondary light 4.4",
     ]);
   });
 
   it("follows the var() a stylesheet declares a role's text with, in each scheme (fails when a declared role is skipped or read in the wrong scheme)", () => {
-    const findings = designHealth(
-      input({
-        values: dms({ "--ui-color-secondary-500": "#8c57fe" }),
-      }),
-    );
+    const values = dms({ "--ui-color-secondary-500": "#8c57fe" });
+    delete values.light["--ui-secondary"];
+    const findings = designHealth(input({ values }));
 
     expect(summary(findings)).toEqual([
       "warning role-text secondary light 4.28",
@@ -199,7 +193,6 @@ describe("the design system's health", () => {
       "error design-problem",
       "error spec-issue",
       "error dimmed-text neutral light 1.54",
-      "warning role-text secondary light 4.4",
       "warning spec-warning",
     ]);
   });

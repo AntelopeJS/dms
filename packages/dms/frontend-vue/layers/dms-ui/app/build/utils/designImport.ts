@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  type CompiledValues,
   type DesignAnswer,
   type DesignDocument,
   designDocumentSchema,
@@ -7,7 +8,6 @@ import {
   type DesignRole,
   DESIGN_ROLES,
   designValuesSchema,
-  type DesignValues,
 } from "./designSystem";
 
 export const IMPORT_FORMATS = ["tailwind", "figma", "tokens-studio"] as const;
@@ -119,6 +119,7 @@ const importSchema = z.object({
     compiled: z.object({
       colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
       values: designValuesSchema,
+      increasedContrast: designValuesSchema,
     }),
     targets: z.record(z.string(), z.array(z.string())),
   }),
@@ -140,7 +141,7 @@ export function parseImport(
 /** The design a starting point or an import makes, as the after side draws it. */
 export interface DesignAfter {
   document: DesignDocument;
-  values: DesignValues;
+  values: CompiledValues;
   colors: Partial<Record<DesignRole, string>>;
 }
 
