@@ -1,13 +1,35 @@
 import type { ConnectionAccess } from "@antelopejs/interface-dms/connection-access";
 import { z } from "zod";
+import { entityFixtureSchema, holdsEntity } from "./entities";
 import { generatedFixtureSchema, holdsGenerate } from "./generate";
-import { type MockupModule, moduleIssues } from "./modules";
-import { headerActionSchema, type MockupHeaderAction } from "./header-action";
+import {
+  type Json,
+  type JsonObject,
+  jsonObjectSchema,
+  jsonPointer,
+  jsonSchema,
+} from "./json";
+import { moduleIssues } from "./modules";
+import { specFixturesSchema } from "./tenancy";
+import { headerActionSchema } from "./header-action";
 import { liveRouteSchema, relativeRouteSchema } from "./route-patterns";
 
+export * from "./json";
+export * from "./layout-model";
+export * from "./slug";
+export * from "./state";
 export * from "./route-patterns";
 export * from "./modules";
+export * from "./tenancy";
+export * from "./tenant-rows";
 export * from "./header-action";
+import {
+  customLayoutSchema,
+  MAX_LAYOUTS,
+  pageLayoutSchema,
+} from "./layout-model";
+import { layoutIssues } from "./layouts";
+import { pageIdSchema, SLUG_PATTERN } from "./slug";
 import {
   SKETCH_MAX_CAPTION,
   SIDEBAR_WIDGET_MAX_HEIGHT,
@@ -15,35 +37,19 @@ import {
   SKETCH_MIN_HEIGHT,
 } from "./sketch-limits";
 
-/** A value `JSON.parse` can answer. */
-export type Json = string | number | boolean | null | Json[] | JsonObject;
-
-/** A JSON object, keyed by property name. */
-export interface JsonObject {
-  [key: string]: Json;
+/**
+ * `text` as a run of ASCII letters and digits joined by single dashes, cut at
+ * `max` characters, no dash at either end; empty when `text` has no letter or
+ * digit.
+ */
+export function slugOfText(text: string, max: number): string {
+  return text
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, max)
+    .replace(/-+$/, "");
 }
 
-/** Decodes any JSON value into {@link Json}. */
-export const jsonSchema: z.ZodType<Json> = z.union([
-  z.string(),
-  z.number(),
-  z.boolean(),
-  z.null(),
-  z.array(z.lazy(() => jsonSchema)),
-  z.record(
-    z.string(),
-    z.lazy(() => jsonSchema),
-  ),
-]);
-
-/** Decodes a JSON object. */
-export const jsonObjectSchema: z.ZodType<JsonObject> = z.record(
-  z.string(),
-  jsonSchema,
-);
-
-/** A mockup name or a page id. */
-export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** A fixture key or an annotation id. */
 export const KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /** The names `/api/mockup/<segment>` routes take before a mockup's own. */
@@ -61,9 +67,6 @@ export const mockupNameSchema = z
   })
   .brand("Mockup");
 export type MockupName = z.infer<typeof mockupNameSchema>;
-
-/** A page id, unique within its spec. */
-export const pageIdSchema = z.string().regex(SLUG_PATTERN);
 
 /** A key of a page's `fixtures`. */
 export const fixtureKeySchema = z.string().regex(KEY_PATTERN);
@@ -89,6 +92,22 @@ export interface MockupNode {
   id?: string;
   slot?: string;
   colSpan?: number;
+  /** Set by the compiler on a block of a page the project registers, never by a spec: the spec's node schema has no such key. */
+  live?: MockupLiveRef;
+}
+
+/**
+ * Where a real block belongs: the registered page it is served by, that
+ * page's API path and the block's key in it. The viewer draws it as the page
+ * does, and its calls reach that page's routes.
+ */
+export interface MockupLiveRef {
+  /** The registered page's full id. */
+  page: string;
+  /** `/dms/pages/<slug>`, where the page's block routes are served. */
+  api: string;
+  /** The block's key in the page: a root's component key, a child's id. */
+  key: string;
 }
 
 const nodeSchema: z.ZodType<MockupNode> = z
@@ -113,69 +132,6 @@ const pageOptionsSchema = z
 
 /** How a page is drawn: its color mode, its language and its padding. */
 export type MockupPageOptions = z.infer<typeof pageOptionsSchema>;
-
-/**
- * The layouts a mockup page takes, each named after its factory:
- * `DefaultLayout`, `FormPageLayout`, `SettingsLayout` and `EmptyLayout`.
- */
-export const MOCKUP_LAYOUTS = [
-  "default",
-  "form-page",
-  "settings",
-  "empty",
-] as const;
-export type MockupLayoutType = (typeof MOCKUP_LAYOUTS)[number];
-
-const framedLayoutOptions = {
-  hideHeader: z.boolean().optional(),
-  fillHeight: z.boolean().optional(),
-};
-
-/** The serializable options of each layout: what its factory takes, less the code (`headerActions` is the page's own field, `record` is code). */
-const layoutOptionSchemas = {
-  default: z
-    .object({ fullWidth: z.boolean().optional(), ...framedLayoutOptions })
-    .strict(),
-  "form-page": z.object(framedLayoutOptions).strict(),
-  settings: z.object(framedLayoutOptions).strict(),
-  empty: z
-    .object({
-      hideBrand: z.boolean().optional(),
-      hideFooter: z.boolean().optional(),
-      fillHeight: z.boolean().optional(),
-    })
-    .strict(),
-} satisfies Record<MockupLayoutType, z.ZodTypeAny>;
-
-function layoutSchemaOf<T extends MockupLayoutType>(type: T) {
-  return z
-    .object({
-      type: z.literal(type),
-      options: layoutOptionSchemas[type].optional(),
-    })
-    .strict();
-}
-
-const layoutObjectSchema = z.discriminatedUnion("type", [
-  layoutSchemaOf("default"),
-  layoutSchemaOf("form-page"),
-  layoutSchemaOf("settings"),
-  layoutSchemaOf("empty"),
-]);
-
-/**
- * A page's layout: its name, or its name and options, as `spec.json` holds it,
- * read as the object.
- */
-const pageLayoutSchema = z.union(
-  [z.enum(MOCKUP_LAYOUTS).transform((type) => ({ type })), layoutObjectSchema],
-  {
-    error: `is the name of a layout, one of ${MOCKUP_LAYOUTS.join(", ")}, or { "type": <that name>, "options": {...} }`,
-  },
-);
-
-/** The layout a page is drawn and built in, with its options. */
-export type MockupPageLayout = z.infer<typeof layoutObjectSchema>;
 
 /**
  * The live page a spec page was converted from: its builder ref, and the
@@ -240,17 +196,36 @@ export type MockupSidebar = z.infer<typeof sidebarSchema>;
 /** A route a sub-page takes: one parameter, `:` and its name. */
 export const ROUTE_PARAM_PATTERN = /^:[A-Za-z_][A-Za-z0-9_]*$/;
 
+/** The fixture values that hold a key of their own: how to tell one, and the schema it must then match. */
+const FIXTURE_FORMS: readonly {
+  holds: (value: Json) => boolean;
+  schema: z.ZodType;
+}[] = [
+  { holds: holdsGenerate, schema: generatedFixtureSchema },
+  { holds: holdsEntity, schema: entityFixtureSchema },
+];
+
+/** A page id of the app or of a module, `<segment>(.<segment>)*`, as `RegisterPageExtension` names its target, or an anchor path on that page. */
+export const DOTTED_ID_PATTERN =
+  /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$/;
+
 const pageSchema = z
   .object({
     id: pageIdSchema,
     title: z.string(),
     category: z.string().optional(),
+    module: pageIdSchema.optional(),
+    extends: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    before: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    after: z.string().regex(DOTTED_ID_PATTERN).optional(),
+    order: z.number().finite().optional(),
     menu: z.boolean().optional(),
     parent: pageIdSchema.optional(),
     route: z.string().regex(ROUTE_PARAM_PATTERN).optional(),
     icon: z.string().optional(),
     description: z.string().optional(),
     headerActions: z.array(headerActionSchema).optional(),
+    settings: z.literal(true).optional(),
     layout: pageLayoutSchema.optional(),
     options: pageOptionsSchema.optional(),
     livePage: livePageSchema.optional(),
@@ -266,21 +241,54 @@ const pageSchema = z
   .strict()
   .superRefine((page, context) => {
     for (const [key, value] of Object.entries(page.fixtures ?? {})) {
-      if (!holdsGenerate(value)) continue;
-      const generated = generatedFixtureSchema.safeParse(value);
-      if (generated.success) continue;
-      for (const issue of generated.error.issues) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["fixtures", key, ...issue.path],
-          message: issue.message,
-        });
+      for (const { holds, schema } of FIXTURE_FORMS) {
+        if (!holds(value)) continue;
+        const read = schema.safeParse(value);
+        if (read.success) continue;
+        for (const issue of read.error.issues) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["fixtures", key, ...issue.path],
+            message: issue.message,
+          });
+        }
       }
     }
   });
 
 /** One page of a spec, as written. */
 export type MockupSpecPage = z.infer<typeof pageSchema>;
+
+/** The fields of a spec page that name where it lives instead of its own place in the app's menu. */
+export type MockupSpecPagePlacement = Pick<
+  MockupSpecPage,
+  | "id"
+  | "category"
+  | "module"
+  | "extends"
+  | "settings"
+  | "before"
+  | "after"
+  | "order"
+>;
+
+/**
+ * A module the spec defines itself: its id, its title, an optional icon and
+ * an optional description. A spec page names it in its `module`.
+ */
+const customModuleSchema = z
+  .object({
+    id: pageIdSchema,
+    title: z.string(),
+    icon: z.string().optional(),
+    description: z.string().optional(),
+  })
+  .strict();
+
+export type MockupCustomModule = z.infer<typeof customModuleSchema>;
+
+/** An entry of a spec's `modules`: a catalog id, or a custom module. */
+export type MockupSpecModule = string | MockupCustomModule;
 
 type Issue = (path: (string | number)[], message: string) => void;
 
@@ -397,6 +405,58 @@ const specDataSchema = z
 
 export type MockupData = z.infer<typeof specDataSchema>;
 
+/** An entity name, or the name of one of its fields. */
+const entityNameSchema = z.string().regex(KEY_PATTERN);
+
+/** The types of an entity field that take nothing beside their `type`. */
+export const PLAIN_FIELD_TYPES = [
+  "string",
+  "number",
+  "price",
+  "boolean",
+  "date",
+  "email",
+  "url",
+] as const;
+
+/** A type of an entity field. */
+export type MockupFieldType =
+  | (typeof PLAIN_FIELD_TYPES)[number]
+  | "enum"
+  | "ref";
+
+/**
+ * A field of an entity: its `type`, and what that type takes. A `ref` names
+ * the entity it points to, an `enum` lists the values it takes, and no other
+ * type takes anything.
+ */
+const entityFieldSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.enum(PLAIN_FIELD_TYPES) }).strict(),
+  z
+    .object({
+      type: z.literal("enum"),
+      values: z.array(z.string().min(1)).nonempty(),
+    })
+    .strict(),
+  z.object({ type: z.literal("ref"), to: entityNameSchema }).strict(),
+]);
+
+export type MockupSpecEntityField = z.infer<typeof entityFieldSchema>;
+
+/**
+ * A table of the app's data model, as written: its fields by name, and
+ * whether each tenant has its own rows. The `id` field is the key of every
+ * row; a spec that does not declare it gets a string one.
+ */
+const entitySchema = z
+  .object({
+    tenantScoped: z.boolean().optional(),
+    fields: z.record(entityNameSchema, entityFieldSchema),
+  })
+  .strict();
+
+export type MockupSpecEntity = z.infer<typeof entitySchema>;
+
 /** `mockups/<name>/spec.json`, as written. */
 export const specSchema = z
   .object({
@@ -406,9 +466,12 @@ export const specSchema = z
     source: mockupSourceSchema.optional(),
     built: mockupBuiltSchema.optional(),
     data: specDataSchema.optional(),
+    entities: z.record(entityNameSchema, entitySchema).optional(),
+    fixtures: specFixturesSchema.optional(),
     categories: z.array(categorySchema).optional(),
     sidebar: sidebarSchema.optional(),
-    modules: z.array(z.string()).optional(),
+    layouts: z.array(customLayoutSchema).max(MAX_LAYOUTS).optional(),
+    modules: z.array(z.union([z.string(), customModuleSchema])).optional(),
     pages: z.array(pageSchema),
   })
   .strict()
@@ -437,8 +500,17 @@ export const specSchema = z
       }
       widgets.add(widget.id);
     });
-    for (const { index, message } of moduleIssues(spec.modules ?? [])) {
-      issue(["modules", index], message);
+    for (const { path, message } of moduleIssues(
+      spec.modules ?? [],
+      spec.pages,
+    )) {
+      issue(path, message);
+    }
+    for (const { path, message } of layoutIssues(
+      spec.layouts ?? [],
+      spec.pages,
+    )) {
+      issue(path, message);
     }
     const known = categories.size
       ? `the categories are ${[...categories].join(", ")}`
@@ -470,83 +542,12 @@ export interface MockupIssue {
   message: string;
 }
 
-/** A page as the viewer draws it. */
-export interface MockupPageState {
-  id: string;
-  title: string;
-  /** The id of the sidebar section the page is in; none for the default one. */
-  category?: string;
-  /** The sidebar leaves the page out. */
-  menu?: false;
-  /** The page is one sketch, drawn as its whole `tree`, inside the page header and the sidebar. */
-  custom?: true;
-  /**
-   * The mockup drew the page, not the spec: the generated form page of a
-   * table that opens its forms on pages. It has no spec page, so nothing on it
-   * is edited or commented.
-   */
-  generated?: true;
-  /** The page it is a sub-page of. */
-  parent?: string;
-  /**
-   * Its route parameter, without the colon, and the id of the row it shows
-   * while no link names one: the first of the first ancestor's rows it reads.
-   */
-  route?: { param: string; sample?: string };
-  /** The pages it links to, in the spec's order. */
-  links: string[];
-  icon?: string;
-  description?: string;
-  /** The header buttons, each target's `page:<id>` link the viewer's URL of that page. */
-  headerActions?: MockupHeaderAction[];
-  /** The layout the page is drawn in; the dashboard frame of `DefaultLayout()` when absent. */
-  layout?: MockupPageLayout;
-  options: MockupPageOptions;
-  /** Fixture references rewritten, controller blocks compiled. */
-  tree: MockupNode[];
-  /**
-   * `tree` with each fixture named in the page's `liveRoutes` read from its
-   * live route instead: what the viewer draws with Real data on. Present
-   * only when the page has `liveRoutes`; its layout paths are `tree`'s.
-   */
-  realTree?: MockupNode[];
-  livePage?: Pick<MockupLivePage, "ref">;
-  /** The spec pointer of each node, keyed by its `DmsBlockPreview` layout path. */
-  paths: Record<string, string>;
-}
-
-/** A sidebar widget as the viewer draws it: its markup checked, its height set. */
-export interface MockupSidebarWidgetState {
-  id: string;
-  title?: string;
-  /** Empty when the spec's markup or CSS was refused. */
-  html: string;
-  css?: string;
-  height: number;
-}
-
-/** The sidebar widgets as the viewer draws them, in order. */
-export interface MockupSidebarState {
-  widgets: MockupSidebarWidgetState[];
-}
-
-/** What the browser receives of a mockup. */
-export interface MockupState {
-  name: MockupName;
-  title?: string;
-  /** Increments on every read of `spec.json`. */
-  revision: number;
-  /** The sidebar's sections, in the menu's order; absent when the spec has none. */
-  categories?: MockupCategory[];
-  /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */
-  sidebar?: MockupSidebarState;
-  /** The DMS modules the app needs, from the store catalog; absent when the spec lists none. */
-  modules?: MockupModule[];
-  pages: MockupPageState[];
-  /** Empty when the spec is valid. */
-  issues: MockupIssue[];
-  /** What the spec likely does not show as meant, such as a key a block does not know; the viewer draws it anyway. */
-  warnings: MockupIssue[];
+/** What a spec likely does not show as meant, and the change that clears it. */
+export interface MockupWarning extends MockupIssue {
+  /** The exact change to the spec that clears the warning, such as a JSON Patch operation. */
+  fix: string;
+  /** The pointer of the block the warning is about, when `path` is elsewhere, such as the fixture it reads. */
+  block?: string;
 }
 
 /** Whether `value` is a JSON object: neither an array nor a scalar. */
@@ -565,16 +566,6 @@ export function specValueAt(value: Json, pointer: string): Json | undefined {
         ? at[segment]
         : undefined;
     }, value);
-}
-
-/** RFC 6901: the root is the empty string, `~` and `/` are escaped. */
-export function jsonPointer(path: readonly PropertyKey[]): string {
-  return path
-    .map(
-      (segment) =>
-        `/${String(segment).replaceAll("~", "~0").replaceAll("/", "~1")}`,
-    )
-    .join("");
 }
 
 /** The issues of a failed zod parse, each prefixed with `base`. */

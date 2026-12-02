@@ -23,6 +23,7 @@ import {
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { ownValue } from "../../../../utils/own-value";
 
 const TENANT = "page-tree-own-keys-tenant";
 const MEMBER = userFixture({ _id: "page-tree-own-keys-member" });
@@ -64,7 +65,7 @@ describe("[unit] implementations/dms/page — segments named like Object.prototy
         roleModel,
         TENANT,
       );
-      const pages = payload.siteLayoutTree.children[pagesCategory.id];
+      const pages = ownValue(payload.siteLayoutTree.children, pagesCategory.id);
       expect(pages?.children["prototype-key-sales"]?.fullId).to.equal(
         "pages.constructor.prototype-key-sales",
       );

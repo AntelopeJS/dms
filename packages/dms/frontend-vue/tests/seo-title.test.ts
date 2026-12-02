@@ -49,14 +49,13 @@ async function settle(): Promise<void> {
   await new Promise((done) => setTimeout(done, 0));
 }
 
-async function startOnPage(pageName: string) {
+async function startOnPage(pageName: string, path = "/dashboard") {
   const head = createHead();
   app = vue.createApp({ render: () => null });
   app.use(head);
-  engine.provideDmsFrontendRuntime(
-    app,
-    engine.createDmsFrontendRuntime(undefined, {}),
-  );
+  const runtime = engine.createDmsFrontendRuntime(undefined, {});
+  runtime.route.path = path;
+  engine.provideDmsFrontendRuntime(app, runtime);
   const session = app.runWithContext(() =>
     engine.useDmsState<unknown>("dms-session", () => null),
   );
@@ -102,5 +101,12 @@ describe("the document title", () => {
     session.value = ACCOUNT_B;
 
     expect(await title()).toBe(`Dashboard | ${PLATFORM_TITLE}`);
+  });
+
+  it("is the page's own in a /dms-preview frame, which reads no system state", async () => {
+    const { title } = await startOnPage("Preview", "/dms-preview");
+
+    expect(await title()).toBe("Preview");
+    expect(systemStateReads).not.toHaveBeenCalled();
   });
 });

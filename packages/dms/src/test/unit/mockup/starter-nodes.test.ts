@@ -7,6 +7,7 @@ import {
 } from "@antelopejs/interface-dms/base/block-types";
 import { expect } from "chai";
 import { z } from "zod";
+import { ownValue } from "../../../utils/own-value";
 import {
   type JsonObject,
   jsonObjectSchema,
@@ -40,6 +41,11 @@ function childrenOf(node: JsonObject): JsonObject[] {
 describe("[unit] the node the Add tab starts each block as", () => {
   const blocks = ListBlockTypes();
   const starters = readStarterNodes();
+  const starterOf = (type: string) => {
+    const starter = ownValue(starters, type);
+    if (!starter) throw new Error(`No starter node for ${type}`);
+    return starter;
+  };
   let directory: string;
 
   before(async () => {
@@ -79,7 +85,7 @@ describe("[unit] the node the Add tab starts each block as", () => {
 
   for (const block of blocks) {
     it(`writes ${block.type} alone on a page (fails when a starter lacks what the compiler asks of it)`, async () => {
-      const starter = starters[block.type];
+      const starter = starterOf(block.type);
 
       const result = await written([starter.node], starter.fixtures);
 
@@ -89,8 +95,8 @@ describe("[unit] the node the Add tab starts each block as", () => {
     const parents = blocks.filter((parent) => accepts(parent, block.type));
     for (const parent of parents) {
       it(`writes ${block.type} inside ${parent.type} (fails when a starter breaks a container's rules)`, async () => {
-        const starter = starters[block.type];
-        const holder = starters[parent.type];
+        const starter = starterOf(block.type);
+        const holder = starterOf(parent.type);
         const siblings = childrenOf(holder.node);
         const taken = new Set(siblings.map((sibling) => sibling.id));
         const id = z.string().parse(starter.node.id);

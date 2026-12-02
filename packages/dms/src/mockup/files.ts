@@ -10,8 +10,14 @@ export const SPEC_FILE = "spec.json";
 /** The annotations of a mockup, in its directory. */
 export const ANNOTATIONS_FILE = "annotations.json";
 
+/** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
+export const EXPORT_PDF_FILE = "export.pdf";
+
 /** The base name of the image of a mockup's first page, which `.webp` or `.png` follows. */
 export const CAPTURE_BASENAME = "capture";
+
+/** What the image of a mockup's first page shows, in its directory. */
+export const CAPTURE_RECORD_FILE = "capture.json";
 
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
@@ -45,7 +51,7 @@ export const MISSING_FILE = "ENOENT";
  */
 export async function writeAtomically(
   path: string,
-  content: string | Buffer,
+  content: string | Uint8Array,
 ): Promise<void> {
   const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
   try {

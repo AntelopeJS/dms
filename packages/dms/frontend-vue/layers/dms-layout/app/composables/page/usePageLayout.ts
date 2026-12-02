@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import {
   fillRouteParams,
   pageQueryValues,
@@ -18,7 +19,7 @@ export async function usePageLayout() {
   });
   const pageLayout = computed(() =>
     layoutUrl.value
-      ? (siteLayout.pageLayouts.value[layoutUrl.value] ?? null)
+      ? (ownValue(siteLayout.pageLayouts.value, layoutUrl.value) ?? null)
       : null,
   );
   const load = async () => {

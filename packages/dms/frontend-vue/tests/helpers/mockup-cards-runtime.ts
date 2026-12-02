@@ -186,6 +186,7 @@ let host: HTMLElement;
 interface Reply {
   name?: string;
   pages?: unknown[];
+  results?: unknown;
   url?: string;
   stale?: boolean;
   digest?: string;
