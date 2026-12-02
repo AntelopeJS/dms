@@ -3,6 +3,7 @@ import type { MockupDataMode, MockupPageState } from "./mockup";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  MOCKUP_OVERVIEW_FRAME_VALUE,
   MOCKUP_PAGE_FRAME_QUERY,
   MOCKUP_PAGE_FRAME_VALUE,
 } from "./previewFixturesOnly";
@@ -26,8 +27,10 @@ export function readsRealData(
 export type MockupFrameRole = "page" | "overview";
 
 /**
- * The preview document for a page: one that refuses every live route unless
- * `realData`, marked as the page view's frame when `role` is `page`.
+ * The preview document for a page: one that loads no live resource unless
+ * `realData`, marked as a frame of the viewer, the page view's or the
+ * Overview's, by `role`. Its document is the same whatever page it draws, so
+ * it reloads only when the data mode changes.
  */
 export function mockupPreviewPath(
   realData: boolean,
@@ -35,9 +38,11 @@ export function mockupPreviewPath(
 ): string {
   const query = new URLSearchParams();
   if (!realData) query.set(FIXTURES_ONLY_QUERY, FIXTURES_ONLY_VALUE);
-  if (role === "page") query.set(MOCKUP_PAGE_FRAME_QUERY, MOCKUP_PAGE_FRAME_VALUE);
-  const search = query.toString();
-  return search ? `${PREVIEW_PATH}?${search}` : PREVIEW_PATH;
+  query.set(
+    MOCKUP_PAGE_FRAME_QUERY,
+    role === "page" ? MOCKUP_PAGE_FRAME_VALUE : MOCKUP_OVERVIEW_FRAME_VALUE,
+  );
+  return `${PREVIEW_PATH}?${query.toString()}`;
 }
 
 /** The tree of `page` for the frame `mockupPreviewPath(realData)` opens. */

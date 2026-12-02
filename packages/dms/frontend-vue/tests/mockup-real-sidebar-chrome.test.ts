@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import type { App } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
+import { defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SETTINGS_ROOT_PAGE_ID } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 import { useSidebarState } from "../layers/dms-layout/app/entries/components/layout/sidebarState";
 import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
 import {
   flush,
+  posted,
   shopNavigation,
   stubMenuRuntime,
 } from "./helpers/mockup-sidebar";
@@ -40,7 +43,7 @@ async function mountSidebar(
 }
 
 describe("the dashboard's sidebar around a mockup", () => {
-  it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
+  it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages and the account menu's trigger act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
     const { readApiData, cleanupFavorites } = stubSidebarRuntime();
     await mountSidebar({ navigation: shopNavigation(false) });
 
@@ -56,7 +59,7 @@ describe("the dashboard's sidebar around a mockup", () => {
     ).toBeTruthy();
     expect(
       reachable(host).map((element) => element.textContent?.trim()),
-    ).toEqual(["Home", "Orders", "menu.modules"]);
+    ).toEqual(["Home", "Orders", "menu.modules", "Viewer"]);
     expect(find("aside")?.hasAttribute("data-dms-preview-navigation")).toBe(
       true,
     );
@@ -164,5 +167,93 @@ describe("the dashboard's sidebar around a mockup", () => {
     remove();
     await flush();
     expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
+  });
+});
+
+/** Nuxt UI's menu with its items drawn in place, open: each a button, disabled as the item says. */
+const UDropdownMenu = defineComponent(
+  (props: { items: DropdownMenuItem[][] }, { slots, attrs }) =>
+    () =>
+      h("div", attrs, [
+        slots.default?.(),
+        ...props.items.flat().map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "data-menu-item": item.label,
+              "data-to": item.to,
+              disabled: item.disabled === true,
+              onClick: () => item.onSelect?.(new Event("select")),
+            },
+            item.label,
+          ),
+        ),
+      ]),
+  { inheritAttrs: false, props: { items: Array } },
+);
+
+const ACCOUNT_ENTRIES = [
+  {
+    labelKey: "menu.profile",
+    icon: "i-ph-user-light",
+    to: "/settings/user/profile",
+  },
+  {
+    labelKey: "menu.section.settings",
+    icon: "i-ph-gear-light",
+    to: "/settings",
+  },
+  {
+    labelKey: "menu.switch_account",
+    icon: "i-ph-users-light",
+    to: "/auth/accounts",
+  },
+];
+
+describe("the account menu of the dashboard's sidebar around a mockup", () => {
+  async function mountMenu(navigation: boolean): Promise<void> {
+    stubSidebarRuntime();
+    vi.stubGlobal("ACCOUNT_MENU_ENTRIES", ACCOUNT_ENTRIES);
+    await mountSidebar({
+      ...(navigation && { navigation: shopNavigation(false) }),
+      extraComponents: { UDropdownMenu },
+    });
+  }
+
+  const item = (label: string) =>
+    host.querySelector<HTMLButtonElement>(`[data-menu-item="${label}"]`);
+
+  it("lets only the Settings entry act, which asks the viewer to open the real settings root, and draws every other entry disabled (fails when Settings is inert, another entry acts, or Settings opens a page of the dashboard instead)", async () => {
+    await mountMenu(true);
+
+    expect(item("menu.section.settings")?.disabled).toBe(false);
+    expect(
+      ["menu.profile", "menu.switch_account"].map(
+        (label) => item(label)?.disabled,
+      ),
+    ).toEqual([true, true]);
+    expect(
+      [...host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
+        .filter((entry) => !entry.disabled)
+        .map((entry) => entry.textContent),
+    ).toEqual(["menu.section.settings"]);
+
+    expect(item("menu.section.settings")?.dataset.to).toBeUndefined();
+    item("menu.section.settings")?.click();
+
+    expect(posted("navigate")).toEqual([
+      expect.objectContaining({ id: SETTINGS_ROOT_PAGE_ID }),
+    ]);
+  });
+
+  it("acts in full in the dashboard: Settings goes to /settings, and nothing is disabled or posted to a viewer (fails when the dashboard's own menu goes inert)", async () => {
+    await mountMenu(false);
+
+    expect(host.querySelector("[data-menu-item][disabled]")).toBeNull();
+    expect(item("menu.section.settings")?.dataset.to).toBe("/settings");
+    item("menu.section.settings")?.click();
+
+    expect(posted("navigate")).toEqual([]);
   });
 });

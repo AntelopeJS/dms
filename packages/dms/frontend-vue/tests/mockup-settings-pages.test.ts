@@ -10,8 +10,10 @@ import {
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   parseMockupState,
+  type MockupMenuNode,
   type MockupModule,
   type MockupPageState,
+  type MockupSettings,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
 import {
@@ -20,10 +22,7 @@ import {
   settingsNavigation,
 } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
 import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
-import {
-  customModule,
-  installedModule,
-} from "./helpers/mockup-module-fixtures";
+import { installedModule } from "./helpers/mockup-module-fixtures";
 
 const SAAS: MockupModule = installedModule({
   id: "saas",
@@ -47,26 +46,6 @@ const SAAS: MockupModule = installedModule({
     },
   ],
 });
-const MAILING: MockupModule = installedModule({
-  id: "mailing",
-  title: "Mailing",
-  icon: "i-ph-envelope",
-  package: "@antelopejs/dms-mailing",
-  settings: [
-    {
-      id: "settings.mailing.senders",
-      title: "Senders",
-      icon: "i-ph-at",
-      kind: "page",
-    },
-  ],
-});
-const FLEET: MockupModule = customModule({
-  id: "fleet",
-  title: "Fleet",
-  icon: "i-ph-truck",
-});
-
 type NavigationPage = Pick<
   MockupPageState,
   "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
@@ -203,37 +182,84 @@ describe("where the viewer lists a settings page", () => {
   });
 });
 
+/** An entry of the real dashboard's menu: a page when it has a `layoutUrl`, else a category over `children`. */
+function menuNode(
+  fullId: string,
+  displayName: string,
+  extra: { icon?: string; page?: boolean } = {},
+  children: MockupMenuNode[] = [],
+): MockupMenuNode {
+  const id = fullId.split(".").at(-1) ?? fullId;
+  const fullSlug = `/${fullId.replaceAll(".", "/")}`;
+  return {
+    id,
+    fullId,
+    fullSlug,
+    displayName,
+    ...(extra.icon !== undefined && { icon: extra.icon }),
+    ...(extra.page && { layoutUrl: fullSlug }),
+    children: Object.fromEntries(children.map((child) => [child.id, child])),
+    childrenOrders: children.map((child) => child.id),
+  };
+}
+
+const settingsPage = (fullId: string, title: string, icon: string) =>
+  menuNode(fullId, title, { icon, page: true });
+
+/** The settings of the real dashboard with dms-saas installed: the account's pages, the workspace's, and one page under the root. */
+const REAL_SETTINGS: MockupSettings = {
+  menu: menuNode("settings", "$page.settings.title", { page: true }, [
+    menuNode("settings.user", "$page.settings.shell.account", {}, [
+      settingsPage("settings.user.profile", "Profile", "i-ph-user"),
+      settingsPage(
+        "settings.user.notifications",
+        "Notifications",
+        "i-ph-bell-simple",
+      ),
+    ]),
+    menuNode("settings.workspace", "$page.settings.shell.workspace", {}, [
+      settingsPage("settings.workspace.members", "Members", "i-ph-users"),
+      settingsPage("settings.workspace.billing", "Billing", "i-ph-credit-card"),
+    ]),
+    settingsPage("settings.about", "About", "i-ph-info"),
+  ]),
+  pages: [],
+};
+
 describe("the settings navigation beside a page in the settings layout", () => {
   const labels = (groups: ReturnType<typeof settingsNavigation>) =>
     groups.map((group) => [group.label, group.items.map((item) => item.id)]);
 
-  it("has a group for each module that brings settings pages, then the Settings group of the spec's own, labelled with the dashboard's title key (fails when the host app's pages or the modules' are missing, or the group's label is a literal)", () => {
-    const groups = settingsNavigation([SAAS, MAILING, FLEET], PAGES);
+  it("has a group for each category of the real settings, in the menu's order, then the pages under the root with the spec's own after them, in the spec's order, each extension in the place of the entry it extends (fails when a module's groups come back, the categories are flattened, or the spec's pages lead)", () => {
+    const groups = settingsNavigation(REAL_SETTINGS, PAGES);
 
     expect(labels(groups)).toEqual([
-      ["SaaS", ["settings.workspace.general", "billing-notes"]],
-      ["Mailing", ["settings.mailing.senders"]],
-      ["$page.settings.title", ["notifications", "members-extra"]],
+      [
+        "$page.settings.shell.account",
+        ["settings.user.profile", "settings.user.notifications"],
+      ],
+      ["$page.settings.shell.workspace", ["members-extra", "billing-notes"]],
+      ["$page.settings.title", ["settings.about", "notifications"]],
     ]);
   });
 
-  it("lets an extension stand in for the module entry it extends, under the page's id and the entry's own title and icon (fails when the entry is listed twice, or loses its title to the extension's)", () => {
-    const [saas] = settingsNavigation([SAAS], PAGES);
+  it("lets an extension stand in for the real entry it extends, under the page's id and the entry's own title and icon, and lists it once (fails when the entry is listed twice, or loses its title to the extension's)", () => {
+    const groups = settingsNavigation(REAL_SETTINGS, PAGES);
 
-    expect(saas?.items[1]).toEqual({
+    expect(groups[1]?.items[1]).toEqual({
       id: "billing-notes",
       label: "Billing",
       icon: "i-ph-credit-card",
     });
     expect(
-      settingsNavigation([SAAS], PAGES)
+      groups
         .flatMap((group) => group.items)
         .filter((item) => item.label === "Invoice notes"),
     ).toEqual([]);
   });
 
-  it("holds the settings extensions no module entry matches in the Settings group, with the spec's settings pages, in the spec's order (fails when an extension of a page the modules lack is dropped)", () => {
-    const groups = settingsNavigation([], PAGES);
+  it("lists an extension of a page the real menu lacks with the pages under the root, in the spec's order (fails when an extension of a page the project does not register is dropped)", () => {
+    const groups = settingsNavigation(undefined, PAGES);
 
     expect(labels(groups)).toEqual([
       [
@@ -243,18 +269,34 @@ describe("the settings navigation beside a page in the settings layout", () => {
     ]);
   });
 
-  it("leaves out a group with no entry, so a mockup with no settings page and no module that brings some has none (fails when an empty group is drawn)", () => {
-    expect(settingsNavigation([FLEET], [HOME])).toEqual([]);
-    expect(settingsNavigation([], [HOME, WEBHOOK])).toEqual([]);
+  it("keeps a real entry whose key a spec page's id also has (fails when a settings page named like a category replaces the category)", () => {
+    const groups = settingsNavigation(REAL_SETTINGS, [
+      { id: "workspace", title: "Mine", place: { kind: "settings" } },
+    ]);
+
+    expect(labels(groups).map(([label]) => label)).toEqual([
+      "$page.settings.shell.account",
+      "$page.settings.shell.workspace",
+      "$page.settings.title",
+    ]);
+    expect(groups.at(-1)?.items.map((item) => item.id)).toEqual([
+      "settings.about",
+      "workspace",
+    ]);
+  });
+
+  it("leaves out a group with no entry, so a project that registers no settings and a mockup with no settings page have none (fails when an empty group is drawn)", () => {
+    expect(settingsNavigation(undefined, [HOME])).toEqual([]);
+    expect(settingsNavigation(undefined, [HOME, WEBHOOK])).toEqual([]);
   });
 
   it("is carried by the navigation when it has an entry, and absent otherwise (fails when every render carries an empty navigation)", () => {
     const source = { title: "Shop", categories: [], active: "home" };
 
     expect(
-      mockupNavigation({ ...source, pages: PAGES, modules: [SAAS] })
+      mockupNavigation({ ...source, pages: PAGES, settings: REAL_SETTINGS })
         .settingsNav,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(mockupNavigation({ ...source, pages: [HOME] })).not.toHaveProperty(
       "settingsNav",
     );

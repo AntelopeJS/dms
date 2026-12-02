@@ -123,7 +123,7 @@ const columnClass = computed(() => [
           </aside>
           <div :class="columnClass">
             <SettingsShell
-              :nav="frame.settings ? 'inert' : 'none'"
+              :nav="frame.settings ? 'live' : 'none'"
               :fill-height="frame.fillHeight"
               :groups="settingsNav?.groups"
               :active="settingsNav?.active"

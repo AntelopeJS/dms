@@ -1,3 +1,4 @@
+import type { RegisteredPage } from "../types";
 import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";
@@ -29,6 +30,7 @@ import type {
   MockupName,
   MockupNode,
   MockupPageState,
+  MockupSettings,
   MockupSpec,
   MockupState,
   MockupTenant,
@@ -116,6 +118,8 @@ export interface CompiledSpec {
   tenants?: MockupTenant[];
   /** `data.connection` of the spec. */
   connection?: string;
+  /** The dashboard's real settings, read from the registries. */
+  settings?: MockupSettings;
   pages: MockupPageState[];
   /** Each spec page's fixtures, keyed by page id. */
   fixtures: Map<string, JsonObject>;
@@ -131,12 +135,15 @@ export interface CompiledSpec {
  * `modules` unread: see {@link compileSpecWithModules}. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
  * emitted, and its issues are listed. `now` anchors the dates a `$generate`
- * fixture makes up: the last 30 days before it.
+ * fixture makes up: the last 30 days before it. `live` holds the pages the
+ * project registers that the spec extends: a page it extends that `live` lacks
+ * is drawn from the extending pages alone.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
   now: number = Date.now(),
+  live: ReadonlyMap<string, RegisteredPage> = new Map(),
 ): CompiledSpec {
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
@@ -161,6 +168,7 @@ export function compileSpec(
     layouts: compileLayouts(spec.layouts ?? [], issues),
     graph: pageGraph(entries.map((entry) => leadOf(entry))),
     fixtures,
+    live,
     generated: [],
     answers: fixtureAnswers(
       pages,

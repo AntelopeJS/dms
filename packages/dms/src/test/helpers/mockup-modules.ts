@@ -1,4 +1,5 @@
 import type { RegistrySnapshot } from "../../implementations/dms/services";
+import type { LiveChild, RegisteredPage } from "../../types";
 import { type ModuleContext, NO_MODULES } from "../../mockup";
 import type {
   DescribedCatalogEntry,
@@ -114,16 +115,22 @@ export function moduleContext({
   registry = NO_MODULES.registry,
   declarations = new Map<string, StoreDeclaration>(),
   catalog = TEST_CATALOG,
+  live = NO_MODULES.live,
+  settings,
 }: {
   running?: readonly string[];
   registry?: RegistrySnapshot;
   declarations?: ReadonlyMap<string, StoreDeclaration>;
   catalog?: readonly DescribedCatalogEntry[];
+  live?: ModuleContext["live"];
+  settings?: ModuleContext["settings"];
 } = {}): ModuleContext {
   return {
     catalog,
     declarations,
     registry,
+    live,
+    ...(settings && { settings }),
     runtime: running.flatMap((id) => {
       const entry = catalog.find((candidate) => candidate.id === id);
       return entry
@@ -144,4 +151,40 @@ export function saasContext(): ModuleContext {
     running: ["saas"],
     registry: saasRegistry(SAAS_MODULE_ID),
   });
+}
+
+/** A real block of a registered page: its key, the component it draws, and its children. */
+export function liveBlock(
+  id: string,
+  children: LiveChild[] = [],
+  componentName = `dms-${id}`,
+): LiveChild {
+  return {
+    id,
+    componentName,
+    options: { title: id },
+    ...(children.length > 0 && { children }),
+  };
+}
+
+/** A page the project registers, as the real dashboard serves it, served under `/dms/pages/<slug>`. */
+export function registeredPage(
+  id: string,
+  components: LiveChild[],
+  extra: Partial<RegisteredPage> = {},
+): RegisteredPage {
+  return {
+    id,
+    title: `$page.${id}.title`,
+    api: `/dms/pages/${id.replaceAll(".", "/")}`,
+    components,
+    ...extra,
+  };
+}
+
+/** The registered pages `pages` as a context holds them, by full id. */
+export function livePages(
+  ...pages: RegisteredPage[]
+): ReadonlyMap<string, RegisteredPage> {
+  return new Map(pages.map((page) => [page.id, page]));
 }

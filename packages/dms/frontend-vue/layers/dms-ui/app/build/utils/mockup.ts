@@ -16,9 +16,16 @@ import {
   type MockupModule,
   type MockupPagePlace,
 } from "./mockupModules";
+import { isMockupSettings, type MockupSettings } from "./mockupSettings";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
 export { MOCKUP_FIELD_TYPES } from "./mockupEntities";
+export type {
+  MockupMenuNode,
+  MockupRegisteredBlock,
+  MockupRegisteredPage,
+  MockupSettings,
+} from "./mockupSettings";
 export type {
   MockupCustomModule,
   MockupExtensionMenu,
@@ -154,6 +161,8 @@ export interface MockupState {
   tenants?: MockupTenant[];
   /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
   connection?: string;
+  /** The dashboard's real settings: its menu and its pages, which the viewer draws as they are. Absent while no settings root is registered. */
+  settings?: MockupSettings;
   pages: MockupPageState[];
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; absent from a backend that reports none. */
@@ -401,7 +410,8 @@ function hasValidParts(value: Parameters<typeof isObject>[0]): boolean {
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
     (value.modules === undefined || isMockupModules(value.modules)) &&
     (value.entities === undefined || isMockupEntities(value.entities)) &&
-    (value.tenants === undefined || isMockupTenants(value.tenants))
+    (value.tenants === undefined || isMockupTenants(value.tenants)) &&
+    (value.settings === undefined || isMockupSettings(value.settings))
   );
 }
 

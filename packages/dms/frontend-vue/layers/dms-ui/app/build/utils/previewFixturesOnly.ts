@@ -10,23 +10,27 @@ export const FIXTURES_ONLY_VALUE = "only";
 export const MOCKUP_PAGE_FRAME_QUERY = "frame";
 export const MOCKUP_PAGE_FRAME_VALUE = "page";
 
+/** The value of {@link MOCKUP_PAGE_FRAME_QUERY} on a frame of the viewer's Overview: a frame of the viewer that has no zoom wheel of its own. */
+export const MOCKUP_OVERVIEW_FRAME_VALUE = "overview";
+
+/** Where the backend serves a page's block routes: every API path of a live block starts with it. */
+export const LIVE_API_PREFIX = "/dms/pages/";
+
 /** The routes answering a mockup's fixtures and its own state. */
-const MOCKUP_ROUTES = "/api/mockup/";
+export const MOCKUP_ROUTES = "/api/mockup/";
 
 /**
- * What the dashboard reads on any page, none of it a block's data: its
- * realtime session and page topics, its icons, the account's permissions,
- * the system and onboarding state its shell checks, and the preview page
- * itself, which a development reload fetches again.
+ * The site's own API, which a connection of the frame may reach: the routes
+ * of the modules (`/api/`) and of the DMS (`/dms/`), where the real blocks of
+ * a registered page read their data and the dashboard reads its shell (the
+ * realtime session, the account's permissions, the system state). A real
+ * block's routes are the ones its page and its module serve, so no list of
+ * pages covers them.
  */
-const SHELL_ROUTES = [
-  "/api/realtime/",
-  "/api/_dms/",
-  "/api/system-state",
-  "/api/onboarding/informations",
-  "/dms/permissions",
-  "/dms-preview",
-];
+export const SITE_API_ROUTES = ["/api/", "/dms/"];
+
+/** The preview page itself, which a development reload fetches again. */
+const PREVIEW_ROUTE = "/dms-preview";
 
 /**
  * Where the dashboard's own scripts, styles, fonts and images are served:
@@ -52,11 +56,17 @@ export type PolicyLocation = Pick<Location, "origin" | "host" | "protocol">;
 /**
  * The Content Security Policy of a preview drawn on fixtures. Every kind of
  * load (images, media, styles and the URLs they import, fonts, prefetches,
- * workers) and every connection reaches the mockup's routes, the
- * dashboard's own and its assets only, so no value a block holds can make
- * the frame read a live route, whatever block or data type draws it.
- * Scripts stay the dashboard's own: the frame loads block code after the
- * policy is set, and no value a block draws becomes a script.
+ * workers) reaches the mockup's routes, the dashboard's own and its assets
+ * only, so no value a block holds can make the frame load a live resource,
+ * whatever block or data type draws it. Connections also reach the site's own
+ * API ({@link SITE_API_ROUTES}), always, so the document does not depend on
+ * which pages a mockup draws: the real blocks of a registered page read their
+ * page's routes and their module's. What keeps a block the spec writes off
+ * those routes is the check of each node, not this policy: a node that is not
+ * a real block is refused a URL under them (`resolvePreviewTree`), and a block
+ * that needs a controller is refused. Scripts stay the dashboard's own: the
+ * frame loads block code after the policy is set, and no value a block draws
+ * becomes a script.
  */
 export function fixturesOnlyPolicy(location: PolicyLocation): string {
   const at = (paths: readonly string[]) =>
@@ -68,7 +78,7 @@ export function fixturesOnlyPolicy(location: PolicyLocation): string {
     `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:`,
     `worker-src ${loads}`,
     `style-src 'unsafe-inline' ${loads}`,
-    `connect-src ${at([MOCKUP_ROUTES, ...SHELL_ROUTES, ...ASSET_PATHS])} ${socket}//${location.host}`,
+    `connect-src ${at([...SITE_API_ROUTES, PREVIEW_ROUTE, ...ASSET_PATHS])} ${socket}//${location.host}`,
     "frame-src 'none'",
     "object-src 'none'",
   ].join("; ");

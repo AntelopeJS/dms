@@ -123,21 +123,26 @@ export function hiddenRows(
 }
 
 /**
- * What the preview's sidebar and banner draw of SaaS mode: the tenants, the
- * active one and the rows hidden on `page`. Undefined when there is no active
- * tenant, which is the case in single-tenant mode and for a spec that lists
- * no tenant.
+ * What the preview's sidebar and banner draw of SaaS mode: the tenants of
+ * `spec`, the active one and the rows hidden on `page`. Undefined when there
+ * is no active tenant, which is the case in single-tenant mode and for a spec
+ * that lists no tenant.
  */
 export function mockupWorkspace(
-  tenants: readonly MockupTenant[] | undefined,
+  spec:
+    | {
+        tenants?: readonly MockupTenant[];
+        entities?: readonly MockupEntityState[];
+      }
+    | undefined,
   tenant: string | undefined,
-  entities: readonly MockupEntityState[] | undefined,
   page: string | undefined,
 ): PreviewWorkspace | undefined {
+  const tenants = spec?.tenants;
   if (tenant === undefined || !tenants?.length) return undefined;
   return {
     tenants: [...tenants],
     active: tenant,
-    hidden: hiddenRows(entities, page, tenant),
+    hidden: hiddenRows(spec?.entities, page, tenant),
   };
 }

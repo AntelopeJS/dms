@@ -24,6 +24,7 @@ const STATE_FIELDS = allFields([
   "entities",
   "tenants",
   "connection",
+  "settings",
   "issues",
   "warnings",
 ]);

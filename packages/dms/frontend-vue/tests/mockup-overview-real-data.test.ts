@@ -11,8 +11,8 @@ import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
 const SAMPLE_TREE = [{ type: "KpiCard", options: { title: "Sample" } }];
 const REAL_TREE = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
-const SAMPLE_SRC = "/dms-preview?fixtures=only";
-const REAL_SRC = "/dms-preview";
+const SAMPLE_SRC = "/dms-preview?fixtures=only&frame=overview";
+const REAL_SRC = "/dms-preview?frame=overview";
 
 const CONVERTED = mockupPage({
   id: "live",

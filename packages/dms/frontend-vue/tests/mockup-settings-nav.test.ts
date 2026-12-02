@@ -4,9 +4,11 @@ import { computed, h } from "vue";
 import { previewSettingsNav } from "../layers/dms-layout/app/entries/composables/settings/useSettingsNavigation";
 import SettingsShell from "../layers/dms-layout/app/entries/components/pages/settings/shell/SettingsShell";
 import type { PreviewNavigation } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import { SETTINGS_ROOT_PAGE_ID } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 import {
   mountInPreview,
   NAVIGATION,
+  parentWindow,
   previewHost,
   setUpPreview,
   tearDownPreview,
@@ -68,13 +70,13 @@ describe("the settings navigation a mockup preview takes from its navigation", (
             "settings.workspace.general",
             "General",
             "i-ph-gear",
-            "/settings/workspace/general",
+            "/mockup?page=settings.workspace.general",
           ],
           [
             "billing-notes",
             "Billing",
             "i-ph-credit-card",
-            "/settings/billing-notes",
+            "/mockup?page=billing-notes",
           ],
         ],
       ],
@@ -85,7 +87,7 @@ describe("the settings navigation a mockup preview takes from its navigation", (
             "notifications",
             "Notifications",
             "i-ph-gear-six",
-            "/settings/notifications",
+            "/mockup?page=notifications",
           ],
         ],
       ],
@@ -161,5 +163,67 @@ describe("the settings shell given the groups of a mockup", () => {
     mountShell({});
 
     expect(hostTreeReads).toHaveBeenCalled();
+  });
+});
+
+describe("the settings navigation of a mockup preview acts for the viewer", () => {
+  function mountLive(): void {
+    vi.stubGlobal("useDmsRoute", () => ({ path: "/dms-preview", query: {} }));
+    mountInPreview(() =>
+      h(SettingsShell, {
+        nav: "live",
+        groups: previewSettingsNav(MOCKUP_SETTINGS)?.groups,
+        active: "billing-notes",
+      }),
+    );
+  }
+
+  const link = (label: string) =>
+    [...previewHost().querySelectorAll<HTMLElement>("nav dmslink")].find(
+      (entry) => entry.textContent?.includes(label),
+    );
+
+  it("hands the page of an entry to the viewer on a click and routes the frame nowhere (fails when an entry stays inert, or its click navigates the preview itself)", () => {
+    mountLive();
+    parentWindow.postMessage.mockClear();
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link("Billing")?.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(
+      parentWindow.postMessage.mock.calls.map(([message]) => message),
+    ).toMatchObject([{ type: "navigate", id: "billing-notes" }]);
+    expect(previewHost().querySelector("nav")?.hasAttribute("inert")).toBe(
+      false,
+    );
+  });
+
+  it("opens the settings root from the link to all settings, which is the open page's entry while the root is open (fails when it keeps the host's /settings path, or is never the active entry)", () => {
+    mountLive();
+    const all = link("page.settings.shell.all_settings");
+    parentWindow.postMessage.mockClear();
+
+    all?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+
+    expect(
+      parentWindow.postMessage.mock.calls.map(([message]) => message),
+    ).toMatchObject([{ type: "navigate", id: SETTINGS_ROOT_PAGE_ID }]);
+    expect(all?.getAttribute("to")).toBe(
+      "/mockup?page=" + encodeURIComponent(SETTINGS_ROOT_PAGE_ID),
+    );
+    expect(all?.hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("is marked as the preview's navigation, which a click reaches while the preview inspects its blocks (fails when the settings navigation is swallowed by the inspector)", () => {
+    mountLive();
+
+    expect(
+      previewHost()
+        .querySelector("nav")
+        ?.hasAttribute("data-dms-preview-navigation"),
+    ).toBe(true);
   });
 });

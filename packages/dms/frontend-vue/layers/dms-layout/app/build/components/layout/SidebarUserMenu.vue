@@ -2,14 +2,21 @@
 import UserIdentity from "./UserIdentity.vue";
 import { useSidebarState } from "./sidebarState";
 import type { DropdownMenuItem } from "@nuxt/ui";
-import { previewPreferences } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import {
+  previewPreferences,
+  requestPreviewPage,
+} from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import { SETTINGS_ROOT_PAGE_ID } from "#dms-ui/app/entries/utils/mockupSettings";
 
 interface Props {
   collapsed?: boolean;
+  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, and no other entry acts. */
+  preview?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   collapsed: false,
+  preview: false,
 });
 
 const LOGOUT_ICON = "i-ph-sign-out-light";
@@ -90,7 +97,37 @@ const preferenceItems = computed<DropdownMenuItem[]>(() => [
   },
 ]);
 
-const menuItems = computed<DropdownMenuItem[][]>(() => [
+/** An entry the mockup's menu draws and nothing acts on. */
+function inertItem(item: DropdownMenuItem): DropdownMenuItem {
+  return { ...item, disabled: true };
+}
+
+/**
+ * The menu in a mockup: the entries are the real menu's, and only Settings
+ * acts, by asking the viewer to open the real settings root. The rest are
+ * drawn and change nothing, as in the app's own menu around them.
+ */
+const previewMenuItems = computed<DropdownMenuItem[][]>(() => [
+  ACCOUNT_MENU_ENTRIES.map((entry) =>
+    entry.to === SETTINGS_ROUTE
+      ? {
+          label: t(entry.labelKey),
+          icon: entry.icon,
+          onSelect: () => requestPreviewPage(SETTINGS_ROOT_PAGE_ID),
+        }
+      : inertItem({ label: t(entry.labelKey), icon: entry.icon }),
+  ),
+  preferenceItems.value.map(inertItem),
+  [
+    inertItem({
+      label: t("button.logout"),
+      icon: LOGOUT_ICON,
+      color: "error",
+    }),
+  ],
+]);
+
+const dashboardMenuItems = computed<DropdownMenuItem[][]>(() => [
   ACCOUNT_MENU_ENTRIES.map((entry) => ({
     label: t(entry.labelKey),
     icon: entry.icon,
@@ -112,6 +149,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
     },
   ],
 ]);
+
+const menuItems = computed(() =>
+  props.preview ? previewMenuItems.value : dashboardMenuItems.value,
+);
 </script>
 
 <template>

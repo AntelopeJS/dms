@@ -11,6 +11,7 @@ import {
   MockupStore,
   parseSpec,
 } from "../../../mockup";
+import { livePages, registeredPage } from "../../helpers/mockup-modules";
 import {
   answer,
   mockupTool,
@@ -31,10 +32,13 @@ function onePage(tree: Json[], fixtures: Json = {}): Json {
   };
 }
 
-function compile(spec: Json): CompiledSpec {
+function compile(
+  spec: Json,
+  live?: Parameters<typeof compileSpec>[3],
+): CompiledSpec {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DEMO, read.spec);
+  return compileSpec(DEMO, read.spec, undefined, live);
 }
 
 function pathsOf(issues: readonly MockupIssue[]): string[] {
@@ -243,13 +247,16 @@ describe("mockup compiler warnings: a page with no description", () => {
   });
 
   it("does not warn at a page that extends another one, which draws that page's description (fails when every page must write one)", () => {
-    const { warnings } = compile({
-      version: 1,
-      pages: [
-        { id: "home", title: "Home", description: "Home.", tree: [] },
-        { id: "more", title: "More", extends: "settings.billing", tree: [] },
-      ],
-    });
+    const { warnings } = compile(
+      {
+        version: 1,
+        pages: [
+          { id: "home", title: "Home", description: "Home.", tree: [] },
+          { id: "more", title: "More", extends: "settings.billing", tree: [] },
+        ],
+      },
+      livePages(registeredPage("settings.billing", [])),
+    );
 
     expect(warnings).to.deep.equal([]);
   });

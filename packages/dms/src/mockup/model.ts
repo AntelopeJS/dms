@@ -92,6 +92,22 @@ export interface MockupNode {
   id?: string;
   slot?: string;
   colSpan?: number;
+  /** Set by the compiler on a block of a page the project registers, never by a spec: the spec's node schema has no such key. */
+  live?: MockupLiveRef;
+}
+
+/**
+ * Where a real block belongs: the registered page it is served by, that
+ * page's API path and the block's key in it. The viewer draws it as the page
+ * does, and its calls reach that page's routes.
+ */
+export interface MockupLiveRef {
+  /** The registered page's full id. */
+  page: string;
+  /** `/dms/pages/<slug>`, where the page's block routes are served. */
+  api: string;
+  /** The block's key in the page: a root's component key, a child's id. */
+  key: string;
 }
 
 const nodeSchema: z.ZodType<MockupNode> = z

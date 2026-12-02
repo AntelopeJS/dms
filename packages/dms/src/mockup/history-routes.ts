@@ -13,7 +13,7 @@ import {
   listVersionAnnotations,
   type MockupAnnotation,
 } from "./annotations";
-import { compileSpecWithModules } from "./compile-modules";
+import { compileSpecWithModules, loadForViewer } from "./compile-modules";
 import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
 import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
@@ -172,7 +172,12 @@ async function compileVersion(
       batches: new Map(),
     };
   }
-  const compiled = await compileSpecWithModules(name, read.spec);
+  const compiled = await compileSpecWithModules(
+    name,
+    read.spec,
+    undefined,
+    loadForViewer,
+  );
   const source: BatchSource = {
     fixtures: compiled.fixtures,
     tenantFixtures: compiled.tenantFixtures,

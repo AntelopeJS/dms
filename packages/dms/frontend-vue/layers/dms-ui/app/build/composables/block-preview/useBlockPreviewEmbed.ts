@@ -32,6 +32,7 @@ import {
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
+import { admitted } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
@@ -90,9 +91,18 @@ interface EmbedOptions {
   setLocale: PreviewLocaleSetter;
   /**
    * Draws a mockup on its fixtures alone: before it says `ready`, the page
-   * puts on its document a policy that refuses every live route.
+   * puts on its document a policy that loads no live resource and lets
+   * connections reach the mockup's routes, the dashboard's and the site's own
+   * API, which the real blocks of a registered page read.
    */
   fixturesOnly?: boolean;
+  /**
+   * Draws a frame of the mockup viewer, the page view's or the Overview's: a
+   * `render` message from the dashboard's own origin may then bring real
+   * blocks of registered pages. In any other frame, or from any other origin,
+   * no node of a tree is one.
+   */
+  isMockupFrame?: boolean;
   /**
    * Draws the mockup viewer's page view, on sample or real data: it hands
    * the viewer the Ctrl or ⌘ wheel and the pinch turned over it, as a `zoom`
@@ -517,7 +527,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;
     const message = parsePreviewMessage(event.data);
-    if (message) handlers[message.type](message);
+    if (message) handlers[message.type](admitted(message, event, options));
   }
 
   useZoomForwarding(options.isMockupPage ?? false);

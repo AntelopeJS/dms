@@ -6,7 +6,7 @@ import { mockupPreviewPath, readsRealData } from "../../utils/mockupRealData";
  * Whether the page on screen reads its live routes, and the preview frame's
  * document for it. A page converted from a live page reads them unless the
  * developer turns Real data off; any other page reads its fixtures alone, on
- * a document that refuses every live route. Switching Real data replaces the
+ * a document that loads no live resource. Switching Real data replaces the
  * frame, so no tree is drawn in the document of the other mode. On the
  * Overview the switch covers every page of the board, which draws each by the
  * same rule through `choice`. The frame's document follows the page the frame

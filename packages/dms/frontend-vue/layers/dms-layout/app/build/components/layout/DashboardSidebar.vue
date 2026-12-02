@@ -509,7 +509,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         class="w-full"
       />
       <DmsSidebarUserMenu
-        v-bind="chromeAttrs"
+        :preview="isMockup"
         :collapsed="isRail(sidebarRail)"
       />
     </template>

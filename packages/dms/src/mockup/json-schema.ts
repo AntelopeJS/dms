@@ -282,7 +282,7 @@ const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
     type: "string",
     pattern: DOTTED_ID_PATTERN.source,
     description:
-      "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup shows only them, around a placeholder for the page's own blocks. Several pages may extend one target. Not with `module`, and not a page of this spec.",
+      "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup draws them among the page's real blocks, read from the project's registries. Several pages may extend one target. Not with `module`, and not a page of this spec.",
   },
   before: {
     type: "string",

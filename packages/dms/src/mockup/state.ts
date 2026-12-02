@@ -1,3 +1,4 @@
+import type { RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
 import type {
   MockupCategory,
@@ -12,6 +13,9 @@ import type {
   MockupPageOptions,
   MockupTenant,
 } from "./model";
+
+/** The dashboard's real settings as the registries hold them: the menu under the settings root, and the page each of its entries opens. */
+export type MockupSettings = RegisteredSettings;
 
 /** A page as the viewer draws it. */
 export interface MockupPageState {
@@ -176,9 +180,11 @@ export interface MockupInstalledModule {
   installed: true;
   id: string;
   package: string;
+  /** The module root's icon, as registered; the catalog entry's when the root has none. */
   icon: string;
   /** The module root's title, as registered. */
   title: string;
+  /** The module root's description, as registered; the package's npm description when the root has none. */
   description?: string;
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
@@ -270,6 +276,8 @@ export interface MockupState {
   tenants?: MockupTenant[];
   /** `data.connection` of the spec: the external connection the explorer introspects; absent when the spec has no `data`. */
   connection?: string;
+  /** The dashboard's real settings, read from the registries: its menu and its pages, which the viewer draws as they are, the spec's settings pages among them. Absent while the settings root is not registered. */
+  settings?: MockupSettings;
   pages: MockupPageState[];
   /** Empty when the spec is valid. */
   issues: MockupIssue[];
@@ -287,6 +295,7 @@ export type MockupStateParts = Pick<
   | "entities"
   | "tenants"
   | "connection"
+  | "settings"
 >;
 
 /** The parts `source` sets, without a key for one it leaves undefined. */
@@ -299,5 +308,6 @@ export function stateParts(source: MockupStateParts): MockupStateParts {
   if (source.entities !== undefined) parts.entities = source.entities;
   if (source.tenants !== undefined) parts.tenants = source.tenants;
   if (source.connection !== undefined) parts.connection = source.connection;
+  if (source.settings !== undefined) parts.settings = source.settings;
   return parts;
 }

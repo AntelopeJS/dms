@@ -8,10 +8,11 @@ import {
   type PageScope,
   ROOT_LAYOUT_PREFIX,
 } from "./compile-nodes";
+import type { LiveChild, RegisteredPage } from "../types";
 import {
-  extensionLayout,
-  extensionOrder,
-  targetPlaceholder,
+  type ExtensionSlot,
+  planExtensions,
+  type UnknownAnchor,
 } from "./extensions";
 import type { AncestorFixtures } from "./fixtures";
 import type {
@@ -23,6 +24,7 @@ import type {
   MockupPagePlace,
   MockupPageState,
   MockupSpecPage,
+  MockupWarning,
 } from "./model";
 import { CUSTOM_PAGE_FIELDS } from "./model";
 import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
@@ -31,6 +33,19 @@ import { compileSketchPage } from "./sketch";
 
 /** A spec page and where it is in the spec: `/pages/<index>`. */
 export type SpecPage = MockupSpecPage & { pointer: string };
+
+/** The component name of the layout the real Settings pages are served in. */
+const SETTINGS_LAYOUT_COMPONENT = "dms-settings-layout";
+
+/** Whether a page at `place` is drawn in the settings layout: a settings page of the spec, or one that extends a page the project serves in it. */
+function isInSettings(
+  place: MockupPagePlace,
+  target: RegisteredPage | undefined,
+): boolean {
+  return (
+    place.kind === "settings" || target?.layout === SETTINGS_LAYOUT_COMPONENT
+  );
+}
 
 /** A custom page's tree: the one sketch its fields draw, which no spec node holds, so it has no layout path. */
 function compileCustomPage(
@@ -83,6 +98,8 @@ export interface SpecScope extends Pick<
   layouts: CustomLayouts;
   graph: PageGraph;
   fixtures: ReadonlyMap<string, JsonObject>;
+  /** The pages the project registers that the spec extends, by full id. */
+  live: ReadonlyMap<string, RegisteredPage>;
   /** The generated form pages the compiled pages' tables open, filled as each page compiles. */
   generated: MockupPageState[];
 }
@@ -115,20 +132,23 @@ function scopeOf(
   };
 }
 
-/** `page`'s nodes, the first drawn as root `firstRoot` of the frame: a page merged into another one's tree starts after the roots before it. */
+/** The layout path of the frame's root `index`. */
+function rootPath(index: number): string {
+  return `${ROOT_LAYOUT_PREFIX}${index}`;
+}
+
+/** Where a page's root `index` is drawn: the layout path the frame gives it. */
+type RootPaths = (index: number) => string;
+
+/** `page`'s nodes, each root at the layout path `pathOf` gives: a page merged into another one's tree starts after the nodes before it. */
 function compileTree(
   page: MockupSpecPage,
   pointer: string,
   scope: PageScope,
-  firstRoot: number,
+  pathOf: RootPaths,
 ): MockupNode[] {
   return page.tree.map((node, index) =>
-    compileNode(
-      node,
-      `${pointer}/tree/${index}`,
-      `${ROOT_LAYOUT_PREFIX}${firstRoot + index}`,
-      scope,
-    ),
+    compileNode(node, `${pointer}/tree/${index}`, pathOf(index), scope),
   );
 }
 
@@ -137,6 +157,8 @@ interface PageHost {
   id: string;
   options: MockupPageOptions;
   place: MockupPagePlace;
+  /** Whether it is drawn in the settings layout, as {@link isInSettings} decides. */
+  inSettings: boolean;
 }
 
 /** What one spec page compiles to, before it is the page the viewer draws or merged into one. */
@@ -155,7 +177,7 @@ interface PageBody {
 
 /**
  * The page's tree on its fixtures, and on its live routes when it has some,
- * its first root drawn as root `firstRoot` of the frame. The issues and
+ * each root at the layout path `pathOf` gives it. The issues and
  * warnings are the fixture side's alone: both sides share every node. The generated form pages
  * its tables open join the spec's, hanging from `host`.
  */
@@ -163,13 +185,13 @@ function compileBody(
   page: SpecPage,
   host: PageHost,
   spec: SpecScope,
-  firstRoot: number,
+  pathOf: RootPaths,
 ): PageBody {
   const scope = scopeOf(page, spec, spec);
   const isCustom = page.custom === true;
   const tree = isCustom
     ? compileCustomPage(page, page.pointer, scope)
-    : compileTree(page, page.pointer, scope, firstRoot);
+    : compileTree(page, page.pointer, scope, pathOf);
   spec.generated.push(
     ...scope.generatedPages.map((generated): MockupPageState => ({
       id: generated.id,
@@ -184,7 +206,7 @@ function compileBody(
       generated: true,
       parent: host.id,
       ...(generated.route && { route: generated.route }),
-      ...(host.place.kind === "settings" && { layout: SETTINGS_LAYOUT_STATE }),
+      ...(host.inSettings && { layout: SETTINGS_LAYOUT_STATE }),
     })),
   );
   const body: PageBody = {
@@ -209,23 +231,31 @@ function compileBody(
         ...scopeOf(page, spec, { issues: [], warnings: [] }),
         routes: page.liveRoutes,
       },
-      firstRoot,
+      pathOf,
     );
   }
   return body;
 }
 
-/** The state of `lead`'s page, drawn from `body`, with the header and the options `lead` writes. */
+/** What a page's header shows of it. */
+type PageTitles = Pick<MockupSpecPage, "title" | "icon" | "description">;
+
+/**
+ * The state of `lead`'s page, drawn from `body`, with the header buttons and
+ * the options `lead` writes. Its title, icon and description are `titles`'s,
+ * `lead`'s own by default.
+ */
 function pageState(
   lead: SpecPage,
-  place: MockupPagePlace,
+  host: PageHost,
   body: PageBody,
   spec: SpecScope,
+  titles: PageTitles = lead,
 ): MockupPageState {
   const state: MockupPageState = {
     id: lead.id,
-    title: lead.title,
-    place,
+    title: titles.title,
+    place: host.place,
     options: lead.options ?? {},
     links: [...spec.graph.keys()].filter((id) => body.links.has(id)),
     tree: body.tree,
@@ -235,14 +265,12 @@ function pageState(
   if (body.route) state.route = body.route;
   if (lead.menu === false) state.menu = false;
   if (lead.parent !== undefined) state.parent = lead.parent;
-  if (lead.icon !== undefined) state.icon = lead.icon;
-  if (lead.description !== undefined) state.description = lead.description;
+  if (titles.icon !== undefined) state.icon = titles.icon;
+  if (titles.description !== undefined) {
+    state.description = titles.description;
+  }
   if (body.headerActions) state.headerActions = body.headerActions;
-  const layout = layoutStateOf(
-    lead.layout,
-    place.kind === "settings",
-    spec.layouts,
-  );
+  const layout = layoutStateOf(lead.layout, host.inSettings, spec.layouts);
   if (layout) state.layout = layout;
   return state;
 }
@@ -253,8 +281,18 @@ function compilePage(
   place: MockupPagePlace,
   spec: SpecScope,
 ): MockupPageState {
-  const host = { id: page.id, options: page.options ?? {}, place };
-  const state = pageState(page, place, compileBody(page, host, spec, 0), spec);
+  const host: PageHost = {
+    id: page.id,
+    options: page.options ?? {},
+    place,
+    inSettings: isInSettings(place, undefined),
+  };
+  const state = pageState(
+    page,
+    host,
+    compileBody(page, host, spec, rootPath),
+    spec,
+  );
   if (page.custom === true) state.custom = true;
   if (place.kind === "app" && page.category !== undefined) {
     state.category = page.category;
@@ -263,13 +301,80 @@ function compilePage(
   return state;
 }
 
+/** The key a mockup root nested in a real block has among that block's children: no real component key is prefixed so. */
+function nestedRootId(page: SpecPage, index: number): string {
+  return `ext-${page.id}-${index}`;
+}
+
+/** The real block `block` of `target` as a node of the viewer's tree, with the nodes drawn among its children. */
+function liveNode(
+  block: LiveChild,
+  target: RegisteredPage,
+  children: MockupNode[],
+): MockupNode {
+  return {
+    componentName: block.componentName,
+    ...(block.options !== undefined && { options: block.options }),
+    ...(children.length > 0 && { children }),
+    id: block.id,
+    ...(block.slot !== undefined && { slot: block.slot }),
+    ...(block.colSpan !== undefined && { colSpan: block.colSpan }),
+    live: { page: target.id, api: target.api, key: block.id },
+  };
+}
+
+/** The warning of a page whose `before` or `after` names a block the target does not declare: one it lacks, or one only another module injects. */
+function unknownAnchorWarning(
+  target: string,
+  { page, side, anchor, known }: UnknownAnchor<SpecPage>,
+): MockupWarning {
+  const path = `${page.pointer}/${side}`;
+  const offered = known.length > 0 ? known.join(", ") : "none";
+  const outcome = anchor.includes(".")
+    ? "a running page drops the blocks anchored on a nested block it does not declare, so the built page would not draw them; the viewer draws them at the end of the page"
+    : "a running page appends the blocks at its end, where the viewer draws them";
+  return {
+    path,
+    message: `${side} "${anchor}" names no block ${target} declares: ${outcome}. The blocks it declares here are ${offered}`,
+    fix:
+      known.length > 0
+        ? `set ${side} to one of ${known.join(", ")}, such as { "op": "replace", "path": "${path}", "value": "${known[0]}" }`
+        : `remove it, { "op": "remove", "path": "${path}" }`,
+  };
+}
+
+/** The warning of a page that extends a page no running module registers. */
+function unregisteredTargetWarning(
+  target: string,
+  page: SpecPage,
+): MockupWarning {
+  const path = `${page.pointer}/extends`;
+  return {
+    path,
+    message: `extends "${target}", which no running module registers: the viewer draws the page's blocks alone`,
+    fix: `install the module that registers ${target} (ask the user, then call mockup_install_modules with approved: true), or name a page the project has, { "op": "replace", "path": "${path}", "value": "<full page id>" }`,
+  };
+}
+
+/** What drawing an extended page counts: the frame's next root, and the body of each spec page drawn. */
+interface Drawing {
+  roots: number;
+  bodies: PageBody[];
+}
+
+/** The nodes of a part of an extended page: on its fixtures, and on its live routes. */
+interface Drawn {
+  tree: MockupNode[];
+  real: MockupNode[];
+}
+
 /**
- * The page of an existing page the spec extends, drawn once: the blocks of
- * each extending page around a placeholder for the target's own blocks, in
- * the order {@link extensionOrder} gives, each compiled on its own fixtures
- * and spec pointers. The first of the extending pages in the spec leads: its
- * id, title and header are the page's, and its category lists it in the app's
- * menu.
+ * The page of an existing page the spec extends, drawn once: the target's
+ * real blocks, read from the registry, with the blocks of each extending page
+ * inserted where {@link planExtensions} puts them, each compiled on its own
+ * fixtures and spec pointers. The first of the extending pages in the spec
+ * leads: its id and header buttons are the page's, its category lists it in
+ * the app's menu, and its title, icon and description are the target's.
  */
 function compileExtension(
   entry: PlacedExtension<SpecPage>,
@@ -281,36 +386,92 @@ function compileExtension(
     menu: entry.menu,
   };
   const lead = leadOf(entry);
-  const host = { id: lead.id, options: lead.options ?? {}, place };
-  const { pages, own } = extensionLayout(extensionOrder(entry.pages));
-  let firstRoot = 0;
-  const bodies = pages.map((page, index) => {
-    if (index === own) firstRoot += 1;
-    const body = compileBody(page, host, spec, firstRoot);
-    firstRoot += body.roots;
-    return body;
-  });
-  const around = (nodes: (body: PageBody) => MockupNode[]): MockupNode[] => {
-    const drawn = bodies.flatMap(nodes);
-    const at = bodies.slice(0, own).reduce((sum, body) => sum + body.roots, 0);
-    return [
-      ...drawn.slice(0, at),
-      targetPlaceholder(entry.target),
-      ...drawn.slice(at),
-    ];
+  const target = spec.live.get(entry.target);
+  const host: PageHost = {
+    id: lead.id,
+    options: lead.options ?? {},
+    place,
+    inSettings: isInSettings(place, target),
   };
-  const merged: PageBody = {
-    tree: around((body) => body.tree),
-    links: new Set(bodies.flatMap((body) => [...body.links])),
-    paths: Object.fromEntries(
-      bodies.flatMap((body) => Object.entries(body.paths)),
+  const plan = planExtensions(target, entry.pages);
+  spec.warnings.push(
+    ...plan.unknown.map((unknown) =>
+      unknownAnchorWarning(entry.target, unknown),
     ),
-    roots: bodies.reduce((sum, body) => sum + body.roots, 1),
-  };
-  if (bodies.some((body) => body.realTree)) {
-    merged.realTree = around((body) => body.realTree ?? body.tree);
+  );
+  if (!target) {
+    spec.warnings.push(
+      ...entry.pages.map((page) =>
+        unregisteredTargetWarning(entry.target, page),
+      ),
+    );
   }
-  const state = pageState(lead, place, merged, spec);
+  const drawing: Drawing = { roots: 0, bodies: [] };
+  const drawPage = (page: SpecPage, parent: string | undefined): Drawn => {
+    const first = drawing.roots;
+    const body = compileBody(
+      page,
+      host,
+      spec,
+      parent === undefined
+        ? (index) => rootPath(first + index)
+        : (index) => `${parent}.${nestedRootId(page, index)}`,
+    );
+    drawing.bodies.push(body);
+    const placed = (nodes: MockupNode[]): MockupNode[] =>
+      parent === undefined
+        ? nodes
+        : nodes.map((node, index) => ({
+            ...node,
+            id: nestedRootId(page, index),
+          }));
+    if (parent === undefined) drawing.roots += body.roots;
+    return {
+      tree: placed(body.tree),
+      real: placed(body.realTree ?? body.tree),
+    };
+  };
+  const drawSlots = (
+    slots: readonly ExtensionSlot<SpecPage>[],
+    parent: string | undefined,
+  ): Drawn => {
+    const drawn: Drawn = { tree: [], real: [] };
+    for (const slot of slots) {
+      const part =
+        slot.kind === "page"
+          ? drawPage(slot.page, parent)
+          : drawBlock(slot.block, slot.slots, parent);
+      drawn.tree.push(...part.tree);
+      drawn.real.push(...part.real);
+    }
+    return drawn;
+  };
+  const drawBlock = (
+    block: LiveChild,
+    slots: readonly ExtensionSlot<SpecPage>[],
+    parent: string | undefined,
+  ): Drawn => {
+    const path =
+      parent === undefined
+        ? rootPath(drawing.roots++)
+        : `${parent}.${block.id}`;
+    const children = drawSlots(slots, path);
+    return {
+      tree: target ? [liveNode(block, target, children.tree)] : [],
+      real: target ? [liveNode(block, target, children.real)] : [],
+    };
+  };
+  const { tree, real } = drawSlots(plan.slots, undefined);
+  const merged: PageBody = {
+    tree,
+    links: new Set(drawing.bodies.flatMap((body) => [...body.links])),
+    paths: Object.fromEntries(
+      drawing.bodies.flatMap((body) => Object.entries(body.paths)),
+    ),
+    roots: drawing.roots,
+  };
+  if (drawing.bodies.some((body) => body.realTree)) merged.realTree = real;
+  const state = pageState(lead, host, merged, spec, target ?? lead);
   if (entry.menu === "app" && lead.category !== undefined) {
     state.category = lead.category;
   }
