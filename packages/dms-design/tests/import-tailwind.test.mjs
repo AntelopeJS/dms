@@ -6,8 +6,10 @@ import {
   DesignError,
   dmsDefaultDesign,
   importTailwind,
+  parseCssColor,
   resolveDesign,
 } from "../dist/index.js";
+import { lightnessOf } from "./helpers/oklab.mjs";
 import {
   blockOf,
   designOf,
@@ -289,4 +291,86 @@ await test("an imported neutral palette is the one the neutral role reads, since
     steps.map((step) => resolved.light[`--ui-color-neutral-${step}`]),
     warm,
   );
+});
+
+const STEPS = [
+  "50",
+  "100",
+  "200",
+  "300",
+  "400",
+  "500",
+  "600",
+  "700",
+  "800",
+  "900",
+  "950",
+];
+
+/** @param {Record<string, string>} given step to CSS color */
+const brandLightness = (given) => {
+  const theme = Object.entries(given)
+    .map(([step, value]) => `--color-brand-${step}: ${value};`)
+    .join(" ");
+  const files = applyImport(importTailwind(`@theme { ${theme} }`));
+  assert.equal(overDefault(files).uiColors.primary, "brand");
+  const written = STEPS.map((step) =>
+    cssAt(files, "light", `color.brand.${step}`),
+  );
+  const colors = written.map((css) => parseCssColor(css));
+  for (const [step, value] of Object.entries(given)) {
+    const kept = colors[STEPS.indexOf(step)].components;
+    const expected = parseCssColor(value).components;
+    for (const [index, component] of expected.entries())
+      assert.ok(Math.abs(kept[index] - component) < 1e-9, `step ${step} kept`);
+  }
+  return colors.map(lightnessOf);
+};
+
+/** @param {readonly number[]} lightness */
+const assertFalling = (lightness, label) => {
+  for (let index = 1; index < lightness.length; index++)
+    assert.ok(
+      lightness[index] <= lightness[index - 1],
+      `${label}: step ${STEPS[index]} L=${lightness[index]} above step ${STEPS[index - 1]} L=${lightness[index - 1]}`,
+    );
+};
+
+await test("the steps generated for a partial palette fall in lightness between the given ones; a generated step darker than a darker given step fails it", () => {
+  assertFalling(
+    brandLightness({
+      300: "oklch(81% 0.117 11.638)",
+      700: "oklch(51.4% 0.222 16.935)",
+    }),
+    "rose 300 and 700",
+  );
+  assertFalling(
+    brandLightness({ 50: "#eff6ff", 950: "#172554" }),
+    "blue 50 and 950",
+  );
+});
+
+await test("any subset of a Tailwind palette's steps, completed, keeps the given steps and falls in lightness from 50 to 950", () => {
+  const palettes = new Map();
+  for (const [, name, step, value] of TAILWIND.matchAll(
+    /--color-([a-z]+)-(\d+):\s*([^;]+);/g,
+  ))
+    palettes.set(name, { ...palettes.get(name), [step]: value });
+  let state = 0x2545f491;
+  const random = () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 2 ** 32;
+  };
+  for (const [name, palette] of palettes) {
+    for (let round = 0; round < 6; round++) {
+      const steps = STEPS.filter(() => random() < 0.3);
+      if (steps.length === 0) steps.push(STEPS[Math.floor(random() * 11)]);
+      const given = Object.fromEntries(
+        steps.map((step) => [step, palette[step]]),
+      );
+      assertFalling(brandLightness(given), `${name} ${steps.join("+")}`);
+    }
+  }
 });
