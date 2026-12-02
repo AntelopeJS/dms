@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf, itemsOf, parseJson, toolText, withBridge } from "../mcp-bridge.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
@@ -66,6 +66,7 @@ export const journeys = [
     backend: "dev",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
+      for (const name of [CLUB, PROMO]) rmSync(join(root, "design", "components", `${name}.json`), { force: true });
       writeSpec(ctx, MOCKUP, {
         title: "Custom sections",
         pages: [
@@ -105,12 +106,16 @@ export const journeys = [
       await convert(page, "/pages/0/tree/1", PROMO);
       const linked = await until(spec, (answer) => fieldOf(fieldOf(nodeOf(answer.body, 1), "component"), "name") === PROMO);
       const named = await page.locator("[data-dms-mockup-component]").innerText();
-      const state = await ctx.api("GET the mockup", { method: "GET", path: `/api/mockup/${MOCKUP}` });
-      const warnings = itemsOf(fieldOf(state.body, "warnings")).map((warning) => String(fieldOf(warning, "message")));
+      const warningsOf = async () => {
+        const state = await ctx.api("GET the mockup", { method: "GET", path: `/api/mockup/${MOCKUP}` });
+        return itemsOf(fieldOf(state.body, "warnings")).map((warning) => String(fieldOf(warning, "message")));
+      };
+      const waitsForDefinition = (/** @type {string[]} */ texts) => texts.some((text) => text.includes(PROMO) && text.includes("does not define yet"));
+      const warnings = await until(warningsOf, waitsForDefinition);
       await ctx.verify("the custom zone is linked to the component it becomes, which waits for its definition", [
         ctx.equal("the zone keeps its markup", fieldOf(nodeOf(linked.body, 1), "html"), "<div>Spring promo</div>"),
         ctx.holds("the inspector names the component", named.includes(PROMO), named),
-        ctx.holds("the spec warns the component has no definition yet", warnings.some((text) => text.includes(PROMO) && text.includes("does not define yet")), warnings.join(" | ")),
+        ctx.holds("the spec warns the component has no definition yet", waitsForDefinition(warnings), warnings.join(" | ")),
         ctx.holds("no definition was written for the zone", !existsSync(join(root, "design", "components", `${PROMO}.json`)), PROMO),
       ]);
 
