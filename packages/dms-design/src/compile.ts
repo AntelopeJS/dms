@@ -11,12 +11,14 @@ import {
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
 import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
+import { chooseInks, prepareOnColours, type SchemeValues } from "./on-colours";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import { type PublicVariable, publicVariables } from "./public-variables";
 import type { DesignSource } from "./read-design";
 import { type ResolvedToken, resolveTokens } from "./resolve";
-import { resolvedValues } from "./resolved-values";
+import { resolvedValues, valueReader } from "./resolved-values";
+import { checkRolePalettes } from "./role-palettes";
 import type { SourceToken } from "./token-documents";
 
 /** A CSS block of the compiled design system: the set tokens, then one block per resolver input. */
@@ -302,7 +304,8 @@ export function compileDesign(
 ): CompiledDesign {
   const issues: DesignIssue[] = [];
   const inputRoles = resolveInputRoles(sources, dms.inputRoles ?? {}, issues);
-  const formulas = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const prepared = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const onColours = prepareOnColours(dms.onColours ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
   const tokens = new Map<DesignInput, ResolvedToken[]>();
   for (const { input } of BLOCKS) {
@@ -311,6 +314,43 @@ export function compileDesign(
   }
   const tokensOf = (input: DesignInput): ResolvedToken[] =>
     tokens.get(input) ?? [];
+  const roles = uiColors(sources);
+  const schemeValues = (
+    blockFormulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
+  ): SchemeValues => {
+    const darkFormulas = formulasHeldBy(DARK_BLOCK, blockFormulas);
+    const carriedIntoDark = tokensOf(DEFAULT_INPUT).filter(
+      (token) => !darkFormulas.has(token.variable),
+    );
+    return {
+      light: valueReader(
+        tokensOf(DEFAULT_INPUT),
+        new Map(
+          (["base", "light"] as const).flatMap((block) => [
+            ...(blockFormulas.get(block) ?? []),
+          ]),
+        ),
+        roles,
+      ),
+      dark: valueReader(
+        [...carriedIntoDark, ...tokensOf(DARK_INPUT)],
+        darkFormulas,
+        roles,
+      ),
+    };
+  };
+  const withoutInks = schemeValues(prepared);
+  checkRolePalettes(roles, withoutInks, issues);
+  throwIssues(issues);
+  const inks = chooseInks(onColours, withoutInks, issues);
+  throwIssues(issues);
+  const formulas = new Map(prepared);
+  for (const scheme of ["light", "dark"] as const) {
+    formulas.set(
+      scheme,
+      new Map([...(prepared.get(scheme) ?? []), ...inks[scheme]]),
+    );
+  }
   const contract = publicVariables(
     sources,
     [tokensOf(DEFAULT_INPUT), tokensOf(DARK_INPUT)],
@@ -325,8 +365,7 @@ export function compileDesign(
         .filter((token) => token.declaredBy === undefined)
         .map((token) => [token.variable, token.css]),
     );
-  const formulasOf = (blocks: readonly CssBlock[]): Map<string, string> =>
-    new Map(blocks.flatMap((block) => [...(formulas.get(block) ?? [])]));
+  const schemes = schemeValues(formulas);
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
@@ -338,26 +377,13 @@ export function compileDesign(
       ]),
     );
   }
-  const darkFormulas = formulasHeldBy(DARK_BLOCK, formulas);
-  const carriedIntoDark = tokensOf(DEFAULT_INPUT).filter(
-    (token) => !darkFormulas.has(token.variable),
-  );
-  const roles = uiColors(sources);
   return {
     css: cascade.css(),
     uiColors: roles,
     inputRoles: Object.fromEntries(inputRoles),
     resolved: {
-      light: resolvedValues(
-        tokensOf(DEFAULT_INPUT),
-        formulasOf(["base", "light"]),
-        roles,
-      ),
-      dark: resolvedValues(
-        [...carriedIntoDark, ...tokensOf(DARK_INPUT)],
-        darkFormulas,
-        roles,
-      ),
+      light: resolvedValues(schemes.light),
+      dark: resolvedValues(schemes.dark),
     },
     context: renderAgentContext({
       name: sources.findLast(

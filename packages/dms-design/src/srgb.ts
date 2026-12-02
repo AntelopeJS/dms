@@ -292,3 +292,16 @@ export function mixSrgb(first: MixPart, second: MixPart): Srgb | undefined {
     alpha: alpha * Math.min(1, sum / 100),
   };
 }
+
+function luminance({ rgb }: Srgb): number {
+  const [red, green, blue] = each(rgb, (value) =>
+    srgbToLinear(Math.min(1, Math.max(0, value))),
+  );
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The WCAG 2 contrast ratio of two opaque colors, from 1 to 21. */
+export function contrastRatio(first: Srgb, second: Srgb): number {
+  const luminances = [luminance(first), luminance(second)];
+  return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
+}

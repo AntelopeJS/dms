@@ -5,6 +5,7 @@ import {
   blockOf,
   issuesOf,
   number,
+  palette,
   srgb,
   tokensDesign,
 } from "./helpers/designs.mjs";
@@ -220,6 +221,7 @@ await test("a token another package's stylesheet declares stays out of every CSS
       color: {
         $type: "color",
         violet: {
+          ...palette(() => "#7c3aed"),
           500: {
             $value: { colorSpace: "oklch", components: [0.606, 0.25, 292.717] },
           },

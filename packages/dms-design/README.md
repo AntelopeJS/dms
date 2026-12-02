@@ -62,7 +62,7 @@ Every field is optional. Paths are relative to the folder, written plain, withou
 | `brand.logo` | The logos by slot (`default`, `collapsed`, `favicon`, `email`), each `{ "light": "brand/…", "dark": "brand/…" }`. Logos live in `brand/`; the `email` logo is a PNG or a JPEG. |
 | `vision` | A Markdown file of at most 2,000 characters: the brand vision an agent reads before it designs. |
 | `resolver` | The DTCG resolver document that lists the token files. |
-| `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. |
+| `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. A role's palette holds every step from 50 to 950 in light and in dark, since Nuxt UI and the DMS read each one: a missing step is an issue at `roles.<role>`. |
 | `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles; a design system only points them at one of the seven roles. |
 
 ```json
@@ -136,7 +136,7 @@ A variable stays public when a later design system sets its value without the fl
 
 ## Outputs
 
-`compileDesign(sources, { formulas, inputRoles, publicFormulas })` returns:
+`compileDesign(sources, { formulas, onColours, inputRoles, publicFormulas })` returns:
 
 - `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, a formula in its own block, and either again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
@@ -149,6 +149,8 @@ A variable stays public when a later design system sets its value without the fl
 - `tailwindTheme`: a Tailwind `@theme reference` block naming the variables `css` declares under the default input in Tailwind's color, font, text and default namespaces. Included in the stylesheet Tailwind processes, after Tailwind and Nuxt UI, it gives `bg-dms-500` or `text-md` a class, while `css` alone gives their values: Tailwind writes none of them. A token Tailwind declares itself, changed in dark only, stays Tailwind's, so its light value is kept.
 
 `formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A formula holds in its block and in the blocks that inherit from it, as `.dark` inherits from `:root`. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
+
+`onColours` declares the variables that hold text on a fill, each with its `fill` and the `inks` to try, such as `--ui-on-success` on `var(--ui-color-success-500)` with `var(--ui-color-success-950)`, then `var(--ui-color-success-50)`. In light and in dark, the compiler writes the first ink that reads at 4.5:1 or more on the fill, else `#000000` or `#ffffff`, whichever reads better, which always reaches 4.5:1. The ink is written in `:root`, and again in `.dark` when dark chooses another one. A token of the variable is a design system's own ink and wins, also one below 4.5:1. A fill with no opaque value is an issue, since no ink can be checked on it.
 
 `resolveDesign(sources, input)` returns the tokens the resolver gives one input, each with its type, value, CSS variable and CSS text: a token set only in `light` is not among the dark ones.
 
@@ -175,6 +177,7 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over;
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette;
+- `onColours`: the text on each role's solid fill, as the dashboard paints the fills: `--dms-accent-on-fill` on the accent fill, which `--ui-on-primary` follows, and `--ui-on-secondary` to `--ui-on-error`, each trying the role's 950 (for primary, its 950 mixed with black) and then its 50. The DMS palettes keep their inks, except red 500, where neither end reads and the ink is black;
 - `inputRoles`: the input roles the formulas read, `assistant` following `secondary`;
 - `publicFormulas`: the formulas in the contract, such as `--ui-primary` and `--dms-accent-tint`.
 

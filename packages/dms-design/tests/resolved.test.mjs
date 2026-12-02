@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
-import { blockOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+import { blockOf, palette, srgb, tokensDesign } from "./helpers/designs.mjs";
 
 /**
  * @param {string} colorSpace
@@ -26,10 +26,7 @@ const terracotta = () =>
     theme: { roles: { primary: "terracotta" } },
     base: {
       color: {
-        terracotta: {
-          400: { $type: "color", $value: srgb("#e07a4f") },
-          950: { $type: "color", $value: srgb("#2a1006") },
-        },
+        terracotta: palette((step) => (step === 950 ? "#2a1006" : "#e07a4f")),
       },
     },
   });
@@ -77,16 +74,17 @@ await test("resolved values hold each role's palette steps as Nuxt UI names them
       theme: { roles: { primary: "terracotta", neutral: "neutral" } },
       base: {
         color: {
-          terracotta: { 400: { $type: "color", $value: srgb("#e07a4f") } },
-          neutral: { 500: { $type: "color", $value: srgb("#5b6671") } },
+          terracotta: palette((step) => (step === 400 ? "#e07a4f" : "#2a1006")),
+          neutral: palette(() => "#5b6671"),
+          "old-neutral": palette(() => "#737373"),
         },
       },
     }),
   ]);
   assert.equal(resolved.light["--ui-color-primary-400"], "#e07a4f");
   assert.equal(resolved.dark["--ui-color-primary-400"], "#e07a4f");
-  assert.equal(resolved.light["--ui-color-primary-500"], undefined);
-  assert.equal(resolved.light["--ui-color-neutral-500"], undefined);
+  assert.equal(resolved.light["--ui-color-primary-500"], "#2a1006");
+  assert.equal(resolved.light["--ui-color-neutral-500"], "#737373");
 });
 
 await test("the DMS formulas reduce to the values the dashboard computes: the accent fill and its ink follow the project's primary in light and in dark; a compiler that resolves only tokens fails it", () => {
@@ -118,7 +116,7 @@ await test("a token of a formula's variable replaces the formula in the resolved
   };
   const { light } = compileDesign([...dms.sources, pinned], orphan).resolved;
   assert.equal(light["--dms-accent-fill"], "#336699");
-  assert.equal(light["--dms-accent-on-fill"], "#03171b");
+  assert.equal(light["--dms-accent-on-fill"], light["--ui-color-primary-50"]);
   assert.equal(light["--dms-orphan"], undefined);
   assert.ok(Object.values(light).every((value) => !value.includes("var(")));
 });
