@@ -1,3 +1,4 @@
+import { COMPOSITION_NAME } from "./json-schema-composition";
 import type { JsonObject } from "./model";
 import {
   SKETCH_DEFAULT_STATE,
@@ -27,6 +28,26 @@ export const SKETCH_STATES: JsonObject = {
   additionalProperties: { type: "string", maxLength: SKETCH_MAX_SOURCE },
   description:
     "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css.",
+};
+
+/** The reusable component a sketch became, which the editor's "Convert to reusable component" writes. */
+export const SKETCH_COMPONENT: JsonObject = {
+  type: "object",
+  required: ["name", "sketch"],
+  additionalProperties: false,
+  properties: {
+    name: {
+      ...COMPOSITION_NAME,
+      description:
+        "The named composition the sketch became, design/components/<name>.json. A build writes the sketch as a Composition that uses it.",
+    },
+    sketch: {
+      type: "string",
+      pattern: "^[0-9a-f]{64}$",
+      description:
+        "The SHA-256 fingerprint of html, css and states when the sketch became the component: an edit since then is reported as a drift. Never write it by hand.",
+    },
+  },
 };
 
 /** What a custom page holds, which a page of blocks has none of. */

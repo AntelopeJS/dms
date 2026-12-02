@@ -69,6 +69,7 @@ function useWorkbenchMockup(
 
   const width = ref<MockupWidth>(options.initialWidth ?? "desktop");
   const replacing = ref<string>();
+  const converting = ref<string>();
   const showsShortcuts = ref(false);
 
   const spec = editor.spec;
@@ -112,6 +113,7 @@ function useWorkbenchMockup(
     panels,
     width,
     replacing,
+    converting,
     showsShortcuts,
     spec,
     openPage,

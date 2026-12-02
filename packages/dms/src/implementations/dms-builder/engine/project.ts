@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IndentationText, Project, ts } from "ts-morph";
-import { getBuilderConfig } from "../../../config";
 import { isNumber } from "./scalar-guards";
+import { resolveProjectRoot } from "../../../config";
 import { isPlainObject } from "./plain-object";
+
+export { resolveProjectRoot };
 
 /**
  * The compiler options of the DMS project template, for a project that has no `tsconfig.json`: a
@@ -46,16 +48,6 @@ export function recordProjectPath(folder: string): void {
 /** The folder {@link recordProjectPath} recorded, or the builder's project root before that. */
 export function resolveProjectPath(): string {
   return projectPath ?? resolveProjectRoot();
-}
-
-export function resolveProjectRoot(): string {
-  const configured = getBuilderConfig().projectRoot;
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.resolve(process.cwd(), configured);
-  }
-  return process.cwd();
 }
 
 function findTsConfig(rootDir: string): string | undefined {
