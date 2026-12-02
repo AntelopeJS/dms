@@ -19,6 +19,8 @@ export { parseCssColor } from "./css-color";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
+export { renderDesignMarkdown } from "./export/design-md";
+export { EXPORT_EXTENSION, exportDtcg, importDtcg } from "./export/dtcg";
 export { applyImport, type DesignFiles } from "./import/apply";
 export { type ImportFile, importFigma } from "./import/figma";
 export {
@@ -35,6 +37,12 @@ export {
   type RoleSource,
   type Vocabulary,
 } from "./import/proposal";
+export {
+  type ImportSummary,
+  type ImportWarning,
+  reviewImport,
+  summarizeImport,
+} from "./import/review";
 export { importTailwind } from "./import/tailwind";
 export { importTokensStudio } from "./import/tokens-studio";
 export {

@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  applyImport,
+  LEFTOVER_KINDS,
+  reviewImport,
+  summarizeImport,
+} from "../dist/index.js";
+import { V10_SOURCES } from "./helpers/v10.mjs";
+
+/**
+ * Per source: values, then palette, role, token and unmapped values, then
+ * the leftovers by kind.
+ */
+const TIERS = {
+  "Tailwind 4.3.5 default theme": [
+    423,
+    286,
+    0,
+    103,
+    0,
+    { "not-a-token": 8, unit: 7, invalid: 15, reference: 4 },
+  ],
+  "shadcn/ui neutral (Tailwind v4)": [
+    98,
+    0,
+    2,
+    17,
+    44,
+    { binding: 32, formula: 3 },
+  ],
+  "Figma native export, 8 modes": [
+    112,
+    0,
+    2,
+    28,
+    26,
+    { "no-context": 28, "alternative-theme": 28 },
+  ],
+  "Figma native export, 4 modes with IC": [52, 0, 0, 12, 36, { type: 4 }],
+  "Figma plugin export, Harbor": [14, 0, 2, 7, 3, { invalid: 2 }],
+  "Figma plugin export, Lantern": [7, 0, 0, 2, 4, { invalid: 1 }],
+  "Figma REST API 2024 example": [
+    104,
+    6,
+    1,
+    18,
+    45,
+    { type: 3, "alternative-theme": 31 },
+  ],
+  "Tokens Studio, DTCG form": [
+    166,
+    90,
+    1,
+    15,
+    44,
+    { formula: 7, unit: 2, type: 5, invalid: 2 },
+  ],
+  "Tokens Studio, legacy form": [35, 9, 0, 2, 15, { formula: 2, type: 7 }],
+};
+
+await test("V10 replayed on its nine sources: every value is placed on a palette, a role or a DMS variable, left for the person to map, or listed with its reason, and the proposal applies to a design system that compiles; an importer that drops or invents a value fails it", () => {
+  for (const source of V10_SOURCES) {
+    const proposal = source.run();
+    assert.equal(summarizeImport(proposal).values, source.values, source.id);
+    for (const leftover of proposal.leftovers) {
+      assert.ok(LEFTOVER_KINDS.includes(leftover.kind), source.id);
+      assert.ok(leftover.reason.length > 0, `${source.id} ${leftover.source}`);
+    }
+    for (const row of proposal.rows) {
+      assert.ok(row.confidence >= 0 && row.confidence <= 1, row.id);
+      assert.equal(row.target === undefined, row.confidence === 0, row.id);
+    }
+    assert.doesNotThrow(() => applyImport(proposal), source.id);
+  }
+});
+
+await test("each source reaches the tiers recorded for it, so a change of the mapping shows as a moved count; an importer that sends Tailwind's palettes to tokens or loses Figma's contexts fails it", () => {
+  const tiers = Object.fromEntries(
+    V10_SOURCES.map((source) => {
+      const { values, palette, role, token, unmapped, leftovers } =
+        summarizeImport(source.run());
+      const kinds = Object.fromEntries(
+        Object.entries(leftovers).filter(([, count]) => count > 0),
+      );
+      return [source.id, [values, palette, role, token, unmapped, kinds]];
+    }),
+  );
+  assert.deepEqual(tiers, TIERS);
+});
+
+await test("the review names what would look wrong, as the V10 visual control saw it: a near-black primary on its dark step, translucent text, a font without files, no primary, no dark; a review that stays silent on shadcn's primary fails it", () => {
+  const warnings = Object.fromEntries(
+    V10_SOURCES.map((source) => [source.id, reviewImport(source.run())]),
+  );
+  assert.deepEqual(warnings["shadcn/ui neutral (Tailwind v4)"], [
+    {
+      kind: "role-near-black",
+      role: "primary",
+      row: "--primary",
+      anchor: "950",
+    },
+  ]);
+  assert.deepEqual(warnings["Tailwind 4.3.5 default theme"], [
+    { kind: "no-primary" },
+    { kind: "no-dark" },
+  ]);
+  assert.deepEqual(warnings["Figma native export, 4 modes with IC"], [
+    { kind: "no-primary" },
+    { kind: "translucent", row: "Text/Muted", path: "ui.text-muted" },
+    { kind: "translucent", row: "Text/Faint", path: "ui.text-dimmed" },
+  ]);
+  assert.deepEqual(warnings["Tokens Studio, DTCG form"], [
+    { kind: "font-files", row: "fontFamilies.body" },
+  ]);
+});
+
+await test("a near-white color taken for a role is flagged as a background, as shadcn's secondary is (V10 visual control); a review that lets it pass fails it", () => {
+  const shadcn = V10_SOURCES.find((source) => source.id.startsWith("shadcn"));
+  assert.ok(shadcn !== undefined);
+  const proposal = shadcn.run();
+  const warnings = reviewImport({
+    ...proposal,
+    roles: {
+      ...proposal.roles,
+      secondary: { kind: "color", row: "--secondary", confidence: 1 },
+    },
+  });
+  assert.ok(
+    warnings.some(
+      (warning) =>
+        warning.kind === "role-near-white" && warning.role === "secondary",
+    ),
+  );
+});

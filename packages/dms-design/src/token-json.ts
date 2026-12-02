@@ -14,7 +14,8 @@ function isSet(field: Field): field is readonly [string, JsonValue] {
   return field[1] !== undefined;
 }
 
-function compact(fields: readonly Field[]): JsonObject {
+/** The object of the fields whose value is set. */
+export function compact(fields: readonly Field[]): JsonObject {
   return Object.fromEntries(fields.filter(isSet));
 }
 
