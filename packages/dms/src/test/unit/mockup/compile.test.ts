@@ -15,6 +15,7 @@ import {
   MockupStore,
   parseSpec,
 } from "../../../mockup";
+import { DMS_VERSION } from "../../../mockup/dms-version";
 import {
   docsExamplesSpecTexts,
   EXAMPLE_MOCKUP,
@@ -138,7 +139,7 @@ function reportsBadBlocks(): void {
     expect(issues).to.deep.equal([
       {
         path: "/pages/0/tree/0/type",
-        message: 'no block type is registered as "NoSuchBlock"',
+        message: `no block type is registered as "NoSuchBlock" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
       },
     ]);
     expect(pages[0].tree).to.deep.equal([node]);

@@ -3,6 +3,7 @@ import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { readOnlyConnectionIssues } from "./data-access";
+import { DMS_VERSION } from "./dms-version";
 import type { AncestorFixtures, FixtureScope } from "./fixtures";
 import { rewriteObject } from "./fixtures";
 import {
@@ -161,7 +162,7 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
   if (node.type !== undefined) {
     return {
       path: `${pointer}/type`,
-      message: `no block type is registered as "${node.type}"`,
+      message: `no block type is registered as "${node.type}" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
     };
   }
   if (node.componentName !== undefined) {
