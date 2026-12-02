@@ -5,6 +5,7 @@ import { useComposedText } from "../../../../../dms-core/app/composables/transla
 
 import DmsTrendBadge from "../../chart/internal/TrendBadge.vue";
 import DmsSparklineChart from "../../chart/internal/SparklineChart.vue";
+import DmsAutoLink from "../../link/AutoLink.vue";
 import { safeLinkTarget } from "../../../build/utils/link";
 
 interface Props {
@@ -56,7 +57,7 @@ const barStyle = computed(() => ({
       barPercent === null ? 'h-14' : 'h-[60px]',
     ]"
   >
-    <DmsLink
+    <DmsAutoLink
       v-if="link"
       :to="link"
       class="absolute inset-0 z-10"

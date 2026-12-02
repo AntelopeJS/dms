@@ -2,11 +2,12 @@
 import { themeOverride } from "./tableComponentTheme";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { MONO_CHIP_CLASS } from "../../utils/monoChip";
-import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import { toneTextClass, uiColorVar } from "../../utils/tone";
 import { safeLinkTarget } from "../../utils/link";
+import DmsAutoLink from "../../../components/link/AutoLink.vue";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
 
 export interface TableTabItem {
@@ -101,8 +102,6 @@ const uiVariant = tv({
 
 const ui = computed(() => uiVariant({ inline: props.inline }));
 
-const DmsLink = resolveComponent("DmsLink");
-
 const renderedTabs = computed(() =>
   props.tabs.map((tab) => ({ tab, link: safeLinkTarget(tab.to) })),
 );
@@ -154,7 +153,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="link ? DmsLink : 'button'"
+      :is="link ? DmsAutoLink : 'button'"
       v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
       v-bind="link ? { to: link } : { type: 'button' }"

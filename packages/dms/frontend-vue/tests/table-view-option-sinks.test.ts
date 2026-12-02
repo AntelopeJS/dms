@@ -17,12 +17,18 @@ const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
   h("div", { ...attrs, role: "alert" }, props.title);
 UAlert.props = ["title"];
 
-const serverHtml = (overrides: Parameters<typeof renderTableViewOnServer>[0]) =>
-  renderTableViewOnServer(overrides, (app) => app.component("UAlert", UAlert));
+const DmsLink: FunctionalComponent<{ to?: string }> = (
+  props,
+  { attrs, slots },
+) => h("a", { ...attrs, href: props.to, "data-router": "" }, slots.default?.());
+DmsLink.props = ["to"];
 
-async function serverRenderedTable(
-  component: JsonValue,
-): Promise<HTMLElement> {
+const serverHtml = (overrides: Parameters<typeof renderTableViewOnServer>[0]) =>
+  renderTableViewOnServer(overrides, (app) =>
+    app.component("UAlert", UAlert).component("DmsLink", DmsLink),
+  );
+
+async function serverRenderedTable(component: JsonValue): Promise<HTMLElement> {
   const host = document.createElement("div");
   host.innerHTML = await serverHtml({
     defaultDisplay: DISPLAY_ID,
@@ -54,7 +60,9 @@ afterEach(() => {
 
 describe("a display page data hands a table view", () => {
   it("draws the registered component it names (fails when every display from data is refused)", async () => {
-    const host = await serverRenderedTable({ componentName: REGISTERED_DISPLAY });
+    const host = await serverRenderedTable({
+      componentName: REGISTERED_DISPLAY,
+    });
     expect(host.querySelector(".registered-display")).not.toBeNull();
     expect(issueOf(host)).toBeUndefined();
   });
@@ -80,5 +88,30 @@ describe("a max height page data hands a table view", () => {
     });
     expect(html).not.toContain("example.invalid");
     expect(html).not.toContain("max-height:");
+  });
+});
+
+describe("a link tab page data hands a table view", () => {
+  const tabLink = async (to: string) => {
+    const host = document.createElement("div");
+    host.innerHTML = await serverHtml({
+      tabs: [
+        { id: "all", label: "All" },
+        { id: "linked", label: "Linked", to },
+      ],
+    });
+    return host.querySelector<HTMLAnchorElement>("a[href]");
+  };
+
+  it("opens a tab leading to another site outside the router, in a new tab (fails when a protocol-relative link is read as a route)", async () => {
+    const link = await tabLink("//other-site.invalid/report");
+    expect(link?.getAttribute("href")).toBe("//other-site.invalid/report");
+    expect(link?.hasAttribute("data-router")).toBe(false);
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("keeps a tab on this site in the router (fails when every tab link leaves the router)", async () => {
+    const link = await tabLink("/linked");
+    expect(link?.hasAttribute("data-router")).toBe(true);
   });
 });

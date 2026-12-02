@@ -18,6 +18,7 @@ import { GRID_DECLARED_COLUMNS } from "../layers/dms-ui/app/components/grid/cons
 import StatusPill from "../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 import AutoLink from "../layers/dms-ui/app/components/link/AutoLink.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
+import TopListRow from "../layers/dms-ui/app/components/top-list/internal/TopListRow.vue";
 import EmptyState from "../layers/dms-ui/app/components/empty-state/EmptyState.vue";
 import DisplayValue from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
 import ExpandedRowDetail from "../layers/dms-ui/app/entries/components/table-view/ExpandedRowDetail";
@@ -54,7 +55,7 @@ const UButton: FunctionalComponent = (_, { attrs }) => {
 const DmsLink: FunctionalComponent<{ to?: string }> = (
   props,
   { attrs, slots },
-) => h("a", { ...attrs, href: props.to }, slots.default?.());
+) => h("a", { ...attrs, href: props.to, "data-router": "" }, slots.default?.());
 DmsLink.props = ["to"];
 
 const Inert: FunctionalComponent = () => null;
@@ -100,6 +101,26 @@ const styles = (host: HTMLElement) => [
   ),
   ...Array.from(host.querySelectorAll("style"), (node) => node.textContent),
 ];
+
+const OTHER_SITE_LINKS = [
+  "https://other-site.invalid/report",
+  "//other-site.invalid/report",
+  "/\\other-site.invalid/report",
+  "\\\\other-site.invalid/report",
+];
+
+const topListRow = (to: string) =>
+  serverRenderedHost(TopListRow, {
+    item: { title: "Orders", value: 3, to },
+    showRank: false,
+    rankLabel: "",
+    rankClass: "",
+    hasAnyIcon: false,
+    showSparkline: false,
+    sparklineAccent: "",
+    showDelta: false,
+    formattedValue: "3",
+  });
 
 const linkSchemes = (host: HTMLElement) =>
   Array.from(
@@ -289,6 +310,31 @@ describe("a link target page data hands a block", () => {
       expect(linkSchemes(autoLink)).toEqual([]);
       expect(linkSchemes(listRow)).toEqual([]);
       expect(buttonLinkProps(to)).toEqual({});
+    }
+  });
+
+  it("opens a link to another site, however it is written, outside the router in a new tab (fails when a protocol-relative or backslash link is read as a route)", async () => {
+    for (const to of OTHER_SITE_LINKS) {
+      for (const host of [
+        await serverRenderedHost(AutoLink, { to }),
+        await serverRenderedHost(ListRow, { to, title: "Order" }),
+        await topListRow(to),
+      ]) {
+        const link = host.querySelector("a");
+        expect(link?.getAttribute("href")).toBe(to);
+        expect(link?.hasAttribute("data-router")).toBe(false);
+        expect(link?.getAttribute("target")).toBe("_blank");
+        expect(link?.getAttribute("rel")).toContain("noopener");
+      }
+    }
+  });
+
+  it("keeps a link on this site in the router (fails when every option link leaves the router)", async () => {
+    for (const host of [
+      await serverRenderedHost(ListRow, { to: "/orders/1", title: "Order" }),
+      await topListRow("/orders/1"),
+    ]) {
+      expect(host.querySelector("a")?.hasAttribute("data-router")).toBe(true);
     }
   });
 });

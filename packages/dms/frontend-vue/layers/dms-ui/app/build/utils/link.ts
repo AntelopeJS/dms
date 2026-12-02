@@ -2,7 +2,7 @@ import { pageLink } from "../composables/page/pageUrlValues";
 
 export type LinkKind = "internal" | "anchor" | "external";
 
-const EXTERNAL_LINK_PATTERN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+const READING_ORIGIN = "http://site.invalid";
 
 const LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
 const URL_SCHEME = /^([a-z][\d+.a-z-]*):/i;
@@ -34,10 +34,17 @@ export function safeLinkTarget(to: string | undefined): string | undefined {
   return to && isSafeLink(to) ? to : undefined;
 }
 
-/** Where `to` leads: a DMS route, an anchor on this page, or another site. */
+/**
+ * Where `to` leads: a DMS route, an anchor on this page, or another site,
+ * read as the browser reads it, so `//host` and `/\host` lead to another
+ * site like `https://host` does.
+ */
 export function linkKind(to: string): LinkKind {
   if (to.startsWith("#")) return "anchor";
-  return EXTERNAL_LINK_PATTERN.test(to) ? "external" : "internal";
+  return URL.canParse(to, READING_ORIGIN) &&
+    new URL(to, READING_ORIGIN).origin === READING_ORIGIN
+    ? "internal"
+    : "external";
 }
 
 /** Attributes that open an external link safely in a new tab. */
