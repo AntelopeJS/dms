@@ -69,8 +69,17 @@ watch(table, () => {
   search.value = "";
 });
 
+/** The open table's own rows; none when no table is open or the source holds none for it. */
+const openRows = computed((): JsonObject[] => {
+  const name = open.value?.name;
+  if (name === undefined || !props.rows || !Object.hasOwn(props.rows, name)) {
+    return [];
+  }
+  return props.rows[name] ?? [];
+});
+
 const shown = computed(() =>
-  pageRows((open.value && props.rows?.[open.value.name]) || [], {
+  pageRows(openRows.value, {
     search: search.value,
     page: page.value,
     size: size.value,
