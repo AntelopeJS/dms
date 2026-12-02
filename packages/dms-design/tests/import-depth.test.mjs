@@ -75,3 +75,96 @@ await test("an alias resolves through 64 aliases at most: past that, the value i
   assert.ok(chained.every((leftover) => leftover.reason.includes("64")));
   assert.doesNotThrow(() => applyImport(proposal));
 });
+
+/** @param {import("../dist/index.js").ImportProposal} proposal @param {string} source */
+const leftoverOf = (proposal, source) =>
+  proposal.leftovers.find((leftover) => leftover.source === source);
+
+/** @param {number} levels @param {string} inner */
+const parenthesized = (levels, inner) =>
+  `${"(".repeat(levels)}${inner}${")".repeat(levels)}`;
+
+await test("arithmetic nested deeper than 64 parentheses or minus signs is left out with a reason naming the limit, never a stack overflow; a parser that recurses once per level fails it", () => {
+  const tailwind = [
+    `calc(${parenthesized(5000, "2")})`,
+    `calc(${parenthesized(20000, "2")})`,
+    `calc(${"- ".repeat(20000)}2)`,
+    `calc(${parenthesized(65, "2")})`,
+  ];
+  for (const value of tailwind) {
+    const proposal = importTailwind(`@theme { --spacing-x: ${value}; }`);
+    assert.equal(proposal.rows.length, 0, value.slice(0, 20));
+    assert.match(leftoverOf(proposal, "--spacing-x")?.reason ?? "", /64/u);
+  }
+  for (const levels of [65, 20000]) {
+    const proposal = importTokensStudio(
+      JSON.stringify({
+        global: {
+          a: { value: "4", type: "spacing" },
+          b: { value: parenthesized(levels, "{a} * 2"), type: "spacing" },
+        },
+      }),
+    );
+    assert.deepEqual(
+      proposal.rows.map((row) => row.id),
+      ["a"],
+    );
+    assert.match(leftoverOf(proposal, "global: b")?.reason ?? "", /64/u);
+  }
+});
+
+await test("arithmetic within 64 levels is still evaluated; a bound that refuses ordinary nesting fails it", () => {
+  const tailwind = importTailwind(
+    `@theme { --spacing-x: calc(${parenthesized(60, "- - 2 * 3")}); }`,
+  );
+  assert.deepEqual(tailwind.rows[0]?.values.base, {
+    kind: "literal",
+    value: { type: "number", value: 6 },
+    css: "6",
+  });
+  const studio = importTokensStudio(
+    JSON.stringify({
+      global: {
+        a: { value: "4", type: "spacing" },
+        b: { value: parenthesized(60, "{a} * 2"), type: "spacing" },
+      },
+    }),
+  );
+  assert.equal(
+    studio.rows.find((row) => row.id === "b")?.values.base?.css,
+    "8px",
+  );
+});
+
+/** @param {number} fan @param {number} levels */
+const fannedOut = (fan, levels) => {
+  /** @type {Record<string, { value: string, type: string }>} */
+  const global = { a0: { value: "1", type: "spacing" } };
+  for (let level = 1; level <= levels; level++)
+    global[`a${level}`] = {
+      value: Array.from({ length: fan }, () => `{a${level - 1}}`).join(" + "),
+      type: "spacing",
+    };
+  return importTokensStudio(JSON.stringify({ global }));
+};
+
+await test("a Tokens Studio value that expands through more than 64 references is left out with a reason naming the limit, so references that fan out cost no more than that; an importer that expands every reference of every level fails it", () => {
+  const within = fannedOut(2, 5);
+  assert.equal(
+    within.rows.find((row) => row.id === "a5")?.values.base?.css,
+    "32px",
+  );
+  const past = fannedOut(2, 6);
+  assert.equal(
+    past.rows.find((row) => row.id === "a6"),
+    undefined,
+  );
+  assert.match(leftoverOf(past, "global: a6")?.reason ?? "", /64/u);
+  const wide = fannedOut(4, 12);
+  for (let level = 4; level <= 12; level++)
+    assert.match(leftoverOf(wide, `global: a${level}`)?.reason ?? "", /64/u);
+  const looping = importTokensStudio(
+    JSON.stringify({ global: { c: { value: "{c} + 1", type: "spacing" } } }),
+  );
+  assert.match(leftoverOf(looping, "global: c")?.reason ?? "", /64/u);
+});
