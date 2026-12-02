@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
+import {
+  previewDesign,
+  previewDocument,
+} from "../../../implementations/dms-builder/engine/design-preview";
 import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
@@ -22,6 +25,7 @@ const ENGINE: DesignOperations = {
   get: GetDesign,
   update: UpdateDesign,
   preview: previewDesign,
+  compile: previewDocument,
 };
 
 const designAnswer = z.object({
