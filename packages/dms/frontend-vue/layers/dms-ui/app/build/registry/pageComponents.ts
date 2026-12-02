@@ -31,7 +31,10 @@ const internalComponents = new WeakSet<Component>();
  * {@link DMS_PAGE_SECTIONS}. A component a module registers under the same
  * name is another object, and stays drawable.
  */
-export function markInternalComponent(name: string, component: Component): void {
+export function markInternalComponent(
+  name: string,
+  component: Component,
+): void {
   if (!DMS_PAGE_SECTIONS.has(name)) internalComponents.add(component);
 }
 
@@ -59,7 +62,10 @@ const SLOTS_BY_NAME: ReadonlyMap<string, readonly string[] | null> = new Map(
  * slot the public component renders. Any slot of a component that names its
  * slots at run time, or that the DMS layers do not declare.
  */
-export function isDeclaredSlot(name: string | undefined, slot: string): boolean {
+export function isDeclaredSlot(
+  name: string | undefined,
+  slot: string,
+): boolean {
   const slots = name ? SLOTS_BY_NAME.get(normalizedName(name)) : undefined;
   return !slots || slots.includes(slot);
 }

@@ -241,7 +241,8 @@ assert.deepEqual(
   [],
 );
 
-const INTERNAL = "is an internal component of @antelopejs/dms, which a page cannot draw: name one of its public components";
+const INTERNAL =
+  "is an internal component of @antelopejs/dms, which a page cannot draw: name one of its public components";
 assert.deepEqual(
   await diagnose({
     backend: [
