@@ -127,6 +127,10 @@ describe("what the inspector reads of the design", () => {
     expect(onFill(values, "neutral", "light")).toBeUndefined();
   });
 
+  it("shows a contrast rounded down, so a pair under AA never reads as passing (fails when 4.4957 rounds to 4.5)", () => {
+    expect(contrastRatio("#647d67", "#ffffff")).toBe(4.49);
+  });
+
   it("names the first family of a font stack, unquoted (fails when the name keeps its quotes)", () => {
     const values = {
       light: { "--font-sans": '"IBM Plex Sans", ui-sans-serif' },

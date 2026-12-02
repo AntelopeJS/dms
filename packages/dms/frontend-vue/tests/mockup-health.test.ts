@@ -117,12 +117,12 @@ describe("the Health badge and panel", () => {
     );
   });
 
-  it("reports white the project sets on the primary fill, at normal and at increased contrast, with the contrast the compiler would reach, and marks the primary card (fails when a manual override goes unreported or a context goes unnamed)", async () => {
+  it("reports white the project sets on the primary fill, at normal and at increased contrast, counted once, with the contrast the compiler would reach, and marks the primary card (fails when a manual override goes unreported, a context goes unnamed or the badge counts each context)", async () => {
     const design = fakeDesign(WHITE_ON_PRIMARY_LIGHT);
     await mount(design);
 
     expect(find("[data-dms-mockup-health]")?.textContent).toContain(
-      "dms.mockup.health.count 3",
+      "dms.mockup.health.count 2",
     );
     expect(design.previews.at(-1)?.tokens?.light).toEqual({
       ui: { "on-primary": null },
@@ -131,9 +131,10 @@ describe("the Health badge and panel", () => {
     const row = find('[data-dms-health-finding="contrast"]');
     expect(row?.getAttribute("data-dms-health-severity")).toBe("error");
     expect(row?.textContent).toContain(
-      "dms.mockup.health.contrast_own_ink_computed 1.7,",
+      "dms.mockup.health.contrast_own_ink_computed 1.69,",
     );
     expect(row?.textContent).toMatch(/,12\.38$/);
+    expect(findAll("[data-dms-health-finding]")).toHaveLength(3);
     const [, increased] = findAll('[data-dms-health-finding="contrast"]');
     expect(increased?.textContent).toContain(
       "dms.mockup.health.scheme_increased",
@@ -152,7 +153,7 @@ describe("the Health badge and panel", () => {
       card
         ?.querySelector("[data-dms-design-health-mark]")
         ?.getAttribute("data-dms-design-health-mark"),
-    ).toBe("1.7");
+    ).toBe("1.69");
     expect(findAll("[data-dms-design-health-mark]")).toHaveLength(1);
   });
 });

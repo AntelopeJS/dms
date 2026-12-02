@@ -257,6 +257,17 @@ export function healthPlace(finding: HealthFinding): HealthPlace | undefined {
     : { mode: "pages", page: index, pointer: `/pages/${index}${node}` };
 }
 
+/** How many things to fix `findings` hold: a contrast check of a role counts once, whatever the schemes and contrasts it fails in. */
+export function healthCount(findings: readonly HealthFinding[]): number {
+  return new Set(
+    findings.map((finding, index) =>
+      finding.kind === "contrast"
+        ? `contrast:${finding.pair}:${finding.role}`
+        : index,
+    ),
+  ).size;
+}
+
 /** A key unique to `finding` among the others. */
 export function healthKey(finding: HealthFinding, index: number): string {
   return finding.kind === "contrast"

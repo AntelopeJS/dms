@@ -20,6 +20,7 @@ import {
 } from "../../utils/designSystemView";
 import {
   designHealth,
+  healthCount,
   type HealthFinding,
   type HealthPlace,
 } from "../../utils/designHealth";
@@ -153,7 +154,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
 
   return {
     findings,
-    count: computed(() => findings.value.length),
+    count: computed(() => healthCount(findings.value)),
     isOpen,
     focus,
     goTo,

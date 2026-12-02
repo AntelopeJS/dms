@@ -131,7 +131,9 @@ const status = (page, prefix) =>
 const healthRows = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll("[data-dms-health-finding]")].map((row) =>
-      [row.getAttribute("data-dms-health-finding"), row.getAttribute("data-dms-health-role")].filter(Boolean).join(":"),
+      [row.getAttribute("data-dms-health-finding"), row.getAttribute("data-dms-health-pair"), row.getAttribute("data-dms-health-role")]
+        .filter(Boolean)
+        .join(":"),
     ),
   );
 
@@ -278,11 +280,15 @@ export const journeys = [
         const rows = await healthRows(tab.page);
         const badge = (await tab.page.locator("[data-dms-mockup-health]").textContent())?.trim();
         await ctx.verify(
-          "Health lists the own white on the primary fill and the spec's warning, and the badge counts every row",
+          "Health lists the own white on the primary fill and the spec's warning, and the badge counts each role's check once",
           [
-            ctx.holds("an on-fill finding on the primary role", rows.includes("contrast:primary"), rows.join()),
+            ctx.holds("an on-fill finding on the primary role", rows.includes("contrast:on-fill:primary"), rows.join()),
             ctx.holds("the spec's warning", rows.includes("spec-warning"), rows.join()),
-            ctx.equal("the badge count", badge, `Health · ${rows.length}`),
+            ctx.equal(
+              "the badge count",
+              badge,
+              `Health · ${new Set(rows.map((row, index) => (row.startsWith("contrast:") ? row : index))).size}`,
+            ),
           ],
           { critical: true },
         );

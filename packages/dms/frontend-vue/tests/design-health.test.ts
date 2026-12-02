@@ -9,6 +9,7 @@ import {
   designHealth,
   type HealthFinding,
   type HealthInput,
+  healthCount,
   healthPlace,
   resolvedColour,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
@@ -139,9 +140,9 @@ describe("the design system's health", () => {
     );
 
     expect(summary(findings)).toEqual([
-      "warning on-fill primary light 3.14",
+      "warning on-fill primary light 3.13",
       "warning role-text secondary light 4.4",
-      "warning on-fill primary dark 3.14",
+      "warning on-fill primary dark 3.13",
     ]);
     expect(findings[0]).toMatchObject({
       ownInk: true,
@@ -166,6 +167,32 @@ describe("the design system's health", () => {
     ]);
   });
 
+  it("reports a text just under AA, which reads 4.49 and not 4.5 (fails when the ratio is rounded to the nearest before the AA check)", () => {
+    const findings = designHealth(
+      input({ values: dms({ "--ui-text-muted": "#647d67" }) }),
+    );
+
+    expect(summary(findings)).toContain(
+      "warning muted-text neutral light 4.49",
+    );
+  });
+
+  it("counts one finding per role and check, whatever the schemes and contrasts it is listed in (fails when the count is per scheme)", () => {
+    const findings = designHealth(
+      input({
+        values: compiled(limeWithDarkerFillAtIncreasedContrast()),
+        ownInks: new Set(["--ui-on-primary"]),
+        warnings: [
+          { path: "/pages/0", message: "one" },
+          { path: "/pages/0", message: "two" },
+        ],
+      }),
+    );
+
+    expect(findings).toHaveLength(5);
+    expect(healthCount(findings)).toBe(4);
+  });
+
   it("follows the var() a stylesheet declares a role's text with, in each scheme (fails when a declared role is skipped or read in the wrong scheme)", () => {
     const findings = designHealth(
       input({
@@ -174,7 +201,7 @@ describe("the design system's health", () => {
     );
 
     expect(summary(findings)).toEqual([
-      "warning role-text secondary light 4.28",
+      "warning role-text secondary light 4.27",
     ]);
   });
 

@@ -98,6 +98,9 @@ function message(finding: HealthFinding): string {
           :data-dms-health-role="
             finding.kind === 'contrast' ? finding.role : undefined
           "
+          :data-dms-health-pair="
+            finding.kind === 'contrast' ? finding.pair : undefined
+          "
         >
           <UIcon
             :name="SEVERITY_ICON[finding.severity]"
