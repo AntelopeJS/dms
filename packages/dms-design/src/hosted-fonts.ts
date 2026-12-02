@@ -96,7 +96,6 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
  */
 export const FONT_SUBSET_NAMES = ["latin-ext", "latin"] as const;
 
-/** One of {@link FONT_SUBSET_NAMES}. */
 export type FontSubset = (typeof FONT_SUBSET_NAMES)[number];
 
 /** The characters of each subset, as an `@font-face` `unicode-range`: a page downloads a file only once it shows one of them. */

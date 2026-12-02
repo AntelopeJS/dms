@@ -12,6 +12,7 @@ import {
   type JsonValue,
   property,
 } from "./json";
+import type { Pointer } from "./json-pointer";
 import {
   ALIAS,
   LITERAL_SCHEMAS,
@@ -74,15 +75,24 @@ const UNSUPPORTED_PROPERTIES = new Map([
     "group extension is not supported: declare the tokens in the group",
   ],
   ["$root", "root tokens are not supported: give the token a name"],
+  [
+    "$ref",
+    "JSON Pointer references are not supported: alias a whole token, such as {color.clay.800}",
+  ],
 ]);
 
-interface Overrides {
+interface DocumentPlace {
   readonly file: string;
-  readonly keys: ReadonlySet<string>;
+  readonly at: Pointer;
+  readonly overrides: {
+    readonly file: string;
+    readonly homes: ReadonlyMap<string, Pointer>;
+  };
 }
 
 interface Walk {
   readonly fileOf: (path: readonly string[]) => string;
+  readonly placeOf: (path: readonly string[]) => Pointer;
   readonly issues: DesignIssue[];
   readonly tokens: SourceToken[];
 }
@@ -116,7 +126,11 @@ function isAlias(value: JsonValue): value is string {
 }
 
 function report(walk: Walk, path: readonly string[], message: string): void {
-  walk.issues.push({ file: walk.fileOf(path), path: path.join("."), message });
+  walk.issues.push({
+    file: walk.fileOf(path),
+    path: walk.placeOf(path).join("."),
+    message,
+  });
 }
 
 function reportType(
@@ -297,9 +311,8 @@ function visitGroup(
 
 export function readTokens(
   document: JsonValue,
-  file: string,
   issues: DesignIssue[],
-  overrides: Overrides = { file, keys: new Set() },
+  { file, at, overrides }: DocumentPlace,
 ): SourceToken[] {
   if (!isJsonObject(document)) {
     issues.push({
@@ -309,7 +322,12 @@ export function readTokens(
     return [];
   }
   const walk: Walk = {
-    fileOf: ([key]) => (overrides.keys.has(key) ? overrides.file : file),
+    fileOf: ([key]) => (overrides.homes.has(key) ? overrides.file : file),
+    placeOf: (path) => {
+      const [key, ...rest] = path;
+      const home = overrides.homes.get(key);
+      return home === undefined ? [...at, ...path] : [...home, ...rest];
+    },
     issues,
     tokens: [],
   };

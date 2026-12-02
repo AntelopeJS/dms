@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -37,23 +43,33 @@ const STYLESHEET = normalizePath(
     ),
   ),
 );
-const OUTPUTS = [STYLESHEET, DESIGN_MODULE, RESOLVED_MODULE] as const;
+const TOKENS_MARKER = "/* @dms-design-tokens */";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
+const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 
-type Output = (typeof OUTPUTS)[number];
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
 type Logo = NonNullable<NonNullable<DesignEnvelope["brand"]>["logo"]>;
 
-/** A logo's files, as real paths under `design/brand/`. */
 interface LogoFiles {
   readonly light: string;
   readonly dark?: string;
 }
 
-/** The code of each output, or the message of the error that stopped the compile. */
-type Compiled = ReadonlyMap<Output, string> | Error;
+interface Outputs {
+  readonly stylesheet: string;
+  readonly design: string;
+  readonly resolved: string;
+}
+
+type Output = keyof Outputs;
+
+const OUTPUTS: readonly Output[] = ["stylesheet", "design", "resolved"];
+
+type Compiled = Outputs | Error;
+
+type Served = { readonly file: string } | { readonly problem: string };
 
 function isInside(directory: string, path: string): boolean {
   const fromDirectory = relative(directory, path);
@@ -65,30 +81,22 @@ function isInside(directory: string, path: string): boolean {
   );
 }
 
-/**
- * The real path of a file of the design directory, `brand/…` or `fonts/…`,
- * as the dashboard serves it, or `undefined` once `issue` has said why it
- * cannot be served.
- */
-function servedFile(
-  root: string,
-  path: string,
-  issue: (message: string) => undefined,
-): string | undefined {
+function servedFile(root: string, path: string): Served {
   const file = join(root, path);
-  if (!existsSync(file)) return issue("does not exist");
+  if (!existsSync(file)) return { problem: "does not exist" };
   const real = realpathSync(file);
   const folder = path.slice(0, path.indexOf("/"));
   if (!isInside(join(root, folder), real)) {
-    return issue(`leads out of ${folder}/ through a link`);
+    return { problem: `leads out of ${folder}/ through a link` };
   }
-  if (!statSync(real).isFile()) return issue("is not a file");
+  if (!statSync(real).isFile()) return { problem: "is not a file" };
   const served = normalizePath(real);
   return UNSERVABLE.test(served)
-    ? issue(
-        'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
-      )
-    : served;
+    ? {
+        problem:
+          'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
+      }
+    : { file: served };
 }
 
 function servedLogos(
@@ -100,19 +108,20 @@ function servedLogos(
   for (const slot of LOGO_SLOTS) {
     const paths = logo[slot];
     if (paths === undefined) continue;
-    const at = (scheme: keyof LogoFiles) => (message: string) => {
+    const file = (scheme: keyof LogoFiles): string | undefined => {
+      const path = paths[scheme];
+      if (path === undefined) return undefined;
+      const served = servedFile(root, path);
+      if ("file" in served) return served.file;
       issues.push({
         file: THEME_FILE,
         path: `brand.logo.${slot}.${scheme}`,
-        message,
+        message: served.problem,
       });
       return undefined;
     };
-    const light = servedFile(root, paths.light, at("light"));
-    const dark =
-      paths.dark === undefined
-        ? undefined
-        : servedFile(root, paths.dark, at("dark"));
+    const light = file("light");
+    const dark = file("dark");
     if (light !== undefined) {
       logos[slot] = dark === undefined ? { light } : { light, dark };
     }
@@ -120,7 +129,6 @@ function servedLogos(
   return logos;
 }
 
-/** The `@font-face` rule of one file of a hosted font, as the builder wrote it in a theme stylesheet. */
 function fontFace(
   font: HostedFont,
   style: FontStyle,
@@ -139,7 +147,6 @@ function fontFace(
   ].join("\n");
 }
 
-/** One `@font-face` rule per file of a hosted font in `design/fonts/`, in catalog order. */
 function fontFaces(root: string, issues: DesignIssue[]): string {
   const directory = join(root, "fonts");
   if (!existsSync(directory)) return "";
@@ -150,13 +157,11 @@ function fontFaces(root: string, issues: DesignIssue[]): string {
         FONT_SUBSET_NAMES.flatMap((subset) => {
           const name = `${font.packageName}-${font.version}-${subset}-wght-${style}.woff2`;
           if (!present.has(name)) return [];
-          const file = servedFile(root, `fonts/${name}`, (message) => {
-            issues.push({ file: `fonts/${name}`, message });
-            return undefined;
-          });
-          return file === undefined
-            ? []
-            : [fontFace(font, style, subset, file)];
+          const served = servedFile(root, `fonts/${name}`);
+          if ("file" in served)
+            return [fontFace(font, style, subset, served.file)];
+          issues.push({ file: `fonts/${name}`, message: served.problem });
+          return [];
         }),
     ),
   );
@@ -176,11 +181,6 @@ function textCode(text: string | undefined): string | undefined {
   return text === undefined ? undefined : JSON.stringify(text);
 }
 
-/**
- * `virtual:dms-design`: the roles and the brand, each logo imported with
- * `?url&no-inline`, so Vite serves it in development and emits it as a file
- * in a build, never as a `data:` URL, which mail clients refuse.
- */
 function designModule(
   compiled: CompiledDesign,
   brand: DesignEnvelope["brand"],
@@ -221,20 +221,16 @@ function designModule(
   ]);
   const lines = [...imports].map(
     ([file, name]) =>
-      `import ${name} from ${JSON.stringify(`${file}?url&no-inline`)};`,
+      `import ${name} from ${JSON.stringify(`${file}${EMITTED_FILE_URL}`)};`,
   );
   return [...lines, `export default ${design};`, ""].join("\n");
 }
 
-/**
- * Compiles the DMS default with the project's `design/` over it. The
- * stylesheet output escapes `<`, so a font name cannot close a `<style>`
- * that holds it.
- */
-function compileOutputs(
-  directory: string,
-  dms: DmsDefaultDesign,
-): ReadonlyMap<Output, string> {
+function htmlSafeCss(css: string): string {
+  return css.replaceAll("<", "\\3c ");
+}
+
+function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
   const project = readDesign(directory);
   const compiled = compileDesign(
     project === undefined ? dms.sources : [...dms.sources, project],
@@ -249,20 +245,17 @@ function compileOutputs(
       : servedLogos(root, logo, issues);
   const faces = root === undefined ? "" : fontFaces(root, issues);
   if (issues.length > 0) throw new DesignError(issues);
-  return new Map<Output, string>([
-    [
-      STYLESHEET,
-      `${faces}${`${compiled.tailwindTheme}\n${compiled.css}`.replaceAll("<", "\\3c ")}`,
-    ],
-    [DESIGN_MODULE, designModule(compiled, project?.envelope.brand, logos)],
-    [RESOLVED_MODULE, `export default ${JSON.stringify(compiled.resolved)};\n`],
-  ]);
+  return {
+    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
+    design: designModule(compiled, project?.envelope.brand, logos),
+    resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
+  };
 }
 
 function compiledCode(compiled: Compiled | undefined, output: Output) {
   return compiled instanceof Error
     ? `error: ${compiled.message}`
-    : compiled?.get(output);
+    : compiled?.[output];
 }
 
 /**
@@ -270,10 +263,11 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * DMS default with the project's `design/` laid over it, read in place, with
  * nothing written into the project.
  *
- * - The compiled CSS ends the layout's `main.css`, as its token block, after
- *   the `@font-face` rules of the hosted fonts in `design/fonts/` and the
- *   Tailwind `@theme reference` block that gives the design's palettes,
- *   fonts and text steps their utility classes.
+ * - The layout's `main.css` is read with, in place of its
+ *   `@dms-design-tokens` marker, the `@font-face` rules of the hosted fonts
+ *   in `design/fonts/`, the Tailwind `@theme reference` block that gives the
+ *   design's palettes, fonts and text steps their utility classes, and the
+ *   compiled CSS, so every transform, Tailwind's included, sees them.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
@@ -310,7 +304,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         { cause: compiled },
       );
     }
-    return compiled.get(output) ?? "";
+    return compiled[output];
   };
   const designFile = (file: string): string | undefined => {
     const path = normalizePath(file);
@@ -343,14 +337,18 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         : undefined;
     },
     load(id) {
-      if (id === `\0${DESIGN_MODULE}`) return code(DESIGN_MODULE);
-      if (id === `\0${RESOLVED_MODULE}`) return code(RESOLVED_MODULE);
-      return undefined;
-    },
-    transform(source, id) {
+      if (id === `\0${DESIGN_MODULE}`) return code("design");
+      if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
       const [path, query = ""] = id.split("?", 2);
       if (path !== STYLESHEET || NOT_A_STYLESHEET.test(query)) return undefined;
-      return { code: `${source}\n${code(STYLESHEET)}`, map: null };
+      const source = readFileSync(STYLESHEET, "utf8");
+      if (!source.includes(TOKENS_MARKER)) {
+        throw new Error(
+          `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,
+        );
+      }
+      const tokens = code("stylesheet");
+      return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
     },
     hotUpdate({ file, timestamp, modules }) {
       const changedFile = designFile(file);
@@ -366,11 +364,13 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       }
       const graph = this.environment.moduleGraph;
       const stale = changed.flatMap((output) =>
-        output === STYLESHEET
-          ? [...(graph.getModulesByFile(output) ?? [])]
-          : [graph.getModuleById(`\0${output}`)].filter(
-              (module) => module !== undefined,
-            ),
+        output === "stylesheet"
+          ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
+          : [
+              graph.getModuleById(
+                `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
+              ),
+            ].filter((module) => module !== undefined),
       );
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {

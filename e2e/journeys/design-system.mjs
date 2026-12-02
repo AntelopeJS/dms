@@ -10,7 +10,6 @@ const BEFORE = "#123456";
 const AFTER = "#abcdef";
 const REPAINT_TIMEOUT_MS = 10_000;
 
-/** The card surface the page's root element computes, `--ui-bg`. */
 function cardSurface() {
   return getComputedStyle(document.documentElement)
     .getPropertyValue("--ui-bg")
@@ -18,11 +17,8 @@ function cardSurface() {
 }
 
 /**
- * Writes a `design/` into the project whose light context sets the card
- * surface, `ui.bg`, to `hex`.
- *
- * @param {string} root The project
- * @param {string} hex `#rrggbb`
+ * @param {string} root
+ * @param {string} hex
  */
 function writeDesign(root, hex) {
   /** @param {string} path @param {unknown} value */

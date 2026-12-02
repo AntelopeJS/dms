@@ -1,8 +1,3 @@
-/**
- * Describe the modules the DMS Vite plugin (`build/dms-design.ts`) generates
- * from the DMS default design system and the project's `design/`, not files
- * of this layer.
- */
 declare module "virtual:dms-design" {
   import type { DmsDesign } from "#dms-layout/app/build/types/dms-design";
 

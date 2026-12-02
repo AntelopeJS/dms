@@ -16,7 +16,6 @@ export interface PublicVariable {
   readonly name: string;
   /** The path of the token that sets it, such as `ui.bg`; undefined for a DMS formula no token replaces. */
   readonly token: string | undefined;
-  /** The type of that token. */
   readonly type: TokenType | undefined;
   readonly description: string | undefined;
 }

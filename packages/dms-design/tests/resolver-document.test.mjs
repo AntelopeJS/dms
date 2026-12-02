@@ -100,7 +100,7 @@ await test("a context or a set that references a set takes the set's sources in 
   assert.deepEqual(referenced.files, written.files);
 });
 
-await test("a set that references itself, directly or through another set, is refused, while two sets may share a set; a reader that loops or takes a shared set for a cycle fails it", () => {
+await test("a set that references itself, directly or through another set, is refused at each reference of the cycle, while two sets may share a set; a reader that loops, reports the cycle from the listed set only, or takes a shared set for a cycle fails it", () => {
   const issues = resolverIssues({
     version: "2025.10",
     sets: {
@@ -113,6 +113,7 @@ await test("a set that references itself, directly or through another set, is re
   assert.deepEqual(
     sorted(issues.map(({ path, message }) => `${path}: ${message}`)),
     [
+      "sets.ping.sources.0: is part of a reference cycle: #/sets/pong -> #/sets/ping -> #/sets/pong",
       "sets.pong.sources.0: is part of a reference cycle: #/sets/ping -> #/sets/pong -> #/sets/ping",
       "sets.self.sources.0: is part of a reference cycle: #/sets/self -> #/sets/self",
     ],
@@ -185,7 +186,7 @@ await test("a token set beside $ref is declared in the resolver document, so its
   );
   assert.deepEqual(sorted(issues.map(({ file, path }) => `${file} ${path}`)), [
     "base.tokens.json gap.$value",
-    "design.resolver.json size.$value",
+    "design.resolver.json sets.base.sources.0.size.$value",
   ]);
 });
 
@@ -230,6 +231,55 @@ await test("keys beside a $ref in resolutionOrder override the set or the modifi
   };
   assert.deepEqual(resolvedCss(resolver, files), { ink: "1" });
   assert.deepEqual(resolvedCss(resolver, files, DARK), { ink: "3" });
+});
+
+await test("sources that override a set stand at their reference, so they may reference the place that reference goes through; a reader that takes that place for a cycle fails it", () => {
+  const base = { sources: [{ ink: number(1) }] };
+  const throughDefs = resolvedCss({
+    version: "2025.10",
+    $defs: { alias: { $ref: "#/sets/base" } },
+    sets: { base },
+    resolutionOrder: [
+      {
+        $ref: "#/$defs/alias",
+        sources: [{ $ref: "#/$defs/alias" }, { gap: number(2) }],
+      },
+    ],
+  });
+  const throughSource = resolvedCss({
+    version: "2025.10",
+    sets: { base, picked: { sources: [{ $ref: "#/sets/base" }] } },
+    resolutionOrder: [
+      {
+        $ref: "#/sets/picked/sources/0",
+        sources: [{ $ref: "#/sets/picked/sources/0" }, { gap: number(2) }],
+      },
+    ],
+  });
+  for (const css of [throughDefs, throughSource]) {
+    assert.deepEqual(css, { gap: "2", ink: "1" });
+  }
+});
+
+await test("a problem under a key that an inner reference overrides is reported where that reference writes the key; a reader that reports it at the outer reference fails it", () => {
+  const issues = resolverIssues({
+    version: "2025.10",
+    $defs: {
+      picked: {
+        $ref: "#/sets/empty",
+        sources: [{ $ref: "#/resolutionOrder/0" }],
+      },
+    },
+    sets: {
+      empty: { sources: [] },
+      outer: { sources: [{ $ref: "#/$defs/picked", description: "Picked" }] },
+    },
+    resolutionOrder: [{ $ref: "#/sets/outer" }],
+  });
+  assert.deepEqual(
+    issues.map(({ path }) => path),
+    ["$defs.picked.sources.0"],
+  );
 });
 
 await test("Example 19 of the resolver module: a resolver bundled into $defs resolves like the same resolver with its files, and $defs that nothing references is no error; a reader that refuses #/$defs pointers fails it", () => {
@@ -408,5 +458,35 @@ await test("a key beside a $ref to a set must be a key of a set, since it overri
   assert.deepEqual(
     issues.map(({ path }) => path),
     ["sets.extra.sources.0.size"],
+  );
+});
+
+await test("a problem in tokens the resolver document holds is reported at its JSON path in that document: inline in a set, in $defs, and beside a $ref that overrides a key; a reader that reports the path inside the tokens alone, which names no place in the resolver, fails it", () => {
+  const notTokens =
+    "must be a token (an object with $value) or a group (an object)";
+  assert.deepEqual(
+    resolverIssues({
+      version: "2025.10",
+      $defs: { d2: { a: number(1), b: [1] } },
+      sets: {
+        c: {
+          sources: [{ inline: [1] }, { $ref: "#/$defs/d2", sources: [1] }],
+        },
+      },
+      resolutionOrder: [{ $ref: "#/sets/c" }],
+    }),
+    [
+      {
+        file: "design.resolver.json",
+        path: "sets.c.sources.0.inline",
+        message: notTokens,
+      },
+      { file: "design.resolver.json", path: "$defs.d2.b", message: notTokens },
+      {
+        file: "design.resolver.json",
+        path: "sets.c.sources.1.sources",
+        message: notTokens,
+      },
+    ],
   );
 });
