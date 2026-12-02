@@ -335,14 +335,16 @@ const declarationFinding = (
  * value compiles from a token to the same CSS, each formula compiles
  * verbatim, each other fixed value is classified with where it lives and
  * why, and the DMS default compiles nothing else but the per-theme values
- * its contrast modifier aliases. Returns one finding per problem.
+ * its contrast modifier aliases and the variables it adds on purpose, which
+ * no stylesheet declares. Returns one finding per problem.
  *
  * @param {readonly Declaration[]} declarations
  * @param {DmsDefaultDesign} dms
  * @param {Readonly<Record<string, NotToken>>} notTokens By `<block> <variable>`.
+ * @param {Readonly<Record<string, string>>} [added] Why the default adds each variable no stylesheet declares.
  * @returns {string[]}
  */
-export const coverageFindings = (declarations, dms, notTokens) => {
+export const coverageFindings = (declarations, dms, notTokens, added = {}) => {
   const css = compileDesign(dms.sources, dms).css;
   const compiled = new Map(
     SELECTORS.map(([block, selector]) => [block, blockOf(css, selector)]),
@@ -364,12 +366,28 @@ export const coverageFindings = (declarations, dms, notTokens) => {
     ...[...compiled].flatMap(([block, variables]) =>
       [...variables].flatMap(([variable, output]) =>
         (helpers.has(variable) && (block === "light" || block === "dark")) ||
-        declared.has(`${block} ${variable}`)
+        declared.has(`${block} ${variable}`) ||
+        Object.hasOwn(added, variable)
           ? []
           : [
               `${block} ${variable}: the DMS default compiles ${output}, which no stylesheet declares`,
             ],
       ),
     ),
+    ...Object.entries(added).flatMap(([variable, reason]) => {
+      const file = declarations.find(
+        (declaration) => declaration.variable === variable,
+      )?.file;
+      if (file !== undefined) {
+        return [
+          `${variable}: classified as added (${reason}), yet ${file} declares it`,
+        ];
+      }
+      return [...compiled.values()].some((variables) => variables.has(variable))
+        ? []
+        : [
+            `${variable}: classified as added (${reason}) but the DMS default does not compile it`,
+          ];
+    }),
   ];
 };

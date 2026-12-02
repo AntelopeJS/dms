@@ -151,8 +151,8 @@ A variable stays public when a later design system sets its value without the fl
 
 The package ships the design system of the DMS in `dms-default/`, a design folder like a project's `design/`:
 
-- the base set holds the fonts and the `dms` and `neutral` palettes;
-- the `theme` contexts hold the surfaces, text, borders, shadows and motion of light and of dark;
+- the base set holds the palettes of Tailwind 4.3.5, the fonts, the text scale and weights, the `dms` and `neutral` palettes and the on-media scrims;
+- the `theme` contexts hold the surfaces, text, borders, shadows, motion and data palette of light and of dark;
 - the `increased` context of `contrast` points the text and border tokens at their `-hc` tokens, the values each theme takes under Increase contrast: a context applies under one axis only, so a value for dark with increased contrast lives in the dark context under its own name;
 - `theme.json` points the seven roles at the palettes the dashboard uses, `primary` at `dms` and `secondary` at `violet`.
 
@@ -160,11 +160,18 @@ The package ships the design system of the DMS in `dms-default/`, a design folde
 
 - `sources`: the DMS default, which a project's `design/` lies over;
 - `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette;
-- `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
+- `inputRoles`: the input roles the formulas read, `assistant` following `secondary`;
+- `publicFormulas`: the formulas in the contract, such as `--ui-primary` and `--dms-accent-tint`.
 
 The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
 
 A project changes a value of the default with a token of the same path, such as `ui.bg` in its `light` context, and a derived variable with a token of its name, such as `ui.primary`, which replaces the formula. It points the assistant at another role in its `theme.json`, `{ "inputRoles": { "assistant": "primary" } }`, without copying a formula.
+
+Each Tailwind palette holds its eleven steps at Tailwind's OKLCH values, declared by `tailwindcss`, so a role, an alias or `resolved` can name any of them while the CSS writes none. Tailwind's `neutral` is `old-neutral`, the name Nuxt UI declares it under for the `neutral` role, since `color.neutral` is the DMS slate.
+
+The text scale has six steps, each a size in rem and a line height as a ratio, so both follow the interface scale: `3xs` 10/14 px, `2xs` 11/16, `xs` 12/16, `md` 13/20, `sm` 14/20 and `base` 16/24 at the default scale. `xs`, `sm` and `base` are Tailwind's, and the CSS declares only the three Tailwind lacks. The weights are `normal` 400, `medium` 500 and `semibold` 600. The radii are Nuxt UI's: `--radius-xs` to `--radius-xl` are 0.5, 1, 1.5, 2 and 3 times `--ui-radius`, declared as variables since Nuxt UI only inlines them into its classes.
+
+The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, since a picture is: `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`, and `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
 
 A few fixed values stay formulas, because no DTCG token holds them exactly: `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes, the fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 

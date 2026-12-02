@@ -109,10 +109,17 @@ await test("a token of a formula's variable replaces the formula in the resolved
       dms: { "accent-fill": { $type: "color", $value: srgb("#336699") } },
     },
   });
-  const { light } = compileDesign([...dms.sources, pinned], dms).resolved;
+  const orphan = {
+    ...dms,
+    formulas: {
+      ...dms.formulas,
+      light: { ...dms.formulas.light, "--dms-orphan": "var(--dms-nowhere)" },
+    },
+  };
+  const { light } = compileDesign([...dms.sources, pinned], orphan).resolved;
   assert.equal(light["--dms-accent-fill"], "#336699");
   assert.equal(light["--dms-accent-on-fill"], "#03171b");
-  assert.equal(light["--dms-assistant-tint"], undefined);
+  assert.equal(light["--dms-orphan"], undefined);
   assert.ok(Object.values(light).every((value) => !value.includes("var(")));
 });
 
