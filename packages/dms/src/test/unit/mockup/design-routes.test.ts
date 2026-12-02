@@ -38,6 +38,8 @@ function nestedBody(levels: number): string {
 }
 
 const PREVIEW = `${MOCKUP_DESIGN_API}/preview`;
+const RESOLVER = "tokens/design.resolver.json";
+const INCREASED = "tokens/contrast-increased.tokens.json";
 
 function sendNested(client: AxiosInstance, method: string, url: string) {
   return client.request({
@@ -292,6 +294,44 @@ describe("[unit] mockup design export route", function () {
       }
     }
     expect(markdown).to.include("Calm and precise.");
+  });
+
+  it("exports a token file the resolver references beyond the builder's own, such as an import's increased contrast", async () => {
+    const { owner } = served();
+    const { version } = designAnswer.parse(
+      (await owner.get(MOCKUP_DESIGN_API)).data,
+    ).data.design;
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the corners more",
+      tokens: { base: RADIUS },
+      expectedVersion: version,
+    });
+    writeDesignFile(
+      RESOLVER,
+      JSON.stringify({
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+        modifiers: {
+          contrast: {
+            default: "normal",
+            contexts: {
+              normal: [],
+              increased: [{ $ref: "contrast-increased.tokens.json" }],
+            },
+          },
+        },
+        resolutionOrder: [
+          { $ref: "#/sets/base" },
+          { $ref: "#/modifiers/contrast" },
+        ],
+      }),
+    );
+    writeDesignFile(INCREASED, JSON.stringify(RADIUS));
+
+    const answer = await owner.get(`${MOCKUP_DESIGN_API}/export`);
+
+    const files = importDtcg(exportAnswer.parse(answer.data).data.dtcg ?? "");
+    expect(JSON.parse(files[INCREASED] ?? "null")).to.deep.equal(RADIUS);
   });
 
   it("refuses the export, as the read, while design/ does not compile", async () => {

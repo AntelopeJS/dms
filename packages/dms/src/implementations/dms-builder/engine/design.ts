@@ -41,6 +41,7 @@ import {
   designVersion,
   documentTexts,
   type FileProblem,
+  readDesignFile,
   readDesignFiles,
   readDocument,
   TOKEN_DIRECTORY,
@@ -370,9 +371,10 @@ export interface DesignExport {
 
 /**
  * The design system the dashboard draws, exported: `design/` as one DTCG
- * resolver document ({@link exportDtcg}), and the `DESIGN.md` of the DMS
- * default with `design/` over it ({@link renderDesignMarkdown}). Refused,
- * like design_get, while `design/` does not compile.
+ * resolver document ({@link exportDtcg}) holding every file its resolver
+ * references, and the `DESIGN.md` of the DMS default with `design/` over it
+ * ({@link renderDesignMarkdown}). Refused, like design_get, while `design/`
+ * does not compile or a file it references cannot be read inside it.
  */
 export function exportDesign(): OpResult<DesignExport> {
   const files = readDesignFiles();
@@ -381,7 +383,15 @@ export function exportDesign(): OpResult<DesignExport> {
     readDesign(files.directory),
   );
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  const dtcg = exportDtcg((file) => files.texts.get(file));
+  let dtcg: string | undefined;
+  try {
+    dtcg = exportDtcg((file) => readDesignFile(files, file));
+  } catch (error) {
+    if (error instanceof DesignError) {
+      return invalidConfig(designIssues(error.issues));
+    }
+    throw error;
+  }
   const markdown = renderDesignMarkdown(compiled);
   return {
     ok: true,
