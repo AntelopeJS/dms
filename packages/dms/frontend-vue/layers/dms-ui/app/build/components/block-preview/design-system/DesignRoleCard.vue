@@ -21,9 +21,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 
-const colourVariable = computed(() =>
-  props.role === "neutral" ? "--ui-color-neutral-500" : `--ui-${props.role}`,
-);
+const colourVariable = computed(() => `--ui-color-${props.role}-500`);
 const colour = computed(() => props.values[props.scheme][colourVariable.value]);
 const isLightText = computed(() => {
   const value = colour.value;

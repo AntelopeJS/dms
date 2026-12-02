@@ -27,7 +27,10 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
  * made draws here before it is written.
  */
 const props = defineProps<{
+  /** The design's values in each scheme, as compiled. */
   values: DesignValues;
+  /** Every variable the board carries in each scheme: the values, and the stylesheets' declarations they feed. */
+  drawn: DesignValues;
   scheme: DesignScheme;
   name: string;
   vision: string | undefined;
@@ -38,7 +41,7 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 
-const variables = computed(() => props.values[props.scheme]);
+const variables = computed(() => props.drawn[props.scheme]);
 const radiusAndDensity = computed(() =>
   [
     t(`dms.mockup.design_system.radius_${props.radius}`),

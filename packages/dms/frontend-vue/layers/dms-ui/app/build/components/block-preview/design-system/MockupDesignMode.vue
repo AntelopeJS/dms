@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, onMounted, shallowRef, watch } from "vue";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
+import type { DesignValues } from "../../../utils/designSystem";
 import { dotGridStyle } from "../../../utils/dotGrid";
+import {
+  schemeDeclarations,
+  selfContained,
+} from "../../../utils/schemeDeclarations";
 import {
   brandName,
   densityChoice,
@@ -15,7 +20,8 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
 /**
  * The Design system mode: the project's design system as a specimen board
  * on the canvas, in the canvas's scheme, and its inspector on the right.
- * The board draws a change while it is made, then as written.
+ * The board draws a change while it is made, then as written, and carries
+ * every variable it reads, so it draws its scheme whatever the editor's.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
@@ -23,11 +29,22 @@ const appConfig = useDmsAppConfig();
 const { design, canvasScheme } = props.workbench;
 const { snapshot, shown, status, problem } = design;
 
-const document = computed(() => snapshot.value?.document);
+const designDocument = computed(() => snapshot.value?.document);
+const declarations = shallowRef<DesignValues>({ light: {}, dark: {} });
+const canvasValues = computed(
+  () => shown.value && selfContained(declarations.value, shown.value),
+);
+
+function scanStylesheets(): void {
+  declarations.value = schemeDeclarations(globalThis.document.styleSheets);
+}
+
+onMounted(scanStylesheets);
+watch(snapshot, () => nextTick(scanStylesheets));
 /** The project's logo as the dashboard serves it, the dark one falling back to light; none while the DMS logo stands in. */
 const logos = computed(() => {
   const logo = appConfig.branding?.logo?.default;
-  if (!logo || ownLogo(document.value, "light") === undefined) return {};
+  if (!logo || ownLogo(designDocument.value, "light") === undefined) return {};
   return { light: logo.light, dark: logo.dark ?? logo.light };
 });
 </script>
@@ -44,16 +61,17 @@ const logos = computed(() => {
         data-dms-design-canvas
       >
         <DesignSpecimenBoard
-          v-if="shown && snapshot"
+          v-if="shown && canvasValues && snapshot"
           class="mx-auto max-w-[68rem]"
           :values="shown"
+          :drawn="canvasValues"
           :scheme="canvasScheme"
-          :name="brandName(document) ?? t('dms.mockup.design_system.name')"
-          :vision="document?.vision"
+          :name="brandName(designDocument) ?? t('dms.mockup.design_system.name')"
+          :vision="designDocument?.vision"
           :logo="logos[canvasScheme]"
           :roles="snapshot.colors"
-          :radius="radiusChoice(document)"
-          :density="densityChoice(document)"
+          :radius="radiusChoice(designDocument)"
+          :density="densityChoice(designDocument)"
         />
         <div
           v-else
@@ -84,6 +102,7 @@ const logos = computed(() => {
       <MockupCanvasTools :workbench="workbench" />
     </div>
     <DesignInspector
+      :canvas-values="canvasValues"
       v-model:scheme="canvasScheme"
       :design="design"
       :logos="logos"

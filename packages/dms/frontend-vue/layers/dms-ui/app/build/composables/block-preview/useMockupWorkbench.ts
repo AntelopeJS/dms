@@ -1,4 +1,5 @@
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { watchDebounced } from "@vueuse/core";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { DesignScheme } from "../../utils/designSystem";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
@@ -24,6 +25,14 @@ import { useMockupToolModes } from "./useMockupToolModes";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
+
+/**
+ * How long the previews wait for a change being made to settle before they
+ * are posted its variables, and the longest they wait during a drag: each
+ * post draws every live frame again and re-keys the Overview's captures.
+ */
+export const PREVIEW_POST_DEBOUNCE_MS = 60;
+export const PREVIEW_POST_MAX_WAIT_MS = 150;
 
 interface WorkbenchOptions {
   name: string;
@@ -153,11 +162,15 @@ function useWorkbenchEditing(
     isHeld: locks.isHeld,
   });
   const previewVariables = shallowRef<PreviewVariables>({});
-  watch(design.previewVariables, (variables) => {
-    if (JSON.stringify(variables) !== JSON.stringify(previewVariables.value)) {
-      previewVariables.value = variables;
-    }
-  });
+  watchDebounced(
+    design.previewVariables,
+    (variables) => {
+      if (JSON.stringify(variables) !== JSON.stringify(previewVariables.value)) {
+        previewVariables.value = variables;
+      }
+    },
+    { debounce: PREVIEW_POST_DEBOUNCE_MS, maxWait: PREVIEW_POST_MAX_WAIT_MS },
+  );
   const overview = useMockupOverview({
     name: options.name,
     isOpen: mockup.isOverview,

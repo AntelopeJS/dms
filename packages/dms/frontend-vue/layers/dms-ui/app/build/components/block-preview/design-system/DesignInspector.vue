@@ -10,6 +10,7 @@ import {
   DESIGN_SCHEMES,
   type DesignRole,
   type DesignScheme,
+  type DesignValues,
 } from "../../../utils/designSystem";
 import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
@@ -41,6 +42,8 @@ const props = defineProps<{
   design: DesignSystem;
   /** The logo the dashboard draws in each scheme. */
   logos: Partial<Record<DesignScheme, string>>;
+  /** Every variable the design draws in each scheme, which the logo slots draw their background with. */
+  canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
 const { t } = useI18n();
@@ -168,7 +171,7 @@ function commitVision(): void {
         <DesignLogo
           :shown="logos"
           :own="own"
-          :values="shown"
+          :values="canvasValues ?? shown"
           :disabled="isLocked"
           @set="setLogo"
         />

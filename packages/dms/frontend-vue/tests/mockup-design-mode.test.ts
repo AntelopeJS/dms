@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/build/composables/block-preview/useMockupWorkbench";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
   flush,
@@ -110,7 +111,9 @@ describe("the Design system mode", () => {
       "none",
     );
   });
+});
 
+describe("a change made in the Design system mode", () => {
   it("writes a role's palette through design_update, and undo and redo write it back and again (fails when a change is not one history entry)", async () => {
     await openDesign();
     await pickPalette("secondary", "rose");
@@ -155,6 +158,10 @@ describe("the Design system mode", () => {
     picker.value = "#ff2056";
     picker.dispatchEvent(new Event("input"));
     await settle();
+    await new Promise((resolve) =>
+      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
+    );
+    await settle();
 
     expect(runtime.design.writes).toEqual([]);
     const sent = viewer.posted.filter(
@@ -165,6 +172,39 @@ describe("the Design system mode", () => {
         light: { "--ui-color-primary-500": "#ff2056" },
         dark: { "--ui-color-primary-500": "#ff2056" },
       },
+    });
+  });
+
+  it("posts a drag's variables to the previews at most once per wait, and its last step at the end (fails when every step redraws the frames)", async () => {
+    await openDesign();
+    viewer.posted.length = 0;
+    const picker = find("[data-dms-design-seed-picker]");
+    if (!(picker instanceof HTMLInputElement))
+      throw new Error("no seed picker");
+
+    for (const hex of [
+      "#100000",
+      "#200000",
+      "#300000",
+      "#400000",
+      "#500000",
+      "#600000",
+    ]) {
+      picker.value = hex;
+      picker.dispatchEvent(new Event("input"));
+      await settle();
+    }
+    await new Promise((resolve) =>
+      setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS),
+    );
+    await settle();
+
+    const sent = viewer.posted.filter(
+      (message) => message.type === "variables",
+    );
+    expect(sent.length).toBeLessThan(3);
+    expect(sent.at(-1)).toMatchObject({
+      variables: { light: { "--ui-color-primary-500": "#600000" } },
     });
   });
 
