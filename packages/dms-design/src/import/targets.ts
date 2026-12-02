@@ -98,8 +98,8 @@ export function normalName(name: string): string {
 const VOCABULARY_NAMES: readonly Vocabulary[] = ["shadcn", "material", "ios"];
 
 /** The vocabulary whose signature names the source uses, if any. */
-export function recognize(names: readonly string[]): Vocabulary | undefined {
-  const known = new Set(names.map(normalName));
+export function recognize(names: Iterable<string>): Vocabulary | undefined {
+  const known = new Set([...new Set(names)].map(normalName));
   return VOCABULARY_NAMES.find((vocabulary) =>
     SIGNATURES[vocabulary].every((name) => known.has(name)),
   );

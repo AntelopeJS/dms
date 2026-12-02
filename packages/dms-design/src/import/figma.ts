@@ -200,6 +200,7 @@ function readTyped(token: FoundToken, name: string): Reading {
 export function importFigma(files: readonly ImportFile[]): ImportProposal {
   const modes = files.map(modeFile);
   const collector = new Collector();
+  const ids = new Set<string>();
   const byCollection = new Map<string, ModeFile[]>();
   for (const file of modes)
     byCollection.set(file.collection, [
@@ -223,6 +224,7 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
               : undefined;
       for (const token of walkTokens(file.json)) {
         const id = token.path.join("/");
+        ids.add(id);
         if (context === undefined) {
           const medium =
             file.mode !== undefined &&
@@ -260,9 +262,6 @@ export function importFigma(files: readonly ImportFile[]): ImportProposal {
       }
     }
   }
-  const ids = modes.flatMap((file) =>
-    walkTokens(file.json).map((token) => token.path.join("/")),
-  );
   const placer = new Placer(recognize(ids));
   const place = (id: string, type: TokenType): Placement => {
     const known = placer.known(id, id);
