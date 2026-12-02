@@ -8,4 +8,6 @@ beforeEach(() => {
     remove: vi.fn(),
   }));
   installApiErrorRuntime();
+  if (!("useDmsAppConfig" in globalThis))
+    vi.stubGlobal("useDmsAppConfig", () => ({}));
 });

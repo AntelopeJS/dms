@@ -1,3 +1,4 @@
+import { type ComputedRef, computed } from "vue";
 import { tv } from "tailwind-variants";
 import {
   isBoolean,
@@ -88,18 +89,42 @@ function aboveDms(value: ConfigValue, dmsValue: ConfigValue): ConfigValue {
   return isSameValue(value, dmsValue) ? undefined : value;
 }
 
-/**
- * The tailwind-variants config the app's layers set under `ui[key]` to
- * restyle an atom, or none. The DMS's own config under the key, for the Nuxt
- * UI component of that name, is left out.
- */
-export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
-  const ui = useDmsAppConfig().ui;
+function readOverride(
+  config: ReturnType<typeof useDmsAppConfig>,
+  key: DmsAtomKey,
+): ConfigRecord | undefined {
+  const ui = config.ui;
   const value = isObject(ui) && !isNull(ui) ? ui[key] : undefined;
   if (!isConfigRecord(value)) return undefined;
   const atom: DmsAtom = DMS_ATOMS[key];
   const above = aboveDms(value, atom.nuxtUi);
   return isRecord(above) ? above : undefined;
+}
+
+const overrides = new WeakMap<
+  ReturnType<typeof useDmsAppConfig>,
+  Map<DmsAtomKey, ComputedRef<ConfigRecord | undefined>>
+>();
+
+/**
+ * The tailwind-variants config the app's layers set under `ui[key]` to
+ * restyle an atom, or none. The DMS's own config under the key, for the Nuxt
+ * UI component of that name, is left out. It is read once per app config,
+ * and again when a development edit changes the config.
+ */
+export function themeOverride(key: DmsAtomKey): ConfigRecord | undefined {
+  const config = useDmsAppConfig();
+  let byKey = overrides.get(config);
+  if (!byKey) {
+    byKey = new Map();
+    overrides.set(config, byKey);
+  }
+  let override = byKey.get(key);
+  if (!override) {
+    override = computed(() => readOverride(config, key));
+    byKey.set(key, override);
+  }
+  return override.value;
 }
 
 /**

@@ -1,12 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defu } from "defu";
+import { reactive } from "vue";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import { themeOverride } from "../layers/dms-ui/app/entries/utils/atoms";
 
-/** The app config the renderer builds: the layers merged, highest first. */
+/** The app config the renderer builds: copies of the layers merged, highest first. */
 function useLayers(...layers: object[]) {
-  const merged = defu({}, ...layers, dmsAppConfig);
+  const merged = reactive(
+    defu(
+      {},
+      ...[...layers, dmsAppConfig].map((layer) => structuredClone(layer)),
+    ),
+  );
   vi.stubGlobal("useDmsAppConfig", () => merged);
+  return merged;
 }
 
 afterEach(() => {
@@ -64,6 +71,15 @@ describe("themeOverride", () => {
     useLayers({ ui: { tableTabs: tabs } });
 
     expect(themeOverride("tableTabs")).toEqual(tabs);
+  });
+
+  it("follows a development edit of the app config, made in place", () => {
+    const config = useLayers();
+    expect(themeOverride("badge")).toBeUndefined();
+
+    config.ui.badge.slots.base = "rounded-none";
+
+    expect(themeOverride("badge")).toEqual({ slots: { base: "rounded-none" } });
   });
 
   it("gives nothing for a key no layer sets, or sets to something else than a config", () => {
