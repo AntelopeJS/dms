@@ -1,4 +1,14 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
@@ -335,6 +345,27 @@ describe("[unit] Convert to reusable component: POST /api/mockup-components", ()
         },
       },
     });
+  });
+
+  it("refuses to write through a design/components that links out of design/, and writes nothing there (fails a conversion that follows the link)", async () => {
+    const outside = await mkdtemp(join(tmpdir(), "dms-outside-design-"));
+    const components = join(served().dir, "design", "components");
+    const kept = `${components}-kept`;
+    await rename(components, kept);
+    await symlink(outside, components);
+    try {
+      const response = await served().owner.post(CONVERT, {
+        component: "escaped",
+        node: { type: "Composition", options: { tree: INLINE } },
+      });
+
+      expect(response.status).to.equal(400);
+      expect(await readdir(outside)).to.deep.equal([]);
+    } finally {
+      await rm(components);
+      await rename(kept, components);
+      await rm(outside, { recursive: true, force: true });
+    }
   });
 
   it("refuses a node that is no custom section, a name outside design/components and a tree out of the atoms' contract (fails a conversion that writes any of them)", async () => {

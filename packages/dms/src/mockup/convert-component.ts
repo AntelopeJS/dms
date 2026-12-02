@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { HTTPResult } from "@antelopejs/interface-api";
 import {
@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 import {
   compositionsDirectory,
+  isInside,
   readDefinition,
 } from "../utils/named-compositions";
 import { COMPOSITION_TYPE, compositionUseOf } from "./compositions";
@@ -69,13 +70,24 @@ export function convertedSection(
 }
 
 async function createDefinition(
-  file: string,
+  projectRoot: string,
+  name: string,
   definition: JsonObject,
 ): Promise<void> {
-  await mkdir(join(file, ".."), { recursive: true });
+  const directory = compositionsDirectory(projectRoot);
+  await mkdir(directory, { recursive: true });
+  const [design, resolved] = await Promise.all([
+    realpath(join(projectRoot, "design")),
+    realpath(directory),
+  ]);
+  if (!isInside(design, resolved)) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.mockup.components_link_out",
+    });
+  }
   try {
     await writeFile(
-      file,
+      join(resolved, `${name}.json`),
       `${JSON.stringify(definition, null, JSON_INDENT)}\n`,
       { flag: "wx" },
     );
@@ -125,10 +137,7 @@ export async function convertSection(
   if (!read.ok) {
     throw new HTTPResult(HTTP_BAD_REQUEST, { message: read.reason });
   }
-  await createDefinition(
-    join(compositionsDirectory(projectRoot), `${component}.json`),
-    converted.definition,
-  );
+  await createDefinition(projectRoot, component, converted.definition);
   return {
     node: converted.node,
     file: `design/components/${component}.json`,

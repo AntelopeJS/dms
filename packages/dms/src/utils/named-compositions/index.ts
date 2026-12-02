@@ -102,7 +102,8 @@ function readText(text: string): DefinitionRead {
   }
 }
 
-function isInside(directory: string, path: string): boolean {
+/** Whether `path` is `directory` or lies under it, both already resolved. */
+export function isInside(directory: string, path: string): boolean {
   const to = relative(directory, path);
   return to !== ".." && !to.startsWith(`..${sep}`) && !isAbsolute(to);
 }
