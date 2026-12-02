@@ -94,7 +94,7 @@ These references are refused where they stand:
 
 Every set and modifier under `sets` and `modifiers` is checked with the references it holds, whether `resolutionOrder` lists it or not, and also where a reference that lists it overrides its sources or contexts.
 
-A design file nests at most 64 levels, a chain of references holds at most 64 references, and a resolver document expands to at most 10000 sources, each reference to a set counting the sources it takes. Past these bounds the reader reports a problem instead of running out of stack or time.
+A design file nests at most 64 levels, a chain of references holds at most 64 references, a chain of token aliases at most 64 aliases, and reading a resolver document expands at most 10000 sources, each reference to a set counting the sources it takes. Past these bounds the reader reports a problem instead of running out of stack or time.
 
 ### Tokens
 

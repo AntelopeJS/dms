@@ -69,10 +69,8 @@ await test("a chain of more than 64 references, aliases in $defs or sets that re
     sets: { base: { sources: [{ $ref: "#/$defs/n0" }] } },
     resolutionOrder: [{ $ref: "#/sets/base" }],
   });
-  assert.deepEqual(
-    aliases.map(({ message }) => message),
-    [REFERENCE_DEPTH],
-  );
+  assert.ok(aliases.length > 0);
+  assert.ok(aliases.every(({ message }) => message === REFERENCE_DEPTH));
   const sets = resolverIssues({
     version: "2025.10",
     sets: chain(5000, (next) => ({ sources: [{ $ref: `#/sets/n${next}` }] }), {

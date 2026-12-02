@@ -132,6 +132,10 @@ class ResolverReader {
   orderLayers(entry: JsonValue, index: number): TokenLayer[] {
     const at = ["resolutionOrder", String(index)];
     if (!isReference(entry)) return this.inlineLayers(entry, at);
+    return this.deeper(at, [], () => this.referencedLayers(entry, at));
+  }
+
+  private referencedLayers(entry: JsonObject, at: Pointer): TokenLayer[] {
     const landing = this.follow(entry, at, "resolutionOrder", []);
     if (landing === undefined) return [];
     const declared = declaredAt(landing.place);
@@ -267,12 +271,21 @@ class ResolverReader {
     if (!isReference(entry)) {
       return [readTokens(entry, this.file, this.source.issues)];
     }
+    return this.deeper(at, [], () =>
+      this.referencedTokens(entry, at, followed),
+    );
+  }
+
+  private referencedTokens(
+    entry: JsonObject,
+    at: Pointer,
+    followed: readonly string[],
+  ): (readonly SourceToken[])[] {
     const landing = this.follow(entry, at, "source", followed);
     if (landing === undefined) return [];
     const declared = declaredAt(landing.place);
-    if (declared?.kind === "sets") {
-      return this.deeper(at, [], () => this.setTokens(landing, declared.place));
-    }
+    if (declared?.kind === "sets")
+      return this.setTokens(landing, declared.place);
     return [
       readTokens(landing.value, landing.file, this.source.issues, {
         file: this.file,
