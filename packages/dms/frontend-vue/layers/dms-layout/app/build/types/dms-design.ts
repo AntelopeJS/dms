@@ -1,0 +1,40 @@
+import type { Role } from "@antelopejs/dms-design";
+
+/** A logo of one slot, as URLs the dashboard serves: its light file, and its dark file when the design system names one. */
+export interface DmsDesignLogo {
+  readonly light: string;
+  readonly dark?: string;
+}
+
+/** The brand of the project's `design/`: the application name and the logo of each slot. */
+export interface DmsDesignBrand {
+  readonly name?: string;
+  readonly logo?: {
+    readonly alt?: string;
+    readonly default?: DmsDesignLogo;
+    readonly collapsed?: DmsDesignLogo;
+    readonly favicon?: DmsDesignLogo;
+    readonly email?: DmsDesignLogo;
+  };
+}
+
+/** The default export of `virtual:dms-design`: the design system the DMS compiles from its default and the project's `design/`. */
+export interface DmsDesign {
+  /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
+  readonly uiColors: Readonly<Partial<Record<Role, string>>>;
+  /** The role each DMS input role follows. */
+  readonly inputRoles: Readonly<Record<string, Role>>;
+  readonly brand: DmsDesignBrand;
+}
+
+/** The default export of `virtual:dms-design/resolved`: the CSS value of each token variable in light and in dark, at normal contrast. */
+export interface DmsDesignResolved {
+  readonly light: Readonly<Record<string, string>>;
+  readonly dark: Readonly<Record<string, string>>;
+}
+
+/** What the development server sends with `dms:design-changed`, after a file of the project's `design/` changed. */
+export interface DmsDesignChange {
+  /** The file, relative to `design/`, with `/` separators. */
+  readonly file: string;
+}
