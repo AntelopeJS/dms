@@ -1,4 +1,4 @@
-import type { DmsDesign } from "../../layers/dms-layout/app/build/types/dms-design";
+import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
 
 export default {
   uiColors: {
