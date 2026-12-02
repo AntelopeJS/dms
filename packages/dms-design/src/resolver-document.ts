@@ -1,6 +1,18 @@
 import { z } from "zod";
 import { AXES, type Axis, type AxisCondition } from "./axes";
-import { isJsonObject, isString, type JsonValue, property } from "./json";
+import {
+  isJsonObject,
+  isString,
+  type JsonObject,
+  type JsonValue,
+} from "./json";
+import {
+  formatPointer,
+  fragmentPointer,
+  holds,
+  type Pointer,
+  valueAt,
+} from "./json-pointer";
 import { resolvePath } from "./relative-path";
 import { readJson, schemaIssues, type SourceFiles } from "./source-files";
 import { readTokens, type SourceToken } from "./token-documents";
@@ -27,6 +39,12 @@ const metadata = {
   description: z.string().optional(),
   $extensions: z.record(z.string(), z.json()).optional(),
 };
+const setSchema = z.strictObject({ ...metadata, sources });
+const modifierSchema = z.strictObject({
+  ...metadata,
+  default: z.string().optional(),
+  contexts: z.record(z.string(), sources),
+});
 
 const resolverSchema = z.strictObject({
   $schema: z.string().optional(),
@@ -35,38 +53,28 @@ const resolverSchema = z.strictObject({
   name: z.string().optional(),
   description: z.string().optional(),
   version: z.literal("2025.10"),
-  sets: z
-    .record(z.string(), z.strictObject({ ...metadata, sources }))
-    .optional(),
-  modifiers: z
-    .record(
-      z.string(),
-      z.strictObject({
-        ...metadata,
-        default: z.string().optional(),
-        contexts: z.record(z.string(), sources),
-      }),
-    )
-    .optional(),
+  sets: z.record(z.string(), setSchema).optional(),
+  modifiers: z.record(z.string(), modifierSchema).optional(),
   resolutionOrder: z.array(z.json()),
 });
 
-type ResolverDocument = z.output<typeof resolverSchema>;
+type Position = "source" | "resolutionOrder";
 
-const POINTER = /^#\/(sets|modifiers)\/([^/]+)$/u;
-const SET_POINTER = /^#\/sets\/([^/]+)$/u;
-
-interface Step {
-  readonly kind: "sets" | "modifiers";
-  readonly name: string;
+interface Landing {
+  readonly value: JsonValue;
+  readonly file: string;
+  readonly place: Pointer | undefined;
+  readonly overriddenKeys: ReadonlySet<string>;
+  readonly overridesAt: Pointer;
+  readonly followed: readonly string[];
 }
 
 function isAxis(name: string): name is Axis {
   return Object.hasOwn(AXES, name);
 }
 
-function isMessage(step: Step | string): step is string {
-  return typeof step === "string";
+function isReference(value: JsonValue): value is JsonObject {
+  return isJsonObject(value) && Object.hasOwn(value, "$ref");
 }
 
 function own<T>(
@@ -78,161 +86,276 @@ function own<T>(
     : undefined;
 }
 
-function pointerName(segment: string): string {
-  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
+function declaredAt(
+  place: Pointer | undefined,
+): { readonly kind: "sets" | "modifiers"; readonly name: string } | undefined {
+  if (place?.length !== 2) return undefined;
+  const [kind, name] = place;
+  return kind === "sets" || kind === "modifiers" ? { kind, name } : undefined;
 }
 
-function stepOf(entry: JsonValue): Step | string {
-  if (!isJsonObject(entry) || !Object.hasOwn(entry, "$ref")) {
-    return "inline sets and modifiers are not supported: declare it under sets or modifiers and reference it";
-  }
-  const reference = property(entry, "$ref");
-  if (Object.keys(entry).length !== 1 || !isString(reference)) {
-    return "a reference holds a $ref string and nothing else";
-  }
-  const match = POINTER.exec(reference);
-  const segment = match?.[2];
-  if (match === null || segment === undefined) {
-    return `${reference} must point at #/sets/<name> or #/modifiers/<name>`;
-  }
-  return {
-    kind: match[1] === "sets" ? "sets" : "modifiers",
-    name: pointerName(segment),
-  };
+function entriesUnder(
+  landing: Landing,
+  key: string,
+): { readonly at: Pointer; readonly followed: readonly string[] } {
+  return landing.place !== undefined && !landing.overriddenKeys.has(key)
+    ? { at: [...landing.place, key], followed: landing.followed }
+    : {
+        at: [...landing.overridesAt, key],
+        followed: landing.followed.slice(0, -1),
+      };
 }
 
 class ResolverReader {
-  readonly #cache = new Map<string, readonly SourceToken[]>();
+  readonly #files = new Map<string, JsonValue | undefined>();
 
   constructor(
     private readonly source: SourceFiles,
     private readonly file: string,
-    private readonly document: ResolverDocument,
+    private readonly document: JsonValue,
   ) {}
 
-  report(path: string, message: string): void {
-    this.source.issues.push({ file: this.file, path, message });
+  orderLayers(entry: JsonValue, index: number): TokenLayer[] {
+    const at = ["resolutionOrder", String(index)];
+    if (!isReference(entry)) {
+      this.report(
+        at,
+        "inline sets and modifiers are not supported: declare it under sets or modifiers and reference it",
+      );
+      return [];
+    }
+    const landing = this.follow(entry, at, "resolutionOrder", []);
+    if (landing === undefined) return [];
+    const declared = declaredAt(landing.place);
+    if (declared?.kind === "sets") {
+      return this.setTokens(landing).map((tokens) => ({
+        when: undefined,
+        tokens,
+      }));
+    }
+    if (declared?.kind === "modifiers") {
+      return this.modifierLayers(declared.name, landing);
+    }
+    this.report(
+      at,
+      `${landing.place === undefined ? landing.file : formatPointer(landing.place)} is neither a set, #/sets/<name>, nor a modifier, #/modifiers/<name>`,
+    );
+    return [];
   }
 
-  sourceTokens(
+  private report(at: Pointer, message: string): void {
+    this.source.issues.push({ file: this.file, path: at.join("."), message });
+  }
+
+  private sourceTokens(
     entry: JsonValue,
-    path: string,
-    sets: readonly string[],
+    at: Pointer,
+    followed: readonly string[],
   ): (readonly SourceToken[])[] {
-    if (!isJsonObject(entry) || !Object.hasOwn(entry, "$ref")) {
+    if (!isReference(entry)) {
       return [readTokens(entry, this.file, this.source.issues)];
     }
-    const reference = property(entry, "$ref");
-    if (Object.keys(entry).length !== 1 || !isString(reference)) {
-      this.report(
-        path,
-        "a reference holds a $ref string and nothing else: write an override as a later source",
-      );
-      return [];
+    const landing = this.follow(entry, at, "source", followed);
+    if (landing === undefined) return [];
+    if (declaredAt(landing.place)?.kind === "sets") {
+      return this.setTokens(landing);
     }
-    if (reference.startsWith("#")) {
-      const segment = SET_POINTER.exec(reference)?.[1];
-      if (segment !== undefined) {
-        return this.setTokens(pointerName(segment), path, sets);
-      }
-      this.report(
-        path,
-        `${reference} is not a set: a source is inline tokens, a token file or a set, #/sets/<name>`,
-      );
-      return [];
-    }
-    if (reference.includes("#")) {
-      this.report(
-        path,
-        `${reference} points into a file: a source references a whole token file`,
-      );
-      return [];
-    }
-    const file = resolvePath(this.file, reference);
-    if (file === undefined) {
-      this.report(
-        path,
-        `${reference} must be a plain relative path that stays inside the design directory: no percent-encoding, no control character`,
-      );
-      return [];
-    }
-    return [this.tokenFile(file)];
+    return [
+      readTokens(landing.value, landing.file, this.source.issues, {
+        file: this.file,
+        keys: landing.overriddenKeys,
+      }),
+    ];
   }
 
-  setTokens(
-    name: string,
-    path: string,
-    sets: readonly string[],
-  ): (readonly SourceToken[])[] {
-    if (sets.includes(name)) {
-      const cycle = [...sets.slice(sets.indexOf(name)), name];
-      this.report(
-        path,
-        `is part of a reference cycle: ${cycle.map((set) => `#/sets/${set}`).join(" -> ")}`,
-      );
-      return [];
-    }
-    const set = own(this.document.sets, name);
-    if (set === undefined) {
-      this.report(path, `#/sets/${name} names no set`);
-      return [];
-    }
+  private setTokens(landing: Landing): (readonly SourceToken[])[] {
+    const set = this.parse(setSchema, landing);
+    if (set === undefined) return [];
+    const { at, followed } = entriesUnder(landing, "sources");
     return set.sources.flatMap((entry, index) =>
-      this.sourceTokens(entry, `sets.${name}.sources.${index}`, [
-        ...sets,
-        name,
-      ]),
+      this.sourceTokens(entry, [...at, String(index)], followed),
     );
   }
 
-  modifierLayers(name: string, path: string): TokenLayer[] {
-    const modifier = own(this.document.modifiers, name);
-    if (modifier === undefined) {
-      this.report(path, `#/modifiers/${name} names no modifier`);
-      return [];
-    }
+  private modifierLayers(name: string, landing: Landing): TokenLayer[] {
     if (!isAxis(name)) {
       this.report(
-        `modifiers.${name}`,
+        ["modifiers", name],
         `the DMS compiles the modifiers ${Object.keys(AXES).join(" and ")} only`,
       );
       return [];
     }
+    const modifier = this.parse(modifierSchema, landing);
+    if (modifier === undefined) return [];
     const expected = CONDITIONS.filter((condition) => condition.axis === name);
     const declared = Object.keys(modifier.contexts);
+    const { at, followed } = entriesUnder(landing, "contexts");
     if (
       declared.length !== expected.length ||
       !expected.every(({ context }) => declared.includes(context))
     ) {
       const contexts = expected.map(({ context }) => context).join(" and ");
-      this.report(`modifiers.${name}.contexts`, `must be exactly ${contexts}`);
+      this.report(at, `must be exactly ${contexts}`);
       return [];
     }
     if (
       modifier.default !== undefined &&
       !declared.includes(modifier.default)
     ) {
-      this.report(`modifiers.${name}.default`, "must name one of the contexts");
+      this.report(
+        entriesUnder(landing, "default").at,
+        "must name one of the contexts",
+      );
     }
     return expected.flatMap((when) =>
       (own(modifier.contexts, when.context) ?? []).flatMap((entry, index) =>
         this.sourceTokens(
           entry,
-          `modifiers.${name}.contexts.${when.context}.${index}`,
-          [],
+          [...at, when.context, String(index)],
+          followed,
         ).map((tokens) => ({ when, tokens })),
       ),
     );
   }
 
-  private tokenFile(file: string): readonly SourceToken[] {
-    const cached = this.#cache.get(file);
-    if (cached !== undefined) return cached;
-    const json = readJson(this.source, file);
-    const tokens =
-      json === undefined ? [] : readTokens(json, file, this.source.issues);
-    this.#cache.set(file, tokens);
-    return tokens;
+  private parse<T>(schema: z.ZodType<T>, landing: Landing): T | undefined {
+    const parsed = schema.safeParse(landing.value);
+    if (parsed.success) return parsed.data;
+    this.source.issues.push(
+      ...schemaIssues(this.file, parsed.error, landing.overridesAt),
+    );
+    return undefined;
+  }
+
+  private follow(
+    entry: JsonObject,
+    at: Pointer,
+    position: Position,
+    followed: readonly string[],
+  ): Landing | undefined {
+    const { $ref: reference, ...beside } = entry;
+    if (!isString(reference)) {
+      this.report(at, "$ref must be a string");
+      return undefined;
+    }
+    const landing = reference.startsWith("#")
+      ? this.inDocument(reference, at, position, followed)
+      : this.tokenFile(reference, at, followed);
+    if (landing === undefined || Object.keys(beside).length === 0) {
+      return landing;
+    }
+    if (!isJsonObject(landing.value)) {
+      this.report(
+        at,
+        `${reference} is not an object, so the keys beside $ref have nothing to override`,
+      );
+      return undefined;
+    }
+    return {
+      ...landing,
+      value: { ...landing.value, ...beside },
+      overriddenKeys: new Set([
+        ...landing.overriddenKeys,
+        ...Object.keys(beside),
+      ]),
+      overridesAt: at,
+    };
+  }
+
+  private inDocument(
+    reference: string,
+    at: Pointer,
+    position: Position,
+    followed: readonly string[],
+  ): Landing | undefined {
+    const place = fragmentPointer(reference.slice(1));
+    if (place === undefined) {
+      this.report(
+        at,
+        `${reference} is not a JSON pointer: #/ then the keys, / written ~1 and ~ written ~0`,
+      );
+      return undefined;
+    }
+    if (place[0] === "resolutionOrder") {
+      this.report(
+        at,
+        `${reference}: nothing may reference a resolutionOrder item`,
+      );
+      return undefined;
+    }
+    if (place[0] === "modifiers" && position === "source") {
+      this.report(
+        at,
+        `${reference}: only resolutionOrder references a modifier, not a set or a context`,
+      );
+      return undefined;
+    }
+    const written = formatPointer(place);
+    const start = followed.indexOf(written);
+    if (start !== -1) {
+      this.report(
+        at,
+        `is part of a reference cycle: ${[...followed.slice(start), written].join(" -> ")}`,
+      );
+      return undefined;
+    }
+    if (holds(place, at)) {
+      this.report(
+        at,
+        `${reference} holds this reference, so it would include itself`,
+      );
+      return undefined;
+    }
+    const value = valueAt(this.document, place);
+    if (value === undefined) {
+      this.report(at, `${reference} points at nothing in the document`);
+      return undefined;
+    }
+    return isReference(value)
+      ? this.follow(value, place, position, [...followed, written])
+      : {
+          value,
+          file: this.file,
+          place,
+          overriddenKeys: new Set(),
+          overridesAt: at,
+          followed: [...followed, written],
+        };
+  }
+
+  private tokenFile(
+    reference: string,
+    at: Pointer,
+    followed: readonly string[],
+  ): Landing | undefined {
+    if (reference.includes("#")) {
+      this.report(
+        at,
+        `${reference} points into a file: a reference names a whole token file`,
+      );
+      return undefined;
+    }
+    const file = resolvePath(this.file, reference);
+    if (file === undefined) {
+      this.report(
+        at,
+        `${reference} must be a plain relative path that stays inside the design directory: no percent-encoding, no control character`,
+      );
+      return undefined;
+    }
+    if (!this.#files.has(file))
+      this.#files.set(file, readJson(this.source, file));
+    const value = this.#files.get(file);
+    return value === undefined
+      ? undefined
+      : {
+          value,
+          file,
+          place: undefined,
+          overriddenKeys: new Set(),
+          overridesAt: at,
+          followed,
+        };
   }
 }
 
@@ -244,18 +367,8 @@ export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
     source.issues.push(...schemaIssues(file, parsed.error));
     return [];
   }
-  const reader = new ResolverReader(source, file, parsed.data);
-  return parsed.data.resolutionOrder.flatMap((entry, index) => {
-    const path = `resolutionOrder.${index}`;
-    const step = stepOf(entry);
-    if (isMessage(step)) {
-      reader.report(path, step);
-      return [];
-    }
-    return step.kind === "sets"
-      ? reader
-          .setTokens(step.name, path, [])
-          .map((tokens) => ({ when: undefined, tokens }))
-      : reader.modifierLayers(step.name, path);
-  });
+  const reader = new ResolverReader(source, file, json);
+  return parsed.data.resolutionOrder.flatMap((entry, index) =>
+    reader.orderLayers(entry, index),
+  );
 }

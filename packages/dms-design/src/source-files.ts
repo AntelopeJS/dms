@@ -49,12 +49,16 @@ function issueAt(
     : { file, path: path.map(String).join("."), message };
 }
 
-export function schemaIssues(file: string, error: z.ZodError): DesignIssue[] {
+export function schemaIssues(
+  file: string,
+  error: z.ZodError,
+  at: readonly PropertyKey[] = [],
+): DesignIssue[] {
   return error.issues.flatMap((issue) =>
     issue.code === "unrecognized_keys"
       ? issue.keys.map((key) =>
-          issueAt(file, [...issue.path, key], "is not a known field"),
+          issueAt(file, [...at, ...issue.path, key], "is not a known field"),
         )
-      : [issueAt(file, issue.path, issue.message)],
+      : [issueAt(file, [...at, ...issue.path], issue.message)],
   );
 }

@@ -57,8 +57,13 @@ const UNSUPPORTED_PROPERTIES = new Map([
   ["$root", "root tokens are not supported: give the token a name"],
 ]);
 
-interface Walk {
+interface Overrides {
   readonly file: string;
+  readonly keys: ReadonlySet<string>;
+}
+
+interface Walk {
+  readonly fileOf: (path: readonly string[]) => string;
   readonly issues: DesignIssue[];
   readonly tokens: SourceToken[];
 }
@@ -72,7 +77,7 @@ function isAlias(value: JsonValue): value is string {
 }
 
 function report(walk: Walk, path: readonly string[], message: string): void {
-  walk.issues.push({ file: walk.file, path: path.join("."), message });
+  walk.issues.push({ file: walk.fileOf(path), path: path.join("."), message });
 }
 
 function reportType(
@@ -155,7 +160,7 @@ function visitToken(
   }
   const type = declared ?? inherited;
   const raw = property(token, "$value");
-  const file = walk.file;
+  const file = walk.fileOf(path);
   if (raw === undefined) return;
   if (isAlias(raw)) {
     const target = raw.slice(1, -1);
@@ -226,6 +231,7 @@ export function readTokens(
   document: JsonValue,
   file: string,
   issues: DesignIssue[],
+  overrides: Overrides = { file, keys: new Set() },
 ): SourceToken[] {
   if (!isJsonObject(document)) {
     issues.push({
@@ -234,7 +240,11 @@ export function readTokens(
     });
     return [];
   }
-  const walk: Walk = { file, issues, tokens: [] };
+  const walk: Walk = {
+    fileOf: ([key]) => (overrides.keys.has(key) ? overrides.file : file),
+    issues,
+    tokens: [],
+  };
   visitGroup(walk, document, [], undefined);
   return walk.tokens;
 }

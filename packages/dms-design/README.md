@@ -68,25 +68,38 @@ Every field is optional. Paths are relative to the folder, written plain, withou
 
 ### The resolver
 
-The resolver document follows the DTCG 2025.10 resolver module. Its `sets` apply under every input. Its modifiers are the two axes the DMS compiles, each with exactly these contexts:
+The resolver document follows the DTCG 2025.10 resolver module, `"version": "2025.10"`. Its `sets` apply under every input. Its modifiers are the two axes the DMS compiles, each with exactly these contexts:
 
 - `theme`: `light` and `dark`;
 - `contrast`: `normal` and `increased`.
 
-A context may hold no source (`"normal": []`). The `resolutionOrder` references the sets and the modifiers, in order. A source, in a set or in a context, is one of:
+A context may hold no source (`"normal": []`). The `resolutionOrder` references the sets and the modifiers, in order: `{ "$ref": "#/sets/base" }`, `{ "$ref": "#/modifiers/theme" }`. A source, in a set or in a context, is one of:
 
 - inline tokens;
 - a token file, `{ "$ref": "base.tokens.json" }`, relative to the resolver document;
-- a set, `{ "$ref": "#/sets/base" }`: its sources apply in its place, as if written there. A set may not reference itself, directly or through another set.
+- a set, `{ "$ref": "#/sets/base" }`: its sources apply in its place, as if written there;
+- any other place of the document, such as `{ "$ref": "#/$defs/brand" }` or `{ "$ref": "#/sets/base/sources/0" }`: the tokens or the source found there.
 
-Any other reference is refused: a modifier or a `resolutionOrder` item, which the resolver module forbids; `$defs` or any other pointer; a part of a file, `base.tokens.json#/color`; a file outside the folder or on the network; a reference with keys beside `$ref`.
+A pointer is a JSON pointer in its URI fragment form: `#/sets/brand%20colors` names the set `brand colors`, and a key writes `/` as `~1` and `~` as `~0`. `$defs` may hold anything, and only what a reference points at in it is read. A resolver bundled into one file, each token file under `$defs`, reads like the resolver and its files.
+
+The keys beside a `$ref` override the keys of what it references, each key replaced whole. `{ "$ref": "base.tokens.json", "color": { … } }` takes `color` from the reference and every other key from the file: a group beside `$ref` replaces the file's group, it does not merge with it. Beside a reference to a set or a modifier, the keys override its own keys, such as a set's `sources` or a modifier's `default`, and a key that a set or a modifier does not have is refused.
+
+These references are refused where they stand:
+
+- a modifier referenced from a set or a context, and any `resolutionOrder` item, which the resolver module forbids;
+- a reference that reaches itself, through other references or by pointing at a place that holds it;
+- a pointer to nothing;
+- a part of a file, `base.tokens.json#/color`;
+- a file outside the folder or on the network, or a file path with a percent-escape or a control character.
+
+Inline sets and modifiers in `resolutionOrder` are refused too.
 
 ### Tokens
 
 Token files follow the DTCG 2025.10 format, with these limits, since every token must reach the CSS:
 
 - The types are `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`, `shadow`, `strokeStyle` (a keyword), `border` and `transition`. `typography` and `gradient` have no single CSS value and are refused.
-- An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. JSON Pointer references, `$extends` and `$root` are refused.
+- An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. A `$ref` inside a token (the format's JSON Pointer alias), `$extends` and `$root` are refused.
 - A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
 - An sRGB color with a `hex` must have components that round to that hex.
 
