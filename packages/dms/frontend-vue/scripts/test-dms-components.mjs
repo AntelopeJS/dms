@@ -250,12 +250,14 @@ assert.deepEqual(
       'const layout = { componentName: "dms-table-root" };',
       'const email = CustomComponent("DmsSecurityEmail");',
       'const card = CustomComponent("DmsCardPanel");',
+      'const group = section({ title: "Theme", component: "DmsMenuSort" });',
     ].join("\n"),
     screen: "<DmsTableRoot />",
   }),
   [
     `src/pages/home.ts:1: \`DmsTableRoot\` ${INTERNAL}`,
     `src/pages/home.ts:2: \`dms-table-root\` ${INTERNAL}`,
+    `src/pages/home.ts:5: \`DmsMenuSort\` ${INTERNAL}`,
   ],
 );
 

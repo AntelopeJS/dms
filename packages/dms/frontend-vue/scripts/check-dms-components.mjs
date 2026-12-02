@@ -358,6 +358,31 @@ function fileStrings({ file, source }, tools) {
 }
 
 /**
+ * @param {SourceText} sourceText
+ * @param {Tools["ts"]} ts
+ * @returns {{ name: string, file: string, line: number }[]} Every string literal of the file that reads as a `Dms` component name, wherever it flows.
+ */
+function literals({ file, source }, ts) {
+  /** @type {{ name: string, file: string, line: number }[]} */
+  const found = [];
+  /** @param {import("typescript").Node} node */
+  const visit = (node) => {
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+      DMS_NAME.test(node.text)
+    )
+      found.push({
+        name: node.text,
+        file,
+        line: lineAt(source, node.getStart()),
+      });
+    ts.forEachChild(node, visit);
+  };
+  visit(parseScript(file, source, ts));
+  return found;
+}
+
+/**
  * @param {string[]} roots
  * @param {RegExp} pattern
  * @returns {SourceText[]} The files under `roots` whose path matches `pattern`, with their text.
@@ -451,12 +476,11 @@ async function inspect({ layer, sources = [] }) {
   const layerStrings = layerFiles.flatMap((file) => fileStrings(file, tools));
   const known = await knownNames(root, layerStrings, tools);
   const read = new Set(layerFiles.map(({ file }) => file));
-  const sourceStrings = readSources(
+  const sourceTexts = readSources(
     sources.map((source) => resolve(source)),
     /\.[cm]?ts$/,
-  )
-    .filter(({ file }) => !read.has(file))
-    .flatMap((file) => fileStrings(file, tools));
+  ).filter(({ file }) => !read.has(file));
+  const sourceStrings = sourceTexts.flatMap((file) => fileStrings(file, tools));
   const diagnostics = [...layerStrings, ...sourceStrings]
     .filter(({ kind }) => ["vue", "builder", "componentName"].includes(kind))
     .filter((use) => DMS_NAME.test(use.name) && !isKnown(use, known))
@@ -465,8 +489,8 @@ async function inspect({ layer, sources = [] }) {
         `${relative(process.cwd(), file)}:${line}: \`${name}\` is no component the installed @antelopejs/dms, @antelopejs/dms-frontend or this layer registers`,
     );
   const internal = dmsInternalComponents(tools.ts);
-  const internalUses = sourceStrings
-    .filter(({ kind }) => kind === "builder" || kind === "componentName")
+  const internalUses = sourceTexts
+    .flatMap((file) => literals(file, tools.ts))
     .filter(({ name }) => internal.has(componentKey(name)))
     .map(
       ({ file, line, name }) =>
