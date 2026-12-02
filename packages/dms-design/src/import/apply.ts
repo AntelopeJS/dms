@@ -16,6 +16,7 @@ import {
   type ImportProposal,
   type ImportRow,
   type ImportValue,
+  reaches,
   targetPath,
 } from "./proposal";
 
@@ -142,6 +143,19 @@ class Writer {
       const entry =
         value === undefined ? undefined : this.entry(row, value, context);
       if (entry !== undefined) this.write(context, path, entry);
+      else if (context === "base" && value?.kind === "alias")
+        this.writeThemes(row, path, value.row);
+    }
+  }
+
+  private writeThemes(row: ImportRow, path: string, target: string): void {
+    for (const theme of ["light", "dark"] as const) {
+      const literal =
+        row.values[theme] === undefined
+          ? this.literal(target, theme)
+          : undefined;
+      if (literal?.type === row.type)
+        this.write(theme, path, { type: row.type, value: dtcgValue(literal) });
     }
   }
 
@@ -221,10 +235,8 @@ class Writer {
     const target = this.#rows.get(value.row);
     const path = this.#placements.get(value.row);
     const reachable =
-      target?.type === row.type &&
-      CONTEXT_FALLBACKS[context].some(
-        (each) => target.values[each] !== undefined,
-      );
+      target?.type === row.type && reaches(target.values, context);
+
     if (path !== undefined && reachable)
       return { type: row.type, value: `{${path}}` };
     const literal = this.literal(value.row, context);

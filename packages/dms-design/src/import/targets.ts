@@ -157,7 +157,7 @@ const FAMILY_NAMES: readonly Family[] = ["text", "bg", "border"];
 
 const LEVELS: readonly (readonly [string, readonly string[]])[] = [
   ["", ["primary", "default", "base", "main", "normal", "regular"]],
-  ["-muted", ["secondary", "muted", "subtle", "soft", "weak"]],
+  ["-muted", ["secondary", "muted", "soft", "weak"]],
   [
     "-dimmed",
     [

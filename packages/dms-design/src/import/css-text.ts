@@ -64,6 +64,35 @@ export function parseDuration(text: string): DurationValue | undefined {
   };
 }
 
+const GENERIC_FAMILIES = new Set([
+  "serif",
+  "sans-serif",
+  "monospace",
+  "cursive",
+  "fantasy",
+  "system-ui",
+  "ui-serif",
+  "ui-sans-serif",
+  "ui-monospace",
+  "ui-rounded",
+]);
+
+/** The note on a font stack the import ended with a generic family. */
+export const FALLBACK_NOTE =
+  "a generic family added after the imported fonts, which arrive without their files";
+
+/**
+ * The font stack with a generic family at its end, `monospace` for a mono
+ * font and `sans-serif` otherwise, when it has none: an imported font arrives
+ * without its files, and without a generic family the browser shows serif.
+ */
+export function withGenericFamily(families: readonly string[]): string[] {
+  if (families.some((family) => GENERIC_FAMILIES.has(family.toLowerCase())))
+    return [...families];
+  const mono = families.some((family) => /mono|code/iu.test(family));
+  return [...families, mono ? "monospace" : "sans-serif"];
+}
+
 /** A font stack: the families of a comma list, quotes removed. */
 export function parseFamilies(text: string): string[] | undefined {
   const families = splitTopLevel(text, /,/u).map((family) =>

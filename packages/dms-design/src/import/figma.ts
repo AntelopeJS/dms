@@ -7,9 +7,10 @@ import {
 } from "../json";
 import { LITERAL_SCHEMAS, type TokenType } from "../token-values";
 import { Collector, type Placement } from "./collect";
-import { parseFamilies } from "./css-text";
+import { FALLBACK_NOTE, parseFamilies, withGenericFamily } from "./css-text";
 import { type FoundToken, parseFile, walkTokens } from "./dtcg-tree";
 import {
+  isJsonList,
   isNumber,
   type Reading,
   readColor,
@@ -97,7 +98,7 @@ function scopesOf(extensions: JsonObject | undefined): readonly string[] {
     (nested !== undefined && isJsonObject(nested)
       ? property(nested, "scopes")
       : undefined);
-  return Array.isArray(scopes) ? scopes.filter(isString) : [];
+  return isJsonList(scopes) ? scopes.filter(isString) : [];
 }
 
 function readDimension(value: JsonValue): Reading {
@@ -147,12 +148,16 @@ function readTyped(token: FoundToken, name: string): Reading {
     case "fontFamily": {
       const families = isString(value)
         ? parseFamilies(value)
-        : Array.isArray(value)
+        : isJsonList(value)
           ? value.filter(isString)
           : undefined;
-      return families === undefined || families.length === 0
-        ? { kind: "invalid", reason: "a font family that is not text" }
-        : { value: { type: "fontFamily", value: families } };
+      if (families === undefined || families.length === 0)
+        return { kind: "invalid", reason: "a font family that is not text" };
+      const stack = withGenericFamily(families);
+      return {
+        value: { type: "fontFamily", value: stack },
+        note: stack.length > families.length ? FALLBACK_NOTE : undefined,
+      };
     }
     case "fontWeight": {
       const parsed = LITERAL_SCHEMAS.fontWeight.safeParse(

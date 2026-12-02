@@ -14,6 +14,13 @@ export type Reading =
   | { readonly value: TypedValue; readonly note?: string }
   | { readonly kind: LeftoverKind; readonly reason: string };
 
+/** A JSON array. */
+export function isJsonList(
+  value: JsonValue | undefined,
+): value is readonly JsonValue[] {
+  return Array.isArray(value);
+}
+
 /** A JSON number. */
 export function isNumber(value: JsonValue | undefined): value is number {
   return typeof value === "number";
@@ -104,7 +111,7 @@ function shadowLayer(layer: JsonValue): ShadowLayer | undefined {
 /** A shadow written as CSS text, or as one layer object or a list of them, Figma and Tokens Studio keys included. */
 export function readShadow(value: JsonValue): ShadowLayer[] | undefined {
   if (isString(value)) return parseShadow(value);
-  const layers = (Array.isArray(value) ? value : [value]).map(shadowLayer);
+  const layers = (isJsonList(value) ? value : [value]).map(shadowLayer);
   return layers.length > 0 && layers.every((layer) => layer !== undefined)
     ? layers.filter((layer) => layer !== undefined)
     : undefined;

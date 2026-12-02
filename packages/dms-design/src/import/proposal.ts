@@ -63,6 +63,22 @@ export const CONTEXT_FALLBACKS: Readonly<
 };
 
 /**
+ * Whether values given in these contexts give one under `context`: through
+ * its fallbacks, or, for `base`, in both light and dark, since an alias
+ * resolves under each input.
+ */
+export function reaches(
+  values: Readonly<Partial<Record<ImportContext, ImportValue>>>,
+  context: ImportContext,
+): boolean {
+  if (CONTEXT_FALLBACKS[context].some((each) => values[each] !== undefined))
+    return true;
+  return (
+    context === "base" && reaches(values, "light") && reaches(values, "dark")
+  );
+}
+
+/**
  * The palette a role follows (tier 2): a palette of the import or of the DMS,
  * or a palette generated from the color of a row (D39), which also pins the
  * role's variable to that color in each context the row gives.

@@ -36,6 +36,7 @@ export {
   type Vocabulary,
 } from "./import/proposal";
 export { importTailwind } from "./import/tailwind";
+export { importTokensStudio } from "./import/tokens-studio";
 export {
   generatePalette,
   type GeneratedPalette,

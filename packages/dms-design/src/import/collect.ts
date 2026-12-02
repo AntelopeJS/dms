@@ -157,7 +157,11 @@ export class Collector {
         ? value.value.type
         : this.literalType(value.row, context, new Set([...seen, id]));
     }
-    return undefined;
+    if (context !== "base") return undefined;
+    const light = this.literalType(id, "light", seen);
+    return light !== undefined && light === this.literalType(id, "dark", seen)
+      ? light
+      : undefined;
   }
 
   private checkAliases(): void {
