@@ -32,7 +32,7 @@ import CopyButton from "../layers/dms-ui/app/components/copy/CopyButton.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
 import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
 import FormSectionNav from "../layers/dms-ui/app/entries/components/form/FormSectionNav";
-import TableTabs from "../layers/dms-ui/app/build/components/table/TableTabs.vue";
+import TableTabs from "../layers/dms-ui/app/entries/components/table/TableTabs";
 import {
   DMS_ATOMS,
   type DmsAtomKey,

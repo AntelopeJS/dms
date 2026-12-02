@@ -4,7 +4,7 @@ import { buildComponents as authBuildComponents } from "./layers/dms-auth/app/en
 import { buildComponents as layoutBuildComponents } from "./layers/dms-layout/app/entries/component-registry";
 import { buildComponents as onboardingBuildComponents } from "./layers/dms-onboarding/app/entries/component-registry";
 import { buildComponents as uiBuildComponents } from "./layers/dms-ui/app/entries/component-registry";
-import { markInternalComponent } from "./layers/dms-ui/app/build/registry/pageComponents";
+import { markInternalComponent } from "./layers/dms-ui/app/entries/utils/pageComponents";
 
 /** The `componentPrefix` of `dms.frontend.ts`, which the engine puts before each name this module registers. */
 export const COMPONENT_PREFIX = "Dms";

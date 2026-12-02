@@ -16,7 +16,7 @@ import { COMPONENT_PREFIX, registerComponents } from "../layer-components";
 import {
   DMS_PAGE_SECTIONS,
   isInternalComponent,
-} from "../layers/dms-ui/app/build/registry/pageComponents";
+} from "../layers/dms-ui/app/entries/utils/pageComponents";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
 
