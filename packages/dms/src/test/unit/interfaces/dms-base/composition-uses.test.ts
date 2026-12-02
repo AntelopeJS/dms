@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
-import * as compositionInterface from "@antelopejs/interface-dms/base/composition";
+import * as compositionInterface from "@antelopejs/interface-dms/base/internal/composition-definitions";
 import * as pageInterface from "@antelopejs/interface-dms/page";
 import * as permissionsInterface from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolverInterface from "@antelopejs/interface-dms/permissions-resolver";
@@ -29,6 +29,8 @@ import { userFixture } from "../../../helpers/user-fixture";
 const PAGE_ID = "composition-uses";
 const BANNER = "uses-banner";
 
+const filtered: CompositionOptions[] = [];
+
 class UsesPage extends PageController(PAGE_ID, {
   displayName: "Named compositions",
   category: pagesCategory,
@@ -36,6 +38,12 @@ class UsesPage extends PageController(PAGE_ID, {
   static loyalty = Composition({ uses: BANNER });
   static club = Composition({ uses: BANNER, props: { title: "Club members" } });
   static missing = Composition({ uses: "no-such-banner" });
+  static filtered = Composition({ uses: BANNER }).onFilter(
+    (_permissions, options) => {
+      filtered.push(options);
+      return options;
+    },
+  );
 }
 
 function bannerOf(label: string) {
@@ -78,7 +86,7 @@ describe("[unit] a Composition that uses a named composition on a page", () => {
     const slug = GetMetadata(UsesPage, PageMetadata).pageInfo?.fullSlug ?? "";
     const handler = GetPageLayoutBySlug(slug);
     assert.isDefined(handler, `no layout handler registered for ${slug}`);
-    const permissions = ["loyalty", "club", "missing"].map(
+    const permissions = ["loyalty", "club", "missing", "filtered"].map(
       (field) => `pages.${PAGE_ID}.${field}`,
     );
     const layout = await handler({
@@ -126,6 +134,15 @@ describe("[unit] a Composition that uses a named composition on a page", () => {
       drawnOf("Platinum", "Loyalty programme"),
       drawnOf("Platinum", "Club members"),
     ]);
+  });
+
+  it("runs a filter the page adds after the definition is drawn, on the drawn tree (fails when the page's filter replaces the one that draws the definition)", async () => {
+    await writeBanner("Gold");
+    filtered.length = 0;
+    const sent = await sentOptions();
+
+    expect(sent.filtered).to.deep.equal(drawnOf("Gold", "Loyalty programme"));
+    expect(filtered).to.deep.equal([drawnOf("Gold", "Loyalty programme")]);
   });
 
   it("sends the name alone for a definition that is missing, which the dashboard draws as an issue (fails when it sends a tree or nothing)", async () => {

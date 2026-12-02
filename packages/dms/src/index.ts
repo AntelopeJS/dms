@@ -227,7 +227,7 @@ async function implementInterfaces(): Promise<void> {
     await import("./implementations/dms-base/tenant-export-archive"),
   );
   void ImplementInterface(
-    await import("@antelopejs/interface-dms/base/composition"),
+    await import("@antelopejs/interface-dms/base/internal/composition-definitions"),
     await import("./implementations/dms-base/composition"),
   );
   void ImplementInterface(

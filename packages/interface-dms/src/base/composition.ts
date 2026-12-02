@@ -1,13 +1,12 @@
-import { InterfaceFunction } from "@antelopejs/interface-core";
-import { ComponentBuilder } from "../component";
+import { ComponentBuilder, type ComponentFilter } from "../component";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
 import {
   type CompositionNode,
   compositionTreeSchema,
 } from "./composition-atoms";
+import { ReadCompositionDefinition } from "./internal/composition-definitions";
 import {
-  type CompositionDefinition,
   compositionNameSchema,
   compositionPropsSchema,
   expandComposition,
@@ -29,15 +28,6 @@ export interface CompositionOptions {
   /** The values this instance gives the props of the composition it uses. */
   props?: Record<string, z.core.util.JSONType>;
 }
-
-/**
- * The named composition `name` as `design/components/<name>.json` holds it
- * now, or undefined when there is none or it does not read as one.
- */
-export const ReadCompositionDefinition =
-  InterfaceFunction<
-    (name: string) => Promise<CompositionDefinition | undefined>
-  >();
 
 const COMPOSITION_COMPONENT_NAME = "dms-composition";
 const DEFAULT_ICON = "i-ph-squares-four";
@@ -115,6 +105,24 @@ async function drawnUse(
 }
 
 /**
+ * The builder of a Composition that uses a named composition: it draws the
+ * definition on each request, before any filter the page adds, which reads
+ * the drawn tree.
+ */
+class UsesBuilder extends ComponentBuilder<CompositionOptions> {
+  constructor() {
+    super(COMPOSITION_COMPONENT_NAME);
+    super.onFilter((_permissions, options) => drawnUse(options));
+  }
+
+  override onFilter(callback: ComponentFilter<CompositionOptions>): this {
+    return super.onFilter(async (permissions, options, permissionId, context) =>
+      callback(permissions, await drawnUse(options), permissionId, context),
+    );
+  }
+}
+
+/**
  * Composition - a tree of the dashboard's atoms, drawn by one component
  *
  * Lays out cards, stacks, labels, pills, figures and meters as data, for a
@@ -149,14 +157,13 @@ async function drawnUse(
 export function Composition(
   options: CompositionOptions,
 ): ComponentBuilder<CompositionOptions> {
-  const builder = new ComponentBuilder<CompositionOptions>(
-    COMPOSITION_COMPONENT_NAME,
-  )
+  const builder =
+    options.uses === undefined
+      ? new ComponentBuilder<CompositionOptions>(COMPOSITION_COMPONENT_NAME)
+      : new UsesBuilder();
+  return builder
     .options(options)
     .meta({ name: "Composition", icon: DEFAULT_ICON });
-  return options.uses === undefined
-    ? builder
-    : builder.onFilter((_permissions, current) => drawnUse(current));
 }
 
 RegisterBlockType({
