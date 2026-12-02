@@ -119,9 +119,13 @@ await test("a builder interface change selects every package that imports it (ca
   );
 });
 
-await test("a design compiler change selects only the design package (catches a dependency edge from a package that does not import it)", () => {
+await test("a design compiler change selects the runtime that compiles with it and what runs the runtime, not the Vue layer (catches a missing dependency edge from the runtime)", () => {
   assert.deepEqual(affectedPackages(["packages/dms-design/src/compile.ts"]), [
     "dms-design",
+    "dms",
+    "playground",
+    "e2e",
+    "agents",
   ]);
 });
 
@@ -194,10 +198,7 @@ await test("an empty diff selects no package (catches an empty diff selecting ev
 });
 
 const CHECKS = await loadFormalChecks();
-const BUILDER_SUITE_CHECKS = [
-  "formal-theme-logo-orphans",
-  "formal-builder-option-echo",
-];
+const BUILDER_SUITE_CHECKS = ["formal-builder-option-echo"];
 
 /**
  * @param {string} tier

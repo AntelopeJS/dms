@@ -59,7 +59,7 @@ export const PACKAGES = [
       "packages/dms/playground/frontend-vue/package.json",
       "packages/dms/docs-data/examples.json",
     ],
-    dependsOn: ["interface-dms", "interface-dms-builder"],
+    dependsOn: ["interface-dms", "interface-dms-builder", "dms-design"],
   },
   {
     name: "frontend-vue",

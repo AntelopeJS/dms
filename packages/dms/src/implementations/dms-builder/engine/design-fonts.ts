@@ -1,20 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ThemeVariableSets } from "@antelopejs/interface-dms-builder";
-import { isString } from "./scalar-guards";
-import { LOGO_UPLOAD_DIRECTORY } from "./theme-assets";
+import type { DesignSource } from "@antelopejs/dms-design";
 import {
   FONT_PACKAGES_URL,
   FONT_SUBSET_NAMES,
-  FONT_SUBSETS,
   type FontSubset,
   HOSTED_FONTS,
   type HostedFont,
-} from "./theme-font-catalog";
-import type { FontFaceRule } from "./theme-stylesheet";
+} from "./font-catalog";
+import { isString } from "./scalar-guards";
 
-/** Under the logos' directory: `/branding/fonts/inter-5.3.0-latin-wght-normal.woff2`. */
-const FONT_DIRECTORY = "fonts";
+/** Where the files of the hosted fonts go, in the design directory. */
+export const FONT_DIRECTORY = "fonts";
 const FONT_STYLES = ["normal", "italic"] as const;
 type FontStyle = (typeof FONT_STYLES)[number];
 
@@ -25,9 +22,6 @@ type FontStyle = (typeof FONT_STYLES)[number];
  */
 const OWNED_FONT_FILE =
   /^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+-(?:(?:latin|latin-ext)-wght-(?:normal|italic)\.woff2|OFL\.txt)$/;
-const HOSTED_FACE_SOURCE = new RegExp(
-  `^url\\("/${LOGO_UPLOAD_DIRECTORY}/${FONT_DIRECTORY}/([^"/]+\\.woff2)"\\) format\\("woff2"\\)$`,
-);
 
 const WOFF2_SIGNATURE = Buffer.from("wOF2");
 const MAX_FACE_BYTES = 2 * 1024 * 1024;
@@ -51,27 +45,20 @@ export interface DownloadedFontFile {
   bytes: Buffer;
 }
 
-function unquoted(name: string): string {
-  const quote = name[0];
-  return (quote === '"' || quote === "'") && name.endsWith(quote)
-    ? name.slice(1, -1)
-    : name;
-}
-
-/** The family a font stack starts with, the one the text shows in. */
-function leadingFamily(value: string): string {
-  return unquoted(value.split(",")[0]?.trim() ?? "").toLowerCase();
-}
-
 /**
- * The fonts of the catalog a variable's value starts with, in catalog order:
- * those the theme hosts. A font named further down a stack is a fallback the
- * page never reaches while the first one loads, so it is not downloaded.
+ * The fonts of the catalog that a font token of `project` names first, in
+ * catalog order: those the design hosts. A font named further down a stack
+ * is a fallback the page never reaches while the first one loads, so it is
+ * not downloaded.
  */
-export function hostedFontsOf(variables: ThemeVariableSets): HostedFont[] {
+export function hostedFontsOf(project: DesignSource | undefined): HostedFont[] {
   const families = new Set(
-    [variables.shared, variables.light, variables.dark].flatMap((set) =>
-      Object.values(set ?? {}).map(leadingFamily),
+    (project?.layers ?? []).flatMap((layer) =>
+      layer.tokens.flatMap(({ value }) =>
+        value.kind === "literal" && value.type === "fontFamily"
+          ? [value.literal[0]?.toLowerCase()]
+          : [],
+      ),
     ),
   );
   return HOSTED_FONTS.filter((font) => families.has(font.family.toLowerCase()));
@@ -101,17 +88,9 @@ function faceFileName(
   return `${fileStem(font)}-${subset}-wght-${style}.woff2`;
 }
 
-function facePublicPath(
-  font: HostedFont,
-  subset: FontSubset,
-  style: FontStyle,
-): string {
-  return `/${LOGO_UPLOAD_DIRECTORY}/${FONT_DIRECTORY}/${faceFileName(font, subset, style)}`;
-}
-
-/** The theme's `public/branding/fonts`, absolute. */
-function fontDirectory(publicDirectory: string): string {
-  return path.join(publicDirectory, LOGO_UPLOAD_DIRECTORY, FONT_DIRECTORY);
+/** The design's `fonts/`, absolute. */
+function fontDirectory(designDirectory: string): string {
+  return path.join(designDirectory, FONT_DIRECTORY);
 }
 
 function faceProblem(bytes: Buffer): string | undefined {
@@ -131,8 +110,8 @@ function licenseProblem(bytes: Buffer): string | undefined {
 }
 
 /** Every face of every font, then the font's license beside them. */
-function fontFiles(fonts: HostedFont[], publicDirectory: string): FontFile[] {
-  const directory = fontDirectory(publicDirectory);
+function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
+  const directory = fontDirectory(designDirectory);
   return fonts.flatMap((font) => [
     ...stylesOf(font).flatMap((style) =>
       subsets().map((subset): FontFile => ({
@@ -151,37 +130,6 @@ function fontFiles(fonts: HostedFont[], publicDirectory: string): FontFile[] {
   ]);
 }
 
-/** One rule per style and subset: the browser picks the file by the characters it shows. */
-export function fontFaceRules(fonts: HostedFont[]): FontFaceRule[] {
-  return fonts.flatMap((font) =>
-    stylesOf(font).flatMap((style) =>
-      subsets().map((subset): FontFaceRule => [
-        ["font-family", `"${font.family}"`],
-        ["font-style", style],
-        ["font-weight", `${font.weights[0]} ${font.weights[1]}`],
-        ["font-display", "swap"],
-        [
-          "src",
-          `url("${facePublicPath(font, subset, style)}") format("woff2")`,
-        ],
-        ["unicode-range", FONT_SUBSETS[subset]],
-      ]),
-    ),
-  );
-}
-
-/**
- * Whether a rule read from the stylesheet is one the builder wrote: its
- * source is a file the builder names. A save writes these anew from the
- * fonts the variables name; any other would be lost, so the stylesheet is
- * not the builder's to rewrite.
- */
-export function isHostedFontFace(descriptors: FontFaceRule): boolean {
-  const source = descriptors.find(([descriptor]) => descriptor === "src")?.[1];
-  const fileName = source ? HOSTED_FACE_SOURCE.exec(source)?.[1] : undefined;
-  return fileName !== undefined && OWNED_FONT_FILE.test(fileName);
-}
-
 async function download(url: string): Promise<Buffer | string> {
   try {
     const response = await fetch(url, {
@@ -196,16 +144,17 @@ async function download(url: string): Promise<Buffer | string> {
 }
 
 /**
- * Downloads the files of `fonts` the layer does not hold yet, checked: a face
- * must be a WOFF2 font, a license the OFL. A font whose files are all there
- * costs no request, so a theme that keeps its font saves offline. Returns why
- * the first file that failed could not be had, and nothing is then written.
+ * Downloads the files of `fonts` the design does not hold yet, checked: a
+ * face must be a WOFF2 font, a license the OFL. A font whose files are all
+ * there costs no request, so a design that keeps its font is written
+ * offline. Returns why the first file that failed could not be had, and
+ * nothing is then written.
  */
 export async function downloadMissingFontFiles(
   fonts: HostedFont[],
-  publicDirectory: string,
+  designDirectory: string,
 ): Promise<DownloadedFontFile[] | string> {
-  const missing = fontFiles(fonts, publicDirectory).filter(
+  const missing = fontFiles(fonts, designDirectory).filter(
     (file) => !fs.existsSync(file.filePath),
   );
   const results = await Promise.all(
@@ -237,7 +186,7 @@ function fontFailure(
   file: { font: HostedFont; sourceUrl: string },
   problem: string,
 ): string {
-  return `${file.font.family}: ${path.basename(file.sourceUrl)} ${problem}. Save again once the network is back, or pick another font`;
+  return `${file.font.family}: ${path.basename(file.sourceUrl)} ${problem}. Update the design again once the network is back, or pick another font`;
 }
 
 /**
@@ -246,14 +195,14 @@ function fontFailure(
  */
 export function orphanedFontFiles(
   fonts: HostedFont[],
-  publicDirectory: string,
+  designDirectory: string,
 ): string[] {
-  const directory = fontDirectory(publicDirectory);
+  const directory = fontDirectory(designDirectory);
   if (!fs.existsSync(directory)) {
     return [];
   }
   const kept = new Set(
-    fontFiles(fonts, publicDirectory).map((file) => file.filePath),
+    fontFiles(fonts, designDirectory).map((file) => file.filePath),
   );
   return fs
     .readdirSync(directory)

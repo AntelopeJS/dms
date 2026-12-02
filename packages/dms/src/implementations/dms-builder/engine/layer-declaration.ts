@@ -1,9 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type {
-  ThemeLayer,
-  ThemeLayerDeclaration,
-} from "@antelopejs/interface-dms-builder";
+import type { FrontendLayer } from "@antelopejs/interface-dms-builder";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -47,14 +44,14 @@ export function readManifest(directory: string): PackageManifest | undefined {
 /**
  * Whether the package that ships the layer, the one above its source
  * directory as the frontend loader reads it, names a frontend module.
+ * `ajs dms dev`, `build` and `start` read a project's frontend modules from
+ * that field, not from what the backend registers at run time.
  */
-export function layerDeclaration(layer: ThemeLayer): ThemeLayerDeclaration {
-  const owner = path.dirname(layer.sourcePath);
-  const declared = readManifest(owner)?.[DECLARATION_FIELD];
-  return {
-    declared: isString(declared) && declared !== "",
-    manifest: manifestPath(owner),
-  };
+export function isLayerDeclared(layer: FrontendLayer): boolean {
+  const declared = readManifest(path.dirname(layer.sourcePath))?.[
+    DECLARATION_FIELD
+  ];
+  return isString(declared) && declared !== "";
 }
 
 /**

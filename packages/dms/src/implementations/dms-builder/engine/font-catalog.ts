@@ -1,15 +1,11 @@
 /**
- * The fonts the builder hosts with a theme: Google Fonts families under the
- * SIL Open Font License, as Fontsource packages them. Each is pinned to a
- * release, and a release's files never change on the CDN, so every machine
- * that saves the theme writes the same bytes.
- *
- * Mirrored in `frontend-vue/app/runtime/theme-fonts.ts`, which offers them and
- * shows them before the save; a test there keeps the two equal. Nothing here
- * imports anything, so that test can load this file as it is.
+ * The fonts the builder hosts with a design system: Google Fonts families
+ * under the SIL Open Font License, as Fontsource packages them. Each is
+ * pinned to a release, and a release's files never change on the CDN, so
+ * every machine that writes the design writes the same bytes.
  */
 export interface HostedFont {
-  /** The family the stylesheet declares, and a font stack names. */
+  /** The family a font token names first, and the `@font-face` rules of its files declare. */
   family: string;
   /** Published as `@fontsource-variable/<packageName>`. */
   packageName: string;
