@@ -13,6 +13,8 @@ import { formal } from "./formal-checks.ts";
  * lists the packages whose change can break it. When a test starts reading a
  * new path, add the path here.
  *
+ * - `dms-design` reads the layout's stylesheets and app config, which its
+ *   test of the DMS default compares with.
  * - `dms` reads frontend-vue through the package-contents test (which packs
  *   with the layer's ignore files), the shared fixtures, the locales, the
  *   e-mail templates, the layer manifests and `scripts/backend-checks.cjs`, and
@@ -41,7 +43,10 @@ export const PACKAGES = [
   {
     name: "dms-design",
     root: "packages/dms-design",
-    reads: [],
+    reads: [
+      "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/**",
+      "packages/dms/frontend-vue/layers/dms-layout/app/app.config.ts",
+    ],
     dependsOn: [],
   },
   {

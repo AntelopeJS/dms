@@ -5,6 +5,7 @@ import {
   isString,
   type JsonObject,
   type JsonValue,
+  property,
 } from "./json";
 import {
   formatPointer,
@@ -108,6 +109,7 @@ function entriesUnder(
 
 class ResolverReader {
   readonly #files = new Map<string, JsonValue | undefined>();
+  readonly #inlineNames = new Map<string, Pointer>();
 
   constructor(
     private readonly source: SourceFiles,
@@ -117,30 +119,86 @@ class ResolverReader {
 
   orderLayers(entry: JsonValue, index: number): TokenLayer[] {
     const at = ["resolutionOrder", String(index)];
-    if (!isReference(entry)) {
-      this.report(
-        at,
-        "inline sets and modifiers are not supported: declare it under sets or modifiers and reference it",
-      );
-      return [];
-    }
+    if (!isReference(entry)) return this.inlineLayers(entry, at);
     const landing = this.follow(entry, at, "resolutionOrder", []);
     if (landing === undefined) return [];
     const declared = declaredAt(landing.place);
-    if (declared?.kind === "sets") {
-      return this.setTokens(landing).map((tokens) => ({
-        when: undefined,
-        tokens,
-      }));
-    }
+    if (declared?.kind === "sets") return this.setLayers(landing);
     if (declared?.kind === "modifiers") {
-      return this.modifierLayers(declared.name, landing);
+      return this.modifierLayers(
+        declared.name,
+        ["modifiers", declared.name],
+        landing,
+      );
     }
     this.report(
       at,
       `${landing.place === undefined ? landing.file : formatPointer(landing.place)} is neither a set, #/sets/<name>, nor a modifier, #/modifiers/<name>`,
     );
     return [];
+  }
+
+  private inlineLayers(entry: JsonValue, at: Pointer): TokenLayer[] {
+    if (!isJsonObject(entry)) {
+      this.report(
+        at,
+        "must be a reference to a set or a modifier, or an inline set or modifier with a name and a type",
+      );
+      return [];
+    }
+    const name = this.inlineName(property(entry, "name"), at);
+    const type = property(entry, "type");
+    if (type !== "set" && type !== "modifier") {
+      this.report(
+        [...at, "type"],
+        type === undefined
+          ? 'is required: an inline set or modifier has the type "set" or "modifier"'
+          : 'must be "set" or "modifier"',
+      );
+      return [];
+    }
+    if (name === undefined) return [];
+    const landing: Landing = {
+      value: Object.fromEntries(
+        Object.entries(entry).filter(
+          ([key]) => key !== "name" && key !== "type",
+        ),
+      ),
+      file: this.file,
+      place: at,
+      overriddenKeys: new Set(),
+      overridesAt: at,
+      followed: [],
+    };
+    return type === "set"
+      ? this.setLayers(landing)
+      : this.modifierLayers(name, [...at, "name"], landing);
+  }
+
+  private inlineName(
+    name: JsonValue | undefined,
+    at: Pointer,
+  ): string | undefined {
+    const namedAt = [...at, "name"];
+    if (!isString(name)) {
+      this.report(
+        namedAt,
+        name === undefined
+          ? "is required: an inline set or modifier has a name"
+          : "must be a string",
+      );
+      return undefined;
+    }
+    const first = this.#inlineNames.get(name);
+    if (first !== undefined) {
+      this.report(
+        namedAt,
+        `${name} already names ${first.join(".")}: each inline set or modifier has a name of its own`,
+      );
+      return undefined;
+    }
+    this.#inlineNames.set(name, at);
+    return name;
   }
 
   private report(at: Pointer, message: string): void {
@@ -168,6 +226,13 @@ class ResolverReader {
     ];
   }
 
+  private setLayers(landing: Landing): TokenLayer[] {
+    return this.setTokens(landing).map((tokens) => ({
+      when: undefined,
+      tokens,
+    }));
+  }
+
   private setTokens(landing: Landing): (readonly SourceToken[])[] {
     const set = this.parse(setSchema, landing);
     if (set === undefined) return [];
@@ -177,10 +242,14 @@ class ResolverReader {
     );
   }
 
-  private modifierLayers(name: string, landing: Landing): TokenLayer[] {
+  private modifierLayers(
+    name: string,
+    namedAt: Pointer,
+    landing: Landing,
+  ): TokenLayer[] {
     if (!isAxis(name)) {
       this.report(
-        ["modifiers", name],
+        namedAt,
         `the DMS compiles the modifiers ${Object.keys(AXES).join(" and ")} only`,
       );
       return [];
