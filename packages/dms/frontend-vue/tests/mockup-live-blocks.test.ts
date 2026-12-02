@@ -73,8 +73,8 @@ describe("a real block of a registered page in the preview", () => {
     expect(kpi.componentName).toBe("dms-kpi-card");
   });
 
-  it("still refuses a URL that leaves the site and a load that writes, as for any block (fails when `live` is a way past the unsafe_url and unsafe_method rules)", () => {
-    const [elsewhere, writes, relative] = resolvePreviewTree(
+  it("still refuses a URL that leaves the site, and loads with the method its page declares, as the members table lists with POST (fails when `live` is a way past the unsafe_url rule, or a real list read with POST is refused)", () => {
+    const [elsewhere, posted, relative] = resolvePreviewTree(
       [
         live("a", { options: { fetchUrl: "https://elsewhere.test/rows" } }),
         live("b", {
@@ -86,7 +86,7 @@ describe("a real block of a registered page in the preview", () => {
     );
 
     expect(elsewhere.issue?.key).toBe("unsafe_url");
-    expect(writes.issue?.key).toBe("unsafe_method");
+    expect(posted.issue).toBeUndefined();
     expect(relative.issue).toBeUndefined();
   });
 
@@ -122,7 +122,7 @@ describe("a live block's URL options", () => {
       BLOCK_TYPES,
     )[0].issue;
 
-  it("accepts a template the real block fills per row or per route, and refuses a foreign literal, a literal that merely contains a token, and a method that writes (fails when `{{row.X}}` is refused as not a path of this site, or a token lets a foreign host through)", () => {
+  it("accepts a template the real block fills per row or per route, and refuses a foreign literal and a literal that merely contains a token (fails when `{{row.X}}` is refused as not a path of this site, or a token lets a foreign host through)", () => {
     expect(rowTemplate("{{row.invoicePdfUrl}}")).toBeUndefined();
     expect(rowTemplate("{{ row.invoice.url }}")).toBeUndefined();
     expect(rowTemplate("{{params.id}}/pdf")).toBeUndefined();
@@ -134,13 +134,6 @@ describe("a live block's URL options", () => {
     expect(rowTemplate("//elsewhere.test/{{row._id}}")?.key).toBe("unsafe_url");
     expect(rowTemplate("{{ nope }}")?.key).toBe("unsafe_url");
     expect(rowTemplate("{{row.x")?.key).toBe("unsafe_url");
-    const [writes] = resolvePreviewTree(
-      live("w", {
-        options: { fetchUrl: "{{row.next}}", fetchUrlMethod: "DELETE" },
-      }),
-      BLOCK_TYPES,
-    );
-    expect(writes.issue?.key).toBe("unsafe_method");
   });
 
   it("does not accept the template on a node the spec writes (fails when a spec node may name a row template as its URL)", () => {

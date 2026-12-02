@@ -313,9 +313,13 @@ export function reachesSiteApi(url: string): boolean {
  */
 function optionRules(isUrlAllowed: (url: string) => boolean): OptionRule[] {
   return [
-    { issue: "unsafe_url", key: /(url|^location)$/i, isAllowed: isUrlAllowed },
+    urlRule(isUrlAllowed),
     { issue: "unsafe_method", key: /urlmethod$/i, isAllowed: isReadMethod },
   ];
+}
+
+function urlRule(isAllowed: (url: string) => boolean): OptionRule {
+  return { issue: "unsafe_url", key: /(url|^location)$/i, isAllowed };
 }
 
 /** The rules of a node the spec or an embedding page writes: relative paths, read on load. */
@@ -330,12 +334,13 @@ const FIXTURES_OPTION_RULES = optionRules(
  * The rules of a real block of a registered page: the URLs it may read are the
  * relative paths of its page and its module, and the templates its block fills
  * per row or per route (`{{row.invoiceUrl}}`), which start with a token and so
- * name no foreign address themselves. A foreign literal and a method that
- * writes stay refused.
+ * name no foreign address themselves. A foreign literal stays refused. It loads
+ * with the method its page declares, as on the real page: a list read with
+ * `POST`, as the members table is.
  */
-const LIVE_OPTION_RULES = optionRules(
-  (url) => isRelativePath(url) || startsWithUrlToken(url),
-);
+const LIVE_OPTION_RULES = [
+  urlRule((url) => isRelativePath(url) || startsWithUrlToken(url)),
+];
 
 /** An option value the preview refuses, with the rule refusing it. */
 export interface RefusedOption {
@@ -507,7 +512,7 @@ function resolveSketchNode(
  * A real block of a registered page: it is no spec option, so it is not
  * matched against the block types and may take a controller. Its URLs are held
  * to {@link LIVE_OPTION_RULES}: a relative path or a row or route template,
- * read on load. Its component is drawn only if the dashboard registers it, as
+ * loaded as its page declares. Its component is drawn only if the dashboard registers it, as
  * a served page's is (`BlockPreview`); the frame takes no live node from an
  * embedding page.
  */
