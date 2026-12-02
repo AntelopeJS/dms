@@ -89,44 +89,38 @@ export class Collector {
 
   rows(place: (id: string, type: TokenType) => Placement): Collected {
     this.checkAliases();
-    const placed: [string, Draft, TokenType, Placement][] = [];
-    const best = new Map<string, number>();
-    for (const [id, draft] of this.#drafts) {
-      const type = draft.type;
-      if (type === undefined || draft.values.size === 0) continue;
-      const placement = place(id, type);
-      placed.push([id, draft, type, placement]);
-      const path = placement.target && targetPath(placement.target);
-      const index = placed.length - 1;
-      const current = path === undefined ? undefined : best.get(path);
-      const winner = current === undefined ? undefined : placed[current]?.[3];
-      if (
-        path !== undefined &&
-        (winner === undefined || winner.confidence < placement.confidence)
-      )
-        best.set(path, index);
-    }
-    const rows = placed.map(
-      ([id, draft, type, placement], index): ImportRow => {
-        const path = placement.target && targetPath(placement.target);
-        const winner = path === undefined ? index : best.get(path);
-        const kept = winner === index;
-        if (placement.note !== undefined) draft.notes.add(placement.note);
-        if (!kept && path !== undefined)
-          draft.notes.add(
-            `${path} comes from ${placed[winner ?? index]?.[0] ?? id}`,
-          );
-        return {
-          id,
-          type,
-          values: Object.fromEntries(draft.values),
-          target: kept ? placement.target : undefined,
-          confidence:
-            kept && placement.target !== undefined ? placement.confidence : 0,
-          notes: [...draft.notes],
-        };
-      },
+    const placed = [...this.#drafts].flatMap(([id, draft]) =>
+      draft.type === undefined || draft.values.size === 0
+        ? []
+        : [{ id, draft, type: draft.type, placement: place(id, draft.type) }],
     );
+    const owners = new Map<string, (typeof placed)[number]>();
+    for (const each of placed) {
+      const { target, confidence } = each.placement;
+      if (target === undefined) continue;
+      const owner = owners.get(targetPath(target));
+      if (owner === undefined || owner.placement.confidence < confidence)
+        owners.set(targetPath(target), each);
+    }
+    const rows = placed.map(({ id, draft, type, placement }): ImportRow => {
+      const path =
+        placement.target === undefined
+          ? undefined
+          : targetPath(placement.target);
+      const owner = path === undefined ? undefined : owners.get(path);
+      const kept = owner?.id === id;
+      if (placement.note !== undefined) draft.notes.add(placement.note);
+      if (owner !== undefined && !kept)
+        draft.notes.add(`${path ?? ""} comes from ${owner.id}`);
+      return {
+        id,
+        type,
+        values: Object.fromEntries(draft.values),
+        target: kept ? placement.target : undefined,
+        confidence: kept ? placement.confidence : 0,
+        notes: [...draft.notes],
+      };
+    });
     return { rows, leftovers: this.#leftovers };
   }
 

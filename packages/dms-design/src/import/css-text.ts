@@ -10,8 +10,7 @@ const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
 const LENGTH = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem)?$/iu;
 const DURATION = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/iu;
 
-/** Splits text on a separator outside parentheses and quotes. */
-export function splitTopLevel(text: string, separator: RegExp): string[] {
+function splitTopLevel(text: string, separator: RegExp): string[] {
   const parts: string[] = [];
   let depth = 0;
   let quote = "";

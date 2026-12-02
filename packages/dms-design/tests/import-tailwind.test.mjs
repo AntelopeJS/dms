@@ -14,8 +14,8 @@ import {
   issuesOf,
 } from "./helpers/designs.mjs";
 
-const TAILWIND = fixtureText("v10/tailwind/tailwind-4.3.5-theme.css");
-const SHADCN = fixtureText("v10/tailwind/shadcn-neutral.css");
+const TAILWIND = fixtureText("imports/tailwind/tailwind-4.3.5-theme.css");
+const SHADCN = fixtureText("imports/tailwind/shadcn-neutral.css");
 
 /** @param {Record<string, string>} files */
 const compiled = (files) => {
@@ -137,7 +137,7 @@ await test("a role given one color gets a palette with the color on its nearest 
   );
 });
 
-await test("shadcn's secondary, a background of secondary buttons, is not proposed as a role (V10 visual control); an import that makes it the secondary accent fails it", () => {
+await test("shadcn's secondary, a background of secondary buttons, is not proposed as a role; an import that makes it the secondary accent fails it", () => {
   const proposal = importTailwind(SHADCN);
   assert.equal(proposal.roles.secondary, undefined);
   const secondary = proposal.rows.find((row) => row.id === "--secondary");

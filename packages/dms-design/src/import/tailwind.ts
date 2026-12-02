@@ -18,8 +18,9 @@ import {
   parseNumber,
   parseShadow,
 } from "./css-text";
+import type { Reading } from "./json-values";
 import type { ImportContext, ImportProposal, Vocabulary } from "./proposal";
-import { paletteStep, Placer, recognize, SHADCN_RADIUS } from "./targets";
+import { paletteStep, Placer, recognize } from "./targets";
 
 /** The Tailwind v4 theme namespaces, longest first so `--font-weight-*` is not read as `--font-*`. */
 const NAMESPACES = [
@@ -50,12 +51,7 @@ type Namespace = (typeof NAMESPACES)[number];
 const STEP = /^(.+)-(50|[1-9]00|950)$/u;
 const ALIAS = /^(?:var|--theme)\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)$/u;
 
-interface Read {
-  readonly value?: TypedValue;
-  readonly note?: string;
-  readonly kind?: "not-a-token" | "formula" | "unit" | "invalid";
-  readonly reason?: string;
-}
+const SHADCN_RADIUS = "--radius";
 
 function namespaceOf(name: string): Namespace | undefined {
   return NAMESPACES.find(
@@ -71,7 +67,10 @@ function themePath(name: string): string {
   return rest === "" ? namespace : `${namespace}.${rest}`;
 }
 
-function readByNamespace(namespace: Namespace | undefined, text: string): Read {
+function readByNamespace(
+  namespace: Namespace | undefined,
+  text: string,
+): Reading | undefined {
   switch (namespace) {
     case "animate":
       return {
@@ -94,38 +93,37 @@ function readByNamespace(namespace: Namespace | undefined, text: string): Read {
     case "font": {
       const families = parseFamilies(text);
       return families === undefined
-        ? {}
+        ? undefined
         : { value: { type: "fontFamily", value: families } };
     }
     case "font-weight": {
       const weight = parseNumber(text);
       return weight === undefined || weight < 1 || weight > 1000
-        ? {}
+        ? undefined
         : { value: { type: "fontWeight", value: weight } };
     }
     case "shadow":
     case "inset-shadow": {
       const layers = parseShadow(text);
       return layers === undefined
-        ? {}
+        ? undefined
         : { value: { type: "shadow", value: layers } };
     }
     case "ease": {
       const curve = parseCubicBezier(text);
       return curve === undefined
-        ? {}
+        ? undefined
         : { value: { type: "cubicBezier", value: curve } };
     }
     default:
-      return {};
+      return undefined;
   }
 }
 
-function readValue(name: string, raw: string): Read {
+function readValue(name: string, raw: string): Reading {
   const text = raw.trim();
   const byNamespace = readByNamespace(namespaceOf(name), text);
-  if (byNamespace.value !== undefined || byNamespace.kind !== undefined)
-    return byNamespace;
+  if (byNamespace !== undefined) return byNamespace;
   const color = parseCssColor(text);
   if (color !== undefined) return { value: { type: "color", value: color } };
   const length = parseLength(text);
@@ -139,27 +137,16 @@ function readValue(name: string, raw: string): Read {
     return { value: { type: "cubicBezier", value: curve } };
   const number = parseNumber(text);
   if (number !== undefined) return { value: { type: "number", value: number } };
-  const ratio = /^([\d.]+)\s*\/\s*([\d.]+)$/u.exec(text);
-  if (ratio !== null) {
-    const value = evaluate(`${ratio[1]} / ${ratio[2]}`);
-    if (value !== undefined)
-      return {
-        value: { type: "number", value },
-        note: "a ratio a / b, stored as its number",
-      };
-  }
-  const calc = /^calc\((.*)\)$/u.exec(text)?.[1];
-  const computed = calc === undefined ? undefined : evaluate(calc);
+  const computed = evaluate(/^calc\((.*)\)$/u.exec(text)?.[1] ?? text);
   if (computed !== undefined)
     return {
       value: { type: "number", value: computed },
-      note: "a calc() of numbers, stored as its result",
+      note: "arithmetic of numbers, stored as its result",
     };
   if (/var\(|calc\(|color-mix\(|env\(/u.test(text))
     return {
       kind: "formula",
-      reason:
-        "a formula over other variables: the DMS formulas stay its own (D27)",
+      reason: "a formula over other variables: the DMS keeps its own formulas",
     };
   if (/^[+-]?[\d.]+(?:em|ch|ex|vh|vw|%)$/u.test(text))
     return {
@@ -338,17 +325,11 @@ class TailwindReader {
       return;
     }
     const read = readValue(prop, value);
-    if (read.value === undefined) {
-      this.collector.skip(
-        source,
-        undefined,
-        read.kind ?? "invalid",
-        read.reason ?? "not a value",
-      );
+    if ("kind" in read) {
+      this.collector.skip(source, undefined, read.kind, read.reason);
       return;
     }
-    const radius =
-      this.vocabulary === "shadcn" && prop === `--${SHADCN_RADIUS}`;
+    const radius = this.vocabulary === "shadcn" && prop === SHADCN_RADIUS;
     this.collector.literal(
       prop,
       each.context,
@@ -380,12 +361,6 @@ class TailwindReader {
 function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
   const known = placer.known(id, id);
   if (known !== undefined) return known;
-  if (
-    placer.vocabulary === "shadcn" &&
-    id === `--${SHADCN_RADIUS}` &&
-    type === "dimension"
-  )
-    return { target: { kind: "token", path: "ui.radius" }, confidence: 1 };
   const tone =
     id.startsWith("--color-") && type === "color"
       ? STEP.exec(id.slice("--color-".length))

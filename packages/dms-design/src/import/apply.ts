@@ -333,10 +333,10 @@ function designFiles(
 /**
  * Writes the design system an import proposal describes: each placed row as
  * a token in the files of its contexts, and the palette of each role in
- * `theme.json`. A role given one color gets a palette generated from it
- * (D39), and its variable, such as `ui.primary`, is pinned to that color in
- * the context the color comes from, light unless the source gives only dark:
- * the other contexts follow the generated palette through the DMS formulas.
+ * `theme.json`. A role given one color gets a palette generated from it.
+ * The role's variable, such as `ui.primary`, is that color in the context
+ * the color comes from, light unless the source gives only dark, and the
+ * other contexts follow the generated palette through the DMS formulas.
  * Values at increased contrast go through `<path>-hc` helpers, since the
  * resolver's contrast contexts apply to both themes. The brand, vision and
  * input roles of `current` are kept. Returns `theme.json`, the resolver

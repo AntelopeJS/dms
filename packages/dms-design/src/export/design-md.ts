@@ -60,7 +60,7 @@ function rolesOf(
 /**
  * The `DESIGN.md` an agent reads before it designs for the project: the
  * brand, the vision, the palette of each role and the public variables, the
- * only ones a sketch or a custom component may read (D31). Only the
+ * only ones a sketch or a custom component may read. Only the
  * variables in `publicVariables` appear, grouped by what they style, with no
  * value: an agent picks a role or a variable, never a color. Its size
  * follows from its inputs: the vision holds 2,000 characters at most, the

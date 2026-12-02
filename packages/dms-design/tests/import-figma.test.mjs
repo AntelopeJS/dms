@@ -3,9 +3,9 @@ import test from "node:test";
 import { applyImport, importFigma, resolveDesign } from "../dist/index.js";
 import { designOf, fixtureFiles, issuesOf } from "./helpers/designs.mjs";
 
-const HARBOR = fixtureFiles("v10/figma-native/harbor");
-const LANTERN = fixtureFiles("v10/figma-native/lantern");
-const REST = fixtureFiles("v10/figma-api-2024");
+const HARBOR = fixtureFiles("imports/figma-native/harbor");
+const LANTERN = fixtureFiles("imports/figma-native/lantern");
+const REST = fixtureFiles("imports/figma-api-2024");
 
 /**
  * @param {Record<string, string>} files
@@ -139,7 +139,7 @@ await test("an alias follows its target across groups and modes, and an alias to
 
 await test('a plugin\'s single-file export applies under every input, its color strings and numbers read with a note, and values of the wrong type are left out; an import that forces it into light or keeps "Inter" as a length fails it', () => {
   const harbor = importFigma(
-    fixtureFiles("v10/figma-plugin").filter(
+    fixtureFiles("imports/figma-plugin").filter(
       (file) => file.name === "harbor.json",
     ),
   );

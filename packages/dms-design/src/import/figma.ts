@@ -83,7 +83,9 @@ function modeFile(file: ImportFile): ModeFile {
   const dot = base.lastIndexOf(".");
   return dot > 0
     ? {
-        collection: `${folder}${folder === "" ? "" : "/"}${base.slice(0, dot)}`,
+        collection: [folder, base.slice(0, dot)]
+          .filter((part) => part !== "")
+          .join("/"),
         mode: base.slice(dot + 1),
         json,
       }

@@ -7,8 +7,8 @@ import {
 } from "../dist/index.js";
 import { designOf, fixtureText, issuesOf } from "./helpers/designs.mjs";
 
-const DTCG = fixtureText("v10/tokens-studio/default-dtcg.json");
-const LEGACY = fixtureText("v10/tokens-studio/transformer-legacy.json");
+const DTCG = fixtureText("imports/tokens-studio/default-dtcg.json");
+const LEGACY = fixtureText("imports/tokens-studio/transformer-legacy.json");
 
 /**
  * @param {Record<string, string>} files
@@ -24,7 +24,7 @@ const cssAt = (files, theme, path) => {
 /** @param {import("../dist/index.js").ImportProposal} proposal */
 const row = (proposal, id) => proposal.rows.find((each) => each.id === id);
 
-await test("both forms of a Tokens Studio export are read in full: every value is in a row or left out with its reason, 166 and 35 as V10 counted; an importer that reads only the $value form fails it", () => {
+await test("both forms of a Tokens Studio export are read in full: every value is in a row or left out with its reason, 166 and 35; an importer that reads only the $value form fails it", () => {
   for (const [text, total] of [
     [DTCG, 166],
     [LEGACY, 35],
@@ -93,7 +93,7 @@ await test('what DTCG cannot hold is left out with its reason: composites, color
   assert.equal(kinds.get("core: fontSizes.h1"), "formula");
 });
 
-await test("an imported font gets a generic family after it, with a note, since its files do not come with it (V10 saw Roboto fall back to serif); an import that writes Roboto alone fails it", () => {
+await test("an imported font gets a generic family after it, with a note, since its files do not come with it, or the text falls back to serif; an import that writes Roboto alone fails it", () => {
   const files = applyImport(importTokensStudio(DTCG));
   assert.equal(cssAt(files, "light", "font.sans"), '"Roboto", sans-serif');
 });

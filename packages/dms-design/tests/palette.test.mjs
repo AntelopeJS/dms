@@ -46,7 +46,7 @@ await test("lightness falls strictly from 50 to 950 whatever the color, near bla
   }
 });
 
-await test("the given color sits unchanged on the step nearest its lightness, as V10 placed shadcn's near-black primary on 950 and Material's on 600; a palette that always anchors on 500 fails it", () => {
+await test("the given color sits unchanged on the step nearest its lightness, so shadcn's near-black primary lands on 950 and Material's primary on 600; a palette that always anchors on 500 fails it", () => {
   const cases = [
     ["oklch(0.205 0 0)", "950"],
     ["#6750a4", "600"],

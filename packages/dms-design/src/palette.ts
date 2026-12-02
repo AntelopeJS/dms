@@ -54,7 +54,7 @@ function nearestStep(lightness: number): number {
 }
 
 /**
- * Makes the eleven steps of a palette from one color (D39). The color goes
+ * Makes the eleven steps of a palette from one color. The color goes
  * unchanged on the step whose lightness is nearest its own, not always on
  * 500, so a near-black or near-white color keeps a full palette. The other
  * steps keep its hue, follow the lightness of a Tailwind palette shifted

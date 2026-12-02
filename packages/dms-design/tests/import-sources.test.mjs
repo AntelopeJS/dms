@@ -6,7 +6,7 @@ import {
   reviewImport,
   summarizeImport,
 } from "../dist/index.js";
-import { V10_SOURCES } from "./helpers/v10.mjs";
+import { IMPORT_SOURCES } from "./helpers/import-sources.mjs";
 
 /**
  * Per source: values, then palette, role, token and unmapped values, then
@@ -59,8 +59,8 @@ const TIERS = {
   "Tokens Studio, legacy form": [35, 9, 0, 2, 15, { formula: 2, type: 7 }],
 };
 
-await test("V10 replayed on its nine sources: every value is placed on a palette, a role or a DMS variable, left for the person to map, or listed with its reason, and the proposal applies to a design system that compiles; an importer that drops or invents a value fails it", () => {
-  for (const source of V10_SOURCES) {
+await test("each of the nine import sources accounts for all its values: every value is placed on a palette, a role or a DMS variable, left for the person to map, or listed with its reason, and the proposal applies to a design system that compiles; an importer that drops or invents a value fails it", () => {
+  for (const source of IMPORT_SOURCES) {
     const proposal = source.run();
     assert.equal(summarizeImport(proposal).values, source.values, source.id);
     for (const leftover of proposal.leftovers) {
@@ -77,7 +77,7 @@ await test("V10 replayed on its nine sources: every value is placed on a palette
 
 await test("each source reaches the tiers recorded for it, so a change of the mapping shows as a moved count; an importer that sends Tailwind's palettes to tokens or loses Figma's contexts fails it", () => {
   const tiers = Object.fromEntries(
-    V10_SOURCES.map((source) => {
+    IMPORT_SOURCES.map((source) => {
       const { values, palette, role, token, unmapped, leftovers } =
         summarizeImport(source.run());
       const kinds = Object.fromEntries(
@@ -89,9 +89,9 @@ await test("each source reaches the tiers recorded for it, so a change of the ma
   assert.deepEqual(tiers, TIERS);
 });
 
-await test("the review names what would look wrong, as the V10 visual control saw it: a near-black primary on its dark step, translucent text, a font without files, no primary, no dark; a review that stays silent on shadcn's primary fails it", () => {
+await test("the review names what would look wrong: a near-black primary on its dark step, translucent text, a font without files, no primary, no dark; a review that stays silent on shadcn's primary fails it", () => {
   const warnings = Object.fromEntries(
-    V10_SOURCES.map((source) => [source.id, reviewImport(source.run())]),
+    IMPORT_SOURCES.map((source) => [source.id, reviewImport(source.run())]),
   );
   assert.deepEqual(warnings["shadcn/ui neutral (Tailwind v4)"], [
     {
@@ -115,8 +115,10 @@ await test("the review names what would look wrong, as the V10 visual control sa
   ]);
 });
 
-await test("a near-white color taken for a role is flagged as a background, as shadcn's secondary is (V10 visual control); a review that lets it pass fails it", () => {
-  const shadcn = V10_SOURCES.find((source) => source.id.startsWith("shadcn"));
+await test("a near-white color taken for a role is flagged as a background, as shadcn's secondary is; a review that lets it pass fails it", () => {
+  const shadcn = IMPORT_SOURCES.find((source) =>
+    source.id.startsWith("shadcn"),
+  );
   assert.ok(shadcn !== undefined);
   const proposal = shadcn.run();
   const warnings = reviewImport({

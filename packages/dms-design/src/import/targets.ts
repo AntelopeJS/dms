@@ -23,6 +23,7 @@ const VOCABULARIES: Readonly<Record<Vocabulary, ReadonlyMap<string, Meaning>>> =
       ["accent", token("ui.bg-accented")],
       ["border", token("ui.border")],
       ["input", token("ui.border-accented")],
+      ["radius", token("ui.radius")],
       ["primary", { role: "primary" }],
       ["destructive", { role: "error" }],
       [
@@ -67,9 +68,6 @@ const VOCABULARIES: Readonly<Record<Vocabulary, ReadonlyMap<string, Meaning>>> =
     ]),
   };
 
-/** The shadcn `--radius` is its `lg` radius; the Nuxt UI `--ui-radius` is the base unit, half of it. */
-export const SHADCN_RADIUS = "radius";
-
 const SIGNATURES: Readonly<Record<Vocabulary, readonly string[]>> = {
   shadcn: ["primary-foreground", "muted-foreground", "popover", "destructive"],
   material: [
@@ -80,8 +78,7 @@ const SIGNATURES: Readonly<Record<Vocabulary, readonly string[]>> = {
   ios: ["labels/primary", "backgrounds/primary", "separators/opaque"],
 };
 
-/** A source name in the form the tables use: lowercase, words joined by `-`, groups by `/`. */
-export function normalName(name: string): string {
+function normalName(name: string): string {
   return name
     .replace(/^--/u, "")
     .split(/[/.]/u)
@@ -213,6 +210,8 @@ const RADIUS_SIZES = new Map([
   ["3xl", "3xl"],
 ]);
 
+const NOWHERE: Placement = { target: undefined, confidence: 0 };
+
 function words(name: string): string[] {
   return normalName(name)
     .split(/[/-]/u)
@@ -223,12 +222,11 @@ function isOnColor(found: readonly string[]): boolean {
   return found.includes("on") || found.some((word) => /^on[a-z]/u.test(word));
 }
 
-/** A guess for a color named outside any known vocabulary: a DMS variable by its family and level, or a role. */
 function guessColor(
   name: string,
 ): Placement | { readonly role: Role; readonly confidence: number } {
   const found = words(name);
-  if (isOnColor(found)) return { target: undefined, confidence: 0 };
+  if (isOnColor(found)) return NOWHERE;
   const families = FAMILY_NAMES.filter((family) =>
     FAMILIES[family].some((word) => found.includes(word)),
   );
@@ -245,23 +243,19 @@ function guessColor(
         : levels.length === 0
           ? ""
           : undefined;
-    if (level === undefined) return { target: undefined, confidence: 0 };
+    if (level === undefined) return NOWHERE;
     return {
       target: { kind: "token", path: `ui.${family}${level}` },
       confidence: levels.length === 1 ? 0.7 : 0.5,
     };
   }
-  if (families.length > 0) return { target: undefined, confidence: 0 };
+  if (families.length > 0) return NOWHERE;
   const roles = ROLE_WORDS.filter(([, roleWords]) =>
     roleWords.some((word) => found.includes(word)),
   );
   const role = roles.length === 1 ? roles[0]?.[0] : undefined;
-  return role === undefined
-    ? { target: undefined, confidence: 0 }
-    : { role, confidence: 0.6 };
+  return role === undefined ? NOWHERE : { role, confidence: 0.6 };
 }
-
-const NOWHERE: Placement = { target: undefined, confidence: 0 };
 
 function guessRadius(name: string): Placement {
   const found = words(name);

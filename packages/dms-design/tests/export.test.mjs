@@ -17,7 +17,7 @@ import {
   fixtureReader,
   issuesOf,
 } from "./helpers/designs.mjs";
-import { V10_SOURCES } from "./helpers/v10.mjs";
+import { IMPORT_SOURCES } from "./helpers/import-sources.mjs";
 
 /** @param {Record<string, string>} files */
 const readerOf = (files) => (/** @type {string} */ file) =>
@@ -29,7 +29,7 @@ const defined = (text) => {
   return text;
 };
 
-await test("exporting a design system and importing the export gives the same source: the same files read, envelope, vision and tokens of each context (C3); an export that drops a token file, the vision or the contrast modifier fails it", () => {
+await test("exporting a design system and importing the export gives the same source: the same files read, envelope, vision and tokens of each context; an export that drops a token file, the vision or the contrast modifier fails it", () => {
   const original = readDesign(fixtureFolder("maison-ocre"));
   const files = importDtcg(defined(exportDtcg(fixtureReader("maison-ocre"))));
   assert.deepEqual(parseDesign(readerOf(files)), original);
@@ -40,8 +40,8 @@ await test("exporting a design system and importing the export gives the same so
   );
 });
 
-await test("every imported source survives the export and its import byte for byte, so nothing placed is lost on the way (C4); an export that rewrites a value or a file fails it", () => {
-  for (const source of V10_SOURCES) {
+await test("every imported source survives the export and its import byte for byte, so nothing placed is lost on the way; an export that rewrites a value or a file fails it", () => {
+  for (const source of IMPORT_SOURCES) {
     const files = applyImport(source.run());
     const back = importDtcg(defined(exportDtcg(readerOf(files))));
     assert.deepEqual(back, files, source.id);
@@ -124,7 +124,7 @@ await test("DESIGN.md names the brand, quotes the vision and gives each role's p
   assert.ok(markdown.includes("| neutral | DMS default |"));
 });
 
-await test("DESIGN.md lists the public variables and no other, grouped, without values (D31); a DESIGN.md that shows an internal variable or a hex fails it", () => {
+await test("DESIGN.md lists the public variables and no other, grouped, without values; a DESIGN.md that shows an internal variable or a hex fails it", () => {
   const design = readDesign(fixtureFolder("maison-ocre"));
   assert.ok(design !== undefined);
   const publicVariables = [

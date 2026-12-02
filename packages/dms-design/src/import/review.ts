@@ -12,7 +12,7 @@ import {
   type LeftoverKind,
 } from "./proposal";
 
-/** What would look wrong once a proposal is applied, from the V10 visual control. */
+/** What would look wrong once a proposal is applied. */
 export type ImportWarning =
   | { readonly kind: "no-primary" }
   | { readonly kind: "no-dark" }
@@ -128,7 +128,7 @@ function rowWarnings(proposal: ImportProposal, rows: Rows): ImportWarning[] {
 
 /**
  * The warnings of an import proposal as it stands, for the person to judge
- * before applying it (V10 visual control): primary left to the DMS, no dark
+ * before applying it: primary left to the DMS, no dark
  * values, a role whose color is almost white (a background, not an accent)
  * or almost black (its palette anchors on a dark step), a translucent text
  * color, whose contrast depends on what lies under it, and a font that
