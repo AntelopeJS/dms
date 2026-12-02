@@ -6,8 +6,8 @@ import { createClient } from "../../helpers/http";
 const HTTP_OK = 200;
 const HTTP_UNAUTHORIZED = 401;
 const TEST_TIMEOUT_MS = 20_000;
-const COMPOSED_PASSWORD = "Café-Passw0rd!";
-const DECOMPOSED_PASSWORD = "Café-Passw0rd!";
+const COMPOSED_PASSWORD = "Caf\u00e9-Passw0rd!";
+const DECOMPOSED_PASSWORD = "Cafe\u0301-Passw0rd!";
 
 async function signInStatus(email: string, password: string) {
   const response = await createClient().post("/api/auth/login", {

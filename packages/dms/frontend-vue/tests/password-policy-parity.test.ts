@@ -19,10 +19,10 @@ const PASSWORDS: ReadonlyArray<
   ["a trailing accent", "StrongP@ss1é", true],
   ["a space as the only special character", "Abcdef1 x", true],
   ["an accented capital", "épreuve1@É", true],
-  ["an uppercase letter after U+2028", "abcdef1@ A", true],
+  ["an uppercase letter after U+2028", "abcdef1@\u2028A", true],
   [
     "a decomposed password over 128 units that is shorter once composed",
-    `${"é".repeat(64)}A1!`,
+    `${"e\u0301".repeat(64)}A1!`,
     true,
   ],
   ["exactly 128 characters", `Aa1!${"x".repeat(MAX_LENGTH - 4)}`, true],
@@ -74,7 +74,7 @@ describe("password policy parity between the dashboard and the interface", () =>
   });
 
   it("leaves the length row unmet for a decomposed password shorter than 8 once composed (fails when rows read the raw string)", () => {
-    const decomposed = `${"é".repeat(4)}A1!`;
+    const decomposed = `${"e\u0301".repeat(4)}A1!`;
     expect(rowsOf(decomposed)[0]?.met).toBe(false);
     expect(passwordSchema.safeParse(decomposed).success).toBe(false);
   });

@@ -11,7 +11,7 @@ const COMPLIANT_PASSWORD = "StrongP@ss1";
 const PASSWORD_MANAGER_PASSWORD = "k#9Vq-_^x.Lm~2 é";
 const SPECIAL_CHARS = "@$!%*?&#-_^.~ €";
 const CONTROL_CHARS = ["\u0000", "\t", "\n", "\u007f", "\u0085"];
-const NFD_E_ACUTE = "é";
+const NFD_E_ACUTE = "e\u0301";
 
 function padded(length: number): string {
   return `Aa1!${"x".repeat(length - 4)}`;
@@ -91,10 +91,10 @@ describe("[unit] auth/password policy", () => {
   });
 
   it("finds the uppercase letter after a line separator that is not a control character", () => {
-    const password = "abcdef1@ A";
+    const password = "abcdef1@\u2028A";
     expect(isPasswordCompliant(password)).to.equal(true);
     expect(PASSWORD_PATTERN.test(password)).to.equal(true);
-    expect(isPasswordCompliant("abcdef1@ A")).to.equal(true);
+    expect(isPasswordCompliant("abcdef1@\u2029A")).to.equal(true);
   });
 });
 
@@ -169,7 +169,7 @@ describe("[unit] auth/password PASSWORD_PATTERN", () => {
       "Weakpass1",
       "Abcdef1@\t",
       "Abcdef1 ",
-      "abcdef1@ A",
+      "abcdef1@\u2028A",
     ];
     const characterRules = PASSWORD_RULES.filter(
       (rule) => rule.id !== "length",
