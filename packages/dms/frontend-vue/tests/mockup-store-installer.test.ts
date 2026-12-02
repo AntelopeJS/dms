@@ -68,7 +68,7 @@ function listing(
   };
 }
 
-const authFetch = vi.fn<(url: string) => Promise<StoreListing>>();
+const authFetch = vi.fn();
 const reload = vi.fn<() => void>();
 const presentError = vi.fn();
 const mounted: App[] = [];

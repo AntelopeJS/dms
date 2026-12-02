@@ -9,7 +9,6 @@ import {
   createInstallModulesTool,
   createModuleInstaller,
 } from "../../../mcp/tools";
-import type { ModuleInstaller } from "../../../mcp/tools/mockup-install-modules";
 import {
   type InstallStep,
   installStep,
@@ -79,7 +78,9 @@ function readAs(kind: ProjectKind): typeof readInstalledModules {
 }
 
 /** `mockup_install_modules` in a standalone project, over `install`. */
-function standaloneTool(install: ModuleInstaller) {
+function standaloneTool(
+  install: Parameters<typeof createInstallModulesTool>[0],
+) {
   return createInstallModulesTool(install, readAs("standalone"));
 }
 
