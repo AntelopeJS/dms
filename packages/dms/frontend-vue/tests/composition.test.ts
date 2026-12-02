@@ -18,9 +18,11 @@ import { COMPONENT_PREFIX, registerComponents } from "../layer-components";
 import {
   COMPOSITION_ATOMS,
   MAX_COMPOSITION_NODES,
-} from "../layers/dms-ui/app/build/composition/compositionAtoms.generated";
-import { PUBLIC_COMPONENT_SLOTS } from "../layers/dms-ui/app/build/registry/publicComponents.generated";
-import { isInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
+} from "../layers/dms-ui/app/entries/utils/composition";
+import {
+  isDeclaredSlot,
+  isInternalComponent,
+} from "../layers/dms-ui/app/entries/utils/pageComponents";
 import CardPanel from "../layers/dms-ui/app/components/card/CardPanel.vue";
 import EyebrowLabel from "../layers/dms-ui/app/components/section-header/EyebrowLabel.vue";
 import SectionHeader from "../layers/dms-ui/app/components/section-header/SectionHeader.vue";
@@ -256,19 +258,17 @@ describe("the contract of each atom", () => {
     ["DmsStatGroup", StatGroup],
     ["DmsMeterBar", MeterBar],
   ]);
-  const declaredSlots = new Map(Object.entries(PUBLIC_COMPONENT_SLOTS));
   const withProps = z.object({ props: z.record(z.string(), z.unknown()) });
 
   it.each(Object.entries(COMPOSITION_ATOMS))(
-    "%s is a public component, and its contract fills only slots it renders (fails when the contract drifts from the component)",
+    "%s is a component of the DMS layers a page may draw, and its contract fills only slots it renders (fails when the contract drifts from the component)",
     (name, contract) => {
       const component = registered.get(name);
       if (!component) throw new Error(`${name} is not registered`);
       expect(isInternalComponent(component)).toBe(false);
-      expect(declaredSlots.has(name), `${name} is public`).toBe(true);
-      const slots = declaredSlots.get(name);
-      if (slots)
-        expect(slots).toEqual(expect.arrayContaining([...contract.slots]));
+      expect(
+        contract.slots.filter((slot) => !isDeclaredSlot(name, slot)),
+      ).toEqual([]);
     },
   );
 
