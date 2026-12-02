@@ -4,11 +4,11 @@ import {
   type DesignAfter,
   type DesignStart,
   choiceOf,
+  dmsDefaultDocument,
   type ImportAnalysis,
   MAX_IMPORT_CHARACTERS,
   parseImport,
   sourceLength,
-  startDocument,
   startId,
 } from "../../utils/designImport";
 import {
@@ -92,14 +92,13 @@ async function readImport(
   };
 }
 
-async function readStart(
+async function readDmsDefault(
   authFetch: AuthFetch,
-  kind: "dms-default" | "blank",
   now: DesignSnapshot | undefined,
 ): Promise<Reading> {
   const current = now?.document;
   if (!current) return { problem: "the design system cannot be edited here" };
-  const document = startDocument(kind, current);
+  const document = dmsDefaultDocument(current);
   const answer = parsePreview(
     await authFetch(`${DESIGN_API}/preview`, {
       method: "POST",
@@ -144,7 +143,7 @@ export function useDesignStart(design: DesignSystem, authFetch: AuthFetch) {
     const reading =
       shown.kind === "import"
         ? await readImport(authFetch, shown.format, files.value, mapping.value)
-        : await readStart(authFetch, shown.kind, design.snapshot.value);
+        : await readDmsDefault(authFetch, design.snapshot.value);
     if (id !== asked) return;
     if ("problem" in reading) {
       status.value = "failed";

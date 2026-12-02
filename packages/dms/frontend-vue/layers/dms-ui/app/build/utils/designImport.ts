@@ -16,15 +16,12 @@ export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 /** The most characters an import reads, all files together. */
 export const MAX_IMPORT_CHARACTERS = 16_000_000;
 
-/** Where a design system can start from: one of the DMS's own, or another tool's theme. */
+/** Where a design system can start from: the DMS default, or another tool's theme. */
 export type DesignStart =
-  | { kind: "dms-default" }
-  | { kind: "blank" }
-  | { kind: "import"; format: ImportFormat };
+  { kind: "dms-default" } | { kind: "import"; format: ImportFormat };
 
 export const DESIGN_STARTS: readonly DesignStart[] = [
   { kind: "dms-default" },
-  { kind: "blank" },
   ...IMPORT_FORMATS.map((format) => ({ kind: "import" as const, format })),
 ];
 
@@ -33,46 +30,12 @@ export function startId(start: DesignStart): string {
   return start.kind === "import" ? `import-${start.format}` : start.kind;
 }
 
-/** The palette the DMS default's neutral role reads. */
-const DMS_NEUTRAL = "neutral";
-
-/**
- * The roles each of the DMS's own starting points sets; every other role,
- * and every token, comes from the DMS default, so Blank keeps the DMS
- * primary.
- */
-const OWN_STARTS: Record<
-  "dms-default" | "blank",
-  Partial<Record<DesignRole, string>>
-> = {
-  "dms-default": {},
-  blank: { secondary: DMS_NEUTRAL },
-};
-
-/** The roles `start` writes: a secondary on the palette the neutral role reads gives way to the DMS default secondary. */
-function startRoles(
-  start: "dms-default" | "blank",
-): Partial<Record<DesignRole, string>> {
-  const roles = OWN_STARTS[start];
-  const neutral = roles.neutral ?? DMS_NEUTRAL;
-  return Object.fromEntries(
-    Object.entries(roles).filter(
-      ([role, palette]) => role !== "secondary" || palette !== neutral,
-    ),
-  );
-}
-
-/** The design `start` makes from `current`: its brand, vision and input roles kept, its roles and tokens replaced. */
-export function startDocument(
-  start: "dms-default" | "blank",
-  current: DesignDocument,
-): DesignDocument {
-  const roles = startRoles(start);
-  const theme = Object.fromEntries(
-    Object.entries(current.theme).filter(([key]) => key !== "roles"),
-  );
+/** The DMS default made from `current`: its brand, vision and input roles kept, its roles and tokens removed. */
+export function dmsDefaultDocument(current: DesignDocument): DesignDocument {
   const document: DesignDocument = {
-    theme: Object.keys(roles).length > 0 ? { ...theme, roles } : theme,
+    theme: Object.fromEntries(
+      Object.entries(current.theme).filter(([key]) => key !== "roles"),
+    ),
     tokens: { base: {}, light: {}, dark: {} },
   };
   if (current.vision !== undefined) document.vision = current.vision;

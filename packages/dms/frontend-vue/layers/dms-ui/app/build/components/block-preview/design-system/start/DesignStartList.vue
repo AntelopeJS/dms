@@ -7,9 +7,9 @@ import {
 
 defineProps<{ disabled?: boolean }>();
 /**
- * Where the project's design system can start from: the DMS default, a
- * blank start, or another tool's theme. Picking one opens the start screen,
- * which writes nothing before Apply.
+ * Where the project's design system can start from: the DMS default, or
+ * another tool's theme. Picking one opens the start screen, which writes
+ * nothing before Apply.
  */
 const emit = defineEmits<{ pick: [start: DesignStart] }>();
 const { t } = useI18n();
@@ -17,7 +17,6 @@ const K = "dms.mockup.design_system";
 
 const ICONS = new Map([
   ["dms-default", "i-ph-arrow-counter-clockwise"],
-  ["blank", "i-ph-circle-half"],
   ["import-tailwind", "i-ph-file-css"],
   ["import-figma", "i-ph-figma-logo"],
   ["import-tokens-studio", "i-ph-brackets-curly"],

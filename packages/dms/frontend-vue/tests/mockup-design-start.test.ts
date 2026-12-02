@@ -253,17 +253,18 @@ describe("a starting point", () => {
     });
   });
 
-  it("gives Blank the DMS default primary, and the DMS default secondary where the neutral one would equal the neutral role (fails when Blank draws primary and secondary in grey)", async () => {
-    await pickFromChip("blank");
-
-    expect(runtime.design.previews.at(-1)).toMatchObject({
-      theme: { roles: null },
-    });
-    find("[data-dms-design-start-apply]")?.click();
+  it("offers the DMS default and the three imports, and no Blank start (fails when the list offers a start the DMS default already covers)", async () => {
+    find("[data-dms-design-chip]")?.click();
     await settle();
 
-    expect(runtime.design.document.theme).toEqual({
-      brand: { name: "Harbor" },
-    });
+    const starts = findAll(
+      "[data-dms-design-chip-panel] [data-dms-design-start]",
+    ).map((start) => start.getAttribute("data-dms-design-start"));
+    expect(starts).toEqual([
+      "dms-default",
+      "import-tailwind",
+      "import-figma",
+      "import-tokens-studio",
+    ]);
   });
 });
