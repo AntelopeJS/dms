@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   atomsOf,
   type DefinitionRead,
+  readDefinitionFile,
   readDefinitions,
 } from "../../utils/named-compositions";
 import { resolveProjectRoot } from "../../config";
@@ -130,6 +131,22 @@ function catalogDetail(
   };
 }
 
+/**
+ * The reusable components a call answers about: every one for the index,
+ * only the ones it names for a detail call, which reads no other file.
+ */
+async function componentsOf(selection: CatalogSelection): Promise<Components> {
+  const projectRoot = resolveProjectRoot();
+  if (!hasSelection(selection)) return readDefinitions(projectRoot);
+  const reads = await Promise.all(
+    (selection.components ?? []).map(
+      async (name) =>
+        [name, await readDefinitionFile(projectRoot, name)] as const,
+    ),
+  );
+  return new Map(reads.flatMap(([name, read]) => (read ? [[name, read]] : [])));
+}
+
 function hasSelection(selection: CatalogSelection): boolean {
   return (
     (selection.blocks?.length ?? 0) > 0 ||
@@ -149,7 +166,7 @@ export const builderCatalogTool = defineTool({
   async run(selection) {
     const [catalog, components] = await Promise.all([
       GetCatalog(),
-      readDefinitions(resolveProjectRoot()),
+      componentsOf(selection),
     ]);
     const answer = hasSelection(selection)
       ? catalogDetail(catalog, components, selection)
