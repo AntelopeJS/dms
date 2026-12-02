@@ -1,3 +1,4 @@
+import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import {
   type DesignDocument,
   type DesignJson,
@@ -57,6 +58,14 @@ export type DesignChange =
       value: DesignJson | null;
     }
   | { kind: "vision"; text: string | null }
+  | {
+      kind: "atom";
+      atom: ComponentAtomName;
+      /** `*` for every instance, a role, or a role and a fill: `primary-solid`. */
+      scope: string;
+      key: AtomSettingKey;
+      value: string | null;
+    }
   | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null };
 
 const rem = (value: number): DesignJsonObject => ({
@@ -182,6 +191,14 @@ function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
 /** The merge patches that make `change`. */
 export function patchOf(change: DesignChange): DesignPatch {
   switch (change.kind) {
+    case "atom":
+      return {
+        theme: {
+          components: {
+            [change.atom]: { [change.scope]: { [change.key]: change.value } },
+          },
+        },
+      };
     case "role":
       return { theme: { roles: { [change.role]: change.palette } } };
     case "neutral":
@@ -306,4 +323,38 @@ export function documentPatch(
 /** Whether `patch` changes nothing. */
 export function isEmptyPatch(patch: DesignPatch): boolean {
   return Object.values(patch).every((value) => value === undefined);
+}
+
+function mergedJson(
+  under: DesignJson | undefined,
+  over: DesignJson | undefined,
+): DesignJson | undefined {
+  if (over === undefined) return under;
+  if (!isObject(under) || !isObject(over)) return over;
+  const merged: DesignJsonObject = { ...under };
+  for (const [key, value] of Object.entries(over)) {
+    const inner = mergedJson(under[key], value);
+    if (inner !== undefined) merged[key] = inner;
+  }
+  return merged;
+}
+
+/** `under` with `over` merged on top, key by key: what applying both merge patches in turn does. */
+export function mergedPatch(
+  under: DesignPatch,
+  over: DesignPatch,
+): DesignPatch {
+  const theme = mergedJson(under.theme, over.theme);
+  const tokens = Object.fromEntries(
+    TOKEN_FILES.flatMap((file) => {
+      const merged = mergedJson(under.tokens?.[file], over.tokens?.[file]);
+      return isObject(merged) ? [[file, merged]] : [];
+    }),
+  );
+  return {
+    ...under,
+    ...over,
+    theme: isObject(theme) ? theme : undefined,
+    tokens: Object.keys(tokens).length > 0 ? tokens : undefined,
+  };
 }

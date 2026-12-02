@@ -23,6 +23,7 @@ import { useMockupSectionWrites } from "./useMockupSectionWrites";
 import { useMockupSession } from "./useMockupSession";
 import { useMockupToolModes } from "./useMockupToolModes";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
+import { useComponentsCanvas } from "./useComponentsCanvas";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
 
@@ -114,7 +115,7 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
 /** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
-function useWorkbenchDesign() {
+function useWorkbenchDesign(name: string) {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
   const design = useDesignSystem({
@@ -126,7 +127,9 @@ function useWorkbenchDesign() {
     canvasScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
   });
-  return { mode: ref<MockupMode>("pages"), canvasScheme, design };
+  const mode = ref<MockupMode>("pages");
+  const components = useComponentsCanvas({ name, mode });
+  return { mode, canvasScheme, design, components };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
@@ -165,7 +168,9 @@ function useWorkbenchEditing(
   watchDebounced(
     design.previewVariables,
     (variables) => {
-      if (JSON.stringify(variables) !== JSON.stringify(previewVariables.value)) {
+      if (
+        JSON.stringify(variables) !== JSON.stringify(previewVariables.value)
+      ) {
         previewVariables.value = variables;
       }
     },
@@ -315,7 +320,7 @@ function useWorkbenchCanvas(
 
 /** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
-  const studio = useWorkbenchDesign();
+  const studio = useWorkbenchDesign(options.name);
   const mockup = useWorkbenchMockup(options, () => edits.editing.settle());
   const edits = useWorkbenchEditing(options, mockup, studio);
   return {

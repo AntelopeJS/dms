@@ -26,11 +26,17 @@ function described(change: DesignChange): string {
       return change.upload
         ? `Set the ${change.mode} logo`
         : `Remove the ${change.mode} logo`;
+    case "atom":
+      return change.value === null
+        ? `Give the ${change.key} of ${change.atom} ${change.scope} back to its default`
+        : `Set the ${change.key} of ${change.atom} ${change.scope} to ${change.value}`;
   }
 }
 
 /** The action design_update logs for `change`, written from the mockup editor's Design system mode, or its undo. */
 export function designAction(change: DesignChange, undone: boolean): string {
-  const action = `Design system mode: ${described(change)}`;
+  const mode =
+    change.kind === "atom" ? "Components mode" : "Design system mode";
+  const action = `${mode}: ${described(change)}`;
   return undone ? `Undo: ${action}` : action;
 }

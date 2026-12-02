@@ -20,6 +20,7 @@ import {
   type DesignUpload,
   documentPatch,
   isEmptyPatch,
+  mergedPatch,
   patchOf,
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
@@ -35,6 +36,8 @@ interface DesignEntry {
   change: DesignChange;
   forward: DesignPatch;
   inverse: DesignPatch;
+  /** The gesture the write belongs to: the writes of one drag make one entry. */
+  gesture?: string;
 }
 
 interface DesignSystemOptions {
@@ -212,6 +215,18 @@ function useDesignDraft(
   };
 }
 
+/**
+ * One entry for two writes of a gesture: what both made, and what takes
+ * back both, the state before the first winning where both touched a key.
+ */
+function joinedEntry(first: DesignEntry, next: DesignEntry): DesignEntry {
+  return {
+    ...next,
+    forward: mergedPatch(first.forward, next.forward),
+    inverse: mergedPatch(next.inverse, first.inverse),
+  };
+}
+
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
 function useDesignHistory() {
   const undoStack = shallowRef<readonly DesignEntry[]>([]);
@@ -222,7 +237,12 @@ function useDesignHistory() {
     lastUndo: () => undoStack.value.at(-1),
     lastRedo: () => redoStack.value.at(-1),
     done: (entry: DesignEntry) => {
-      undoStack.value = [...undoStack.value, entry];
+      const last = undoStack.value.at(-1);
+      const joins =
+        entry.gesture !== undefined && last?.gesture === entry.gesture;
+      undoStack.value = joins
+        ? [...undoStack.value.slice(0, -1), joinedEntry(last, entry)]
+        : [...undoStack.value, entry];
       redoStack.value = [];
     },
     undone: (entry: DesignEntry) => {
@@ -323,9 +343,9 @@ export function useDesignSystem(options: DesignSystemOptions) {
     return writes;
   }
 
-  async function record(change: DesignChange): Promise<void> {
+  async function record(change: DesignChange, gesture?: string): Promise<void> {
     const entry = await write(change, patchOf(change), false);
-    if (entry) history.done(entry);
+    if (entry) history.done({ ...entry, gesture });
   }
 
   return {
@@ -342,6 +362,9 @@ export function useDesignSystem(options: DesignSystemOptions) {
     previewSeed: draft.previewSeed,
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
+    /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
+    applyInGesture: (change: DesignChange, gesture: string) =>
+      queued(() => record(change, gesture)),
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
     applySeed: (hex: string) =>
       queued(async () => {

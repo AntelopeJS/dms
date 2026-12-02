@@ -19,30 +19,46 @@ import {
   type ViewportPoint,
   type ViewportSize,
 } from "../../utils/mockupOverview";
+import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import { roomOf, type ViewportRoom } from "../../utils/canvasRoom";
 import type { ClientPoint } from "./useMockupPins";
 
+/** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. */
+export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
+
+/** How much one step of the zoom buttons zooms. */
 const ZOOM_STEP = 1.5;
 
+/** How long the camera eases to where a control sent it. */
 const EASE_MS = 220;
 
+/** How long the camera stays still before what follows it (live frames) does: longer than an ease, shorter than a pause to look. */
 const REST_MS = 250;
 
-/** A canvas of frames that pans and zooms: where its camera looks, and what moves it. */
-export interface CanvasCamera {
+/** What the floating toolbar's zoom reads and drives, on any canvas. */
+export interface CanvasZoom {
   camera: Readonly<Ref<OverviewCamera>>;
-  /** Whether the camera is moving: from a move until it has been still for a while. */
-  isMoving: Readonly<Ref<boolean>>;
-  /** Hands the camera the element its frames are drawn in, or null once it is gone. */
-  attach: (element: Element | null) => void;
-  panBy: (dx: number, dy: number) => void;
-  /** Zooms by `factor` around a point of the screen, or the middle of the viewport. */
-  zoomBy: (factor: number, client?: ClientPoint) => void;
   /** One step in or out, around the middle of the viewport. */
   step: (direction: 1 | -1) => void;
   /** Shows every frame, and keeps showing them all as their sizes come in, until the camera is moved. */
   fitAll: () => void;
+}
+
+/** A pannable, zoomable canvas of frames: the Overview's pages, the Components mode's cards. */
+export interface CanvasCamera extends CanvasZoom {
+  /** Whether the camera is moving: from a move until it has been still for a while. */
+  isMoving: Readonly<Ref<boolean>>;
+  panBy: (dx: number, dy: number) => void;
+  /** Zooms by `factor` around a point of the screen, or the middle of the viewport. */
+  zoomBy: (factor: number, client?: ClientPoint) => void;
   /** Pans the least that shows the frame `id`. */
   reveal: (id: string) => void;
+  /** Eases to the frame `id` alone, as large as it fits, never past 100%. */
+  focus: (id: string) => void;
+  /** Eases to a rect of the canvas, as large as it fits clear of what floats over it with the reveal's room around it, never past `maxZoom`; false while the viewport has no size. */
+  fit: (rect: PreviewRect, maxZoom?: number) => boolean;
+  /** Hands the camera the element its frames are drawn in, or null once it is gone. */
+  attach: (element: Element | null) => void;
 }
 
 interface CanvasCameraOptions {
@@ -55,10 +71,11 @@ interface CanvasCameraOptions {
   frames: Readonly<Ref<readonly OverviewFrame[]>>;
   /** The room kept between the viewport's edges and the frames a fit shows. */
   fitPadding: Readonly<Ref<number>>;
-  /** The room kept between the viewport's edges and a frame a reveal shows. */
+  /** The room kept around a frame a reveal or a focus shows. */
   revealPadding: number;
 }
 
+/** The camera between `from` and `to`, `progress` of the way. */
 function between(
   from: OverviewCamera,
   to: OverviewCamera,
@@ -72,6 +89,7 @@ function between(
   };
 }
 
+/** The camera, and its easing to where a control sends it, which reduced motion skips. */
 function useCamera(camera: Ref<OverviewCamera>) {
   let easing: number | undefined;
 
@@ -106,7 +124,8 @@ function useCamera(camera: Ref<OverviewCamera>) {
   return { camera, jump, ease };
 }
 
-function useViewport() {
+/** The element the frames are drawn in, its size, the room nothing floats over, and where a point of the screen falls on it. */
+export function useCanvasViewport() {
   const element = shallowRef<HTMLElement>();
   const size = ref<ViewportSize>({ width: 0, height: 0 });
   useResizeObserver(element, ([entry]) => {
@@ -121,6 +140,23 @@ function useViewport() {
     attach: (next: Element | null) => {
       element.value = next instanceof HTMLElement ? next : undefined;
     },
+    /** The part of the viewport no cover floats over, measured now: a toolbar can change size. */
+    room: (): ViewportRoom => {
+      const box = element.value?.getBoundingClientRect();
+      if (!box) return size.value;
+      const covers = [
+        ...document.querySelectorAll(`[${CANVAS_COVER_ATTRIBUTE}]`),
+      ].map((cover) => {
+        const rect = cover.getBoundingClientRect();
+        return {
+          x: rect.left - box.left,
+          y: rect.top - box.top,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+      return roomOf(size.value, covers);
+    },
     middle: (): ViewportPoint => ({
       x: size.value.width / 2,
       y: size.value.height / 2,
@@ -132,35 +168,30 @@ function useViewport() {
   };
 }
 
-export type CanvasViewport = ReturnType<typeof useViewport>;
+export type CanvasViewport = ReturnType<typeof useCanvasViewport>;
 
 /**
- * The camera of a canvas and what moves it. It starts with every frame
- * fitted, and fitting them again keeps them fitted, the camera following their
- * bounds as sizes come in, until anything else moves it; the controls and the
- * keyboard ease it, the pointer moves it at once. It stays where it is while
- * the canvas is closed, so a canvas left goes back as it was, and it is kept
- * by mockup and by canvas, outside the viewer, which the dashboard builds
- * again on a step of the browser's history. The camera is moving from a move
- * until it has been still for {@link REST_MS}.
+ * The camera and what moves it. It starts with every frame fitted, and
+ * fitting them again keeps them fitted, the camera following their bounds as
+ * sizes come in, until anything else moves it; the controls and the keyboard
+ * ease it, the pointer moves it at once. It stays where it is while the
+ * canvas is closed, and it is kept by mockup and by canvas, outside the viewer, which the
+ * dashboard builds again on a step of the browser's history. The camera is
+ * moving from a move until it has been still for {@link REST_MS}.
  */
 export function useCanvasCamera(
   options: CanvasCameraOptions,
+  viewport: CanvasViewport = useCanvasViewport(),
 ): CanvasCamera & { viewport: CanvasViewport } {
-  const { mockup, canvas, isOpen, frames, fitPadding } = options;
-  const viewport = useViewport();
+  const { frames, isOpen, fitPadding, revealPadding } = options;
   const { camera, jump, ease } = useCamera(
     useDmsState<OverviewCamera>(
-      `dms.mockup.${canvas}.camera:${mockup}`,
-      () => ({
-        x: 0,
-        y: 0,
-        zoom: 1,
-      }),
+      `dms.mockup.${options.canvas}.camera:${options.mockup}`,
+      () => ({ x: 0, y: 0, zoom: 1 }),
     ),
   );
   const isFitted = useDmsState<boolean>(
-    `dms.mockup.${canvas}.fitted:${mockup}`,
+    `dms.mockup.${options.canvas}.fitted:${options.mockup}`,
     () => true,
   );
   const isMoving = ref(false);
@@ -175,7 +206,7 @@ export function useCanvasCamera(
   function fitted(): OverviewCamera | undefined {
     const bounds = framesBounds(frames.value);
     if (!bounds || !viewport.hasSize.value) return undefined;
-    return fitCamera(bounds, viewport.size.value, fitPadding.value);
+    return fitCamera(bounds, viewport.room(), fitPadding.value);
   }
 
   watch([isOpen, viewport.hasSize, () => framesBounds(frames.value)], () => {
@@ -189,6 +220,17 @@ export function useCanvasCamera(
     rest.start();
     if (isEased) ease(next);
     else jump(next);
+  }
+
+  const frameOf = (id: string) =>
+    viewport.hasSize.value
+      ? frames.value.find((entry) => entry.id === id)
+      : undefined;
+
+  function fit(rect: PreviewRect, maxZoom?: number): boolean {
+    if (!viewport.hasSize.value) return false;
+    moved(fitCamera(rect, viewport.room(), revealPadding, maxZoom), true);
+    return true;
   }
 
   return {
@@ -227,17 +269,22 @@ export function useCanvasCamera(
       isFitted.value = true;
     },
     reveal: (id) => {
-      const frame = frames.value.find((entry) => entry.id === id);
-      if (!frame || !viewport.hasSize.value) return;
+      const frame = frameOf(id);
+      if (!frame) return;
       const next = revealCamera(
         camera.value,
         frame.rect,
-        viewport.size.value,
-        options.revealPadding,
+        viewport.room(),
+        revealPadding,
       );
       if (next.x !== camera.value.x || next.y !== camera.value.y) {
         moved(next, true);
       }
     },
+    focus: (id) => {
+      const frame = frameOf(id);
+      if (frame) fit(frame.rect);
+    },
+    fit,
   };
 }

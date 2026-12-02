@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DmsSegmentedControl from "../../../components/segmented/SegmentedControl.vue";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 
 const MODE_ICONS: Record<MockupMode, string> = {
   pages: "i-ph-browsers",
+  components: "i-ph-squares-four",
   design: "i-ph-palette",
 };
 
-/** The top bar's switch between the editor's modes: Pages, then Design system. */
+/** The top bar's switch between the editor's modes: Pages, Components, then Design system. */
 const mode = defineModel<MockupMode>({ required: true });
 const { t } = useI18n();
 

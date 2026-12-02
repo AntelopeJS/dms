@@ -1,3 +1,8 @@
+import { isNull, isObject } from "#dms-core/app/utils/type-check";
+import type {
+  ConfigRecord,
+  ConfigValue,
+} from "#dms-ui/app/entries/utils/atoms";
 import type {
   DmsBrandingLogo,
   DmsLogoSources,
@@ -25,31 +30,33 @@ export function designUiColors({ uiColors, inputRoles }: DmsDesign) {
   return colors;
 }
 
-/** A theme under one Nuxt UI `ui` key, as far as the design system's atom settings add to it. */
-interface DesignAtomTheme {
-  readonly defaultVariants?: Readonly<Record<string, string | boolean>>;
-  readonly compoundVariants?: readonly object[];
-}
+const isList = (value: ConfigValue): value is readonly ConfigValue[] =>
+  Array.isArray(value);
+
+const recordOf = (value: ConfigValue): ConfigRecord =>
+  isObject(value) && !isNull(value) && !isList(value) ? value : {};
+
+const listOf = (value: ConfigValue): readonly ConfigValue[] =>
+  isList(value) ? value : [];
 
 /**
  * The DMS's own themes of the keys the atom settings touch, with the
  * settings on top: their default variants over the DMS's, and their compound
  * variants after the DMS's, so they apply last.
  */
-export function designUi<T extends DesignAtomTheme>(
-  dms: Readonly<Record<string, T>>,
+export function designUi(
+  dms: Readonly<Record<string, ConfigRecord>>,
   { ui }: DmsDesign,
-): Record<string, T | DesignAtomTheme> {
-  const themes = new Map<string, T | DesignAtomTheme>();
+): Record<string, ConfigRecord> {
+  const themes = new Map<string, ConfigRecord>();
   for (const [key, added] of Object.entries(ui)) {
-    const own: DesignAtomTheme = Object.hasOwn(dms, key) ? dms[key] : {};
+    const own: ConfigRecord = Object.hasOwn(dms, key) ? dms[key] : {};
+    const defaults = recordOf(own.defaultVariants);
+    const compounds = listOf(own.compoundVariants);
     themes.set(key, {
       ...own,
-      defaultVariants: { ...own.defaultVariants, ...added.defaultVariants },
-      compoundVariants: [
-        ...(own.compoundVariants ?? []),
-        ...(added.compoundVariants ?? []),
-      ],
+      defaultVariants: { ...defaults, ...added.defaultVariants },
+      compoundVariants: [...compounds, ...(added.compoundVariants ?? [])],
     });
   }
   return Object.fromEntries(themes);

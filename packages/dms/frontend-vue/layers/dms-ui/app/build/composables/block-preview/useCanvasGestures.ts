@@ -74,11 +74,11 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
     }
   }
 
-  function startPan(event: PointerEvent): void {
+  function startPan(event: PointerEvent): boolean {
     const isPan =
       event.button === MIDDLE_BUTTON ||
       (event.button === 0 && isSpaceHeld.value);
-    if (!isPan) return;
+    if (!isPan) return false;
     event.preventDefault();
     viewport.value?.setPointerCapture?.(event.pointerId);
     panning.value = {
@@ -86,6 +86,7 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
       x: event.clientX,
       y: event.clientY,
     };
+    return true;
   }
 
   function onPointerMove(event: PointerEvent): void {
