@@ -2,14 +2,22 @@
 import {
   computed,
   createSSRApp,
+  createVNode,
   h,
+  mergeProps,
+  onMounted,
   provide,
+  ref,
+  useTemplateRef,
+  watch,
   type Component,
   type FunctionalComponent,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RecursiveComponent from "../layers/dms-ui/app/components/RecursiveComponent.vue";
+import BlockPreview from "../layers/dms-ui/app/components/block-preview/BlockPreview.vue";
+import TargetComponentTree from "../layers/dms-ui/app/entries/components/containers/TargetComponentTree";
 import CardPanel from "../layers/dms-ui/app/components/card/CardPanel.vue";
 import EyebrowLabel from "../layers/dms-ui/app/components/section-header/EyebrowLabel.vue";
 import SectionHeader from "../layers/dms-ui/app/components/section-header/SectionHeader.vue";
@@ -28,6 +36,7 @@ import {
   collectPreviewIssues,
   resolvePreviewTree,
   type PreviewBlockTypes,
+  type PreviewNode,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 import { useRealDataEngine } from "./fixtures/dataEngine";
@@ -60,6 +69,7 @@ async function serverHtml(
 ): Promise<HTMLElement> {
   const app = createSSRApp(root);
   app.component("UAlert", UAlert);
+  app.component("DmsRecursiveComponent", RecursiveComponent);
   const host = document.createElement("div");
   host.innerHTML = await renderToString(app);
   return host;
@@ -79,6 +89,23 @@ const issueOf = (host: HTMLElement) =>
 
 const executable = (host: HTMLElement) =>
   host.querySelector("script, [onclick], img[onerror], #injected");
+
+type NodeOptions = NonNullable<PreviewNode["options"]>;
+
+function optionsWithOwnProto(inherited: Record<string, string>): NodeOptions {
+  const options = Object.fromEntries<NodeOptions[string]>([
+    ["title", "Orders"],
+    ["__proto__", inherited],
+  ]);
+  expect(Object.keys(options)).toEqual(["title", "__proto__"]);
+  return options;
+}
+
+const PROTO_PAYLOADS: Array<[string, Record<string, string>]> = [
+  ["innerHTML", { innerHTML: XSS }],
+  ["onclick", { onclick: "window.__pwn = 1" }],
+  ["style", { style: LEAK }],
+];
 
 beforeEach(() => {
   useRealDataEngine();
@@ -239,6 +266,175 @@ describe("a preview tree's options and slots", () => {
     );
     expect(section.children[0]).toMatchObject({ slot: "footer" });
     expect(collectPreviewIssues([section])).toEqual([]);
+  });
+});
+
+describe("an own __proto__ option, which JSON page data keeps", () => {
+  it.each(PROTO_PAYLOADS)(
+    "refuses a page node whose __proto__ carries %s (fails when the screen lets __proto__ through)",
+    async (_, inherited) => {
+      const host = await renderNode({
+        componentName: "DmsCardPanel",
+        options: optionsWithOwnProto(inherited),
+      });
+      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+      expect(executable(host)).toBeNull();
+      expect(host.innerHTML).not.toContain("example.invalid");
+    },
+  );
+
+  it("refuses such a node four levels down a page tree and draws the nodes around it (fails when a nested node's __proto__ reaches its element)", async () => {
+    const host = await renderNode({
+      componentName: "DmsHStack",
+      children: [
+        {
+          id: "row",
+          component: {
+            componentName: "DmsHStack",
+            children: [
+              {
+                id: "card",
+                component: {
+                  componentName: "DmsCardPanel",
+                  options: { title: "Deep" },
+                  children: [
+                    {
+                      id: "leaf",
+                      component: {
+                        componentName: "DmsCardPanel",
+                        options: optionsWithOwnProto({ innerHTML: XSS }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+    expect(host.querySelector(".dms-card")?.textContent).toContain("Deep");
+    expect(executable(host)).toBeNull();
+  });
+
+  it("draws a notice naming __proto__ for each such block of a preview, at any depth, and nothing the key carried (fails when the preview hands the key to Vue)", async () => {
+    for (const [name, value] of Object.entries({
+      ref,
+      watch,
+      onMounted,
+      useTemplateRef,
+    })) {
+      vi.stubGlobal(name, value);
+    }
+    vi.stubGlobal("useI18n", () => ({
+      t: (key: string, params?: { value?: string }) =>
+        `${key} ${params?.value}`,
+    }));
+    vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
+    vi.stubGlobal("useApiErrorPresenter", () => ({ resolveError: vi.fn() }));
+    const tree: PreviewNode[] = [
+      ...PROTO_PAYLOADS.map(([, inherited]) => ({
+        type: "Panel",
+        options: optionsWithOwnProto(inherited),
+      })),
+      {
+        type: "Panel",
+        options: { title: "Deep" },
+        children: [
+          {
+            type: "Panel",
+            children: [
+              {
+                type: "Panel",
+                options: optionsWithOwnProto({ innerHTML: XSS }),
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const host = await serverHtml(() =>
+      h(BlockPreview, {
+        tree,
+        blockTypes: { Panel: { componentName: "DmsCardPanel" } },
+      }),
+    );
+    const notices = [...host.querySelectorAll("[data-dms-preview-issue]")];
+    expect(notices.map((notice) => notice.textContent)).toEqual(
+      Array(4).fill("dms.block_preview.unsafe_option __proto__"),
+    );
+    expect(host.querySelector(".dms-card")?.textContent).toContain("Deep");
+    expect(executable(host)).toBeNull();
+    expect(host.innerHTML).not.toContain("example.invalid");
+  });
+});
+
+describe("what a container hands the root of a target tree", () => {
+  it.each<[string, () => NodeOptions]>([
+    ["as its own key", () => ({ title: "Row", innerHTML: XSS })],
+    [
+      "inside a __proto__ its container merges",
+      () => optionsWithOwnProto({ innerHTML: XSS }),
+    ],
+  ])(
+    "refuses root options carrying innerHTML %s (fails when the props a container hands the root reach it unscreened)",
+    async (_, containerOptions) => {
+      const [targetTree] = resolveComponentChildren([
+        { id: "root", component: { componentName: "DmsCardPanel" } },
+      ]);
+      const host = await serverHtml(() =>
+        createVNode(
+          TargetComponentTree,
+          mergeProps(containerOptions(), {
+            targetTree,
+            pageId: "page",
+            componentId: "target",
+          }),
+        ),
+      );
+      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+      expect(executable(host)).toBeNull();
+    },
+  );
+});
+
+describe("the URL a form or a button submits to", () => {
+  it("refuses a form action and a button formaction (fails when a submit URL reaches the element)", async () => {
+    const hosts = await Promise.all([
+      renderNode({
+        componentName: "DmsCardPanel",
+        options: {
+          as: "form",
+          action: "javascript:window.__pwn = 1",
+          title: "Form",
+        },
+        children: [
+          {
+            id: "go",
+            component: {
+              componentName: "DmsCardPanel",
+              options: { as: "button", type: "submit", title: "Go" },
+            },
+          },
+        ],
+      }),
+      renderNode({
+        componentName: "DmsCardPanel",
+        options: {
+          as: "button",
+          formAction: "javascript:window.__pwn = 1",
+          title: "Go",
+        },
+      }),
+    ]);
+    expect(hosts.map(issueOf)).toEqual([
+      "dms.block_preview.unsafe_option",
+      "dms.block_preview.unsafe_option",
+    ]);
+    expect(
+      hosts.map((host) => host.querySelector("[action], [formaction]")),
+    ).toEqual([null, null]);
   });
 });
 
