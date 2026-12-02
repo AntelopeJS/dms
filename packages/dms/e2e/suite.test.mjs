@@ -10,6 +10,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { e2eConfig } from "./index.mjs";
+import { arrayOf, decode, objectOf } from "./json.mjs";
 import { declareSuite, declaredSuite, suiteJourneys } from "./suite.mjs";
 import globalSetup from "./global-setup.mjs";
 import { startOptions } from "./start.mjs";
@@ -221,4 +223,84 @@ await test("the global setup refuses several workers when the config starts a we
     }),
     /webServer.*workers: 1/,
   );
+});
+
+/**
+ * @param {unknown} value
+ * @returns {value is typeof e2eConfig} True for a function, which a fresh load of index.mjs exports as e2eConfig
+ */
+function isConfigFactory(value) {
+  return typeof value === "function";
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is [string, unknown?]} True for a reporter entry: its name, then its options
+ */
+function isReporter(value) {
+  return Array.isArray(value) && typeof value[0] === "string";
+}
+
+/**
+ * @param {{ reporter?: unknown }} config A config `e2eConfig` returned
+ * @returns {[string, unknown?][]} Its reporters
+ */
+function reportersOf(config) {
+  return decode(
+    arrayOf(isReporter),
+    config.reporter,
+    "the reporters of e2eConfig",
+    "a list of [name, options] entries",
+  );
+}
+
+/**
+ * @param {{ reporter?: unknown }} config A config `e2eConfig` returned
+ * @returns {unknown[]} The options of each weighted-shards reporter in it
+ */
+function weightedShardsOptions(config) {
+  return reportersOf(config)
+    .filter(([name]) => name.endsWith("weighted-shards.mjs"))
+    .map(([, options]) => options);
+}
+
+await test("e2eConfig adds one weighted-shards reporter reading the test-weights.json beside the journeys config, the default one or the config option's (catches a kit that reads weights from the repository root or adds no reporter)", (t) => {
+  const root = twoSuiteCheckout(t);
+
+  assert.deepEqual(weightedShardsOptions(e2eConfig()), [
+    { weights: join(root, "e2e", "test-weights.json") },
+  ]);
+  assert.deepEqual(
+    weightedShardsOptions(
+      e2eConfig({ config: "e2e/builder/journeys.config.ts" }),
+    ),
+    [{ weights: join(root, "e2e", "builder", "test-weights.json") }],
+  );
+});
+
+await test("e2eConfig keeps the reporter beside the CI reporters (catches a CI config that drops it)", async (t) => {
+  twoSuiteCheckout(t);
+  const saved = process.env.CI;
+  t.after(() => {
+    if (saved === undefined) delete process.env.CI;
+    else process.env.CI = saved;
+  });
+  process.env.CI = "1";
+
+  /** @type {unknown} */
+  const loaded = await import(`./index.mjs?ci=${Date.now()}`);
+  const { e2eConfig: config } = decode(
+    objectOf({ e2eConfig: isConfigFactory }),
+    loaded,
+    "index.mjs",
+    "an e2eConfig function",
+  );
+  const built = config();
+  assert.deepEqual(
+    reportersOf(built)
+      .map(([name]) => name)
+      .filter((name) => !name.includes("/")),
+    ["list", "github", "html", "json"],
+  );
+  assert.equal(weightedShardsOptions(built).length, 1);
 });

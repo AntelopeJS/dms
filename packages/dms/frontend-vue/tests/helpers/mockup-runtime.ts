@@ -16,7 +16,7 @@ import {
   type ShallowRef,
   type VNode,
 } from "vue";
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
@@ -258,6 +258,7 @@ export function mockupState(overrides: Partial<MockupState> = {}): MockupState {
   return {
     name: "demo",
     revision: 1,
+    firstPageDrawing: "drawing-1",
     pages: [mockupPage()],
     issues: [],
     ...overrides,
@@ -292,6 +293,7 @@ interface RuntimeOptions {
 /** One `PUT` of the stored image of a mockup's first page. */
 export interface CaptureUpload {
   page: string | undefined;
+  drawing: string | undefined;
   image: unknown;
 }
 
@@ -299,7 +301,7 @@ export interface CaptureUpload {
 type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
 export interface MockupRuntime {
-  authFetch: ReturnType<typeof vi.fn>;
+  authFetch: Mock<(url: string, init?: FakeRequest) => Promise<object>>;
   /** The notes the fake backend holds. */
   notes: MockupAnnotation[];
   /** `spec.json` as the fake backend holds it, its digest, and the viewer of an editor that wrote this very file. */
@@ -326,6 +328,14 @@ export interface MockupRuntime {
   pushes: Record<string, string>[];
 }
 
+function uploadOf(init: FakeRequest): CaptureUpload {
+  return {
+    page: init.query?.page,
+    drawing: init.query?.drawing,
+    image: init.body,
+  };
+}
+
 const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
@@ -344,7 +354,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   const captureUploads: CaptureUpload[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
     if (url === CAPTURE_URL && init?.method === "PUT") {
-      captureUploads.push({ page: init.query?.page, image: init.body });
+      captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
     }
     if (url === "/api/mockup") {

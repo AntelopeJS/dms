@@ -14,6 +14,7 @@ import { checkoutOf } from "./git.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { currentNamespaces, isSameProcess } from "./identity.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
+import { backendReady } from "./backend-ready.mjs";
 import { dropRunDatabases, startMongod } from "./mongo.mjs";
 import {
   restartablePort,
@@ -21,7 +22,7 @@ import {
   startDetached,
   stopRecorded,
 } from "./processes.mjs";
-import { waitForBackend, waitForDashboard, waitForOwnPort } from "./waits.mjs";
+import { waitForDashboard, waitForOwnPort } from "./waits.mjs";
 import {
   backendsFolder,
   createRunFolders,
@@ -347,7 +348,7 @@ export async function startBackend(state, build, mode) {
   await ensureApi(state);
   const backend = await launchBackend(state, state.database, build, mode);
   record(state, backend);
-  await waitForBackend(backend);
+  await backendReady(state, backend);
   writeTarget(apiTargetFile(state.dir), backend.port);
   await awaitDashboard(state);
 }

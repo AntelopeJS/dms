@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { freePort, restartablePort } from "./processes.mjs";
 import { waitForBackend, waitForDashboard } from "./waits.mjs";
 
@@ -70,7 +71,10 @@ await test(
     await stranger(t, port);
     const backend = started("backend", "setTimeout(() => {}, 2000)", port);
 
-    await assert.rejects(waitForBackend(backend), /does not listen on/);
+    await assert.rejects(
+      waitForBackend(backend, async () => true),
+      /does not listen on/,
+    );
   },
 );
 
@@ -95,7 +99,7 @@ await test("a server that a started process runs in a child of its own passes bo
   const record = started("backend", parent, port);
   t.after(() => process.kill(-record.pid, "SIGKILL"));
 
-  await assert.doesNotReject(waitForBackend(record));
+  await assert.doesNotReject(waitForBackend(record, async () => true));
   await assert.doesNotReject(waitForDashboard(dashboardOn(port), record));
 });
 
@@ -113,7 +117,7 @@ await test(
     t.after(() => process.kill(-backend.pid, "SIGKILL"));
 
     await assert.rejects(
-      waitForBackend(backend),
+      waitForBackend(backend, async () => true),
       new RegExp(
         `backend found port ${port} in use when it started and listens on another one; see .*backend\\.log`,
         "u",
@@ -134,5 +138,40 @@ await test("a backend whose log names another port's fallback passes its wait (c
   const record = { ...started("backend", SERVE, port), log };
   t.after(() => process.kill(-record.pid, "SIGKILL"));
 
-  await assert.doesNotReject(waitForBackend(record));
+  await assert.doesNotReject(waitForBackend(record, async () => true));
+});
+
+await test("a backend that answers 200 stays unready until its default tenant is provisioned (catches a wait that returns at the first 200)", async (t) => {
+  const port = await freePort();
+  const record = started("backend", SERVE, port);
+  t.after(() => process.kill(-record.pid, "SIGKILL"));
+  const turnsTrueAt = Date.now() + 1_500;
+  let done = false;
+
+  const wait = waitForBackend(
+    record,
+    async () => Date.now() >= turnsTrueAt,
+  ).then(() => {
+    done = true;
+  });
+  await sleep(1_000);
+  assert.equal(done, false);
+  await wait;
+  assert.ok(Date.now() >= turnsTrueAt);
+});
+
+await test("a backend that exits while its default tenant is provisioning fails its wait (catches a tenant poll that ignores the process)", async () => {
+  const port = await freePort();
+  const record = started("backend", SERVE, port);
+  let polls = 0;
+
+  await assert.rejects(
+    waitForBackend(record, async () => {
+      polls += 1;
+      if (polls === 2) process.kill(-record.pid, "SIGKILL");
+      await sleep(200);
+      return false;
+    }),
+    /the process exited first/,
+  );
 });

@@ -26,7 +26,7 @@ interface PreviewFrameOptions {
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
   /** Where each block now sits, while inspecting. */
-  onLayout?: (blocks: PreviewBlockRect[]) => void;
+  onLayout?: (blocks: PreviewBlockRect[], renderId?: number) => void;
   /** A text of a block was double-clicked, while inspecting. */
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
@@ -104,7 +104,8 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
-      if (message.type === "layout") options.onLayout?.(message.blocks);
+      if (message.type === "layout")
+        options.onLayout?.(message.blocks, message.renderId);
     },
     text: (message) => {
       if (message.type === "text") options.onText?.(message);
