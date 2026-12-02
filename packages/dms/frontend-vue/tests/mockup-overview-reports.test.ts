@@ -56,7 +56,7 @@ function overviewComponent() {
         dataMode: ref(undefined),
         modules: computed(() => []),
         isReadOnly: ref(false),
-        drawing: ref(undefined),
+        state: shallowRef(undefined),
       });
       return () => null;
     },

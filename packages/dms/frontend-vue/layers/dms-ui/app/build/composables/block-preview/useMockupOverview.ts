@@ -6,6 +6,7 @@ import {
   watch,
   type ComputedRef,
   type Ref,
+  type ShallowRef,
 } from "vue";
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
@@ -16,6 +17,7 @@ import type {
   MockupDataMode,
   MockupModule,
   MockupPageState,
+  MockupState,
 } from "../../utils/mockup";
 import {
   mockupCaptures,
@@ -89,8 +91,8 @@ interface OverviewOptions {
   modules: ComputedRef<readonly MockupModule[]>;
   /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
   isReadOnly: Readonly<Ref<boolean>>;
-  /** What draws the first page as the server holds the spec; undefined while a past version is previewed. */
-  drawing: Readonly<Ref<string | undefined>>;
+  /** The mockup's live state, which the captures are sent and released by. */
+  state: Readonly<ShallowRef<MockupState | undefined>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. */

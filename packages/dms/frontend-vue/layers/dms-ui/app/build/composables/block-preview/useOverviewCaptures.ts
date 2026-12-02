@@ -1,9 +1,17 @@
-import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  shallowRef,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
   type MockupDataMode,
   type MockupPageState,
+  type MockupState,
 } from "../../utils/mockup";
 import {
   captureKey,
@@ -14,6 +22,7 @@ import {
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
+import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
 import { usePersistedCaptures } from "./usePersistedCaptures";
 
 /** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
@@ -31,8 +40,8 @@ export interface OverviewCaptureOptions {
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
   isReadOnly: Readonly<Ref<boolean>>;
-  /** What draws the first page of `pages` as the server holds the spec, or undefined while `pages` are not the spec's own, as when a past version is previewed: nothing is sent then. */
-  drawing: Readonly<Ref<string | undefined>>;
+  /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
+  state: Readonly<ShallowRef<MockupState | undefined>>;
 }
 
 /**
@@ -55,7 +64,8 @@ export interface OverviewCaptureOptions {
  * committed and read by the AI, nor is the drawing of a past version, which
  * would replace the capture of the page it was before. A newer capture
  * cancels the send of an older first-page one, a failed send is dropped, and
- * a send outlives the Overview.
+ * a send outlives the Overview. The captures the live state no longer calls
+ * for are released ({@link useMockupCaptureRelease}).
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
@@ -65,6 +75,7 @@ export function useOverviewCaptures(
   const { $authFetch } = useAuthFetch();
   const { locale } = useI18n();
   const persisted = usePersistedCaptures(options.name);
+  useMockupCaptureRelease(options.name, options.state);
   let upload: AbortController | undefined;
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
   const retries = new Set<ReturnType<typeof setTimeout>>();
@@ -95,7 +106,7 @@ export function useOverviewCaptures(
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
-    const drawing = options.drawing.value;
+    const drawing = options.state.value?.firstPageDrawing;
     if (
       !first ||
       !drawing ||

@@ -38,7 +38,7 @@ import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
-import MockupPageLayoutLabel from "./MockupPageLayoutLabel.vue";
+import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 
@@ -143,11 +143,6 @@ function drawCamera(): void {
 const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
 );
-/** The id of the page the frame's page extends, none for a page the spec adds. */
-function extendedTarget(id: string): string | undefined {
-  const place = pageById.value.get(id)?.place;
-  return place?.kind === "extension" ? place.target : undefined;
-}
 const iconById = computed(
   () =>
     new Map(
@@ -388,61 +383,12 @@ onBeforeUnmount(() => {
         @pointerleave="hovered = undefined"
       >
         <div class="absolute bottom-full left-0" :style="labelStyle">
-          <div class="flex items-center gap-2 overflow-hidden pb-2 text-sm">
-            <UIcon
-              v-if="iconById.get(frame.id)"
-              :name="iconById.get(frame.id)"
-              class="text-muted size-3.5 shrink-0"
-              data-dms-mockup-overview-title-icon
-            />
-            <span
-              v-if="parentTitle(frame.id)"
-              class="text-dimmed truncate"
-              data-dms-mockup-overview-parent
-            >
-              {{ parentTitle(frame.id) }} ›
-            </span>
-            <span
-              class="text-muted max-w-full shrink-0 truncate font-medium"
-              data-dms-mockup-overview-title
-            >
-              {{ pageById.get(frame.id)?.title }}
-            </span>
-            <MockupPageLayoutLabel :layout="pageById.get(frame.id)?.layout" />
-            <code
-              v-if="extendedTarget(frame.id)"
-              class="text-dimmed min-w-0 truncate text-[11px]"
-              data-dms-mockup-overview-target
-            >
-              {{
-                t("dms.mockup.overview_extends", {
-                  target: extendedTarget(frame.id),
-                })
-              }}
-            </code>
-            <UIcon
-              v-if="pageById.get(frame.id)?.menu === false"
-              name="i-ph-eye-slash"
-              class="text-dimmed size-3.5 shrink-0"
-              :aria-label="t('dms.mockup.page_hidden')"
-              data-dms-mockup-overview-hidden
-            />
-            <span
-              v-if="pins.openByPage.value.get(frame.id)"
-              class="bg-primary text-inverted flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-semibold"
-              :aria-label="
-                t(
-                  'dms.mockup.open_comments',
-                  { count: pins.openByPage.value.get(frame.id) },
-                  pins.openByPage.value.get(frame.id) ?? 0,
-                )
-              "
-              :data-dms-mockup-overview-count="frame.id"
-            >
-              <UIcon name="i-ph-chat-circle-dots-fill" class="size-3" />
-              {{ pins.openByPage.value.get(frame.id) }}
-            </span>
-          </div>
+          <MockupOverviewFrameTitle
+            :page="pageById.get(frame.id)"
+            :icon="iconById.get(frame.id)"
+            :parent-title="parentTitle(frame.id)"
+            :open-comments="pins.openByPage.value.get(frame.id)"
+          />
         </div>
         <MockupOverviewFrameImage
           :capture="overview.captures.value.get(frame.id)"
