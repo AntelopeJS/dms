@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { BreadcrumbItem, DropdownMenuItem } from "@nuxt/ui";
 import { onMounted, ref } from "vue";
 import NotificationPopover from "../notification/NotificationPopover.vue";
@@ -133,7 +134,8 @@ const toggleCurrentPageFavorite = () => {
 /** The page a module's root crumb opens: the module's landing page. */
 function moduleLandingSlug(metadata: CategoryInfo): string | undefined {
   if (!metadata.isModuleRoot || metadata.hasAccess === false) return undefined;
-  const module = siteLayout.modules.value?.[metadata.id];
+  const modules = siteLayout.modules.value;
+  const module = modules ? ownValue(modules, metadata.id) : undefined;
   if (!module) return undefined;
   return (
     resolveModuleLandingSlug(

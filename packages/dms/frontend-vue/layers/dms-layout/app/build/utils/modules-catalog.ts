@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { JsonValue } from "#dms-core/app/types/json";
 import type {
   ModuleCatalogEntry,
@@ -247,7 +248,7 @@ export function findModulePageMatch(
     const pageTitle = resolve(page.displayName);
     if (!pageTitle.toLocaleLowerCase().includes(needle)) continue;
     const parent = page.categoryId
-      ? siteLayout.categories[page.categoryId]
+      ? ownValue(siteLayout.categories, page.categoryId)
       : undefined;
     const sectionTitle =
       parent?.displayName && !parent.isModuleRoot

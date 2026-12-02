@@ -266,6 +266,14 @@ export interface MockupState {
   title?: string;
   /** Increments on every read of `spec.json`. */
   revision: number;
+  /**
+   * Names what draws the first page as the spec holds it, which an image of
+   * that page is uploaded with: the server refuses one drawn from a spec that
+   * changed since. Absent when the spec has no first page.
+   */
+  firstPageDrawing?: string;
+  /** True while `spec.json` is gone, as when the mockup is deleted or its folder renamed outside the dashboard; absent otherwise. */
+  specMissing?: true;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** The sketches the sidebar draws below its own widgets; absent when the spec has none. */

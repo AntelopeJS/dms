@@ -6,6 +6,7 @@ import {
   previewSectionEditMessage,
   previewTenantMessage,
   type PreviewNavigation,
+  type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
 import type { PreviewHeader } from "../../utils/previewHeader";
 import type { PreviewPageLayout } from "../../utils/previewPageLayout";
@@ -53,6 +54,13 @@ export const previewHeader = shallowRef<PreviewHeader>();
  * the preview and its layout. Only ever written in the browser, from a message.
  */
 export const previewPageLayout = shallowRef<PreviewPageLayout>();
+
+/** Takes the sidebar, header and layout `message` asks for, in place of the last render's. */
+export function takeRenderChrome(message: PreviewRenderMessage): void {
+  previewNavigation.value = message.navigation;
+  previewHeader.value = message.header;
+  previewPageLayout.value = message.pageLayout;
+}
 
 /** Marks the page header, whose click picks the page while inspecting. */
 export const PREVIEW_HEADER_ATTRIBUTE = "data-dms-preview-header";

@@ -209,12 +209,22 @@ function liveFrames(find: Find, findAll: FindAll) {
       await flush();
       return true;
     },
-    /** Has the live frame of `page` say something, as its own window. */
+    /**
+     * Has the live frame of `page` say something, as its own window. A
+     * `layout` that names no render names the last one the frame was handed,
+     * as its preview does.
+     */
     sayFrom: async (
       page: string,
       message: WithoutChannel<PreviewOutboundMessage>,
     ): Promise<void> => {
-      say(windowOf(page), message);
+      const target = windowOf(page);
+      if (message.type === "layout" && message.renderId === undefined) {
+        const rendered = postedTo(target).messages.findLast(
+          (posted) => posted.type === "render",
+        );
+        say(target, { ...message, renderId: rendered?.renderId });
+      } else say(target, message);
       await flush();
     },
   };

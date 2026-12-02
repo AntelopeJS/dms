@@ -26,6 +26,8 @@ function allFields<const Listed extends readonly FieldKey[]>(
 /** The keys of a state besides its name, revision and pages: each is sent whole when it changed. */
 const STATE_FIELDS = allFields([
   "title",
+  "firstPageDrawing",
+  "specMissing",
   "categories",
   "sidebar",
   "modules",

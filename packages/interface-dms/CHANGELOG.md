@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.17.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.4...interface-v0.17.5)
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.4
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.3...interface-v0.17.4)

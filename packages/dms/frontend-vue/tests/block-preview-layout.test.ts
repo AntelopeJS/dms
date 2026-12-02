@@ -32,6 +32,7 @@ interface SentMessage {
   channel: string;
   type: string;
   blocks?: Array<{ path: string }>;
+  renderId?: number;
 }
 
 const parentWindow = { postMessage: vi.fn<(message: SentMessage) => void>() };
@@ -215,6 +216,28 @@ describe("the layout a mockup preview reports while inspecting", () => {
     await settle();
 
     expect(layouts().length).toBe(before + 1);
+  });
+
+  it("names the render it laid out in each layout, and none for a render that named none (fails when a layout cannot be told from one of an earlier render, or an embedder that sends no id gets one)", async () => {
+    await mountInspected();
+    expect(layouts().at(-1)?.renderId).toBeUndefined();
+
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "render",
+      tree: TREE,
+      renderId: 7,
+    });
+    await until(() => layouts().at(-1)?.renderId === 7);
+    expect(layouts().at(-1)?.renderId).toBe(7);
+
+    isLateDrawn.value = true;
+    await until(() => layouts().at(-1)?.blocks?.length === 2);
+    expect(layouts().at(-1)?.renderId).toBe(7);
+
+    render();
+    await until(() => layouts().at(-1)?.renderId === undefined);
+    expect(layouts().at(-1)?.renderId).toBeUndefined();
   });
 });
 

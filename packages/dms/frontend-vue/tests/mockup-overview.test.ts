@@ -340,9 +340,11 @@ describe("the Overview as the mockup's home", () => {
     expect(previewToggle()).not.toBeNull();
   });
 
-  it("shows Open on the frame hovered, and on the frame picked with a click, and Open opens its page (fails when Open is missing or opens another page)", async () => {
+  it("shows Open on the frame hovered, and on the frame picked with a click, from 40% of zoom, and Open opens its page (fails when Open is missing or opens another page)", async () => {
     await mount(4, { query: HOME });
     await measure();
+    while (camera().zoom < 0.4)
+      await click("[data-dms-mockup-overview-zoom-in]");
     expect(findAll("[data-dms-mockup-overview-open]")).toEqual([]);
 
     find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(

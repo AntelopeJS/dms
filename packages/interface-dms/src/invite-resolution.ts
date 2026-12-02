@@ -75,8 +75,14 @@ async function assertOnlyInviteOfEmail(
   throw new HTTPResult(
     HTTP_CONFLICT,
     other
-      ? `Invitation for this email was created concurrently: cancel invitation ${other._id}, created ${other.createdAt.toISOString()}, first`
-      : "Invitation for this email was created concurrently",
+      ? {
+          message: "$dms.refusals.invite.another_invite_pending",
+          params: {
+            inviteId: other._id,
+            createdAt: other.createdAt.toISOString(),
+          },
+        }
+      : "$dms.refusals.invite.email_invited_concurrently",
   );
 }
 

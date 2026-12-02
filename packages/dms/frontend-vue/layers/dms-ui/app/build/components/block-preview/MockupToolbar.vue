@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useColorMode } from "@vueuse/core";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPageZoom } from "../../composables/block-preview/useMockupPageZoom";
+import { zoomPercent } from "../../utils/mockupOverview";
 import { currentSketchScheme } from "../../utils/sketch";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
@@ -10,10 +11,11 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
  * The viewer's floating toolbar, centered at the bottom of the canvas, the
  * same in the Overview and on a page: undo and redo, comment, the color mode,
  * the zoom out, its level and in, and fit, of the Overview's camera while it
- * shows and of the page's zoom otherwise. Only this component reads the zoom,
- * through `pageScale` for a page, so a zoom redraws these buttons and not the
- * view they sit over: the Overview keeps its frames at their screen size with
- * the CSS custom property `--dms-zoom`.
+ * shows and of the page's zoom otherwise. This component reads the zoom on
+ * every change, through `pageScale` for a page, so a zoom redraws these
+ * buttons: the Overview's frames redraw only when the zoom crosses the Open
+ * button's threshold, and the CSS custom property `--dms-zoom` keeps their
+ * pieces at their screen size.
  */
 const props = defineProps<{
   canUndo: boolean;
@@ -34,10 +36,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { store: colorMode } = useColorMode();
 const percent = computed(() =>
-  Math.round(
-    (props.isOverview
-      ? props.overview.camera.value.zoom
-      : props.pageScale()) * 100,
+  zoomPercent(
+    props.isOverview ? props.overview.camera.value.zoom : props.pageScale(),
   ),
 );
 const fitLabel = computed(() =>

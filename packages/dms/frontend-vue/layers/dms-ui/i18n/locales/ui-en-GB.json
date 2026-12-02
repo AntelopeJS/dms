@@ -934,7 +934,7 @@
       "close_page": "Back to the Overview",
       "overview_canvas": "Every page of the mockup",
       "overview_open": "Open {title}",
-      "overview_open_button": "Open",
+      "overview_open_button": "Open in builder",
       "overview_zoom": "Zoom",
       "overview_zoom_in": "Zoom in",
       "overview_zoom_out": "Zoom out",
@@ -1111,7 +1111,8 @@
       "shortcut_preview": "Turn Preview on or off",
       "shortcut_close_preview": "Leave Preview",
       "shortcut_close_database": "Close the database explorer and go back to the mockup",
-      "page_hidden": "Hidden from the sidebar"
+      "page_hidden": "Hidden from the sidebar",
+      "page_layout": "(Layout: {type})"
     },
     "drawer": {
       "resize": "Resize the drawer"

@@ -5,6 +5,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
+import { firstPageDrawing } from "./capture-drawing";
 import { compileSpecWithModules } from "./compile-modules";
 import {
   CreatedWatcher,
@@ -92,6 +93,7 @@ interface Entry {
    * the version moves.
    */
   registryVersion?: number;
+  firstPageDrawing?: string;
   title?: string;
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
@@ -144,6 +146,7 @@ function lastGood(
     revision,
     textHash,
     day,
+    firstPageDrawing: previous?.firstPageDrawing,
     title: previous?.title,
     categories: previous?.categories,
     sidebar: previous?.sidebar,
@@ -354,6 +357,7 @@ export class MockupStore {
           textHash,
           day,
           registryVersion: version,
+          firstPageDrawing: firstPageDrawing(text)?.drawing,
           ...(await compileSpecWithModules(
             name,
             read.spec,
@@ -417,6 +421,9 @@ export class MockupStore {
       ...stateParts(entry),
       warnings: entry.warnings,
     };
+    if (entry.firstPageDrawing !== undefined) {
+      entry.state.firstPageDrawing = entry.firstPageDrawing;
+    }
     return entry.state;
   }
 
@@ -433,7 +440,10 @@ export class MockupStore {
       "",
       startOfDay(this.clock()),
     );
-    return { event: "state", data: this.toState(name, missing) };
+    return {
+      event: "state",
+      data: { ...this.toState(name, missing), specMissing: true },
+    };
   }
 
   /**

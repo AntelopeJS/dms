@@ -73,6 +73,18 @@ function nextEvent(
 let root: string;
 let store: MockupStore;
 
+/** Whether `event` is the patch that marks the spec gone. */
+function marksSpecMissing(event: MockupEvent): boolean {
+  return event.event === "patch" && event.data.set?.specMissing === true;
+}
+
+/** Whether `event` is the patch that brings back the page titled "Back". */
+function bringsBack(event: MockupEvent): boolean {
+  return (
+    event.event === "patch" && event.data.pages?.changed[0]?.title === "Back"
+  );
+}
+
 /** One mockup, `desk`, in a fresh mockups directory for each test, read through the store `open` makes of its directory. */
 function withMockupsDirectory(
   open: () => MockupStore = () => new MockupStore(root),
@@ -178,6 +190,24 @@ describe("[unit] mockup store", () => {
 
     expect(received.event).to.equal("patch");
     expect(current?.pages[0].title).to.equal("Again");
+  });
+
+  it("marks the state of a mockup whose spec.json is gone as specMissing, and no other, until the spec comes back (fails when the client has to read the issue's text, or the mark outlives the file)", async () => {
+    const gone = nextEvent(store, NAME, marksSpecMissing);
+    const unsubscribe = await gone.ready;
+    const before = await store.state(NAME);
+    await rm(join(root, NAME, "spec.json"));
+    const missing = await gone.event;
+    const back = nextEvent(store, NAME, bringsBack);
+    const resubscribe = await back.ready;
+    await writeFile(join(root, NAME, "spec.json"), spec("Back"));
+    await back.event;
+    unsubscribe();
+    resubscribe();
+
+    expect(before).to.not.have.property("specMissing");
+    expect(missing.event).to.equal("patch");
+    expect(await store.state(NAME)).to.not.have.property("specMissing");
   });
 
   it("sends a subscriber the new state within a second of a save", async () => {

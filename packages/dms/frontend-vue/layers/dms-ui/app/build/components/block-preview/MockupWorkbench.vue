@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useMockupCaptureRelease } from "../../composables/block-preview/useMockupCaptureRelease";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -93,6 +94,7 @@ const session = useMockupSession({
   authFetch: $authFetch,
 });
 const { state, isConnected, hasRequestFailed } = session;
+useMockupCaptureRelease(props.name, state);
 const heldBlock = ref<string>();
 const { editor, history } = useMockupDocument({
   name: props.name,
@@ -197,6 +199,9 @@ const overview = useMockupOverview({
   dataMode: choice,
   modules,
   isReadOnly,
+  drawing: computed(() =>
+    history.previewing.value ? undefined : state.value?.firstPageDrawing,
+  ),
 });
 const pins = useMockupPins({
   session,

@@ -105,6 +105,8 @@ export interface PreviewRenderMessage {
    * from with no request; the previous ones stay when absent.
    */
   fixtures?: PreviewFixtureBatch;
+  /** Names this render: each `layout` the preview posts names the last render it laid out, so a parent can tell a layout of an earlier render from the one it waits for. */
+  renderId?: number;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -211,6 +213,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
+  renderId?: number;
 }
 
 /** Iframe → parent, while inspecting: a text of a block was double-clicked. */
@@ -327,18 +331,20 @@ function isRenderMessage(
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
     [value.params, value.query].every(isOptionalStringRecord) &&
-    hasRenderData(value.scope, value.fixtures)
+    hasRenderData(value.scope, value.fixtures, value.renderId)
   );
 }
 
-/** Whether the scope and the fixtures of a `render`, when it has them, are well formed. */
+/** Whether the scope, the fixtures and the id of a `render`, when it has them, are well formed. */
 function hasRenderData(
   scope: Parameters<typeof isString>[0],
   fixtures: Parameters<typeof isPreviewFixtureBatch>[0],
+  renderId: Parameters<typeof isNumber>[0],
 ): boolean {
   return (
     (scope === undefined || isString(scope)) &&
-    (fixtures === undefined || isPreviewFixtureBatch(fixtures))
+    (fixtures === undefined || isPreviewFixtureBatch(fixtures)) &&
+    (renderId === undefined || isNumber(renderId))
   );
 }
 
@@ -430,8 +436,14 @@ export function previewSelectMessage(path: string): PreviewSelectMessage {
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
+  renderId?: number,
 ): PreviewLayoutMessage {
-  return { channel: PREVIEW_CHANNEL, type: "layout", blocks };
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "layout",
+    blocks,
+    ...(renderId !== undefined && { renderId }),
+  };
 }
 
 export function previewTextMessage(
@@ -521,6 +533,7 @@ interface PostedFields {
   deltaMode?: JsonValue;
   x?: JsonValue;
   y?: JsonValue;
+  renderId?: JsonValue;
 }
 
 /** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
@@ -545,9 +558,12 @@ const OUTBOUND_PARSERS: Record<
     isString(message) ? previewErrorMessage(message) : undefined,
   select: ({ path }) =>
     isString(path) ? previewSelectMessage(path) : undefined,
-  layout: ({ blocks }) => {
+  layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
-    return parsed ? previewLayoutMessage(parsed) : undefined;
+    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+      return undefined;
+    }
+    return previewLayoutMessage(parsed, renderId);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);

@@ -320,7 +320,7 @@ export namespace internal {
       }
     },
     unregister: (categoryInfo: CategoryInfo) => {
-      if (categoriesByFullId[categoryInfo.fullId] !== categoryInfo) {
+      if (ownValue(categoriesByFullId, categoryInfo.fullId) !== categoryInfo) {
         return;
       }
       delete categoriesByFullId[categoryInfo.fullId];
@@ -339,7 +339,7 @@ export namespace internal {
 
   export const RegisterPage = {
     register: (pageInfo: PageInfo) => {
-      warnOnSlugCollision(pagesBySlug[pageInfo.fullSlug], pageInfo);
+      warnOnSlugCollision(ownValue(pagesBySlug, pageInfo.fullSlug), pageInfo);
       pagesBySlug[pageInfo.fullSlug] = pageInfo;
 
       if (pageInfo.hidden) {
@@ -350,7 +350,7 @@ export namespace internal {
       }
     },
     unregister: (pageInfo: PageInfo) => {
-      if (pagesBySlug[pageInfo.fullSlug] !== pageInfo) {
+      if (ownValue(pagesBySlug, pageInfo.fullSlug) !== pageInfo) {
         clearPageMetadata(pageInfo.fullId, pageInfo);
         return;
       }

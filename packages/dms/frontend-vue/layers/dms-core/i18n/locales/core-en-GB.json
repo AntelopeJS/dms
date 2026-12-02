@@ -649,7 +649,8 @@
         "no_token_provided": "No JWT token provided",
         "email_not_validated": "Email not validated",
         "owner_only": "Owner-only",
-        "authentication_required": "Authentication required"
+        "authentication_required": "Authentication required",
+        "invalid_tenant_assignment_token": "Invalid tenant assignment token"
       },
       "export": {
         "not_accessible": "Export not accessible",
@@ -712,7 +713,9 @@
         "different_decision": "Invitation already has a different terminal decision",
         "different_replacement": "Invitation already has a different replacement",
         "expired_before_acceptance": "Invitation expired before acceptance",
-        "created_concurrently": "Invitation for this email was created concurrently with other content"
+        "created_concurrently": "Invitation for this email was created concurrently with other content",
+        "another_invite_pending": "Invitation for this email was created concurrently: cancel invitation {inviteId}, created {createdAt}, first",
+        "email_invited_concurrently": "Invitation for this email was created concurrently"
       },
       "mockup": {
         "not_found": "Mockup not found",
@@ -728,10 +731,12 @@
         "route_not_found": "Route not found",
         "lock_not_found": "Lock not found",
         "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
+        "capture_drawing_missing": "Give the digest of the drawing the image shows in the drawing query",
         "capture_not_found": "This mockup has no captured image",
         "connection_not_found": "This mockup has no database connection the DMS knows",
         "capture_not_image": "The body is not a WebP or PNG image",
         "capture_not_first_page": "The image is not of the first page of the mockup",
+        "capture_stale": "The image is a stale drawing: the first page changed since it was captured",
         "capture_page_missing": "Give the page the image shows in the page query",
         "page_capture_invalid": "The capture needs a key, and a WebP or PNG image of at most 4 MiB, as a data URL",
         "spec_not_object": "spec.json holds no JSON object",
@@ -750,6 +755,16 @@
       },
       "system": {
         "state_not_found": "System state not found"
+      },
+      "period": {
+        "not_an_instant": "The period's \"{name}\" must be an ISO instant such as 2026-10-01T00:00:00.000Z, not \"{text}\".",
+        "bound_missing": "The period sends \"{sent}\" without \"{missing}\": a window needs both.",
+        "bounds_reversed": "The period's \"{from}\" falls after its \"{to}\".",
+        "unknown_preset": "The period names the preset \"{preset}\", which is none of {presets}.",
+        "unknown_comparison": "The period names the comparison \"{comparison}\", which is none of {comparisons}.",
+        "none_with_window": "The period compares with nothing but sends \"compareFrom\" and \"compareTo\".",
+        "all_with_bounds": "The period \"all\" has no bounds, but it sends \"from\" and \"to\".",
+        "preset_without_bounds": "The period \"{preset}\" sends no \"from\" and \"to\": the selector sends the window it resolved."
       }
     }
   }

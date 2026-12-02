@@ -3,9 +3,12 @@ import { computed, nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   captureKey,
+  claimCaptureUpload,
   clearMockupCaptures,
   hasSeededCaptures,
   isCapturePersisted,
+  holdsMockupCaptures,
+  keepMockupCaptures,
   mockupCaptures,
   pageCapture,
   parseSeededCaptures,
@@ -259,5 +262,42 @@ describe("the captures of a mockup that is deleted or renamed", () => {
     await deleteMockup(async () => ({}), "other");
     expect(pageCapture("other", "p1")).toBeUndefined();
     expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
+  });
+});
+
+describe("the captures of the mockups a list still names", () => {
+  it("releases the captures and the upload claim of every mockup the list leaves out, and keeps those it names (fails when a vanished mockup keeps its URLs, or a listed one loses them)", () => {
+    storePageCapture("demo", "p1", "k", image("a"));
+    storePageCapture("demo", "p2", "k", image("b"));
+    storePageCapture("other", "p1", "k", image("c"));
+    claimCaptureUpload("demo", "p1", "k");
+
+    keepMockupCaptures(["other"]);
+
+    expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
+    expect(pageCapture("demo", "p1")).toBeUndefined();
+    expect(pageCapture("demo", "p2")).toBeUndefined();
+    expect(pageCapture("other", "p1")?.url).toBe("blob:test-3");
+    expect(claimCaptureUpload("demo", "p1", "k")).toBe(true);
+  });
+
+  it("forgets the upload claim of a mockup that holds no capture, and keeps a listed one's (fails when only the images are swept)", () => {
+    claimCaptureUpload("demo", "p1", "k");
+    claimCaptureUpload("other", "p1", "k");
+
+    keepMockupCaptures(["other"]);
+
+    expect(claimCaptureUpload("demo", "p1", "k")).toBe(true);
+    expect(claimCaptureUpload("other", "p1", "k")).toBe(false);
+  });
+
+  it("tells whether this tab holds a capture of any mockup (fails when an empty store counts as holding, or a held one does not)", () => {
+    expect(holdsMockupCaptures()).toBe(false);
+
+    storePageCapture("demo", "p1", "k", image("a"));
+    expect(holdsMockupCaptures()).toBe(true);
+
+    clearMockupCaptures("demo");
+    expect(holdsMockupCaptures()).toBe(false);
   });
 });

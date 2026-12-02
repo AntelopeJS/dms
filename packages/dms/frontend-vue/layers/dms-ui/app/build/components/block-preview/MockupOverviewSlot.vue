@@ -39,25 +39,26 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
 
 /**
  * One live frame of the Overview: the real `/dms-preview`, on the mockup's
- * fixtures or, for a page on real data, its live routes, drawing `page` at the desktop width and its full height, at least
- * a desktop window's. The iframe stays when `page` changes and redraws in
- * place, so the Overview moves a few iframes around instead of booting one
- * per page. It reports the page's height and where its blocks sit, for the
- * frame's size and its pins, and says once it booted, which lets the next
- * iframe of the Overview boot: on its preview's first `ready`, or after a
- * while without one, so a preview that fails does not hold the others back.
- * The iframe stays invisible until its preview reported the page it was
- * handed laid out, so a slot that moves to another page never shows a blank
- * frame, or the page it drew before, over the new frame: the frame's image
- * shows meanwhile. Once the page is drawn for `captureKey`, and while the
- * camera rests, a page that `wantsCapture` has its preview draw it to an
- * image, which the slot hands up; a capture the iframe was asked to draw
- * another page during is dropped, since it may show that page.
- * The pointer never reaches the iframe: the canvas pans and zooms, and the frame
- * around it opens the page. The iframe is a compositing layer of its own:
- * without it, every move of the canvas has the browser sort the painted
- * pieces of every live page into layers again, about 26 ms a frame with ten
- * pages, where the layer only moves on the screen.
+ * fixtures or, for a page on real data, its live routes, drawing `page` at
+ * the desktop width and its full height, at least a desktop window's. The
+ * iframe stays when `page` changes and redraws in place, so the Overview
+ * moves a few iframes around instead of booting one per page. It reports the
+ * page's height and where its blocks sit, for the frame's size and its pins,
+ * and says once it booted, which lets the next iframe of the Overview boot:
+ * on its preview's first `ready`, or after a while without one, so a preview
+ * that fails does not hold the others back. The iframe stays invisible until
+ * its preview reported the page it was handed laid out, in a layout that
+ * names the render it was last handed, so a slot that moves to another page
+ * never shows a blank frame, or the page it drew before, over the new frame:
+ * the frame's image shows meanwhile. Once the page is drawn for
+ * `captureKey`, and while the camera rests, a page that `wantsCapture` has
+ * its preview draw it to an image, which the slot hands up; a capture the
+ * iframe was asked to draw another page during is dropped, since it may show
+ * that page. The pointer never reaches the iframe: the canvas pans and
+ * zooms, and the frame around it opens the page. The iframe is a compositing
+ * layer of its own: without it, every move of the canvas has the browser
+ * sort the painted pieces of every live page into layers again, about 26 ms
+ * a frame with ten pages, where the layer only moves on the screen.
  */
 const props = defineProps<{
   page: MockupPageState;
@@ -117,6 +118,8 @@ const navigation = computed(() =>
 interface Drawing {
   page: string;
   key: string;
+  /** The render that asked for it: only a layout that names it answers it. */
+  render: number;
 }
 
 const drawn = shallowRef<Drawing>();
@@ -149,18 +152,20 @@ const reportFailure = useFixtureFailureReport();
 async function sync(): Promise<void> {
   const { page } = props;
   renders += 1;
-  asked = { page: page.id, key: props.captureKey };
+  const render = renders;
+  asked = { page: page.id, key: props.captureKey, render };
   drawTimeout.start();
   const read = await fixturesForRender(batches, page, undefined, reportFailure);
-  if (page !== props.page || !read) return;
+  if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
   const tree = mockupDataTree(page, props.realData);
-  bridge.post(
-    withRenderData(mockupPageRender(page, tree, navigation.value), {
+  bridge.post({
+    ...withRenderData(mockupPageRender(page, tree, navigation.value), {
       scope: mockupRenderScope(page.id, undefined, props.realData, tree),
       fixtures,
     }),
-  );
+    renderId: render,
+  });
   bridge.post(previewInspectMessage(true));
   bridge.post(previewMinHeightMessage(OVERVIEW_MIN_HEIGHT));
 }
@@ -189,7 +194,8 @@ const bridge = usePreviewFrame({
     syncWhenActive();
   },
   onSelect: () => undefined,
-  onLayout: (blocks) => {
+  onLayout: (blocks, renderId) => {
+    if (asked && renderId !== asked.render) return;
     emit("report", props.page.id, { blocks, height: bridge.height.value });
     if (asked) {
       drawn.value = asked;

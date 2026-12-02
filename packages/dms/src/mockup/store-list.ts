@@ -8,7 +8,7 @@ import {
   builtPageSync,
   type PageReader,
 } from "./built-sync";
-import { captureUpdatedAt } from "./capture";
+import { currentCaptureUpdatedAt } from "./capture";
 import {
   MISSING_FILE,
   mockupDirectory,
@@ -109,7 +109,11 @@ async function summary(
     openComments: await openComments(listing.mockupsDir, name),
     updatedAt: file.updatedAt,
   };
-  const capturedAt = await captureUpdatedAt(listing.mockupsDir, name);
+  const capturedAt = await currentCaptureUpdatedAt(
+    listing.mockupsDir,
+    name,
+    file.text,
+  );
   if (capturedAt) base.capturedAt = capturedAt.toISOString();
   if (title !== undefined) base.title = title;
   if (source !== undefined) base.source = source;

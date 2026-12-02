@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, onMounted, ref, shallowRef } from "vue";
 import type { TableViewDisplayContext } from "../../composables/table-view/types";
 import DmsTableEmpty from "../components/table/TableEmpty.vue";
 import DmsTablePagination from "../components/table/TablePagination.vue";
@@ -13,6 +13,7 @@ import {
   duplicateMockup,
   type MockupCreateRequest,
   type MockupRenameRequest,
+  releaseVanishedMockupCaptures,
   renameMockup,
 } from "./manage";
 import MockupCreateModal from "./MockupCreateModal.vue";
@@ -25,6 +26,8 @@ import { resyncFromPage } from "./resync";
  * or delete it. The new mockup card opens a form that creates the mockup and
  * opens its viewer; the form's assistant button hands the AI assistant a
  * starter request instead, and shows it to copy when no assistant takes it.
+ * Once mounted, it releases the Overview's captures of every mockup the full
+ * list no longer names.
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
@@ -51,6 +54,8 @@ const unclaimed = shallowRef<string>();
 const mockups = computed(() =>
   props.context.items.flatMap((row) => parseMockupSummary(row) ?? []),
 );
+
+onMounted(() => releaseVanishedMockupCaptures($authFetch));
 
 function labelOf(mockup: MockupSummary): string {
   return mockup.title || mockup.name;

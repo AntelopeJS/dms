@@ -30,7 +30,7 @@ interface PreviewFrameOptions {
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
   /** Where each block now sits, while inspecting. */
-  onLayout?: (blocks: PreviewBlockRect[]) => void;
+  onLayout?: (blocks: PreviewBlockRect[], renderId?: number) => void;
   /** A text of a block was double-clicked, while inspecting. */
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
@@ -89,6 +89,15 @@ function useDismissOnOutsidePress(
   );
 }
 
+/** Rejects every capture still waiting with `reason`, and forgets them. */
+function settleCaptures(
+  pending: Map<number, PendingCapture>,
+  reason: Error,
+): void {
+  for (const capture of pending.values()) capture.reject(reason);
+  pending.clear();
+}
+
 /**
  * Talks to the preview iframe: posts it messages once it said `ready`, and
  * follows what it reports back. Only the frame's own window is listened to.
@@ -102,11 +111,6 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
   const isReady = ref(false);
   const pending = new Map<number, PendingCapture>();
   let lastCaptureId = 0;
-
-  function settleCaptures(reason: Error): void {
-    for (const capture of pending.values()) capture.reject(reason);
-    pending.clear();
-  }
 
   const handlers: Record<
     PreviewOutboundMessage["type"],
@@ -135,7 +139,8 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
-      if (message.type === "layout") options.onLayout?.(message.blocks);
+      if (message.type === "layout")
+        options.onLayout?.(message.blocks, message.renderId);
     },
     text: (message) => {
       if (message.type === "text") options.onText?.(message);
@@ -174,15 +179,13 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
 
   watch(options.frame, () => {
     isReady.value = false;
-    settleCaptures(new Error("The preview was replaced"));
+    settleCaptures(pending, new Error("The preview was replaced"));
   });
-  useDismissOnOutsidePress(options.frame, () =>
-    post(previewDismissMessage()),
-  );
+  useDismissOnOutsidePress(options.frame, () => post(previewDismissMessage()));
   onMounted(() => window.addEventListener("message", onMessage));
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
-    settleCaptures(new Error("The preview is gone"));
+    settleCaptures(pending, new Error("The preview is gone"));
   });
 
   function post(message: PreviewInboundMessage): void {

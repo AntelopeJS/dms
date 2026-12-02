@@ -63,16 +63,11 @@ test("fails its first attempt", ({}, testInfo) => {
   };
 }
 
-await test("a merge-queue run retries a failed journey once and reports its pass on retry as flaky, not failed (catches a kit with no retry in the queue, or one that hides the first failure)", (t) => {
-  const { status, stats, output } = runFlakySuite(t, "merge_group");
-  assert.equal(status, 0, output);
-  assert.equal(stats.flaky, 1, output);
-  assert.equal(stats.unexpected, 0, output);
-});
-
-await test("a pull request run never retries, so a journey that fails once fails the run (catches a retry outside the merge queue)", (t) => {
-  const { status, stats, output } = runFlakySuite(t, "pull_request");
-  assert.equal(status, 1, output);
-  assert.equal(stats.unexpected, 1, output);
-  assert.equal(stats.flaky, 0, output);
-});
+for (const event of ["push", "pull_request", "merge_group"]) {
+  await test(`a ${event} run retries a failed journey once and reports its pass on retry as flaky, not failed (catches a kit whose retries depend on the event, or one that hides the first failure)`, (t) => {
+    const { status, stats, output } = runFlakySuite(t, event);
+    assert.equal(status, 0, output);
+    assert.equal(stats.flaky, 1, output);
+    assert.equal(stats.unexpected, 0, output);
+  });
+}

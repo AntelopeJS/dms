@@ -37,11 +37,9 @@ import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
-  previewHeader,
-  previewPageLayout,
-  previewNavigation,
   previewPreferences,
   previewSketchesFramed,
+  takeRenderChrome,
   type PreviewColorMode,
 } from "./previewNavigation";
 import { createSwapHold } from "./previewSwapHold";
@@ -367,9 +365,13 @@ function usePickedPreferences(
 
 /**
  * Posts where each block sits while `isReporting`, at the next frame, and
- * only when it differs from the last post unless a report forces it.
+ * only when it differs from the last post unless a report forces it. Each
+ * post names `renderId()`, the last render the preview received.
  */
-function layoutReporter(isReporting: () => boolean) {
+function layoutReporter(
+  isReporting: () => boolean,
+  renderId: () => number | undefined,
+) {
   let frame: number | undefined;
   let lastLayout: string | undefined;
   let isForced = false;
@@ -387,7 +389,7 @@ function layoutReporter(isReporting: () => boolean) {
         const layout = JSON.stringify(blocks);
         if (!forced && layout === lastLayout) return;
         lastLayout = layout;
-        postToParent(previewLayoutMessage(blocks));
+        postToParent(previewLayoutMessage(blocks, renderId()));
       });
     },
     cancel: (): void => {
@@ -460,8 +462,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const query = ref<Record<string, string>>();
   let observer: ResizeObserver | undefined;
   let stopObservingBlocks: (() => void) | undefined;
+  let renderId: number | undefined;
   const layout = layoutReporter(
     () => inspecting.value || options.isMockupPage === true,
+    () => renderId,
   );
   const reportLayout = layout.report;
 
@@ -487,10 +491,9 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       locale.value = message.locale ?? locale.value;
       transparent.value = message.transparent ?? transparent.value;
       padding.value = message.padding ?? padding.value;
-      previewNavigation.value = message.navigation;
-      previewHeader.value = message.header;
-      previewPageLayout.value = message.pageLayout;
+      takeRenderChrome(message);
       [params.value, query.value] = [message.params, message.query];
+      renderId = message.renderId;
       renderScope.enter(message);
       drawn.after(message.scope);
     },
