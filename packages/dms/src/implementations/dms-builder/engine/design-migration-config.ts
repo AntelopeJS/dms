@@ -9,6 +9,7 @@ import type {
   KeptThemeValue,
   MovedThemeValue,
 } from "@antelopejs/interface-dms-builder";
+import { exportedObject } from "./design-legacy-logos";
 
 /** The palettes Tailwind ships, which every DMS dashboard loads. */
 const TAILWIND_PALETTES = new Set(
@@ -22,41 +23,6 @@ export interface ColorMigration {
   readonly roles: Readonly<Partial<Record<Role, string>>>;
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
-}
-
-function objectOf(node: Node | undefined): ObjectLiteralExpression | undefined {
-  if (Node.isObjectLiteralExpression(node)) return node;
-  if (Node.isCallExpression(node)) {
-    const [config, ...rest] = node.getArguments();
-    return rest.length === 0 ? objectOf(config) : undefined;
-  }
-  if (
-    Node.isAsExpression(node) ||
-    Node.isSatisfiesExpression(node) ||
-    Node.isParenthesizedExpression(node)
-  ) {
-    return objectOf(node.getExpression());
-  }
-  if (Node.isIdentifier(node)) {
-    return objectOf(
-      node
-        .getSourceFile()
-        .getVariableDeclaration(node.getText())
-        ?.getInitializer(),
-    );
-  }
-  return undefined;
-}
-
-/** The object the app config default-exports: a literal, `defineDmsAppConfig({…})`, a cast or a local const of one. */
-export function appConfigObject(
-  sourceFile: SourceFile,
-): ObjectLiteralExpression | undefined {
-  return objectOf(
-    sourceFile
-      .getExportAssignment((node) => !node.isExportEquals())
-      ?.getExpression(),
-  );
 }
 
 function nameOf(property: Node): string | undefined {
@@ -139,7 +105,7 @@ export function migrateColors(
   file: string,
   palettes: ReadonlySet<string>,
 ): ColorMigration {
-  const config = appConfigObject(appConfig);
+  const config = exportedObject(appConfig);
   if (config === undefined) {
     return {
       roles: {},
@@ -213,7 +179,7 @@ export function keptConfigKeys(
   appConfig: SourceFile,
   file: string,
 ): KeptThemeValue[] {
-  const config = appConfigObject(appConfig);
+  const config = exportedObject(appConfig);
   if (config === undefined) return [];
   const kept: KeptThemeValue[] = [];
   for (const property of config.getProperties()) {
@@ -227,16 +193,19 @@ export function keptConfigKeys(
     ) {
       for (const inner of value.getProperties()) {
         const name = nameOf(inner) ?? inner.getText();
-        if (key === "ui" && name === "colors") continue;
+        if (
+          (key === "ui" && name === "colors") ||
+          (key === "branding" && name === "logo")
+        ) {
+          continue;
+        }
         kept.push({
           from: file,
           what: `${key}.${name}`,
           reason:
             key === "ui"
               ? "Nuxt UI settings stay in the app config: design/ holds no component settings yet (D14)"
-              : name === "logo"
-                ? "logos the app config sets with code stay there"
-                : "branding outside the logos stays in the app config",
+              : "branding outside the logos stays in the app config",
         });
       }
       continue;
@@ -254,6 +223,6 @@ export function keptConfigKeys(
 export function isEmptyAppConfig(appConfig: SourceFile): boolean {
   return (
     appConfig.getStatements().length === 1 &&
-    appConfigObject(appConfig)?.getProperties().length === 0
+    exportedObject(appConfig)?.getProperties().length === 0
   );
 }

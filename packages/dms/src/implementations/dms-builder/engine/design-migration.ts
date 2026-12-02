@@ -12,6 +12,8 @@ import type {
   DesignTokenFile,
   FrontendLayer,
   KeptThemeValue,
+  MovedThemeValue,
+  OpWarning,
   ThemeLayerMigration,
 } from "@antelopejs/interface-dms-builder";
 import { Project, type SourceFile } from "ts-morph";
@@ -21,7 +23,13 @@ import {
   keptConfigKeys,
   migrateColors,
 } from "./design-migration-config";
+import type { DesignLogo, StagedWrite } from "./design-logos";
 import { LEGACY_FONT_DIRECTORY } from "./design-migration-fonts";
+import {
+  type LogoMoves,
+  migrateLogos,
+  NO_LOGOS,
+} from "./design-migration-logos";
 import {
   migrateStylesheets,
   type Stylesheet,
@@ -66,6 +74,12 @@ export interface ThemeMigrationPlan {
   readonly edits: readonly LayerEdit[];
   /** Files copied into the design, left in the layer as well. */
   readonly copies: readonly CopiedFile[];
+  /** Logo files the design gains, absolute. */
+  readonly writes: readonly StagedWrite[];
+  /** Files of the design the moved logos replace, absolute. */
+  readonly removals: readonly string[];
+  /** What the logo writer changed in a file it copied. */
+  readonly warnings: readonly OpWarning[];
   readonly report: ThemeLayerMigration;
 }
 
@@ -341,6 +355,68 @@ function keptPublicFiles(
   ];
 }
 
+/** What the layer's app config gives the design, and the edit it gets. */
+interface ConfigMoves {
+  readonly roles: Readonly<Partial<Record<Role, string>>>;
+  readonly logos: LogoMoves;
+  readonly edit: LayerEdit | undefined;
+  readonly moved: readonly MovedThemeValue[];
+  readonly kept: readonly KeptThemeValue[];
+}
+
+const NO_CONFIG: ConfigMoves = {
+  roles: {},
+  logos: NO_LOGOS,
+  edit: undefined,
+  moved: [],
+  kept: [],
+};
+
+/** Moves the role palettes and the logos out of the layer's app config, in memory. */
+function migrateAppConfig(
+  theme: LayerTheme,
+  palettes: ReadonlySet<string>,
+  designDirectory: string,
+  current: DesignLogo | undefined,
+): ConfigMoves {
+  const { appConfig, layer, publicDirectory } = theme;
+  if (appConfig === undefined) return NO_CONFIG;
+  const file = relativeTo(layer.sourcePath, theme.appConfigPath);
+  const colors = migrateColors(appConfig, file, palettes);
+  const logos = migrateLogos(
+    {
+      appConfig,
+      file,
+      publicDirectory,
+      fromLayer: (publicPath) =>
+        relativeTo(layer.sourcePath, path.join(publicDirectory, publicPath)),
+    },
+    designDirectory,
+    current,
+  );
+  return {
+    roles: colors.roles,
+    logos,
+    edit: appConfigEdit(theme),
+    moved: [...colors.moved, ...logos.moved],
+    kept: [...colors.kept, ...logos.kept, ...keptConfigKeys(appConfig, file)],
+  };
+}
+
+/** The merge patch of `theme.json`: the roles, the input roles and the logos that moved. */
+function themePatch(
+  config: ConfigMoves,
+  inputRoles: ReadonlyMap<string, Role>,
+): DesignJsonObject {
+  const patch: DesignJsonObject = {};
+  if (Object.keys(config.roles).length > 0) patch.roles = { ...config.roles };
+  if (inputRoles.size > 0) patch.inputRoles = Object.fromEntries(inputRoles);
+  const { logo, moved } = config.logos;
+  if (logo !== undefined && moved.length > 0)
+    patch.brand = { logo: { ...logo } };
+  return patch;
+}
+
 /** {@link planThemeMigration} for a given layer. */
 export function planLayerMigration(
   layer: FrontendLayer,
@@ -355,45 +431,32 @@ export function planLayerMigration(
     files: new Set(listing(legacyFonts)),
     designFamilies: base.fontFamilies,
   });
-  const appConfigFile = relativeTo(layer.sourcePath, theme.appConfigPath);
-  const colors =
-    theme.appConfig === undefined
-      ? { roles: {}, moved: [], kept: [] }
-      : migrateColors(
-          theme.appConfig,
-          appConfigFile,
-          new Set([...base.palettes, ...stylesheets.palettes]),
-        );
-  const configEdit = appConfigEdit(theme);
+  const config = migrateAppConfig(
+    theme,
+    new Set([...base.palettes, ...stylesheets.palettes]),
+    designDirectory,
+    project?.envelope.brand?.logo,
+  );
   const copies = stylesheets.fontFiles.map((name) => ({
     from: path.join(legacyFonts, name),
     to: path.join(designDirectory, FONT_DIRECTORY, name),
   }));
-  const designTheme: DesignJsonObject = {};
-  if (Object.keys(colors.roles).length > 0) {
-    designTheme.roles = { ...colors.roles };
-  }
-  if (stylesheets.inputRoles.size > 0) {
-    designTheme.inputRoles = Object.fromEntries(stylesheets.inputRoles);
-  }
+  const configEdits = config.edit === undefined ? [] : [config.edit];
   return {
-    theme: designTheme,
+    theme: themePatch(config, stylesheets.inputRoles),
     tokens: stylesheets.tokens,
-    edits: [
-      ...stylesheetEdits(theme, stylesheets.texts),
-      ...(configEdit === undefined ? [] : [configEdit]),
-    ],
+    edits: [...stylesheetEdits(theme, stylesheets.texts), ...configEdits],
     copies,
+    writes: config.logos.writes,
+    removals: config.logos.removals,
+    warnings: config.logos.warnings,
     report: {
       layer: layer.sourcePath,
-      moved: [...stylesheets.moved, ...colors.moved],
+      moved: [...stylesheets.moved, ...config.moved],
       kept: [
         ...theme.missing,
         ...stylesheets.kept,
-        ...colors.kept,
-        ...(theme.appConfig === undefined
-          ? []
-          : keptConfigKeys(theme.appConfig, appConfigFile)),
+        ...config.kept,
         ...keptPublicFiles(theme, copies),
       ],
     },

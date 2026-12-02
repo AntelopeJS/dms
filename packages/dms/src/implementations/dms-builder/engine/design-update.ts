@@ -3,20 +3,13 @@ import type {
   DesignJson,
   DesignTokenFile,
   DesignUpdate,
-  LogoSlot,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import { LOGO_SLOTS } from "./design-logo-files";
 
 /** The longest action an update may name, in characters. */
 export const MAX_ACTION_LENGTH = 200;
-
-export const LOGO_SLOTS: readonly LogoSlot[] = [
-  "default",
-  "collapsed",
-  "email",
-  "favicon",
-];
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 

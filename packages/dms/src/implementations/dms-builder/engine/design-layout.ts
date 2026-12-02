@@ -17,7 +17,7 @@ export const DESIGN_DIRECTORY = "design";
 
 export const VISION_FILE = "vision.md";
 
-const TOKEN_DIRECTORY = "tokens";
+export const TOKEN_DIRECTORY = "tokens";
 
 export const RESOLVER_FILE = `${TOKEN_DIRECTORY}/design.resolver.json`;
 

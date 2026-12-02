@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 import {
   type CompiledDesign,
@@ -7,6 +6,7 @@ import {
   type DesignIssue,
   type DesignSource,
   dmsDefaultDesign,
+  type HostedFont,
   parseDesign,
   readDesign,
   THEME_FILE,
@@ -14,6 +14,7 @@ import {
 import { Logging } from "@antelopejs/interface-core/logging";
 import type {
   CompiledDesignValues,
+  FileChange,
   DesignDocument,
   DesignStructure,
   DesignUpdate,
@@ -23,7 +24,9 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import {
+  type DownloadedFontFile,
   downloadMissingFontFiles,
+  FONT_DIRECTORY,
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
@@ -35,15 +38,22 @@ import {
   type FileProblem,
   readDesignFiles,
   readDocument,
+  TOKEN_DIRECTORY,
   TOKEN_FILES,
 } from "./design-layout";
+import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
+import { stageBrand, updatesLogos } from "./design-brand";
+import type { ThemeMigrationPlan } from "./design-migration";
 import {
-  planThemeMigration,
-  type ThemeMigrationPlan,
-} from "./design-migration";
+  layerStaleError,
+  pendingThemeLayer,
+  providedFonts,
+  stageThemeMigration,
+  themeMigration,
+} from "./design-migration-apply";
 import { mergeObject, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
-import { FileBatch } from "./file-batch";
+import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
 
@@ -126,10 +136,8 @@ export async function getDesign(): Promise<OpResult<DesignStructure>> {
     compiled: compiledValues(compiled),
     version: files.version,
   };
-  const migration = await planThemeMigration(files.directory, source);
-  if (migration !== undefined && migration.report.moved.length > 0) {
-    structure.themeLayer = migration.report;
-  }
+  const themeLayer = await pendingThemeLayer(files.directory, source);
+  if (themeLayer !== undefined) structure.themeLayer = themeLayer;
   return {
     ok: true,
     data:
@@ -186,47 +194,6 @@ function updatedDocument(
   return updated;
 }
 
-/**
- * The plan of the theme layer's move when the update asks for it: undefined
- * otherwise, and a `stale` error when a file of the layer the plan rewrites
- * changed since it was read.
- */
-async function themeMigration(
-  update: DesignUpdate,
-  files: DesignFiles,
-): Promise<ThemeMigrationPlan | undefined> {
-  return update.migrateThemeLayer === true
-    ? planThemeMigration(files.directory, parseTexts(files.texts))
-    : undefined;
-}
-
-function changedLayerFile(
-  plan: ThemeMigrationPlan | undefined,
-): string | undefined {
-  return plan?.edits.find(
-    (edit) => readLayerText(edit.filePath) !== edit.before,
-  )?.filePath;
-}
-
-function readLayerText(filePath: string): string | undefined {
-  try {
-    return fs.readFileSync(filePath, "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
-/** The layer's edits and the copied files of the plan, staged in `batch`. */
-function stageMigration(plan: ThemeMigrationPlan, batch: FileBatch): void {
-  for (const edit of plan.edits) {
-    if (edit.after === null) batch.stageRemoval(edit.filePath);
-    else batch.stageWrite(edit.filePath, edit.after);
-  }
-  for (const copy of plan.copies) {
-    batch.stageWrite(copy.to, fs.readFileSync(copy.from));
-  }
-}
-
 /** The design the texts make, read as `readDesign` reads a directory. */
 function parseTexts(
   texts: ReadonlyMap<string, string | null>,
@@ -262,16 +229,16 @@ function stageDocument(
   }
 }
 
-/**
- * Applies `update` to the project's design and writes it: its files, the
- * fonts its tokens host, and the removal of the font files no token uses.
- * Everything is checked and compiled, and every missing font file
- * downloaded, before any file is written.
- */
-export async function updateDesign(
+/** The design an update applies to, read and checked. */
+interface OpenDesign {
+  files: DesignFiles;
+  document: DesignDocument;
+}
+
+function openForUpdate(
   update: DesignUpdate,
-  opts?: MutationOpts,
-): Promise<OpResult<DesignUpdated>> {
+  opts: MutationOpts | undefined,
+): OpenDesign | OpResult<never> {
   const issues = updateIssues(update);
   if (issues.length > 0) return invalidConfig(issues);
   const files = readDesignFiles();
@@ -286,66 +253,144 @@ export async function updateDesign(
       `${files.directory} is not laid out the way the builder writes it: ${read.reason}. Edit its files directly.`,
     );
   }
-  const before = compileOver(() => parseTexts(files.texts));
-  const migration = await themeMigration(update, files);
-  const document =
-    migration === undefined
-      ? read.document
-      : updatedDocument(read.document, {
-          action: update.action,
-          theme: migration.theme,
-          tokens: migration.tokens,
-        });
-  const texts = documentTexts(updatedDocument(document, update));
+  return { files, document: read.document };
+}
+
+/** What an update writes, compiled and checked, with nothing written yet. */
+interface PlannedUpdate {
+  texts: ReadonlyMap<string, string | null>;
+  logos: StagedDesignLogos | undefined;
+  source: DesignSource | undefined;
+  before: CompiledDesign | readonly DesignIssue[];
+  after: CompiledDesign;
+}
+
+function planUpdate(
+  { files, document }: OpenDesign,
+  update: DesignUpdate,
+): PlannedUpdate | OpResult<never> {
+  const updated = updatedDocument(document, update);
+  const brand = updatesLogos(update)
+    ? stageBrand(files.directory, document.theme, updated.theme, update)
+    : undefined;
+  if (brand?.kind === "refused") return invalidConfig(brand.issues);
+  if (brand !== undefined) updated.theme = brand.theme;
+  const texts = documentTexts(updated);
   let source: DesignSource | undefined;
   const after = compileOver(() => {
     source = parseTexts(texts);
     return source;
   });
   if (!isCompiled(after)) return invalidConfig(designIssues(after));
-  const fonts = hostedFontsOf(source);
-  const fontFiles = await downloadMissingFontFiles(
-    fonts,
-    files.directory,
-    new Set(migration?.copies.map((copy) => copy.to)),
-  );
-  if (isString(fontFiles)) return unsupported(fontFiles);
-  const settled = readDesignFiles();
-  if (settled.version !== files.version) {
-    return staleError(settled);
-  }
-  const changedLayer = changedLayerFile(migration);
-  if (changedLayer !== undefined) {
-    return {
-      ok: false,
-      error: {
-        code: "stale",
-        ref: changedLayer,
-        currentVersion: settled.version,
-      },
-    };
-  }
+  return {
+    texts,
+    logos: brand?.logos,
+    source,
+    before: compileOver(() => parseTexts(files.texts)),
+    after,
+  };
+}
+
+/** Writes a planned update in one batch, and removes the folders it emptied. */
+function writeUpdate(
+  files: DesignFiles,
+  plan: PlannedUpdate,
+  fonts: HostedFont[],
+  fontFiles: readonly DownloadedFontFile[],
+  migration: ThemeMigrationPlan | undefined,
+): FileChange[] {
   const batch = new FileBatch();
-  stageDocument(files, texts, batch);
-  if (migration !== undefined) stageMigration(migration, batch);
-  for (const file of fontFiles) batch.stageWrite(file.filePath, file.bytes);
-  for (const orphan of orphanedFontFiles(fonts, files.directory)) {
+  if (migration !== undefined) stageThemeMigration(migration, batch);
+  stageDocument(files, plan.texts, batch);
+  for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
+    batch.stageWrite(write.filePath, write.bytes);
+  }
+  for (const orphan of [
+    ...(plan.logos?.removals ?? []),
+    ...orphanedFontFiles(fonts, files.directory),
+  ]) {
     batch.stageRemoval(orphan);
   }
   const changes = batch.flush();
+  for (const folder of [TOKEN_DIRECTORY, FONT_DIRECTORY, BRAND_DIRECTORY]) {
+    removeIfEmpty(path.join(files.directory, folder));
+  }
+  return changes;
+}
+
+function updatedResult(
+  plan: PlannedUpdate,
+  changes: FileChange[],
+  migration: ThemeMigrationPlan | undefined,
+): OpResult<DesignUpdated> {
+  const { before, after } = plan;
+  const result: OpResult<DesignUpdated> = {
+    ok: true,
+    data: {
+      version: readDesignFiles().version,
+      colors: { ...after.uiColors },
+      changed: isCompiled(before)
+        ? changedValues(before, after)
+        : {
+            light: { ...after.resolved.light },
+            dark: { ...after.resolved.dark },
+          },
+    },
+    changes,
+  };
+  if (migration !== undefined && result.ok) {
+    result.data.themeLayer = migration.report;
+  }
+  const warnings = [
+    ...(migration?.warnings ?? []),
+    ...(plan.logos?.warnings ?? []),
+  ];
+  if (warnings.length > 0) result.warnings = warnings;
+  return result;
+}
+
+/**
+ * Applies `update` to the project's design and writes it: its files, the
+ * logos it sends or names, the fonts its tokens host, and the removal of the
+ * logo and font files the design no longer uses. Everything is checked and
+ * compiled, and every missing font file downloaded, before any file is
+ * written.
+ */
+export async function updateDesign(
+  update: DesignUpdate,
+  opts?: MutationOpts,
+): Promise<OpResult<DesignUpdated>> {
+  const open = openForUpdate(update, opts);
+  if ("ok" in open) return open;
+  const migration = await themeMigration(update, open.files);
+  const plan = planUpdate(
+    migration === undefined
+      ? open
+      : {
+          files: open.files,
+          document: updatedDocument(open.document, {
+            action: update.action,
+            theme: migration.theme,
+            tokens: migration.tokens,
+          }),
+        },
+    update,
+  );
+  if ("ok" in plan) return plan;
+  const fonts = hostedFontsOf(plan.source);
+  const fontFiles = await downloadMissingFontFiles(
+    fonts,
+    open.files.directory,
+    providedFonts(migration),
+  );
+  if (isString(fontFiles)) return unsupported(fontFiles);
+  const settled = readDesignFiles();
+  if (settled.version !== open.files.version) return staleError(settled);
+  const layerStale = layerStaleError(migration, settled.version);
+  if (layerStale !== undefined) return layerStale;
+  const changes = writeUpdate(open.files, plan, fonts, fontFiles, migration);
   Logging.Info(
     `[DMS] design/ updated (${changes.length} files): ${update.action}`,
   );
-  const data: DesignUpdated = {
-    version: readDesignFiles().version,
-    colors: { ...after.uiColors },
-    changed: isCompiled(before)
-      ? changedValues(before, after)
-      : {
-          light: { ...after.resolved.light },
-          dark: { ...after.resolved.dark },
-        },
-  };
-  if (migration !== undefined) data.themeLayer = migration.report;
-  return { ok: true, data, changes };
+  return updatedResult(plan, changes, migration);
 }

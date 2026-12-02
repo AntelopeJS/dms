@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { z } from "zod";
+import { type JsonObject, JsonObjectSchema } from "../../../../mcp/json";
 import { removeFrontendModulesUnder } from "../../../../store/internal/frontend/frontend-modules";
 import { createFixture, destroyFixture, type Fixture } from "../harness";
 
@@ -111,6 +112,11 @@ export function writeDesignFile(relative: string, content: string): void {
 
 export function readDesignFile(relative: string): string {
   return fs.readFileSync(designPath(relative), "utf8");
+}
+
+/** The JSON object a design file holds. */
+export function readDesignJson(relative: string): JsonObject {
+  return JsonObjectSchema.parse(JSON.parse(readDesignFile(relative)));
 }
 
 /** The names in a folder of `design/`, sorted, or none when it is absent. */

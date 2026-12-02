@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
+import { blockOf, tokensDesign } from "./helpers/designs.mjs";
+import {
+  appConfigColors,
+  coverageFindings,
+  layoutDeclarations,
+} from "./helpers/layout.mjs";
+
+const NO_GLOW_IN_LIGHT =
+  "none: light draws no glow, and no DTCG type holds the keyword; dark derives its glow from primary";
+
+/** @type {Record<string, import("./helpers/layout.mjs").NotToken>} */
+const NOT_TOKENS = {
+  "light --ui-radius": {
+    kept: "formula",
+    reason:
+      "a third of 0.5rem has no exact decimal, so the DMS keeps calc(0.5rem / 1.5); a project sets the radius with a ui.radius token",
+  },
+  "light --dms-chart-4": {
+    kept: "formula",
+    reason:
+      "amber mixed with white gives channels that are not whole numbers (247 177.4 59.8), which a token would round",
+  },
+  "light --dms-canvas-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
+  "light --dms-stage-glow": { kept: "formula", reason: NO_GLOW_IN_LIGHT },
+  "light --dms-icon-warning-circle": {
+    kept: "layout",
+    reason:
+      "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value",
+  },
+};
+
+await test("the DMS default compiles to the variables the dashboard's stylesheets declare today: each fixed value from a token, each formula verbatim, and nothing else but the per-theme values its contrast modifier aliases; a default that drops, changes or adds a value fails it", () => {
+  assert.deepEqual(
+    coverageFindings(layoutDeclarations(), dmsDefaultDesign(), NOT_TOKENS),
+    [],
+  );
+});
+
+await test("a stylesheet change the DMS default does not follow is one finding that names the variable; a coverage that checks only the values it already knows passes these", () => {
+  const dms = dmsDefaultDesign();
+  const declarations = layoutDeclarations();
+  /**
+   * @param {string} block
+   * @param {string} variable
+   * @param {string} value
+   */
+  const changed = (block, variable, value) =>
+    declarations.map((declaration) =>
+      declaration.block === block && declaration.variable === variable
+        ? { ...declaration, value }
+        : declaration,
+    );
+  const cases = [
+    {
+      declarations: [
+        ...declarations,
+        {
+          file: "main.css",
+          block: "light",
+          variable: "--dms-new",
+          value: "#123456",
+        },
+      ],
+      finding:
+        "main.css light --dms-new: no token of the DMS default declares the fixed value #123456: add one, or classify it with where it lives and why",
+    },
+    {
+      declarations: [
+        ...declarations,
+        {
+          file: "main.css",
+          block: "outside .dms-card",
+          variable: "--dms-card-gap",
+          value: "4px",
+        },
+      ],
+      finding:
+        "main.css outside .dms-card --dms-card-gap: no token of the DMS default declares the fixed value 4px: add one, or classify it with where it lives and why",
+    },
+    {
+      declarations: changed("light", "--ui-bg", "#fefefe"),
+      finding:
+        "main.css light --ui-bg: the stylesheet declares #fefefe, the DMS default compiles #ffffff",
+    },
+    {
+      declarations: changed(
+        "light",
+        "--ui-primary",
+        "var(--ui-color-primary-600)",
+      ),
+      finding:
+        "main.css light --ui-primary: the stylesheet declares var(--ui-color-primary-600), the DMS default compiles var(--ui-color-primary-700)",
+    },
+    {
+      declarations: declarations.filter(
+        ({ variable }) => variable !== "--dms-icon-warning-circle",
+      ),
+      finding: `light --dms-icon-warning-circle: classified (${NOT_TOKENS["light --dms-icon-warning-circle"]?.reason ?? ""}) but no stylesheet declares it`,
+    },
+  ];
+  for (const { declarations: stylesheets, finding } of cases) {
+    assert.deepEqual(coverageFindings(stylesheets, dms, NOT_TOKENS), [finding]);
+  }
+});
+
+await test("a project points the assistant at another role and the assistant formulas follow it, with no formula of its own; formulas that name secondary themselves fail it", () => {
+  const dms = dmsDefaultDesign();
+  const project = tokensDesign({
+    theme: { inputRoles: { assistant: "success" } },
+  });
+  const css = compileDesign([...dms.sources, project], dms).css;
+  for (const [selector, step] of [
+    [":root", "600"],
+    [".dark", "400"],
+  ]) {
+    const assistant = [...blockOf(css, selector)].filter(([variable]) =>
+      variable.startsWith("--dms-assistant-"),
+    );
+    assert.equal(assistant.length, 3);
+    for (const [variable, value] of assistant) {
+      assert.match(
+        value,
+        new RegExp(`var\\(--ui-color-success-${step}\\)`, "u"),
+        variable,
+      );
+    }
+  }
+});
+
+await test("the DMS default points each role at the palette app.config gives the dashboard today; roles that drift from the dashboard fail it", () => {
+  const dms = dmsDefaultDesign();
+  assert.deepEqual(compileDesign(dms.sources, dms).uiColors, appConfigColors());
+});
