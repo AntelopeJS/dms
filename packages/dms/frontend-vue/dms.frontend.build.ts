@@ -1,5 +1,6 @@
 import { defineDmsFrontendBuild } from "#dms/frontend-build";
 import { backendBoundary } from "./build/backend-boundary.ts";
+import { dmsDesign } from "./build/dms-design.ts";
 
 export default defineDmsFrontendBuild((build) => {
   build.registerAutoImports([
@@ -7,5 +8,8 @@ export default defineDmsFrontendBuild((build) => {
     "layers/*/app/utils",
     "layers/*/app/types",
   ]);
-  build.registerVitePlugins(() => [backendBoundary()]);
+  build.registerVitePlugins(({ projectRoot }) => [
+    backendBoundary(),
+    dmsDesign(projectRoot),
+  ]);
 });

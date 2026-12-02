@@ -17,14 +17,11 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import {
-  type EnvironmentModuleGraph,
-  type EnvironmentModuleNode,
-  normalizePath,
-  type Plugin,
-  searchForWorkspaceRoot,
-} from "vite";
+import { normalizePath, searchForWorkspaceRoot } from "vite";
+import type { DmsVitePluginEntry } from "#dms/frontend-build";
 import type { DmsDesignChange } from "../layers/dms-layout/app/build/types/dms-design";
+
+type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
 
 const DESIGN_DIRECTORY = "design";
 const SERVED_FOLDERS = ["brand", "fonts"] as const;
@@ -265,15 +262,6 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
     : compiled?.get(output);
 }
 
-function modulesOf(
-  graph: EnvironmentModuleGraph,
-  output: Output,
-): EnvironmentModuleNode[] {
-  if (output === STYLESHEET) return [...(graph.getModulesByFile(output) ?? [])];
-  const module = graph.getModuleById(`\0${output}`);
-  return module === undefined ? [] : [module];
-}
-
 /**
  * The design system of the project at `projectRoot`, for the dashboard: the
  * DMS default with the project's `design/` laid over it, read in place, with
@@ -294,7 +282,7 @@ function modulesOf(
  * A design system with a problem fails the outputs that read it, with every
  * issue its `DesignError` lists.
  */
-export function dmsDesign(projectRoot: string): Plugin {
+export function dmsDesign(projectRoot: string): VitePlugin {
   const directory = join(projectRoot, DESIGN_DIRECTORY);
   const designPath = normalizePath(directory);
   const dms = dmsDefaultDesign();
@@ -372,7 +360,13 @@ export function dmsDesign(projectRoot: string): Plugin {
         );
       }
       const graph = this.environment.moduleGraph;
-      const stale = changed.flatMap((output) => modulesOf(graph, output));
+      const stale = changed.flatMap((output) =>
+        output === STYLESHEET
+          ? [...(graph.getModulesByFile(output) ?? [])]
+          : [graph.getModuleById(`\0${output}`)].filter(
+              (module) => module !== undefined,
+            ),
+      );
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {
         const data: DmsDesignChange = { file: changedFile };
