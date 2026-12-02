@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
+import { blockOf, srgb, tokensDesign } from "./helpers/designs.mjs";
+
+/**
+ * @param {string} colorSpace
+ * @param {readonly (number | "none")[]} components
+ * @param {{ alpha?: number, hex?: string }} [rest]
+ */
+const color = (colorSpace, components, rest = {}) => ({
+  $type: "color",
+  $value: { colorSpace, components, ...rest },
+});
+
+/**
+ * @param {Record<string, string>} formulas
+ * @param {object} [base]
+ */
+const mixed = (formulas, base = {}) =>
+  compileDesign([tokensDesign({ base })], { formulas: { light: formulas } })
+    .resolved.light;
+
+const terracotta = () =>
+  tokensDesign({
+    theme: { roles: { primary: "terracotta" } },
+    base: {
+      color: {
+        terracotta: {
+          400: { $type: "color", $value: srgb("#e07a4f") },
+          950: { $type: "color", $value: srgb("#2a1006") },
+        },
+      },
+    },
+  });
+
+await test("resolved colors are sRGB, from the hex fallback of another color space or else its conversion clipped to the gamut, while the CSS keeps the source text; a compiler that copies the CSS text, which Gmail drops with every inline style of the element, fails it", () => {
+  const compiled = compileDesign([
+    tokensDesign({
+      base: {
+        "oklch-red": color(
+          "oklch",
+          [0.6279553606145516, 0.2576833077361, 29.2338851923426],
+        ),
+        "lab-red": color(
+          "lab",
+          [54.29054294696968, 80.80492033462421, 69.89098825896275],
+        ),
+        "p3-red": color("display-p3", [1, 0, 0]),
+        "hsl-green": color("hsl", [120, 100, 25]),
+        violet: color("oklch", [0.606, 0.25, 292.717]),
+        "oklch-gray": color("oklch", [0.5, "none", "none"]),
+        fallback: color("oklch", [0.5, 0.1, 200], { hex: "#123456" }),
+        veil: { $type: "color", $value: srgb("#0b1114", 0.28) },
+      },
+    }),
+  ]);
+  assert.deepEqual(compiled.resolved.light, {
+    "--fallback": "#123456",
+    "--hsl-green": "#008000",
+    "--lab-red": "#ff0000",
+    "--oklch-gray": "#636363",
+    "--oklch-red": "#ff0000",
+    "--p3-red": "#ff0000",
+    "--veil": "rgba(11, 17, 20, 0.28)",
+    "--violet": "#8e51ff",
+  });
+  assert.equal(
+    blockOf(compiled.css, ":root, :host").get("--violet"),
+    "oklch(0.606 0.25 292.717)",
+  );
+});
+
+await test("resolved values hold each role's palette steps as Nuxt UI names them, the neutral role read from old-neutral as Nuxt UI reads it; a compiler that leaves the role steps to the browser, or reads neutral from --color-neutral, fails it", () => {
+  const { resolved } = compileDesign([
+    tokensDesign({
+      theme: { roles: { primary: "terracotta", neutral: "neutral" } },
+      base: {
+        color: {
+          terracotta: { 400: { $type: "color", $value: srgb("#e07a4f") } },
+          neutral: { 500: { $type: "color", $value: srgb("#5b6671") } },
+        },
+      },
+    }),
+  ]);
+  assert.equal(resolved.light["--ui-color-primary-400"], "#e07a4f");
+  assert.equal(resolved.dark["--ui-color-primary-400"], "#e07a4f");
+  assert.equal(resolved.light["--ui-color-primary-500"], undefined);
+  assert.equal(resolved.light["--ui-color-neutral-500"], undefined);
+});
+
+await test("the DMS formulas reduce to the values the dashboard computes: the accent fill and its ink follow the project's primary in light and in dark; a compiler that resolves only tokens fails it", () => {
+  const dms = dmsDefaultDesign();
+  const byDefault = compileDesign(dms.sources, dms).resolved;
+  assert.equal(byDefault.light["--dms-accent-fill"], "#4dd9e6");
+  assert.equal(byDefault.light["--dms-accent-on-fill"], "#03171b");
+  assert.equal(byDefault.light["--ui-primary"], "#167f8a");
+  assert.equal(byDefault.dark["--ui-primary"], "#4dd9e6");
+  const branded = compileDesign([...dms.sources, terracotta()], dms).resolved;
+  assert.equal(branded.light["--dms-accent-fill"], "#e07a4f");
+  assert.equal(branded.dark["--dms-accent-fill"], "#e07a4f");
+  assert.equal(branded.light["--dms-accent-on-fill"], "#150803");
+});
+
+await test("a token of a formula's variable replaces the formula in the resolved values, and a formula that reads a variable no source declares has no value; a compiler that evaluates the formula over the token, or writes the unresolved var(), fails it", () => {
+  const dms = dmsDefaultDesign();
+  const pinned = tokensDesign({
+    base: {
+      dms: { "accent-fill": { $type: "color", $value: srgb("#336699") } },
+    },
+  });
+  const { light } = compileDesign([...dms.sources, pinned], dms).resolved;
+  assert.equal(light["--dms-accent-fill"], "#336699");
+  assert.equal(light["--dms-accent-on-fill"], "#03171b");
+  assert.equal(light["--dms-assistant-tint"], undefined);
+  assert.ok(Object.values(light).every((value) => !value.includes("var(")));
+});
+
+await test("color-mix in srgb follows CSS Color 5: one percentage completes the other, two that sum under 100 scale the alpha, and transparent mixes premultiplied; a compiler that averages the channels of transparent fails it", () => {
+  assert.deepEqual(
+    mixed(
+      {
+        "--tint": "color-mix(in srgb, #ff0000 9%, transparent)",
+        "--half": "color-mix(in srgb, #ff0000 30%, #0000ff 30%)",
+        "--warm": "color-mix(in srgb, #f59e0b 80%, white)",
+        "--leading": "color-mix(in srgb, 25% black, white)",
+        "--nested":
+          "color-mix(in srgb, color-mix(in srgb, var(--ink) 50%, black) 25%, white)",
+        "--ring": "0 0 0 4px color-mix(in srgb, var(--ink) 55%, transparent)",
+        "--other-space": "color-mix(in oklch, #ff0000 50%, white)",
+      },
+      { ink: { $type: "color", $value: srgb("#204060") } },
+    ),
+    {
+      "--half": "rgba(128, 0, 128, 0.6)",
+      "--ink": "#204060",
+      "--leading": "#bfbfbf",
+      "--nested": "#c3c7cb",
+      "--ring": "0 0 0 4px rgba(32, 64, 96, 0.55)",
+      "--tint": "rgba(255, 0, 0, 0.09)",
+      "--warm": "#f7b13c",
+    },
+  );
+});
+
+await test("formulas that read each other resolve in any order, and a cycle has no value; a compiler that recurses forever or depends on the declaration order fails it", () => {
+  assert.deepEqual(
+    mixed(
+      {
+        "--outer": "var(--inner)",
+        "--inner": "var(--ink)",
+        "--loop-a": "var(--loop-b)",
+        "--loop-b": "var(--loop-a)",
+      },
+      { ink: { $type: "color", $value: srgb("#204060") } },
+    ),
+    { "--ink": "#204060", "--inner": "#204060", "--outer": "#204060" },
+  );
+});
