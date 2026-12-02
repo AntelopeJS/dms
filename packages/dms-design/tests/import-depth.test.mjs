@@ -28,15 +28,24 @@ const IMPORTS = {
   "DTCG export": (/** @type {string} */ text) => importDtcg(text),
 };
 
-await test("a JSON source nested deeper than 64 levels is refused with a DesignError that names the limit, never a stack overflow; an importer that walks it by recursion fails it", () => {
+await test("a JSON source nested deeper than 64 levels is refused with a DesignError that names the limit, never a stack overflow, and invalid JSON says so once; an importer that walks it by recursion, or calls a depth refusal invalid JSON, fails it", () => {
   for (const [name, run] of Object.entries(IMPORTS)) {
     for (const levels of [65, 5000]) {
       const issues = issuesOf(() => run(nested(levels)));
       assert.ok(
-        issues.some((issue) => issue.message.includes("64")),
+        issues.some(
+          (issue) =>
+            issue.message.includes("64") &&
+            !issue.message.includes("not valid JSON"),
+        ),
         `${name} at ${levels}: ${issues.map((issue) => issue.message).join("; ")}`,
       );
     }
+    assert.deepEqual(
+      issuesOf(() => run('{"a":')).map((issue) => issue.message),
+      ["is not valid JSON: Unexpected end of JSON input"],
+      name,
+    );
   }
 });
 
