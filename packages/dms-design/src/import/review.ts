@@ -10,6 +10,7 @@ import {
   type ImportProposal,
   type ImportRow,
   type LeftoverKind,
+  MAX_DEPTH,
 } from "./proposal";
 
 /** What would look wrong once a proposal is applied. */
@@ -62,18 +63,14 @@ class Rows {
     this.#rows = new Map(rows.map((row) => [row.id, row]));
   }
 
-  color(
-    id: string,
-    context: ImportContext,
-    seen = new Set<string>(),
-  ): ColorValue | undefined {
+  color(id: string, context: ImportContext, hops = 0): ColorValue | undefined {
     const row = this.#rows.get(id);
-    if (row === undefined || seen.has(id)) return undefined;
-    seen.add(id);
+    if (row === undefined || hops > MAX_DEPTH) return undefined;
     for (const fallback of CONTEXT_FALLBACKS[context]) {
       const value = row.values[fallback];
       if (value === undefined) continue;
-      if (value.kind === "alias") return this.color(value.row, context, seen);
+      if (value.kind === "alias")
+        return this.color(value.row, context, hops + 1);
       return value.value.type === "color" ? value.value.value : undefined;
     }
     return undefined;

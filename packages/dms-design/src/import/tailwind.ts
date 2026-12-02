@@ -19,7 +19,12 @@ import {
   parseShadow,
 } from "./css-text";
 import type { Reading } from "./json-values";
-import type { ImportContext, ImportProposal, Vocabulary } from "./proposal";
+import {
+  type ImportContext,
+  type ImportProposal,
+  MAX_DEPTH,
+  type Vocabulary,
+} from "./proposal";
 import { paletteStep, Placer, recognize } from "./targets";
 
 const NAMESPACES = [
@@ -203,7 +208,14 @@ function visit(
   container: Container,
   collector: Collector,
   found: Declared[],
+  depth = 0,
 ): void {
+  if (depth > MAX_DEPTH)
+    throw new DesignError([
+      {
+        message: `nests more than ${MAX_DEPTH} rules deep, the most an import reads`,
+      },
+    ]);
   container.each((node) => {
     if (node instanceof AtRule) {
       if (node.name === "keyframes") keyframes(collector, node);
@@ -215,7 +227,7 @@ function visit(
           if (child instanceof AtRule && child.name === "keyframes")
             keyframes(collector, child);
         });
-      } else visit(node, collector, found);
+      } else visit(node, collector, found, depth + 1);
       return;
     }
     if (!(node instanceof Rule)) return;

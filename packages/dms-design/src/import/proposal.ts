@@ -41,6 +41,8 @@ export type ImportTarget =
     }
   | { readonly kind: "token"; readonly path: string };
 
+export const MAX_DEPTH = 64;
+
 export function targetPath(target: ImportTarget): string {
   return target.kind === "palette"
     ? `color.${target.palette}.${target.step}`

@@ -13,6 +13,7 @@ import {
   CONTEXT_FALLBACKS,
   IMPORT_CONTEXTS,
   type ImportContext,
+  MAX_DEPTH,
   type ImportProposal,
   type ImportRow,
   type ImportValue,
@@ -162,16 +163,16 @@ class Writer {
   literal(
     id: string,
     context: ImportContext,
-    seen: ReadonlySet<string> = new Set(),
+    hops = 0,
   ): TypedValue | undefined {
     const row = this.#rows.get(id);
-    if (row === undefined || seen.has(id)) return undefined;
+    if (row === undefined || hops > MAX_DEPTH) return undefined;
     for (const fallback of CONTEXT_FALLBACKS[context]) {
       const value = row.values[fallback];
       if (value === undefined) continue;
       return value.kind === "literal"
         ? value.value
-        : this.literal(value.row, context, new Set([...seen, id]));
+        : this.literal(value.row, context, hops + 1);
     }
     return undefined;
   }
@@ -309,7 +310,7 @@ function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   }
   const variable = ROLE_VARIABLES.get(role);
   if (variable === undefined) return;
-  writer.write(seed.context, variable, {
+  writer.write(seed.context === "base" ? "light" : seed.context, variable, {
     type: "color",
     value: `{color.${role}.${palette.anchor}}`,
   });
@@ -334,9 +335,10 @@ function designFiles(
  * Writes the design system an import proposal describes: each placed row as
  * a token in the files of its contexts, and the palette of each role in
  * `theme.json`. A role given one color gets a palette generated from it.
- * The role's variable, such as `ui.primary`, is that color in the context
- * the color comes from, light unless the source gives only dark, and the
- * other contexts follow the generated palette through the DMS formulas.
+ * The role's variable, such as `ui.primary`, is that color in light, or in
+ * dark when the source gives it only there; a single-mode source counts as
+ * light. The other contexts follow the generated palette through the DMS
+ * formulas.
  * Values at increased contrast go through `<path>-hc` helpers, since the
  * resolver's contrast contexts apply to both themes. The brand, vision and
  * input roles of `current` are kept. Returns `theme.json`, the resolver

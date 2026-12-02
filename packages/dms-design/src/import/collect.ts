@@ -8,6 +8,7 @@ import {
   type ImportTarget,
   type ImportValue,
   type LeftoverKind,
+  MAX_DEPTH,
   targetPath,
 } from "./proposal";
 
@@ -133,20 +134,20 @@ export class Collector {
   private literalType(
     id: string,
     context: ImportContext,
-    seen: ReadonlySet<string>,
+    hops: number,
   ): TokenType | undefined {
     const draft = this.#drafts.get(id);
-    if (draft === undefined || seen.has(id)) return undefined;
+    if (draft === undefined || hops > MAX_DEPTH) return undefined;
     for (const fallback of CONTEXT_FALLBACKS[context]) {
       const value = draft.values.get(fallback);
       if (value === undefined) continue;
       return value.kind === "literal"
         ? value.value.type
-        : this.literalType(value.row, context, new Set([...seen, id]));
+        : this.literalType(value.row, context, hops + 1);
     }
     if (context !== "base") return undefined;
-    const light = this.literalType(id, "light", seen);
-    return light !== undefined && light === this.literalType(id, "dark", seen)
+    const light = this.literalType(id, "light", hops);
+    return light !== undefined && light === this.literalType(id, "dark", hops)
       ? light
       : undefined;
   }
@@ -158,7 +159,7 @@ export class Collector {
       for (const [id, draft] of this.#drafts) {
         for (const [context, value] of draft.values) {
           if (value.kind !== "alias") continue;
-          const type = this.literalType(id, context, new Set());
+          const type = this.literalType(id, context, 0);
           if (type !== undefined && (draft.type ?? type) === type) {
             draft.type = type;
             continue;
@@ -170,7 +171,7 @@ export class Collector {
             draft.modes.get(context),
             "reference",
             type === undefined
-              ? `{${value.row}} has no value here: it is not in the import, or it loops`
+              ? `{${value.row}} has no value here: it is not in the import, it loops, or it passes through more than ${MAX_DEPTH} aliases`
               : `{${value.row}} is a ${type} where a ${draft.type ?? "value"} is expected`,
           );
         }
