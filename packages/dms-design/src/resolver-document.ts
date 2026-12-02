@@ -269,7 +269,13 @@ class ResolverReader {
     }
     if (this.#sources > SOURCE_COUNT) return [];
     if (!isReference(entry)) {
-      return [readTokens(entry, this.file, this.source.issues)];
+      return [
+        readTokens(entry, this.source.issues, {
+          file: this.file,
+          at,
+          overrides: { file: this.file, homes: new Map() },
+        }),
+      ];
     }
     return this.deeper(at, [], () =>
       this.referencedTokens(entry, at, followed),
@@ -287,9 +293,15 @@ class ResolverReader {
     if (declared?.kind === "sets")
       return this.setTokens(landing, declared.place);
     return [
-      readTokens(landing.value, landing.file, this.source.issues, {
-        file: this.file,
-        keys: new Set(landing.overrides.keys()),
+      readTokens(landing.value, this.source.issues, {
+        file: landing.file,
+        at: landing.place ?? [],
+        overrides: {
+          file: this.file,
+          homes: new Map(
+            [...landing.overrides].map(([key, home]) => [key, home.at]),
+          ),
+        },
       }),
     ];
   }
