@@ -222,4 +222,24 @@ describe("a request to the agent", () => {
       ),
     ).toBeUndefined();
   });
+
+  it("pins on the first page, as a whole, when the place it is about names a page the spec no longer has (fails when the request is dropped)", () => {
+    expect(
+      requestNote(
+        {
+          subject: "Neutral, ghost buttons",
+          text: "Rounder",
+          places: [{ ...mockup("neutral-ghost"), page: "removed" }],
+        },
+        spec,
+      ),
+    ).toEqual({
+      pageTitle: "Home",
+      draft: {
+        page: "home",
+        offset: { x: 0.5, y: 0.5 },
+        text: "Neutral, ghost buttons: Rounder",
+      },
+    });
+  });
 });

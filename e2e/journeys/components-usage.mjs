@@ -16,6 +16,9 @@ const SKETCH = "Loyalty banner";
 const REQUEST = "Rounder corners";
 const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
+const POLL_MS = 500;
+/** How long the journey waits for the dev server to reload the editor after a component is added. */
+const RELOAD_WAIT_MS = 10_000;
 
 const SPEC = {
   title: "Components usage",
@@ -81,6 +84,22 @@ async function pickAtomInPreview(page) {
   return { tune: undefined, seen: `${inContent.length} atoms, tried ${tried.join(" ")}` };
 }
 
+/**
+ * The buttons the dev server counts in the project's code, once it counts `expected` or the wait is over.
+ *
+ * @param {Ctx} ctx
+ * @param {number} expected
+ */
+async function buttonsCounted(ctx, expected) {
+  const deadline = Date.now() + MODE_TIMEOUT_MS;
+  for (;;) {
+    const answer = await ctx.api("GET the code usages", { method: "GET", path: "/api/mockup-design/usages" });
+    const count = itemsOf(fieldOf(answer.body, "usages")).filter((usage) => textOf(fieldOf(usage, "atom")) === "button").length;
+    if (count === expected || Date.now() > deadline) return count;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
 /** @param {Page} page */
 const codeLines = (page) => page.locator("[data-dms-component-code-line]").count();
 
@@ -131,7 +150,7 @@ export const journeys = [
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
     frontend: "dev",
     backend: "dev",
-    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, follows an edit of the code, goes back to the block, lists the sketch left to create and pins a request to the agent",
+    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, pins a request to the agent, and counts a component added to the code",
     entryPoint: "/mockup?name=<mockup>, Pages then Components mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -164,17 +183,6 @@ export const journeys = [
           ctx.equal("lines of code listed", listed, buttons),
           ctx.holds("places of the mockup listed", (await tab.page.locator("[data-dms-component-go-to]").count()) > 0, "go to"),
         ]);
-
-        mkdirSync(join(root, "frontend-vue", "app", "components"), { recursive: true });
-        writeFileSync(probe, '<template>\n  <UButton label="One" />\n  <UButton color="neutral" variant="ghost" label="Two" />\n</template>\n');
-        await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        const followed = await tab.page
-          .waitForFunction((count) => document.querySelectorAll("[data-dms-component-code-line]").length === count, listed + 2, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        await ctx.verify("a component added to the code counts once the editor takes the focus back", [ctx.holds("two more lines of code", followed, String(await codeLines(tab.page)))]);
 
         await tab.page.locator("[data-dms-component-go-to]").first().click({ timeout: MODE_TIMEOUT_MS });
         await ctx.verify("Go to opens the block in Pages, selected", [ctx.holds("the block is selected", await shows(tab.page, "[data-dms-mockup-selection]"), "selection")]);
@@ -225,6 +233,31 @@ export const journeys = [
         await ctx.verify("a request typed in the composer is pinned for the agent with its subject", [
           ctx.holds("the composer sent and cleared", pinned, "composer"),
           ctx.holds("a note carries the request", texts.some((text) => text.endsWith(`: ${REQUEST}`)), texts.join(" | ")),
+        ]);
+
+        const reloaded = tab.page.waitForEvent("load", { timeout: RELOAD_WAIT_MS }).then(
+          () => true,
+          () => false,
+        );
+        mkdirSync(join(root, "frontend-vue", "app", "components"), { recursive: true });
+        writeFileSync(probe, '<template>\n  <UButton label="One" />\n  <UButton color="neutral" variant="ghost" label="Two" />\n</template>\n');
+        const counted = await buttonsCounted(ctx, buttons + 2);
+        const didReload = await reloaded;
+        await tab.goto(`/mockup?name=${name}&page=orders`);
+        await switchMode(tab.page, "Components");
+        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click({ timeout: MODE_TIMEOUT_MS });
+        await tab.page.locator("[data-dms-tuner-rung=atom]").click({ timeout: MODE_TIMEOUT_MS });
+        await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
+        await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        const followed = await tab.page
+          .waitForFunction((count) => document.querySelectorAll("[data-dms-component-code-line]").length === count, buttons + 2, { timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
+        await ctx.verify("a component added to the code counts on the dev server and in the editor", [
+          ctx.equal("buttons the dev server counts", counted, buttons + 2),
+          ctx.holds("two more lines of code listed", followed, `${String(await codeLines(tab.page))}, the dev server reloaded the page: ${String(didReload)}`),
         ]);
       } finally {
         rmSync(probe, { force: true });

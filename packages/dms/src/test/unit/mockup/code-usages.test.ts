@@ -1,4 +1,5 @@
 import {
+  chmod,
   mkdir,
   mkdtemp,
   rm,
@@ -125,6 +126,42 @@ describe("[unit] code usages of the public atoms", () => {
 
       await rm(file);
       expect((await scanner.scan(root, layer)).usages).to.deep.equal([]);
+    });
+
+    it("leaves dependency and built folders out whatever their case (fails when Node_Modules or DIST is walked)", async () => {
+      for (const folder of ["Node_Modules/pkg", "DIST"]) {
+        await mkdir(join(layer, folder), { recursive: true });
+        await writeFile(
+          join(layer, folder, "Other.vue"),
+          "<template><UButton /></template>",
+        );
+      }
+
+      const scan = await new CodeUsageScanner().scan(root, layer);
+
+      expect(scan).to.include({ files: 1 });
+    });
+
+    it("skips a folder and a file it cannot read and counts the rest (fails when one unreadable entry fails the whole scan)", async () => {
+      const closed = join(layer, "app", "closed");
+      await mkdir(closed);
+      await writeFile(
+        join(closed, "Hidden.vue"),
+        "<template><UButton /></template>",
+      );
+      const unreadable = join(layer, "app", "Unreadable.vue");
+      await writeFile(unreadable, "<template><UButton /></template>");
+      await chmod(closed, 0o000);
+      await chmod(unreadable, 0o000);
+      try {
+        const scan = await new CodeUsageScanner().scan(root, layer);
+
+        expect(scan).to.include({ files: 1, skipped: 1 });
+        expect(scan.usages).to.have.length(9);
+      } finally {
+        await chmod(closed, 0o755);
+        await chmod(unreadable, 0o644);
+      }
     });
 
     it("leaves a file over the size bound unread (fails when any size is parsed)", async () => {

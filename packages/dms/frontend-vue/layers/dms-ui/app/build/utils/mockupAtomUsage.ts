@@ -206,8 +206,9 @@ export interface AgentRequest {
 
 /**
  * The note that carries a request to the agent, pinned at the middle of the
- * first place of the mockup it is about, else of the first page, and the
- * title of that page; none for a mockup with no page.
+ * first place of the mockup it is about, else of the first page (a place on
+ * a page the spec no longer has included), and the title of that page; none
+ * for a mockup with no page.
  */
 export function requestNote(
   request: AgentRequest,
@@ -216,15 +217,14 @@ export function requestNote(
   const place = request.places.find(
     (usage): usage is MockupAtomUsage => usage.kind === "mockup",
   );
-  const page = place
-    ? spec.pages.find((entry) => entry.id === place.page)
-    : spec.pages[0];
+  const own = place && spec.pages.find((entry) => entry.id === place.page);
+  const page = own ?? spec.pages[0];
   if (!page) return undefined;
   return {
     pageTitle: page.title,
     draft: {
       page: page.id,
-      ...(place?.pointer && { path: place.pointer }),
+      ...(own && place.pointer && { path: place.pointer }),
       offset: { x: 0.5, y: 0.5 },
       text: `${request.subject}: ${request.text}`,
     },

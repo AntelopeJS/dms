@@ -34,7 +34,7 @@ export interface CodeUsages {
   usages: CodeUsage[];
   /** How many `.vue` files were read. */
   files: number;
-  /** Files over {@link MAX_FILE_BYTES}, left unread. */
+  /** Files left unread: over {@link MAX_FILE_BYTES}, or that could not be read. A folder that cannot be read is left out. */
   skipped: number;
   /** Whether the walk stopped at {@link MAX_FILES}. */
   truncated: boolean;
@@ -45,7 +45,7 @@ export const MAX_FILE_BYTES = 1024 * 1024;
 
 const BOUND = "?";
 
-const SKIPPED_DIRECTORY = /^(?:\.|node_modules$|dist$)/;
+const SKIPPED_DIRECTORY = /^(?:\.|node_modules$|dist$)/i;
 
 interface AtomRule {
   atom: CodeAtom;
@@ -143,7 +143,9 @@ async function vueFiles(directory: string): Promise<Found> {
   const files: string[] = [];
   const queue = [directory];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-    const entries = await fs.readdir(next, { withFileTypes: true });
+    const entries = await fs
+      .readdir(next, { withFileTypes: true })
+      .catch(() => []);
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       const full = path.join(next, entry.name);
@@ -174,25 +176,35 @@ export class CodeUsageScanner {
     for (const known of this.parsed.keys())
       if (!seen.has(known)) this.parsed.delete(known);
     for (const file of files) {
+      const entry = await this.read(root, file);
+      if (entry) usages.push(...entry.usages);
+      else skipped += 1;
+    }
+    return { usages, files: files.length - skipped, skipped, truncated };
+  }
+
+  private async read(root: string, file: string): Promise<Parsed | undefined> {
+    try {
       const stat = await fs.stat(file);
       if (stat.size > MAX_FILE_BYTES) {
         this.parsed.delete(file);
-        skipped += 1;
-        continue;
+        return undefined;
       }
-      let entry = this.parsed.get(file);
-      if (entry?.mtimeMs !== stat.mtimeMs || entry.size !== stat.size) {
-        const relative = path.relative(root, file).split(path.sep).join("/");
-        entry = {
-          mtimeMs: stat.mtimeMs,
-          size: stat.size,
-          usages: templateUsages(await fs.readFile(file, "utf8"), relative),
-        };
-        this.parsed.set(file, entry);
-      }
-      usages.push(...entry.usages);
+      const known = this.parsed.get(file);
+      if (known?.mtimeMs === stat.mtimeMs && known.size === stat.size)
+        return known;
+      const relative = path.relative(root, file).split(path.sep).join("/");
+      const entry = {
+        mtimeMs: stat.mtimeMs,
+        size: stat.size,
+        usages: templateUsages(await fs.readFile(file, "utf8"), relative),
+      };
+      this.parsed.set(file, entry);
+      return entry;
+    } catch {
+      this.parsed.delete(file);
+      return undefined;
     }
-    return { usages, files: files.length - skipped, skipped, truncated };
   }
 }
 
