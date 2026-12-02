@@ -26,6 +26,7 @@ interface MenuItemStub {
   to?: string;
   label?: string;
   checked?: boolean;
+  disabled?: boolean;
   onSelect?: () => void;
   children?: MenuItemStub[];
 }
@@ -76,8 +77,8 @@ function installRuntime(): void {
   }));
 }
 
-function mount(): void {
-  app = createApp(SidebarUserMenu);
+function mount(props: { preview?: boolean } = {}): void {
+  app = createApp(SidebarUserMenu, props);
   app.component(
     "UDropdownMenu",
     defineComponent({
@@ -225,6 +226,48 @@ describe("the theme and language of a mockup's user menu", () => {
     expect(preview.setColorMode).toHaveBeenCalledWith("dark");
     expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
     expect(storedColorMode.value).toBe("system");
+    expect(changeLanguage).not.toHaveBeenCalled();
+  });
+
+  it("act in a mockup's frame and change the frame alone (fails when the frame's menu draws them inert, or a pick there reaches the user's settings)", async () => {
+    const preview = {
+      colorMode: ref<"light" | "dark" | "system">("light"),
+      setColorMode: vi.fn(),
+      setLocale: vi.fn(),
+    };
+    previewPreferences.value = preview;
+    user.value = { name: "Ada", email: "ada@example.test", avatar: null };
+    mount({ preview: true });
+    await nextTick();
+
+    const theme = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.appearance.theme_title"),
+    );
+    const language = defined(
+      menuItems
+        .flat()
+        .find((item) => item.label === "page.settings.overview.language"),
+    );
+    expect(theme.disabled).toBeUndefined();
+    expect(language.disabled).toBeUndefined();
+    defined(
+      choice(
+        "page.settings.appearance.theme_title",
+        "page.settings.appearance.dark",
+      ).onSelect,
+    )();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
+
+    expect(preview.setColorMode).toHaveBeenCalledWith("dark");
+    expect(preview.setLocale).toHaveBeenCalledWith("fr-FR");
+    expect(storedColorMode.value).toBe("system");
+    expect(changeLanguage).not.toHaveBeenCalled();
+
+    previewPreferences.value = undefined;
+    await nextTick();
+    defined(choice("page.settings.overview.language", "Français").onSelect)();
     expect(changeLanguage).not.toHaveBeenCalled();
   });
 

@@ -59,7 +59,14 @@ describe("the dashboard's sidebar around a mockup", () => {
     ).toBeTruthy();
     expect(
       reachable(host).map((element) => element.textContent?.trim()),
-    ).toEqual(["Home", "Orders", "menu.modules", "Viewer"]);
+    ).toEqual([
+      "Home",
+      "Orders",
+      "menu.modules",
+      "Viewer",
+      "page.settings.appearance.theme_title",
+      "page.settings.overview.language",
+    ]);
     expect(find("aside")?.hasAttribute("data-dms-preview-navigation")).toBe(
       true,
     );
@@ -224,7 +231,7 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
   const item = (label: string) =>
     host.querySelector<HTMLButtonElement>(`[data-menu-item="${label}"]`);
 
-  it("lets only the Settings entry act, which asks the viewer to open the real settings root, and draws every other entry disabled (fails when Settings is inert, another entry acts, or Settings opens a page of the dashboard instead)", async () => {
+  it("lets only the Settings entry, the theme and the language act, Settings asking the viewer to open the real settings root, and draws every other entry disabled (fails when Settings is inert, another entry acts, or Settings opens a page of the dashboard instead)", async () => {
     await mountMenu(true);
 
     expect(item("menu.section.settings")?.disabled).toBe(false);
@@ -237,7 +244,11 @@ describe("the account menu of the dashboard's sidebar around a mockup", () => {
       [...host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
         .filter((entry) => !entry.disabled)
         .map((entry) => entry.textContent),
-    ).toEqual(["menu.section.settings"]);
+    ).toEqual([
+      "menu.section.settings",
+      "page.settings.appearance.theme_title",
+      "page.settings.overview.language",
+    ]);
 
     expect(item("menu.section.settings")?.dataset.to).toBeUndefined();
     item("menu.section.settings")?.click();

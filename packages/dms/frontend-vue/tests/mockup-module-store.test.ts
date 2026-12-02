@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
+import { useBlockInspector } from "../layers/dms-ui/app/build/composables/block-preview/useBlockInspector";
 import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 import {
   STORE_MODULE_INSTALLER,
@@ -130,9 +131,13 @@ function fakeInstaller() {
 function mountStore(
   modules: PreviewStoreModule[],
   installer: StoreModuleInstaller | null = fakeInstaller(),
+  inspector?: Parameters<typeof useBlockInspector>[0],
 ): void {
   app = createApp({
-    render: () => h(MockupModuleStore, { modules }),
+    setup: () => {
+      if (inspector) useBlockInspector(inspector);
+      return () => h(MockupModuleStore, { modules });
+    },
   });
   app.provide(REGISTERED_SIDEBAR_WIDGETS, ref(REGISTERED_WIDGETS));
   if (installer) app.provide(STORE_MODULE_INSTALLER, () => installer);
@@ -307,6 +312,36 @@ describe("the mockup's module store of modules to install", () => {
     );
     expect(button?.disabled).toBe(true);
     expect(button?.textContent).toContain("dms.mockup.store_installing");
+  });
+
+  it("takes its clicks, and those of the dialog an install opens, while the frame inspects its blocks (fails when the block inspector swallows a click on the store or in its confirmation)", async () => {
+    const installer = fakeInstaller();
+    const inspector = {
+      enabled: ref(false),
+      onSelect: vi.fn(),
+      onSelectPage: vi.fn(),
+    };
+    mountStore([SAAS_MISSING], installer, inspector);
+    inspector.enabled.value = true;
+    await nextTick();
+
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
+      ?.click();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const confirm = document.createElement("button");
+    const confirmed = vi.fn();
+    confirm.addEventListener("click", confirmed);
+    dialog.append(confirm);
+    document.body.append(dialog);
+    confirm.click();
+    dialog.remove();
+
+    expect(installer.install).toHaveBeenCalledWith("saas");
+    expect(confirmed).toHaveBeenCalledTimes(1);
+    expect(inspector.onSelectPage).not.toHaveBeenCalled();
+    expect(inspector.onSelect).not.toHaveBeenCalled();
   });
 
   it("names why an install failed on the card (fails when a failed install leaves no trace)", () => {

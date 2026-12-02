@@ -10,7 +10,7 @@ import { SETTINGS_ROOT_PAGE_ID } from "#dms-ui/app/entries/utils/mockupSettings"
 
 interface Props {
   collapsed?: boolean;
-  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, and no other entry acts. */
+  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, its theme and language change the frame alone, and no other entry acts. */
   preview?: boolean;
 }
 
@@ -66,12 +66,12 @@ const shownColorMode = computed(
 
 function pickColorMode(mode: ColorModePreference): void {
   if (previewPreferences.value) previewPreferences.value.setColorMode(mode);
-  else colorModePreference.value = mode;
+  else if (!props.preview) colorModePreference.value = mode;
 }
 
 function pickLanguage(code: string): void {
   if (previewPreferences.value) previewPreferences.value.setLocale(code);
-  else void changeLanguage(code);
+  else if (!props.preview) void changeLanguage(code);
 }
 
 const preferenceItems = computed<DropdownMenuItem[]>(() => [
@@ -103,9 +103,10 @@ function inertItem(item: DropdownMenuItem): DropdownMenuItem {
 }
 
 /**
- * The menu in a mockup: the entries are the real menu's, and only Settings
- * acts, by asking the viewer to open the real settings root. The rest are
- * drawn and change nothing, as in the app's own menu around them.
+ * The menu in a mockup: the entries are the real menu's. Settings asks the
+ * viewer to open the real settings root, and the theme and language change
+ * the frame alone, through {@link previewPreferences}. The rest are drawn and
+ * change nothing, as in the app's own menu around them.
  */
 const previewMenuItems = computed<DropdownMenuItem[][]>(() => [
   ACCOUNT_MENU_ENTRIES.map((entry) =>
@@ -117,7 +118,7 @@ const previewMenuItems = computed<DropdownMenuItem[][]>(() => [
         }
       : inertItem({ label: t(entry.labelKey), icon: entry.icon }),
   ),
-  preferenceItems.value.map(inertItem),
+  preferenceItems.value,
   [
     inertItem({
       label: t("button.logout"),

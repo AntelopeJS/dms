@@ -219,6 +219,7 @@ const pins = useMockupPins({
   previewed: computed(() => history.previewing.value?.annotations),
 });
 const { isPreviewing, mode } = useMockupToolModes({
+  name: props.name,
   editing,
   pins,
   isOverview,
@@ -290,7 +291,9 @@ const activation = useMockupViewerActivation({
   realData,
   width,
   document: previewSrc,
-  isRequested: computed(() => requestedPage.value !== undefined),
+  isRequested: computed(
+    () => requestedPage.value !== undefined || isStoreOpen.value,
+  ),
   isSettled: overview.isSettled,
 });
 
@@ -543,6 +546,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :issues="issues"
         :warnings="warnings"
         :locked-by="locks.blocker.value?.name"
+        :drawn="viewedPage"
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
         "

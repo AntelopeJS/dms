@@ -18,7 +18,7 @@ interface ViewerActivationOptions {
   width: Readonly<Ref<MockupWidth>>;
   /** The URL the page view's frame loads. */
   document: Readonly<Ref<string>>;
-  /** Whether a page is asked for, as the URL names one. */
+  /** Whether a page or the module store is asked for, as the URL names one. */
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
   isSettled: Readonly<Ref<boolean>>;

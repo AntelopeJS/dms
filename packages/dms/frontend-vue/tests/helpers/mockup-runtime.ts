@@ -234,6 +234,7 @@ function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
+  sessionStorage.clear();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
   const file: MockupRuntime["file"] = {

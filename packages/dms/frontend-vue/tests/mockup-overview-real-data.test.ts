@@ -80,9 +80,11 @@ describe("the Overview board on real data", () => {
     expect(await drawnTree("live")).toEqual(SAMPLE_TREE);
   });
 
-  it("has no Real data switch on a board without a live tree (fails when the switch shows for hand-made pages)", async () => {
+  it("draws the Real data switch off and disabled on a board without a live tree (fails when the switch acts for hand-made pages)", async () => {
     await openBoard([HAND_MADE]);
 
-    expect(menuItem(viewer.host, MENU_ITEM.realData)).toBeNull();
+    const toggle = menuItem(viewer.host, MENU_ITEM.realData);
+    expect(toggle?.hasAttribute("disabled")).toBe(true);
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
   });
 });
