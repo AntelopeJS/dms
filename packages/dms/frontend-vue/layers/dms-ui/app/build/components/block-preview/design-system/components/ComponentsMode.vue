@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, ref, shallowRef, useTemplateRef } from "vue";
+import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsages";
@@ -49,7 +50,7 @@ const offscreen = ref(0);
 const canvasView =
   useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
 const codeUsages = useCodeUsages(
-  props.workbench.$authFetch,
+  (url) => props.workbench.$authFetch<JsonValue>(url),
   computed(() => mode.value === "components"),
 );
 const usages = computed((): readonly AtomUsage[] => [

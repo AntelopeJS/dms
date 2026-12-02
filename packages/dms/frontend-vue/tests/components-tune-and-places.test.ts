@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
   createApp,
+  defineComponent,
   h,
   nextTick,
   ref,
@@ -14,15 +15,16 @@ import ComponentPlaces from "../layers/dms-ui/app/build/components/block-preview
 import ProjectCardBody from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ProjectCardBody.vue";
 import DesignComposer from "../layers/dms-ui/app/build/components/block-preview/design-system/DesignComposer.vue";
 import { COMPONENTS_PROJECT } from "../layers/dms-ui/app/build/composables/block-preview/componentsProject";
+import { useCodeUsages } from "../layers/dms-ui/app/build/composables/block-preview/useCodeUsages";
 import {
   type MockupPlace,
   useMockupGoTo,
 } from "../layers/dms-ui/app/build/composables/block-preview/useMockupGoTo";
+import type { JsonValue } from "../layers/dms-core/app/types/json";
 import type { AtomUsage } from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
 import type { MockupMode } from "../layers/dms-ui/app/build/utils/mockupModes";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/build/utils/mockupSpec";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
-
 
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
@@ -220,5 +222,36 @@ describe("Go to", () => {
     pageIndex.value = 1;
     await nextTick();
     expect(selection.value).toBe("/pages/1/tree/0");
+  });
+});
+
+describe("usages from code in the editor", () => {
+  it("asks the dev server when the mode opens and when the window takes the focus back while open (fails when an edit made in another window is never counted)", async () => {
+    const isOpen = ref(false);
+    let answer: JsonValue = { usages: [] };
+    const asked = vi.fn((_url: string) => Promise.resolve(answer));
+    let usages: Readonly<{ value: readonly AtomUsage[] }> | undefined;
+    const Reader = defineComponent({
+      setup() {
+        usages = useCodeUsages(asked, isOpen);
+        return () => h("div");
+      },
+    });
+    await mount(() => h(Reader));
+    window.dispatchEvent(new Event("focus"));
+    expect(asked).not.toHaveBeenCalled();
+
+    isOpen.value = true;
+    await nextTick();
+    expect(asked).toHaveBeenCalledWith("/api/mockup-design/usages");
+
+    answer = {
+      usages: [
+        { atom: "button", variant: "primary-default", file: "a.vue", line: 3 },
+      ],
+    };
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
+    expect(asked).toHaveBeenCalledTimes(2);
   });
 });
