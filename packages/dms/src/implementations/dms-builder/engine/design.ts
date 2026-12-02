@@ -6,6 +6,7 @@ import {
   type DesignIssue,
   type DesignSource,
   dmsDefaultDesign,
+  type HostedFont,
   parseDesign,
   readDesign,
   THEME_FILE,
@@ -13,6 +14,7 @@ import {
 import { Logging } from "@antelopejs/interface-core/logging";
 import type {
   CompiledDesignValues,
+  FileChange,
   DesignDocument,
   DesignStructure,
   DesignUpdate,
@@ -22,6 +24,7 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import {
+  type DownloadedFontFile,
   downloadMissingFontFiles,
   FONT_DIRECTORY,
   hostedFontsOf,
@@ -38,6 +41,8 @@ import {
   TOKEN_DIRECTORY,
   TOKEN_FILES,
 } from "./design-layout";
+import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
+import { stageBrand, updatesLogos } from "./design-brand";
 import { mergeObject, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
@@ -210,16 +215,16 @@ function stageDocument(
   }
 }
 
-/**
- * Applies `update` to the project's design and writes it: its files, the
- * fonts its tokens host, and the removal of the font files no token uses.
- * Everything is checked and compiled, and every missing font file
- * downloaded, before any file is written.
- */
-export async function updateDesign(
+/** The design an update applies to, read and checked. */
+interface OpenDesign {
+  files: DesignFiles;
+  document: DesignDocument;
+}
+
+function openForUpdate(
   update: DesignUpdate,
-  opts?: MutationOpts,
-): Promise<OpResult<DesignUpdated>> {
+  opts: MutationOpts | undefined,
+): OpenDesign | OpResult<never> {
   const issues = updateIssues(update);
   if (issues.length > 0) return invalidConfig(issues);
   const files = readDesignFiles();
@@ -234,34 +239,75 @@ export async function updateDesign(
       `${files.directory} is not laid out the way the builder writes it: ${read.reason}. Edit its files directly.`,
     );
   }
-  const before = compileOver(() => parseTexts(files.texts));
-  const texts = documentTexts(updatedDocument(read.document, update));
+  return { files, document: read.document };
+}
+
+/** What an update writes, compiled and checked, with nothing written yet. */
+interface PlannedUpdate {
+  texts: ReadonlyMap<string, string | null>;
+  logos: StagedDesignLogos | undefined;
+  source: DesignSource | undefined;
+  before: CompiledDesign | readonly DesignIssue[];
+  after: CompiledDesign;
+}
+
+function planUpdate(
+  { files, document }: OpenDesign,
+  update: DesignUpdate,
+): PlannedUpdate | OpResult<never> {
+  const updated = updatedDocument(document, update);
+  const brand = updatesLogos(update)
+    ? stageBrand(files.directory, document.theme, updated.theme, update)
+    : undefined;
+  if (brand?.kind === "refused") return invalidConfig(brand.issues);
+  if (brand !== undefined) updated.theme = brand.theme;
+  const texts = documentTexts(updated);
   let source: DesignSource | undefined;
   const after = compileOver(() => {
     source = parseTexts(texts);
     return source;
   });
   if (!isCompiled(after)) return invalidConfig(designIssues(after));
-  const fonts = hostedFontsOf(source);
-  const fontFiles = await downloadMissingFontFiles(fonts, files.directory);
-  if (isString(fontFiles)) return unsupported(fontFiles);
-  const settled = readDesignFiles();
-  if (settled.version !== files.version) {
-    return staleError(settled);
-  }
+  return {
+    texts,
+    logos: brand?.logos,
+    source,
+    before: compileOver(() => parseTexts(files.texts)),
+    after,
+  };
+}
+
+/** Writes a planned update in one batch, and removes the folders it emptied. */
+function writeUpdate(
+  files: DesignFiles,
+  plan: PlannedUpdate,
+  fonts: HostedFont[],
+  fontFiles: readonly DownloadedFontFile[],
+): FileChange[] {
   const batch = new FileBatch();
-  stageDocument(files, texts, batch);
-  for (const file of fontFiles) batch.stageWrite(file.filePath, file.bytes);
-  for (const orphan of orphanedFontFiles(fonts, files.directory)) {
+  stageDocument(files, plan.texts, batch);
+  for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
+    batch.stageWrite(write.filePath, write.bytes);
+  }
+  for (const orphan of [
+    ...(plan.logos?.removals ?? []),
+    ...orphanedFontFiles(fonts, files.directory),
+  ]) {
     batch.stageRemoval(orphan);
   }
   const changes = batch.flush();
-  removeIfEmpty(path.join(files.directory, TOKEN_DIRECTORY));
-  removeIfEmpty(path.join(files.directory, FONT_DIRECTORY));
-  Logging.Info(
-    `[DMS] design/ updated (${changes.length} files): ${update.action}`,
-  );
-  return {
+  for (const folder of [TOKEN_DIRECTORY, FONT_DIRECTORY, BRAND_DIRECTORY]) {
+    removeIfEmpty(path.join(files.directory, folder));
+  }
+  return changes;
+}
+
+function updatedResult(
+  plan: PlannedUpdate,
+  changes: FileChange[],
+): OpResult<DesignUpdated> {
+  const { before, after } = plan;
+  const result: OpResult<DesignUpdated> = {
     ok: true,
     data: {
       version: readDesignFiles().version,
@@ -275,4 +321,34 @@ export async function updateDesign(
     },
     changes,
   };
+  const warnings = plan.logos?.warnings ?? [];
+  if (warnings.length > 0) result.warnings = warnings;
+  return result;
+}
+
+/**
+ * Applies `update` to the project's design and writes it: its files, the
+ * logos it sends or names, the fonts its tokens host, and the removal of the
+ * logo and font files the design no longer uses. Everything is checked and
+ * compiled, and every missing font file downloaded, before any file is
+ * written.
+ */
+export async function updateDesign(
+  update: DesignUpdate,
+  opts?: MutationOpts,
+): Promise<OpResult<DesignUpdated>> {
+  const open = openForUpdate(update, opts);
+  if ("ok" in open) return open;
+  const plan = planUpdate(open, update);
+  if ("ok" in plan) return plan;
+  const fonts = hostedFontsOf(plan.source);
+  const fontFiles = await downloadMissingFontFiles(fonts, open.files.directory);
+  if (isString(fontFiles)) return unsupported(fontFiles);
+  const settled = readDesignFiles();
+  if (settled.version !== open.files.version) return staleError(settled);
+  const changes = writeUpdate(open.files, plan, fonts, fontFiles);
+  Logging.Info(
+    `[DMS] design/ updated (${changes.length} files): ${update.action}`,
+  );
+  return updatedResult(plan, changes);
 }

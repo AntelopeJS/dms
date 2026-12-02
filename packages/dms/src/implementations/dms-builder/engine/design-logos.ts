@@ -29,7 +29,7 @@ import { isString } from "./scalar-guards";
 export type { LogoPaths } from "./design-legacy-logos";
 
 /** The only folder of the design directory the dashboard serves files from. */
-const BRAND_DIRECTORY = "brand";
+export const BRAND_DIRECTORY = "brand";
 
 const OWNED_DESIGN_LOGO = new RegExp(`^${BRAND_DIRECTORY}/${OWNED_LOGO_NAME}$`);
 
