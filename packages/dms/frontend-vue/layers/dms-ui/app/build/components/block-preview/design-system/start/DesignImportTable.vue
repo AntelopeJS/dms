@@ -11,6 +11,7 @@ import {
   rowConfidence,
   rowValue,
 } from "../../../../utils/designImport";
+import DesignImportRow from "./DesignImportRow.vue";
 
 /**
  * Where each value of an import lands, for the person to check and change:
@@ -34,20 +35,20 @@ const K = "dms.mockup.design_system";
 const PAGE = 50;
 const LEFTOVER_PAGE = 100;
 
-const CONFIDENCE_COLOR = {
-  high: "success",
-  medium: "warning",
-  low: "error",
-  yours: "neutral",
-} as const;
-
 const shownUnplaced = ref(PAGE);
 const isLeftoversOpen = ref(false);
+const isUnplacedOpen = ref(false);
+
+function isOpened(event: Event): boolean {
+  return event.target instanceof HTMLDetailsElement && event.target.open;
+}
 
 function toggleLeftovers(event: Event): void {
-  if (event.target instanceof HTMLDetailsElement) {
-    isLeftoversOpen.value = event.target.open;
-  }
+  isLeftoversOpen.value = isOpened(event);
+}
+
+function toggleUnplaced(event: Event): void {
+  isUnplacedOpen.value = isOpened(event);
 }
 
 const rows = computed(() =>
@@ -115,108 +116,84 @@ function swatch(row: ImportRow): string | undefined {
 <template>
   <div class="flex flex-col gap-3 text-xs" data-dms-design-import-table>
     <table class="w-full table-fixed">
+      <colgroup>
+        <col class="w-[34%]" />
+        <col class="w-[22%]" />
+        <col />
+        <col class="w-20" />
+      </colgroup>
       <thead class="text-muted">
         <tr class="border-default border-b">
-          <th class="w-[34%] py-1.5 pe-2 text-start font-medium">
+          <th class="py-1.5 pe-2 text-start font-medium">
             {{ t(`${K}.import_col_source`) }}
           </th>
-          <th class="w-[22%] py-1.5 pe-2 text-start font-medium">
+          <th class="py-1.5 pe-2 text-start font-medium">
             {{ t(`${K}.import_col_value`) }}
           </th>
           <th class="py-1.5 pe-2 text-start font-medium">
             {{ t(`${K}.import_col_target`) }}
           </th>
-          <th class="w-20 py-1.5 text-start font-medium">
+          <th class="py-1.5 text-start font-medium">
             {{ t(`${K}.import_col_confidence`) }}
           </th>
         </tr>
       </thead>
       <tbody>
-        <template
-          v-for="({ row, choice }, index) in [
-            ...placedRows,
-            ...unplaced.slice(0, shownUnplaced),
-          ]"
+        <DesignImportRow
+          v-for="{ row, choice } in placedRows"
           :key="row.id"
-        >
-          <tr
-            v-if="index === placedRows.length && unplaced.length > 0"
-            data-dms-design-import-unplaced
-          >
-            <td colspan="4" class="text-muted pt-3 pb-1 font-medium">
-              {{
-                t(`${K}.import_unplaced`, { count: String(unplaced.length) })
-              }}
-            </td>
-          </tr>
-          <tr
-            class="border-default border-b"
-            :data-dms-design-import-row="row.id"
-          >
-            <td
-              class="text-default truncate py-1.5 pe-2 font-mono"
-              :title="row.id"
-            >
-              {{ row.id }}
-            </td>
-            <td class="py-1.5 pe-2">
-              <span class="flex min-w-0 items-center gap-1">
-                <template v-if="row.type === 'color'">
-                  <span
-                    v-for="scheme in ['light', 'dark'] as const"
-                    :key="scheme"
-                    class="ring-default size-3.5 shrink-0 rounded ring-1"
-                    :style="{
-                      background: rowValue(row, scheme) ?? 'transparent',
-                    }"
-                    :title="`${scheme} ${rowValue(row, scheme) ?? '—'}`"
-                  />
-                </template>
-                <span class="text-muted truncate font-mono">
-                  {{ rowValue(row, "light") ?? rowValue(row, "dark") }}
-                </span>
-              </span>
-            </td>
-            <td class="py-1 pe-2">
-              <USelect
-                :model-value="choice"
-                :items="items(row, choice)"
-                size="xs"
-                class="w-full"
-                :disabled="disabled"
-                :aria-label="t(`${K}.import_col_target_of`, { source: row.id })"
-                data-dms-design-import-choice
-                @update:model-value="
-                  emit('place', row.id, String($event), proposedOf(row, choice))
-                "
-              />
-            </td>
-            <td class="py-1.5">
-              <UBadge
-                size="sm"
-                variant="soft"
-                :color="CONFIDENCE_COLOR[confidence(row)]"
-                :label="t(`${K}.import_confidence_${confidence(row)}`)"
-                data-dms-design-import-confidence
-              />
-            </td>
-          </tr>
-        </template>
+          :row="row"
+          :choice="choice"
+          :items="items(row, choice)"
+          :confidence="confidence(row)"
+          :disabled="disabled"
+          @place="emit('place', row.id, $event, proposedOf(row, choice))"
+        />
       </tbody>
     </table>
-    <UButton
-      v-if="unplaced.length > shownUnplaced"
-      size="xs"
-      color="neutral"
-      variant="link"
-      class="self-start"
-      :label="
-        t(`${K}.import_show_more`, {
-          count: String(unplaced.length - shownUnplaced),
-        })
-      "
-      @click="shownUnplaced += PAGE"
-    />
+    <details
+      v-if="unplaced.length > 0"
+      data-dms-design-import-unplaced
+      @toggle="toggleUnplaced"
+    >
+      <summary class="text-muted cursor-pointer font-medium">
+        {{ t(`${K}.import_unplaced`, { count: String(unplaced.length) }) }}
+      </summary>
+      <template v-if="isUnplacedOpen">
+        <table class="mt-1 w-full table-fixed">
+          <colgroup>
+            <col class="w-[34%]" />
+            <col class="w-[22%]" />
+            <col />
+            <col class="w-20" />
+          </colgroup>
+          <tbody>
+            <DesignImportRow
+              v-for="{ row, choice } in unplaced.slice(0, shownUnplaced)"
+              :key="row.id"
+              :row="row"
+              :choice="choice"
+              :items="items(row, choice)"
+              :confidence="confidence(row)"
+              :disabled="disabled"
+              @place="emit('place', row.id, $event, proposedOf(row, choice))"
+            />
+          </tbody>
+        </table>
+        <UButton
+          v-if="unplaced.length > shownUnplaced"
+          size="xs"
+          color="neutral"
+          variant="link"
+          :label="
+            t(`${K}.import_show_more`, {
+              count: String(unplaced.length - shownUnplaced),
+            })
+          "
+          @click="shownUnplaced += PAGE"
+        />
+      </template>
+    </details>
     <section v-if="palettes.length > 0" data-dms-design-import-palettes>
       <h4 class="text-muted mb-1 font-medium">
         {{ t(`${K}.import_palettes`, { count: String(palettes.length) }) }}

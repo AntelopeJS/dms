@@ -53,6 +53,14 @@ async function readPasted(text: string): Promise<void> {
   await settle();
 }
 
+async function openUnplaced(): Promise<void> {
+  const group = find("[data-dms-design-import-unplaced]");
+  if (!(group instanceof HTMLDetailsElement)) throw new Error("no group");
+  group.open = true;
+  group.dispatchEvent(new Event("toggle"));
+  await settle();
+}
+
 async function choose(row: string, choice: string): Promise<void> {
   const select = find(
     `[data-dms-design-import-row="${row}"] select[data-dms-design-import-choice]`,
@@ -93,7 +101,7 @@ afterEach(() => {
 describe("an import from the design system chip", () => {
   beforeEach(() => mount());
 
-  it("shows each value with its place and the import's confidence, the palettes and what it left out, and writes nothing (fails when the mapping screen writes design/)", async () => {
+  it("shows the placed values first with their place and confidence, the values without a place in a group closed until opened, the palettes and what it left out, and writes nothing (fails when unplaced rows fill the table or the screen writes design/)", async () => {
     await pickFromChip("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
 
@@ -107,7 +115,7 @@ describe("an import from the design system chip", () => {
     const rows = findAll("[data-dms-design-import-row]").map((row) =>
       row.getAttribute("data-dms-design-import-row"),
     );
-    expect(rows).toEqual(["--primary", "--background", "--card", "--chart-1"]);
+    expect(rows).toEqual(["--primary", "--background", "--card"]);
     expect(
       findAll("[data-dms-design-import-confidence]").map((badge) =>
         badge.getAttribute("label"),
@@ -116,9 +124,13 @@ describe("an import from the design system chip", () => {
       `${K}.import_confidence_high`,
       `${K}.import_confidence_high`,
       `${K}.import_confidence_medium`,
-      `${K}.import_confidence_low`,
     ]);
-    expect(find("[data-dms-design-import-unplaced]")).not.toBeNull();
+    expect(
+      find("[data-dms-design-import-unplaced] summary")?.textContent,
+    ).toContain(`${K}.import_unplaced`);
+    expect(find('[data-dms-design-import-row="--chart-1"]')).toBeNull();
+    await openUnplaced();
+    expect(confidenceOf("--chart-1")).toBe(`${K}.import_confidence_low`);
     expect(find('[data-dms-design-import-palette="red"]')).not.toBeNull();
     expect(
       find("[data-dms-design-import-leftovers] summary")?.textContent,
@@ -131,6 +143,7 @@ describe("an import from the design system chip", () => {
   it("sends each place the person picks back with the source, and forgets one set back to the import's own (fails when a pick is lost or the proposal is sent back as input)", async () => {
     await pickFromChip("import-tailwind");
     await readPasted(":root { --primary: #8e51ff; }");
+    await openUnplaced();
 
     await choose("--chart-1", "token:ui.text");
     expect(runtime.design.imports.at(-1)?.mapping).toEqual([
@@ -240,14 +253,17 @@ describe("a starting point", () => {
     });
   });
 
-  it("makes Blank from the neutral palette for primary and secondary (fails when Blank keeps the brand's colours)", async () => {
+  it("gives Blank the DMS default primary, and the DMS default secondary where the neutral one would equal the neutral role (fails when Blank draws primary and secondary in grey)", async () => {
     await pickFromChip("blank");
+
+    expect(runtime.design.previews.at(-1)).toMatchObject({
+      theme: { roles: null },
+    });
     find("[data-dms-design-start-apply]")?.click();
     await settle();
 
     expect(runtime.design.document.theme).toEqual({
       brand: { name: "Harbor" },
-      roles: { primary: "neutral", secondary: "neutral" },
     });
   });
 });

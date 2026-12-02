@@ -222,19 +222,14 @@ function useDesignDraft(
   };
 }
 
-/** The change that writes `document` in place of the design `now` holds. */
+/** The change that writes `document` in place of the design `now` holds; with nothing held, it changes nothing. */
 function startChange(
   now: DesignSnapshot | undefined,
   start: string,
   document: DesignDocument,
-): DesignChange | undefined {
-  return (
-    now?.document && {
-      kind: "start",
-      start,
-      patch: documentPatch(now.document, document),
-    }
-  );
+): DesignChange {
+  const patch = now?.document ? documentPatch(now.document, document) : {};
+  return { kind: "start", start, patch };
 }
 
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
@@ -383,10 +378,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
       }),
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
-      queued(async () => {
-        const change = startChange(snapshot.value, start, document);
-        if (change) await record(change);
-      }),
+      queued(() => record(startChange(snapshot.value, start, document))),
     undo: () =>
       queued(async () => {
         const entry = history.lastUndo();
