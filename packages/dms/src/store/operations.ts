@@ -9,7 +9,7 @@ import { isCompatible, installedInterfaceVersion } from "./compatibility";
 import {
   hasDeclaration,
   listCatalogDeclarations,
-  packageDeclarationSource,
+  packageDeclaration,
   removeDeclaration,
   saveDeclaration,
 } from "./declarations";
@@ -183,14 +183,13 @@ async function installDependencies(
   }
 }
 
-function sourceFor(context: OperationContext, range: string) {
-  return packageDeclarationSource(context.catalogEntry.package, range);
+function declarationFor(context: OperationContext, range: string) {
+  return packageDeclaration(context.catalogEntry.package, range);
 }
 
 /**
  * Loads the module first and writes it to antelope.config.ts once it runs:
- * the file only ever names a module that loaded. Optional, so a later start
- * never fails on it.
+ * the file only ever names a module that loaded.
  */
 async function runInstall(context: OperationContext): Promise<void> {
   const release = await resolveTargetRelease(context);
@@ -198,10 +197,7 @@ async function runInstall(context: OperationContext): Promise<void> {
   const range = caretRange(release);
   await load(context, range);
   await writeEntry(context, () =>
-    saveDeclaration(context.key, {
-      source: sourceFor(context, range),
-      optional: true,
-    }),
+    saveDeclaration(context.key, declarationFor(context, range)),
   );
 }
 
@@ -217,7 +213,7 @@ async function runUpdate(context: OperationContext): Promise<void> {
   await unload(context);
   if (!declaration.disabled) await load(context, range, declaration.config);
   await writeEntry(context, () =>
-    saveDeclaration(context.key, { source: sourceFor(context, range) }),
+    saveDeclaration(context.key, declarationFor(context, range)),
   );
 }
 
@@ -290,7 +286,7 @@ async function restoreDeclaration(context: OperationContext): Promise<void> {
     return;
   }
   await saveDeclaration(context.key, {
-    source: sourceFor(context, previous.range),
+    source: declarationFor(context, previous.range).source,
     disabled: previous.disabled ? true : undefined,
   });
 }
