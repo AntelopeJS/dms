@@ -5,7 +5,8 @@ import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/compon
 /**
  * A card of the project lane: the project's own compositions, none yet, and
  * how they come; or what is left to create, each sketch of the mockup, a part
- * drawn outside the design system, with a way to it.
+ * drawn outside the design system, with a way to it. That way is the
+ * editor's own button, not an atom, so a reach preview never counts it.
  */
 const props = defineProps<{ id: string }>();
 const project = inject(COMPONENTS_PROJECT, undefined);
@@ -39,15 +40,15 @@ const K = "dms.mockup.design_system";
           </p>
           <p class="text-muted truncate text-xs">{{ sketch.pageTitle }}</p>
         </div>
-        <UButton
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          trailing-icon="i-ph-arrow-right"
-          :label="t(`${K}.go_to`)"
+        <button
+          type="button"
+          class="text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs outline-none focus-visible:ring-2"
           data-dms-design-to-create-go-to
           @click.stop="project.goTo(sketch)"
-        />
+        >
+          {{ t(`${K}.go_to`) }}
+          <UIcon name="i-ph-arrow-right" class="size-3.5" />
+        </button>
       </li>
     </ul>
     <p class="text-muted text-xs leading-relaxed">
