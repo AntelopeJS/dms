@@ -9,7 +9,7 @@ import { type ModuleLoader, loadModuleContext } from "./module-context";
 import { compileModules } from "./module-states";
 
 /** The full ids of the pages the spec's pages extend, each once, in the spec's order. */
-export function extensionTargets(
+function extensionTargets(
   pages: readonly Pick<MockupSpecPage, "extends">[],
 ): string[] {
   return [
