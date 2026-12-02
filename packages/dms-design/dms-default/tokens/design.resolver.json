@@ -1,0 +1,58 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "name": "AntelopeJS DMS default",
+  "description": "The design system the DMS ships. A project's design/ lies over it and holds only its differences.",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "$ref": "tailwind.tokens.json"
+        },
+        {
+          "$ref": "base.tokens.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "default": "light",
+      "contexts": {
+        "light": [
+          {
+            "$ref": "light.tokens.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "dark.tokens.json"
+          }
+        ]
+      }
+    },
+    "contrast": {
+      "description": "Settings › Appearance › Increase contrast: a step darker in light and lighter in dark on secondary text and every hairline.",
+      "default": "normal",
+      "contexts": {
+        "normal": [],
+        "increased": [
+          {
+            "$ref": "increased-contrast.tokens.json"
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    },
+    {
+      "$ref": "#/modifiers/contrast"
+    }
+  ]
+}

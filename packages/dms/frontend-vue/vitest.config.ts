@@ -45,6 +45,7 @@ export default defineConfig({
         __dirname,
         "tests/fixtures/aggregatedShortcuts.ts",
       ),
+      "virtual:dms-design": resolve(__dirname, "tests/fixtures/dms-design.ts"),
     },
   },
   esbuild: {

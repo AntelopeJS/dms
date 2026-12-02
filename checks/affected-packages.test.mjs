@@ -119,6 +119,26 @@ await test("a builder interface change selects every package that imports it (ca
   );
 });
 
+await test("a design compiler change selects the runtime and the Vue layer, which both compile with it (catches a dropped edge from either)", () => {
+  assert.deepEqual(affectedPackages(["packages/dms-design/src/compile.ts"]), [
+    "dms-design",
+    "dms",
+    "frontend-vue",
+    "playground",
+    "e2e",
+    "agents",
+  ]);
+});
+
+await test("a layout stylesheet selects the design package, whose DMS default test reads it (catches the read edge left out, so a CSS change skips that test)", () => {
+  assert.deepEqual(
+    affectedPackages([
+      "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css",
+    ]),
+    ["dms-design", "dms", "frontend-vue", "playground", "e2e", "agents"],
+  );
+});
+
 await test("a documentation-only change selects no package (catches a docs path treated as shared tooling)", () => {
   assert.deepEqual(
     affectedPackages([
@@ -188,10 +208,7 @@ await test("an empty diff selects no package (catches an empty diff selecting ev
 });
 
 const CHECKS = await loadFormalChecks();
-const BUILDER_SUITE_CHECKS = [
-  "formal-theme-logo-orphans",
-  "formal-builder-option-echo",
-];
+const BUILDER_SUITE_CHECKS = ["formal-builder-option-echo"];
 
 /**
  * @param {string} tier

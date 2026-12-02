@@ -1,10 +1,9 @@
-import type {
-  DmsBrandingLogo,
-  DmsUiColors,
-} from "#dms-core/app/entries/shared/types/app-config";
+import design from "virtual:dms-design";
+import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
+import { designBrandingLogo, designUiColors } from "./theme/design";
 import { formControlsTheme } from "./theme/form-controls";
 import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
@@ -13,20 +12,6 @@ import {
 import { surfacesTheme } from "./theme/surfaces";
 
 const ANTELOPE_ICON = "/images/antelope-logo/icon.svg";
-
-function dmsColors(): DmsUiColors {
-  return {
-    primary: "dms",
-
-    secondary: "violet",
-    neutral: "neutral",
-
-    success: "emerald",
-    warning: "amber",
-    error: "red",
-    info: "cyan",
-  };
-}
 
 function dmsLogo(): DmsBrandingLogo {
   return {
@@ -42,7 +27,7 @@ function dmsLogo(): DmsBrandingLogo {
 
 export default {
   ui: {
-    colors: dmsColors(),
+    colors: designUiColors(design),
     icons: {
       arrowDown: "i-ph-arrow-down-light",
       arrowLeft: "i-ph-arrow-left-light",
@@ -186,7 +171,7 @@ export default {
     },
   },
   branding: {
-    logo: dmsLogo(),
+    logo: designBrandingLogo(design.brand, dmsLogo()),
     footer: {
       copyright: "Antelope",
       githubStar: true,
