@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import UButton from "@nuxt/ui/components/Button.vue";
 import DmsChipGroup from "#dms-ui/app/entries/components/form/ChipGroup";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
@@ -35,7 +35,7 @@ const isOwner = useIsOwner();
 const siteLayout = useSiteLayout();
 const moduleStore = useModuleStore();
 
-const versionClass = monoBadgeClass(
+const versionBadge = monoBadge(
   "chip",
   "text-dimmed border border-(--ui-border) text-[11px] max-sm:hidden",
 );
@@ -59,7 +59,7 @@ usePageHeaderActions(() => {
     h(
       "span",
       {
-        class: versionClass,
+        ...versionBadge,
         title: source
           ? t(`modules.store.frontend_version.${source}`)
           : undefined,

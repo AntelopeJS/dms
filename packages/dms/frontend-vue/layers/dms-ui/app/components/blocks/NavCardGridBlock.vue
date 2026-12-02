@@ -2,6 +2,7 @@
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { gridColumnsTemplate } from "../grid/columns";
 import {
   useCategoryNavCards,
@@ -179,6 +180,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
           v-for="index in placeholders"
           :key="index"
           :class="cardUi.root({ class: 'flex flex-col gap-2.5 p-[18px]' })"
+          v-bind="atomMarker({ card: 'default' })"
         >
           <div class="flex items-center gap-3">
             <USkeleton

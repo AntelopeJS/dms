@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
@@ -142,6 +143,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     v-if="props.tabs.length > 0"
     ref="nav"
     :class="ui.root()"
+    v-bind="atomMarker({ tableTabs: 'default' })"
     :style="fadeStyle"
     :aria-label="props.label"
     @scroll.passive="syncFades"
@@ -198,6 +200,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
           countBadge.base({ class: ui.count({ active: isActive(tab) }) }),
           tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : '',
         ]"
+        v-bind="atomMarker({ badge: 'chip' })"
       >
         {{ countFormat.format(tab.count) }}
       </span>

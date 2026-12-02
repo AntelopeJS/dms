@@ -2,6 +2,7 @@
 import { type Slot, computed, resolveComponent, useSlots } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
@@ -253,6 +254,7 @@ const unreadText = computed(
     :is="rootTag"
     :to="props.to && !props.bare ? props.to : undefined"
     :class="ui.root()"
+    v-bind="atomMarker({ listRow: 'default' })"
   >
     <div :class="props.bare ? 'contents' : ui.lead()">
       <span

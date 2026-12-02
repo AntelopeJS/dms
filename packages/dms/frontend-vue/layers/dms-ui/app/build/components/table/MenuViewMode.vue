@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ModelRef, ShallowRef } from "vue";
@@ -93,7 +94,10 @@ const uiTableMenuViewMode = computed(() => uiTableMenuViewModeVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenuViewMode.root()">
+  <div
+    :class="uiTableMenuViewMode.root()"
+    v-bind="atomMarker({ tableMenuViewMode: 'default' })"
+  >
     <ul :class="uiTableMenuViewMode.list()">
       <li
         v-for="display in displayItems"

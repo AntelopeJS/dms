@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 
 interface ModuleTileSkeletonProps {
   /**
@@ -25,6 +29,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
         class: 'flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4',
       })
     "
+    v-bind="atomMarker({ card: 'default' })"
     aria-hidden="true"
   >
     <div class="flex items-start justify-between gap-2.5">

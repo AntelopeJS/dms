@@ -159,6 +159,18 @@ describe("the seven attacks a page tree can carry", () => {
     expect(executable(host)).toBeNull();
   });
 
+  it.each(["data-dms-atom", "data-dms-atom-variant", "DATA-DMS-ATOM"])(
+    "refuses %s, so a page cannot pass an element off as an atom (fails when an option overrides the card's marker)",
+    async (key) => {
+      const host = await renderNode({
+        componentName: "DmsCardPanel",
+        options: { [key]: "badge" },
+      });
+      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
+      expect(host.querySelector("[data-dms-atom]")).toBeNull();
+    },
+  );
+
   it("refuses an onclick string (fails when an event handler attribute reaches the element)", async () => {
     const host = await renderNode({
       componentName: "DmsCardPanel",

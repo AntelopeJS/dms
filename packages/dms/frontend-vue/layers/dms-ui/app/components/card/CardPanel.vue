@@ -2,6 +2,7 @@
 import type { Slot } from "vue";
 import { CARD_PANEL } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
@@ -57,7 +58,11 @@ const ui = computed(() =>
 </script>
 
 <template>
-  <component :is="safeTag(as, 'div')" :class="ui.root()">
+  <component
+    :is="safeTag(as, 'div')"
+    :class="ui.root()"
+    v-bind="atomMarker({ card: props.variant })"
+  >
     <template v-if="isSectioned">
       <div v-if="hasHead" :class="ui.header()">
         <slot name="header">

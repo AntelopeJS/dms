@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { publicComponent } from "#dms-ui/app/entries/utils/publicComponent";
-import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import { useShortcutRegistry } from "#dms-ui/app/entries/composables/shortcuts/useShortcutRegistry";
 import KeyboardShortcut from "../../build/components/pages/settings/shortcut/KeyboardShortcut.vue";
 import { usePageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
@@ -123,7 +123,7 @@ const detectedLabel = computed(() =>
     : t("page.settings.shortcuts.os_other"),
 );
 
-const countClass = monoBadgeClass(
+const countBadge = monoBadge(
   "chip",
   "bg-elevated text-dimmed text-[10.5px] font-semibold",
 );
@@ -165,7 +165,7 @@ const countClass = monoBadgeClass(
       :description="group.description"
     >
       <template #badge>
-        <span :class="countClass">
+        <span v-bind="countBadge">
           {{ group.shortcuts.length }}
         </span>
       </template>

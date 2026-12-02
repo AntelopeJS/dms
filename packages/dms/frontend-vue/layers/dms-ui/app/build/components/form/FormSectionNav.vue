@@ -2,6 +2,7 @@
 import { computed, useId } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import {
   type FormSectionLayout,
   type FormSectionNavGroup,
@@ -125,7 +126,11 @@ function onSelect(event: MouseEvent, sectionId: string): void {
 </script>
 
 <template>
-  <nav :aria-label="t('dms.form.sections.nav')" :class="ui.root()">
+  <nav
+    :aria-label="t('dms.form.sections.nav')"
+    :class="ui.root()"
+    v-bind="atomMarker({ formSectionNav: props.variant })"
+  >
     <div
       v-for="(group, groupIndex) in groups"
       :key="group.sections[0]?.id ?? groupIndex"

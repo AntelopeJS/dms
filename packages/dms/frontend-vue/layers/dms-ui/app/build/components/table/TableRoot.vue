@@ -42,6 +42,7 @@ import type {
 } from "./Table.types";
 import { HEADER_MATCH_BG, theme } from "./tableComponentTheme";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { DMS_CARD } from "../../atoms/card";
 import { useTableComponentGroups } from "./tableComponentGroups";
 import { useTableComponentRows } from "./tableComponentRows";
@@ -440,7 +441,11 @@ defineShortcuts({
 </script>
 
 <template>
-  <div :class="cardUi.root({ class: uiTable.root() })" :style="rootStyle">
+  <div
+    :class="cardUi.root({ class: uiTable.root() })"
+    :style="rootStyle"
+    v-bind="atomMarker({ table: 'default', card: 'default' })"
+  >
     <template v-if="resolvedCapabilities.header">
       <header
         :class="

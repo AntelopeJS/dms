@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { tv } from "tailwind-variants";
-import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 import type { Slot } from "vue";
 import { DmsLink } from "#dms/frontend-module";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -92,6 +96,7 @@ const rootClass = computed(() =>
     :to="props.to"
     :aria-label="props.to ? undefined : props.title"
     :class="rootClass"
+    v-bind="props.to || props.isSolid ? atomMarker({ card: 'default' }) : {}"
   >
     <div class="flex items-start justify-between gap-2.5">
       <DmsIconWell

@@ -3,6 +3,7 @@ import { type Slot, computed, provide } from "vue";
 import { tv } from "tailwind-variants";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { DMS_SECTION_SURFACE_KEY } from "../../build/components/section/context";
 import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
@@ -83,7 +84,11 @@ provide(DMS_SECTION_SURFACE_KEY, props.card);
     </DmsSectionHeader>
 
     <slot v-if="!props.card" />
-    <div v-else :class="cardUi.root({ class: ui.card() })">
+    <div
+      v-else
+      :class="cardUi.root({ class: ui.card() })"
+      v-bind="atomMarker({ card: 'default' })"
+    >
       <slot />
       <footer v-if="slots.footer" :class="ui.footer()">
         <slot name="footer" />

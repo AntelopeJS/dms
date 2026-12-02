@@ -36,7 +36,8 @@ import TableTabs from "../layers/dms-ui/app/entries/components/table/TableTabs";
 import {
   DMS_ATOMS,
   type DmsAtomKey,
-  monoBadgeClass,
+  atomMarks,
+  monoBadge,
 } from "../layers/dms-ui/app/entries/utils/atoms";
 
 interface AtomRendering {
@@ -130,7 +131,7 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
       })),
       ...MONO_BADGES.map((variant) => ({
         name: `a mono ${variant}: a session's IP, a notification's source, the modules page's owner pill`,
-        render: () => h("code", { class: monoBadgeClass(variant) }, "10.0.0.1"),
+        render: () => h("code", monoBadge(variant), "10.0.0.1"),
         roots: firstChild,
       })),
       {
@@ -399,6 +400,24 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
       expect(
         roots.filter((element) => !element.classList.contains(marker)),
       ).toEqual([]);
+    },
+  );
+
+  it.each(renderings.map((rendering) => [rendering.name, rendering]))(
+    "marks exactly the roots it reaches in %s",
+    async (_name, rendering) => {
+      stubAppConfigFromLayers({
+        ui: { [key]: { compoundVariants: [{ class: { [root]: marker } }] } },
+      });
+      const elements = [...(await rendered(rendering)).querySelectorAll("*")];
+      const marked = elements.filter((element) =>
+        atomMarks(element).some((mark) => mark.atom === key),
+      );
+
+      expect(marked.length).toBeGreaterThan(0);
+      expect(marked).toEqual(
+        elements.filter((element) => element.classList.contains(marker)),
+      );
     },
   );
 

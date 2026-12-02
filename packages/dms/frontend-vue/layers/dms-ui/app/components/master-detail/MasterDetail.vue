@@ -3,6 +3,7 @@ import type { VNode } from "vue";
 import { tv } from "tailwind-variants";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 interface MdItem {
   value: string | number;
@@ -55,10 +56,13 @@ const itemUi = (item: MdItem) =>
 </script>
 
 <template>
-  <div :class="ui.root()">
+  <div :class="ui.root()" v-bind="atomMarker({ masterDetail: 'default' })">
     <div :class="ui.layout()">
       <!-- List pane -->
-      <div :class="cardUi.root({ class: ui.list() })">
+      <div
+        :class="cardUi.root({ class: ui.list() })"
+        v-bind="atomMarker({ card: 'default' })"
+      >
         <p v-if="listLabel" :class="ui.listLabel()">
           {{ listLabel }}
         </p>
@@ -90,7 +94,10 @@ const itemUi = (item: MdItem) =>
       </div>
 
       <!-- Detail pane -->
-      <div :class="cardUi.root({ class: ui.detail() })">
+      <div
+        :class="cardUi.root({ class: ui.detail() })"
+        v-bind="atomMarker({ card: 'default' })"
+      >
         <slot :selected="selected" />
       </div>
     </div>

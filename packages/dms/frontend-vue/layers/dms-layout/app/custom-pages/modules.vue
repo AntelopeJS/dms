@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import type { StatGroupItem } from "#dms-ui/app/components/stat-group/StatGroup.vue";
@@ -45,11 +45,8 @@ const siteLayout = useSiteLayout();
 const modulesListing = useModulesListing();
 const moduleHistory = useModuleHistory();
 
-const endpointClass = monoBadgeClass(
-  "chip",
-  "bg-elevated text-highlighted text-xs",
-);
-const ownerClass = monoBadgeClass(
+const endpointBadge = monoBadge("chip", "bg-elevated text-highlighted text-xs");
+const ownerBadge = monoBadge(
   "pill",
   "border-(--ui-border-accented) text-toned max-sm:hidden",
 );
@@ -60,7 +57,7 @@ usePageHeaderActions(() => {
     h(
       "span",
       {
-        class: ownerClass,
+        ...ownerBadge,
       },
       [
         h(UIcon, { name: "i-ph-shield-check", class: "size-3.5" }),
@@ -302,7 +299,7 @@ const summaryCards = computed<StatGroupItem[]>(() =>
         <template #description>
           <i18n-t keypath="modules.error.description" scope="global" tag="span">
             <template #endpoint>
-              <code :class="endpointClass">
+              <code v-bind="endpointBadge">
                 {{ ENDPOINT_MODULES_LISTING }}
               </code>
             </template>
