@@ -1,0 +1,422 @@
+/**
+ * The atoms a composition draws, and the contract of each: the props it
+ * takes with the values each one allows, and the slots it may fill. A
+ * composition is data a page or a mockup carries, so this contract is closed:
+ * a name outside it, a prop it does not list, a value outside a prop's rule or
+ * a slot it does not declare is refused, node by node, and a composition of
+ * more than {@link MAX_COMPOSITION_NODES} atoms is refused whole.
+ *
+ * No prop names a tag, a URL, a style or a handler: spacing is a step of a
+ * scale, colours are tones, icons are icon names.
+ *
+ * This module imports zod alone, so the dashboard's renderer runs the same
+ * checks on what it draws.
+ *
+ * Copied from interface-dms's `base/composition-atoms.ts` by `pnpm composition-atoms`: edit that file.
+ *
+ * @packageDocumentation
+ */
+import { z } from "zod";
+
+/** How many atoms one composition draws at most. */
+export const MAX_COMPOSITION_NODES = 500;
+
+/** How many characters a text prop or a text child holds at most. */
+export const MAX_COMPOSITION_TEXT = 500;
+
+const TONES = [
+  "neutral",
+  "primary",
+  "secondary",
+  "success",
+  "warning",
+  "error",
+  "info",
+] as const;
+
+const text = z.string().max(MAX_COMPOSITION_TEXT);
+const icon = z
+  .string()
+  .regex(/^i-[a-z0-9]+(?:-[a-z0-9]+)*$/, 'an icon name such as "i-ph-star"');
+const figure = z.union([text, z.number()]);
+const tone = z.enum(TONES);
+const wellTone = z.enum([...TONES, "muted"]);
+const stackAlignment = z.enum(["start", "center", "end", "stretch"]);
+const stackDistribution = z.enum([
+  "start",
+  "center",
+  "end",
+  "space-between",
+  "space-around",
+  "space-evenly",
+]);
+const stackSpacing = z.enum([
+  "0px",
+  "4px",
+  "8px",
+  "12px",
+  "16px",
+  "24px",
+  "32px",
+]);
+const meterTone = z.enum([
+  "primary",
+  "soft",
+  "neutral",
+  "secondary",
+  "success",
+  "warning",
+  "error",
+  "info",
+]);
+
+/**
+ * The atoms a composition draws, by registered name: the props each takes,
+ * every one optional, and the slots it fills. Each name is a public component
+ * of the dashboard, so a project that registers its own component under the
+ * name reaches every composition.
+ */
+export const COMPOSITION_ATOMS = {
+  DmsCardPanel: {
+    props: {
+      title: text,
+      count: figure,
+      variant: z.enum(["default", "elevated"]),
+      padded: z.boolean(),
+    },
+    slots: ["default", "header", "actions", "footer"],
+  },
+  DmsHStack: {
+    props: {
+      alignment: stackAlignment,
+      distribution: stackDistribution,
+      spacing: stackSpacing,
+      wrap: z.boolean(),
+    },
+    slots: ["default"],
+  },
+  DmsVStack: {
+    props: {
+      alignment: stackAlignment,
+      distribution: stackDistribution,
+      spacing: stackSpacing,
+    },
+    slots: ["default"],
+  },
+  DmsEyebrowLabel: {
+    props: {
+      label: text,
+      tone: z.enum(["dimmed", "muted", "primary", "error"]),
+      size: z.enum(["xs", "sm"]),
+      truncate: z.boolean(),
+    },
+    slots: ["default"],
+  },
+  DmsSectionHeader: {
+    props: {
+      title: text,
+      count: figure,
+      description: text,
+      size: z.enum(["section", "card"]),
+      danger: z.boolean(),
+    },
+    slots: ["badge", "trailing"],
+  },
+  DmsIconWell: {
+    props: {
+      icon,
+      tone: wellTone,
+      size: z.enum(["2xs", "xs", "sm", "md", "lg", "xl", "2xl"]),
+      label: text,
+    },
+    slots: [],
+  },
+  DmsStatusPill: {
+    props: {
+      label: text,
+      tone,
+      dot: z.enum(["none", "static", "live"]),
+      size: z.enum(["sm", "md"]),
+      mono: z.boolean(),
+      uppercase: z.boolean(),
+      icon,
+      variant: z.enum(["soft", "outline", "text"]),
+    },
+    slots: [],
+  },
+  DmsStatGroup: {
+    props: {
+      items: z
+        .array(
+          z.strictObject({
+            id: text.optional(),
+            icon: icon.optional(),
+            tone: wellTone.optional(),
+            eyebrow: text,
+            value: figure,
+            detail: text.optional(),
+            detailTone: tone.optional(),
+          }),
+        )
+        .max(12),
+      layout: z.enum(["joined", "cards"]),
+      columns: z.number().int().min(1).max(6),
+      label: text,
+    },
+    slots: [],
+  },
+  DmsMeterBar: {
+    props: {
+      label: text,
+      hint: text,
+      value: z.number(),
+      max: z.number().min(0),
+      segments: z
+        .array(
+          z.strictObject({
+            value: z.number().min(0),
+            tone: meterTone.optional(),
+            label: text.optional(),
+          }),
+        )
+        .max(8),
+      legend: z.boolean(),
+      format: z.enum(["fraction", "percent", "value", "none"]),
+      valueLabel: text,
+      tone: meterTone,
+      size: z.enum(["xs", "sm", "md"]),
+    },
+    slots: [],
+  },
+} as const satisfies Record<
+  string,
+  { props: Record<string, z.ZodType>; slots: readonly string[] }
+>;
+
+/** The registered name of an atom a composition draws. */
+export type CompositionAtomName = keyof typeof COMPOSITION_ATOMS;
+
+interface AtomContract {
+  props: z.ZodType;
+  propNames: readonly string[];
+  slots: readonly string[];
+}
+
+const CONTRACTS: ReadonlyMap<string, AtomContract> = new Map(
+  Object.entries(COMPOSITION_ATOMS).map(([name, { props, slots }]) => [
+    name,
+    {
+      props: z.strictObject(props).partial(),
+      propNames: Object.keys(props),
+      slots,
+    },
+  ]),
+);
+
+/** Why a composition, or one of its nodes, is refused. */
+export type CompositionIssueKey =
+  | "invalid_node"
+  | "unknown_component"
+  | "invalid_prop"
+  | "invalid_slot"
+  | "too_many_nodes";
+
+const REFUSAL_PARAM = "composition";
+
+function refuse(
+  context: z.RefinementCtx,
+  key: CompositionIssueKey,
+  path: PropertyKey[],
+  message: string,
+): void {
+  context.addIssue({
+    code: "custom",
+    path,
+    message,
+    params: { [REFUSAL_PARAM]: key },
+  });
+}
+
+interface ParsedNode<Child> {
+  component: string;
+  props?: Record<string, z.core.util.JSONType>;
+  children?: Child[];
+  slots?: Record<string, Child[]>;
+}
+
+function checkProps(
+  atom: string,
+  contract: AtomContract,
+  props: ParsedNode<unknown>["props"],
+  context: z.RefinementCtx,
+): void {
+  for (const issue of contract.props.safeParse(props ?? {}).error?.issues ??
+    []) {
+    if (issue.code === "unrecognized_keys") {
+      refuse(
+        context,
+        "invalid_prop",
+        ["props", ...issue.keys.slice(0, 1)],
+        `${atom} takes no prop "${issue.keys.join('", "')}": its props are ${contract.propNames.join(", ")}`,
+      );
+      continue;
+    }
+    refuse(
+      context,
+      "invalid_prop",
+      ["props", ...issue.path],
+      `${atom}.${issue.path.join(".")}: ${issue.message}`,
+    );
+  }
+}
+
+function checkSlots(
+  atom: string,
+  { slots: declared }: AtomContract,
+  node: ParsedNode<unknown>,
+  context: z.RefinementCtx,
+): void {
+  const filled: [slot: string, path: string[]][] = [
+    ...(node.children === undefined
+      ? []
+      : [["default", ["children"]] satisfies [string, string[]]]),
+    ...Object.keys(node.slots ?? {}).map((slot): [string, string[]] => [
+      slot,
+      ["slots", slot],
+    ]),
+  ];
+  const known = declared.length
+    ? `its slots are ${declared.join(", ")}`
+    : "it has no slot";
+  for (const [slot, path] of filled) {
+    if (declared.includes(slot)) continue;
+    refuse(
+      context,
+      "invalid_slot",
+      path,
+      `${atom} has no slot "${slot}": ${known}`,
+    );
+  }
+}
+
+function checkAtom(node: ParsedNode<unknown>, context: z.RefinementCtx): void {
+  const atom = node.component;
+  const contract = CONTRACTS.get(atom);
+  if (!contract) {
+    refuse(
+      context,
+      "unknown_component",
+      ["component"],
+      `"${atom}" is no composition atom: the atoms are ${[...CONTRACTS.keys()].join(", ")}`,
+    );
+    return;
+  }
+  checkProps(atom, contract, node.props, context);
+  checkSlots(atom, contract, node, context);
+}
+
+function nodeSchema<Child extends z.ZodType>(child: Child) {
+  return z
+    .strictObject({
+      component: z.string(),
+      props: z.record(z.string(), z.json()).optional(),
+      children: z.array(child).optional(),
+      slots: z.record(z.string(), z.array(child)).optional(),
+    })
+    .superRefine(checkAtom);
+}
+
+/**
+ * One node of a composition, its children left unchecked: its atom, its props
+ * and the slots it fills. The renderer reads a composition node by node with
+ * it, to draw an issue in place of each node it refuses.
+ */
+export const compositionNodeSchema = nodeSchema(z.json());
+
+/** A node of a composition: an atom with its props and its slots' children. */
+export type CompositionNode = ParsedNode<CompositionChild>;
+
+/** A child of a composition node: another node, or a line of text. */
+export type CompositionChild = CompositionNode | string;
+
+const compositionChildSchema: z.ZodType<CompositionChild, CompositionChild> =
+  z.lazy(() => z.union([text, compositionDeepSchema]));
+
+const compositionDeepSchema: z.ZodType<CompositionNode, CompositionNode> =
+  z.lazy(() => nodeSchema(compositionChildSchema));
+
+function isNode(child: CompositionChild): child is CompositionNode {
+  return !text.safeParse(child).success;
+}
+
+function countNodes(node: CompositionNode): number {
+  return [...(node.children ?? []), ...Object.values(node.slots ?? {}).flat()]
+    .filter(isNode)
+    .reduce((count, child) => count + countNodes(child), 1);
+}
+
+/**
+ * A whole composition: each node within its atom's contract, at most
+ * {@link MAX_COMPOSITION_NODES} atoms.
+ */
+export const compositionTreeSchema = compositionDeepSchema.superRefine(
+  (tree, context) => {
+    if (countNodes(tree) <= MAX_COMPOSITION_NODES) return;
+    refuse(
+      context,
+      "too_many_nodes",
+      [],
+      `a composition draws ${MAX_COMPOSITION_NODES} atoms at most: split it, or draw the rest with a sketch`,
+    );
+  },
+);
+
+/** A refused composition node, as the renderer names it. */
+export interface CompositionIssue {
+  key: CompositionIssueKey;
+  /** The atom refused, or the atom whose prop or slot is refused. */
+  name: string;
+  /** The prop or the slot refused. */
+  value?: string;
+}
+
+const REFUSALS: ReadonlySet<string> = new Set<CompositionIssueKey>([
+  "invalid_node",
+  "unknown_component",
+  "invalid_prop",
+  "invalid_slot",
+  "too_many_nodes",
+]);
+
+function isRefusal(key: unknown): key is CompositionIssueKey {
+  return REFUSALS.has(String(key));
+}
+
+function keyOf(issue: z.core.$ZodIssue): CompositionIssueKey {
+  const refusal: unknown =
+    issue.code === "custom" ? issue.params?.[REFUSAL_PARAM] : undefined;
+  if (isRefusal(refusal)) return refusal;
+  const [field] = issue.path;
+  if (field === "props") return "invalid_prop";
+  if (field === "children" || field === "slots") return "invalid_slot";
+  return "invalid_node";
+}
+
+/**
+ * What the renderer shows of `issue`, raised by the node that names the atom
+ * `component`: why it is refused, and the prop or the slot refused.
+ */
+export function compositionIssueOf(
+  component: string,
+  issue: z.core.$ZodIssue,
+): CompositionIssue {
+  const key = keyOf(issue);
+  const [field, detail] = issue.path;
+  const value = field === "children" ? "default" : detail;
+  return {
+    key,
+    name: component,
+    ...((key === "invalid_prop" || key === "invalid_slot") &&
+      value !== undefined && { value: String(value) }),
+  };
+}
