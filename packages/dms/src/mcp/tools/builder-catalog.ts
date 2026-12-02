@@ -52,7 +52,6 @@ function dataTypeIndex(dataType: DataTypeDescriptor) {
   };
 }
 
-/** The project's reusable components: the named compositions of `design/components/`, by name. */
 type Components = ReadonlyMap<string, DefinitionRead>;
 
 function componentIndex([name, read]: [string, DefinitionRead]) {
@@ -61,11 +60,6 @@ function componentIndex([name, read]: [string, DefinitionRead]) {
   return { name, description, props: Object.keys(props ?? {}) };
 }
 
-/**
- * A reusable component's contract: the props an instance gives, with the
- * value each takes when it gives none, the registry atoms it draws, and the
- * block that places an instance.
- */
 function componentContract([name, read]: [string, DefinitionRead]) {
   const file = `design/components/${name}.json`;
   if (!read.ok) return { name, file, invalid: read.reason };
@@ -131,10 +125,6 @@ function catalogDetail(
   };
 }
 
-/**
- * The reusable components a call answers about: every one for the index,
- * only the ones it names for a detail call, which reads no other file.
- */
 async function componentsOf(selection: CatalogSelection): Promise<Components> {
   const projectRoot = resolveProjectRoot();
   if (!hasSelection(selection)) return readDefinitions(projectRoot);

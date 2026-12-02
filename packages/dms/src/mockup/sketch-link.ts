@@ -41,12 +41,6 @@ export function sketchLinkOf(
   return sketchComponentSchema.safeParse(node.options?.component).data;
 }
 
-/**
- * Adds to `scope.warnings` what a sketch linked to a reusable component
- * warns of, at `pointer`, the sketch's own: a component `scope.definitions`
- * does not define yet, and a sketch edited since it became the component,
- * which the component does not follow.
- */
 function warnOfSketchLink(
   node: MockupNode,
   pointer: string,

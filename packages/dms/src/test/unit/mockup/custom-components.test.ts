@@ -268,7 +268,6 @@ describe("[unit] the build keeps a sketch's link to its reusable component", () 
   });
 });
 
-/** A composition drawing its own tree, as a custom section composed from the registry writes it. */
 const INLINE: JsonObject = {
   component: "DmsCardPanel",
   children: [{ component: "DmsSectionHeader", props: { title: "Club" } }],

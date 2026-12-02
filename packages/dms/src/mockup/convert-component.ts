@@ -32,9 +32,7 @@ const sectionSchema = z.strictObject({
 export type SectionNode = z.infer<typeof sectionSchema>;
 
 const convertBodySchema = z.strictObject({
-  /** The name the reusable component takes, its file name in `design/components/`. */
   component: compositionNameSchema,
-  /** The custom section, as the spec holds it. */
   node: sectionSchema,
 });
 
@@ -70,7 +68,6 @@ export function convertedSection(
   return options && { node: jsonObjectSchema.parse({ ...node, options }) };
 }
 
-/** Writes `definition` as `file`, refusing a name another component has. */
 async function createDefinition(
   file: string,
   definition: JsonObject,

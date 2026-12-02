@@ -14,7 +14,6 @@ const PREVIEW_PATH = "/dms-preview";
 const WAIT_MS = 30_000;
 const POLL_MS = 250;
 
-/** A custom section composed from the registry: a card drawing its own tree. */
 const CLUB_TREE = {
   component: "DmsCardPanel",
   children: [
@@ -24,8 +23,6 @@ const CLUB_TREE = {
 };
 
 /**
- * Waits until `read` answers a value `accept` takes, or the last one read.
- *
  * @template T
  * @param {() => Promise<T>} read
  * @param {(value: T) => boolean} accept
@@ -41,8 +38,6 @@ async function until(read, accept) {
 }
 
 /**
- * The text the viewer's preview frame draws.
- *
  * @param {import("playwright-core").Page} page
  */
 async function frameText(page) {
@@ -51,8 +46,6 @@ async function frameText(page) {
 }
 
 /**
- * Selects the block at `pointer` in the Layers panel and converts it under `name`.
- *
  * @param {import("playwright-core").Page} page
  * @param {string} pointer
  * @param {string} name

@@ -59,7 +59,6 @@ const sketchFieldsSchema = z.object({
     .optional(),
 });
 
-/** How long a sketch's fingerprint is: a SHA-256 digest in hex. */
 const FINGERPRINT = /^[0-9a-f]{64}$/;
 
 /**
