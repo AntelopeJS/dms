@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/build/composables/block-preview/useMockupWorkbench";
+import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
   flush,

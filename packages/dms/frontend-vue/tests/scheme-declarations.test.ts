@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   schemeDeclarations,
   selfContained,
-} from "../layers/dms-ui/app/build/utils/schemeDeclarations";
+} from "../layers/dms-ui/app/entries/utils/schemeDeclarations";
 
 function stylesheet(css: string): void {
   const style = document.createElement("style");

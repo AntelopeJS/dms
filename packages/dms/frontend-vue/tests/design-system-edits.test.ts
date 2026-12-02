@@ -2,19 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   changedValues,
   type DesignDocument,
-} from "../layers/dms-ui/app/build/utils/designSystem";
+} from "../layers/dms-ui/app/entries/utils/designSystem";
 import {
   documentPatch,
   mergeDiff,
   patchOf,
-} from "../layers/dms-ui/app/build/utils/designSystemEdits";
+} from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
   contrastRatio,
   densityChoice,
   fontFamily,
   onFill,
   radiusChoice,
-} from "../layers/dms-ui/app/build/utils/designSystemView";
+} from "../layers/dms-ui/app/entries/utils/designSystemView";
 
 const rem = (value: number) => ({
   $type: "dimension",

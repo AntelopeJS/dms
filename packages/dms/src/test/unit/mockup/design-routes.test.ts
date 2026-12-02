@@ -1,15 +1,9 @@
 import { existsSync } from "node:fs";
 import { expect } from "chai";
 import { z } from "zod";
-import {
-  getDesign,
-  previewDesign,
-  updateDesign,
-} from "../../../implementations/dms-builder/engine/design";
-import {
-  type DesignOperations,
-  MOCKUP_DESIGN_API,
-} from "../../../mockup/design-routes";
+import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
+import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
   designPath,
@@ -25,9 +19,9 @@ const RADIUS = {
 };
 
 const ENGINE: DesignOperations = {
-  get: getDesign,
-  update: updateDesign,
-  preview: async (update) => previewDesign(update),
+  get: GetDesign,
+  update: UpdateDesign,
+  preview: previewDesign,
 };
 
 const designAnswer = z.object({

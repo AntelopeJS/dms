@@ -15,20 +15,21 @@ import {
   parseCssColor,
 } from "@antelopejs/dms-design";
 import {
+  type DesignJson,
   type DesignStructure,
   type DesignUpdate,
   type DesignUpdated,
   GetDesign,
+  type LogoSlot,
   type MutationOpts,
   type OpResult,
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { BUILDER_DISABLED_MESSAGE } from "../builder";
-import { isBuilderEnabled } from "../config";
-import type { DesignPreview } from "../implementations/dms-builder/engine/design";
-import { JsonObjectSchema } from "../mcp/json";
-import { DESIGN_UPDATE_INPUT } from "../mcp/tools/design";
+import {
+  type DesignPreview,
+  previewDesign,
+} from "../implementations/dms-builder/engine/design-preview";
 import { MockupOwnerController } from "./owner-controller";
 
 const HTTP_BAD_REQUEST = 400;
@@ -38,11 +39,51 @@ export const MOCKUP_DESIGN_API = "/api/mockup-design";
 
 const PREVIEW_ACTION = "Preview a design change in the mockup editor";
 
-const previewInput = DESIGN_UPDATE_INPUT.omit({
-  action: true,
-  uploads: true,
-  expectedVersion: true,
+const designJson: z.ZodType<DesignJson> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(designJson),
+    z.record(z.string(), designJson),
+  ]),
+);
+const designObject = z.record(z.string(), designJson);
+const LOGO_SLOTS = [
+  "default",
+  "collapsed",
+  "email",
+  "favicon",
+] as const satisfies readonly LogoSlot[];
+
+/** design_update's input, which the builder checks again before it writes. */
+const updateInput = z.strictObject({
+  action: z.string(),
+  theme: designObject.optional(),
+  vision: z.string().nullable().optional(),
+  tokens: z
+    .strictObject({
+      base: designObject.optional(),
+      light: designObject.optional(),
+      dark: designObject.optional(),
+    })
+    .optional(),
+  uploads: z
+    .array(
+      z.strictObject({
+        slot: z.enum(LOGO_SLOTS),
+        mode: z.enum(["light", "dark"]),
+        contentType: z.string(),
+        base64Content: z.string(),
+      }),
+    )
+    .optional(),
 });
+const writeInput = updateInput.extend({
+  expectedVersion: z.string().optional(),
+});
+const previewInput = updateInput.omit({ action: true, uploads: true });
 
 const paletteInput = z.strictObject({
   color: z
@@ -85,20 +126,11 @@ export interface DesignOperations {
   preview(update: DesignUpdate): Promise<OpResult<DesignPreview>>;
 }
 
-/**
- * The builder's design operations. The preview loads the engine on its first
- * call, as the builder does, and is refused, like every builder operation,
- * where the builder is not enabled.
- */
+/** The builder's design operations. */
 export const BUILDER_DESIGN: DesignOperations = {
   get: () => GetDesign(),
   update: (update, opts) => UpdateDesign(update, opts),
-  preview: async (update) => {
-    if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
-    const { previewDesign } =
-      await import("../implementations/dms-builder/engine/design");
-    return previewDesign(update);
-  },
+  preview: previewDesign,
 };
 
 function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -109,19 +141,10 @@ function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
   return result.data;
 }
 
-function withTheme<T extends { theme?: unknown }>(
-  input: T,
-): Omit<T, "theme"> & Pick<DesignUpdate, "theme"> {
-  const { theme, ...rest } = input;
-  return theme === undefined
-    ? rest
-    : { ...rest, theme: JsonObjectSchema.parse(theme) };
-}
-
 /**
  * The routes the mockup editor's Design system mode reads and writes
  * `design/` through: the same builder operations as the design_get and
- * design_update tools, with their input, and a compile that writes
+ * design_update tools, with design_update's input, and a compile that writes
  * nothing, which draws a change while it is made. Development only, and
  * platform owners only, like the rest of the mockup API.
  */
@@ -153,9 +176,7 @@ export function registerDesignRoutes(
     @Route("handler", "patch", "/")
     async write(@JSONBody() body: unknown): Promise<OpResult<DesignUpdated>> {
       await this.assertOwner();
-      const { expectedVersion, ...update } = withTheme(
-        parsed(DESIGN_UPDATE_INPUT, body),
-      );
+      const { expectedVersion, ...update } = parsed(writeInput, body);
       return design.update(
         update,
         expectedVersion === undefined ? undefined : { expectedVersion },
@@ -167,7 +188,7 @@ export function registerDesignRoutes(
       await this.assertOwner();
       return design.preview({
         action: PREVIEW_ACTION,
-        ...withTheme(parsed(previewInput, body)),
+        ...parsed(previewInput, body),
       });
     }
 

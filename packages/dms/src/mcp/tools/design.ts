@@ -143,41 +143,6 @@ const LOGO_UPLOAD = z.strictObject({
     .describe("The file's bytes in base64, up to 512 KiB decoded."),
 });
 
-/** What design_update takes, which the mockup editor's design routes take too. */
-export const DESIGN_UPDATE_INPUT = z.strictObject({
-  action: z
-    .string()
-    .describe(
-      "The user action this change carries out, in a few words, such as \"Use the client's violet for the buttons\". The backend log shows it, and the editor's history labels the change with it.",
-    ),
-  theme: THEME_PATCH,
-  vision: z
-    .string()
-    .nullable()
-    .optional()
-    .describe(
-      "The brand vision, in Markdown, at most 2,000 characters: what an agent reads before it designs. `null` removes it.",
-    ),
-  tokens: z
-    .strictObject({
-      base: TOKEN_PATCH,
-      light: TOKEN_PATCH,
-      dark: TOKEN_PATCH,
-    })
-    .optional()
-    .describe("A merge patch over each file of `document.tokens`."),
-  uploads: z
-    .array(LOGO_UPLOAD)
-    .optional()
-    .describe(
-      "Logo files sent with the change, each for one slot in one mode. Each is checked, written to `design/brand/` under a name its content gives it, and set in `brand.logo` over what `theme` says; of two for one slot and mode, the last. An SVG is written sanitized, with an `svg_sanitized` warning when anything that runs or fetches was taken out.",
-    ),
-  expectedVersion: z
-    .string()
-    .optional()
-    .describe("The `version` design_get answered."),
-});
-
 const updateDesign = defineTool({
   name: "design_update",
   title: "Update design system",
@@ -185,7 +150,39 @@ const updateDesign = defineTool({
     `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the role palettes, and the light and dark values that changed (\`null\` when gone).`,
   ),
   effect: "builder",
-  input: DESIGN_UPDATE_INPUT,
+  input: z.strictObject({
+    action: z
+      .string()
+      .describe(
+        "The user action this change carries out, in a few words, such as \"Use the client's violet for the buttons\". The backend log shows it, and the editor's history labels the change with it.",
+      ),
+    theme: THEME_PATCH,
+    vision: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The brand vision, in Markdown, at most 2,000 characters: what an agent reads before it designs. `null` removes it.",
+      ),
+    tokens: z
+      .strictObject({
+        base: TOKEN_PATCH,
+        light: TOKEN_PATCH,
+        dark: TOKEN_PATCH,
+      })
+      .optional()
+      .describe("A merge patch over each file of `document.tokens`."),
+    uploads: z
+      .array(LOGO_UPLOAD)
+      .optional()
+      .describe(
+        "Logo files sent with the change, each for one slot in one mode. Each is checked, written to `design/brand/` under a name its content gives it, and set in `brand.logo` over what `theme` says; of two for one slot and mode, the last. An SVG is written sanitized, with an `svg_sanitized` warning when anything that runs or fetches was taken out.",
+      ),
+    expectedVersion: z
+      .string()
+      .optional()
+      .describe("The `version` design_get answered."),
+  }),
   run: async ({ expectedVersion, theme, ...update }) =>
     opResult(
       await UpdateDesign(

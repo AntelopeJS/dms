@@ -4,8 +4,8 @@ import type {
   DesignJson,
   DesignJsonObject,
   DesignValues,
-} from "#dms-ui/app/build/utils/designSystem";
-import { DESIGN_API } from "#dms-ui/app/build/utils/designSystem";
+} from "../../layers/dms-ui/app/entries/utils/designSystem";
+import { DESIGN_API } from "../../layers/dms-ui/app/entries/utils/designSystem";
 
 const json: z.ZodType<DesignJson> = z.lazy(() =>
   z.union([

@@ -8,7 +8,10 @@ describe("the label of a solid button", () => {
     "draws in the ink the design system chose for %s, --ui-on-<role> (fails when a solid fill keeps a fixed ink the contrast check never saw)",
     (role) => {
       const compound = actionsTheme.button.compoundVariants.find(
-        (variant) => variant.color === role && variant.variant === "solid",
+        (variant) =>
+          "color" in variant &&
+          variant.color === role &&
+          variant.variant === "solid",
       );
       expect(compound?.class).toContain(`text-(--ui-on-${role})`);
     },
