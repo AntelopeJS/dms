@@ -20,8 +20,9 @@ import {
   compileModules,
   type MockupInstalledModule,
   moduleStates,
+  NO_MODULES,
 } from "../../../mockup";
-import { moduleContext } from "../../helpers/mockup-modules";
+import { moduleContext, runningModule } from "../../helpers/mockup-modules";
 
 /** What the catalog calls the module: the id of its `RegisterModule` root. */
 const ID = "mreg-saas";
@@ -251,5 +252,59 @@ describe("[unit] mockup modules read from the DMS registries", () => {
 
   it("names no tenancy for a module that owns no tenant access gate (fails when every installed module is multi-tenant)", () => {
     expect(installedState([OTHER])?.tenancy).to.equal(undefined);
+  });
+});
+
+describe("[unit] an installed module's header read from its root", () => {
+  const OWNER_ID = "mroot-owner";
+  const catalog = [
+    {
+      id: ID,
+      package: PACKAGE,
+      icon: "i-ph-package",
+      category: "business",
+      description: "Described by npm.",
+    },
+  ];
+
+  function stateOf(root: {
+    title: string;
+    icon?: string;
+    description?: string;
+  }): MockupInstalledModule | undefined {
+    const context = {
+      ...moduleContext({ catalog }),
+      runtime: [runningModule(PACKAGE, OWNER_ID)],
+      registry: {
+        ...NO_MODULES.registry,
+        modules: [{ id: ID, owner: OWNER_ID, ...root }],
+      },
+    };
+    const [state] = moduleStates([ID], context);
+    return state?.kind === "catalog" && state.installed ? state : undefined;
+  }
+
+  it("takes the title, the icon and the description the root registers, over the catalog's icon and npm's description (fails when the sidebar shows the catalog's icon for a module whose root names its own)", () => {
+    const state = stateOf({
+      title: "$saas.title",
+      icon: "i-ph-buildings",
+      description: "$saas.description",
+    });
+
+    expect(state).to.include({
+      title: "$saas.title",
+      icon: "i-ph-buildings",
+      description: "$saas.description",
+    });
+  });
+
+  it("falls back to the catalog's icon and npm's description for what the root leaves out (fails when a root without an icon draws none)", () => {
+    const state = stateOf({ title: "SaaS" });
+
+    expect(state).to.include({
+      title: "SaaS",
+      icon: "i-ph-package",
+      description: "Described by npm.",
+    });
   });
 });

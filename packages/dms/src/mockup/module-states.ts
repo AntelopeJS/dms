@@ -61,6 +61,7 @@ function installedModule(
     (candidate.owner !== undefined && owners.has(candidate.owner)) ||
     candidate.module === entry.id;
   const root = registry.modules.find((module) => module.id === entry.id);
+  const description = root?.description ?? entry.description;
   const pages = registry.pages
     .filter(
       (page) => owns(page) && !page.hidden && !isUnderSettings(page.fullId),
@@ -82,11 +83,9 @@ function installedModule(
     installed: true,
     id: entry.id,
     package: entry.package,
-    icon: entry.icon,
+    icon: root?.icon ?? entry.icon,
     title: root?.title ?? `${CATALOG_I18N_PREFIX}.${entry.id}.title`,
-    ...(entry.description !== undefined && {
-      description: entry.description,
-    }),
+    ...(description !== undefined && { description }),
     ...(registry.tenantGates.some(owns) && { tenancy: true as const }),
     ...(root !== undefined && {
       root: {

@@ -180,9 +180,11 @@ export interface MockupInstalledModule {
   installed: true;
   id: string;
   package: string;
+  /** The module root's icon, as registered; the catalog entry's when the root has none. */
   icon: string;
   /** The module root's title, as registered. */
   title: string;
+  /** The module root's description, as registered; the package's npm description when the root has none. */
   description?: string;
   /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
   tenancy?: true;
