@@ -17,19 +17,12 @@ import {
   type TokenValue,
 } from "./design-migration-values";
 
-/** The two color modes a root rule can apply in. */
 export type Mode = "light" | "dark";
 
 const MODES: readonly Mode[] = ["light", "dark"];
 
-/** The specificity a selector has in each mode it matches the root in, `a·b·c` as one number. */
 type RootContext = Readonly<Partial<Record<Mode, number>>>;
 
-/**
- * The selectors whose rules set the root's variables, by the modes they
- * match the root in. `.dark` is on the root element in dark mode, and the
- * light mode has no class; `:host` matches no element of the dashboard.
- */
 const ROOT_SELECTORS: ReadonlyMap<string, RootContext> = new Map([
   [":root", { light: 10, dark: 10 }],
   ["html", { light: 1, dark: 1 }],
@@ -41,7 +34,6 @@ const ROOT_SELECTORS: ReadonlyMap<string, RootContext> = new Map([
   ["html.dark", { dark: 11 }],
 ]);
 
-/** How a top-level rule applies to the root in each mode, or undefined when one of its selectors is not a root selector. */
 export function rootContext(selector: string): RootContext | undefined {
   const context: Partial<Record<Mode, number>> = {};
   for (const item of selector.split(",")) {
@@ -59,59 +51,44 @@ export function rootContext(selector: string): RootContext | undefined {
   return context;
 }
 
-/** A custom property a top-level root rule declares. */
 export interface RootDeclaration {
   readonly variable: string;
   readonly value: string;
   readonly important: boolean;
   readonly context: RootContext;
-  /** The order of the cascade: the later of two declarations of one specificity wins. */
   readonly order: number;
-  /** The stylesheet, relative to the layer. */
   readonly file: string;
   readonly selector: string;
   readonly range: SourceRange;
 }
 
-/** A token a variable becomes, in the token file of the context it applies in. */
 export interface PlacedToken extends TokenValue {
   readonly file: DesignTokenFile;
   readonly path: string;
   readonly from: RootDeclaration;
 }
 
-/** What the DMS and the project's design already say about the variables. */
 export interface VariableBase {
   readonly dms: Pick<DmsDefaultDesign, "formulas" | "inputRoles">;
-  /** The token path and type of each variable the DMS default or the design declares. */
   readonly tokens: ReadonlyMap<
     string,
     { readonly path: string; readonly type: TokenType | undefined }
   >;
-  /**
-   * The variables a token of the DMS default or of the design sets in dark
-   * mode, from a set or from the dark context: the compiled dark block keeps
-   * their value whatever a light token does.
-   */
   readonly darkTokens: ReadonlySet<string>;
-  /** The role each input role follows today: the design's choice over the DMS default. */
   readonly inputRoles: ReadonlyMap<string, Role>;
 }
 
-/** A declaration that copies a DMS formula: the input role the formula reads, and the roles that make the copy equal to it. */
 interface FormulaCopy {
   readonly from: RootDeclaration;
   readonly inputRole: string | undefined;
   readonly roles: ReadonlySet<Role>;
 }
 
-/** What becomes of a variable: tokens, copies of the DMS's formulas, or it stays where it is. */
 export type VariableOutcome =
   | {
       readonly kind: "moved";
       readonly variable: string;
       readonly tokens: readonly PlacedToken[];
-      /** The modes whose value is a copy of a DMS formula, dropped. */
       readonly copies: ReadonlyMap<Mode, FormulaCopy>;
       readonly declarations: readonly RootDeclaration[];
     }
@@ -144,12 +121,10 @@ function effective(
 const PALETTE_STEP =
   /^--color-([a-z][\da-z]*(?:-[a-z][\da-z]*)*)-(50|[1-9]00|950)$/u;
 
-/** The palette a variable is a shade of, as `cloud` for `--color-cloud-500`. */
 export function paletteOf(variable: string): string | undefined {
   return PALETTE_STEP.exec(variable)?.[1];
 }
 
-/** The token path a variable of no known token takes: a palette shade, or its first word as the group. */
 export function newTokenPath(variable: string): string {
   const shade = PALETTE_STEP.exec(variable);
   if (shade !== null) return `color.${shade[1]}.${shade[2]}`;
@@ -158,7 +133,6 @@ export function newTokenPath(variable: string): string {
   return dash <= 0 ? name : `${name.slice(0, dash)}.${name.slice(dash + 1)}`;
 }
 
-/** A value with comments out and no whitespace around `(`, `)`, `,` and `/`, to compare formulas as CSS reads them. */
 function canonical(value: string): string {
   return compactText(cssTokens(value)).replaceAll(/\s*([(),/])\s*/gu, "$1");
 }
@@ -171,7 +145,6 @@ function inputRolesRead(formula: string, base: VariableBase): string[] {
     .filter((name) => Object.hasOwn(base.dms.inputRoles, name));
 }
 
-/** The formula a block of the DMS writes for the variable, read as an own key. */
 function blockFormula(
   formulas: Formulas,
   block: "base" | "light" | "dark",
@@ -183,7 +156,6 @@ function blockFormula(
     : undefined;
 }
 
-/** The DMS formula a mode reads for the variable: dark reads the light block's where its own has none, as the cascade does. */
 function formulaFor(
   base: VariableBase,
   mode: Mode,
@@ -197,10 +169,6 @@ function formulaFor(
   );
 }
 
-/**
- * Whether `value` is the DMS formula of `variable` in `mode`, read with one
- * of the roles for the input role it reads: the roles that make it equal.
- */
 function formulaCopy(
   base: VariableBase,
   mode: Mode,
@@ -242,7 +210,6 @@ function hasDarkValue(
   );
 }
 
-/** A declaration bound for a token file. */
 type FileDeclaration = readonly [DesignTokenFile, RootDeclaration];
 
 function appliesInBothModes(declaration: RootDeclaration): boolean {
@@ -252,11 +219,6 @@ function appliesInBothModes(declaration: RootDeclaration): boolean {
   );
 }
 
-/**
- * The token file of each mode's winning declaration when both are literals:
- * `base` for one that wins in both modes, or that applies in both and loses
- * in one, with the other mode's declaration over it in that mode's file.
- */
 function literalFiles(
   light: RootDeclaration | undefined,
   dark: RootDeclaration | undefined,
@@ -274,14 +236,6 @@ function literalFiles(
   return files;
 }
 
-/**
- * What becomes of one variable, from all its declarations in top-level root
- * rules: each mode's winning declaration, as the cascade picks it, is a copy
- * of the DMS formula (dropped), or a literal that becomes a token in the file
- * of the modes it wins in. Anything else, a formula of the project's own or a
- * value no token type holds, keeps every declaration of the variable where
- * it is: moving one would let another win where it lost.
- */
 export function variableOutcome(
   variable: string,
   declarations: readonly RootDeclaration[],
@@ -347,7 +301,6 @@ export function variableOutcome(
   return { kind: "moved", variable, tokens, copies, declarations };
 }
 
-/** The role an input role follows once its formula copies leave the layer, or why they stay. */
 export type InputRoleDecision =
   | {
       readonly kind: "role";
@@ -361,13 +314,6 @@ export type InputRoleDecision =
       readonly reason: string;
     };
 
-/**
- * Decides each input role the moved formula copies read. The copies must all
- * read one role. When they cover every formula of the input role, in every
- * mode it has one, the design points the input role at that role. When they
- * cover only some, they can leave only if the input role already follows
- * that role, since the formulas left alone follow it too.
- */
 export function inputRoleDecisions(
   outcomes: readonly VariableOutcome[],
   base: VariableBase,
@@ -415,7 +361,6 @@ export function inputRoleDecisions(
   });
 }
 
-/** Every variable and mode whose DMS formula reads the input role. */
 function formulaSlots(
   base: VariableBase,
   inputRole: string,

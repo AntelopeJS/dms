@@ -21,19 +21,15 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { cssTokens } from "./design-migration-css";
 
-/** A CSS value read as the `$value` of a DTCG token of its type. */
 export interface TokenValue {
   readonly type: TokenType;
   readonly value: DesignJson;
 }
 
-/** A value read as a token, or why it is not one. */
 export type ValueReading = TokenValue | { readonly reason: string };
 
-/** One component value: a token, or a function with everything up to its `)`. */
 type Part = readonly CSSToken[];
 
-/** The functions whose value is a constant the token types hold. */
 const VALUE_FUNCTIONS = new Set([
   "rgb",
   "rgba",
@@ -54,11 +50,6 @@ function functionName(token: CSSToken): string | undefined {
   return isTokenFunction(token) ? token[4].value.toLowerCase() : undefined;
 }
 
-/**
- * Whether the value computes from something else (`var()`, `calc()`,
- * `color-mix()`, any function but a color or an easing curve): a formula,
- * which a design system leaves to the DMS (D27).
- */
 export function isFormula(text: string): boolean {
   return cssTokens(text).some((token) => {
     const name = functionName(token);
@@ -66,7 +57,6 @@ export function isFormula(text: string): boolean {
   });
 }
 
-/** The value split at its top-level commas, each group into its component values. */
 function groups(text: string): Part[][] {
   const result: Part[][] = [[]];
   let part: CSSToken[] = [];
@@ -100,10 +90,8 @@ function onlyPart(text: string): Part | undefined {
   return all.length === 1 && first?.length === 1 ? first[0] : undefined;
 }
 
-/** A number, a percentage or a dimension with its unit, as the arguments of a function read them. */
 interface Numeric {
   readonly value: number;
-  /** `""` for a number, `%` for a percentage, else the dimension's unit in lower case. */
   readonly unit: string;
 }
 
@@ -116,7 +104,6 @@ function numeric(token: CSSToken): Numeric | undefined {
   return undefined;
 }
 
-/** The arguments of a function part, and its alpha after a `/` or as the fourth of a comma list. */
 function functionArguments(
   part: Part,
 ): { channels: Numeric[]; alpha: Numeric | undefined } | undefined {
@@ -153,7 +140,6 @@ function unitInterval(value: Numeric, percentScale = 100): number | undefined {
   return value.unit === "" ? value.value : undefined;
 }
 
-/** A hue in degrees, turned into [0, 360) only when it lies outside, so a hue as written keeps its digits. */
 function hue(value: Numeric): number | undefined {
   if (value.unit !== "" && value.unit !== "deg") return undefined;
   const degrees = value.value;
@@ -162,12 +148,10 @@ function hue(value: Numeric): number | undefined {
     : ((degrees % 360) + 360) % 360;
 }
 
-/** A percentage of `hsl()`, written with `%` or as a bare number. */
 function percent(value: Numeric): number | undefined {
   return value.unit === "%" || value.unit === "" ? value.value : undefined;
 }
 
-/** An `rgb()` channel in [0, 1]: a number out of 255, or a percentage. */
 function rgbChannel(value: Numeric): number | undefined {
   if (value.unit === "%") return value.value / 100;
   return value.unit === "" ? value.value / 255 : undefined;
@@ -179,7 +163,6 @@ function hexDigits(component: number): string {
     .padStart(2, "0");
 }
 
-/** A DTCG color, its alpha written only when the color is translucent. */
 function color(
   colorSpace: string,
   components: readonly number[],
@@ -310,7 +293,6 @@ function colorOfPart(part: Part): DesignJsonObject | undefined {
     : reader(args.channels, alpha);
 }
 
-/** A length in `px` or `rem`, a bare `0` read as `0px`. */
 function lengthOf(part: Part): DesignJsonObject | undefined {
   const [token] = part;
   if (part.length !== 1 || token === undefined) return undefined;
@@ -452,7 +434,6 @@ function shadowLayerOf(group: Part[]): DesignJsonObject | undefined {
   return layer;
 }
 
-/** One shadow layer as a DTCG shadow, several as a list of them. */
 function shadowOf(text: string): DesignJson | undefined {
   const layers: DesignJsonObject[] = [];
   for (const group of groups(text)) {
@@ -466,7 +447,6 @@ function shadowOf(text: string): DesignJson | undefined {
 
 type TypeReader = (text: string) => DesignJson | undefined;
 
-/** A reader of a value that is one component value. */
 function onePart(read: (part: Part) => DesignJson | undefined): TypeReader {
   return (text) => {
     const part = onlyPart(text);
@@ -485,7 +465,6 @@ const READERS: Readonly<Partial<Record<TokenType, TypeReader>>> = {
   shadow: shadowOf,
 };
 
-/** The types a value of an undeclared variable may be read as, by its name, in order. */
 function typesByName(variable: string): readonly TokenType[] {
   if (variable.startsWith("--font-weight-")) return ["fontWeight"];
   if (variable.startsWith("--font-")) return ["fontFamily"];
@@ -495,11 +474,6 @@ function typesByName(variable: string): readonly TokenType[] {
   return ["color", "dimension", "duration", "number", "cubicBezier"];
 }
 
-/**
- * The DTCG value of a CSS value: of `declared`, the type the DMS or the
- * design gives the variable, or else of the first type its name and value
- * fit. A value no type the compiler writes can hold gives the reason.
- */
 export function readTokenValue(
   variable: string,
   text: string,

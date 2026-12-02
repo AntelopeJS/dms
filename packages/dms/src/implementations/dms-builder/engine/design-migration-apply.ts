@@ -24,10 +24,6 @@ function readText(filePath: string): string | undefined {
   }
 }
 
-/**
- * The project's design as its files hold it: undefined when it has none, or
- * when it does not parse, which the update then reports with its issues.
- */
 function projectSource(files: DesignFiles): DesignSource | undefined {
   try {
     return parseDesign((file) => files.texts.get(file));
@@ -37,10 +33,6 @@ function projectSource(files: DesignFiles): DesignSource | undefined {
   }
 }
 
-/**
- * What the project's frontend layer still holds of its theme, for
- * `GetDesign`: undefined when the migration would move nothing.
- */
 export async function pendingThemeLayer(
   directory: string,
   project: DesignSource | undefined,
@@ -51,7 +43,6 @@ export async function pendingThemeLayer(
     : undefined;
 }
 
-/** The plan of the theme layer's move, when the update asks for it. */
 export async function themeMigration(
   update: DesignUpdate,
   files: DesignFiles,
@@ -61,17 +52,12 @@ export async function themeMigration(
     : undefined;
 }
 
-/** The font files the plan copies into the design, which no download needs to fetch. */
 export function providedFonts(
   plan: ThemeMigrationPlan | undefined,
 ): ReadonlySet<string> {
   return new Set(plan?.copies.map((copy) => copy.to));
 }
 
-/**
- * A `stale` refusal naming the first file of the layer the plan rewrites
- * that changed since the plan read it: the write would drop that change.
- */
 export function layerStaleError(
   plan: ThemeMigrationPlan | undefined,
   currentVersion: string,
@@ -87,7 +73,6 @@ export function layerStaleError(
       };
 }
 
-/** Stages what the plan writes outside the design's own files: the layer's edits, and the copied font and logo files. */
 export function stageThemeMigration(
   plan: ThemeMigrationPlan,
   batch: FileBatch,

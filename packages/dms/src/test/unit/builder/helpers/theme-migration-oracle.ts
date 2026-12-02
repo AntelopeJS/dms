@@ -27,7 +27,6 @@ const NAMED_COLORS = new Map([
 
 const TOKEN = z.object({ $type: z.string() });
 
-/** Writes the files of a layer into the fixture's layer. */
 export function writeLayer(files: LayerFiles): void {
   for (const [relative, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(layerPath(relative)), { recursive: true });
@@ -35,7 +34,6 @@ export function writeLayer(files: LayerFiles): void {
   }
 }
 
-/** The value the rules of the stylesheet under `selector` give the variable, as written. */
 export function declaredValue(
   css: string,
   selector: string,
@@ -54,7 +52,6 @@ export function declaredValue(
   throw new Error(`${selector} sets no ${variable}`);
 }
 
-/** A shadow layer as CSS computes it: four lengths with units, then the color. */
 function shadowLayer(layer: string): string {
   const color =
     /(?:rgb|rgba|hsl|oklch)\([^)]*\)|#[\da-f]+/iu.exec(layer)?.[0] ?? "";
@@ -67,12 +64,6 @@ function shadowLayer(layer: string): string {
   return `${lengths.join(" ")} ${color}`;
 }
 
-/**
- * A CSS value as the browser reads it: named colors as their hex, families
- * unquoted, shadow lengths with their units and the spread spelled out, a
- * formula with no space inside its parentheses. Written apart from the
- * migration's reader, so it can tell it wrong.
- */
 export function computed(value: string, type: string): string {
   const text = value
     .replaceAll(/\s+/gu, " ")
@@ -104,7 +95,6 @@ function tokenType(file: string, tokenPath: string): string {
   return TOKEN.parse(node).$type;
 }
 
-/** The fixture's design compiled over the DMS default. */
 export function compiledDesign(): CompiledDesign {
   const dms = dmsDefaultDesign();
   const project = readDesign(designPath(""));
@@ -114,17 +104,12 @@ export function compiledDesign(): CompiledDesign {
   );
 }
 
-/** How many moved custom properties compile to the value the stylesheet set, and which do not. */
 export interface ValueCheck {
   checked: number;
   same: number;
   differences: string[];
 }
 
-/**
- * Each moved custom property against what the migrated design compiles to
- * over the DMS default, in every mode its token file applies in.
- */
 export function sameValues(
   report: ThemeLayerMigration,
   stylesheet: string,
@@ -162,7 +147,6 @@ export function sameValues(
   return check;
 }
 
-/** The value a compiled block of the DMS layer gives the variable. */
 export function compiledDeclaration(
   css: string,
   selector: ":root" | ".dark",

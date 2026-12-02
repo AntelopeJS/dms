@@ -38,47 +38,32 @@ import { paletteOf, type VariableBase } from "./design-migration-variables";
 import { ENTRY_FILE } from "./layer-entry";
 import { resolveProjectLayer } from "./project-layer";
 
-/** Where the frontend loader reads a layer's app config from, relative to its theme root. */
 const APP_CONFIG_FILE = "app/app.config.ts";
 
 const PUBLIC_DIRECTORY = "public";
 
-/** A module that keeps its layers in this folder is read from the last of them alone. */
 const LAYERS_DIRECTORY = "layers";
 
-/** Icons a layer's `public/` serves at fixed paths, outside `branding.logo`. */
 const PUBLIC_ICON = /^(?:favicon|apple-touch-icon)/u;
 
-/** A file of the layer the migration rewrites, with the text it read, to refuse a write over a change made since. */
 export interface LayerEdit {
   readonly filePath: string;
   readonly before: string;
-  /** Its new text, or `null` when the migration deletes it. */
   readonly after: string | null;
 }
 
-/** A file the migration copies, absolute paths. */
 export interface CopiedFile {
   readonly from: string;
   readonly to: string;
 }
 
-/**
- * The move of a theme layer into `design/`, planned with nothing written:
- * `theme` and `tokens` are merge patches over the design's document, as an
- * update's are, and the files change as `edits` and `copies` say.
- */
 export interface ThemeMigrationPlan {
   readonly theme: DesignJsonObject;
   readonly tokens: Readonly<Record<DesignTokenFile, DesignJsonObject>>;
   readonly edits: readonly LayerEdit[];
-  /** Files copied into the design, left in the layer as well. */
   readonly copies: readonly CopiedFile[];
-  /** Logo files the design gains, absolute. */
   readonly writes: readonly StagedWrite[];
-  /** Files of the design the moved logos replace, absolute. */
   readonly removals: readonly string[];
-  /** What the logo writer changed in a file it copied. */
   readonly warnings: readonly OpWarning[];
   readonly report: ThemeLayerMigration;
 }
@@ -89,10 +74,6 @@ function isDirectory(directory: string): boolean {
   );
 }
 
-/**
- * The folder of the layer the frontend loader reads the app config and
- * `public/` from: the layer itself, or the last folder of its `layers/`.
- */
 function themeRoot(layerPath: string): string | undefined {
   const layers = path.join(layerPath, LAYERS_DIRECTORY);
   if (!fs.existsSync(layers)) return layerPath;
@@ -121,7 +102,6 @@ function inMemory(filePath: string, text: string): SourceFile {
 
 const RELATIVE_STYLESHEET = /^\.\.?\/.*\.css$/u;
 
-/** The stylesheets the entry imports by a relative path, in import order. */
 function importedStylesheets(entry: SourceFile): string[] {
   return entry
     .getImportDeclarations()
@@ -133,15 +113,11 @@ function variableOf(tokenPath: string): string {
   return `--${tokenPath.replaceAll(".", "-")}`;
 }
 
-/** What the DMS default and the project's design declare, for the migration to lay the layer's values over. */
 interface MigrationBase extends VariableBase {
-  /** The palettes the DMS default or the design declare shades of. */
   readonly palettes: ReadonlySet<string>;
-  /** The families the design's own font tokens start with, in lower case. */
   readonly fontFamilies: ReadonlySet<string>;
 }
 
-/** A token of a design source, with whether it applies in dark mode: in a set, or in the dark context. */
 function sourceTokens(
   source: DesignSource,
 ): Array<{ token: SourceToken; dark: boolean }> {
@@ -197,15 +173,6 @@ function listing(directory: string): string[] {
   return isDirectory(directory) ? fs.readdirSync(directory) : [];
 }
 
-/**
- * Plans the move of the theme the project's frontend layer holds into
- * `design/`, writing nothing: the custom properties of the stylesheets its
- * entry imports become tokens, the palettes of `ui.colors` the design's
- * roles, `branding.logo` its logos, and what moves leaves the layer. The
- * files of the logos and of the fonts the layer hosts are copied, and stay
- * in `public/`. Everything else stays, listed with its reason. Undefined
- * when the project has no layer of its own.
- */
 export async function planThemeMigration(
   designDirectory: string,
   project: DesignSource | undefined,
@@ -216,20 +183,16 @@ export async function planThemeMigration(
     : planLayerMigration(layer, designDirectory, project);
 }
 
-/** The theme files of a layer, as read from disk. */
 interface LayerTheme {
   readonly layer: FrontendLayer;
   readonly entryPath: string;
   readonly entryText: string;
-  /** The entry, edited in memory. */
   readonly entry: SourceFile;
   readonly sheets: readonly Stylesheet[];
-  /** The imports of stylesheets that do not exist. */
   readonly missing: readonly KeptThemeValue[];
   readonly publicDirectory: string;
   readonly appConfigPath: string;
   readonly appConfigText: string | undefined;
-  /** The app config, edited in memory. */
   readonly appConfig: SourceFile | undefined;
 }
 
@@ -271,7 +234,6 @@ function readLayerTheme(layer: FrontendLayer): LayerTheme | undefined {
   };
 }
 
-/** The stylesheets the migration changes, and the entry without the imports of those it deletes. */
 function stylesheetEdits(
   theme: LayerTheme,
   texts: ReadonlyMap<string, string | null>,
@@ -313,7 +275,6 @@ function stylesheetEdits(
   return edits;
 }
 
-/** The app config as the migration left it in memory, when it changed: deleted once it sets nothing. */
 function appConfigEdit(theme: LayerTheme): LayerEdit | undefined {
   const { appConfig, appConfigText } = theme;
   if (
@@ -330,7 +291,6 @@ function appConfigEdit(theme: LayerTheme): LayerEdit | undefined {
   };
 }
 
-/** The files of the layer's `public/` the migration leaves: the fonts it copied, and the icons served at their own paths. */
 function keptPublicFiles(
   theme: LayerTheme,
   copies: readonly CopiedFile[],
@@ -353,7 +313,6 @@ function keptPublicFiles(
   ];
 }
 
-/** What the layer's app config gives the design, and the edit it gets. */
 interface ConfigMoves {
   readonly roles: Readonly<Partial<Record<Role, string>>>;
   readonly logos: LogoMoves;
@@ -370,7 +329,6 @@ const NO_CONFIG: ConfigMoves = {
   kept: [],
 };
 
-/** Moves the role palettes and the logos out of the layer's app config, in memory. */
 function migrateAppConfig(
   theme: LayerTheme,
   palettes: ReadonlySet<string>,
@@ -401,7 +359,6 @@ function migrateAppConfig(
   };
 }
 
-/** The merge patch of `theme.json`: the roles, the input roles and the logos that moved. */
 function themePatch(
   config: ConfigMoves,
   inputRoles: ReadonlyMap<string, Role>,
@@ -415,7 +372,6 @@ function themePatch(
   return patch;
 }
 
-/** {@link planThemeMigration} for a given layer. */
 export function planLayerMigration(
   layer: FrontendLayer,
   designDirectory: string,

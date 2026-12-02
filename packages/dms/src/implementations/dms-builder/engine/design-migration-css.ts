@@ -17,27 +17,20 @@ import {
   tokenize,
 } from "@csstools/css-tokenizer";
 
-/** A source range of a stylesheet: `start` included, `end` excluded. */
 export interface SourceRange {
   readonly start: number;
   readonly end: number;
 }
 
-/** A `property: value` of a block, its range running to the `;` that ends it. */
 export interface CssDeclaration extends SourceRange {
   readonly property: string;
-  /** The value's source text, without `!important` and the whitespace around it. */
   readonly value: string;
   readonly important: boolean;
 }
 
-/** A rule or an at-rule, with what its block holds. */
 export interface CssStatement extends SourceRange {
-  /** `undefined` for a qualified rule, the at-keyword's name for an at-rule. */
   readonly atRule: string | undefined;
-  /** The selector of a rule, the prelude of an at-rule, comments out and whitespace collapsed. */
   readonly prelude: string;
-  /** `undefined` for an at-rule that ends with `;`. */
   readonly block: CssBlock | undefined;
 }
 
@@ -73,12 +66,10 @@ function isBlank(token: CSSToken): boolean {
   return isTokenWhitespace(token) || isTokenComment(token);
 }
 
-/** The tokens of a CSS text, the end-of-file token left out. */
 export function cssTokens(css: string): CSSToken[] {
   return tokenize({ css }).filter((token) => !isTokenEOF(token));
 }
 
-/** The text of tokens with comments out, whitespace collapsed to one space and trimmed. */
 export function compactText(tokens: readonly CSSToken[]): string {
   return tokens
     .filter((token) => !isTokenComment(token))
@@ -88,12 +79,10 @@ export function compactText(tokens: readonly CSSToken[]): string {
     .trim();
 }
 
-/** Where a token's text ends in the source, excluded. */
 function endOf(token: CSSToken): number {
   return token[3] + 1;
 }
 
-/** The tokens inside a block, and where the block ends in the source. */
 interface BlockTokens {
   readonly tokens: CSSToken[];
   readonly end: number;
@@ -114,7 +103,6 @@ class Reader {
     return token;
   }
 
-  /** Skips whitespace and comments, and returns the token after them. */
   skipBlank(): CSSToken | undefined {
     let token = this.tokens[this.#index];
     while (token !== undefined && isBlank(token)) {
@@ -124,12 +112,6 @@ class Reader {
     return token;
   }
 
-  /**
-   * The tokens up to the first `;` or `{` outside any parenthesis, bracket or
-   * block, or up to the `}` that closes the enclosing block; the stop token
-   * is not consumed. With `bracesNest`, a `{` nests like a parenthesis: a
-   * custom property's value may hold a block.
-   */
   until(bracesNest: boolean): CSSToken[] {
     const taken: CSSToken[] = [];
     const expected: string[] = [];
@@ -147,7 +129,6 @@ class Reader {
     return taken;
   }
 
-  /** The tokens of the block whose `{` was just consumed; its `}` is consumed, and its end returned. */
   block(): BlockTokens {
     const tokens: CSSToken[] = [];
     let depth = 0;
@@ -234,11 +215,6 @@ function parseBlock(source: string, tokens: readonly CSSToken[]): CssBlock {
   return { declarations, statements };
 }
 
-/**
- * The rule or at-rule whose prelude was just read, with the block that
- * follows it. One that a `;` ends instead, such as `@layer a, b;`, has no
- * block; a qualified rule that does is not valid CSS, and is kept as text.
- */
 function statement(
   source: string,
   reader: Reader,
@@ -263,7 +239,6 @@ function statement(
   };
 }
 
-/** The statement that starts at `first`, the reader's next token. */
 function parseStatement(
   source: string,
   reader: Reader,
@@ -276,7 +251,6 @@ function parseStatement(
   return statement(source, reader, first, reader.until(false));
 }
 
-/** The top-level statements of a stylesheet, each with its range in `source`. */
 export function parseStylesheet(source: string): readonly CssStatement[] {
   const reader = new Reader(cssTokens(source));
   const statements: CssStatement[] = [];
@@ -294,7 +268,6 @@ export function parseStylesheet(source: string): readonly CssStatement[] {
   return statements;
 }
 
-/** Whether a stylesheet holds nothing but whitespace and comments. */
 export function isEmptyStylesheet(source: string): boolean {
   return cssTokens(source).every(isBlank);
 }

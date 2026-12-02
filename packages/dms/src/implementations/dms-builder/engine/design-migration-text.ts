@@ -2,7 +2,6 @@ import type { SourceRange } from "./design-migration-css";
 
 const SPACES = /^[\t ]*$/u;
 
-/** The range widened to whole lines on each side where only spaces share the line with it. */
 function wholeLines(text: string, { start, end }: SourceRange): SourceRange {
   const lineStart = text.lastIndexOf("\n", start - 1) + 1;
   const before = SPACES.test(text.slice(lineStart, start));
@@ -18,7 +17,6 @@ function wholeLines(text: string, { start, end }: SourceRange): SourceRange {
   };
 }
 
-/** Where the comment that ends right above `start`, with nothing but one line break between, begins. */
 function leadingComment(text: string, start: number): number | undefined {
   const above = text.slice(0, start);
   const gap = /\*\/[\t ]*\r?\n?[\t ]*$/u.exec(above);
@@ -27,7 +25,6 @@ function leadingComment(text: string, start: number): number | undefined {
   return opening < 0 ? undefined : opening;
 }
 
-/** The range a rule takes in its stylesheet, with the comment right above it, which describes it, and whole lines. */
 export function statementRange(
   text: string,
   statement: SourceRange,
@@ -47,12 +44,6 @@ function trailingNewlines(text: string): number {
   return /\n*$/u.exec(text)?.[0].length ?? 0;
 }
 
-/**
- * The text with the ranges taken out, each widened to whole lines where only
- * spaces share its lines. Where a removal leaves two blank lines together,
- * or a blank line at the start, one goes with it; the rest of the text keeps
- * its spacing.
- */
 export function removeRanges(
   text: string,
   ranges: readonly SourceRange[],

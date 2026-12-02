@@ -13,32 +13,22 @@ import {
 } from "./design-logos";
 import { isString } from "./scalar-guards";
 
-/** Where the logos of the layer's app config go: the design's `brand.logo`, its files, and the report. */
 export interface LogoMoves {
-  /** `brand.logo` once the app config's logos moved in, undefined when none moved. */
   readonly logo: DesignLogo | undefined;
   readonly writes: readonly StagedWrite[];
-  /** Files of `design/brand/` the moved logos replace. */
   readonly removals: readonly string[];
-  /** What the logo writer changed in a file it copied, such as a sanitized SVG. */
   readonly warnings: readonly OpWarning[];
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
 }
 
-/** The layer's app config, and where its logo files are. */
 export interface LogoSource {
-  /** Edited in memory. */
   readonly appConfig: SourceFile;
-  /** The app config's path, relative to the layer. */
   readonly file: string;
-  /** Absolute path of the `public/` the logo paths point in. */
   readonly publicDirectory: string;
-  /** A public path, `/branding/logo.svg`, as a path relative to the layer. */
   readonly fromLayer: (publicPath: string) => string;
 }
 
-/** No logo moves: the app config sets none. */
 export const NO_LOGOS: LogoMoves = {
   logo: undefined,
   writes: [],
@@ -50,12 +40,6 @@ export const NO_LOGOS: LogoMoves = {
 
 const STAYS = "branding.logo stays in the app config";
 
-/**
- * Moves the logos of the app config's `branding.logo` into the design with
- * the logo writer, which copies their files into `design/brand/` and leaves
- * them in `public/`. An app config that sets the logos in code, or a logo
- * the writer refuses, keeps them all where they are, with the reason.
- */
 export function migrateLogos(
   source: LogoSource,
   designDirectory: string,

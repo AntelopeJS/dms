@@ -1,9 +1,7 @@
-/** The files of a frontend layer, by path relative to the layer. */
 export type LayerFiles = Readonly<Record<string, string | Buffer>>;
 
 export interface ThemeLayerFixture {
   readonly name: string;
-  /** Undefined for a project without a frontend layer. */
   readonly files: LayerFiles | undefined;
 }
 
@@ -40,13 +38,11 @@ const projectFrontend: DmsFrontendModule = {
 export default projectFrontend;
 `;
 
-/** A project whose theme stylesheet is there and empty, as the builder scaffolded it. */
 const SCENARIO = {
   "dms.frontend.ts": `import "./app/assets/css/theme.css";\n${PLAIN_ENTRY}`,
   "app/assets/css/theme.css": "",
 } satisfies LayerFiles;
 
-/** A module's playground whose app config names an e-mail logo on another host. */
 const MAILING_PLAYGROUND = {
   "dms.frontend.ts": PLAIN_ENTRY,
   "app/app.config.ts": `export default defineDmsAppConfig({
@@ -132,7 +128,6 @@ export const CONSOLE_STYLESHEET = `/* Keep the DMS order of the cascade layers w
 }
 `;
 
-/** An internal console: a palette of its own, the assistant formulas copied for another role, logos and icons. */
 const CONSOLE = {
   "dms.frontend.ts": `import type { DmsFrontendModule } from '#dms/frontend-module'
 import './app/assets/css/console.css'
@@ -273,7 +268,6 @@ button {
 }
 `;
 
-/** A client project: fonts, shadows and a palette of its own, the primary pinned per mode, application CSS, component settings, roles outside the seven. */
 const CLIENT_A = {
   "dms.frontend.ts": `import { type Component, defineAsyncComponent } from "vue";
 import type { DmsFrontendModule } from "#dms/frontend-module";
@@ -348,7 +342,6 @@ export default projectFrontend;
   "public/apple-touch-icon.png": pngLogo(5),
 };
 
-/** A client project: two Tailwind palettes for roles, and PNG logos. */
 const CLIENT_B = {
   "dms.frontend.ts": PLAIN_ENTRY,
   "app/app.config.ts": `export default defineDmsAppConfig({
@@ -372,7 +365,6 @@ const CLIENT_B = {
   "public/img/brand/logo-dark.png": pngLogo(7),
 } satisfies LayerFiles;
 
-/** A client project whose layer registers components and has no theme. */
 const CLIENT_C = {
   "dms.frontend.ts": `import { defineAsyncComponent, type Component } from 'vue';
 import type { DmsFrontendModule } from '#dms/frontend-module';
@@ -387,12 +379,6 @@ export default frontendModule;
 `,
 };
 
-/**
- * The seven theme layers the V9 probe of the design system study migrated,
- * anonymised: their files keep the structure, the selectors, the value
- * formats and the app config keys of the projects they come from, with
- * neutral names, Tailwind palette values and placeholder images.
- */
 export const THEME_LAYERS: readonly ThemeLayerFixture[] = [
   { name: "scenario-app", files: SCENARIO },
   { name: "template", files: undefined },

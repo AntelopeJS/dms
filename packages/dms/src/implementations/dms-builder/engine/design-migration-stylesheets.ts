@@ -32,31 +32,23 @@ import {
 } from "./design-migration-variables";
 import { isString } from "./scalar-guards";
 
-/** A stylesheet of the layer: its path relative to the layer, and its text. */
 export interface Stylesheet {
   readonly path: string;
   readonly text: string;
 }
 
-/** What the stylesheets give the design, and what they become. */
 export interface StylesheetMigration {
   readonly tokens: Readonly<Record<DesignTokenFile, DesignJsonObject>>;
   readonly inputRoles: ReadonlyMap<string, Role>;
-  /** The new text of each stylesheet the migration changes, `null` when nothing is left of it. */
   readonly texts: ReadonlyMap<string, string | null>;
-  /** The palettes the stylesheets declare shades of, moved or kept. */
   readonly palettes: ReadonlySet<string>;
-  /** The files of the fonts whose faces left the stylesheets, to copy from `public/branding/fonts` to `design/fonts`. */
   readonly fontFiles: readonly string[];
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
 }
 
-/** The hosted fonts a migration can move: the files the layer holds, and the fonts the design names first already. */
 export interface FontContext {
-  /** The files of the layer's `public/branding/fonts`. */
   readonly files: ReadonlySet<string>;
-  /** The families the design's own font tokens start with, in lower case. */
   readonly designFamilies: ReadonlySet<string>;
 }
 
@@ -74,7 +66,6 @@ function describe(statement: CssStatement): string {
   return text.length > 80 ? `${text.slice(0, 79)}…` : text;
 }
 
-/** Every custom property declared in a block, at any depth, with where it is. */
 function customProperties(
   block: CssBlock | undefined,
   where: string,
@@ -90,19 +81,15 @@ function customProperties(
   ];
 }
 
-/** What the stylesheets hold, read in cascade order. */
 interface Reading {
   readonly declarations: Map<string, RootDeclaration[]>;
-  /** Variables also declared outside a top-level root rule, with where. */
   readonly elsewhere: Map<string, string>;
   readonly kept: KeptThemeValue[];
-  /** Each statement by stylesheet, to remove the rules the migration empties. */
   readonly rules: Array<{
     file: string;
     statement: CssStatement;
     declarations: RootDeclaration[];
   }>;
-  /** The faces of the fonts the earlier builder hosted. */
   readonly faces: Array<{
     file: string;
     statement: CssStatement;
@@ -214,11 +201,6 @@ function isToken(node: DesignJson | undefined): boolean {
   return isJsonObject(node) && Object.hasOwn(node, "$value");
 }
 
-/**
- * Whether the tree can hold a token at the path: the path runs through no
- * token and does not end on a group, since a name is a token or a group,
- * never both.
- */
 function hasRoomFor(tree: DesignJsonObject, path: string): boolean {
   const names = path.split(".");
   const last = names.pop() ?? "";
@@ -231,7 +213,6 @@ function hasRoomFor(tree: DesignJsonObject, path: string): boolean {
   return !Object.hasOwn(node, last) || isToken(node[last]);
 }
 
-/** Puts the token at its path of the tree, creating the groups on the way; {@link hasRoomFor} said it fits. */
 function setToken(tree: DesignJsonObject, token: PlacedToken): void {
   const names = token.path.split(".");
   const last = names.pop() ?? "";
@@ -245,15 +226,12 @@ function setToken(tree: DesignJsonObject, token: PlacedToken): void {
   group[last] = { $type: token.type, $value: token.value };
 }
 
-/** The outcome of each variable, and the role each input role follows once its copies leave. */
 interface Decisions {
   readonly outcomes: VariableOutcome[];
   readonly inputRoles: Map<string, Role>;
-  /** The input roles whose formulas the layer copied in full: the design points them. */
   readonly pinned: Set<string>;
 }
 
-/** The outcome of every variable, the copies of an input role that cannot move kept with the rest of it. */
 function decide(reading: Reading, base: VariableBase): Decisions {
   const outcomes = [...reading.declarations].map(
     ([variable, declarations]): VariableOutcome => {
@@ -298,7 +276,6 @@ function decide(reading: Reading, base: VariableBase): Decisions {
   };
 }
 
-/** Where a moved declaration went: its token, the input role its copy points, or why nothing holds it. */
 function destination(
   outcome: Extract<VariableOutcome, { kind: "moved" }>,
   declaration: RootDeclaration,
@@ -323,15 +300,6 @@ function destination(
     : `dropped: the DMS formula reads ${role} for ${copy.inputRole} already`;
 }
 
-/**
- * Moves the design values of the stylesheets a theme layer imports: each
- * custom property of a top-level root rule (`:root`, `:root:not(.dark)`,
- * `.dark` and their `html` forms) becomes a token in the file of the modes it
- * wins in, a copy of a DMS formula leaves the layer (pointing the input role
- * it reads, D38), and the rest stays where it is, each with its reason. A rule
- * the migration empties goes, with the comment just above it, and a
- * stylesheet left with no rule at all goes too.
- */
 export function migrateStylesheets(
   sheets: readonly Stylesheet[],
   base: VariableBase,
@@ -396,7 +364,6 @@ export function migrateStylesheets(
   };
 }
 
-/** The families the moved font tokens start with, in lower case. */
 function movedFamilies(outcomes: readonly VariableOutcome[]): string[] {
   return outcomes.flatMap((outcome) =>
     outcome.kind === "moved"
@@ -411,7 +378,6 @@ function movedFamilies(outcomes: readonly VariableOutcome[]): string[] {
   );
 }
 
-/** The faces that leave the stylesheets, the files of their fonts, and the report of each face. */
 interface FaceMoves {
   readonly statements: Set<CssStatement>;
   readonly files: string[];
@@ -419,11 +385,6 @@ interface FaceMoves {
   readonly kept: KeptThemeValue[];
 }
 
-/**
- * The faces of hosted fonts that leave the stylesheets: those of a font the
- * design names first in a font token, as the builder hosts fonts, whose file
- * the layer holds. The design then serves the font from `design/fonts`.
- */
 function movedFaces(
   reading: Reading,
   outcomes: readonly VariableOutcome[],

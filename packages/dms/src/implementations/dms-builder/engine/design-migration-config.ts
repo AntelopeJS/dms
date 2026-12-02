@@ -11,14 +11,12 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { exportedObject } from "./design-legacy-logos";
 
-/** The palettes Tailwind ships, which every DMS dashboard loads. */
 const TAILWIND_PALETTES = new Set(
   "slate gray zinc neutral stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose taupe mauve mist olive".split(
     " ",
   ),
 );
 
-/** What the colors of the app config give the design. */
 export interface ColorMigration {
   readonly roles: Readonly<Partial<Record<Role, string>>>;
   readonly moved: readonly MovedThemeValue[];
@@ -56,14 +54,12 @@ function literalText(node: Node | undefined): string | undefined {
     : undefined;
 }
 
-/** Whether a spread of the object may set keys the migration cannot see, so removing one could let the spread's show. */
 function hasSpread(object: ObjectLiteralExpression): boolean {
   return object
     .getProperties()
     .some((property) => Node.isSpreadAssignment(property));
 }
 
-/** Removes `key` from `parent` when it holds an empty object literal. */
 function removeIfEmpty(parent: ObjectLiteralExpression, key: string): void {
   const property = assignment(parent, key);
   const value = property?.getInitializer();
@@ -74,7 +70,6 @@ function removeIfEmpty(parent: ObjectLiteralExpression, key: string): void {
     property?.remove();
 }
 
-/** Why a key of `ui.colors` stays in the app config, or undefined when it moves. */
 function colorKeepReason(
   key: string,
   palette: string | undefined,
@@ -93,13 +88,6 @@ function colorKeepReason(
     : `no stylesheet, design or Tailwind palette is named ${palette}`;
 }
 
-/**
- * Moves the palette of each of the seven roles out of `ui.colors`, in memory:
- * the key leaves the app config when its value is a palette name written as
- * a string and Tailwind, the DMS, the project's design or its stylesheets
- * declare that palette. A key held in code, behind a spread, outside the
- * seven roles or naming an unknown palette stays, with its reason.
- */
 export function migrateColors(
   appConfig: SourceFile,
   file: string,
@@ -174,7 +162,6 @@ export function migrateColors(
   return { roles, moved, kept };
 }
 
-/** The keys the app config sets that the migration leaves, each with why: the rest of the app config is the layer's. */
 export function keptConfigKeys(
   appConfig: SourceFile,
   file: string,
@@ -219,7 +206,6 @@ export function keptConfigKeys(
   return kept;
 }
 
-/** Whether the app config sets nothing any more: its default export is an empty object and it holds no other statement. */
 export function isEmptyAppConfig(appConfig: SourceFile): boolean {
   return (
     appConfig.getStatements().length === 1 &&
