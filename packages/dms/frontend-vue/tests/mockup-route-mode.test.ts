@@ -7,7 +7,10 @@ import {
   useComponentsCanvas,
 } from "../layers/dms-ui/app/build/composables/block-preview/useComponentsCanvas";
 import { useMockupRoutePage } from "../layers/dms-ui/app/build/composables/block-preview/useMockupRoutePage";
-import type { MockupMode } from "../layers/dms-ui/app/build/utils/mockupModes";
+import {
+  drawnModes,
+  type MockupMode,
+} from "../layers/dms-ui/app/build/utils/mockupModes";
 
 type Query = Record<string, string>;
 
@@ -50,7 +53,10 @@ describe("the editor's mode in the URL", () => {
     mode.value = "pages";
 
     expect(navigations).toEqual([
-      { how: "replace", query: { name: "shop", page: "orders", mode: "design" } },
+      {
+        how: "replace",
+        query: { name: "shop", page: "orders", mode: "design" },
+      },
       { how: "replace", query: { name: "shop", page: "orders" } },
     ]);
   });
@@ -111,5 +117,16 @@ describe("the Components selection in the URL", () => {
     expect(component.value).toBe("table_view");
     canvas.select(undefined);
     expect(component.value).toBeUndefined();
+  });
+});
+
+describe("the modes the workbench draws", () => {
+  it("draws only Pages until it is mounted in the browser, then every mode opened (fails when the server renders the Components canvas, which needs the DOM)", () => {
+    const opened = new Set<MockupMode>(["components"]);
+    expect(drawnModes(opened, false)).toEqual([]);
+    expect(drawnModes(new Set<MockupMode>(["pages", "design"]), false)).toEqual(
+      ["pages"],
+    );
+    expect(drawnModes(opened, true)).toEqual(["components"]);
   });
 });

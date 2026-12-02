@@ -523,14 +523,16 @@ export async function mountViewer(
     }
     return current;
   };
-  const iframe = host.querySelector("iframe");
-  if (!iframe) throw new Error("The viewer drew no preview");
-  frameWindow();
+  if (host.querySelector("iframe")) frameWindow();
   const stream = FakeEventSource.instances[0];
   return {
     host,
     stream,
-    iframe,
+    get iframe() {
+      const drawn = host.querySelector("iframe");
+      if (!drawn) throw new Error("The viewer drew no preview");
+      return drawn;
+    },
     posted,
     publish: async (type, data) => {
       stream.emit(type, data);

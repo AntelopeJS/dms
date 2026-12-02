@@ -301,6 +301,14 @@ export const journeys = [
         const didReload = await reloaded;
         const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="components"]');
         const selectionKept = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
+        await ctx.verify(
+          "the dev server's reload keeps Components mode and the Buttons selection, from the URL",
+          [
+            ctx.holds("the dev server reloaded the page", didReload, "load event"),
+            ctx.holds("mode and selection come back", modeKept && selectionKept, `mode ${String(modeKept)}, selection ${String(selectionKept)}, ${tab.page.url()}`),
+          ],
+          { critical: true },
+        );
         await tab.page.locator("[data-dms-tuner-rung=atom]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -310,9 +318,7 @@ export const journeys = [
             () => true,
             () => false,
           );
-        await ctx.verify("a component added to the code counts on the dev server and in the editor, whose mode and selection the reload keeps", [
-          ctx.holds("the dev server reloaded the page", didReload, "load event"),
-          ctx.holds("Components mode and the Buttons selection come back from the URL", modeKept && selectionKept, `mode ${String(modeKept)}, selection ${String(selectionKept)}, ${tab.page.url()}`),
+        await ctx.verify("a component added to the code counts on the dev server and in the editor", [
           ctx.equal("buttons the dev server counts", counted, buttons + 2),
           ctx.holds("two more lines of code listed", followed, String(await codeLines(tab.page))),
         ]);
