@@ -156,11 +156,14 @@ export interface CaptureFiles {
   write: (path: string, content: string | Uint8Array) => Promise<void>;
   /** Removes `path`, a folder with what it holds, and nothing when it is not there. */
   remove: (path: string) => Promise<void>;
+  /** The names in the folder `path`, which rejects with `ENOENT` when it is not there. */
+  list: (path: string) => Promise<string[]>;
 }
 
 const DISK: CaptureFiles = {
   write: writeAtomically,
   remove: (path) => rm(path, { force: true, recursive: true }),
+  list: readdir,
 };
 
 /** The captures of one mockup, and the answer to a read of all of them while none changed. */
@@ -336,7 +339,7 @@ export class PageCaptureStore {
     const pages = new Map<string, Kept>();
     let files: string[];
     try {
-      files = await readdir(this.folder(name));
+      files = await this.files.list(this.folder(name));
     } catch (error) {
       if (parseFsError(error).code === MISSING_FILE) return { pages };
       throw error;
