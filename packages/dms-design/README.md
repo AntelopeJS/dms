@@ -105,15 +105,25 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 
 `compileDesign(sources, { formulas, inputRoles })` returns:
 
-- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
+- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, a formula in its own block, and either again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
-- `resolved`: the CSS value of each token variable in `light` and in `dark`, at normal contrast.
+- `resolved`: the value the CSS gives each token variable in `light` and in `dark`, at normal contrast.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
 
-`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A formula holds in its block and in the blocks that inherit from it, as `.dark` inherits from `:root`. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
 
-`resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+`resolveDesign(sources, input)` returns the tokens the resolver gives one input, each with its type, value, CSS variable and CSS text: a token set only in `light` is not among the dark ones.
+
+### What each context holds
+
+`:root` holds the light theme at normal contrast, and every other block inherits from it. In each context, a variable takes the first of:
+
+1. the token the resolver gives that context;
+2. the DMS formula of that context, its own or the one it inherits;
+3. the token that `:root` holds, from `light` or from `normal` contrast.
+
+So a token set only in `light` replaces a formula in light, also at increased contrast, and dark keeps the formula: the compiler writes the formula again in `.dark`. A token set only in `light` for a variable without a formula holds in dark too, as the durations of the DMS default do, and `resolved.dark` reports it. A token set only in `dark` or at `increased` contrast never reaches light or normal contrast.
 
 ## Same source, same bytes
 
