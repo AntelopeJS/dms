@@ -36,14 +36,12 @@ function logoSchema<Files extends z.ZodType>(files: Files) {
 const currentLogo = logoSchema(slotFiles);
 const wantedLogo = logoSchema(wantedSlotFiles);
 
-/** Where `brand.logo` sits in a {@link DesignUpdate}. */
 const LOGO_POINTER = "/theme/brand/logo";
 
 function brandOf(theme: DesignJsonObject): DesignJsonObject {
   return isJsonObject(theme.brand) ? theme.brand : {};
 }
 
-/** Whether an update changes the logos: it sends a file, or its `theme` reaches `brand.logo`. */
 export function updatesLogos(update: DesignUpdate): boolean {
   const brand = update.theme?.brand;
   return (
@@ -53,16 +51,10 @@ export function updatesLogos(update: DesignUpdate): boolean {
   );
 }
 
-/** What the logos of a theme become, or why they cannot. */
 export type StagedBrand =
   | { kind: "staged"; theme: DesignJsonObject; logos: StagedDesignLogos }
   | { kind: "refused"; issues: ValidationIssue[] };
 
-/**
- * Hands the logos `theme` asks for and the files `update` sends to the logo
- * writer, which checks, names and stages them, and returns `theme` with the
- * `brand.logo` it settled on. `before` is the theme as `theme.json` holds it.
- */
 export function stageBrand(
   designDirectory: string,
   before: DesignJsonObject,

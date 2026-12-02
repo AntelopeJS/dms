@@ -9,19 +9,12 @@ import {
 } from "@antelopejs/dms-design";
 import { isString } from "./scalar-guards";
 
-/** Where the packages of the hosted fonts are fetched from: jsDelivr's mirror of npm. */
 const FONT_PACKAGES_URL = "https://cdn.jsdelivr.net/npm/@fontsource-variable";
 
-/** Where the files of the hosted fonts go, in the design directory. */
 export const FONT_DIRECTORY = "fonts";
 const FONT_STYLES = ["normal", "italic"] as const;
 type FontStyle = (typeof FONT_STYLES)[number];
 
-/**
- * A file name the builder gives what it downloads: the package and its
- * release, so a new release gets a new URL, then the subset and style for a
- * face, or the license. Only matching files are ever deleted.
- */
 const OWNED_FONT_FILE =
   /^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+-(?:(?:latin|latin-ext)-wght-(?:normal|italic)\.woff2|OFL\.txt)$/;
 
@@ -32,33 +25,28 @@ const MAX_LICENSE_BYTES = 64 * 1024;
 const OFL_NAME = "SIL Open Font License";
 const DOWNLOAD_TIMEOUT_MS = 20_000;
 
-/** A file a hosted font needs, where it is written and where it comes from. */
 interface FontFile {
   font: HostedFont;
   filePath: string;
   sourceUrl: string;
-  /** Why the bytes are not what the file should hold, if they are not. */
   problemOf: (bytes: Buffer) => string | undefined;
 }
 
-/** A file downloaded and checked, ready to be written. */
 export interface DownloadedFontFile {
   filePath: string;
   bytes: Buffer;
 }
 
-/**
- * The fonts of the catalog that a font token of `project` names first, in
- * catalog order: those the design hosts. A font named further down a stack
- * is a fallback the page never reaches while the first one loads, so it is
- * not downloaded.
- */
+function leadingFamily(stack: readonly string[]): string[] {
+  return stack.slice(0, 1).map((family) => family.toLowerCase());
+}
+
 export function hostedFontsOf(project: DesignSource | undefined): HostedFont[] {
   const families = new Set(
     (project?.layers ?? []).flatMap((layer) =>
       layer.tokens.flatMap(({ value }) =>
         value.kind === "literal" && value.type === "fontFamily"
-          ? value.literal.slice(0, 1).map((family) => family.toLowerCase())
+          ? leadingFamily(value.literal)
           : [],
       ),
     ),
@@ -90,7 +78,6 @@ function faceFileName(
   return `${fileStem(font)}-${subset}-wght-${style}.woff2`;
 }
 
-/** The design's `fonts/`, absolute. */
 function fontDirectory(designDirectory: string): string {
   return path.join(designDirectory, FONT_DIRECTORY);
 }
@@ -111,7 +98,6 @@ function licenseProblem(bytes: Buffer): string | undefined {
     : `is not the ${OFL_NAME} the font should come with`;
 }
 
-/** Every face of every font, then the font's license beside them. */
 function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
   const directory = fontDirectory(designDirectory);
   return fonts.flatMap((font) => [
@@ -145,13 +131,6 @@ async function download(url: string): Promise<Buffer | string> {
   }
 }
 
-/**
- * Downloads the files of `fonts` the design does not hold yet, checked: a
- * face must be a WOFF2 font, a license the OFL. A font whose files are all
- * there costs no request, so a design that keeps its font is written
- * offline. Returns why the first file that failed could not be had, and
- * nothing is then written.
- */
 export async function downloadMissingFontFiles(
   fonts: HostedFont[],
   designDirectory: string,
@@ -183,7 +162,6 @@ export async function downloadMissingFontFiles(
   );
 }
 
-/** Why a font file could not be had, with the way out. */
 function fontFailure(
   file: { font: HostedFont; sourceUrl: string },
   problem: string,
@@ -191,10 +169,6 @@ function fontFailure(
   return `${file.font.family}: ${path.basename(file.sourceUrl)} ${problem}. Update the design again once the network is back, or pick another font`;
 }
 
-/**
- * Absolute paths of the font files the builder downloaded that `fonts` no
- * longer use. A file the author put there by hand is left alone.
- */
 export function orphanedFontFiles(
   fonts: HostedFont[],
   designDirectory: string,

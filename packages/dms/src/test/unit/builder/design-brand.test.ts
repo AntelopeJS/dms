@@ -26,7 +26,6 @@ import {
 const UNSAFE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="8" height="8"/></svg>';
 
-/** The file the builder names for these bytes in a slot and mode. */
 function ownedName(
   slot: string,
   mode: string,

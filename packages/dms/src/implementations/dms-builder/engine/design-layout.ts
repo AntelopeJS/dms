@@ -12,7 +12,6 @@ import { jsonObjectSchema } from "./design-update";
 import { contentVersion } from "./page-structure";
 import { resolveProjectRoot } from "./project";
 
-/** The project's design system, at its root. */
 export const DESIGN_DIRECTORY = "design";
 
 export const VISION_FILE = "vision.md";
@@ -33,19 +32,12 @@ export const TOKEN_FILES: readonly DesignTokenFile[] = [
   "dark",
 ];
 
-/** A token file's path in the design directory. */
 export function tokenFilePath(file: DesignTokenFile): string {
   return `${TOKEN_DIRECTORY}/${TOKEN_FILE_NAMES[file]}`;
 }
 
-/** The `theme.json` fields that name files the builder writes. */
 export const BUILDER_THEME_FIELDS = ["vision", "resolver"] as const;
 
-/**
- * The resolver document the builder writes: `base` under every input, then
- * the file of the theme context. It lists every token file, so it never
- * changes; a token file without tokens holds `{}`.
- */
 const RESOLVER: DesignJsonObject = {
   $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
   version: "2025.10",
@@ -64,7 +56,6 @@ const RESOLVER: DesignJsonObject = {
   resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
 };
 
-/** The files of the layout, each read for the version. */
 const LAYOUT_FILES = [
   THEME_FILE,
   VISION_FILE,
@@ -72,19 +63,14 @@ const LAYOUT_FILES = [
   ...TOKEN_FILES.map(tokenFilePath),
 ];
 
-/** What a design file says when it does not parse: its path and why. */
 export interface FileProblem {
   file: string;
   message: string;
 }
 
-/** The project's design directory as read from disk. */
 export interface DesignFiles {
-  /** Absolute path. */
   directory: string;
-  /** The text of each file of the layout, by its path in the directory. */
   texts: ReadonlyMap<string, string>;
-  /** The first file of the layout that is not one to read: a folder, or a link out of the directory. */
   refused: FileProblem | undefined;
   version: string;
 }
@@ -107,7 +93,6 @@ type FileRead =
   | { kind: "text"; text: string }
   | { kind: "refused"; message: string };
 
-/** Reads a file of the directory whose real path is `root`, as `readDesign` does: never through a link out of it. */
 function readInside(root: string, file: string): FileRead {
   const filePath = path.join(root, file);
   if (!fs.existsSync(filePath)) return { kind: "missing" };
@@ -123,7 +108,6 @@ function readInside(root: string, file: string): FileRead {
     : { kind: "refused", message: "is not a file" };
 }
 
-/** Hash of the texts of the layout's files, a missing file reading as empty. */
 export function designVersion(texts: ReadonlyMap<string, string>): string {
   return contentVersion(
     LAYOUT_FILES.map((file) => texts.get(file) ?? "").join("\0"),
@@ -177,11 +161,6 @@ function parseObject(
     : { kind: "problem", problem: { file, message: "is not a JSON object" } };
 }
 
-/**
- * Why the builder cannot rewrite the design in place, when it is laid out in
- * a way the builder does not write: the files would be rewritten in bulk and
- * lose what the builder does not model.
- */
 function layoutProblem(
   theme: DesignJsonObject,
   resolver: DesignJsonObject | undefined,
@@ -201,7 +180,6 @@ function layoutProblem(
   return undefined;
 }
 
-/** The design as the builder edits it, or why it cannot. */
 export type ReadDocument =
   | { kind: "document"; document: DesignDocument }
   | { kind: "layout"; reason: string }
@@ -215,12 +193,6 @@ function withoutBuilderFields(theme: DesignJsonObject): DesignJsonObject {
   );
 }
 
-/**
- * The project's design as a {@link DesignDocument}, read from its files. A
- * design in another layout gives the reason the builder cannot write it; a
- * file of the layout that is not a JSON object, or not one to read, gives its
- * problem.
- */
 export function readDocument(files: DesignFiles): ReadDocument {
   if (files.refused !== undefined) {
     return { kind: "problem", problem: files.refused };
@@ -268,12 +240,6 @@ function hasTokens(document: DesignDocument): boolean {
   );
 }
 
-/**
- * The text of each file of the layout that `document` writes, by its path in
- * the design directory; `null` for a file it does not have. A design without
- * tokens has no resolver nor token files, and one without vision no
- * `vision.md`.
- */
 export function documentTexts(
   document: DesignDocument,
 ): Map<string, string | null> {

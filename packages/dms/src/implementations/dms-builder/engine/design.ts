@@ -45,7 +45,7 @@ import {
 } from "./design-layout";
 import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
 import { stageBrand, updatesLogos } from "./design-brand";
-import { mergeObject, mergeTokens } from "./design-patch";
+import { applyMergePatch, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
@@ -80,10 +80,6 @@ function fileProblem({ file, message }: FileProblem): OpResult<never> {
   return invalidConfig([{ pointer: issuePointer(file, undefined), message }]);
 }
 
-/**
- * Compiles the project's design over the DMS default. Returns the design
- * problems, each with its file, when it does not compile.
- */
 function compileOver(
   dms: DmsDefaultDesign,
   project: () => DesignSource | undefined,
@@ -152,7 +148,6 @@ function staleError(files: DesignFiles): OpResult<never> {
   };
 }
 
-/** Why the update cannot apply: a shape it does not have, or a `theme.json` field the builder writes. */
 function updateIssues(update: DesignUpdate): ValidationIssue[] {
   const contractIssues = designUpdateIssues(update);
   if (contractIssues.length > 0) return contractIssues;
@@ -165,7 +160,6 @@ function updateIssues(update: DesignUpdate): ValidationIssue[] {
   }));
 }
 
-/** `document` with the update applied, in memory. */
 function updatedDocument(
   document: DesignDocument,
   update: DesignUpdate,
@@ -179,7 +173,7 @@ function updatedDocument(
     theme:
       update.theme === undefined
         ? document.theme
-        : mergeObject(document.theme, update.theme),
+        : applyMergePatch(document.theme, update.theme),
     tokens,
   };
   const vision = update.vision === undefined ? document.vision : update.vision;
@@ -187,7 +181,6 @@ function updatedDocument(
   return updated;
 }
 
-/** The design the texts make, read as `readDesign` reads a directory. */
 function parseTexts(
   texts: ReadonlyMap<string, string | null>,
 ): DesignSource | undefined {
@@ -222,7 +215,6 @@ function stageDocument(
   }
 }
 
-/** The design an update applies to, read and checked. */
 interface OpenDesign {
   files: DesignFiles;
   document: DesignDocument;
@@ -249,7 +241,6 @@ function openForUpdate(
   return { files, document: read.document };
 }
 
-/** What an update writes, compiled and checked, with nothing written yet. */
 interface PlannedUpdate {
   texts: ReadonlyMap<string, string | null>;
   logos: StagedDesignLogos | undefined;
@@ -285,7 +276,6 @@ function planUpdate(
   };
 }
 
-/** Writes a planned update in one batch, and removes the folders it emptied. */
 function writeUpdate(
   files: DesignFiles,
   plan: PlannedUpdate,
@@ -336,13 +326,6 @@ function updatedResult(
   return result;
 }
 
-/**
- * Applies `update` to the project's design and writes it: its files, the
- * logos it sends or names, the fonts its tokens host, and the removal of the
- * logo and font files the design no longer uses. Everything is checked and
- * compiled, and every missing font file downloaded, before any file is
- * written.
- */
 export async function updateDesign(
   update: DesignUpdate,
   opts?: MutationOpts,

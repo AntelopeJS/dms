@@ -34,7 +34,6 @@ function selectedValues(
   );
 }
 
-/** The structure as the agent reads it: the compiled values of the variables it asked for alone. */
 function shownStructure(
   structure: DesignStructure,
   patterns: readonly string[],
