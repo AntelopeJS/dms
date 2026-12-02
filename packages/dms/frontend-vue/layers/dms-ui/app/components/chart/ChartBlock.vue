@@ -7,7 +7,6 @@ import {
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import DmsEmptyState from "../empty-state/EmptyState.vue";
 import DmsChartSkeleton from "../../build/components/chart/internal/ChartSkeleton.vue";
 import {
   hasDrawablePoints,

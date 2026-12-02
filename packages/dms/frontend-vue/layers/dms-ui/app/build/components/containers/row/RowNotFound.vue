@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DmsEmptyState from "../../../../components/empty-state/EmptyState.vue";
 
 interface RowNotFoundProps {
   title: string;

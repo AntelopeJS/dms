@@ -2,10 +2,7 @@
 import { type Slot, computed, resolveComponent, useSlots } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
-import DmsIconWell, {
-  type IconWellSize,
-  type IconWellTone,
-} from "../icon-well/IconWell.vue";
+import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type ListRowSize = "sm" | "md";

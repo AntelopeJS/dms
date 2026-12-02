@@ -3,9 +3,6 @@ import { computed } from "vue";
 import type { TopListItem } from "../../../composables/chart/types";
 import { useComposedText } from "../../../../../dms-core/app/composables/translation/useComposedText";
 
-import DmsTrendBadge from "../../chart/internal/TrendBadge.vue";
-import DmsSparklineChart from "../../chart/internal/SparklineChart.vue";
-
 interface Props {
   item: TopListItem;
   showRank: boolean;

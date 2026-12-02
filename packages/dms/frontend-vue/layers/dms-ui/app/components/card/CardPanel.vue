@@ -3,7 +3,6 @@ import type { Slot } from "vue";
 import { CARD_PANEL } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 interface Props {

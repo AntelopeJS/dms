@@ -2,11 +2,10 @@
 import { computed } from "vue";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
-import DmsEmptyState, {
-  type EmptyStateSize,
-  type EmptyStateVariant,
+import type {
+  EmptyStateSize,
+  EmptyStateVariant,
 } from "../empty-state/EmptyState.vue";
-import DmsCodeSnippet from "../code-snippet/CodeSnippet.vue";
 import { PLAIN_CODE_LANGUAGE } from "../../build/utils/codeLanguages";
 import DmsBlockActions, {
   type BlockAction,

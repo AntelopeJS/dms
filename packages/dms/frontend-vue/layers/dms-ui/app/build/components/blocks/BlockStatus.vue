@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { DMS_CARD } from "../../atoms/card";
 import { atomTheme } from "../../atoms/themeOverride";
-import DmsEmptyState from "../../../components/empty-state/EmptyState.vue";
 import DmsBlockActions from "./BlockActions.vue";
 import { type FetchNotFound, notFoundTexts } from "../../utils/fetchNotFound";
 

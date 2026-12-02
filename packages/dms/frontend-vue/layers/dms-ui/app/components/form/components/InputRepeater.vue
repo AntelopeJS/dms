@@ -11,7 +11,6 @@ import {
 } from "@nuxt/ui/composables/useFormField";
 import { fieldErrorPattern } from "../../../build/composables/form/formEntryContext";
 import { resolveDmsComponent } from "../../../composables/resolveDmsComponent";
-import DmsRepeaterTable from "./RepeaterTable.vue";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import type { FormFieldValue } from "../../../composables/form/types/value";
 import { FORM_FIELD_SAVED_KEY } from "../../../composables/form/types/field-saved";

@@ -10,14 +10,13 @@ import {
   toneClass,
 } from "./cellHelpers";
 import { getAppComposedText } from "../../../../../dms-core/app/composables/translation/useComposedText";
-import StatusPill, {
-  type StatusPillVariant,
-} from "../../../components/status-pill/StatusPill.vue";
+import type { StatusPillVariant } from "../../../components/status-pill/StatusPill.vue";
 import { isDmsTone } from "../../utils/tone";
 import { CELL_PILL } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
 import IdentityCell from "../../components/table-view/IdentityCell.vue";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
+import { publicComponent } from "../../registry/publicComponent";
 
 const DEFAULT_RELATION_LABEL_KEY = "name";
 
@@ -175,7 +174,7 @@ function renderPill(pill: PillItem) {
       h("span", { class: ui.label() }, pill.label),
     ]);
   }
-  return h(StatusPill, {
+  return h(publicComponent("DmsStatusPill"), {
     label: pill.label,
     tone:
       isString(pill.tone) && isDmsTone(pill.tone)

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
-import DmsFieldError from "../../field-error/FieldError.vue";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-loading";
 import type { PresignResponse } from "../../../composables/form/useUploadWithProgress";

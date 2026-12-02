@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
 import UButton from "@nuxt/ui/components/Button.vue";
-import DmsEmptyState from "#dms-ui/app/components/empty-state/EmptyState.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
 import DmsChipGroup from "#dms-ui/app/entries/components/form/ChipGroup";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
 import ModuleStoreTile from "../build/components/pages/modules/ModuleStoreTile.vue";

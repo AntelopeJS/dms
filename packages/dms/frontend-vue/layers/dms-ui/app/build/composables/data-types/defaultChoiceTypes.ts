@@ -6,8 +6,8 @@ import type {
 import { isString } from "#dms-core/app/utils/type-check";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import { childOf, isSet, toneClass } from "./cellHelpers";
-import StatusPill from "../../../components/status-pill/StatusPill.vue";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
+import { publicComponent } from "../../registry/publicComponent";
 
 const CELL_TEXT_CLASS = "text-[12.5px]";
 
@@ -43,7 +43,7 @@ function renderStatus(value: CellValue, options: CellOptions) {
   const onlineColor = opts.onlineColor || "primary";
   const offlineColor = opts.offlineColor || "neutral";
 
-  return h(StatusPill, {
+  return h(publicComponent("DmsStatusPill"), {
     tone: isOnline ? onlineColor : offlineColor,
     label: isOnline ? processI18n(onlineLabel) : processI18n(offlineLabel),
   });
@@ -51,7 +51,7 @@ function renderStatus(value: CellValue, options: CellOptions) {
 
 /** v2 status pill: mono label on a tint of its color, led by a dot. */
 function renderStatusPill(label: string, color: string) {
-  return h(StatusPill, { tone: color, label });
+  return h(publicComponent("DmsStatusPill"), { tone: color, label });
 }
 
 function renderSelectItem(item: SelectItem) {

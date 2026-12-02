@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DmsErrorData } from "#dms/frontend-module";
-import DmsCopyButton from "#dms-ui/app/components/copy/CopyButton.vue";
 import StageCard, {
   type StageCardTone,
 } from "./build/components/layout/StageCard.vue";

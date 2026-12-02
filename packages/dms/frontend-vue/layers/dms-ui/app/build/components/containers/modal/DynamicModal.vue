@@ -7,7 +7,6 @@ import type {
   ContainerInstance,
   ContainerOptions,
 } from "../../../../composables/containers/types";
-import DmsIconWell from "../../../../components/icon-well/IconWell.vue";
 import {
   CLOSING_OVERLAY_CLASS,
   CONTAINER_SKELETON_CLASS,

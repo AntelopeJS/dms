@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { publicComponent } from "#dms-ui/app/entries/utils/publicComponent";
 import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
 import { useShortcutRegistry } from "#dms-ui/app/entries/composables/shortcuts/useShortcutRegistry";
 import KeyboardShortcut from "../../build/components/pages/settings/shortcut/KeyboardShortcut.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
 import { usePageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
 import {
@@ -49,7 +49,7 @@ const platformItems = computed(() => [
 ]);
 
 usePageHeaderActions(() =>
-  h(DmsSegmentedControl, {
+  h(publicComponent("DmsSegmentedControl"), {
     items: platformItems.value,
     modelValue: platform.value,
     size: "xs",

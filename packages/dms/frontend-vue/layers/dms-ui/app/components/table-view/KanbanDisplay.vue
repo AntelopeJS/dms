@@ -6,7 +6,6 @@ import {
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import KanbanBoard from "./KanbanBoard.vue";
 import type { Data } from "../../build/components/table/TableRoot.vue";
 import type {
   TableViewCardConfig,
@@ -78,7 +77,7 @@ defineExpose({ refresh: () => kanbanBoardRef.value?.refresh() });
 </script>
 
 <template>
-  <KanbanBoard
+  <DmsKanbanBoard
     ref="kanbanBoardRef"
     v-model:group-by-field="groupByField"
     :location="context.location"

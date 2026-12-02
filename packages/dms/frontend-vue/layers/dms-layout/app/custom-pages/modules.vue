@@ -2,12 +2,7 @@
 import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
-import DmsEmptyState from "#dms-ui/app/components/empty-state/EmptyState.vue";
-import DmsSectionHeader from "#dms-ui/app/components/section-header/SectionHeader.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
-import DmsStatGroup, {
-  type StatGroupItem,
-} from "#dms-ui/app/components/stat-group/StatGroup.vue";
+import type { StatGroupItem } from "#dms-ui/app/components/stat-group/StatGroup.vue";
 import type { JsonValue } from "#dms-core/app/types/json";
 import type { Tone } from "#dms-core/app/types/tone";
 import { useKeyboardPlatform } from "#dms-ui/app/composables/global/keyboardPlatform";
