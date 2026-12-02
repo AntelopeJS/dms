@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "chai";
 import { z } from "zod";
@@ -33,15 +33,22 @@ const listSchema = z.object({
   ),
 });
 const uploadedSchema = z.object({ capturedAt: z.string() });
+const stateSchema = z.object({ firstPageDrawing: z.string().optional() });
 
 describe("[unit] mockup routes: the image of the first page", () => {
   const served = serveMockupRoutes(JSON.stringify(SPEC));
 
+  async function drawing(): Promise<string> {
+    const state = await served().owner.get(BASE);
+    return String(stateSchema.parse(state.data).firstPageDrawing);
+  }
+
   async function put(body: Buffer, page = "home", type = "image/webp") {
-    return served().owner.put(`${BASE}/capture?page=${page}`, body, {
-      headers: { "Content-Type": type },
-      validateStatus: () => true,
-    });
+    return served().owner.put(
+      `${BASE}/capture?page=${page}&drawing=${await drawing()}`,
+      body,
+      { headers: { "Content-Type": type }, validateStatus: () => true },
+    );
   }
 
   async function get() {
@@ -58,7 +65,7 @@ describe("[unit] mockup routes: the image of the first page", () => {
 
   async function files(): Promise<string[]> {
     return (await readdir(join(served().dir, "mockups", "desk")))
-      .filter((file) => file.startsWith("capture"))
+      .filter((file) => /^capture\.(webp|png)$/.test(file))
       .sort();
   }
 
@@ -121,7 +128,7 @@ describe("[unit] mockup routes: the image of the first page", () => {
     const { owner } = served();
 
     const answers = await Promise.all([
-      owner.put(`${MOCKUP_API}/ghost/capture?page=home`, WEBP, {
+      owner.put(`${MOCKUP_API}/ghost/capture?page=home&drawing=none`, WEBP, {
         headers: { "Content-Type": "image/webp" },
         validateStatus: () => true,
       }),
@@ -129,5 +136,123 @@ describe("[unit] mockup routes: the image of the first page", () => {
     ]);
 
     expect(answers.map(({ status }) => status)).to.deep.equal([404, 404]);
+  });
+
+  it("refuses an image sent without the drawing it shows, and writes nothing new", async () => {
+    const before = await capturedAt();
+
+    const undrawn = await served().owner.put(
+      `${BASE}/capture?page=home`,
+      WEBP,
+      {
+        headers: { "Content-Type": "image/webp" },
+        validateStatus: () => true,
+      },
+    );
+
+    expect(undrawn.status).to.equal(400);
+    expect(await capturedAt()).to.equal(before);
+  });
+});
+
+describe("[unit] mockup routes: the image once the spec changes", () => {
+  const served = serveMockupRoutes(JSON.stringify(SPEC));
+  const specFile = () => join(served().dir, "mockups", "desk", "spec.json");
+
+  async function rewrite(spec: typeof SPEC) {
+    await writeFile(specFile(), JSON.stringify(spec));
+  }
+
+  async function drawing(): Promise<string> {
+    const state = await served().owner.get(BASE);
+    return String(stateSchema.parse(state.data).firstPageDrawing);
+  }
+
+  async function upload(page = "home", shows?: string) {
+    return served().owner.put(
+      `${BASE}/capture?page=${page}&drawing=${shows ?? (await drawing())}`,
+      WEBP,
+      { headers: { "Content-Type": "image/webp" }, validateStatus: () => true },
+    );
+  }
+
+  async function capturedAt(): Promise<string | undefined> {
+    const listed = await served().owner.get(MOCKUP_API);
+    return listSchema.parse(listed.data).results[0]?.capturedAt;
+  }
+
+  async function files(): Promise<string[]> {
+    return (await readdir(join(served().dir, "mockups", "desk")))
+      .filter((file) => /^capture\.(webp|png)$/.test(file))
+      .sort();
+  }
+
+  const [home, orders] = SPEC.pages;
+  const editedHome = {
+    ...home,
+    tree: [{ type: "KpiCard", options: { title: "Rewritten" } }],
+  };
+
+  beforeEach(async () => {
+    await rewrite(SPEC);
+    const folder = join(served().dir, "mockups", "desk");
+    await Promise.all(
+      (await readdir(folder))
+        .filter((file) => file.startsWith("capture"))
+        .map((file) => rm(join(folder, file))),
+    );
+  });
+
+  it("lists no capturedAt once the first page is rewritten, so its card shows the placeholder (fails when the image outlives an edit of the page it shows)", async () => {
+    expect((await upload()).status).to.equal(200);
+    expect(await capturedAt()).to.be.a("string");
+
+    await rewrite({ ...SPEC, pages: [editedHome, orders] });
+
+    expect(await capturedAt()).to.equal(undefined);
+  });
+
+  it("lists no capturedAt once a reorder makes another page first, and lists it again when the first page returns (fails when the image outlives a reorder, or is deleted by it)", async () => {
+    expect((await upload()).status).to.equal(200);
+    const kept = await capturedAt();
+
+    await rewrite({ ...SPEC, pages: [orders, home] });
+    expect(await capturedAt()).to.equal(undefined);
+
+    await rewrite(SPEC);
+    expect(await capturedAt()).to.equal(kept);
+  });
+
+  it("keeps listing capturedAt when only another page changes (fails when the image is tied to the whole spec)", async () => {
+    expect((await upload()).status).to.equal(200);
+    const kept = await capturedAt();
+
+    await rewrite({
+      ...SPEC,
+      title: "Renamed",
+      pages: [home, { ...orders, title: "Sales" }],
+    });
+
+    expect(await capturedAt()).to.equal(kept);
+  });
+
+  it("lists no capturedAt for an image no upload recorded, as one written before the record existed (fails when a missing record counts as a match)", async () => {
+    await writeFile(
+      join(served().dir, "mockups", "desk", "capture.webp"),
+      WEBP,
+    );
+
+    expect(await capturedAt()).to.equal(undefined);
+  });
+
+  it("refuses an image drawn from a spec an edit has since replaced, and writes nothing (fails when the upload stamps the new spec on the old image)", async () => {
+    const drawn = await drawing();
+    await rewrite({ ...SPEC, pages: [editedHome, orders] });
+
+    const late = await upload("home", drawn);
+
+    expect(late.status).to.equal(409);
+    expect(await files()).to.deep.equal([]);
+    expect(await capturedAt()).to.equal(undefined);
   });
 });
