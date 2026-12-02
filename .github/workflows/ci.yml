@@ -79,6 +79,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           TIER: ${{ steps.pick.outputs.tier }}
+          NIGHTLY: ${{ inputs.nightly == true }}
         run: |
           set -euo pipefail
           tier="$TIER"
@@ -92,7 +93,7 @@ jobs:
           fi
 
           exclude_os='[{"os":"windows"}]'
-          if [[ "$tier" == nightly ]]; then
+          if [[ "$tier" == nightly || "$NIGHTLY" == true ]]; then
             exclude_os='[]'
           fi
 
