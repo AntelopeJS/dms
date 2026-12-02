@@ -16,7 +16,10 @@ import type {
   StoreListing,
   StoreListingEntry,
 } from "../layers/dms-core/app/types/module-store";
-import type { ConfirmOptions } from "../layers/dms-ui/app/composables/confirm/types";
+import {
+  ConfirmActionError,
+  type ConfirmOptions,
+} from "../layers/dms-ui/app/composables/confirm/types";
 import type { StoreModuleInstaller } from "../layers/dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
 import { useMockupStoreInstaller } from "../layers/dms-layout/app/composables/page/useMockupStoreInstaller";
 import { mountInBrowser, stubApiData } from "./helpers/api-data-runtime";
@@ -67,6 +70,7 @@ function listing(
 
 const authFetch = vi.fn<(url: string) => Promise<StoreListing>>();
 const reload = vi.fn<() => void>();
+const presentError = vi.fn();
 const mounted: App[] = [];
 const location = window.location;
 
@@ -127,7 +131,7 @@ beforeEach(() => {
     processI18n: (text: string) => text,
   }));
   vi.stubGlobal("useApiErrorPresenter", () => ({
-    presentError: vi.fn(),
+    presentError,
     resolveError: vi.fn(),
   }));
   vi.stubGlobal("useIsOwner", () => computed(() => true));
@@ -265,4 +269,29 @@ it("says why the store's last install of a module failed and marks one the store
     expect(installer.errorOf("saas")).toBe("no release for this dms-frontend"),
   );
   expect(installer.installing.value).toBe("media");
+});
+
+it("words a refused install in the confirmation, as the Modules page does (fails when the dialog gets the raw error of the store's route)", async () => {
+  authFetch.mockImplementation((url) =>
+    url === "/dms/store/install"
+      ? Promise.reject(new Error("409"))
+      : Promise.resolve(listing({})),
+  );
+  const installer = mountInstaller();
+
+  const refused = installer.install("saas");
+
+  await expect(refused).rejects.toBeInstanceOf(ConfirmActionError);
+});
+
+it("says the store could not be read when its listing fails, instead of a click that does nothing (fails when an unreadable listing leaves the button silent)", async () => {
+  authFetch.mockRejectedValue(new Error("down"));
+  const installer = mountInstaller();
+
+  await installer.install("saas");
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(presentError).toHaveBeenCalledWith(expect.any(Error), {
+    fallbackKey: "modules.store.load_error",
+  });
 });
