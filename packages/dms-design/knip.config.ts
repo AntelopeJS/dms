@@ -1,7 +1,8 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-  project: ["src/**/*.ts"],
+  entry: ["tests/*.test.mjs"],
+  project: ["src/**/*.ts", "tests/**/*.mjs"],
 };
 
 export default config;

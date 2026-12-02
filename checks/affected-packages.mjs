@@ -41,7 +41,10 @@ export const PACKAGES = [
   {
     name: "dms-design",
     root: "packages/dms-design",
-    reads: [],
+    reads: [
+      "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/**",
+      "packages/dms/frontend-vue/layers/dms-layout/app/app.config.ts",
+    ],
     dependsOn: [],
   },
   {

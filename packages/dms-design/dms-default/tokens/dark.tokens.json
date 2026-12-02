@@ -480,6 +480,73 @@
         "components": [0.102, 0.1294, 0.1529],
         "hex": "#1a2127"
       }
+    },
+    "data": {
+      "$type": "color",
+      "1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1059, 0.6353, 0.6863],
+          "hex": "#1ba2af"
+        },
+        "$description": "color.dms.600, the DMS cyan."
+      },
+      "2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9608, 0.2863, 0.0],
+          "hex": "#f54900"
+        },
+        "$description": "Tailwind's color.orange.600 in sRGB."
+      },
+      "3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1686, 0.498, 1.0],
+          "hex": "#2b7fff"
+        },
+        "$description": "Tailwind's color.blue.500 in sRGB."
+      },
+      "4": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8157, 0.5294, 0.0],
+          "hex": "#d08700"
+        },
+        "$description": "Tailwind's color.yellow.600 in sRGB."
+      },
+      "5": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8824, 0.1647, 0.9843],
+          "hex": "#e12afb"
+        },
+        "$description": "Tailwind's color.fuchsia.500 in sRGB."
+      },
+      "6": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0, 0.651, 0.2431],
+          "hex": "#00a63e"
+        },
+        "$description": "Tailwind's color.green.600 in sRGB."
+      },
+      "7": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.651, 0.5176, 1.0],
+          "hex": "#a684ff"
+        },
+        "$description": "Tailwind's color.violet.400 in sRGB."
+      },
+      "8": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.1255, 0.3373],
+          "hex": "#ff2056"
+        },
+        "$description": "Tailwind's color.rose.500 in sRGB."
+      }
     }
   },
   "shadow": {
