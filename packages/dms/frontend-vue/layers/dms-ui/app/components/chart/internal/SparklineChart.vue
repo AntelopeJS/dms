@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, useId, type SVGAttributes } from "vue";
 import {
   closeSparkArea,
@@ -51,7 +52,7 @@ const props = withDefaults(defineProps<Props>(), {
 const gradientId = `dms-spark-grad-${useId()}`;
 
 const stroke = computed(
-  () => STROKE_BY_ACCENT[props.accent] ?? STROKE_BY_ACCENT.primary,
+  () => ownValue(STROKE_BY_ACCENT, props.accent) ?? STROKE_BY_ACCENT.primary,
 );
 
 const points = computed(() =>

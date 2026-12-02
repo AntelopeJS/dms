@@ -1,3 +1,4 @@
+import { ownValue } from "../../../utils/own-value";
 import { isDeepStrictEqual } from "node:util";
 import type {
   BlockDraft,
@@ -172,7 +173,7 @@ function urlTargets(
     (rule) => holds(value, rule.key) && rule.applies(value),
   ).map((rule) => ({
     pointer: pointerTo(pointer, rule.key),
-    url: value[rule.key],
+    url: ownValue(value, rule.key),
     rule,
     owner,
   }));

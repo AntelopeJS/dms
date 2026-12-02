@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { type ComputedRef, type Ref, watch } from "vue";
 import type { FormField } from "../../../composables/form/types/field";
 import type { validateFormState } from "./formValidation";
@@ -91,7 +92,7 @@ export function useInstantForm(options: InstantFormOptions): InstantForm {
   function start(): void {
     const values: FormValues = {};
     for (const field of options.fields.value) {
-      const value = clone(options.state.value[field.id]);
+      const value = clone(ownValue(options.state.value, field.id));
       shown.set(field.id, value);
       values[field.id] = value;
     }
@@ -120,10 +121,13 @@ export function useInstantForm(options: InstantFormOptions): InstantForm {
   }
 
   watch(
-    () => options.fields.value.map((field) => options.state.value[field.id]),
+    () =>
+      options.fields.value.map((field) =>
+        ownValue(options.state.value, field.id),
+      ),
     () => {
       for (const field of options.fields.value) {
-        const value = clone(options.state.value[field.id]);
+        const value = clone(ownValue(options.state.value, field.id));
         if (sameFormValue(shown.get(field.id), value)) continue;
         shown.set(field.id, value);
         if (!options.isTouched()) {
