@@ -3,6 +3,7 @@ import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type { MockupState } from "../../utils/mockup";
 import { settingsPageStates } from "../../utils/mockupSettings";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
+import { withDisplayTitles } from "../../utils/mockupTitles";
 import { useMockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
 
@@ -17,7 +18,8 @@ interface ViewerPagesOptions {
 
 /**
  * What the viewer draws, and which page of it. The state is the previewed
- * version's, else the current one's. The URL names the page, none for the
+ * version's, else the current one's. Each page's title is the translated text
+ * of its i18n key, so one title reaches every surface. The URL names the page, none for the
  * Overview, which is the mockup's home: it is the mode while the URL names no
  * page and the module store is not open, the pages loading included, so no
  * page's tools show before one is opened. Each page opened, the store opened
@@ -32,13 +34,19 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     open,
     openStore,
   } = useMockupRoutePage();
+  const { processI18n } = useTranslation();
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
-  const pages = computed(() => [
-    ...(shown.value?.pages ?? []),
-    ...settingsPageStates(shown.value?.settings),
-  ]);
+  const pages = computed(() =>
+    withDisplayTitles(
+      [
+        ...(shown.value?.pages ?? []),
+        ...settingsPageStates(shown.value?.settings),
+      ],
+      (text) => processI18n(text),
+    ),
+  );
   const currentPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??
