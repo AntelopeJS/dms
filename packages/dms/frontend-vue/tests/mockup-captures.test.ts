@@ -28,24 +28,29 @@ afterEach(() => {
 describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
-  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme or Real data keeps the old image current)", () => {
-    const key = captureKey(page, false);
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme, Real data or the CSS variables keeps the old image current)", () => {
+    const key = captureKey(page, false, {});
 
-    expect(captureKey({ ...page }, false)).toBe(key);
+    expect(captureKey({ ...page }, false, {})).toBe(key);
     expect(
       captureKey(
         { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
         false,
+        {},
       ),
     ).not.toBe(key);
     expect(
       captureKey(
         { ...page, options: { ...page.options, theme: "light" } },
         false,
+        {},
       ),
     ).not.toBe(key);
-    expect(captureKey({ ...page, title: "Renamed" }, false)).not.toBe(key);
-    expect(captureKey(page, true)).not.toBe(key);
+    expect(captureKey({ ...page, title: "Renamed" }, false, {})).not.toBe(key);
+    expect(captureKey(page, true, {})).not.toBe(key);
+    expect(captureKey(page, false, { light: { "--ui-bg": "#000" } })).not.toBe(
+      key,
+    );
   });
 
   it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree)", () => {
@@ -54,8 +59,8 @@ describe("the key of a page's capture", () => {
       realTree: [{ type: "KpiCard", options: { title: "Live" } }],
     };
 
-    expect(captureKey(live, true)).toContain("Live");
-    expect(captureKey(live, false)).not.toContain("Live");
+    expect(captureKey(live, true, {})).toContain("Live");
+    expect(captureKey(live, false, {})).not.toContain("Live");
   });
 });
 

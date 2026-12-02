@@ -130,6 +130,7 @@ function useWorkbenchEditing(
     selection,
     isHeld: locks.isHeld,
   });
+  const previewVariables = shallowRef<PreviewVariables>({});
   const overview = useMockupOverview({
     name: options.name,
     isOpen: mockup.isOverview,
@@ -139,15 +140,16 @@ function useWorkbenchEditing(
     drawing: computed(() =>
       history.previewing.value ? undefined : state.value?.firstPageDrawing,
     ),
+    variables: previewVariables,
   });
-  return { locks, editing, overview };
+  return { locks, editing, overview, previewVariables };
 }
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
 
 function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
-  { locks, editing, overview }: WorkbenchEditing,
+  { locks, editing, overview, previewVariables }: WorkbenchEditing,
 ) {
   const { spec, history, currentPage, isOverview, isReadOnly, isVirtual } =
     mockup;
@@ -226,7 +228,6 @@ function useWorkbenchCanvas(
     closePage: mockup.closePage,
   });
 
-  const previewVariables = shallowRef<PreviewVariables>({});
   const frame = useMockupPageFrame({
     editing,
     width: mockup.width,

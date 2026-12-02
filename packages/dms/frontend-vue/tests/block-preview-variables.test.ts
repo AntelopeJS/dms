@@ -1,18 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createApp,
-  defineComponent,
-  h,
-  isRef,
-  shallowRef,
-  type App,
-  type Ref,
-} from "vue";
+import { createApp, defineComponent, h, shallowRef, type App } from "vue";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
-  isRecord,
   MAX_PREVIEW_VARIABLE_LENGTH,
   MAX_PREVIEW_VARIABLES,
   parsePreviewMessage,
@@ -28,6 +19,7 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { previewVariablesOf } from "./helpers/mockup-workbench";
 
 const VARIABLES: PreviewVariables = {
   light: {
@@ -225,24 +217,6 @@ describe("the preview applying the variables", () => {
     expect(appliedRules()).toEqual({});
   });
 });
-
-/** The variables the mounted viewer's workbench hands its previews, as a mode component writes them. */
-function previewVariablesOf(viewer: MountedViewer): Ref<unknown> {
-  const root = viewer.host.querySelector("[data-dms-mockup-viewer]");
-  const instance =
-    root && "__vueParentComponent" in root
-      ? root.__vueParentComponent
-      : undefined;
-  const workbench =
-    isRecord(instance) && isRecord(instance.setupState)
-      ? instance.setupState.workbench
-      : undefined;
-  const variables = isRecord(workbench)
-    ? workbench.previewVariables
-    : undefined;
-  if (!isRef(variables)) throw new Error("The viewer drew no workbench");
-  return variables;
-}
 
 const ofType = (posted: PreviewInboundMessage[], type: string) =>
   posted.filter((sent) => sent.type === type);

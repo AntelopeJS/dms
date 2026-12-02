@@ -6,7 +6,10 @@ import {
   type ComputedRef,
   type Ref,
 } from "vue";
-import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import type {
+  PreviewBlockRect,
+  PreviewVariables,
+} from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -70,6 +73,8 @@ interface OverviewOptions {
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** What draws the first page as the server holds the spec; undefined while a past version is previewed. */
   drawing: Readonly<Ref<string | undefined>>;
+  /** The CSS variables the live frames draw with. */
+  variables: Readonly<Ref<PreviewVariables>>;
 }
 
 /** What labels a section's row: its category, none for the default section. */

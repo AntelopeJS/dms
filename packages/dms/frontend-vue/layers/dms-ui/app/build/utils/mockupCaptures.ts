@@ -2,6 +2,7 @@ import { shallowRef, type Ref, type ShallowRef } from "vue";
 import type {
   PreviewBlockRect,
   PreviewNavigation,
+  PreviewVariables,
 } from "./blockPreviewMessages";
 import type { MockupPageState } from "./mockup";
 import { mockupPageRender } from "./mockupFrame";
@@ -33,14 +34,20 @@ const NO_NAVIGATION: PreviewNavigation = { sections: [] };
 
 /**
  * What draws `page` alone: its own state as the preview is sent it, minus
- * the sidebar, and whether it reads real data. Another page changing, or
- * the pages' order or titles, leaves the key as it was; changing the page
- * itself, its theme or locale, or Real data does not.
+ * the sidebar, whether it reads real data, and the CSS variables it is drawn
+ * with. Another page changing, or the pages' order or titles, leaves the key
+ * as it was; changing the page itself, its theme or locale, Real data or the
+ * variables does not.
  */
-export function captureKey(page: MockupPageState, realData: boolean): string {
+export function captureKey(
+  page: MockupPageState,
+  realData: boolean,
+  variables: PreviewVariables,
+): string {
   return JSON.stringify([
     realData,
     mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
+    variables,
   ]);
 }
 

@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
@@ -30,6 +31,8 @@ export interface OverviewCaptureOptions {
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** What draws the first page of `pages` as the server holds the spec, or undefined while `pages` are not the spec's own, as when a past version is previewed: nothing is sent then. */
   drawing: Readonly<Ref<string | undefined>>;
+  /** The CSS variables the live frames draw with, which a capture is current for. */
+  variables: Readonly<Ref<PreviewVariables>>;
 }
 
 /**
@@ -45,8 +48,9 @@ export interface OverviewCaptureOptions {
  * the server with the drawing it shows, which keeps it beside the spec for
  * the cards of the Mockups page, and refuses it when the spec changed since.
  * The same capture is sent again when the drawing moves without its key. A
- * drawing of real rows is never sent, since `mockups/` is committed and read
- * by the AI. A newer capture cancels the send of an older one, a failed send
+ * drawing of real rows, or one drawn with CSS variables the editor has not
+ * written yet, is never sent, since `mockups/` is committed and read by the
+ * AI. A newer capture cancels the send of an older one, a failed send
  * is dropped, and a send outlives the Overview.
  */
 export function useOverviewCaptures(
@@ -75,14 +79,23 @@ export function useOverviewCaptures(
       new Map(
         options.pages.value.map((page) => [
           page.id,
-          captureKey(page, readsRealData(page, options.dataMode.value)),
+          captureKey(
+            page,
+            readsRealData(page, options.dataMode.value),
+            options.variables.value,
+          ),
         ]),
       ),
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
     const drawing = options.drawing.value;
-    if (!first || !drawing || readsRealData(first, options.dataMode.value))
+    if (
+      !first ||
+      !drawing ||
+      readsRealData(first, options.dataMode.value) ||
+      Object.keys(options.variables.value).length > 0
+    )
       return undefined;
     const page = first.id;
     const key = keys.value.get(page);
