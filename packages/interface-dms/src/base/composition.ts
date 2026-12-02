@@ -23,7 +23,12 @@ export const CompositionSchema = z.object({
     compositionTreeSchema.describe(
       "The atom the composition draws: { component, props, children, slots }, each child a node or a text.",
     ),
-    { label: "Tree", group: "content", widget: "json" },
+    {
+      label: "Tree",
+      group: "content",
+      widget: "json",
+      initial: { component: "DmsCardPanel", props: { title: "Composition" } },
+    },
   ),
 }) satisfies BlockOptionsFor<CompositionOptions>;
 
