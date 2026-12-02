@@ -143,14 +143,16 @@ function movedOff(backend) {
 }
 
 /**
- * Waits until a backend listens on its own port and answers
- * `/api/onboarding/informations` there.
+ * Waits until a backend listens on its own port, answers
+ * `/api/onboarding/informations` there and `provisioned` says its `default`
+ * tenant is provisioned.
  *
  * @param {import("./run-state.mjs").ServerRecord} backend The backend
- * @returns {Promise<void>} Resolves once it answers 200
+ * @param {() => Promise<boolean>} provisioned Whether the `default` tenant is provisioned, read at every poll
+ * @returns {Promise<void>} Resolves once the tenant is provisioned
  * @throws When it exits first, another process holds its port, its log says it listens on another port, or the timeout passes, naming its log
  */
-export async function waitForBackend(backend) {
+export async function waitForBackend(backend, provisioned) {
   const refused = movedOff(backend);
   await waitForOwnPort(backend.port, backend, READY_TIMEOUT_MS, refused);
   await waitForOk(
@@ -158,6 +160,21 @@ export async function waitForBackend(backend) {
     backend,
     READY_TIMEOUT_MS,
     refused,
+  );
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (!isAlive(backend.pid)) {
+      throw new Error(
+        `${backend.name}: the process exited first; see ${backend.log}`,
+      );
+    }
+    const reason = refused();
+    if (reason !== null) throw new Error(reason);
+    if (await provisioned()) return;
+    await sleep(READY_POLL_MS);
+  }
+  throw new Error(
+    `${backend.name}'s default tenant is still provisioning after ${READY_TIMEOUT_MS} ms; see ${backend.log}`,
   );
 }
 

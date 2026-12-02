@@ -74,6 +74,10 @@ const UNSUPPORTED_PROPERTIES = new Map([
     "group extension is not supported: declare the tokens in the group",
   ],
   ["$root", "root tokens are not supported: give the token a name"],
+  [
+    "$ref",
+    "JSON Pointer references are not supported: alias a whole token, such as {color.clay.800}",
+  ],
 ]);
 
 interface Overrides {

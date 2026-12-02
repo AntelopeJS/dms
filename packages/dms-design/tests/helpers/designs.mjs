@@ -98,13 +98,14 @@ export const onDisk = (t, files, links) => {
 };
 
 /**
- * @param {{ base?: object, light?: object, dark?: object, increased?: object, theme?: object }} tokens
+ * @param {{ base?: object, light?: object, dark?: object, normal?: object, increased?: object, theme?: object }} tokens
  * @returns {import("../../dist/index.js").DesignSource}
  */
 export const tokensDesign = ({
   base = {},
   light,
   dark,
+  normal,
   increased,
   theme = {},
 }) => {
@@ -122,11 +123,15 @@ export const tokensDesign = ({
       },
     };
   }
-  if (increased !== undefined) {
-    files["increased.tokens.json"] = increased;
-    modifiers["contrast"] = {
-      contexts: { normal: [], increased: [{ $ref: "increased.tokens.json" }] },
-    };
+  if (normal !== undefined || increased !== undefined) {
+    /** @type {Record<string, object[]>} */
+    const contexts = { normal: [], increased: [] };
+    for (const [context, tokens] of Object.entries({ normal, increased })) {
+      if (tokens === undefined) continue;
+      files[`${context}.tokens.json`] = tokens;
+      contexts[context] = [{ $ref: `${context}.tokens.json` }];
+    }
+    modifiers["contrast"] = { contexts };
   }
   const design = designOf({
     "theme.json": { ...theme, resolver: "design.resolver.json" },

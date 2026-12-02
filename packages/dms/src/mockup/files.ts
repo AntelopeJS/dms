@@ -13,6 +13,9 @@ export const ANNOTATIONS_FILE = "annotations.json";
 /** The base name of the image of a mockup's first page, which `.webp` or `.png` follows. */
 export const CAPTURE_BASENAME = "capture";
 
+/** What the image of a mockup's first page shows, in its directory. */
+export const CAPTURE_RECORD_FILE = "capture.json";
+
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
   return join(process.cwd(), "mockups");
