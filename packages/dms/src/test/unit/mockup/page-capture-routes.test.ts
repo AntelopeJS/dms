@@ -379,6 +379,25 @@ describe("[unit] mockup routes: the captures of a mockup that is deleted or rena
   });
 });
 
+/** Disk operations whose reads of a folder are refused with `EACCES` until `recover`, as a failing disk does on any platform. */
+function unreadableOnce() {
+  let isUnreadable = true;
+  const files: CaptureFiles = {
+    write: writeAtomically,
+    remove: (path) => rm(path, { force: true, recursive: true }),
+    list: (path) =>
+      isUnreadable
+        ? Promise.reject(Object.assign(new Error("denied"), { code: "EACCES" }))
+        : readdir(path),
+  };
+  return {
+    files,
+    recover: () => {
+      isUnreadable = false;
+    },
+  };
+}
+
 describe("[unit] page capture store", () => {
   const DESK = parseMockupName("desk");
   const HOME = new Set(["home"]);
@@ -436,6 +455,7 @@ describe("[unit] page capture store", () => {
         await writeAtomically(path, content);
       },
       remove: (path) => rm(path, { force: true, recursive: true }),
+      list: readdir,
     };
     let isStopped = false;
     try {
@@ -458,9 +478,8 @@ describe("[unit] page capture store", () => {
   });
 
   it("reads the folder again after a read that failed, so one disk error does not break the mockup's captures until the server restarts (fails when a rejected load is kept)", async () => {
-    const blocked = join(root, "cache");
-    await writeFile(blocked, "a file where the folder should be");
-    const store = new PageCaptureStore(blocked);
+    const disk = unreadableOnce();
+    const store = new PageCaptureStore(root, disk.files);
     let hasFailed = false;
     try {
       await store.view(desk(), HOME);
@@ -468,8 +487,7 @@ describe("[unit] page capture store", () => {
       hasFailed = true;
     }
 
-    await rm(blocked);
-    await mkdir(blocked);
+    disk.recover();
     await store.put(desk(), "home", parsed());
     const answer = await store.view(desk(), HOME);
 
@@ -485,6 +503,7 @@ describe("[unit] page capture store", () => {
       remove: async () => {
         throw Object.assign(new Error("denied"), { code: "EACCES" });
       },
+      list: readdir,
     };
     const store = new PageCaptureStore(root, refusing);
     await store.put(desk(), "home", parsed());
