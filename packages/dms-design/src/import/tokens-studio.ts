@@ -78,7 +78,7 @@ type Expansion = { readonly themed: boolean } & (
 
 const LOOP: Expansion = {
   failure: "its references loop back to it",
-  themed: false,
+  themed: true,
 };
 
 const THEMES = ["light", "dark"] as const;
