@@ -11,12 +11,18 @@ import {
 import { variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
 import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
+import { chooseInks, prepareOnColours } from "./on-colours";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import { type PublicVariable, publicVariables } from "./public-variables";
 import type { DesignSource } from "./read-design";
 import { type ResolvedToken, resolveTokens } from "./resolve";
-import { resolvedValues } from "./resolved-values";
+import {
+  resolvedValues,
+  type ValueReader,
+  valueReader,
+} from "./resolved-values";
+import { checkRolePalettes } from "./role-palettes";
 import type { SourceToken } from "./token-documents";
 
 /** A CSS block of the compiled design system: the set tokens, then one block per resolver input. */
@@ -135,6 +141,21 @@ const BLOCKS: readonly Block[] = [
   },
 ];
 
+const INK_BLOCKS = BLOCKS.filter((block) => block.layer === "dms");
+
+function blockNamed(name: CssBlock): Block {
+  const block = BLOCKS.find((candidate) => candidate.name === name);
+  if (block === undefined) throw new Error(`no CSS block ${name}`);
+  return block;
+}
+
+function fallbackOrders(block: Block): BlocksByPrecedence[] {
+  const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
+  return [classesOnRoot, darkOnDescendant].filter(
+    (order) => order !== undefined,
+  );
+}
+
 type ContextBlocks = {
   readonly [A in Axis]: Readonly<Record<AxisContext<A>, CssBlock>>;
 };
@@ -223,15 +244,13 @@ class Cascade {
     held: ReadonlyMap<string, string>,
     own: ReadonlySet<string>,
   ): void {
-    const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
-    const fallbackOrders = [classesOnRoot, darkOnDescendant].filter(
-      (order) => order !== undefined,
-    );
     const declarations = new Map<string, string>();
     for (const [variable, value] of held) {
       if (
         own.has(variable) ||
-        fallbackOrders.some((order) => this.fallback(order, variable) !== value)
+        fallbackOrders(block).some(
+          (order) => this.fallback(order, variable) !== value,
+        )
       ) {
         declarations.set(variable, value);
       }
@@ -302,7 +321,8 @@ export function compileDesign(
 ): CompiledDesign {
   const issues: DesignIssue[] = [];
   const inputRoles = resolveInputRoles(sources, dms.inputRoles ?? {}, issues);
-  const formulas = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const prepared = prepareFormulas(dms.formulas ?? {}, inputRoles, issues);
+  const onColours = prepareOnColours(dms.onColours ?? {}, inputRoles, issues);
   checkVariableNames(sources, issues);
   const tokens = new Map<DesignInput, ResolvedToken[]>();
   for (const { input } of BLOCKS) {
@@ -311,6 +331,36 @@ export function compileDesign(
   }
   const tokensOf = (input: DesignInput): ResolvedToken[] =>
     tokens.get(input) ?? [];
+  const roles = uiColors(sources);
+  const contextValues = (
+    block: Block,
+    blockFormulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
+  ): ValueReader => {
+    const held = formulasHeldBy(block, blockFormulas);
+    const fallbackInputs = new Set(
+      [...(block.fallbacks?.classesOnRoot ?? [])]
+        .reverse()
+        .map((name) => blockNamed(name).input),
+    );
+    fallbackInputs.delete(block.input);
+    const carried = [...fallbackInputs]
+      .flatMap(tokensOf)
+      .filter((token) => !held.has(token.variable));
+    return valueReader([...carried, ...tokensOf(block.input)], held, roles);
+  };
+  const inkContexts = INK_BLOCKS.map((block) => ({
+    block: block.name,
+    values: contextValues(block, prepared),
+    fallbackOrders: fallbackOrders(block),
+  }));
+  checkRolePalettes(roles, inkContexts, issues);
+  throwIssues(issues);
+  const inks = chooseInks(onColours, inkContexts, issues);
+  throwIssues(issues);
+  const formulas = new Map(prepared);
+  for (const [block, chosen] of inks) {
+    formulas.set(block, new Map([...(prepared.get(block) ?? []), ...chosen]));
+  }
   const contract = publicVariables(
     sources,
     [tokensOf(DEFAULT_INPUT), tokensOf(DARK_INPUT)],
@@ -325,8 +375,6 @@ export function compileDesign(
         .filter((token) => token.declaredBy === undefined)
         .map((token) => [token.variable, token.css]),
     );
-  const formulasOf = (blocks: readonly CssBlock[]): Map<string, string> =>
-    new Map(blocks.flatMap((block) => [...(formulas.get(block) ?? [])]));
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
@@ -338,26 +386,13 @@ export function compileDesign(
       ]),
     );
   }
-  const darkFormulas = formulasHeldBy(DARK_BLOCK, formulas);
-  const carriedIntoDark = tokensOf(DEFAULT_INPUT).filter(
-    (token) => !darkFormulas.has(token.variable),
-  );
-  const roles = uiColors(sources);
   return {
     css: cascade.css(),
     uiColors: roles,
     inputRoles: Object.fromEntries(inputRoles),
     resolved: {
-      light: resolvedValues(
-        tokensOf(DEFAULT_INPUT),
-        formulasOf(["base", "light"]),
-        roles,
-      ),
-      dark: resolvedValues(
-        [...carriedIntoDark, ...tokensOf(DARK_INPUT)],
-        darkFormulas,
-        roles,
-      ),
+      light: resolvedValues(contextValues(blockNamed("light"), formulas)),
+      dark: resolvedValues(contextValues(DARK_BLOCK, formulas)),
     },
     context: renderAgentContext({
       name: sources.findLast(

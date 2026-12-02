@@ -38,6 +38,8 @@ const RADIUS =
   "a Nuxt UI radius that Nuxt UI only inlines into its classes, declared so a <style> block can read it";
 const SCRIM =
   "an on-media scrim, which no view reads yet: overlays on pictures write black and white today";
+const ON_COLOUR =
+  "text on a role's solid fill, chosen by contrast at compile time, which no view reads yet: the theme writes each role's 950, or white on error, today";
 const HALO =
   "a small halo, which no view reads yet: controls write shadow-[0_0_0_3px_…] today";
 
@@ -61,6 +63,16 @@ for (const variable of [
   "--dms-on-scrim-light",
 ]) {
   ADDED[variable] = SCRIM;
+}
+for (const role of [
+  "primary",
+  "secondary",
+  "success",
+  "info",
+  "warning",
+  "error",
+]) {
+  ADDED[`--ui-on-${role}`] = ON_COLOUR;
 }
 for (const variable of ["--dms-halo-accent-sm", "--dms-halo-error-sm"]) {
   ADDED[variable] = HALO;

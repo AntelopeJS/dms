@@ -8,6 +8,7 @@ import {
 import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
 import { THEME_FILE } from "./envelope";
+import type { OnColour } from "./on-colours";
 import type { DesignSource } from "./read-design";
 
 /**
@@ -35,6 +36,11 @@ export interface DmsLayer {
    * `$extensions` `com.antelopejs.dms` `public`.
    */
   readonly publicFormulas?: Readonly<Record<string, string>>;
+  /**
+   * The variables that hold text on a fill, each with its fill and the inks
+   * to try, which the compiler chooses per scheme and contrast.
+   */
+  readonly onColours?: Readonly<Record<string, OnColour>>;
 }
 
 const BLOCK_NAMES: readonly CssBlock[] = [
@@ -114,6 +120,30 @@ function withInputRoles(
   });
 }
 
+export function formulaValue(
+  path: string,
+  variable: string,
+  formula: string,
+  inputRoles: ReadonlyMap<string, Role>,
+  issues: DesignIssue[],
+): string | undefined {
+  if (
+    !VARIABLE.test(variable) ||
+    formula.trim() === "" ||
+    OUTSIDE_A_VALUE.test(formula)
+  ) {
+    issues.push({
+      path,
+      message:
+        "a formula is a CSS custom property and a value without ; { or }",
+    });
+    return undefined;
+  }
+  return withInputRoles(formula, inputRoles, (message) =>
+    issues.push({ path, message }),
+  );
+}
+
 export function prepareFormulas(
   formulas: Formulas,
   inputRoles: ReadonlyMap<string, Role>,
@@ -130,25 +160,14 @@ export function prepareFormulas(
     }
     const resolved = new Map<string, string>();
     for (const [variable, formula] of Object.entries(declarations ?? {})) {
-      const path = `formulas.${block}.${variable}`;
-      if (
-        !VARIABLE.test(variable) ||
-        formula.trim() === "" ||
-        OUTSIDE_A_VALUE.test(formula)
-      ) {
-        issues.push({
-          path,
-          message:
-            "a formula is a CSS custom property and a value without ; { or }",
-        });
-        continue;
-      }
-      resolved.set(
+      const value = formulaValue(
+        `formulas.${block}.${variable}`,
         variable,
-        withInputRoles(formula, inputRoles, (message) =>
-          issues.push({ path, message }),
-        ),
+        formula,
+        inputRoles,
+        issues,
       );
+      if (value !== undefined) resolved.set(variable, value);
     }
     prepared.set(block, resolved);
   }

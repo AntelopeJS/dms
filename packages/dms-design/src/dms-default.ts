@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Role } from "./axes";
 import type { DmsLayer, Formulas } from "./formulas";
+import type { OnColour } from "./on-colours";
 import { type DesignSource, readDesign } from "./read-design";
 
 /**
@@ -20,6 +21,11 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly formulas: Formulas;
   /** The input roles the formulas read, each with the role it follows by default. */
   readonly inputRoles: Readonly<Record<string, Role>>;
+  /**
+   * Text on the solid fill of each role, as the dashboard theme paints the
+   * fills: the role's own dark end, then its 50, then black or white.
+   */
+  readonly onColours: Readonly<Record<string, OnColour>>;
   /** The formulas in the contract the DMS gives agents and sketches, each with what it is for. */
   readonly publicFormulas: Readonly<Record<string, string>>;
 }
@@ -52,8 +58,7 @@ const FORMULAS: Formulas = {
     "--dms-accent-fill": "var(--ui-color-primary-400)",
     "--dms-accent-fill-hover":
       "color-mix(in srgb, var(--ui-color-primary-400) 75%, var(--ui-color-primary-200))",
-    "--dms-accent-on-fill":
-      "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
+    "--ui-on-primary": "var(--dms-accent-on-fill)",
     "--ui-success": "var(--ui-color-success-700)",
     "--ui-warning": "var(--ui-color-warning-700)",
     "--ui-error": "var(--ui-color-error-700)",
@@ -187,6 +192,28 @@ const FORMULAS: Formulas = {
   },
 };
 
+function roleInk(role: Role, step: number): OnColour {
+  return {
+    fill: `var(--ui-color-${role}-${step})`,
+    inks: [`var(--ui-color-${role}-950)`, `var(--ui-color-${role}-50)`],
+  };
+}
+
+const ON_COLOURS = {
+  "--dms-accent-on-fill": {
+    fill: "var(--dms-accent-fill)",
+    inks: [
+      "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)",
+      "var(--ui-color-primary-50)",
+    ],
+  },
+  "--ui-on-secondary": roleInk("secondary", 400),
+  "--ui-on-success": roleInk("success", 500),
+  "--ui-on-info": roleInk("info", 400),
+  "--ui-on-warning": roleInk("warning", 400),
+  "--ui-on-error": roleInk("error", 500),
+} as const satisfies Readonly<Record<string, OnColour>>;
+
 const PUBLIC_FORMULAS = {
   "--ui-primary":
     "Text, icons and rings in the primary color on the default surfaces.",
@@ -207,6 +234,13 @@ const PUBLIC_FORMULAS = {
     "The fill of primary solid buttons and checked controls.",
   "--dms-accent-fill-hover": "The accent fill under the pointer.",
   "--dms-accent-on-fill": "Text and icons on the accent fill.",
+  "--ui-on-primary":
+    "Text and icons on a primary solid fill, the accent fill: --dms-accent-on-fill.",
+  "--ui-on-secondary": "Text and icons on a secondary solid fill.",
+  "--ui-on-success": "Text and icons on a success solid fill.",
+  "--ui-on-info": "Text and icons on an info solid fill.",
+  "--ui-on-warning": "Text and icons on a warning solid fill.",
+  "--ui-on-error": "Text and icons on an error solid fill.",
   "--dms-accent-tint":
     "A translucent accent wash: selected rows, active items, hovered drop zones.",
   "--dms-accent-tint-strong": "A stronger accent wash.",
@@ -244,6 +278,7 @@ export function dmsDefaultDesign(): DmsDefaultDesign {
   return {
     sources: [source],
     formulas: FORMULAS,
+    onColours: ON_COLOURS,
     inputRoles: INPUT_ROLES,
     publicFormulas: PUBLIC_FORMULAS,
   };

@@ -220,6 +220,17 @@ export const srgb = (hex, alpha) => {
 };
 
 /**
+ * @param {(step: number) => string} hexOf
+ */
+export const palette = (hexOf) =>
+  Object.fromEntries(
+    [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((step) => [
+      step,
+      { $type: "color", $value: srgb(hexOf(step)) },
+    ]),
+  );
+
+/**
  * @param {readonly (string | undefined)[]} texts
  * @returns {string[]}
  */
