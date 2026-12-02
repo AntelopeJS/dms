@@ -14,12 +14,15 @@ const LAYOUT = join(
   "../../../dms/frontend-vue/layers/dms-layout/app",
 );
 
+/** @typedef {import("../../dist/index.js").CssBlock} CssBlock */
 /** @typedef {import("../../dist/index.js").DmsDefaultDesign} DmsDefaultDesign */
+/** @typedef {CssBlock | `outside${string}`} DeclarationBlock */
+/** @typedef {`${CssBlock} --${string}`} NotTokenKey */
 
 /**
  * @typedef {object} Declaration
  * @property {string} file
- * @property {string} block The CSS block it sits in, or `outside …`.
+ * @property {DeclarationBlock} block
  * @property {string} variable
  * @property {string} value
  */
@@ -30,7 +33,7 @@ const LAYOUT = join(
  * @property {string} reason
  */
 
-/** @type {readonly (readonly [string, string])[]} */
+/** @type {readonly (readonly [CssBlock, string])[]} */
 const SELECTORS = [
   ["base", ":root, :host"],
   ["light", ":root"],
@@ -64,7 +67,7 @@ const normalize = (value) =>
 
 /**
  * @param {import("postcss").Declaration} declaration
- * @returns {string}
+ * @returns {DeclarationBlock}
  */
 const blockOfDeclaration = (declaration) => {
   const parent = declaration.parent;
@@ -89,10 +92,6 @@ const blockOfDeclaration = (declaration) => {
 };
 
 /**
- * The custom properties the dashboard's stylesheets declare: `main.css` and
- * the stylesheets it imports by relative path, each declaration with its
- * block, or `outside …` when it sits in no token block.
- *
  * @returns {Declaration[]}
  */
 export const layoutDeclarations = () => {
@@ -121,8 +120,6 @@ export const layoutDeclarations = () => {
 };
 
 /**
- * The palette of each role in `dmsColors()` of the layout's `app.config.ts`.
- *
  * @returns {Record<string, string>}
  */
 export const appConfigColors = () => {
@@ -205,10 +202,6 @@ const shadowLayer = (text) => {
 };
 
 /**
- * The DTCG token a fixed CSS value stands for, or undefined when no DTCG type
- * holds it: colors, lengths, durations, easing curves, font stacks and
- * shadows, the forms the dashboard's stylesheets write.
- *
  * @param {string} variable
  * @param {string} text
  * @returns {{ $type: string, $value: unknown } | undefined}
@@ -278,7 +271,7 @@ const contrastTargets = (dms) =>
  * @typedef {object} Coverage
  * @property {DmsDefaultDesign} dms
  * @property {ReadonlyMap<string, ReadonlyMap<string, string>>} compiled
- * @property {Readonly<Record<string, NotToken>>} notTokens
+ * @property {ReadonlyMap<string, NotToken>} notTokens
  */
 
 /**
@@ -302,7 +295,7 @@ const declarationFinding = (
   { dms, compiled, notTokens },
 ) => {
   const where = `${file} ${block} ${variable}`;
-  const classified = notTokens[`${block} ${variable}`];
+  const classified = notTokens.get(`${block} ${variable}`);
   const output = compiled.get(block)?.get(variable);
   if (classified?.kept === "layout") {
     return [...compiled.values()].some((map) => map.has(variable))
@@ -331,23 +324,24 @@ const declarationFinding = (
 };
 
 /**
- * Checks the DMS default against the stylesheet declarations: each fixed
- * value compiles from a token to the same CSS, each formula compiles
- * verbatim, each other fixed value is classified with where it lives and
- * why, and the DMS default compiles nothing else but the per-theme values
- * its contrast modifier aliases. Returns one finding per problem.
- *
  * @param {readonly Declaration[]} declarations
  * @param {DmsDefaultDesign} dms
- * @param {Readonly<Record<string, NotToken>>} notTokens By `<block> <variable>`.
+ * @param {Readonly<Partial<Record<NotTokenKey, NotToken>>>} notTokens
  * @returns {string[]}
  */
 export const coverageFindings = (declarations, dms, notTokens) => {
   const css = compileDesign(dms.sources, dms).css;
+  /** @type {ReadonlyMap<string, ReadonlyMap<string, string>>} */
   const compiled = new Map(
     SELECTORS.map(([block, selector]) => [block, blockOf(css, selector)]),
   );
-  const coverage = { dms, compiled, notTokens };
+  /** @type {ReadonlyMap<string, NotToken>} */
+  const classified = new Map(
+    Object.entries(notTokens).flatMap(([key, notToken]) =>
+      notToken === undefined ? [] : [[key, notToken]],
+    ),
+  );
+  const coverage = { dms, compiled, notTokens: classified };
   const declared = new Set(
     declarations.map(({ block, variable }) => `${block} ${variable}`),
   );
@@ -356,7 +350,7 @@ export const coverageFindings = (declarations, dms, notTokens) => {
     ...declarations.flatMap(
       (declaration) => declarationFinding(declaration, coverage) ?? [],
     ),
-    ...Object.entries(notTokens).flatMap(([key, { reason }]) =>
+    ...[...classified].flatMap(([key, { reason }]) =>
       declared.has(key)
         ? []
         : [`${key}: classified (${reason}) but no stylesheet declares it`],

@@ -13,7 +13,7 @@ const NO_GLOW_IN_LIGHT =
 const ICON_ASSET =
   "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value";
 
-/** @type {Record<string, import("./helpers/layout.mjs").NotToken>} */
+/** @type {Partial<Record<import("./helpers/layout.mjs").NotTokenKey, import("./helpers/layout.mjs").NotToken>>} */
 const NOT_TOKENS = {
   "light --ui-radius": {
     kept: "formula",
@@ -51,6 +51,7 @@ await test("a stylesheet change the DMS default does not follow is one finding t
         ? { ...declaration, value }
         : declaration,
     );
+  /** @type {{ declarations: import("./helpers/layout.mjs").Declaration[], finding: string }[]} */
   const cases = [
     {
       declarations: [
