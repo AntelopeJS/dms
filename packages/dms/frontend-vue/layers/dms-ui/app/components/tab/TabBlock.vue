@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { onMounted, watch } from "vue";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import type { TabProps } from "../../composables/tab/types";
 import { type TabBadges, TabVariant } from "../../composables/tab/types/props";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { confirmLeave } from "../../build/composables/unsaved-changes/registry";
+import { useDragScroll } from "../../build/composables/scroll/useDragScroll";
 import { useComposedText } from "../../../../dms-core/app/composables/translation/useComposedText";
 import type { BadgeProps } from "@nuxt/ui";
 
@@ -109,6 +111,23 @@ const {
 useTabShortcuts({ items: props.items, goToTab });
 
 const root = useTemplateRef<HTMLElement>("root");
+
+const tabList = computed(() =>
+  props.orientation === AxeOrientation.horizontal
+    ? root.value?.querySelector<HTMLElement>('[role="tablist"]')
+    : undefined,
+);
+const { reveal } = useDragScroll(tabList);
+
+function revealActiveTab(instant: boolean): void {
+  const tab = tabList.value?.querySelector<HTMLElement>(
+    '[role="tab"][aria-selected="true"]',
+  );
+  if (tab) reveal(tab, { instant });
+}
+
+watch(activeTab, () => revealActiveTab(false), { flush: "post" });
+onMounted(() => revealActiveTab(true));
 
 async function selectTab(value: string | number): Promise<void> {
   const next = String(value);
