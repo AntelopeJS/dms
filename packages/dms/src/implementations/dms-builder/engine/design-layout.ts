@@ -84,6 +84,8 @@ export interface DesignFiles {
   directory: string;
   /** The text of each file of the layout, by its path in the directory. */
   texts: ReadonlyMap<string, string>;
+  /** The first file of the layout that is not one to read: a folder, or a link out of the directory. */
+  refused: FileProblem | undefined;
   version: string;
 }
 
@@ -91,12 +93,34 @@ export function designDirectory(): string {
   return path.join(resolveProjectRoot(), DESIGN_DIRECTORY);
 }
 
-function readText(filePath: string): string | undefined {
-  try {
-    return fs.readFileSync(filePath, "utf8");
-  } catch {
-    return undefined;
+function isInside(directory: string, filePath: string): boolean {
+  const relative = path.relative(directory, filePath);
+  return (
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
+
+type FileRead =
+  | { kind: "missing" }
+  | { kind: "text"; text: string }
+  | { kind: "refused"; message: string };
+
+/** Reads a file of the directory whose real path is `root`, as `readDesign` does: never through a link out of it. */
+function readInside(root: string, file: string): FileRead {
+  const filePath = path.join(root, file);
+  if (!fs.existsSync(filePath)) return { kind: "missing" };
+  const real = fs.realpathSync(filePath);
+  if (!isInside(root, real)) {
+    return {
+      kind: "refused",
+      message: "leads out of the design directory through a link",
+    };
   }
+  return fs.statSync(real).isFile()
+    ? { kind: "text", text: fs.readFileSync(real, "utf8") }
+    : { kind: "refused", message: "is not a file" };
 }
 
 /** Hash of the texts of the layout's files, a missing file reading as empty. */
@@ -108,12 +132,17 @@ export function designVersion(texts: ReadonlyMap<string, string>): string {
 
 export function readDesignFiles(): DesignFiles {
   const directory = designDirectory();
+  const root = fs.existsSync(directory)
+    ? fs.realpathSync(directory)
+    : directory;
   const texts = new Map<string, string>();
+  let refused: FileProblem | undefined;
   for (const file of LAYOUT_FILES) {
-    const text = readText(path.join(directory, file));
-    if (text !== undefined) texts.set(file, text);
+    const read = readInside(root, file);
+    if (read.kind === "text") texts.set(file, read.text);
+    if (read.kind === "refused") refused ??= { file, message: read.message };
   }
-  return { directory, texts, version: designVersion(texts) };
+  return { directory, texts, refused, version: designVersion(texts) };
 }
 
 export function isJsonObject(
@@ -189,9 +218,13 @@ function withoutBuilderFields(theme: DesignJsonObject): DesignJsonObject {
 /**
  * The project's design as a {@link DesignDocument}, read from its files. A
  * design in another layout gives the reason the builder cannot write it; a
- * file of the layout that is not a JSON object gives its problem.
+ * file of the layout that is not a JSON object, or not one to read, gives its
+ * problem.
  */
 export function readDocument(files: DesignFiles): ReadDocument {
+  if (files.refused !== undefined) {
+    return { kind: "problem", problem: files.refused };
+  }
   const theme = parseObject(files.texts, THEME_FILE);
   if (theme.kind === "problem") return theme;
   const themeJson = theme.kind === "object" ? theme.json : {};

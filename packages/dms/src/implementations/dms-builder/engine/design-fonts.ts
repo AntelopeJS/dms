@@ -58,7 +58,7 @@ export function hostedFontsOf(project: DesignSource | undefined): HostedFont[] {
     (project?.layers ?? []).flatMap((layer) =>
       layer.tokens.flatMap(({ value }) =>
         value.kind === "literal" && value.type === "fontFamily"
-          ? [value.literal[0]?.toLowerCase()]
+          ? value.literal.slice(0, 1).map((family) => family.toLowerCase())
           : [],
       ),
     ),

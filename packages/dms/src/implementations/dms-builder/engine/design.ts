@@ -5,6 +5,7 @@ import {
   DesignError,
   type DesignIssue,
   type DesignSource,
+  type DmsDefaultDesign,
   dmsDefaultDesign,
   type HostedFont,
   parseDesign,
@@ -34,6 +35,7 @@ import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
   DESIGN_DIRECTORY,
+  designVersion,
   documentTexts,
   type FileProblem,
   readDesignFiles,
@@ -49,7 +51,10 @@ import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
 
-function issuePointer(file: string | undefined, at: string | undefined) {
+function issuePointer(
+  file: string | undefined,
+  at: string | undefined,
+): string {
   const location = `${DESIGN_DIRECTORY}/${file ?? THEME_FILE}`;
   return at === undefined
     ? location
@@ -80,9 +85,9 @@ function fileProblem({ file, message }: FileProblem): OpResult<never> {
  * problems, each with its file, when it does not compile.
  */
 function compileOver(
+  dms: DmsDefaultDesign,
   project: () => DesignSource | undefined,
 ): CompiledDesign | readonly DesignIssue[] {
-  const dms = dmsDefaultDesign();
   try {
     const source = project();
     return compileDesign(
@@ -114,7 +119,9 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
 
 export async function getDesign(): Promise<OpResult<DesignStructure>> {
   const files = readDesignFiles();
-  const compiled = compileOver(() => readDesign(files.directory));
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(files.directory),
+  );
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
   const read = readDocument(files);
   if (read.kind === "problem") return fileProblem(read.problem);
@@ -262,8 +269,9 @@ function planUpdate(
   if (brand?.kind === "refused") return invalidConfig(brand.issues);
   if (brand !== undefined) updated.theme = brand.theme;
   const texts = documentTexts(updated);
+  const dms = dmsDefaultDesign();
   let source: DesignSource | undefined;
-  const after = compileOver(() => {
+  const after = compileOver(dms, () => {
     source = parseTexts(texts);
     return source;
   });
@@ -272,7 +280,7 @@ function planUpdate(
     texts,
     logos: brand?.logos,
     source,
-    before: compileOver(() => parseTexts(files.texts)),
+    before: compileOver(dms, () => parseTexts(files.texts)),
     after,
   };
 }
@@ -306,11 +314,13 @@ function updatedResult(
   plan: PlannedUpdate,
   changes: FileChange[],
 ): OpResult<DesignUpdated> {
-  const { before, after } = plan;
+  const { texts, before, after } = plan;
+  const written = new Map<string, string>();
+  for (const [file, text] of texts) if (text !== null) written.set(file, text);
   const result: OpResult<DesignUpdated> = {
     ok: true,
     data: {
-      version: readDesignFiles().version,
+      version: designVersion(written),
       colors: { ...after.uiColors },
       changed: isCompiled(before)
         ? changedValues(before, after)

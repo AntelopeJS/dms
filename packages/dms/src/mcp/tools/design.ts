@@ -1,4 +1,4 @@
-import { HOSTED_FONTS } from "@antelopejs/dms-design";
+import { HOSTED_FONTS, type Role, ROLES } from "@antelopejs/dms-design";
 import {
   CreateFrontendLayer,
   type DesignStructure,
@@ -9,16 +9,6 @@ import { z } from "zod";
 import { JsonObjectSchema } from "../json";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
-
-const ROLES = [
-  "primary",
-  "secondary",
-  "success",
-  "info",
-  "warning",
-  "error",
-  "neutral",
-] as const;
 
 const VARIABLES = z
   .array(z.string())
@@ -47,21 +37,18 @@ function selectedValues(
 /** The structure as the agent reads it: the compiled values of the variables it asked for alone. */
 function shownStructure(
   structure: DesignStructure,
-  patterns: readonly string[] | undefined,
+  patterns: readonly string[],
 ): DesignStructure {
-  const { values, ...compiled } = structure.compiled;
+  const { values } = structure.compiled;
   return {
     ...structure,
-    compiled:
-      patterns === undefined
-        ? { ...compiled, values: { light: {}, dark: {} } }
-        : {
-            ...compiled,
-            values: {
-              light: selectedValues(values.light, patterns),
-              dark: selectedValues(values.dark, patterns),
-            },
-          },
+    compiled: {
+      ...structure.compiled,
+      values: {
+        light: selectedValues(values.light, patterns),
+        dark: selectedValues(values.dark, patterns),
+      },
+    },
   };
 }
 
@@ -79,7 +66,7 @@ const getDesign = defineTool({
       ? textResult(
           JSON.stringify({
             ...answer,
-            data: shownStructure(answer.data, variables),
+            data: shownStructure(answer.data, variables ?? []),
           }),
         )
       : opResult(answer);
@@ -135,7 +122,7 @@ const THEME_PATCH = z
         warning: PALETTE,
         error: PALETTE,
         neutral: PALETTE,
-      } satisfies Record<(typeof ROLES)[number], typeof PALETTE>)
+      } satisfies Record<Role, typeof PALETTE>)
       .nullable()
       .optional(),
     inputRoles: z

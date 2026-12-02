@@ -9,7 +9,7 @@ import { z } from "zod";
 import { LOGO_SLOTS } from "./design-logo-files";
 
 /** The longest action an update may name, in characters. */
-export const MAX_ACTION_LENGTH = 200;
+const MAX_ACTION_LENGTH = 200;
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 

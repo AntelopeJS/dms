@@ -114,6 +114,17 @@ export function readDesignFile(relative: string): string {
   return fs.readFileSync(designPath(relative), "utf8");
 }
 
+/** Makes a file of `design/` a link to `target`, relative to the link. */
+export function linkDesignFile(relative: string, target: string): void {
+  fs.mkdirSync(path.dirname(designPath(relative)), { recursive: true });
+  fs.symlinkSync(target, designPath(relative));
+}
+
+/** Whether a file of `design/` is still a link. */
+export function isDesignLink(relative: string): boolean {
+  return fs.lstatSync(designPath(relative)).isSymbolicLink();
+}
+
 /** The JSON object a design file holds. */
 export function readDesignJson(relative: string): JsonObject {
   return JsonObjectSchema.parse(JSON.parse(readDesignFile(relative)));
