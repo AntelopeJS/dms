@@ -8,12 +8,14 @@ import {
   type GridDeclaredColumns,
 } from "./constants";
 import {
+  GRID_DEFAULT_GAP,
   GRID_DEFAULT_MIN_COLUMN_WIDTH,
   gridColumnsTemplate,
   gridResponsiveStyles,
   gridScopeId,
   GridResponsiveStyle,
 } from "./columns";
+import { cssLength } from "../../build/utils/renderSafety";
 
 interface GridProps extends DefaultComponentProps {
   gap?: string;
@@ -21,9 +23,14 @@ interface GridProps extends DefaultComponentProps {
 }
 
 const props = withDefaults(defineProps<GridProps>(), {
-  gap: "1rem",
+  gap: GRID_DEFAULT_GAP,
   minColumnWidth: GRID_DEFAULT_MIN_COLUMN_WIDTH,
 });
+
+const gap = computed(() => cssLength(props.gap) ?? GRID_DEFAULT_GAP);
+const minColumnWidth = computed(
+  () => cssLength(props.minColumnWidth) ?? GRID_DEFAULT_MIN_COLUMN_WIDTH,
+);
 
 /**
  * Keyed by row rather than appended to: a list that only grows keeps counting
@@ -47,9 +54,6 @@ const maxColumns = computed(() => {
   return Math.max(1, ...counts);
 });
 
-const gapRef = computed(() => props.gap);
-const minColumnWidthRef = computed(() => props.minColumnWidth);
-
 provide<GridContext>(GRID_CONTEXT, {
   setRowColumnCount: (row: symbol, columnCount: number) => {
     rowColumnCounts.value.set(row, columnCount);
@@ -58,12 +62,12 @@ provide<GridContext>(GRID_CONTEXT, {
     rowColumnCounts.value.delete(row);
   },
   maxColumns,
-  gap: gapRef,
-  minColumnWidth: minColumnWidthRef,
+  gap,
+  minColumnWidth,
 });
 
 const columnsTemplate = computed(() =>
-  gridColumnsTemplate(maxColumns.value, props.gap, props.minColumnWidth),
+  gridColumnsTemplate(maxColumns.value, gap.value, minColumnWidth.value),
 );
 
 const scope = gridScopeId(props.componentId || useId());
@@ -71,15 +75,15 @@ const responsiveStyles = computed(() =>
   gridResponsiveStyles(
     scope,
     maxColumns.value,
-    props.gap,
-    props.minColumnWidth,
+    gap.value,
+    minColumnWidth.value,
   ),
 );
 
 const gridStyle = computed(() => ({
   display: "grid",
   gridTemplateColumns: columnsTemplate.value,
-  gap: props.gap,
+  gap: gap.value,
   width: "100%",
   containerType: "inline-size",
   containerName: scope,

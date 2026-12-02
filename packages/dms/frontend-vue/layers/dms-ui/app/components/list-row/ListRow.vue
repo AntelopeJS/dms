@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { type Slot, computed, resolveComponent, useSlots } from "vue";
+import { type Slot, computed, useSlots } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
+import { safeLinkTarget } from "../../build/utils/link";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
@@ -239,10 +241,11 @@ const ui = computed(() =>
   }),
 );
 
+const linkTo = computed(() =>
+  props.bare ? undefined : safeLinkTarget(props.to),
+);
 const rootTag = computed(() =>
-  props.to && !props.bare
-    ? resolveComponent("DmsLink")
-    : safeTag(props.as, "div"),
+  linkTo.value ? publicComponent("DmsAutoLink") : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),
@@ -252,7 +255,7 @@ const unreadText = computed(
 <template>
   <component
     :is="rootTag"
-    :to="props.to && !props.bare ? props.to : undefined"
+    :to="linkTo"
     :class="ui.root()"
     v-bind="atomMarker({ listRow: 'default' })"
   >

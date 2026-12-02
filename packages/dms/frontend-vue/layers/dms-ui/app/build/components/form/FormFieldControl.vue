@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageLink } from "../../composables/page/pageUrlValues";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import type {
   FormField,
@@ -51,10 +52,9 @@ const localeTexts = computed(() => {
   const value = ownValue(state.value, props.field.id);
   return isLocaleTexts(value) ? value : undefined;
 });
-const component = computed(() => {
-  const name = props.field.component.componentName;
-  return name ? resolveDmsComponent(name) || name : null;
-});
+const component = computed(() =>
+  resolveDataComponent(props.field.component, resolveDmsComponent),
+);
 
 const hint = computed(() =>
   props.field.hint && !isDisabled.value

@@ -2,6 +2,9 @@
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import type { Data } from "../../build/components/table/TableRoot.vue";
 import type { ComponentInfo } from "#dms-core/app/types/page";
+import { resolveDataComponent } from "../../build/utils/dataComponent";
+import { cssLength } from "../../build/utils/renderSafety";
+import { uiColorVar } from "../../build/utils/tone";
 import type { RowActionConfig } from "#dms-core/app/types/row-action";
 import SortableList, {
   type SortableListChange,
@@ -108,8 +111,7 @@ const groupColumn = computed(() =>
   props.columns.find((col) => col.accessorKey === groupByField.value),
 );
 
-const dotColor = (color?: string) =>
-  color ? `var(--ui-${color})` : NEUTRAL_DOT_COLOR;
+const dotColor = (color?: string) => uiColorVar(color) ?? NEUTRAL_DOT_COLOR;
 
 const boardColumns = computed<KanbanColumnDef[]>(() => {
   const column = groupColumn.value;
@@ -367,11 +369,9 @@ const customCardProps = (item: T, groupValue: string) => {
   };
 };
 
-const customCardComponent = computed(() => {
-  const componentName = props.cardComponent?.componentName;
-  if (!componentName) return undefined;
-  return resolveDmsComponent(componentName) || componentName;
-});
+const customCardComponent = computed(() =>
+  resolveDataComponent(props.cardComponent, resolveDmsComponent),
+);
 
 const cardColumns = computed(() =>
   cardFieldColumns(props.columns, props.cardFields, {
@@ -454,7 +454,9 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 
         <div
           class="flex flex-col overflow-y-auto p-2"
-          :style="{ maxHeight: columnMaxHeight ?? DEFAULT_COLUMN_MAX_HEIGHT }"
+          :style="{
+            maxHeight: cssLength(columnMaxHeight) ?? DEFAULT_COLUMN_MAX_HEIGHT,
+          }"
         >
           <div
             v-if="isBoardLoading && !cells[col.value]"

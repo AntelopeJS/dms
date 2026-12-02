@@ -159,18 +159,6 @@ describe("the seven attacks a page tree can carry", () => {
     expect(executable(host)).toBeNull();
   });
 
-  it.each(["data-dms-atom", "data-dms-atom-variant", "DATA-DMS-ATOM"])(
-    "refuses %s, so a page cannot pass an element off as an atom (fails when an option overrides the card's marker)",
-    async (key) => {
-      const host = await renderNode({
-        componentName: "DmsCardPanel",
-        options: { [key]: "badge" },
-      });
-      expect(issueOf(host)).toBe("dms.block_preview.unsafe_option");
-      expect(host.querySelector("[data-dms-atom]")).toBeNull();
-    },
-  );
-
   it("refuses an onclick string (fails when an event handler attribute reaches the element)", async () => {
     const host = await renderNode({
       componentName: "DmsCardPanel",
@@ -512,15 +500,13 @@ describe("stack values written into style", () => {
       "50%",
     ]);
     expect(
-      [LEAK, "12", "-4px", "12 px", "calc(1px)", "var(--gap)", ""].map(
-        cssLength,
-      ),
+      [LEAK, "12", "-4px", "12 px", "url(x)", "var(--gap)", ""].map(cssLength),
     ).toEqual(Array(7).fill(undefined));
   });
 });
 
 describe("option keys a page node may not set", () => {
-  it("refuses keys Vue writes into the element as markup, script or style, in any case (fails when the browser's lowercasing reopens one)", () => {
+  it("refuses keys Vue writes into the element as markup, script or style, and an atom's marker, in any case (fails when the browser's lowercasing reopens one)", () => {
     const refused = [
       "innerHTML",
       "textContent",
@@ -534,6 +520,8 @@ describe("option keys a page node may not set", () => {
       "onmouseOver",
       ".innerHTML",
       "^onclick",
+      "data-dms-atom",
+      "DATA-DMS-ATOM-VARIANT",
     ];
     expect(refused.filter((key) => !isUnsafeOptionKey(key))).toEqual([]);
   });

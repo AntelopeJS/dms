@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends Data">
-import { computed, type Component, type VNodeChild } from "vue";
+import { computed, type VNodeChild } from "vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type { KeyValueItem } from "../../../components/key-value-list/KeyValueList.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { useColumnValueRenderer } from "../../composables/data-types/useColumnValueRenderer";
 import type {
   TableViewColumn,
@@ -78,11 +79,9 @@ const columnByKey = computed(
   () => new Map(fields.value.map(({ column }) => [column.accessorKey, column])),
 );
 
-const detailComponent = computed<Component | string | undefined>(() => {
-  const name = props.config.component?.componentName;
-  if (!name) return undefined;
-  return resolveDmsComponent(name) || name;
-});
+const detailComponent = computed(() =>
+  resolveDataComponent(props.config.component, resolveDmsComponent),
+);
 
 function renderField({ id: key, fullWidth }: KeyValueItem): VNodeChild {
   const column = key ? columnByKey.value.get(key) : undefined;

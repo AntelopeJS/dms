@@ -13,6 +13,7 @@ import type {
   TableUrlFilter,
 } from "./TableRoot.vue";
 import TableMenuFilter from "./MenuFilter.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { formatFilterValue } from "../../composables/table/utils/formatFilterValue";
 import { filterEditorValue } from "../../composables/table/utils/filterEditorValue";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
@@ -109,11 +110,6 @@ const resolveFilterComponent = (filter: TableFilter) => {
     : opts.items;
 
   return { ...candidate, options: { ...opts, placeholder, items } };
-};
-
-const resolveAsyncComponent = (componentName?: string) => {
-  if (!componentName) return null;
-  return resolveDmsComponent(componentName) || componentName;
 };
 
 const updateFilterValue = (index: number, value: TableFilter["value"]) => {
@@ -283,8 +279,9 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
               <Suspense>
                 <Component
                   :is="
-                    resolveAsyncComponent(
-                      resolveFilterComponent(filter)?.componentName,
+                    resolveDataComponent(
+                      resolveFilterComponent(filter),
+                      resolveDmsComponent,
                     )
                   "
                   v-if="resolveFilterComponent(filter)"

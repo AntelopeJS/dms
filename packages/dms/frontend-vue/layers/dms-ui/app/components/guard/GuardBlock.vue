@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
+import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
+import { unsafeOptionKey } from "../../build/utils/boundOptions";
 import {
   type GuardCondition,
   type GuardFallback,
@@ -49,6 +51,8 @@ const DEFAULT_FALLBACKS: Record<
   }),
 };
 
+const refusedFallbackOption = computed(() => unsafeOptionKey(props.fallback));
+
 const fallback = computed<GuardFallback | null>(() => {
   const current = state.value;
   if (!current) return null;
@@ -62,7 +66,15 @@ const fallback = computed<GuardFallback | null>(() => {
 
 <template>
   <div class="space-y-6" data-dms-guard>
-    <DmsEmptyStateBlock v-if="fallback" v-bind="fallback" />
+    <BlockPreviewIssue
+      v-if="fallback && refusedFallbackOption"
+      :issue="{
+        key: 'unsafe_option',
+        name: 'Guard',
+        value: refusedFallbackOption,
+      }"
+    />
+    <DmsEmptyStateBlock v-else-if="fallback" v-bind="fallback" />
     <slot v-else />
   </div>
 </template>

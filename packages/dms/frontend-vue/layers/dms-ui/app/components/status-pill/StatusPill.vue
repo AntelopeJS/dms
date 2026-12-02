@@ -8,6 +8,7 @@ import {
   DMS_TONE_SOFT,
   DMS_TONE_TEXT,
   isDmsTone,
+  uiColorVar,
 } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -77,8 +78,8 @@ const toneClass = computed(() => {
 });
 
 const customStyle = computed(() => {
-  if (isKnownTone.value) return undefined;
-  const color = `var(--ui-${props.tone})`;
+  const color = uiColorVar(props.tone);
+  if (isKnownTone.value || !color) return undefined;
   return {
     color,
     backgroundColor:

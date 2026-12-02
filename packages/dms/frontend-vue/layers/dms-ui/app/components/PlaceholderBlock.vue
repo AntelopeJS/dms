@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { cssLength } from "../build/utils/renderSafety";
+
 interface PlaceholderProps {
   label?: string;
   height?: string;
@@ -20,11 +22,14 @@ const props = withDefaults(defineProps<PlaceholderProps>(), {
  * cell, and a layout laid out with these could not be read for what it will be.
  * A given height still wins, and a floor keeps a lone one visible.
  */
-const box = computed(() => ({
-  height: props.height,
-  minHeight: props.height ? undefined : MIN_HEIGHT,
-  width: props.width,
-}));
+const box = computed(() => {
+  const height = cssLength(props.height);
+  return {
+    height,
+    minHeight: height ? undefined : MIN_HEIGHT,
+    width: cssLength(props.width),
+  };
+});
 </script>
 
 <template>
