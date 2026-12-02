@@ -805,6 +805,7 @@
       "invalid_prop": "{name} n’a pas été affiché : sa propriété « {value} » sort de ce qu’une composition peut lui passer.",
       "invalid_node": "Un nœud de composition n’a pas été affiché : ce n’est ni un atome ni un texte.",
       "too_many_nodes": "La composition n’a pas été affichée : elle dessine plus de {value} atomes.",
+      "too_deep": "La composition n’a pas été affichée : elle imbrique ses atomes sur plus de {value} niveaux.",
       "sketch_label": "Sur mesure"
     },
     "mockup": {

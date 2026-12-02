@@ -4,7 +4,11 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { expect } from "chai";
 import { z } from "zod";
-import { MAX_COMPOSITION_NODES } from "@antelopejs/interface-dms/base/composition";
+import {
+  MAX_COMPOSITION_DEPTH,
+  MAX_COMPOSITION_NODES,
+} from "@antelopejs/interface-dms/base/composition";
+import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-types";
 import {
   compileSpec,
   type Json,
@@ -115,6 +119,31 @@ describe("[unit] mockup composition node", () => {
         ({ path }) => path,
       ),
     ).to.deep.equal(["/pages/0/tree/0/options/tree"]);
+  });
+
+  it(`accepts atoms nested ${MAX_COMPOSITION_DEPTH} deep and refuses one level more, at the tree, however deep (fails when the depth is uncapped or a deep tree overflows the stack)`, () => {
+    const nestedOf = (depth: number) => ({
+      tree: Array.from({ length: depth - 1 }).reduce<Json>(
+        (child) => ({ component: "DmsVStack", children: [child] }),
+        pill,
+      ),
+    });
+    expect(
+      ValidateBlockOptions("Composition", nestedOf(MAX_COMPOSITION_DEPTH)),
+    ).to.deep.equal({ valid: true });
+    for (const depth of [MAX_COMPOSITION_DEPTH + 1, 5000]) {
+      expect(
+        ValidateBlockOptions("Composition", nestedOf(depth)),
+      ).to.deep.equal({
+        valid: false,
+        issues: [
+          {
+            pointer: "/tree",
+            message: `a composition nests its atoms ${MAX_COMPOSITION_DEPTH} levels deep at most: flatten it, or draw the rest with a sketch`,
+          },
+        ],
+      });
+    }
   });
 
   it("is a node of a version 1 spec, which the shipped JSON Schema describes atom by atom (fails when the schema refuses a composition, or lets an attack through)", () => {

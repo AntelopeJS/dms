@@ -17,6 +17,7 @@ import { resolveComponentChildren } from "../layers/dms-ui/app/utils/componentTr
 import { COMPONENT_PREFIX, registerComponents } from "../layer-components";
 import {
   COMPOSITION_ATOMS,
+  MAX_COMPOSITION_DEPTH,
   MAX_COMPOSITION_NODES,
 } from "../layers/dms-ui/app/entries/utils/composition";
 import {
@@ -243,6 +244,22 @@ describe("how large a composition draws", () => {
     const over = await renderPage(stackOf(MAX_COMPOSITION_NODES + 1));
     expect(issues(over)).toEqual(["dms.block_preview.too_many_nodes"]);
     expect(over.textContent).not.toContain("Gold");
+  });
+
+  it(`draws atoms nested ${MAX_COMPOSITION_DEPTH} deep, and one issue in place of a deeper composition (fails when the depth is uncapped)`, async () => {
+    const nestedOf = (depth: number) =>
+      Array.from({ length: depth - 1 }).reduce<Json>(
+        (child) => ({ component: "DmsVStack", children: [child] }),
+        pill,
+      );
+    const atLimit = await renderPage(nestedOf(MAX_COMPOSITION_DEPTH));
+    expect(issues(atLimit)).toEqual([]);
+    expect(atLimit.textContent).toContain("Gold");
+    for (const depth of [MAX_COMPOSITION_DEPTH + 1, MAX_COMPOSITION_NODES]) {
+      const over = await renderPage(nestedOf(depth));
+      expect(issues(over)).toEqual(["dms.block_preview.too_deep"]);
+      expect(over.textContent).not.toContain("Gold");
+    }
   });
 });
 
