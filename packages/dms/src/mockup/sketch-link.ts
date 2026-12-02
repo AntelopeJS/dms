@@ -66,7 +66,7 @@ function warnOfSketchLink(
   if (sketchFingerprint(drawn.data) !== link.sketch) {
     scope.warnings.push({
       path: at,
-      message: `this sketch changed since it became the reusable component "${link.name}": ${file} does not follow it until it is changed too, then the sketch converted again`,
+      message: `this sketch changed since it became the reusable component "${link.name}": ${file} does not follow it until it is changed too; convert the sketch again under that name once it does`,
     });
   }
 }

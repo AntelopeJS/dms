@@ -125,15 +125,34 @@ describe("Convert to reusable component", () => {
     expect(find("[data-dms-mockup-convert]")).toBeNull();
   });
 
-  it("offers it on a custom zone, and names the component a converted one became instead (fails when a linked zone converts twice)", async () => {
+  it("offers it on a custom zone, and on a linked one names its component and converts it again under that name, which links what it draws now (fails when a drifted zone cannot be linked again)", async () => {
+    const relinked = {
+      ...LINKED,
+      options: {
+        ...LINKED.options,
+        component: { name: "loyalty-banner", sketch: "b".repeat(64) },
+      },
+    };
+    answer = async () => ({ node: relinked });
     await viewer.say({ type: "select", path: "block-1" });
     expect(find("[data-dms-mockup-convert-open]")).not.toBeNull();
 
     await viewer.say({ type: "select", path: "block-3" });
-    expect(find("[data-dms-mockup-convert-open]")).toBeNull();
     expect(find("[data-dms-mockup-component]")?.textContent).toContain(
       "loyalty-banner",
     );
+    await click("[data-dms-mockup-convert-open]");
+    const input = find("[data-dms-mockup-convert-name]");
+    expect(input instanceof HTMLInputElement ? input.value : "").toBe(
+      "loyalty-banner",
+    );
+    await click("[data-dms-mockup-convert-submit]");
+    await saved();
+
+    expect(sent().map(([, init]) => init?.body)).toEqual([
+      { component: "loyalty-banner", node: LINKED },
+    ]);
+    expect(runtime.file.spec.pages[0].tree[3]).toEqual(relinked);
   });
 
   it("offers nothing on a DMS block (fails when any block converts)", async () => {

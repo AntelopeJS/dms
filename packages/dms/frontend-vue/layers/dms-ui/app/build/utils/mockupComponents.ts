@@ -27,16 +27,14 @@ export function linkedComponentOf(
 }
 
 /**
- * What `node` converts from into a reusable component: a sketch not linked
- * to one yet, or a Composition drawing its own tree; undefined for any other
- * node.
+ * What `node` converts from into a reusable component: a sketch, linked to
+ * one already or not, which a conversion links again to what it draws now;
+ * or a Composition drawing its own tree. Undefined for any other node.
  */
 export function customSectionOf(
   node: MockupSpecNode | undefined,
 ): CustomSection | undefined {
-  if (node?.type === MOCKUP_SKETCH_TYPE) {
-    return linkedComponentOf(node) === undefined ? "sketch" : undefined;
-  }
+  if (node?.type === MOCKUP_SKETCH_TYPE) return "sketch";
   const options = node?.options ?? {};
   const ownTree =
     node?.type === COMPOSITION_TYPE &&

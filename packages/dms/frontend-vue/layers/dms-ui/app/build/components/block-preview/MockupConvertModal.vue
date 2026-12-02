@@ -5,6 +5,7 @@ import { isObjectValue } from "../../utils/json";
 import {
   COMPONENT_NAME_PATTERN,
   customSectionOf,
+  linkedComponentOf,
   MOCKUP_COMPONENTS_ENDPOINT,
 } from "../../utils/mockupComponents";
 import {
@@ -16,8 +17,9 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 
 /**
  * Converts the custom section at `pointer` into a reusable component under
- * the name the developer gives: the server writes the component, and the
- * node it answers is handed back to be put in place as any edit.
+ * the name the developer gives, the component's own for a custom zone linked
+ * already: the server writes the component, and the node it answers is
+ * handed back to be put in place as any edit.
  */
 const props = defineProps<{ spec: MockupSpecDocument }>();
 /** The spec's `pointer` of the section to convert: the dialog is open while it is set. */
@@ -41,7 +43,7 @@ const section = computed(() => customSectionOf(node.value));
 const isValid = computed(() => COMPONENT_NAME_PATTERN.test(name.value));
 
 watch(pointer, () => {
-  name.value = "";
+  name.value = linkedComponentOf(node.value) ?? "";
   error.value = undefined;
 });
 

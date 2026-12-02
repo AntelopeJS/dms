@@ -4,6 +4,8 @@ import { IndentationText, Project, ts } from "ts-morph";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
+export { resolveProjectRoot } from "../../../config";
+
 /**
  * The compiler options of the DMS project template, for a project that has no `tsconfig.json`: a
  * module the builder scaffolds there compiles with them, and the builder typechecks with them.
@@ -29,8 +31,6 @@ const UNCHECKED_PATTERNS = [
   ".antelope/**",
   "antelope.config.*",
 ];
-
-export { resolveProjectRoot } from "../../../config";
 
 function findTsConfig(rootDir: string): string | undefined {
   let current = rootDir;

@@ -347,11 +347,12 @@ function emitList(
  * A block keeps its source byte for byte when its node is unchanged, when it
  * is a sketch standing for it, or when its change needs code or data the
  * mockup does not hold; such a change is listed in `wiring`. Option, order,
- * slot and span edits are written, blocks no node stands for are removed,
- * a sketch that became a reusable component is written as the Composition
- * using it, and new nodes of the builder's own types are added, each under a name the
- * next apply pairs it with again: its id's block name, or, for a node with no
- * id, a name listed in `stamps` for the caller to record as its id. A title
+ * slot and span edits are written, blocks no node stands for are removed, a
+ * sketch that became a reusable component is written as the Composition
+ * using it, and new nodes of the builder's own types are added, each under a
+ * name the next apply pairs it with again: its id's block name, or, for a
+ * node with no id, a name listed in `stamps` for the caller to record as its
+ * id. A title
  * the mockup changed is written as the page's display name.
  */
 export function planApply(
