@@ -27,7 +27,6 @@ const INTER_FILES = [
   "inter-5.3.0-latin-wght-normal.woff2",
 ];
 
-/** An update that sets the sans font to `stack`, or gives it back to the DMS default. */
 function withFont(stack: string[] | null): DesignUpdate {
   return {
     action: "Change the body font",
@@ -48,7 +47,6 @@ function errorOf<T>(result: OpResult<T>): BuilderError | undefined {
 const realFetch = globalThis.fetch;
 let requestedUrls: string[] = [];
 
-/** Answer every font request as the CDN would, or as `respond` says. */
 function serveFonts(
   respond: (url: string) => Response = (url) =>
     new Response(url.endsWith("/LICENSE") ? LICENSE : new Uint8Array(WOFF2)),

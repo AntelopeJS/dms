@@ -20,7 +20,6 @@ import {
 } from "./helpers/design-harness";
 import { discoverFrontendModule } from "./helpers/frontend-discovery";
 
-/** The entry the builder wrote before it declared the module: the layer is registered at run time only. */
 const UNDECLARED_ENTRY = `import path from "node:path";
 import "./home";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";

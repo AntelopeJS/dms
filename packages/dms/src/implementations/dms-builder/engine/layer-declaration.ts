@@ -54,13 +54,6 @@ export function isLayerDeclared(layer: FrontendLayer): boolean {
   return isString(declared) && declared !== "";
 }
 
-/**
- * Where the declared file is once the project is built: `main` names the
- * compiled entry, and the frontend module compiles beside it.
- *
- * @param main The project's `main`, such as `dist/index.js`
- * @param sourceFromEntry The frontend module's TypeScript source, relative to the entry's source directory
- */
 export function compiledModulePath(
   main: string,
   sourceFromEntry: string,
@@ -73,11 +66,6 @@ export function compiledModulePath(
   return path.posix.join(compiledDirectory, compiled);
 }
 
-/**
- * The directory's `package.json` with the declaration added, its other
- * fields, their order and its indentation kept. Undefined when it cannot be
- * read.
- */
 export function manifestWithDeclaration(
   directory: string,
   compiledPath: string,

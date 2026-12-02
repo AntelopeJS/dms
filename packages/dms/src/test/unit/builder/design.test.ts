@@ -10,6 +10,8 @@ import {
   createDesignFixture,
   designFileNames,
   destroyDesignFixture,
+  isDesignLink,
+  linkDesignFile,
   OP_TIMEOUT,
   readDesignFile,
   readDesignJson,
@@ -474,6 +476,34 @@ describe("a design/ that does not read", function () {
         result.error.code === "invalid_config" &&
         result.error.issues.map((issue) => issue.pointer),
     ).to.deep.equal(["design/theme.json"]);
+  });
+
+  it("refuses a theme.json that links out of design/, and leaves the file it points at alone", async () => {
+    writeDesignFile(
+      "../outside.json",
+      '{ "roles": { "primary": "violet" } }\n',
+    );
+    linkDesignFile("theme.json", "../outside.json");
+    expect(errorOf(await GetDesign())).to.have.property(
+      "code",
+      "invalid_config",
+    );
+    const result = await UpdateDesign(
+      update({ theme: { roles: { secondary: "teal" } } }),
+    );
+    expect(errorOf(result)).to.deep.equal({
+      code: "invalid_config",
+      issues: [
+        {
+          pointer: "design/theme.json",
+          message: "leads out of the design directory through a link",
+        },
+      ],
+    });
+    expect(isDesignLink("theme.json")).to.equal(true);
+    expect(readDesignFile("../outside.json")).to.equal(
+      '{ "roles": { "primary": "violet" } }\n',
+    );
   });
 
   it("repairs a design that does not compile through an update that fixes it", async () => {

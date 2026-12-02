@@ -21,10 +21,6 @@ import {
   Transaction,
 } from "./writable";
 
-/**
- * The `@antelopejs/dms-frontend` releases the frontend modules of a layer the builder creates run
- * on, written into its `package.json`.
- */
 const FRONTEND_LOADER_RANGE = ">=0.11.4 <0.12.0";
 
 const FALLBACK_PROJECT_NAME = "project";
@@ -32,7 +28,6 @@ const LAYER_NAME_SUFFIX = "-frontend";
 const INVALID_PACKAGE_NAME_CHARACTERS = /[^a-z0-9-]+/g;
 const LOADER_PACKAGE = "@antelopejs/dms-frontend";
 
-/** The project's package name with a suffix: `shop` gives `shop-frontend`. */
 function deriveLayerName(root: string): string {
   const projectName = (readManifest(root)?.name ?? FALLBACK_PROJECT_NAME)
     .split("/")
@@ -42,10 +37,6 @@ function deriveLayerName(root: string): string {
   return `${projectName || FALLBACK_PROJECT_NAME}${LAYER_NAME_SUFFIX}`;
 }
 
-/**
- * The layer's `package.json` text. Its `engines` entry names the loader
- * releases it runs on, as the loader asks of every module.
- */
 function layerManifest(layerName: string): string {
   const manifest = {
     name: layerName,
@@ -58,7 +49,6 @@ function layerManifest(layerName: string): string {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
-/** The files a layer the builder creates starts with, by their path in the layer. */
 function starterFiles(layerName: string): ReadonlyMap<string, string> {
   return new Map([
     ["package.json", layerManifest(layerName)],
@@ -66,11 +56,6 @@ function starterFiles(layerName: string): ReadonlyMap<string, string> {
   ]);
 }
 
-/**
- * Where the project's entry runs from once built: the directory of its
- * package's `main`, which `__dirname` names at run time. A project without
- * one runs its sources in place.
- */
 function runtimeDirectory(root: string, barrelPath: string): string {
   const main = readManifest(root)?.main;
   return main
@@ -78,8 +63,10 @@ function runtimeDirectory(root: string, barrelPath: string): string {
     : path.dirname(barrelPath);
 }
 
-/** Skips any file that already exists. */
-function stageLayerFiles(layerDirectory: string, layerName: string): FileBatch {
+function stageMissingLayerFiles(
+  layerDirectory: string,
+  layerName: string,
+): FileBatch {
   const batch = new FileBatch();
   for (const [relativePath, content] of starterFiles(layerName)) {
     const filePath = path.join(layerDirectory, relativePath);
@@ -90,12 +77,6 @@ function stageLayerFiles(layerDirectory: string, layerName: string): FileBatch {
   return batch;
 }
 
-/**
- * Writes the layer's files and the project's `package.json`, then commits the
- * registration staged in `transaction`. If the registration fails, the files
- * are rolled back, so the project is never left with a layer directory
- * nothing declares.
- */
 function writeLayer(
   transaction: Transaction,
   layer: FrontendLayer,
@@ -122,10 +103,6 @@ function writeLayer(
   };
 }
 
-/**
- * Declares `layer` as the project's frontend module (see {@link declareLayer})
- * and writes it with the files staged in `batch`, all or none.
- */
 function declareAndWrite(
   layer: FrontendLayer,
   batch: FileBatch,
@@ -162,26 +139,18 @@ function declareAndWrite(
   return writeLayer(transaction, layer, batch);
 }
 
-/**
- * Creates the project's frontend layer (`frontend-vue/` at the project root,
- * with a `package.json` and an entry) and declares it as the project's
- * frontend module, registered from `start()`, above the DMS. Files already in
- * the directory are kept.
- */
 function scaffoldLayer(): OpResult<FrontendLayer> {
   const layerDirectory = proposedLayerPath();
   const layer = {
     name: deriveLayerName(resolveProjectRoot()),
     sourcePath: layerDirectory,
   };
-  return declareAndWrite(layer, stageLayerFiles(layerDirectory, layer.name));
+  return declareAndWrite(
+    layer,
+    stageMissingLayerFiles(layerDirectory, layer.name),
+  );
 }
 
-/**
- * A project that has no layer gets one. A layer the project registers without
- * declaring it, which no frontend loads, is declared. A layer that is
- * declared is returned, and nothing is written.
- */
 export async function createFrontendLayer(): Promise<OpResult<FrontendLayer>> {
   const existing = await resolveProjectLayer();
   if (!existing) {

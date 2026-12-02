@@ -6,15 +6,10 @@ import { isJsonObject } from "./design-layout";
 
 const TOKEN_VALUE = "$value";
 
-/**
- * Whether a key of a token tree names a token or a group, rather than one of
- * their `$` properties.
- */
 function isTreeName(key: string): boolean {
   return !key.startsWith("$");
 }
 
-/** Whether a node of a token tree is a group with no token nor group left in it. */
 function isEmptyGroup(node: DesignJson): boolean {
   return (
     isJsonObject(node) &&
@@ -46,11 +41,7 @@ function merge(
   return Object.fromEntries(merged);
 }
 
-/**
- * `patch` merged into `target` as a JSON merge patch (RFC 7386): an object
- * merges key by key, `null` removes a key, and any other value replaces it.
- */
-export function mergeObject(
+export function applyMergePatch(
   target: DesignJsonObject,
   patch: DesignJsonObject,
 ): DesignJsonObject {
@@ -58,12 +49,6 @@ export function mergeObject(
   return isJsonObject(merged) ? merged : {};
 }
 
-/**
- * `patch` merged into a DTCG token tree like {@link mergeObject}, except that
- * a token's `$value` replaces the one before whole, so a color never keeps a
- * component of the color it replaces, and that a group the patch leaves
- * without a token or a group goes away.
- */
 export function mergeTokens(
   target: DesignJsonObject,
   patch: DesignJsonObject,

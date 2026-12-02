@@ -8,8 +8,7 @@ import type {
 import { z } from "zod";
 import { LOGO_SLOTS } from "./design-logo-files";
 
-/** The longest action an update may name, in characters. */
-export const MAX_ACTION_LENGTH = 200;
+const MAX_ACTION_LENGTH = 200;
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 
@@ -24,7 +23,6 @@ const jsonValue: z.ZodType<DesignJson> = z.lazy(() =>
   ]),
 );
 
-/** A JSON object, as a design file holds one. */
 export const jsonObjectSchema = z.record(z.string(), jsonValue);
 
 const tokenPatches = z.strictObject({
@@ -60,11 +58,6 @@ function pointerOf(path: readonly PropertyKey[]): string {
   return path.map((segment) => `/${String(segment)}`).join("");
 }
 
-/**
- * Issues where the update does not match {@link DesignUpdate}: one sent over
- * HTTP is arbitrary JSON, and a wrong type would otherwise fail deep in the
- * write as a server error.
- */
 export function designUpdateIssues(update: DesignUpdate): ValidationIssue[] {
   const parsed = designUpdateSchema.safeParse(update);
   if (parsed.success) return [];
