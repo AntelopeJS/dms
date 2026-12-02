@@ -47,7 +47,7 @@ async function mountHeaders(): Promise<void> {
 }
 
 describe("the Overview's headers", () => {
-  it("keeps a module group's title and a frame's title at their natural width and lets the path and the extended target give way (fails when the title shrinks to an ellipsis before the secondary text does)", async () => {
+  it("keeps a module group's title at its natural width, and lets the path and a frame's extended target give way before a frame's title, which still yields its room to the hidden-page marker (fails when a title shrinks to an ellipsis before the secondary text does, or a frame's title never shrinks)", async () => {
     await mountHeaders();
 
     const groupTitle = find("[data-dms-mockup-overview-section-title]");
@@ -57,8 +57,10 @@ describe("the Overview's headers", () => {
 
     expect(groupTitle?.classList.contains("shrink-0")).toBe(true);
     expect(modulePath?.classList.contains("truncate")).toBe(true);
-    expect(frameTitle?.classList.contains("shrink-0")).toBe(true);
+    expect(frameTitle?.classList.contains("truncate")).toBe(true);
+    expect(frameTitle?.classList.contains("shrink-0")).toBe(false);
+    expect(frameTitle?.classList.contains("shrink-[1000]")).toBe(false);
     expect(target?.classList.contains("truncate")).toBe(true);
-    expect(target?.classList.contains("shrink-0")).toBe(false);
+    expect(target?.classList.contains("shrink-[1000]")).toBe(true);
   });
 });

@@ -40,7 +40,7 @@ const extendedTarget = computed(() =>
       {{ parentTitle }} ›
     </span>
     <span
-      class="text-muted max-w-full shrink-0 truncate font-medium"
+      class="text-muted truncate font-medium"
       data-dms-mockup-overview-title
     >
       {{ page?.title }}
@@ -48,7 +48,7 @@ const extendedTarget = computed(() =>
     <MockupPageLayoutLabel :layout="page?.layout" />
     <code
       v-if="extendedTarget"
-      class="text-dimmed min-w-0 truncate text-[11px]"
+      class="text-dimmed min-w-0 shrink-[1000] truncate text-[11px]"
       data-dms-mockup-overview-target
     >
       {{ t("dms.mockup.overview_extends", { target: extendedTarget }) }}
