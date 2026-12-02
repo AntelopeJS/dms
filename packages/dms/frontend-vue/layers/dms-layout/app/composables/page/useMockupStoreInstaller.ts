@@ -25,18 +25,17 @@ export const useMockupStoreInstaller = (): StoreModuleInstaller => {
     ),
   );
   const { runStoreAction } = useModuleStoreActions(moduleStore, entries);
-  const started = ref(new Set<string>());
-
   onMounted(() => moduleStore.start());
   onBeforeUnmount(() => moduleStore.stop());
 
-  const installing = computed(() =>
-    [...moduleStore.awaitingReload.value].find((id) => started.value.has(id)),
+  const installing = computed(
+    () =>
+      [...moduleStore.awaitingReload.value][0] ??
+      entries.value.find((entry) => entry.state === "busy")?.id,
   );
 
   function errorOf(id: string): string | undefined {
-    if (!started.value.has(id) || moduleStore.awaitingReload.value.has(id))
-      return undefined;
+    if (moduleStore.awaitingReload.value.has(id)) return undefined;
     return entries.value.find((entry) => entry.id === id)?.error;
   }
 
@@ -44,7 +43,6 @@ export const useMockupStoreInstaller = (): StoreModuleInstaller => {
     await moduleStore.load();
     const entry = entries.value.find((candidate) => candidate.id === id);
     if (entry === undefined) return;
-    started.value = new Set([...started.value, id]);
     if (needsDependencyChoice(entry, "install")) {
       await runStoreAction("install", entry);
       return;

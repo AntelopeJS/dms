@@ -250,3 +250,19 @@ it("says why an install it started failed, once the store is done with it (fails
   expect(installer.installing.value).toBeUndefined();
   expect(reload).not.toHaveBeenCalled();
 });
+
+it("says why the store's last install of a module failed and marks one the store still runs, after the frame reloaded mid-install (fails when a reload during an install leaves the card silent or offering a second install)", async () => {
+  authFetch.mockResolvedValue({
+    ...listing({}),
+    modules: [
+      { ...SAAS, state: "error", error: "no release for this dms-frontend" },
+      { ...SAAS, id: "media", state: "busy" },
+    ],
+  });
+  const installer = mountInstaller();
+
+  await vi.waitFor(() =>
+    expect(installer.errorOf("saas")).toBe("no release for this dms-frontend"),
+  );
+  expect(installer.installing.value).toBe("media");
+});

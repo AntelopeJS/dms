@@ -10,9 +10,9 @@ export interface StoreModuleInstaller {
    * Resolves once the install started, or when the user cancelled.
    */
   install: (id: string) => Promise<void>;
-  /** The id of the module an install of this frame runs for, until the frame reloads or it fails. */
+  /** The id of the module the store installs, until the frame reloads or the install fails. */
   installing: Readonly<Ref<string | undefined>>;
-  /** The error the last install of `id` this frame started ended with. */
+  /** The error the store's last operation on `id` ended with, as the Modules page shows it. */
   errorOf: (id: string) => string | undefined;
 }
 
