@@ -8,7 +8,6 @@ import {
 } from "@antelopejs/dms-design";
 import type { ThemeLayerMigration } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { JsonObjectSchema } from "../../../../mcp/json";
 import { designPath, layerPath, readDesignJson } from "./design-harness";
 import type { LayerFiles } from "./theme-layers";
 
@@ -26,6 +25,8 @@ const NAMED_COLORS = new Map([
 ]);
 
 const TOKEN = z.object({ $type: z.string() });
+
+const GROUP = z.record(z.string(), z.json());
 
 export function writeLayer(files: LayerFiles): void {
   for (const [relative, content] of Object.entries(files)) {
@@ -89,7 +90,7 @@ export function computed(value: string, type: string): string {
 function tokenType(file: string, tokenPath: string): string {
   let node: unknown = readDesignJson(file);
   for (const name of tokenPath.split(".")) {
-    const group = JsonObjectSchema.parse(node);
+    const group = GROUP.parse(node);
     node = Object.hasOwn(group, name) ? group[name] : undefined;
   }
   return TOKEN.parse(node).$type;
