@@ -30,6 +30,10 @@ interface LogoFormat {
   matches: (bytes: Buffer) => boolean;
 }
 
+function isIcon(bytes: Buffer): boolean {
+  return startsWith(bytes, ICO_SIGNATURE);
+}
+
 const LOGO_FORMATS = new Map<string, LogoFormat>([
   [
     "image/svg+xml",
@@ -47,14 +51,8 @@ const LOGO_FORMATS = new Map<string, LogoFormat>([
     },
   ],
   ["image/webp", { extension: "webp", matches: isWebp }],
-  [
-    "image/x-icon",
-    { extension: "ico", matches: (bytes) => startsWith(bytes, ICO_SIGNATURE) },
-  ],
-  [
-    "image/vnd.microsoft.icon",
-    { extension: "ico", matches: (bytes) => startsWith(bytes, ICO_SIGNATURE) },
-  ],
+  ["image/x-icon", { extension: "ico", matches: isIcon }],
+  ["image/vnd.microsoft.icon", { extension: "ico", matches: isIcon }],
 ]);
 
 const LOGO_EXTENSIONS = [

@@ -19,6 +19,8 @@ export interface LogoProject {
   writeDesign: (relative: string, content: string | Buffer) => void;
   /** Writes a file of the layer's `public/`. */
   writePublic: (relative: string, content: string | Buffer) => void;
+  /** Writes a file beside the design directory and links a path of the design directory to it. */
+  linkOutOfDesign: (relative: string, content: string | Buffer) => void;
   remove: () => void;
 }
 
@@ -38,6 +40,13 @@ export function createLogoProject(): LogoProject {
       writeFile(path.join(designDirectory, relative), content),
     writePublic: (relative, content) =>
       writeFile(path.join(publicDirectory, relative), content),
+    linkOutOfDesign: (relative, content) => {
+      const outside = path.join(root, "outside", path.basename(relative));
+      writeFile(outside, content);
+      const link = path.join(designDirectory, relative);
+      fs.mkdirSync(path.dirname(link), { recursive: true });
+      fs.symlinkSync(outside, link);
+    },
     remove: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }

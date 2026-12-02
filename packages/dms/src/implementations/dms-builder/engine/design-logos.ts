@@ -129,6 +129,22 @@ function readFile(filePath: string): Buffer | undefined {
   return isFile(filePath) ? fs.readFileSync(filePath) : undefined;
 }
 
+/**
+ * Whether the design directory holds this file, its real path inside the
+ * directory's: the dashboard serves no file a link takes out of it.
+ */
+function holdsFile(designDirectory: string, designPath: string): boolean {
+  const filePath = path.join(designDirectory, designPath);
+  if (!isFile(filePath)) {
+    return false;
+  }
+  const inside = path.relative(
+    fs.realpathSync(designDirectory),
+    fs.realpathSync(filePath),
+  );
+  return !inside.startsWith("..") && !path.isAbsolute(inside);
+}
+
 class LogoStaging {
   readonly issues: ValidationIssue[] = [];
   readonly files: StagedFile[] = [];
@@ -185,7 +201,7 @@ class LogoStaging {
     const pointer = `/logos/${slot}/${mode}`;
     const { designDirectory, publicDirectory } = this.change;
     if (isDesignPath(value)) {
-      if (!isFile(path.join(designDirectory, value))) {
+      if (!holdsFile(designDirectory, value)) {
         this.issues.push({
           pointer,
           message: `the design directory has no file ${value}`,

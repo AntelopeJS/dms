@@ -83,6 +83,31 @@ function plainProperties(
   return properties;
 }
 
+/**
+ * The `key: value` property named `key`: undefined when the object does not
+ * set it, null when a spread may set it or code sets it another way (a
+ * shorthand, a method).
+ */
+function namedProperty(
+  object: ObjectLiteralExpression,
+  key: string,
+): PropertyAssignment | null | undefined {
+  let found: PropertyAssignment | undefined;
+  for (const property of object.getProperties()) {
+    if (Node.isSpreadAssignment(property)) {
+      return null;
+    }
+    if (!Node.isPropertyAssignment(property)) {
+      if (property.getName() === key) {
+        return null;
+      }
+    } else if (propertyName(property) === key) {
+      found = property;
+    }
+  }
+  return found;
+}
+
 function literalText(property: PropertyAssignment): string | undefined {
   const initializer = property.getInitializer();
   return Node.isStringLiteral(initializer) ||
@@ -106,20 +131,18 @@ function brandingLogo(
   | string
   | undefined {
   const config = exportedObject(appConfig);
-  const configProperties = config && plainProperties(config);
-  if (!configProperties) {
-    return "the app config does not default-export an object literal of plain properties";
+  if (!config) {
+    return "the app config does not default-export an object literal";
   }
-  const brandingProperty = configProperties.get(BRANDING_KEY);
-  if (!brandingProperty) {
+  const brandingProperty = namedProperty(config, BRANDING_KEY);
+  if (brandingProperty === undefined) {
     return undefined;
   }
-  const branding = objectValue(brandingProperty);
-  const brandingProperties = branding && plainProperties(branding);
-  if (!branding || !brandingProperties) {
-    return "branding is not an object literal of plain properties";
+  const branding = brandingProperty && objectValue(brandingProperty);
+  const logo = branding && namedProperty(branding, LOGO_KEY);
+  if (!branding || logo === null) {
+    return "branding is set in code";
   }
-  const logo = brandingProperties.get(LOGO_KEY);
   return logo ? { branding, logo } : undefined;
 }
 

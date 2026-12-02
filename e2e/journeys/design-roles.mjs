@@ -18,6 +18,41 @@ const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 /** The palette the DMS points `secondary` at: once `primary` points at it too, both roles paint the same colors. */
 const SECONDARY_PALETTE = "violet";
 const REPAINT_TIMEOUT_MS = 15_000;
+const REPAINT_POLL_MS = 250;
+
+/**
+ * The colors the open page computes for CSS color values, read on an element
+ * it adds and removes.
+ *
+ * @param {Tab} tab
+ * @param {string[]} values Such as `var(--ui-primary)`
+ * @returns {Promise<string[]>}
+ */
+function colorsOf(tab, values) {
+  return tab.page.evaluate((list) => {
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const colors = list.map((value) => {
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    });
+    probe.remove();
+    return colors;
+  }, values);
+}
+
+/**
+ * Whether the open page paints every primary shade as the secondary one.
+ *
+ * @param {Tab} tab
+ */
+async function primaryIsSecondary(tab) {
+  const colors = await colorsOf(
+    tab,
+    SHADES.flatMap((shade) => [`var(--ui-color-primary-${shade})`, `var(--ui-color-secondary-${shade})`]),
+  );
+  return SHADES.every((_, index) => colors[2 * index] === colors[2 * index + 1]);
+}
 
 /**
  * On the page of buttons: whether every primary shade paints as the
@@ -29,30 +64,15 @@ const REPAINT_TIMEOUT_MS = 15_000;
  */
 async function buttonsPaint(tab) {
   await tab.goto(BUTTONS);
-  await tab.page.getByRole("button", { name: BUTTON }).first().waitFor();
-  return tab.page.evaluate(
-    ([shades, label]) => {
-      /** @param {string} value */
-      const colorOf = (value) => {
-        const probe = document.createElement("span");
-        probe.style.color = value;
-        document.body.append(probe);
-        const color = getComputedStyle(probe).color;
-        probe.remove();
-        return color;
-      };
-      const button = [...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === label);
-      return {
-        dark: document.documentElement.classList.contains("dark"),
-        samePalette: shades.every(
-          (shade) => colorOf(`var(--ui-color-primary-${shade})`) === colorOf(`var(--ui-color-secondary-${shade})`),
-        ),
-        fill: button ? getComputedStyle(button).backgroundColor : "",
-        accent: colorOf("var(--dms-accent-fill)"),
-      };
-    },
-    /** @type {const} */ ([SHADES, BUTTON]),
-  );
+  const button = tab.page.getByRole("button", { name: BUTTON }).first();
+  await button.waitFor();
+  const [accent] = await colorsOf(tab, ["var(--dms-accent-fill)"]);
+  return {
+    dark: await tab.page.evaluate(() => document.documentElement.classList.contains("dark")),
+    samePalette: await primaryIsSecondary(tab),
+    fill: await button.evaluate((node) => getComputedStyle(node).backgroundColor),
+    accent: accent ?? "",
+  };
 }
 
 /**
@@ -66,16 +86,10 @@ async function badgesPaint(tab) {
   await tab.goto(BADGES);
   const pill = tab.page.getByText(BADGE, { exact: true }).first();
   await pill.waitFor();
+  const [primary] = await colorsOf(tab, ["var(--ui-primary)"]);
   return {
     text: await pill.evaluate((node) => getComputedStyle(node).color),
-    primary: await tab.page.evaluate(() => {
-      const probe = document.createElement("span");
-      probe.style.color = "var(--ui-primary)";
-      document.body.append(probe);
-      const color = getComputedStyle(probe).color;
-      probe.remove();
-      return color;
-    }),
+    primary: primary ?? "",
   };
 }
 
@@ -106,30 +120,13 @@ function check(name, pass, detail) {
  * @param {Tab} tab
  * @returns {Promise<boolean>}
  */
-function primaryRepainted(tab) {
-  return tab.page
-    .waitForFunction(
-      (shades) => {
-        /** @param {string} value */
-        const colorOf = (value) => {
-          const probe = document.createElement("span");
-          probe.style.color = value;
-          document.body.append(probe);
-          const color = getComputedStyle(probe).color;
-          probe.remove();
-          return color;
-        };
-        return shades.every(
-          (shade) => colorOf(`var(--ui-color-primary-${shade})`) === colorOf(`var(--ui-color-secondary-${shade})`),
-        );
-      },
-      SHADES,
-      { timeout: REPAINT_TIMEOUT_MS },
-    )
-    .then(
-      () => true,
-      () => false,
-    );
+async function primaryRepainted(tab) {
+  const deadline = Date.now() + REPAINT_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (await primaryIsSecondary(tab)) return true;
+    await tab.page.waitForTimeout(REPAINT_POLL_MS);
+  }
+  return false;
 }
 
 /** The project's design system in `design/`: its roles reach every component through Nuxt UI's colors. */
