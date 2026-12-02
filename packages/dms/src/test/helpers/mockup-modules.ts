@@ -1,8 +1,5 @@
-import type {
-  LiveChild,
-  RegisteredPage,
-  RegistrySnapshot,
-} from "../../implementations/dms/services";
+import type { RegistrySnapshot } from "../../implementations/dms/services";
+import type { LiveChild, RegisteredPage } from "../../types";
 import { type ModuleContext, NO_MODULES } from "../../mockup";
 import type {
   DescribedCatalogEntry,

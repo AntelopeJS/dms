@@ -22,7 +22,6 @@ import * as permissionsResolverImpl from "../../../implementations/dms/permissio
 import {
   readRegisteredPage,
   readRegisteredSettings,
-  type RegisteredMenuNode,
 } from "../../../implementations/dms/services";
 import { compareDrawn, type RenderedBlock } from "../../../mcp/page-verify";
 import {
@@ -39,6 +38,7 @@ import {
   SAAS_MODULE_ID,
   TEST_CATALOG,
 } from "../../helpers/mockup-modules";
+import type { RegisteredMenuNode } from "../../../types";
 import {
   definePage,
   failingComponent,

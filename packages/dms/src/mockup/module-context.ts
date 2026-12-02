@@ -1,14 +1,13 @@
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
   type ExtensionFilter,
-  type RegisteredPage,
-  type RegisteredSettings,
   type RegistrySnapshot,
   readOrLog,
   readRegisteredPage,
   readRegisteredSettings,
   readRegistrySnapshot,
 } from "../implementations/dms/services";
+import type { RegisteredPage, RegisteredSettings } from "../types";
 import {
   describeCatalog,
   type DescribedCatalogEntry,

@@ -1,4 +1,4 @@
-import type { RegisteredSettings } from "../implementations/dms/services";
+import type { RegisteredSettings } from "../types";
 import type { JsonObject } from "./json";
 import type {
   MockupCategory,

@@ -1,4 +1,4 @@
-import type { LiveChild } from "../implementations/dms/services";
+import type { LiveChild } from "../types";
 import type { MockupExtensionMenu, MockupSpecPage } from "./model";
 
 /** The first segment of a page id that is a module's: where `module.page` ids start. */

@@ -1,9 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
-import type {
-  LiveChild,
-  RegisteredPage,
-} from "../../../implementations/dms/services";
+import type { LiveChild, RegisteredPage } from "../../../types";
 import {
   type CompiledSpec,
   compileSpec,

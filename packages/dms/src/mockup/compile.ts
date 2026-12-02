@@ -1,4 +1,4 @@
-import type { RegisteredPage } from "../implementations/dms/services";
+import type { RegisteredPage } from "../types";
 import { stampedIdIssues } from "./anchor";
 import { pageDescriptionWarnings } from "./page-descriptions";
 import { descriptorOf, readCatalog } from "./block-catalog";

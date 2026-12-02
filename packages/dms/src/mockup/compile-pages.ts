@@ -8,10 +8,7 @@ import {
   type PageScope,
   ROOT_LAYOUT_PREFIX,
 } from "./compile-nodes";
-import type {
-  LiveChild,
-  RegisteredPage,
-} from "../implementations/dms/services";
+import type { LiveChild, RegisteredPage } from "../types";
 import {
   type ExtensionSlot,
   planExtensions,
