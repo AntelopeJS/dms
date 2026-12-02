@@ -1,11 +1,13 @@
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileDesign,
@@ -43,6 +45,7 @@ const STYLESHEET = normalizePath(
   ),
 );
 const TOKENS_MARKER = "/* @dms-design-tokens */";
+const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
@@ -262,11 +265,12 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * DMS default with the project's `design/` laid over it, read in place, with
  * nothing written into the project.
  *
- * - The layout's `main.css` is read with, in place of its
- *   `@dms-design-tokens` marker, the `@font-face` rules of the hosted fonts
- *   in `design/fonts/`, the Tailwind `@theme reference` block that gives the
- *   design's palettes, fonts and text steps their utility classes, and the
- *   compiled CSS, so every transform, Tailwind's included, sees them.
+ * - The layout's `main.css` imports, in place of its `@dms-design-tokens`
+ *   marker, a stylesheet the plugin writes into Vite's cache folder: the
+ *   `@font-face` rules of the hosted fonts in `design/fonts/`, the Tailwind
+ *   `@theme reference` block that gives the design's palettes, fonts and text
+ *   steps their utility classes, and the compiled CSS. Tailwind, which runs
+ *   first, compiles them, and compiles again when that file changes on disk.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
@@ -284,6 +288,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   const directory = join(projectRoot, DESIGN_DIRECTORY);
   const designPath = normalizePath(directory);
   const dms = dmsDefaultDesign();
+  let tokensFile: string | undefined;
   let compiled: Compiled | undefined;
   let compiledAt: number | undefined;
   let changed: readonly Output[] = [];
@@ -304,6 +309,19 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       );
     }
     return compiled[output];
+  };
+  const writeTokens = (): string => {
+    if (tokensFile === undefined) {
+      throw new Error(
+        "the design tokens are read before Vite resolved its config",
+      );
+    }
+    const css = code("stylesheet");
+    if (!existsSync(tokensFile) || readFileSync(tokensFile, "utf8") !== css) {
+      mkdirSync(dirname(tokensFile), { recursive: true });
+      writeFileSync(tokensFile, css);
+    }
+    return tokensFile;
   };
   const designFile = (file: string): string | undefined => {
     const path = normalizePath(file);
@@ -327,6 +345,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
           : served;
       return { server: { fs: { allow } } };
     },
+    configResolved(config) {
+      tokensFile = normalizePath(join(config.cacheDir, TOKENS_STYLESHEET));
+    },
     configureServer(server) {
       server.watcher.add(directory);
     },
@@ -346,7 +367,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
           `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,
         );
       }
-      const tokens = code("stylesheet");
+      const tokens = `@import ${JSON.stringify(writeTokens())};`;
       return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
     },
     hotUpdate({ file, timestamp, modules }) {
