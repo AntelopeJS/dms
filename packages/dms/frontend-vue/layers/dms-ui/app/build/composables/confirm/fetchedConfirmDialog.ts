@@ -3,6 +3,7 @@ import type {
   ConfirmDialogField,
   ConfirmDialogSecondaryAction,
 } from "#dms-core/app/types/confirm-dialog";
+import { isSafeLink } from "../../utils/link";
 
 /** A component name as the registry compares it: case, a leading `lazy` and every non-alphanumeric character dropped. */
 function registryKey(name: string): string {
@@ -89,27 +90,6 @@ function drawableField(
     ...field,
     component: { ...field.component, options: Object.fromEntries(kept) },
   };
-}
-
-const LINK_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
-const URL_SCHEME = /^([a-z][\d+.a-z-]*):/i;
-const LAST_TRIMMED_CODE = 0x20;
-
-/**
- * Whether a link opens no script, read as the browser reads its scheme (tabs
- * and newlines dropped, leading controls trimmed): an allowed scheme, or none
- * and no `{{token}}` before its first `/`, `?` or `#` that could write one.
- */
-function isSafeLink(url: string): boolean {
-  const kept = url.replace(/[\t\n\r]/g, "");
-  let start = 0;
-  while (start < kept.length && kept.charCodeAt(start) <= LAST_TRIMMED_CODE) {
-    start += 1;
-  }
-  const read = kept.slice(start);
-  const scheme = URL_SCHEME.exec(read)?.[1];
-  if (scheme) return LINK_SCHEMES.has(scheme.toLowerCase());
-  return !(read.split(/[/?#]/, 1)[0] ?? "").includes("{{");
 }
 
 const isSafeSecondaryAction = (

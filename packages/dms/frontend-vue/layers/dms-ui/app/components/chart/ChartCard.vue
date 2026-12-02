@@ -5,9 +5,7 @@ import {
   resolveBlockState,
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 
-import DmsTrendBadge from "./internal/TrendBadge.vue";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,

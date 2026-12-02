@@ -36,6 +36,11 @@ import {
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { COMPOSITION_TYPE } from "./compositions";
+import {
+  COMPOSITION_NODE,
+  COMPOSITION_OPTIONS,
+} from "./json-schema-composition";
 import { HEADER_ACTION } from "./json-schema-header";
 import { PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
@@ -136,6 +141,7 @@ function blockNode(type: string, options: JsonObject): JsonObject {
 
 /** The options a spec writes for a block type, or undefined if none can be. */
 function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
+  if (descriptor.type === COMPOSITION_TYPE) return COMPOSITION_OPTIONS;
   if (!descriptor.controllerArg) {
     return objectSchema(previewOptionsOf(descriptor));
   }
@@ -481,6 +487,7 @@ export function buildMockupSchema(
       page: pageDefinition(),
       generate: generateDefinition(),
       node: { oneOf: [...branches, SKETCH_NODE, COMPONENT_NODE] },
+      composition: COMPOSITION_NODE,
     },
   };
 }

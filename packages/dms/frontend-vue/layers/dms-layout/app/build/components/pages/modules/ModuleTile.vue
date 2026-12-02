@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tv } from "tailwind-variants";
+import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
 import type { Slot } from "vue";
 import { DmsLink } from "#dms/frontend-module";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -56,7 +57,7 @@ const theme = tv({
   variants: {
     isPlaceholder: {
       false: {
-        root: "group dms-card dms-card--interactive text-inherit",
+        root: "group text-inherit",
         footer: "bg-(--dms-bg-muted) py-[9px]",
       },
 
@@ -67,7 +68,7 @@ const theme = tv({
     },
     isSolid: {
       true: {
-        root: "dms-card border-solid",
+        root: "border-solid",
         footer: "bg-(--dms-bg-muted) py-[7px]",
       },
     },
@@ -77,6 +78,12 @@ const theme = tv({
 const ui = computed(() =>
   theme({ isPlaceholder: !props.to, isSolid: !props.to && props.isSolid }),
 );
+const cardUi = atomTheme("card", DMS_CARD);
+const rootClass = computed(() =>
+  props.to || props.isSolid
+    ? cardUi({ interactive: !!props.to }).root({ class: ui.value.root() })
+    : ui.value.root(),
+);
 </script>
 
 <template>
@@ -84,7 +91,7 @@ const ui = computed(() =>
     :is="props.to ? DmsLink : 'article'"
     :to="props.to"
     :aria-label="props.to ? undefined : props.title"
-    :class="ui.root()"
+    :class="rootClass"
   >
     <div class="flex items-start justify-between gap-2.5">
       <DmsIconWell

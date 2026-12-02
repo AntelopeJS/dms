@@ -12,7 +12,11 @@ import {
   listVersionAnnotations,
   type MockupAnnotation,
 } from "./annotations";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
+import { definitionsOfVersion } from "./composition-history";
+import { registerCompositionRoutes } from "./composition-routes";
+import type { CompositionDefinitions } from "../utils/named-compositions";
 import {
   listRows,
   MOCKUP_API,
@@ -46,6 +50,7 @@ import { type MockupSubject, notFound } from "./refusals";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import {
+  projectDefinitions,
   readSpecSource,
   readSpecText,
   type SpecWriteResult,
@@ -156,6 +161,7 @@ interface CachedVersion {
 function compileVersion(
   name: MockupName,
   version: MockupVersion,
+  definitions: CompositionDefinitions,
 ): CompiledVersion {
   const read = parseSpec(JSON.stringify(version.spec));
   if (!read.ok) {
@@ -171,7 +177,9 @@ function compileVersion(
       fixtures: new Map(),
     };
   }
-  const compiled = compileSpec(name, read.spec);
+  const compiled = compileSpec(name, read.spec, {
+    definitions: definitionsOfVersion(version, definitions),
+  });
   const state: MockupState = {
     name,
     revision: 0,
@@ -202,7 +210,10 @@ function compiledVersions(mockupsDir: string) {
     seq: number,
   ): Promise<CompiledVersion | undefined> {
     const version = await readVersion(mockupsDir, name, seq);
-    return version && compileVersion(name, version);
+    return (
+      version &&
+      compileVersion(name, version, await projectDefinitions(mockupsDir))
+    );
   }
 
   async function compiledOf(
@@ -264,13 +275,15 @@ function restoreVersion(
 /**
  * The routes of a mockup's version history: the versions listed without their
  * specs, one version with the spec and how it draws, the fixtures that
- * version's blocks read, and a restore. Development only, and platform
- * owners only, like the rest of the mockup API.
+ * version's blocks read, and a restore; and those of the histories of the
+ * named compositions the mockups use. Development only, and platform owners
+ * only, like the rest of the mockup API.
  */
 export function registerHistoryRoutes(
   mockupsDir: string,
   presence: PresenceBoard,
 ) {
+  registerCompositionRoutes(mockupsDir);
   const compiledOf = compiledVersions(mockupsDir);
 
   async function versionOf(rawName: string, rawSeq: string) {

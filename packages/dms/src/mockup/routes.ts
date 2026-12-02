@@ -52,12 +52,8 @@ import {
 import { registerFromPageRoute } from "./from-page-routes";
 import { BUILDER_PAGES, type LivePages } from "./live-page";
 import { registerHistoryRoutes } from "./history-routes";
-import type {
-  MockupCreated,
-  MockupEvent,
-  MockupStore,
-  MockupSummary,
-} from "./store";
+import type { MockupEvent, MockupStore, MockupSummary } from "./store";
+import type { MockupCreated } from "./store-created";
 import { registerCaptureRoutes } from "./capture-routes";
 import { registerManageRoutes } from "./manage-routes";
 import { registerSpecRoutes } from "./source-routes";

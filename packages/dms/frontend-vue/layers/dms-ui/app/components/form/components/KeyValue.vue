@@ -9,7 +9,6 @@ import {
   keyValueRows,
   keyValueObject,
 } from "../../../build/composables/form/keyValueRows";
-import DmsInputRepeater from "./InputRepeater.vue";
 
 interface KeyValueColumn {
   type?: string;

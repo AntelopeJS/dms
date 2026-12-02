@@ -14,7 +14,7 @@ import {
 import BlockPreviewSketch from "../layers/dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
-  Card: { componentName: "dms-card-block" },
+  Card: { componentName: "dms-card-block", slots: ["actions", "footer"] },
 };
 
 describe("sketch nodes", () => {
@@ -121,6 +121,9 @@ async function settle(): Promise<void> {
 
 const frame = () => host.querySelector("iframe");
 
+const PAGE_LINK =
+  '<a href="/mockup?name=demo&amp;page=order" target="_top">Order</a>';
+
 beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
   host = document.createElement("div");
@@ -183,6 +186,48 @@ describe("sketch frame", () => {
     );
     expect(link?.target).toBe("_top");
     expect(drawn.querySelectorAll("a, script")).toHaveLength(1);
+  });
+
+  it("keeps the dashboard navigable from a page link beside anchors, SVG references and data images, as a checked sketch holds them (fails when the check refuses what is no way out of the frame)", async () => {
+    mountSketch({
+      html: `${PAGE_LINK}<a href="#totals">Totals</a><svg><a href="#top"><use href="#icon"/></a><image href="data:image/png;base64,AA=="/></svg>`,
+      height: 120,
+    });
+    await settle();
+    expect(frame()?.getAttribute("sandbox")).toBe(
+      "allow-top-navigation-by-user-activation",
+    );
+  });
+
+  it.each([
+    ["a link to another site opened in the dashboard", '<a href="https://example.invalid/" target="_top">Out</a>'],
+    ["a link to another site in another window", '<a href="https://example.invalid/" target="dashboard">Out</a>'],
+    ["a link to another site opened in the frame", '<a href="https://example.invalid/">Out</a>'],
+    ["a page of the mockup on another site", '<a href="https://example.invalid/mockup?name=demo&amp;page=x" target="_top">Out</a>'],
+    ["an area of an image map", '<map name="m"><area href="https://example.invalid/" target="_top"></map>'],
+    ["an SVG link", '<svg><a xlink:href="https://example.invalid/" target="_top"><text>Out</text></a></svg>'],
+    ["an SVG animation of a link", '<svg><a href="#top"><set attributeName="href" to="https://example.invalid/"/><text>Out</text></a></svg>'],
+    ["a base target", '<base target="_top"><a href="https://example.invalid/">Out</a>'],
+    ["a refresh", '<meta http-equiv="refresh" content="0;url=https://example.invalid/">'],
+    ["a frame of its own", `<iframe srcdoc="<a href='https://example.invalid/' target='_top'>Out</a>"></iframe>`],
+    ["a declarative shadow root", '<div><template shadowrootmode="open"><a href="https://example.invalid/" target="_top">Out</a></template></div>'],
+  ])(
+    "grants a sketch holding %s beside a page link no navigation of the dashboard at all (fails when one page link opens the frame to every way out)",
+    async (_, markup) => {
+      mountSketch({ html: `${PAGE_LINK}${markup}`, height: 120 });
+      await settle();
+      expect(frame()?.getAttribute("sandbox")).toBe("");
+    },
+  );
+
+  it("grants no navigation to a sketch whose style sheet ends its style element to write a way out (fails when only the sketch's body is read)", async () => {
+    mountSketch({
+      html: `${PAGE_LINK}<a href="https://example.invalid/">Out</a>`,
+      css: "</style><base target=_top><style>",
+      height: 120,
+    });
+    await settle();
+    expect(frame()?.getAttribute("sandbox")).toBe("");
   });
 
   it("leaves a link's row empty when the page shows none, so the page draws its sample row", async () => {

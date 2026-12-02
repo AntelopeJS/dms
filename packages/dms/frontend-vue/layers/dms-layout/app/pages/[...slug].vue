@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { withoutTrailingSlash } from "ufo";
+import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
 import { holdPageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
 import { useDevReloading } from "../build/composables/dev-reload/useDevReloadHolder";
 import { usePageLiveHost } from "#dms-ui/app/entries/composables/live/usePageLiveHost";
@@ -343,9 +344,7 @@ const components = computed(() =>
     return {
       id: field,
       options: componentInfo?.options,
-      component: componentInfo?.componentName
-        ? resolveDmsComponent(componentInfo.componentName) || "div"
-        : "div",
+      component: resolveDmsComponent(componentInfo?.componentName),
       componentName: componentInfo?.componentName,
       children: componentInfo?.children
         ? resolveComponentChildren(componentInfo.children)
@@ -464,11 +463,16 @@ if (import.meta.env.DEV) {
     if (highlightTimer) clearTimeout(highlightTimer);
   });
 }
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
   <template v-if="isLeavingPage" />
-  <div v-else-if="hidesEveryBlock" class="dms-card overflow-hidden">
+  <div
+    v-else-if="hidesEveryBlock"
+    :class="cardUi.root({ class: 'overflow-hidden' })"
+  >
     <DmsEmptyState
       variant="no-access"
       :title="t('page.no_visible_blocks.title')"

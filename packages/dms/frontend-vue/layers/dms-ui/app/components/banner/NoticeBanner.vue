@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsIconWell, { type IconWellSize } from "../icon-well/IconWell.vue";
+import type { IconWellSize } from "../icon-well/IconWell.vue";
 import {
   BANNER_TONE_ICONS,
   type BannerTone,

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+
 interface ModuleTileSkeletonProps {
   /**
    * A store tile still to install: no status pill, and the 30px npm package
@@ -12,11 +14,17 @@ const props = withDefaults(defineProps<ModuleTileSkeletonProps>(), {
 });
 
 const { t } = useI18n();
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
   <div
-    class="dms-card flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4"
+    :class="
+      cardUi.root({
+        class: 'flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4',
+      })
+    "
     aria-hidden="true"
   >
     <div class="flex items-start justify-between gap-2.5">

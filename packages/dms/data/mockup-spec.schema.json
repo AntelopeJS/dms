@@ -6872,6 +6872,71 @@
           ],
           "properties": {
             "type": {
+              "const": "Composition"
+            },
+            "options": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "tree"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tree": {
+                      "$ref": "#/$defs/composition",
+                      "description": "The atom the composition draws, with its children: at most 500 atoms. A node out of its atom's contract is drawn as an issue in its place."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "uses"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "uses": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                      "description": "The named composition it draws: design/components/<uses>.json. Every instance follows an edit of it."
+                    },
+                    "props": {
+                      "type": "object",
+                      "description": "The values this instance gives the props the named composition declares."
+                    }
+                  }
+                }
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "id": {
+              "type": "string",
+              "description": "The child's id under its parent."
+            },
+            "slot": {
+              "type": "string",
+              "description": "The parent's slot it renders in."
+            },
+            "colSpan": {
+              "type": "number",
+              "description": "Columns it spans in a grid."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
               "const": "EmptyState"
             },
             "options": {
@@ -12299,6 +12364,707 @@
             "colSpan": {
               "type": "number",
               "description": "Columns it spans in a grid."
+            }
+          }
+        }
+      ]
+    },
+    "composition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsCardPanel"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "count": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "elevated"
+                  ]
+                },
+                "padded": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "$ref": "#/$defs/composition"
+                  }
+                ]
+              }
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "header": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "$ref": "#/$defs/composition"
+                      }
+                    ]
+                  }
+                },
+                "actions": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "$ref": "#/$defs/composition"
+                      }
+                    ]
+                  }
+                },
+                "footer": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "$ref": "#/$defs/composition"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsHStack"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "alignment": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "center",
+                    "end",
+                    "stretch"
+                  ]
+                },
+                "distribution": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "center",
+                    "end",
+                    "space-between",
+                    "space-around",
+                    "space-evenly"
+                  ]
+                },
+                "spacing": {
+                  "type": "string",
+                  "enum": [
+                    "0px",
+                    "4px",
+                    "8px",
+                    "12px",
+                    "16px",
+                    "24px",
+                    "32px"
+                  ]
+                },
+                "wrap": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "$ref": "#/$defs/composition"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsVStack"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "alignment": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "center",
+                    "end",
+                    "stretch"
+                  ]
+                },
+                "distribution": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "center",
+                    "end",
+                    "space-between",
+                    "space-around",
+                    "space-evenly"
+                  ]
+                },
+                "spacing": {
+                  "type": "string",
+                  "enum": [
+                    "0px",
+                    "4px",
+                    "8px",
+                    "12px",
+                    "16px",
+                    "24px",
+                    "32px"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "$ref": "#/$defs/composition"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsEyebrowLabel"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "dimmed",
+                    "muted",
+                    "primary",
+                    "error"
+                  ]
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "xs",
+                    "sm"
+                  ]
+                },
+                "truncate": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "$ref": "#/$defs/composition"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsSectionHeader"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "count": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "section",
+                    "card"
+                  ]
+                },
+                "danger": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "badge": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "$ref": "#/$defs/composition"
+                      }
+                    ]
+                  }
+                },
+                "trailing": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "$ref": "#/$defs/composition"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsIconWell"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "icon": {
+                  "type": "string",
+                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "icon name, such as i-ph-star"
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "neutral",
+                    "primary",
+                    "secondary",
+                    "success",
+                    "warning",
+                    "error",
+                    "info",
+                    "muted"
+                  ]
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "2xs",
+                    "xs",
+                    "sm",
+                    "md",
+                    "lg",
+                    "xl",
+                    "2xl"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsStatusPill"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "neutral",
+                    "primary",
+                    "secondary",
+                    "success",
+                    "warning",
+                    "error",
+                    "info"
+                  ]
+                },
+                "dot": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "static",
+                    "live"
+                  ]
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "sm",
+                    "md"
+                  ]
+                },
+                "mono": {
+                  "type": "boolean"
+                },
+                "uppercase": {
+                  "type": "boolean"
+                },
+                "icon": {
+                  "type": "string",
+                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "icon name, such as i-ph-star"
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": [
+                    "soft",
+                    "outline",
+                    "text"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsStatGroup"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "icon": {
+                        "type": "string",
+                        "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "description": "icon name, such as i-ph-star"
+                      },
+                      "tone": {
+                        "type": "string",
+                        "enum": [
+                          "neutral",
+                          "primary",
+                          "secondary",
+                          "success",
+                          "warning",
+                          "error",
+                          "info",
+                          "muted"
+                        ]
+                      },
+                      "eyebrow": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "detail": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "detailTone": {
+                        "type": "string",
+                        "enum": [
+                          "neutral",
+                          "primary",
+                          "secondary",
+                          "success",
+                          "warning",
+                          "error",
+                          "info"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "eyebrow",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "layout": {
+                  "type": "string",
+                  "enum": [
+                    "joined",
+                    "cards"
+                  ]
+                },
+                "columns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 6
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "component"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "component": {
+              "const": "DmsMeterBar"
+            },
+            "props": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "hint": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "value": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "segments": {
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "tone": {
+                        "type": "string",
+                        "enum": [
+                          "primary",
+                          "soft",
+                          "neutral",
+                          "secondary",
+                          "success",
+                          "warning",
+                          "error",
+                          "info"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "legend": {
+                  "type": "boolean"
+                },
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "fraction",
+                    "percent",
+                    "value",
+                    "none"
+                  ]
+                },
+                "valueLabel": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "soft",
+                    "neutral",
+                    "secondary",
+                    "success",
+                    "warning",
+                    "error",
+                    "info"
+                  ]
+                },
+                "size": {
+                  "type": "string",
+                  "enum": [
+                    "xs",
+                    "sm",
+                    "md"
+                  ]
+                }
+              },
+              "additionalProperties": false
             }
           }
         }

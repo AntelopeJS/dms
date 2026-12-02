@@ -29,6 +29,7 @@ const loaderEntries = [
   "dms-base/phone-number",
   "dms-base/export-jobs",
   "dms-base/tenant-export-archive",
+  "dms-base/composition",
   "dms/client-base-url",
   "dms/api-base-url",
   "dms/client-ip",

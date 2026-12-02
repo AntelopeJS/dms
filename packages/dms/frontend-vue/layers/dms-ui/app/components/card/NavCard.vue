@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { tv } from "tailwind-variants";
-import DmsIconWell, { type IconWellTone } from "../icon-well/IconWell.vue";
-import DmsStatusPill from "../status-pill/StatusPill.vue";
-import DmsAutoLink from "../link/AutoLink.vue";
+import { MONO_BADGE } from "../../build/atoms/badge";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import type { IconWellTone } from "../icon-well/IconWell.vue";
 import type { Tone } from "#dms-core/app/types/tone";
 import { isString } from "#dms-core/app/utils/type-check";
-import { MONO_TAG_CLASS } from "../../build/utils/monoChip";
 import { navBadgeClass } from "../../build/utils/navBadge";
 
 interface NavCardProps {
@@ -49,11 +49,11 @@ const attrs = useAttrs();
 
 const theme = tv({
   slots: {
-    root: "dms-card dms-card--interactive group flex flex-col gap-3 p-[18px] text-start",
+    root: "group flex flex-col gap-3 p-[18px] text-start",
 
     title:
       "text-highlighted line-clamp-2 min-w-0 text-sm font-[650] [overflow-wrap:anywhere]",
-    tag: `${MONO_TAG_CLASS} bg-elevated shrink-0 text-dimmed`,
+    tag: "bg-elevated shrink-0 text-dimmed",
     badge: "shrink-0",
     arrow:
       "text-dimmed group-hover:text-primary ms-auto size-4 shrink-0 -translate-x-[3px] opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100",
@@ -63,9 +63,13 @@ const theme = tv({
   },
 });
 
+const tagBadge = atomTheme("badge", MONO_BADGE)({ variant: "tag" });
 const ui = theme();
+const cardUi = atomTheme("card", DMS_CARD)({ interactive: true });
 const rootClass = computed(() =>
-  ui.root({ class: isString(attrs.class) ? attrs.class : undefined }),
+  cardUi.root({
+    class: ui.root({ class: isString(attrs.class) ? attrs.class : undefined }),
+  }),
 );
 const passthrough = computed(() => {
   const { class: _class, ...rest } = attrs;
@@ -80,7 +84,9 @@ const { t } = useI18n();
     <div class="flex items-center gap-3">
       <DmsIconWell :icon="props.icon" :tone="props.iconTone" />
       <h3 :class="ui.title()">{{ props.title }}</h3>
-      <span v-if="props.tag" :class="ui.tag()">{{ props.tag }}</span>
+      <span v-if="props.tag" :class="tagBadge.base({ class: ui.tag() })">
+        {{ props.tag }}
+      </span>
       <UIcon name="i-ph-arrow-right" :class="ui.arrow()" :aria-hidden="true" />
       <span
         v-if="props.badge"

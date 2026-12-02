@@ -6,7 +6,7 @@ import type { ShallowRef } from "vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import SortableList from "../sortable/SortableList.vue";
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 
 const theme = tv({
   slots: {
@@ -80,10 +80,7 @@ function resetColumns() {
     tableSharedData.value.table.getAllColumns().map((col) => col.id) || [];
 }
 
-const uiTableMenuColumnVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuColumn"),
-});
+const uiTableMenuColumnVariant = atomTheme("tableMenuColumn", theme);
 const uiTableMenuColumn = computed(() => uiTableMenuColumnVariant());
 </script>
 

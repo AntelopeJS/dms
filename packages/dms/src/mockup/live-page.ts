@@ -35,6 +35,7 @@ import {
 import { menuOrder, placePage, withCategory } from "./page-placement";
 import { queued } from "./queue";
 import {
+  projectDefinitions,
   readSpecSource,
   type SpecDigest,
   type SpecWriteResult,
@@ -430,7 +431,7 @@ async function convertLivePage(
     pages,
   );
   const converted = convertPage(structure, pageId, {
-    oracle: openOracle(slot.name, pageId),
+    oracle: openOracle(slot.name, pageId, await projectDefinitions(mockupsDir)),
     resources,
   });
   const spec = inCategory(
@@ -545,7 +546,7 @@ async function convertInto(
   const spec = read.data;
   const pageId = linked?.id ?? freePageId(spec, ref);
   const converted = convertPage(structure, pageId, {
-    oracle: openOracle(into, pageId),
+    oracle: openOracle(into, pageId, await projectDefinitions(mockupsDir)),
     resources: await readResources(collectControllers(structure.blocks), pages),
   });
   const categories = await pages.listCategories();

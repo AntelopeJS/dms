@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from "vue";
-import DmsMeterBar, {
-  type MeterFormat,
-  type MeterSegment,
-  type MeterSize,
-  type MeterTone,
+import type {
+  MeterFormat,
+  MeterSegment,
+  MeterSize,
+  MeterTone,
 } from "./MeterBar.vue";
 import DmsBlockActions, {
   type BlockAction,

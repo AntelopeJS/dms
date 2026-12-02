@@ -81,7 +81,7 @@ export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
     head: "pb-5",
     body: "",
     legend: "pt-3",
-    foot: "border-default dms-card sticky bottom-4 z-10 mt-5 px-[18px] py-3",
+    foot: "border-default sticky bottom-4 z-10 mt-5 px-[18px] py-3",
   },
 };
 

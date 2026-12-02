@@ -5,10 +5,7 @@ import {
   useBlockStateAttributes,
 } from "../../build/composables/blocks/blockDataState";
 import DmsStatCell from "../../build/components/stat/StatCell.vue";
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 
-import DmsTrendBadge from "../chart/internal/TrendBadge.vue";
-import DmsSparklineChart from "../chart/internal/SparklineChart.vue";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";

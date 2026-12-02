@@ -285,8 +285,8 @@ function writesOrRefusesSpecs(): void {
       "/pages/0/tree/0/options/html",
       "/pages/0/tree/1/type",
     ]);
-    expect(result.errors[1].message).to.equal(
-      'no block type is registered as "NoSuchBlock"',
+    expect(result.errors[1].message).to.match(
+      /^no block type is registered as "NoSuchBlock" in DMS /,
     );
     expect(await workspace.specBytes()).to.equal(before);
     expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([

@@ -1,0 +1,175 @@
+import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
+import { z } from "zod";
+import type { DefinitionRead } from "../utils/named-compositions";
+
+export const COMPOSE_THEN_LIST =
+  "Compose a custom part from the registry. When the registry cannot draw part of the request (an illustration, a background, a colour the tones lack), compose the rest and end your reply with the list of what is missing, each with the way to get it: a sketch limited to that part, a new registry component, or the data palette. Never add a sketch on your own. A tone you chose in place of a colour the request names (a gold tier drawn `warning`) is a colour the tones lack: list it, with the tone you used and the data palette as the way to get it (`--dms-data-1` to `--dms-data-8`, the design system's colours for series, segments and tiers).";
+
+export const READ_THE_PREVIEW =
+  "Read the preview before you describe it. The answer of each write lists, by path, every node the preview draws as an issue in its place; once a page is built from the mockup, page_verify with `mockup` reads the drawn preview block by block. Describe only what one of them showed, and never write that the preview updated, or how it looks, without having read it.";
+
+interface JsonSchema {
+  type?: string;
+  enum?: readonly unknown[];
+  anyOf?: readonly JsonSchema[];
+  items?: JsonSchema;
+  properties?: Readonly<Record<string, JsonSchema>>;
+  required?: readonly string[];
+  description?: string;
+  minimum?: number;
+  maximum?: number;
+  maxItems?: number;
+}
+
+const jsonSchema: z.ZodType<JsonSchema> = z.lazy(() =>
+  z.object({
+    type: z.string().optional(),
+    enum: z.array(z.unknown()).optional(),
+    anyOf: z.array(jsonSchema).optional(),
+    items: jsonSchema.optional(),
+    properties: z.record(z.string(), jsonSchema).optional(),
+    required: z.array(z.string()).optional(),
+    description: z.string().optional(),
+    minimum: z.number().optional(),
+    maximum: z.number().optional(),
+    maxItems: z.number().optional(),
+  }),
+);
+
+function rangeOf({ minimum, maximum }: JsonSchema): string {
+  if (minimum !== undefined && maximum !== undefined) {
+    return ` ${minimum} to ${maximum}`;
+  }
+  if (minimum !== undefined) return ` from ${minimum}`;
+  return maximum === undefined ? "" : ` up to ${maximum}`;
+}
+
+function describeValue(schema: JsonSchema): string {
+  if (schema.description !== undefined) return schema.description;
+  if (schema.enum !== undefined) return schema.enum.map(String).join(" | ");
+  if (schema.anyOf !== undefined)
+    return schema.anyOf.map(describeValue).join(" or ");
+  switch (schema.type) {
+    case "string":
+      return "text";
+    case "integer":
+      return `whole number${rangeOf(schema)}`;
+    case "number":
+      return `number${rangeOf(schema)}`;
+    case "array": {
+      const most =
+        schema.maxItems === undefined ? "" : ` (at most ${schema.maxItems})`;
+      return `list${most} of ${schema.items ? describeValue(schema.items) : "values"}`;
+    }
+    case "object": {
+      const fields = Object.entries(schema.properties ?? {}).map(
+        ([name, field]) =>
+          `${name}${schema.required?.includes(name) === true ? "" : "?"}: ${describeValue(field)}`,
+      );
+      return `{ ${fields.join(", ")} }`;
+    }
+    default:
+      return schema.type ?? "any JSON value";
+  }
+}
+
+function describeProp(prop: z.ZodType): string {
+  return describeValue(jsonSchema.parse(z.toJSONSchema(prop)));
+}
+
+function cell(text: string): string {
+  return text.replaceAll("|", "\\|").replaceAll("\n", " ");
+}
+
+function atomRow(
+  name: string,
+  contract: {
+    description: string;
+    props: Readonly<Record<string, z.ZodType>>;
+    slots: readonly string[];
+  },
+): string {
+  const props = Object.entries(contract.props)
+    .map(([prop, schema]) => `\`${prop}\`: ${describeProp(schema)}`)
+    .join("; ");
+  const slots = contract.slots.length ? contract.slots.join(", ") : "none";
+  return `| \`${name}\` | ${cell(contract.description)} | ${cell(props)} | ${slots} |`;
+}
+
+const MAX_DEFAULT_LENGTH = 60;
+
+function definitionRow(
+  name: string,
+  read: Extract<DefinitionRead, { ok: true }>,
+): string {
+  const { description, props = {} } = read.definition;
+  const listed = Object.entries(props).map(([prop, declared]) => {
+    const fallback =
+      declared.default === undefined
+        ? ""
+        : ` (default ${JSON.stringify(declared.default).slice(0, MAX_DEFAULT_LENGTH)})`;
+    const what =
+      declared.description === undefined ? "" : `: ${declared.description}`;
+    return `\`${prop}\`${fallback}${what}`;
+  });
+  return `| \`${name}\` | ${cell(description ?? "—")} | ${cell(listed.join("; ") || "none")} |`;
+}
+
+function namedCompositionRows(
+  definitions: ReadonlyMap<string, DefinitionRead>,
+): string[] {
+  const rows = [...definitions]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .flatMap(([name, read]) => (read.ok ? [definitionRow(name, read)] : []));
+  if (rows.length === 0) return [];
+  return [
+    "",
+    "### Named compositions of the project",
+    "",
+    'Each is written once in `design/components/<name>.json`, and every block that uses it follows an edit of it: `{ "type": "Composition", "options": { "uses": "<name>", "props": { … } } }`, with only the props it declares.',
+    "",
+    "| Name | What it is | Props |",
+    "| --- | --- | --- |",
+    ...rows,
+  ];
+}
+
+export interface DesignContextInput {
+  /** The project's `DESIGN.md`, or undefined when its `design/` does not compile. */
+  designMarkdown: string | undefined;
+  /** As the mockup validator reads them: one it refuses is left out. */
+  namedCompositions: ReadonlyMap<string, DefinitionRead>;
+}
+
+/**
+ * Markdown for an agent that designs for the project: its `DESIGN.md`, or a
+ * note that `design/` does not compile, the component registry generated from
+ * `COMPOSITION_ATOMS`, the project's named compositions, and the rules.
+ */
+export function renderDesignContext({
+  designMarkdown,
+  namedCompositions,
+}: DesignContextInput): string {
+  const design =
+    designMarkdown ??
+    "The project's `design/` does not compile, so its design system is left out here: design_get lists the problems.\n";
+  return [
+    design,
+    "## Component registry",
+    "",
+    'A custom part of a page is composed from the registry, never drawn in HTML: a block `{ "type": "Composition", "options": { "tree": <node> } }`. A node is `{ "component", "props", "children", "slots" }`: `component` is a name below, `props` only the props listed, each with a value it allows, `children` nodes or text for the `default` slot, and `slots` `{ "<slot>": [nodes] }` for the other slots listed. Write no HTML, CSS or color value: a color is a `tone`, a gap a `spacing` step. Every write checks the tree, and the preview draws a node out of its contract as an issue in its place.',
+    "",
+    "| Component | What it is | Props | Slots |",
+    "| --- | --- | --- | --- |",
+    ...Object.entries(COMPOSITION_ATOMS).map(([name, contract]) =>
+      atomRow(name, contract),
+    ),
+    ...namedCompositionRows(namedCompositions),
+    "",
+    "## Rules",
+    "",
+    `- ${COMPOSE_THEN_LIST}`,
+    `- ${READ_THE_PREVIEW}`,
+    "",
+  ].join("\n");
+}

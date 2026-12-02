@@ -1,0 +1,89 @@
+{
+  "Roles": {
+    "Brand": {
+      "$value": "#2f6f8f",
+      "$type": "color"
+    },
+    "On Brand": {
+      "$value": "#ffffff",
+      "$type": "color"
+    },
+    "Danger": {
+      "$value": "#b3261e",
+      "$type": "color"
+    }
+  },
+  "Surfaces": {
+    "Canvas": {
+      "$value": "#fbfcfd",
+      "$type": "color"
+    },
+    "Raised": {
+      "$value": "#ffffff",
+      "$type": "color"
+    }
+  },
+  "Ink": {
+    "Main": {
+      "$value": "#1b2830",
+      "$type": "color"
+    },
+    "Soft": {
+      "$value": "#53636e",
+      "$type": "color"
+    }
+  },
+  "States": {
+    "Brand": {
+      "Hover": {
+        "$value": "#2f6f8f14",
+        "$type": "color"
+      }
+    }
+  },
+  "Corner": {
+    "Small": {
+      "$value": 6,
+      "$type": "number"
+    },
+    "Medium": {
+      "$value": 10,
+      "$type": "number"
+    },
+    "Large": {
+      "$value": 16,
+      "$type": "number"
+    }
+  },
+  "Typeface": {
+    "Body": {
+      "$value": "Inter",
+      "$type": "dimension"
+    },
+    "Weight": {
+      "$value": "Medium",
+      "$type": "dimension"
+    }
+  },
+  "Elevation": {
+    "1": {
+      "$value": [
+        {
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "3px",
+          "spread": "1px",
+          "color": "#00000026"
+        },
+        {
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px",
+          "color": "#0000004d"
+        }
+      ],
+      "$type": "shadow"
+    }
+  }
+}

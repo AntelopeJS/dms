@@ -793,12 +793,20 @@
     },
     "block_preview": {
       "unknown_block": "« {name} » n’est pas un type de bloc enregistré.",
+      "unknown_component": "« {name} » n’est pas un composant enregistré.",
       "needs_backend": "{name} lit une ressource du backend, qu’un aperçu n’a pas.",
       "unsafe_url": "{name} n’a pas été affiché : « {value} » n’est pas un chemin de ce site.",
       "invalid_state": "L’état de l’aperçu est illisible.",
       "empty": "Rien à prévisualiser pour l’instant.",
       "unsafe_method": "{name} n’a pas été affiché : un aperçu ne fait que lire ses données, et {value} écrit.",
+      "unsafe_option": "{name} n’a pas été affiché : son option « {value} » écrirait du balisage, un script ou un style dans la page.",
+      "undeclared_slot": "Un bloc n’a pas été affiché : {name} n’a pas d’emplacement « {value} ».",
       "invalid_sketch": "Une maquette libre n’a pas été affichée : ses options doivent contenir une chaîne html.",
+      "invalid_prop": "{name} n’a pas été affiché : sa propriété « {value} » sort de ce qu’une composition peut lui passer.",
+      "invalid_node": "Un nœud de composition n’a pas été affiché : ce n’est ni un atome ni un texte.",
+      "too_many_nodes": "La composition n’a pas été affichée : elle dessine plus de {value} atomes.",
+      "too_deep": "La composition n’a pas été affichée : elle imbrique ses atomes sur plus de {value} niveaux.",
+      "invalid_use": "{name} n’a pas été affiché : design/components/{name}.json est absent, ou ce qu’il dessine ici sort du contrat des atomes.",
       "sketch_label": "Sur mesure"
     },
     "mockup": {

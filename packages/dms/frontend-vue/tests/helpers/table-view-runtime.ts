@@ -4,7 +4,7 @@ import { tv } from "tailwind-variants";
 import { vi } from "vitest";
 import { stubBlockRuntime } from "./block-runtime";
 import { stubMiscActions } from "./misc-runtime";
-import { engine, mountInBrowser } from "./api-data-runtime";
+import { engine, mountInBrowser, serverRender } from "./api-data-runtime";
 import * as displays from "../../layers/dms-ui/app/composables/table-view/useTableViewDisplays";
 import { usePreferences } from "../../layers/dms-core/app/composables/user/usePreferences";
 import { useDataTypes } from "../../layers/dms-core/app/composables/data-types/useDataType";
@@ -23,6 +23,7 @@ import * as formatters from "../../layers/dms-core/app/utils/formatter";
 import type { Data } from "../../layers/dms-ui/app/types/table/base";
 import type { TableViewConfig } from "../../layers/dms-ui/app/composables/table-view/types";
 import type { TableViewLiveHoldOptions } from "../../layers/dms-core/app/types/live";
+import type { JsonValue } from "../../layers/dms-core/app/types/json";
 import { TableViewEvents } from "../../layers/dms-ui/app/composables/table-view/types";
 import { TableViewFunctions } from "../../layers/dms-ui/app/composables/table-view/types/functions";
 import { FormFunctions } from "../../layers/dms-ui/app/composables/form/types/functions";
@@ -91,14 +92,12 @@ async function loadTableView() {
   return { TableView, register, registerDisplays };
 }
 
-export async function mountTableView(
-  overrides: Partial<TableViewConfig<Data>> & {
-    liveHold?: TableViewLiveHoldOptions;
-  } = {},
-  prepare?: () => void,
-) {
-  const { TableView, register, registerDisplays } = await loadTableView();
-  const config = {
+type TableViewOverrides = Partial<TableViewConfig<Data>> & {
+  liveHold?: TableViewLiveHoldOptions;
+};
+
+function tableViewConfig(overrides: TableViewOverrides) {
+  return {
     componentId: "orders",
     pageId: "sales",
     location: "/api/orders",
@@ -133,6 +132,28 @@ export async function mountTableView(
     ],
     ...overrides,
   };
+}
+
+export async function renderTableViewOnServer(
+  pageData: { [option: string]: JsonValue },
+  setup?: (app: vue.App) => void,
+): Promise<string> {
+  const { TableView } = await loadTableView();
+  const block: vue.Component = TableView;
+  const props = { ...tableViewConfig({}), ...pageData };
+  const { html } = await serverRender(
+    vue.defineComponent({ setup: () => () => vue.h(block, props) }),
+    setup,
+  );
+  return html;
+}
+
+export async function mountTableView(
+  overrides: TableViewOverrides = {},
+  prepare?: () => void,
+) {
+  const { TableView, register, registerDisplays } = await loadTableView();
+  const config = tableViewConfig(overrides);
   const registrations: Array<ReturnType<typeof register>> = [];
   const generation = vue.ref(0);
   const mounted = mountInBrowser(

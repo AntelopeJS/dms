@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import type { UserNotification } from "../../../../../composables/notification/useNotifications";
 import {
   MODULE_TAG_CLASS,
@@ -45,6 +46,8 @@ const actionLabelUi = {
   label:
     "hidden sm:inline sm:opacity-0 sm:transition-opacity sm:duration-150 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
 };
+
+const sourceTagClass = monoBadgeClass("tag", SOURCE_TAG_CLASS);
 </script>
 
 <template>
@@ -77,7 +80,7 @@ const actionLabelUi = {
       </time>
       <span
         v-if="props.source"
-        :class="[SOURCE_TAG_CLASS, props.source.isModule && MODULE_TAG_CLASS]"
+        :class="[sourceTagClass, props.source.isModule && MODULE_TAG_CLASS]"
       >
         {{ props.source.label }}
       </span>

@@ -121,6 +121,7 @@ export const builderComposeTool = defineTool({
   title: "Compose page",
   description: withEscalationNote(DESCRIPTION),
   effect: "builder",
+  designContext: true,
   input: z.object({
     pageRef: z
       .string()

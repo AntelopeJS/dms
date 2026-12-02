@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ModelRef, ShallowRef } from "vue";
@@ -88,10 +88,7 @@ const selectGroupBy = (value: string) => {
 
 const showGroupBy = computed(() => groupByOptions.value.length > 0);
 
-const uiTableMenuViewModeVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuViewMode"),
-});
+const uiTableMenuViewModeVariant = atomTheme("tableMenuViewMode", theme);
 const uiTableMenuViewMode = computed(() => uiTableMenuViewModeVariant());
 </script>
 

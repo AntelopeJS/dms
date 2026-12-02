@@ -1,0 +1,236 @@
+{
+  "Mode": {
+    "$type": "string",
+    "$value": "Light",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:9:2001",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.type": "string"
+    }
+  },
+  "Tints": {
+    "Blue": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1450980392156863,
+          0.38823529411764707,
+          0.788235294117647
+        ],
+        "alpha": 1,
+        "hex": "#2563C9"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2002",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Red": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8509803921568627,
+          0.22745098039215686,
+          0.16862745098039217
+        ],
+        "alpha": 1,
+        "hex": "#D93A2B"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2003",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Green": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1843137254901961,
+          0.6039215686274509,
+          0.2980392156862745
+        ],
+        "alpha": 1,
+        "hex": "#2F9A4C"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2004",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Amber": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8509803921568627,
+          0.5411764705882353,
+          0.043137254901960784
+        ],
+        "alpha": 1,
+        "hex": "#D98A0B"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2005",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Panes": {
+    "Base": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2006",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Inset": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9529411764705882,
+          0.9568627450980393,
+          0.9686274509803922
+        ],
+        "alpha": 1,
+        "hex": "#F3F4F7"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2007",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Text": {
+    "Main": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.07058823529411765,
+          0.0784313725490196,
+          0.09411764705882353
+        ],
+        "alpha": 1,
+        "hex": "#121418"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2008",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Muted": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.22745098039215686,
+          0.24313725490196078,
+          0.2823529411764706
+        ],
+        "alpha": 0.6,
+        "hex": "#3A3E48"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2009",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Faint": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.22745098039215686,
+          0.24313725490196078,
+          0.2823529411764706
+        ],
+        "alpha": 0.3,
+        "hex": "#3A3E48"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2010",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Rules": {
+    "Opaque": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8352941176470589,
+          0.8470588235294118,
+          0.8705882352941177
+        ],
+        "alpha": 1,
+        "hex": "#D5D8DE"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2011",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Controls": {
+    "Selection": {
+      "$type": "color",
+      "$value": "{Tints.Blue}",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2012",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Inactive": {
+      "$type": "color",
+      "$value": "{Text.Muted}",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:2013",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "$extensions": {
+    "com.figma.modeName": "Light"
+  }
+}

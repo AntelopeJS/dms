@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -101,10 +101,7 @@ const navItems = computed((): NavItem[] => {
   return base;
 });
 
-const uiTableMenuRootVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuRoot"),
-});
+const uiTableMenuRootVariant = atomTheme("tableMenuRoot", theme);
 const uiTableMenuRoot = computed(() => uiTableMenuRootVariant());
 </script>
 

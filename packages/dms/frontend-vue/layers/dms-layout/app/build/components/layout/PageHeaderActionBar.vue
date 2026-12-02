@@ -13,6 +13,7 @@ import type { ActionTarget } from "#dms-ui/app/composables/table-view/types/acti
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { PREVIEW_LOCK_ICON } from "#dms-ui/app/entries/utils/permissionPreview";
 import { runMountedQuickAction } from "#dms-ui/app/entries/utils/quickActionTargets";
+import { safeLinkTarget } from "#dms-ui/app/entries/utils/link";
 import { useActionTargets } from "#dms-ui/app/entries/composables/actions/useActionTargets";
 import { refreshPageBlocks } from "#dms-ui/app/utils/blockRefresh";
 import DmsDisabledReason from "#dms-ui/app/entries/components/button/DisabledReason";
@@ -147,10 +148,10 @@ function withPageValues(action: LayoutHeaderAction): LayoutHeaderAction {
 function linkProps(action: LayoutHeaderAction): ButtonProps | undefined {
   const { target } = action;
   if (action.confirm || !target) return undefined;
-  if (target.type === "page") return { to: target.url };
+  if (target.type === "page") return { to: safeLinkTarget(target.url) };
   if (target.type !== "external") return undefined;
   return {
-    to: target.url,
+    to: safeLinkTarget(target.url),
     target: target.newTab ? "_blank" : undefined,
     trailingIcon: target.newTab ? "i-ph-arrow-square-out" : undefined,
   };

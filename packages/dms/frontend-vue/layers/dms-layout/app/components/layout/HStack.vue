@@ -5,6 +5,9 @@ import {
   type StackAlignment,
   type StackDistribution,
 } from "../../composables/layout/stack-types";
+import { cssLength, flexGrow } from "#dms-ui/app/entries/utils/renderSafety";
+
+const DEFAULT_SPACING = "8px";
 
 interface HStackProps {
   alignment?: StackAlignment;
@@ -17,9 +20,12 @@ interface HStackProps {
 const props = withDefaults(defineProps<HStackProps>(), {
   alignment: "center",
   distribution: "start",
-  spacing: "8px",
   wrap: false,
 });
+
+function gap(): string {
+  return cssLength(props.spacing) ?? DEFAULT_SPACING;
+}
 </script>
 
 <template>
@@ -29,9 +35,9 @@ const props = withDefaults(defineProps<HStackProps>(), {
       flexDirection: 'row',
       alignItems: alignmentMap[props.alignment],
       justifyContent: distributionMap[props.distribution],
-      gap: props.spacing,
-      '--dms-stack-gap': props.spacing,
-      flexGrow: props.grow,
+      gap: gap(),
+      '--dms-stack-gap': gap(),
+      flexGrow: flexGrow(props.grow),
       flexWrap: props.wrap ? 'wrap' : 'nowrap',
     }"
     class="dms-hstack w-full"

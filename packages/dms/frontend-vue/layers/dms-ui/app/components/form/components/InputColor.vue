@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hexColor } from "../../../build/utils/tone";
+
 interface InputColorProps {
   id?: string;
   placeholder?: string;
@@ -18,13 +20,9 @@ const {
 const invalid = computed(() => color.value === "error");
 const modelValue = defineModel<string | null | undefined>();
 
-const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 const FALLBACK_COLOR = "#000000";
 
-const validColor = computed(() => {
-  const value = modelValue.value;
-  return value && HEX_PATTERN.test(value) ? value : undefined;
-});
+const validColor = computed(() => hexColor(modelValue.value));
 const hasColor = computed(() => validColor.value !== undefined);
 
 const swatchValue = computed(() => validColor.value ?? FALLBACK_COLOR);

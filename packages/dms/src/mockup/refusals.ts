@@ -17,6 +17,7 @@ const NOT_FOUND_KEYS = {
   route: "$dms.refusals.mockup.route_not_found",
   lock: "$dms.refusals.mockup.lock_not_found",
   capture: "$dms.refusals.mockup.capture_not_found",
+  composition: "$dms.refusals.mockup.composition_not_found",
 } as const;
 
 /** What a mockup route failed to find. */
