@@ -74,7 +74,8 @@ const TREE_OPTIONS: JsonObject = {
   },
 };
 
-const { $schema: _draft, ...NAME } = jsonObjectSchema.parse(
+/** A named composition's name, as JSON Schema. */
+export const { $schema: _draft, ...COMPOSITION_NAME } = jsonObjectSchema.parse(
   z.toJSONSchema(compositionNameSchema, { target: "draft-2020-12" }),
 );
 
@@ -84,7 +85,7 @@ const USE_OPTIONS: JsonObject = {
   additionalProperties: false,
   properties: {
     uses: {
-      ...NAME,
+      ...COMPOSITION_NAME,
       description:
         "The named composition it draws: design/components/<uses>.json. Every instance follows an edit of it.",
     },

@@ -38,7 +38,8 @@ import { compileModules } from "./modules";
 import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
-import { compileSketch, compileSketchPage, SKETCH_TYPE } from "./sketch";
+import { compileSketchPage, SKETCH_TYPE } from "./sketch";
+import { compileSketchNode } from "./sketch-link";
 import { tableCaptionIssues } from "./table-title";
 import {
   componentOptionsOf,
@@ -102,8 +103,7 @@ function withOptions(
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
+      ? (pointer) => compileSketchNode(node, pointer, scope)
       : undefined,
 };
 

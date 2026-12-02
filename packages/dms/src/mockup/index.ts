@@ -29,6 +29,8 @@ export * from "./compile";
 export * from "./composition-history";
 export * from "./composition-routes";
 export * from "./compositions";
+export * from "./convert-component";
+export * from "./sketch-link";
 export * from "./files";
 export * from "./from-page";
 export * from "./from-page-sketch";

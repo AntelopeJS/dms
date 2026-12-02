@@ -245,11 +245,8 @@ async function applyNow(
   if (structure.version !== livePage.version) {
     return stale(livePage, structure.version);
   }
-  const oracle = openOracle(
-    name,
-    page.id,
-    await projectDefinitions(mockupsDir),
-  );
+  const definitions = await projectDefinitions(mockupsDir);
+  const oracle = openOracle(name, page.id, definitions);
   const resources = await readResources(
     collectControllers(structure.blocks),
     pages,
@@ -258,6 +255,7 @@ async function applyNow(
   const plan = planApply(page, structure, reconverted.page, {
     pointer: `/pages/${index}`,
     oracle,
+    definitions,
   });
   const result = await pages.setPageBlocks(livePage.ref, plan.draft, {
     expectedVersion: livePage.version,

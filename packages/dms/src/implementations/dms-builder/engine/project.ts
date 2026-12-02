@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IndentationText, Project, ts } from "ts-morph";
-import { getBuilderConfig } from "../../../config";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -31,15 +30,7 @@ const UNCHECKED_PATTERNS = [
   "antelope.config.*",
 ];
 
-export function resolveProjectRoot(): string {
-  const configured = getBuilderConfig().projectRoot;
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.resolve(process.cwd(), configured);
-  }
-  return process.cwd();
-}
+export { resolveProjectRoot } from "../../../config";
 
 function findTsConfig(rootDir: string): string | undefined {
   let current = rootDir;

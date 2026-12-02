@@ -1,3 +1,4 @@
+import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition-definition";
 import { z } from "zod";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
 import { zodIssues } from "./model";
@@ -58,8 +59,24 @@ const sketchFieldsSchema = z.object({
     .optional(),
 });
 
+/** How long a sketch's fingerprint is: a SHA-256 digest in hex. */
+const FINGERPRINT = /^[0-9a-f]{64}$/;
+
+/**
+ * The reusable component a sketch became: the named composition, and the
+ * fingerprint of what the sketch drew then, which a later edit no longer
+ * matches.
+ */
+export const sketchComponentSchema = z.strictObject({
+  name: compositionNameSchema,
+  sketch: z.string().regex(FINGERPRINT, "a SHA-256 digest in hex"),
+});
+
 const sketchOptionsSchema = sketchFieldsSchema
-  .extend({ caption: z.string().max(SKETCH_MAX_CAPTION).optional() })
+  .extend({
+    caption: z.string().max(SKETCH_MAX_CAPTION).optional(),
+    component: sketchComponentSchema.optional(),
+  })
   .strict();
 
 /** How a check reads a sketch's links. */
@@ -128,7 +145,8 @@ function readable<T>(read: () => T, unreadable: T): T {
  * a `data:image/` URL. The CSS of `css`, of `<style>` elements and of `style`
  * and SVG attributes is read with its escapes decoded. A sketch that passes is
  * answered with its markup written back from the parsed tree, which is what
- * the frame must draw. This module needs only `zod`, `parse5` and `@csstools/css-tokenizer`, so a process
+ * the frame must draw. This module needs only `zod`, `parse5`, `@csstools/css-tokenizer` and the
+ * zod-only `@antelopejs/interface-dms/base/composition-definition`, so a process
  * without the AntelopeJS runtime can require it as `@antelopejs/dms/sketch`.
  * `html` and `css` each hold at most {@link SKETCH_MAX_SOURCE} characters, and
  * a field that is not a string, from a caller that skipped the types, is

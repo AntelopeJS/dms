@@ -1,10 +1,17 @@
-import { Controller, Get, Parameter, Post } from "@antelopejs/interface-api";
+import {
+  Controller,
+  Get,
+  JSONBody,
+  Parameter,
+  Post,
+} from "@antelopejs/interface-api";
 import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition";
 import {
   listDefinitionVersions,
   readDefinitionVersion,
   restoreDefinition,
 } from "./composition-history";
+import { type ConvertAnswer, convertSection } from "./convert-component";
 import { MOCKUP_API } from "./fixtures";
 import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
@@ -39,11 +46,12 @@ function seqOf(raw: string): number {
 }
 
 /**
- * The routes of a named composition's own history, apart from any mockup's:
- * its versions, one version, and a restore that writes it back to
- * `design/components/<name>.json`, which undoes or redoes a change for every
- * mockup that uses it. Development only, and platform owners only, like the
- * rest of the mockup API.
+ * The routes of the named compositions: the conversion of a custom section
+ * into one (see {@link convertSection}), and a composition's own history,
+ * apart from any mockup's: its versions, one version, and a restore that
+ * writes it back to `design/components/<name>.json`, which undoes or redoes
+ * a change for every mockup that uses it. Development only, and platform
+ * owners only, like the rest of the mockup API.
  */
 export function registerCompositionRoutes(mockupsDir: string) {
   const projectRoot = projectRootOf(mockupsDir);
@@ -52,6 +60,12 @@ export function registerCompositionRoutes(mockupsDir: string) {
     COMPOSITION_API,
     MockupOwnerController,
   ) {
+    @Post("/")
+    async convert(@JSONBody() body: unknown): Promise<ConvertAnswer> {
+      await this.assertOwner();
+      return convertSection(projectRoot, body);
+    }
+
     @Get(":name/history")
     async versions(
       @Parameter("name") rawName: string,
