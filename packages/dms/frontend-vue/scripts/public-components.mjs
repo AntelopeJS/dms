@@ -19,13 +19,13 @@ const DIRECTIVE = 7;
 const SCRIPT_SLOT = /\bslots\.(\w+)/g;
 const SCRIPT_DYNAMIC_SLOT = /\b(?:slots|\$slots)\[/;
 
-/** Files `dms.frontend.ts` leaves out of its component glob. */
+/** Files `layer-components.ts` leaves out of its component glob. */
 const UNREGISTERED = new Set([
   "dms-ui/app/components/form/components/ImagePresentation.vue",
 ]);
 
 /**
- * The second names `dms.frontend.ts` registers some components under.
+ * The second names `layer-components.ts` registers some components under.
  *
  * @type {Readonly<Record<string, string>>}
  */
@@ -43,7 +43,7 @@ const TYPES_FILE = join(ROOT, "public-components.generated.d.ts");
 
 /**
  * @param {string} name
- * @returns {string} `name` as `dms.frontend.ts` registers it: `notice-banner` is `NoticeBanner`.
+ * @returns {string} `name` as `layer-components.ts` registers it: `notice-banner` is `NoticeBanner`.
  */
 function pascalCase(name) {
   return name
@@ -55,7 +55,7 @@ function pascalCase(name) {
 
 /**
  * @param {string} directory
- * @returns {string[]} The `.vue` files under `directory`, at any depth.
+ * @returns {string[]} The `.vue` files under `directory`, outside `node_modules`.
  */
 function vueFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -68,7 +68,7 @@ function vueFiles(directory) {
 
 /**
  * @param {TemplateNode} node
- * @returns {TemplateNode[]} The child nodes of `node`.
+ * @returns {TemplateNode[]} The template nodes among the children of `node`, none for a leaf.
  */
 function childrenOf(node) {
   if (!("children" in node) || !Array.isArray(node.children)) return [];
@@ -98,7 +98,7 @@ function templateSlots(node) {
 
 /**
  * The slots a component renders: each `<slot>` of its template and each
- * `slots.<name>` its script calls. `null` when one of them is named at run
+ * `slots.<name>` its script reads. `null` when one of them is named at run
  * time, so any name may be filled.
  *
  * @param {string} source
@@ -120,7 +120,7 @@ function slotsOf(source, file) {
 }
 
 /**
- * The name `dms.frontend.ts` registers a layer file under when it is a
+ * The name `layer-components.ts` registers a layer file under when it is a
  * public component: a `.vue` file under a layer's `app/components/`.
  *
  * @param {string} path An absolute path.
@@ -135,7 +135,7 @@ export function publicComponentName(path) {
 
 /**
  * Every public component of the DMS layers: each `.vue` file under a layer's
- * `app/components/`, by the name `dms.frontend.ts` registers it under, with
+ * `app/components/`, under each name `layer-components.ts` registers it under, with
  * the slots it renders.
  *
  * @returns {PublicComponent[]} The public components, sorted by name.

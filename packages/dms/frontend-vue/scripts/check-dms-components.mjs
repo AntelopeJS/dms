@@ -192,7 +192,7 @@ export function dmsRegistrations() {
 
 /**
  * @param {Tools["ts"]} ts
- * @returns {Set<string>} The names in `DMS_PAGE_SECTIONS`: the internal components the DMS's own pages draw.
+ * @returns {Set<string>} The names in `DMS_PAGE_SECTIONS`.
  */
 function dmsPageSections(ts) {
   if (!existsSync(PAGE_SECTIONS_FILE)) return new Set();

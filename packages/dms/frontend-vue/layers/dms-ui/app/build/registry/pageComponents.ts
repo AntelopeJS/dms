@@ -59,8 +59,8 @@ const SLOTS_BY_NAME: ReadonlyMap<string, readonly string[] | null> = new Map(
 
 /**
  * Whether a page may fill `slot` of the component registered as `name`: a
- * slot the public component renders. Any slot of a component that names its
- * slots at run time, or that the DMS layers do not declare.
+ * slot the public component renders, or any slot when the component names
+ * its slots at run time or is no public component of the DMS layers.
  */
 export function isDeclaredSlot(
   name: string | undefined,

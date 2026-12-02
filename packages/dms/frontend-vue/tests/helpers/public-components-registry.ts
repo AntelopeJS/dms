@@ -10,13 +10,12 @@ const SCRIPT_NAME = /publicComponent\(\s*["'](Dms[A-Z]\w*)["']\s*\)/g;
 const SOURCE = /\.(?:vue|ts)$/;
 
 /**
- * The runtime registers every public component of the DMS layers, and a
- * layer component renders one by its registered name. A unit test mounts a
- * component without the runtime, so this plugin stands in for it: each
- * layer module imports the public components it names, and resolves each
- * name through the registry first, then falls back to that import. A test
- * registers a replacement, or a stub on its app, and the module renders it,
- * as a project's replacement reaches it at run time.
+ * Vite plugin for unit tests, which mount layer components without the
+ * runtime: each layer module imports the public components it names. A
+ * template resolves each name from the app's components, then
+ * `resolveDmsComponent`, then that import; a `publicComponent(...)` call
+ * skips the app's components. A test's replacement or stub then renders as
+ * a project's replacement does at run time.
  */
 export function publicComponentsRegistry(): Plugin {
   const files = new Map(

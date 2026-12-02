@@ -65,9 +65,10 @@ const COMPONENT_ALIASES: Record<
 };
 
 /**
- * Registers every component of the DMS layers, public and internal, under
- * its file name, which the engine prefixes with {@link COMPONENT_PREFIX}. A
- * page may draw the public ones only.
+ * Registers every component of the DMS layers under its file name, and
+ * three under an alias too; the engine prefixes each name with
+ * {@link COMPONENT_PREFIX}. A page may draw the public ones and the
+ * `DMS_PAGE_SECTIONS`.
  */
 export function registerComponents(
   sdk: Pick<DmsFrontendSdk, "registerComponent">,

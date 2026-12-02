@@ -111,12 +111,9 @@ export const INSTANT_SAVE_BADGE = tv({
 });
 
 /**
- * A badge in mono, read through `ui.badge` like the others: a count or a
- * code in a small chip (`chip`: tab and group counts, an IP, an endpoint),
- * a small uppercase tag (`tag`: a module's tag on its card, a
- * notification's source), or an outlined pill (`pill`: the owner's badge in
- * the modules page head). Colours and, for a chip, size and weight are the
- * caller's.
+ * A mono badge: `chip` for a count or a code, `tag` for a small uppercase
+ * label, `pill` for an outlined pill. Colours and, for a chip, size and
+ * weight are the caller's.
  */
 export const MONO_BADGE = tv({
   slots: { base: "font-mono" },
