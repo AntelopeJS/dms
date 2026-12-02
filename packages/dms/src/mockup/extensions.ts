@@ -113,22 +113,20 @@ function anchorOf(page: ExtensionOrdered): string | undefined {
   return page.before ?? page.after;
 }
 
-function findBlock(
-  blocks: readonly LiveChild[],
-  id: string,
-): LiveChild | undefined {
-  return blocks.find((block) => block.id === id);
+/** The blocks of `level` the page declares: an anchor names one of those, never one another module injected. */
+function declaredBlocks(level: readonly LiveChild[]): LiveChild[] {
+  return level.filter((block) => block.injected !== true);
 }
 
-/** The block `path` names in `blocks`, the dotted ids of a block and its descendants, or the siblings the walk stopped at. */
+/** The block `path` names among the declared blocks of `blocks`, the dotted ids of a block and its declared descendants, or the declared siblings the walk stopped at. */
 function walkAnchor(
   blocks: readonly LiveChild[],
   path: readonly string[],
 ): { found: true } | { found: false; known: string[] } {
-  let level = blocks;
+  let level = declaredBlocks(blocks);
   const reached: string[] = [];
   for (const id of path) {
-    const block = findBlock(level, id);
+    const block = level.find((sibling) => sibling.id === id);
     if (!block) {
       return {
         found: false,
@@ -136,7 +134,7 @@ function walkAnchor(
       };
     }
     reached.push(id);
-    level = block.children ?? [];
+    level = declaredBlocks(block.children ?? []);
   }
   return { found: true };
 }
@@ -151,11 +149,14 @@ interface Spot<Page extends ExtensionOrdered> {
  * mirroring `assembleLayoutComponents` of the runtime: around each of its
  * own blocks, the pages anchored `before` it, the block, the pages anchored
  * `after` it; a dotted anchor lands around that child inside its block; a page
- * with no anchor goes after the last block. A page whose anchor the target
- * has no block for goes there too, and is listed in `unknown`. Within one
- * place, the pages go by {@link extensionOrder}'s tie-break. A target the
- * project does not register draws the extending pages alone, before group,
- * after group, then the rest.
+ * with no anchor goes after the last block. An anchor names a block the target
+ * declares, as the runtime resolves it, so never one another module's
+ * extension injected into the target: a page whose anchor the target declares
+ * no block for goes after the last block too, and is listed in `unknown`. The
+ * pages sit next to their anchor, inside whatever other modules inject at the
+ * same place; among themselves they go by {@link extensionOrder}'s tie-break. A
+ * target the project does not register draws the extending pages alone, before
+ * group, after group, then the rest.
  */
 export function planExtensions<Page extends ExtensionOrdered>(
   target: ExtensionTarget | undefined,

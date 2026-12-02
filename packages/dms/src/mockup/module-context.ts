@@ -1,8 +1,10 @@
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
+  type ExtensionFilter,
   type RegisteredPage,
   type RegisteredSettings,
   type RegistrySnapshot,
+  readOrLog,
   readRegisteredPage,
   readRegisteredSettings,
   readRegistrySnapshot,
@@ -19,6 +21,7 @@ import {
   type StoreDeclaration,
 } from "../store";
 import type { MockupSpecModule } from "./model";
+import { runningModuleIds } from "./module-install";
 import { isCatalogModule } from "./modules";
 
 /**
@@ -34,7 +37,13 @@ export interface ModuleContext {
   /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
   declarations: ReadonlyMap<string, StoreDeclaration>;
   registry: RegistrySnapshot;
-  /** The pages the project registers that the spec extends, as the real dashboard serves them, by full id. A page no module registers is absent. */
+  /**
+   * The pages the project registers that the spec extends, by full id: each
+   * one's own blocks with the extensions of the DMS and of the catalog modules
+   * the project runs assembled in, and none of the extensions the project's
+   * own modules register, which the spec describes. A page no module
+   * registers is absent.
+   */
   live: ReadonlyMap<string, RegisteredPage>;
   /** The real dashboard's settings; absent while the settings root is not registered. */
   settings?: RegisteredSettings;
@@ -106,12 +115,36 @@ export async function describeWithinBudget(
   return [...entries];
 }
 
-/** The pages of `targets` the registries hold, by full id. */
+/** The npm package of the DMS itself. */
+const DMS_PACKAGE = "@antelopejs/dms";
+
+/**
+ * The extensions of a page a spec extends that its reading keeps: those of the
+ * DMS itself and of the modules that run a catalog package. Every other
+ * module is the project's own, and the spec is what describes its extensions.
+ * One registered outside any module is the project's too.
+ */
+export function shippedExtensions(
+  catalog: readonly StoreCatalogEntry[],
+  runtime: readonly RuntimeModule[],
+): ExtensionFilter {
+  const shipped = new Set(
+    [DMS_PACKAGE, ...catalog.map((entry) => entry.package)].flatMap((name) => [
+      ...runningModuleIds(name, runtime),
+    ]),
+  );
+  return (owner) => owner !== undefined && shipped.has(owner);
+}
+
+/** The pages of `targets` the registries hold, by full id, each read with the extensions `keepExtension` keeps. */
 async function readLivePages(
   targets: readonly string[],
+  keepExtension: ExtensionFilter,
 ): Promise<ReadonlyMap<string, RegisteredPage>> {
   const pages = await Promise.all(
-    [...new Set(targets)].map(readRegisteredPage),
+    [...new Set(targets)].map((target) =>
+      readOrLog((id) => readRegisteredPage(id, keepExtension), target),
+    ),
   );
   return new Map(pages.flatMap((page) => (page ? [[page.id, page]] : [])));
 }
@@ -120,31 +153,39 @@ async function readLivePages(
  * Loads what `modules` are read against. The catalog comes from the store's
  * one loader, the remote `store.catalogUrl` one when it answers. A spec with
  * no module reads no catalog, and one with custom modules only reads the
- * catalog alone. The pages of `targets` are read in every case, and the
- * real settings when `withSettings` is set.
+ * catalog alone, unless it extends pages: the pages of `targets` are read
+ * against the catalog and the runtime, to leave the project's own extensions
+ * out of them. The real settings are read when `withSettings` is set.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
   { describe, targets = [], withSettings = false }: ModuleLoadOptions = {},
 ): Promise<ModuleContext> {
+  const listed = new Set(modules.filter(isCatalogModule));
+  const readsTargets = targets.length > 0;
+  const catalog =
+    modules.length > 0 || readsTargets ? await loadStoreCatalog() : [];
+  const runtime =
+    listed.size > 0 || readsTargets ? await listRuntimeModules() : undefined;
   const [live, settings] = await Promise.all([
-    readLivePages(targets),
+    readLivePages(
+      targets,
+      shippedExtensions(catalog, [...(runtime?.values() ?? [])]),
+    ),
     withSettings ? readRegisteredSettings() : undefined,
   ]);
   const read = { live, ...(settings && { settings }) };
-  if (modules.length === 0) return { ...NO_MODULES, ...read };
-  const catalog = await loadStoreCatalog();
-  const listed = new Set(modules.filter(isCatalogModule));
-  if (listed.size === 0) return { ...NO_MODULES, catalog, ...read };
+  if (listed.size === 0) {
+    return { ...NO_MODULES, ...(modules.length > 0 && { catalog }), ...read };
+  }
   const { projectPath } = await GetRuntimeInfo();
-  const [described, runtime, declarations] = await Promise.all([
+  const [described, declarations] = await Promise.all([
     describe
       ? describe(
           catalog.filter((entry) => listed.has(entry.id)),
           projectPath,
         )
       : [],
-    listRuntimeModules(),
     listCatalogDeclarations(catalog).catch(
       () => new Map<string, StoreDeclaration>(),
     ),
@@ -152,7 +193,7 @@ export async function loadModuleContext(
   const byId = new Map(described.map((entry) => [entry.id, entry]));
   return {
     catalog: catalog.map((entry) => byId.get(entry.id) ?? entry),
-    runtime: [...runtime.values()],
+    runtime: [...(runtime?.values() ?? [])],
     declarations,
     registry: readRegistrySnapshot(),
     ...read,

@@ -1,6 +1,9 @@
 import { expect } from "chai";
 import { z } from "zod";
-import type { RegisteredPage } from "../../../implementations/dms/services";
+import type {
+  LiveChild,
+  RegisteredPage,
+} from "../../../implementations/dms/services";
 import {
   type CompiledSpec,
   compileSpec,
@@ -146,6 +149,63 @@ describe("[unit] mockup page extensions", () => {
   });
 });
 
+describe("[unit] mockup page extension anchors", () => {
+  const injected = (id: string): LiveChild => ({
+    ...liveBlock(id),
+    injected: true,
+  });
+
+  it("resolves anchors against the blocks the target declares, never the ones another module injected: an anchor on an injected block is unknown, at the end for a top-level one and dropped by a running page for a nested one, while an anchor on a declared block sits next to it inside what others inject there (fails when an injected block can be named, a nested injected anchor draws silently, or the page lands outside the injected blocks around its anchor)", () => {
+    const page = registeredPage(MEMBERS, [
+      liveBlock("header"),
+      injected("banner"),
+      liveBlock("content", [liveBlock("tasks"), injected("badge")]),
+      injected("footer"),
+    ]);
+    const result = compiled(
+      specOf([
+        extension("on-banner", MEMBERS, { before: "banner" }),
+        extension("on-badge", MEMBERS, { after: "content.badge" }),
+        extension("beside", MEMBERS, { before: "content" }),
+        extension("after-header", MEMBERS, { after: "header" }),
+      ]),
+      [page],
+    );
+
+    expect(drawn(result)).to.deep.equal([
+      "live:header",
+      "after-header",
+      "live:banner",
+      "beside",
+      "live:content",
+      "live:footer",
+      "on-badge",
+      "on-banner",
+    ]);
+    expect(
+      result.pages[0]?.tree
+        .find((node) => node.live?.key === "content")
+        ?.children?.map(labelOf),
+    ).to.deep.equal(["live:tasks", "live:badge"]);
+    expect(
+      result.warnings.map(({ path, message, fix }) => ({ path, message, fix })),
+    ).to.deep.equal([
+      {
+        path: "/pages/1/after",
+        message:
+          'after "content.badge" names no block settings.workspace.members declares: a running page drops the blocks anchored on a nested block it does not declare, so the built page would not draw them; the viewer draws them at the end of the page. The blocks it declares here are content.tasks',
+        fix: 'set after to one of content.tasks, such as { "op": "replace", "path": "/pages/1/after", "value": "content.tasks" }',
+      },
+      {
+        path: "/pages/0/before",
+        message:
+          'before "banner" names no block settings.workspace.members declares: a running page appends the blocks at its end, where the viewer draws them. The blocks it declares here are header, content',
+        fix: 'set before to one of header, content, such as { "op": "replace", "path": "/pages/0/before", "value": "header" }',
+      },
+    ]);
+  });
+});
+
 describe("[unit] mockup page extension targets", () => {
   it("draws a page whose anchor the target lacks at the end and warns at its before or after, naming the target's blocks as the fix (fails when the page is dropped, the warning points elsewhere or the fix names no block)", () => {
     const result = compiled(
@@ -169,13 +229,13 @@ describe("[unit] mockup page extension targets", () => {
       {
         path: "/pages/0/before",
         message:
-          'before "tabel" names no block of settings.workspace.members: the viewer draws the blocks at the end of the page. The blocks it offers here are header, table, content',
+          'before "tabel" names no block settings.workspace.members declares: a running page appends the blocks at its end, where the viewer draws them. The blocks it declares here are header, table, content',
         fix: 'set before to one of header, table, content, such as { "op": "replace", "path": "/pages/0/before", "value": "header" }',
       },
       {
         path: "/pages/1/after",
         message:
-          'after "content.nope" names no block of settings.workspace.members: the viewer draws the blocks at the end of the page. The blocks it offers here are content.tasks, content.notes',
+          'after "content.nope" names no block settings.workspace.members declares: a running page drops the blocks anchored on a nested block it does not declare, so the built page would not draw them; the viewer draws them at the end of the page. The blocks it declares here are content.tasks, content.notes',
         fix: 'set after to one of content.tasks, content.notes, such as { "op": "replace", "path": "/pages/1/after", "value": "content.tasks" }',
       },
     ]);

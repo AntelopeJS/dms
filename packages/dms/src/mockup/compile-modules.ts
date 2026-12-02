@@ -42,19 +42,25 @@ function withoutCoveredTargets(
   });
 }
 
+/** The loader of a compile whose state a viewer draws: the dashboard's real settings are read along with the rest. */
+export const loadForViewer: ModuleLoader = (modules, targets) =>
+  loadModuleContext(modules, { targets, withSettings: true });
+
 /**
  * {@link compileSpec} with the spec's `modules` read against what the project
  * holds: their states, an issue for an id the catalog lacks, and a warning for
  * each catalog module the project does not run. The pages the spec extends are
  * read from the registries as the real dashboard serves them. `load` reads the
- * catalog, the runtime and the registries once, where the spec is read.
+ * catalog, the runtime and the registries once, where the spec is read; by
+ * default it leaves the real settings unread, which only a viewer's state
+ * carries ({@link loadForViewer}).
  */
 export async function compileSpecWithModules(
   name: MockupName,
   spec: MockupSpec,
   now: number = Date.now(),
   load: ModuleLoader = (modules, targets) =>
-    loadModuleContext(modules, { targets, withSettings: true }),
+    loadModuleContext(modules, { targets }),
 ): Promise<CompiledSpec> {
   const listed = spec.modules ?? [];
   const context = await load(listed, extensionTargets(spec.pages));

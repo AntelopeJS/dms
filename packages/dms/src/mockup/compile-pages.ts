@@ -310,16 +310,19 @@ function liveNode(
   };
 }
 
-/** The warning of a page whose `before` or `after` names a block the target does not have. */
+/** The warning of a page whose `before` or `after` names a block the target does not declare: one it lacks, or one only another module injects. */
 function unknownAnchorWarning(
   target: string,
   { page, side, anchor, known }: UnknownAnchor<SpecPage>,
 ): MockupWarning {
   const path = `${page.pointer}/${side}`;
   const offered = known.length > 0 ? known.join(", ") : "none";
+  const outcome = anchor.includes(".")
+    ? "a running page drops the blocks anchored on a nested block it does not declare, so the built page would not draw them; the viewer draws them at the end of the page"
+    : "a running page appends the blocks at its end, where the viewer draws them";
   return {
     path,
-    message: `${side} "${anchor}" names no block of ${target}: the viewer draws the blocks at the end of the page. The blocks it offers here are ${offered}`,
+    message: `${side} "${anchor}" names no block ${target} declares: ${outcome}. The blocks it declares here are ${offered}`,
     fix:
       known.length > 0
         ? `set ${side} to one of ${known.join(", ")}, such as { "op": "replace", "path": "${path}", "value": "${known[0]}" }`
