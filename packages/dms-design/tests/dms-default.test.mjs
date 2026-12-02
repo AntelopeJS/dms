@@ -41,7 +41,7 @@ const SCRIM =
 const HALO =
   "a small halo, which no view reads yet: controls write shadow-[0_0_0_3px_…] today";
 
-/** @type {Record<string, string>} */
+/** @type {Partial<Record<`--${string}`, string>>} */
 const ADDED = {};
 for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) {
   ADDED[`--dms-data-${slot}`] = DATA_PALETTE;

@@ -6,7 +6,7 @@ import {
   dmsDefaultDesign,
   resolveDesign,
 } from "../dist/index.js";
-import { contrast } from "./helpers/contrast.mjs";
+import { wcagContrast } from "./helpers/contrast.mjs";
 import { blockOf } from "./helpers/designs.mjs";
 
 const STEPS = [
@@ -238,7 +238,7 @@ await test("the data palette has eight distinct sRGB colors in light and in dark
     const canvas = values["--ui-bg-muted"] ?? "";
     for (const [index, color] of colors.entries()) {
       t.diagnostic(
-        `${theme} --dms-data-${index + 1} ${color}: ${contrast(color, card).toFixed(2)}:1 on --ui-bg ${card}, ${contrast(color, canvas).toFixed(2)}:1 on --ui-bg-muted ${canvas}`,
+        `${theme} --dms-data-${index + 1} ${color}: ${wcagContrast(color, card).toFixed(2)}:1 on --ui-bg ${card}, ${wcagContrast(color, canvas).toFixed(2)}:1 on --ui-bg-muted ${canvas}`,
       );
     }
   }
@@ -279,7 +279,10 @@ await test("the on-media scrims are the same in light and dark and keep their te
       ["--dms-scrim-strong", "--dms-on-scrim"],
       ["--dms-scrim-light", "--dms-on-scrim-light"],
     ]) {
-      const ratio = contrast(light[ink] ?? "", over(light[veil] ?? "", image));
+      const ratio = wcagContrast(
+        light[ink] ?? "",
+        over(light[veil] ?? "", image),
+      );
       assert.ok(ratio >= 4.5, `${ink} on ${veil} over ${image}: ${ratio}`);
     }
   }

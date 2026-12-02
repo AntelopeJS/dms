@@ -6,9 +6,6 @@ import { compile } from "tailwindcss";
 const require = createRequire(import.meta.url);
 
 /**
- * The CSS Tailwind v4 builds for `classes` over its own theme and `theme`,
- * as the dashboard's stylesheet includes them.
- *
  * @param {string} theme
  * @param {readonly string[]} classes
  * @returns {Promise<string>}
