@@ -5,7 +5,7 @@ import {
   PASSWORD_PATTERN,
   PASSWORD_RULES,
 } from "@antelopejs/interface-dms/auth/password";
-import { passwordSchema } from "../../../../validation/password";
+import { passwordSchema } from "../../../../validation";
 
 const COMPLIANT_PASSWORD = "StrongP@ss1";
 const PASSWORD_MANAGER_PASSWORD = "k#9Vq-_^x.Lm~2 é";

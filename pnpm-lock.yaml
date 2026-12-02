@@ -281,7 +281,7 @@ importers:
   packages/dms/frontend-vue:
     dependencies:
       '@antelopejs/interface-dms':
-        specifier: ^0.17.6
+        specifier: '>=0.17.0 <0.18.0'
         version: link:../../interface-dms
       '@codemirror/autocomplete':
         specifier: ^6.18.6
