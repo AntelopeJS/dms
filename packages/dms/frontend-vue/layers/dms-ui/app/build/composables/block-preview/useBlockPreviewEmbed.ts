@@ -232,12 +232,10 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       revision.value += 1;
     },
     theme: (message) => {
-      if (message.type !== "theme") return;
-      theme.value = message.theme;
+      if (message.type === "theme") theme.value = message.theme;
     },
     inspect: (message) => {
-      if (message.type !== "inspect") return;
-      inspecting.value = message.enabled;
+      if (message.type === "inspect") inspecting.value = message.enabled;
     },
     "min-height": (message) => {
       if (message.type !== "min-height" || !options.root.value) return;
@@ -246,6 +244,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
+    hello: () => postToParent(previewReadyMessage()),
   };
 
   function onObserved(): void {

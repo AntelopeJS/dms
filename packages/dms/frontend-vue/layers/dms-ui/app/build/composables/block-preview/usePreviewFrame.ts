@@ -10,6 +10,7 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
   previewCaptureRequestMessage,
+  previewHelloMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
@@ -64,8 +65,10 @@ interface PendingCapture {
 /**
  * Talks to the preview iframe: posts it messages once it said `ready`, and
  * follows what it reports back. Only the frame's own window is listened to.
- * A new frame element is a new document, so nothing is posted to it before
- * it says `ready` in turn. A press in the preview is replayed as a
+ * Once it listens, it greets the frame with `hello`, which a preview that
+ * said `ready` before anyone listened answers with `ready` again. A new frame
+ * element is a new document, so nothing is posted to it before it says
+ * `ready` in turn. A press in the preview is replayed as a
  * `pointerdown` on the frame element, so the page's own listeners see it as
  * a press on the frame.
  */
@@ -139,7 +142,13 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     isReady.value = false;
     settleCaptures(new Error("The preview was replaced"));
   });
-  onMounted(() => window.addEventListener("message", onMessage));
+  onMounted(() => {
+    window.addEventListener("message", onMessage);
+    options.frame.value?.contentWindow?.postMessage(
+      previewHelloMessage(),
+      window.location.origin,
+    );
+  });
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
     settleCaptures(new Error("The preview is gone"));

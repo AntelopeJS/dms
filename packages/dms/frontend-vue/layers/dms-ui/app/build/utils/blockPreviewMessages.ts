@@ -143,12 +143,23 @@ export interface PreviewMinHeightMessage {
   height: number;
 }
 
+/**
+ * Parent → iframe: the parent listens now. A mounted preview says `ready`
+ * again, because a parent can start listening after the preview said it:
+ * the frame of a page rendered on the server loads before the page hydrates.
+ */
+export interface PreviewHelloMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "hello";
+}
+
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
   | PreviewMinHeightMessage
-  | PreviewCaptureRequestMessage;
+  | PreviewCaptureRequestMessage
+  | PreviewHelloMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -366,6 +377,16 @@ function isInspectMessage(
   );
 }
 
+function isHelloMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewHelloMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "hello"
+  );
+}
+
 function isMinHeightMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewMinHeightMessage {
@@ -390,9 +411,14 @@ export function parsePreviewMessage(
     isThemeMessage(data) ||
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
-    isCaptureRequestMessage(data)
+    isCaptureRequestMessage(data) ||
+    isHelloMessage(data)
     ? data
     : undefined;
+}
+
+export function previewHelloMessage(): PreviewHelloMessage {
+  return { channel: PREVIEW_CHANNEL, type: "hello" };
 }
 
 export function previewReadyMessage(): PreviewReadyMessage {
