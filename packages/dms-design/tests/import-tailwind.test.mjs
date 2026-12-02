@@ -4,6 +4,7 @@ import {
   applyImport,
   compileDesign,
   DesignError,
+  dmsDefaultDesign,
   importTailwind,
   resolveDesign,
 } from "../dist/index.js";
@@ -22,6 +23,12 @@ const designFrom = (files) => {
   const design = designOf(files);
   assert.ok(design !== undefined);
   return design;
+};
+
+/** @param {Record<string, string>} files */
+const overDefault = (files) => {
+  const dms = dmsDefaultDesign();
+  return compileDesign([...dms.sources, designFrom(files)], dms);
 };
 
 /**
@@ -212,5 +219,74 @@ await test("a mapping that makes a token also a group is refused with a DesignEr
   assert.deepEqual(
     issues.map((issue) => issue.path),
     ["radius"],
+  );
+});
+
+await test("an applied import compiles as the dashboard compiles it, over the DMS default: a role on a palette only the dashboard declares applies, a role on a palette nobody declares is refused at roles.<role>; an apply that checks the import alone, or not at all, fails it", () => {
+  const proposal = importTailwind(SHADCN);
+  const files = applyImport({
+    ...proposal,
+    roles: {
+      ...proposal.roles,
+      secondary: { kind: "palette", palette: "violet", confidence: 1 },
+    },
+  });
+  assert.equal(overDefault(files).uiColors.secondary, "violet");
+  const issues = issuesOf(() =>
+    applyImport({
+      ...proposal,
+      roles: {
+        ...proposal.roles,
+        secondary: { kind: "palette", palette: "nowhere", confidence: 1 },
+      },
+    }),
+  );
+  assert.deepEqual(
+    issues.map((issue) => issue.path),
+    ["roles.secondary"],
+  );
+});
+
+await test("a role on an imported palette that lacks steps gets the missing steps generated from the palette's own colour, and keeps the given ones; an apply that leaves the role on a partial palette, or overwrites a given step, fails it", () => {
+  const files = applyImport(
+    importTailwind(
+      "@theme { --color-brand-500: #2563eb; --color-brand-600: #1d4ed8; }",
+    ),
+  );
+  const { resolved, uiColors } = overDefault(files);
+  assert.equal(uiColors.primary, "brand");
+  assert.equal(resolved.light["--ui-color-primary-500"], "#2563eb");
+  assert.equal(resolved.light["--ui-color-primary-600"], "#1d4ed8");
+  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(
+    (step) => resolved.light[`--ui-color-primary-${step}`],
+  );
+  assert.equal(new Set(steps).size, 11);
+});
+
+await test("an imported neutral palette is the one the neutral role reads, since Nuxt UI reads that role from old-neutral; an import that writes --color-neutral, which the role never reads, fails it", () => {
+  const warm = [
+    "#fafaf9",
+    "#f5f5f4",
+    "#e7e5e4",
+    "#d6d3d1",
+    "#a8a29e",
+    "#78716c",
+    "#57534e",
+    "#44403c",
+    "#292524",
+    "#1c1917",
+    "#0c0a09",
+  ];
+  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+  const theme = steps
+    .map((step, index) => `--color-neutral-${step}: ${warm[index]};`)
+    .join(" ");
+  const { resolved, uiColors } = overDefault(
+    applyImport(importTailwind(`@theme { ${theme} }`)),
+  );
+  assert.equal(uiColors.neutral, "neutral");
+  assert.deepEqual(
+    steps.map((step) => resolved.light[`--ui-color-neutral-${step}`]),
+    warm,
   );
 });
