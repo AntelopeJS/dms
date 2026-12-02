@@ -2,12 +2,10 @@ import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-t
 import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
 import {
-  COMPOSITION_TYPE,
   type CompositionDefinitions,
-  compositionUseOf,
-  drawnUse,
   NO_DEFINITIONS,
-} from "./compositions";
+} from "../utils/named-compositions";
+import { COMPOSITION_TYPE, compositionUseOf, drawnUse } from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { readOnlyConnectionIssues } from "./data-access";
 import { DMS_VERSION } from "./dms-version";

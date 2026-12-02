@@ -5,7 +5,7 @@ import {
   compositionsDirectory,
   definitionNameOf,
   readDefinitions,
-} from "./compositions";
+} from "../utils/named-compositions";
 import { MISSING_FILE, parseFsError } from "./files";
 
 /** How long a burst of writes to one definition is waited out before it is read. */

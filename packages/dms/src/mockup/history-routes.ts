@@ -16,7 +16,7 @@ import { compileSpec } from "./compile";
 import { parseSpec } from "./parse-spec";
 import { definitionsOfVersion } from "./composition-history";
 import { registerCompositionRoutes } from "./composition-routes";
-import type { CompositionDefinitions } from "./compositions";
+import type { CompositionDefinitions } from "../utils/named-compositions";
 import {
   listRows,
   MOCKUP_API,

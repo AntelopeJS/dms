@@ -9,7 +9,7 @@ import {
   type CompositionDefinitions,
   type DefinitionRead,
   readDefinitions,
-} from "./compositions";
+} from "../utils/named-compositions";
 import {
   MISSING_FILE,
   mockupDirectory,

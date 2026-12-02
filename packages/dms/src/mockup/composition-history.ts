@@ -6,7 +6,7 @@ import {
   type DefinitionRead,
   readDefinition,
   readDefinitionFile,
-} from "./compositions";
+} from "../utils/named-compositions";
 import { writeAtomically } from "./files";
 import {
   type CompositionUses,

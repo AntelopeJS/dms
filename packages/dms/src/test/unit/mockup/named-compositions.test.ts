@@ -15,10 +15,10 @@ import {
   mockupNameSchema,
   MockupStore,
   parseSpec,
-  readDefinitions,
   readVersions,
   writeSpec,
 } from "../../../mockup";
+import { readDefinitions } from "../../../utils/named-compositions";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
