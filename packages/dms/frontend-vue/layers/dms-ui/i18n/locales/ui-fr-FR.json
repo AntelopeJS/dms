@@ -916,7 +916,7 @@
       "close_page": "Retour à la vue d’ensemble",
       "overview_canvas": "Toutes les pages de la maquette",
       "overview_open": "Ouvrir {title}",
-      "overview_open_button": "Ouvrir",
+      "overview_open_button": "Ouvrir le builder",
       "overview_zoom": "Zoom",
       "overview_zoom_in": "Zoom avant",
       "overview_zoom_out": "Zoom arrière",
@@ -1033,7 +1033,8 @@
       "shortcut_group_preview": "Aperçu",
       "shortcut_preview": "Activer ou quitter l’aperçu",
       "shortcut_close_preview": "Quitter l’aperçu",
-      "page_hidden": "Absente du menu latéral"
+      "page_hidden": "Absente du menu latéral",
+      "page_layout": "(Layout : {type})"
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"

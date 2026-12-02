@@ -1,3 +1,4 @@
+import { ownValue } from "../utils/own-value";
 import { HTTPResult } from "@antelopejs/interface-api";
 import { Logging } from "@antelopejs/interface-core/logging";
 import {
@@ -177,7 +178,7 @@ const MAX_BODY_DEPTH = 64;
  */
 function assertBodyDepth(request: AttachmentSaveRequest): void {
   const pending = request.fields.map((field) => ({
-    value: request.submitted[field.key],
+    value: ownValue(request.submitted, field.key),
     depth: 2,
   }));
   for (let node = pending.pop(); node; node = pending.pop()) {

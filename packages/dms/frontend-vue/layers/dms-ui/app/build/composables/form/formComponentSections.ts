@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, type Ref } from "vue";
 import type { FormProps } from "../../../composables/form/types/props";
 import { isFieldGroup } from "../../../composables/form/types/field";
@@ -102,7 +103,7 @@ export function formComponentSections(source: FormSectionsSource) {
         .filter((field) => leadIds.has(field.id))
         .map((field) => field.label || field.id),
       ...layout.sections
-        .filter((section) => sectionStates.value[section.id]?.dirty)
+        .filter((section) => ownValue(sectionStates.value, section.id)?.dirty)
         .map((section) => section.label),
     ];
   });

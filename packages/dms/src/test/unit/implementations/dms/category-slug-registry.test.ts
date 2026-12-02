@@ -23,6 +23,7 @@ import {
   type TestCategory,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { ownValue } from "../../../../utils/own-value";
 
 type LayoutTree = SiteLayoutPayload["siteLayoutTree"];
 
@@ -225,15 +226,17 @@ describe("[unit] implementations/dms/page — category slug registry, unregister
     ]);
     const serialized = payload.siteLayout.categories;
 
-    expect(serialized[navigable.category.fullId]?.fullSlug).to.equal(
+    expect(ownValue(serialized, navigable.category.fullId)?.fullSlug).to.equal(
       navigable.category.fullSlug,
     );
 
-    expect(serialized[section.category.fullId]?.urlTransparent).to.equal(true);
-    expect(serialized[navigable.category.fullId]?.urlTransparent).to.not.equal(
-      true,
-    );
-    expect(serialized[section.category.fullId]?.categoryId).to.equal(
+    expect(
+      ownValue(serialized, section.category.fullId)?.urlTransparent,
+    ).to.equal(true);
+    expect(
+      ownValue(serialized, navigable.category.fullId)?.urlTransparent,
+    ).to.not.equal(true);
+    expect(ownValue(serialized, section.category.fullId)?.categoryId).to.equal(
       pagesCategory.fullId,
     );
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ComponentInfo } from "#dms-core/app/types/page";
 import { isObject } from "../../../../dms-core/app/utils/type-check";
 import {
@@ -150,7 +151,7 @@ const isEmptyValue = (value: ConfirmValues[string]): boolean =>
 /** Flags the required fields left empty. */
 function checkRequiredFields(): boolean {
   const missing = props.fields.filter(
-    (field) => field.required && isEmptyValue(values.value[field.id]),
+    (field) => field.required && isEmptyValue(ownValue(values.value, field.id)),
   );
   fieldErrors.value = Object.fromEntries(
     missing.map((field) => [field.id, t("dms.field_errors.required")]),
