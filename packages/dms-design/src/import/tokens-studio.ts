@@ -58,11 +58,19 @@ const REFERENCE = /\{([^{}]+)\}|\$([\w.-]+)/gu;
 const WHOLE_REFERENCE = /^(?:\{([^{}]+)\}|\$([\w.-]+))$/u;
 const HAS_REFERENCE = /\{[^{}]+\}|\$[\w.-]+/u;
 
+const MAX_EXPANDED_LENGTH = 1024;
+
 interface SetToken {
   readonly set: string;
   readonly context: ImportContext;
   readonly token: FoundToken;
 }
+
+type Expansion =
+  | { readonly text: string; readonly references: number }
+  | { readonly failure: string };
+
+const LOOP: Expansion = { failure: "its references loop back to it" };
 
 function contextOfSet(set: string): ImportContext {
   if (/dark/iu.test(set)) return "dark";
@@ -71,6 +79,7 @@ function contextOfSet(set: string): ImportContext {
 
 class Sets {
   readonly #byPath = new Map<string, SetToken>();
+  readonly #expanded = new Map<ImportContext, Map<SetToken, Expansion>>();
 
   constructor(readonly tokens: readonly SetToken[]) {
     for (const each of tokens)
@@ -85,40 +94,82 @@ class Sets {
     );
   }
 
-  resolve(context: ImportContext, text: string): string | undefined {
-    let left = MAX_DEPTH;
-    const expand = (part: string): string | undefined => {
-      let exhausted = false;
-      const expanded = part.replaceAll(
-        REFERENCE,
-        (whole, braced?: string, dollar?: string) => {
-          const found = exhausted
-            ? undefined
-            : this.find(context, braced ?? dollar ?? "");
-          if (found === undefined) return whole;
-          left--;
-          const value = found.token.value;
-          const inner =
-            left < 0
-              ? undefined
-              : isString(value)
-                ? expand(value)
-                : isNumber(value)
-                  ? String(value)
-                  : whole;
-          if (inner === undefined) {
-            exhausted = true;
-            return whole;
-          }
-          return evaluate(inner) === undefined ||
-            parseNumber(inner) !== undefined
-            ? inner
-            : `(${inner})`;
-        },
-      );
-      return exhausted ? undefined : expanded;
-    };
-    return expand(text);
+  resolve(context: ImportContext, text: string): Expansion {
+    const expanded = this.#expandedIn(context);
+    const open = new Set<SetToken>();
+    const stack = this.#referenced(context, text);
+    for (let top = stack.at(-1); top !== undefined; top = stack.at(-1)) {
+      if (expanded.has(top.token)) stack.pop();
+      else if (open.has(top.token)) {
+        expanded.set(top.token, this.#substitute(context, top.text));
+        stack.pop();
+      } else {
+        open.add(top.token);
+        for (const next of this.#referenced(context, top.text))
+          if (!expanded.has(next.token) && !open.has(next.token))
+            stack.push(next);
+      }
+    }
+    return this.#substitute(context, text);
+  }
+
+  #expandedIn(context: ImportContext): Map<SetToken, Expansion> {
+    const existing = this.#expanded.get(context);
+    if (existing !== undefined) return existing;
+    const expanded = new Map<SetToken, Expansion>();
+    this.#expanded.set(context, expanded);
+    return expanded;
+  }
+
+  #referenced(
+    context: ImportContext,
+    text: string,
+  ): { token: SetToken; text: string }[] {
+    const found = new Map<SetToken, string>();
+    for (const [, braced, dollar] of text.matchAll(REFERENCE)) {
+      const token = this.find(context, braced ?? dollar ?? "");
+      if (token !== undefined && isString(token.token.value))
+        found.set(token, token.token.value);
+    }
+    return [...found].map(([token, value]) => ({ token, text: value }));
+  }
+
+  #substitute(context: ImportContext, text: string): Expansion {
+    const expanded = this.#expandedIn(context);
+    let references = 0;
+    let length = 0;
+    let failure: string | undefined;
+    const substituted = text.replaceAll(
+      REFERENCE,
+      (whole, braced?: string, dollar?: string) => {
+        const found =
+          failure === undefined
+            ? this.find(context, braced ?? dollar ?? "")
+            : undefined;
+        if (found === undefined) return whole;
+        const { value } = found.token;
+        const inner: Expansion = isString(value)
+          ? (expanded.get(found) ?? LOOP)
+          : { text: isNumber(value) ? String(value) : whole, references: 0 };
+        if ("failure" in inner) failure = inner.failure;
+        else {
+          references += 1 + inner.references;
+          length += inner.text.length;
+          if (references > MAX_DEPTH)
+            failure = `follows more than ${MAX_DEPTH} references, the most an import reads`;
+          else if (length > MAX_EXPANDED_LENGTH)
+            failure = `expands to more than ${MAX_EXPANDED_LENGTH} characters through its references, the most an import reads`;
+        }
+        if (failure !== undefined || "failure" in inner) return whole;
+        return evaluate(inner.text) === undefined ||
+          parseNumber(inner.text) !== undefined
+          ? inner.text
+          : `(${inner.text})`;
+      },
+    );
+    return failure === undefined
+      ? { text: substituted, references }
+      : { failure };
   }
 }
 
@@ -197,7 +248,10 @@ function resolveLayers(
   context: ImportContext,
   value: JsonValue,
 ): JsonValue {
-  if (isString(value)) return sets.resolve(context, value) ?? value;
+  if (isString(value)) {
+    const expansion = sets.resolve(context, value);
+    return "text" in expansion ? expansion.text : value;
+  }
   if (isJsonList(value))
     return value.map((each) => resolveLayers(sets, context, each));
   if (!isJsonObject(value)) return value;
@@ -230,12 +284,10 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
       kind: "invalid",
       reason: `a ${type} that is neither text nor a number`,
     };
-  const resolved = sets.resolve(each.context, value);
-  if (resolved === undefined)
-    return {
-      kind: "reference",
-      reason: `follows more than ${MAX_DEPTH} references, the most an import reads: they loop or fan out`,
-    };
+  const expansion = sets.resolve(each.context, value);
+  if ("failure" in expansion)
+    return { kind: "reference", reason: expansion.failure };
+  const resolved = expansion.text;
   if (HAS_REFERENCE.test(resolved))
     return {
       kind: "reference",
