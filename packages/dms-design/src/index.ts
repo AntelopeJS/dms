@@ -18,6 +18,13 @@ export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
+export {
+  FONT_SUBSET_NAMES,
+  FONT_SUBSETS,
+  type FontSubset,
+  HOSTED_FONTS,
+  type HostedFont,
+} from "./hosted-fonts";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
 export {
   type DesignReader,

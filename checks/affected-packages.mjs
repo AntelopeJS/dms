@@ -75,7 +75,7 @@ export const PACKAGES = [
       "packages/dms/checks/**",
       "packages/dms/playground/frontend-vue/**",
     ],
-    dependsOn: ["interface-dms", "interface-dms-builder"],
+    dependsOn: ["interface-dms", "interface-dms-builder", "dms-design"],
   },
   {
     name: "playground",

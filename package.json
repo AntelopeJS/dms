@@ -32,6 +32,7 @@
     "knip": "pnpm --dir packages/interface-dms knip && pnpm --dir packages/interface-dms-builder knip && pnpm --dir packages/dms-design knip && pnpm --dir packages/dms knip",
     "test": "node checks/run-tests.mjs",
     "e2e": "playwright test -c e2e",
+    "e2e:dev": "playwright test -c e2e/playwright.dev.config.ts",
     "prepare": "if [ -e .git ] && command -v git >/dev/null 2>&1 && command -v lefthook >/dev/null 2>&1 && GIT_DIR=.git GIT_WORK_TREE=. git rev-parse --git-dir >/dev/null 2>&1; then GIT_DIR=.git GIT_WORK_TREE=. lefthook install; fi",
     "checks": "antelopejs-checks",
     "checks:prepare": "pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build",

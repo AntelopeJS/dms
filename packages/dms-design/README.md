@@ -144,6 +144,10 @@ A project changes a value of the default with a token of the same path, such as 
 
 A few fixed values stay formulas, because no DTCG token holds them exactly: `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes, the fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 
+## Hosted fonts
+
+`HOSTED_FONTS` lists the fonts the DMS hosts with a design system: the family, its Fontsource package and release, the range of its variable `wght` axis, and whether it has italic files. A design system keeps their files in `design/fonts/`, one per subset and style, named `<packageName>-<version>-<subset>-wght-<style>.woff2`, beside the license `<packageName>-<version>-OFL.txt`. `FONT_SUBSETS` gives the `unicode-range` of each subset, `latin` and `latin-ext`.
+
 ## Same source, same bytes
 
 The CSS text is a function of the values:
