@@ -113,7 +113,12 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     expect(written.isError, written.text).to.equal(false);
     const updated = UpdatedAnswerSchema.parse(JSON.parse(written.text)).data;
     expect(updated.colors.primary).to.equal("violet");
-    expect(updated.changed.light).to.deep.equal({ "--ui-radius": "0.5rem" });
+    expect(updated.changed.light).to.include({
+      "--ui-radius": "0.5rem",
+      "--ui-color-primary-500": "#8e51ff",
+      "--ui-primary": "#7008e7",
+    });
+    expect(updated.changed.light).to.not.have.property("--ui-bg");
     expect(designFileNames()).to.deep.equal(["theme.json", "tokens"]);
     const read = await callTool("design_get", { variables: ["--ui-radius"] });
     const design = DesignAnswerSchema.parse(JSON.parse(read.text)).data;

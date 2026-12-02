@@ -1,0 +1,169 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
+ * @typedef {import("@antelopejs/dms/e2e").Tab} Tab
+ * @typedef {{ name: string, pass: boolean, detail: string }} Check
+ * @typedef {{ dark: boolean, samePalette: boolean, fill: string, accent: string }} ButtonsPaint
+ * @typedef {{ text: string, primary: string }} BadgesPaint
+ * @typedef {{ buttons: ButtonsPaint, badges: BadgesPaint }} Paint
+ */
+
+const BUTTONS = "/foundations/foundations-feedback";
+const BADGES = "/foundations/foundations-labels";
+const BUTTON = "Try it";
+const BADGE = "Small";
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const DMS_SECONDARY_PALETTE = "violet";
+const REPAINT_TIMEOUT_MS = 15_000;
+const REPAINT_POLL_MS = 250;
+
+/**
+ * @param {Tab} tab
+ * @param {string[]} values
+ * @returns {Promise<string[]>}
+ */
+function colorsOf(tab, values) {
+  return tab.page.evaluate((list) => {
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const colors = list.map((value) => {
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    });
+    probe.remove();
+    return colors;
+  }, values);
+}
+
+/**
+ * @param {Tab} tab
+ */
+async function primaryIsSecondary(tab) {
+  const colors = await colorsOf(
+    tab,
+    SHADES.flatMap((shade) => [`var(--ui-color-primary-${shade})`, `var(--ui-color-secondary-${shade})`]),
+  );
+  return SHADES.every((_, index) => colors[2 * index] === colors[2 * index + 1]);
+}
+
+/**
+ * @param {Tab} tab
+ * @returns {Promise<ButtonsPaint>}
+ */
+async function buttonsPaint(tab) {
+  await tab.goto(BUTTONS);
+  const button = tab.page.getByRole("button", { name: BUTTON }).first();
+  await button.waitFor();
+  const [accent] = await colorsOf(tab, ["var(--dms-accent-fill)"]);
+  return {
+    dark: await tab.page.evaluate(() => document.documentElement.classList.contains("dark")),
+    samePalette: await primaryIsSecondary(tab),
+    fill: await button.evaluate((node) => getComputedStyle(node).backgroundColor),
+    accent: accent ?? "",
+  };
+}
+
+/**
+ * @param {Tab} tab
+ * @returns {Promise<BadgesPaint>}
+ */
+async function badgesPaint(tab) {
+  await tab.goto(BADGES);
+  const pill = tab.page.getByText(BADGE, { exact: true }).first();
+  await pill.waitFor();
+  const [primary] = await colorsOf(tab, ["var(--ui-primary)"]);
+  return {
+    text: await pill.evaluate((node) => getComputedStyle(node).color),
+    primary: primary ?? "",
+  };
+}
+
+/**
+ * @param {Ctx} ctx
+ * @param {Tab} tab
+ * @param {"light" | "dark"} mode
+ * @returns {Promise<Paint>}
+ */
+async function paintIn(ctx, tab, mode) {
+  await tab.page.context().addCookies([{ name: "dms-color-mode", value: mode, url: ctx.state.webUrl }]);
+  return { buttons: await buttonsPaint(tab), badges: await badgesPaint(tab) };
+}
+
+/**
+ * @param {string} name
+ * @param {boolean} pass
+ * @param {unknown} detail
+ * @returns {Check}
+ */
+function check(name, pass, detail) {
+  return { name, pass, detail: JSON.stringify(detail) };
+}
+
+/**
+ * @param {Tab} tab
+ * @returns {Promise<boolean>}
+ */
+async function primaryRepainted(tab) {
+  const deadline = Date.now() + REPAINT_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (await primaryIsSecondary(tab)) return true;
+    await tab.page.waitForTimeout(REPAINT_POLL_MS);
+  }
+  return false;
+}
+
+export const journeys = [
+  {
+    id: "a-primary-set-in-design-reaches-buttons-and-badges",
+    frontend: "dev",
+    title: "a primary palette set in the project's design/ paints the primary buttons and badges, in light and in dark",
+    entryPoint: "design/theme.json roles.primary, edited while ajs dms dev serves the dashboard",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const design = join(root, "design");
+      rmSync(design, { recursive: true, force: true });
+      try {
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        const before = { light: await paintIn(ctx, tab, "light"), dark: await paintIn(ctx, tab, "dark") };
+        await ctx.verify(
+          "without design/, the primary role keeps the DMS palette, not the secondary one",
+          [
+            check("light: primary and secondary differ", !before.light.buttons.samePalette, before.light.buttons),
+            check("dark: primary and secondary differ", !before.dark.buttons.samePalette, before.dark.buttons),
+            check("the dark read renders in dark mode", before.dark.buttons.dark, before.dark.buttons),
+          ],
+          { critical: true },
+        );
+
+        mkdirSync(design, { recursive: true });
+        writeFileSync(join(design, "theme.json"), `${JSON.stringify({ roles: { primary: DMS_SECONDARY_PALETTE } }, null, 2)}\n`);
+        await ctx.verify("the open dashboard takes the primary palette design/ sets", [
+          check(`primary paints the ${DMS_SECONDARY_PALETTE} palette`, await primaryRepainted(tab), DMS_SECONDARY_PALETTE),
+        ]);
+
+        for (const mode of /** @type {const} */ (["light", "dark"])) {
+          const after = await paintIn(ctx, tab, mode);
+          await ctx.verify(`${mode}: buttons and badges follow the primary of design/`, [
+            check(`${mode}: every primary shade is the ${DMS_SECONDARY_PALETTE} one`, after.buttons.samePalette, after.buttons),
+            check(`${mode}: the page renders in ${mode} mode`, after.buttons.dark === (mode === "dark"), after.buttons),
+            check(
+              `${mode}: the primary button fills with the new accent`,
+              after.buttons.fill === after.buttons.accent && after.buttons.fill !== before[mode].buttons.fill,
+              { before: before[mode].buttons, after: after.buttons },
+            ),
+            check(
+              `${mode}: the primary pill takes the new primary`,
+              after.badges.text === after.badges.primary && after.badges.text !== before[mode].badges.text,
+              { before: before[mode].badges, after: after.badges },
+            ),
+          ]);
+        }
+      } finally {
+        rmSync(design, { recursive: true, force: true });
+      }
+    },
+  },
+];

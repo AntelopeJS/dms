@@ -119,10 +119,11 @@ await test("a builder interface change selects every package that imports it (ca
   );
 });
 
-await test("a design compiler change selects the runtime that compiles with it and what runs the runtime, not the Vue layer (catches a missing dependency edge from the runtime)", () => {
+await test("a design compiler change selects the runtime and the Vue layer, which both compile with it (catches a dropped edge from either)", () => {
   assert.deepEqual(affectedPackages(["packages/dms-design/src/compile.ts"]), [
     "dms-design",
     "dms",
+    "frontend-vue",
     "playground",
     "e2e",
     "agents",

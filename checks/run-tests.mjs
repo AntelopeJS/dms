@@ -37,6 +37,8 @@ const DMS_TESTS = [
   "e2e/tab",
   "e2e/test-journey",
   "e2e/timing",
+  "e2e/weighted-shards",
+  "e2e/weights",
   "e2e/workers",
   "scripts/backend-automation",
   "scripts/dms-dev",
@@ -85,7 +87,7 @@ const STEPS = [
   },
   {
     when: (selected) => selected.has("e2e"),
-    command: "node --test e2e/rows.test.mjs e2e/weighted-shards.test.mjs",
+    command: "node --test e2e/rows.test.mjs",
   },
   {
     when: (selected) => selected.has("dms"),

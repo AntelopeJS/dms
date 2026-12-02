@@ -8,13 +8,13 @@ import {
   RawBody,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { z } from "zod";
 import {
   captureUpdatedAt,
   MAX_CAPTURE_BYTES,
   readCapture,
   writeCapture,
 } from "./capture";
+import { firstPageDrawing } from "./capture-drawing";
 import { MOCKUP_API } from "./fixtures";
 import { pageIdSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
@@ -25,19 +25,6 @@ import type { MockupStore } from "./store";
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 const CAPTURE_CACHE_CONTROL = "private, max-age=31536000, immutable";
-
-const firstPageSchema = z
-  .object({ pages: z.array(z.object({ id: z.string() })).min(1) })
-  .catch({ pages: [{ id: "" }] });
-
-/** The id of the first page of a spec's text, or an empty string when it names none. */
-function firstPageOf(spec: string): string {
-  try {
-    return firstPageSchema.parse(JSON.parse(spec)).pages[0]?.id ?? "";
-  } catch {
-    return "";
-  }
-}
 
 function refused(status: number, key: string): HTTPResult {
   return new HTTPResult(status, { message: `$dms.refusals.mockup.${key}` });
@@ -62,7 +49,11 @@ export function registerCaptureRoutes(store: MockupStore) {
     MOCKUP_API,
     MockupOwnerController,
   ) {
-    /** Keeps the body, a WebP or a PNG, as the image of the mockup's first page `?page=`. */
+    /**
+     * Keeps the body, a WebP or a PNG, as the image of the mockup's first page
+     * `?page=`, drawn from the spec whose digest `?drawing=` is, which the
+     * mockup's state names. A spec edited since is refused with a 409.
+     */
     @Put(":name/capture")
     async upload(
       @Parameter("name") rawName: string,
@@ -74,13 +65,19 @@ export function registerCaptureRoutes(store: MockupStore) {
       const page = pageIdSchema.safeParse(context.url.searchParams.get("page"));
       if (!page.success)
         throw refused(HTTP_BAD_REQUEST, "capture_page_missing");
+      const drawing = context.url.searchParams.get("drawing");
+      if (!drawing) throw refused(HTTP_BAD_REQUEST, "capture_drawing_missing");
       const written = await withSpecLock(mockupsDir, name, async () => {
         const spec = await readSpecText(mockupsDir, name);
         if (spec === undefined) return notFound("mockup");
-        if (firstPageOf(spec) !== page.data) {
+        const current = firstPageDrawing(spec);
+        if (current?.page !== page.data) {
           return refused(HTTP_CONFLICT, "capture_not_first_page");
         }
-        if (!(await writeCapture(mockupsDir, name, bytes))) {
+        if (current.drawing !== drawing) {
+          return refused(HTTP_CONFLICT, "capture_stale");
+        }
+        if (!(await writeCapture(mockupsDir, name, bytes, current))) {
           return refused(HTTP_BAD_REQUEST, "capture_not_image");
         }
         return captureUpdatedAt(mockupsDir, name);

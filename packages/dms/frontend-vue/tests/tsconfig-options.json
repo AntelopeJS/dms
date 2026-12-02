@@ -4,6 +4,10 @@
     "allowJs": true,
     "maxNodeModuleJsDepth": 1
   },
-  "include": ["./**/*.ts", "./**/*.js"],
+  "include": [
+    "./**/*.ts",
+    "./**/*.js",
+    "../layers/dms-layout/app/build/types/virtual-dms-design.d.ts"
+  ],
   "exclude": []
 }

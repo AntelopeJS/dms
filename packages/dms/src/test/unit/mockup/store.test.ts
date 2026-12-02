@@ -148,6 +148,36 @@ describe("[unit] mockup store", () => {
     expect(current?.pages[0].title).to.equal("Again");
   });
 
+  it("marks the state of a mockup whose spec.json is gone as specMissing, and no other, until the spec comes back (fails when the client has to read the issue's text, or the mark outlives the file)", async () => {
+    const gone = nextEvent(
+      store,
+      NAME,
+      (received) =>
+        received.event === "state" && received.data.issues.length > 0,
+    );
+    const unsubscribe = await gone.ready;
+    const before = await store.state(NAME);
+    await rm(join(root, NAME, "spec.json"));
+    const missing = await gone.event;
+
+    const back = nextEvent(
+      store,
+      NAME,
+      (received) =>
+        received.event === "state" && received.data.pages[0]?.title === "Back",
+    );
+    const resubscribe = await back.ready;
+    await writeFile(join(root, NAME, "spec.json"), spec("Back"));
+    const restored = await back.event;
+    unsubscribe();
+    resubscribe();
+
+    expect(before).to.not.have.property("specMissing");
+    expect(missing.event).to.equal("state");
+    expect(missing.data).to.have.property("specMissing", true);
+    expect(restored.data).to.not.have.property("specMissing");
+  });
+
   it("sends a subscriber the new state within a second of a save", async () => {
     const { ready, event } = nextEvent(
       store,

@@ -2,6 +2,7 @@ import type { AxisCondition, DesignInput } from "./axes";
 import type { ColorValue } from "./color";
 import { cssValue, variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
+import type { StylesheetPackage } from "./dms-extension";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import type { DesignSource } from "./read-design";
@@ -27,7 +28,16 @@ export type ResolvedToken = TypedValue & {
   readonly variable: string;
   /** The value as CSS text, the same bytes for the same value. */
   readonly css: string;
+  /**
+   * The package whose stylesheet already declares the variable, as the
+   * declaration that applies says: the compiled CSS leaves the token out.
+   */
+  readonly declaredBy: StylesheetPackage | undefined;
 };
+
+const ALIAS_DEPTH = 64;
+
+const ALIAS_DEPTH_MESSAGE = `is more than ${ALIAS_DEPTH} aliases deep: a chain of aliases holds at most ${ALIAS_DEPTH}`;
 
 type RawPart =
   | ColorValue
@@ -55,7 +65,8 @@ function appliesTo(
 
 class AliasResolver {
   readonly #done = new Map<string, TypedValue | undefined>();
-  readonly #stack: string[] = [];
+  readonly #aliases = new Map<string, number>();
+  readonly #stack: { readonly path: string; aliases: number }[] = [];
 
   constructor(
     private readonly declared: ReadonlyMap<string, SourceToken>,
@@ -66,20 +77,31 @@ class AliasResolver {
     if (this.#done.has(path)) return this.#done.get(path);
     const source = this.declared.get(path);
     if (source === undefined) return undefined;
-    const start = this.#stack.indexOf(path);
+    const start = this.#stack.findIndex((frame) => frame.path === path);
     if (start !== -1) {
+      const cycle = this.#stack.slice(start).map((frame) => frame.path);
       this.report(
         source,
-        `is part of an alias cycle: ${[...this.#stack.slice(start), path].join(" -> ")}`,
+        `is part of an alias cycle: ${[...cycle, path].join(" -> ")}`,
       );
       return undefined;
     }
-    this.#stack.push(path);
-    const value =
+    if (this.#stack.length > ALIAS_DEPTH) {
+      this.report(source, ALIAS_DEPTH_MESSAGE);
+      return undefined;
+    }
+    const frame = { path, aliases: 0 };
+    this.#stack.push(frame);
+    const resolved =
       source.value.kind === "alias"
         ? this.alias(source, source.value)
         : this.literal(source, source.value);
     this.#stack.pop();
+    const value = frame.aliases > ALIAS_DEPTH ? undefined : resolved;
+    if (resolved !== undefined && value === undefined) {
+      this.report(source, ALIAS_DEPTH_MESSAGE);
+    }
+    this.#aliases.set(path, frame.aliases);
     this.#done.set(path, value);
     return value;
   }
@@ -98,6 +120,13 @@ class AliasResolver {
       return undefined;
     }
     const target = this.token(path);
+    const frame = this.#stack.at(-1);
+    if (frame !== undefined) {
+      frame.aliases = Math.max(
+        frame.aliases,
+        (this.#aliases.get(path) ?? 0) + 1,
+      );
+    }
     if (
       target !== undefined &&
       expected !== undefined &&
@@ -300,7 +329,9 @@ export function resolveTokens(
   reportGroupConflicts(declared, issues);
   const resolver = new AliasResolver(declared, issues);
   const resolved = new Map<string, ResolvedToken>();
-  for (const path of [...declared.keys()].sort(compareNames)) {
+  for (const [path, token] of [...declared].sort(([left], [right]) =>
+    compareNames(left, right),
+  )) {
     const typed = resolver.token(path);
     if (typed !== undefined) {
       resolved.set(path, {
@@ -308,6 +339,7 @@ export function resolveTokens(
         path,
         variable: variableName(path),
         css: cssValue(typed),
+        declaredBy: token.declaredBy,
       });
     }
   }
@@ -320,7 +352,8 @@ export function resolveTokens(
  * resolution order, the later sources over the earlier ones, a later token
  * replacing an earlier one of the same path whole; then every alias is
  * replaced by the value it names. Throws a {@link DesignError} listing every
- * alias that names no token, has the wrong type or loops.
+ * alias that names no token, has the wrong type, loops or ends a chain of
+ * more than 64 aliases.
  */
 export function resolveDesign(
   sources: readonly DesignSource[],

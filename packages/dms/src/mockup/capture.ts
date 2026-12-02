@@ -1,8 +1,11 @@
 import { readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { z } from "zod";
 import { isPng, isWebp } from "../utils/image-signatures";
+import { type FirstPageDrawing, firstPageDrawing } from "./capture-drawing";
 import {
   CAPTURE_BASENAME,
+  CAPTURE_RECORD_FILE,
   MISSING_FILE,
   mockupDirectory,
   parseFsError,
@@ -25,6 +28,8 @@ const CAPTURE_FORMATS: readonly CaptureFormat[] = [
   { extension: "png", contentType: "image/png", matches: isPng },
 ];
 
+const recordSchema = z.object({ page: z.string(), drawing: z.string() });
+
 /** The image a mockup keeps of its first page. */
 export interface StoredCapture {
   bytes: Buffer;
@@ -42,6 +47,26 @@ function fileOf(
     mockupDirectory(mockupsDir, name),
     `${CAPTURE_BASENAME}.${format.extension}`,
   );
+}
+
+function recordFile(mockupsDir: string, name: MockupName): string {
+  return join(mockupDirectory(mockupsDir, name), CAPTURE_RECORD_FILE);
+}
+
+/** What the mockup's image shows, as its last upload recorded; undefined when no upload did. */
+async function readRecord(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<FirstPageDrawing | undefined> {
+  try {
+    const text = await readFile(recordFile(mockupsDir, name), "utf8");
+    const record = recordSchema.safeParse(JSON.parse(text));
+    return record.success ? record.data : undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    if (parseFsError(error).code === MISSING_FILE) return undefined;
+    throw error;
+  }
 }
 
 /** The newest of `captures`, which holds two only while a write replaces one format with the other. */
@@ -74,6 +99,29 @@ export async function captureUpdatedAt(
   return newest(found)?.updatedAt;
 }
 
+/**
+ * When the mockup's image was written, or undefined when it has none or no
+ * longer shows the first page of `spec`, the text of its `spec.json`: an
+ * image no upload recorded counts as not showing it.
+ */
+export async function currentCaptureUpdatedAt(
+  mockupsDir: string,
+  name: MockupName,
+  spec: string,
+): Promise<Date | undefined> {
+  const [shown, current] = await Promise.all([
+    readRecord(mockupsDir, name),
+    captureUpdatedAt(mockupsDir, name),
+  ]);
+  const drawn = firstPageDrawing(spec);
+  const matches =
+    shown &&
+    drawn &&
+    shown.page === drawn.page &&
+    shown.drawing === drawn.drawing;
+  return matches ? current : undefined;
+}
+
 /** The captured image of a mockup, or undefined when it has none. */
 export async function readCapture(
   mockupsDir: string,
@@ -99,21 +147,26 @@ export async function readCapture(
 
 /**
  * Keeps `bytes` as the mockup's captured image, in the format its first
- * bytes name, and removes the image of the other format. False, with nothing
- * written, when the bytes are neither a WebP nor a PNG.
+ * bytes name, removes the image of the other format, and records that it
+ * shows `shown`. The record goes first and returns last, so an interrupted
+ * write leaves an image no record vouches for. False, with nothing written,
+ * when the bytes are neither a WebP nor a PNG.
  */
 export async function writeCapture(
   mockupsDir: string,
   name: MockupName,
   bytes: Buffer,
+  shown: FirstPageDrawing,
 ): Promise<boolean> {
   const format = CAPTURE_FORMATS.find(({ matches }) => matches(bytes));
   if (!format) return false;
+  await rm(recordFile(mockupsDir, name), { force: true });
   await writeAtomically(fileOf(mockupsDir, name, format), bytes);
   await Promise.all(
     CAPTURE_FORMATS.filter((other) => other !== format).map((other) =>
       rm(fileOf(mockupsDir, name, other), { force: true }),
     ),
   );
+  await writeAtomically(recordFile(mockupsDir, name), JSON.stringify(shown));
   return true;
 }

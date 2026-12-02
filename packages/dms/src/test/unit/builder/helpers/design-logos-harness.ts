@@ -11,20 +11,30 @@ export const OTHER_PNG = Buffer.concat([PNG_LOGO, Buffer.from([1])]);
 export const SVG_LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
 
-/** A project's design directory and its layer's `public/`, in a folder of their own. */
 export interface LogoProject {
   designDirectory: string;
   publicDirectory: string;
-  /** Writes a file of the design directory. */
   writeDesign: (relative: string, content: string | Buffer) => void;
-  /** Writes a file of the layer's `public/`. */
   writePublic: (relative: string, content: string | Buffer) => void;
+  linkOutOfDesign: (relative: string, content: string | Buffer) => void;
+  linkOutOfPublic: (relative: string, content: string | Buffer) => void;
   remove: () => void;
 }
 
 function writeFile(file: string, content: string | Buffer): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
+}
+
+function linkOutside(
+  root: string,
+  link: string,
+  content: string | Buffer,
+): void {
+  const outside = path.join(root, "outside", path.basename(link));
+  writeFile(outside, content);
+  fs.mkdirSync(path.dirname(link), { recursive: true });
+  fs.symlinkSync(outside, link);
 }
 
 export function createLogoProject(): LogoProject {
@@ -38,11 +48,14 @@ export function createLogoProject(): LogoProject {
       writeFile(path.join(designDirectory, relative), content),
     writePublic: (relative, content) =>
       writeFile(path.join(publicDirectory, relative), content),
+    linkOutOfDesign: (relative, content) =>
+      linkOutside(root, path.join(designDirectory, relative), content),
+    linkOutOfPublic: (relative, content) =>
+      linkOutside(root, path.join(publicDirectory, relative), content),
     remove: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }
 
-/** The text of a file the engine staged, for an assertion on what it holds. */
 export function stagedText(bytes: Buffer): string {
   return bytes.toString("utf8");
 }
@@ -61,7 +74,6 @@ export function upload(
   };
 }
 
-/** A layer's app config, parsed as the builder reads one. */
 export function appConfig(source: string): SourceFile {
   return new Project({
     useInMemoryFileSystem: true,

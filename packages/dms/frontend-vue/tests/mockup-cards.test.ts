@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { nextTick } from "vue";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  clearMockupCaptures,
+  pageCapture,
+  storePageCapture,
+} from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import { scrollAllIntoView } from "./helpers/fake-observers";
+import { stubObjectUrls } from "./helpers/object-urls";
 import {
   authFetch,
   built,
@@ -16,6 +22,13 @@ import {
   UPDATED,
   unmountCards,
 } from "./helpers/mockup-cards-runtime";
+
+const urls = stubObjectUrls();
+const image = (name: string) => new Blob([name], { type: "image/webp" });
+
+afterEach(() => {
+  ["gone", "bike-rental"].forEach(clearMockupCaptures);
+});
 
 it("badges a draft Draft, a mockup built into only some pages with its progress, and a fully built one Built (fails on a status derived from the source instead of the row's `status`, pages a build left out counted as built, or Draft coloured like Built)", async () => {
   const root = await mountCards([built, draft, bare, partial]);
@@ -256,4 +269,35 @@ it("badges a built mockup with a changed page Out of sync and updates that page'
     { path: "/bikes", mockup: "drifted", replace: true, digest: "d1" },
   ]);
   expect(navigateTo).toHaveBeenCalledWith("/mockup?name=bikes&page=bikes");
+});
+
+it("releases the captures of a mockup the full list no longer names once the cards mount, asking for the unfiltered list and not reading the page's rows (fails when a vanished mockup keeps its URLs, a listed one loses them, or the filtered page decides)", async () => {
+  storePageCapture("gone", "p1", "k", image("gone"));
+  storePageCapture("bike-rental", "p1", "k", image("kept"));
+  authFetch.mockResolvedValue({ results: [built, draft] });
+
+  await mountCards([draft]);
+
+  await vi.waitFor(() => expect(pageCapture("gone", "p1")).toBeUndefined());
+  expect(authFetch.mock.calls.map(([url]) => url)).toEqual(["/api/mockup"]);
+  expect(pageCapture("bike-rental", "p1")?.url).toBe("blob:test-2");
+  expect(urls.revoked).toEqual(["blob:test-1"]);
+});
+
+it("releases nothing when the list cannot be read, or is not a list (fails when a failed or malformed answer is read as an empty list)", async () => {
+  storePageCapture("gone", "p1", "k", image("gone"));
+  authFetch.mockRejectedValueOnce(new Error("offline"));
+
+  await mountCards([built]);
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(1));
+  await nextTick();
+  unmountCards();
+
+  authFetch.mockResolvedValueOnce({ results: "nope" });
+  await mountCards([built]);
+  await vi.waitFor(() => expect(authFetch).toHaveBeenCalledTimes(2));
+  await nextTick();
+
+  expect(pageCapture("gone", "p1")?.url).toBe("blob:test-1");
+  expect(urls.revoked).toEqual([]);
 });
