@@ -3,11 +3,11 @@ import {
   dmsDefaultDesign,
   SKETCH_ALIASES,
 } from "@antelopejs/dms-design";
-import type { DmsDesignPublic } from "#dms-layout/app/build/types/dms-design";
+import type { SketchVocabulary } from "../../layers/dms-ui/app/entries/utils/sketch";
 
 const dms = dmsDefaultDesign();
 
-const vocabulary: DmsDesignPublic = {
+const vocabulary: SketchVocabulary = {
   variables: compileDesign(dms.sources, dms).publicVariables.map(
     ({ name }) => name,
   ),

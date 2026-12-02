@@ -5,9 +5,9 @@ import {
   type JsonObject,
   mockupNameSchema,
   parseSpec,
+  readExampleSpec,
   sketchFor,
 } from "../../../mockup";
-import { readExampleSpec } from "../../../mockup/example";
 
 const DEMO = mockupNameSchema.parse("demo");
 const AT = "/pages/0/tree/0/options";
