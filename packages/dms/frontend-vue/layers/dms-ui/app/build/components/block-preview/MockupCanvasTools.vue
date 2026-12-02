@@ -180,6 +180,7 @@ const groups = computed(() => [historyTools(), ...pageTools(), [schemeTool()]]);
         :scheme="canvasScheme"
         @open="mode = 'design'"
         @scheme="canvasScheme = $event"
+        @start="workbench.designStart.open"
       />
     </div>
   </div>

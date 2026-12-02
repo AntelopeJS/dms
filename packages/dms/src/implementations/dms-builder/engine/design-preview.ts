@@ -1,4 +1,8 @@
-import type { DesignUpdate, OpResult } from "@antelopejs/interface-dms-builder";
+import type {
+  DesignDocument,
+  DesignUpdate,
+  OpResult,
+} from "@antelopejs/interface-dms-builder";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../../../config";
 import type { DesignPreview } from "./design";
 
@@ -16,4 +20,13 @@ export async function previewDesign(
   if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
   const engine = await import("./design");
   return engine.previewDesign(update);
+}
+
+/** What `document` compiles to, nothing written (see the engine's `previewDocument`), loaded and refused as {@link previewDesign} is. */
+export async function previewDocument(
+  document: DesignDocument,
+): Promise<OpResult<DesignPreview>> {
+  if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
+  const engine = await import("./design");
+  return engine.previewDocument(document);
 }

@@ -30,6 +30,8 @@ function described(change: DesignChange): string {
       return change.value === null
         ? `Give the ${change.key} of ${change.atom} ${change.scope} back to its default`
         : `Set the ${change.key} of ${change.atom} ${change.scope} to ${change.value}`;
+    case "start":
+      return `Start the design system from ${change.start}`;
   }
 }
 

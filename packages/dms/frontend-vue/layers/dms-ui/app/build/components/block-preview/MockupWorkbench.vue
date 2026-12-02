@@ -9,6 +9,7 @@ import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
+import DesignStartModal from "./design-system/start/DesignStartModal.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -54,6 +55,9 @@ const {
   modules,
   handoff,
   showsShortcuts,
+  design,
+  designStart,
+  canvasScheme,
 } = workbench;
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
@@ -86,5 +90,10 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
     </template>
     <MockupPromptModal v-model:prompt="handoff.fallback.value" />
     <MockupShortcutsModal v-model:open="showsShortcuts" />
+    <DesignStartModal
+      :flow="designStart"
+      :design="design"
+      :scheme="canvasScheme"
+    />
   </div>
 </template>
