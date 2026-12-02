@@ -100,6 +100,10 @@ These references are refused where they stand:
 - a part of a file, `base.tokens.json#/color`;
 - a file outside the folder or on the network, or a file path with a percent-escape or a control character.
 
+Every set and modifier under `sets` and `modifiers` is checked with the references it holds, whether `resolutionOrder` lists it or not, and also where a reference that lists it overrides its sources or contexts.
+
+A design file nests at most 64 levels, a chain of references holds at most 64 references, a chain of token aliases at most 64 aliases, and reading a resolver document expands at most 10000 sources, each reference to a set counting the sources it takes. Past these bounds the reader reports a problem instead of running out of stack or time.
+
 ### Tokens
 
 Token files follow the DTCG 2025.10 format, with these limits, since every token must reach the CSS:
@@ -134,19 +138,29 @@ A variable stays public when a later design system sets its value without the fl
 
 `compileDesign(sources, { formulas, inputRoles, publicFormulas })` returns:
 
-- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
+- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, a formula in its own block, and either again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
-- `resolved`: the value of each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
+- `resolved`: the value the CSS gives each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
 
   Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
 - `publicVariables`: the contract the DMS gives agents and sketches, sorted by name. Each entry is a variable `name`, the path and `type` of the `token` that sets it, or none for a DMS formula, and its `description`.
 - `tailwindTheme`: a Tailwind `@theme reference` block naming the variables `css` declares under the default input in Tailwind's color, font, text and default namespaces. Included in the stylesheet Tailwind processes, after Tailwind and Nuxt UI, it gives `bg-dms-500` or `text-md` a class, while `css` alone gives their values: Tailwind writes none of them. A token Tailwind declares itself, changed in dark only, stays Tailwind's, so its light value is kept.
 
-`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A formula holds in its block and in the blocks that inherit from it, as `.dark` inherits from `:root`. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
 
-`resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+`resolveDesign(sources, input)` returns the tokens the resolver gives one input, each with its type, value, CSS variable and CSS text: a token set only in `light` is not among the dark ones.
+
+### What each context holds
+
+`:root` holds the light theme at normal contrast, and every other block inherits from it. In each context, a variable takes the first of:
+
+1. the token the resolver gives that context;
+2. the DMS formula of that context, its own or the one it inherits;
+3. the token that `:root` holds, from `light` or from `normal` contrast.
+
+So a token set only in `light` replaces a formula in light, also at increased contrast, and dark keeps the formula: the compiler writes the formula again in `.dark`. A token set only in `light` for a variable without a formula holds in dark too, as the durations of the DMS default do, and `resolved.dark` reports it. A token set only in `dark` or at `increased` contrast never reaches light or normal contrast.
 
 ## The DMS default
 

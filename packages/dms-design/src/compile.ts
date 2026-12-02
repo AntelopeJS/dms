@@ -45,9 +45,11 @@ export interface CompiledDesign {
    * The value of each variable in light and in dark, at normal contrast, for
    * targets that cannot run CSS variables, such as e-mails: the tokens, the
    * palette steps of each role as Nuxt UI names them
-   * (`--ui-color-primary-400`), and the formulas that reduce to a value. Every
-   * color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`, since e-mail clients read
-   * no other color syntax reliably.
+   * (`--ui-color-primary-400`), and the formulas that reduce to a value. Dark
+   * holds what the CSS gives under `.dark`: a light token that `:root`
+   * carries into dark counts there, unless a DMS formula holds its variable
+   * in dark. Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`, since
+   * e-mail clients read no other color syntax reliably.
    */
   readonly resolved: {
     readonly light: Readonly<Record<string, string>>;
@@ -91,6 +93,14 @@ interface Block {
 
 const DARK_INPUT: DesignInput = { theme: "dark", contrast: "normal" };
 
+const DARK_BLOCK: Block = {
+  name: "dark",
+  input: DARK_INPUT,
+  layer: "dms",
+  selector: ".dark",
+  fallbacks: { classesOnRoot: ["light", "base"] },
+};
+
 const BLOCKS: readonly Block[] = [
   {
     name: "base",
@@ -105,13 +115,7 @@ const BLOCKS: readonly Block[] = [
     selector: ":root",
     fallbacks: { classesOnRoot: ["base"] },
   },
-  {
-    name: "dark",
-    input: DARK_INPUT,
-    layer: "dms",
-    selector: ".dark",
-    fallbacks: { classesOnRoot: ["light", "base"] },
-  },
+  DARK_BLOCK,
   {
     name: "light-increased-contrast",
     input: { theme: "light", contrast: "increased" },
@@ -198,30 +202,35 @@ function uiColors(
 
 const TAILWIND_NAMESPACES = ["--color-", "--font-", "--text-", "--default-"];
 
+function formulasHeldBy(
+  block: Block,
+  formulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
+): Map<string, string> {
+  const held = new Map<string, string>();
+  for (const name of [block.name, ...(block.fallbacks?.classesOnRoot ?? [])]) {
+    for (const [variable, formula] of formulas.get(name) ?? []) {
+      if (!held.has(variable)) held.set(variable, formula);
+    }
+  }
+  return held;
+}
+
 class Cascade {
   readonly #declared = new Map<CssBlock, Map<string, string>>();
 
   add(
     block: Block,
-    values: ReadonlyMap<string, string>,
-    declared: ReadonlySet<string>,
-    formulas: ReadonlyMap<string, string>,
+    held: ReadonlyMap<string, string>,
+    own: ReadonlySet<string>,
   ): void {
-    const declarations = new Map<string, string>();
-    for (const variable of declared) {
-      const value = values.get(variable);
-      if (value !== undefined) declarations.set(variable, value);
-    }
-    for (const [variable, formula] of formulas) {
-      declarations.set(variable, values.get(variable) ?? formula);
-    }
     const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
     const fallbackOrders = [classesOnRoot, darkOnDescendant].filter(
       (order) => order !== undefined,
     );
-    for (const [variable, value] of values) {
-      if (declarations.has(variable)) continue;
+    const declarations = new Map<string, string>();
+    for (const [variable, value] of held) {
       if (
+        own.has(variable) ||
         fallbackOrders.some((order) => this.fallback(order, variable) !== value)
       ) {
         declarations.set(variable, value);
@@ -280,11 +289,12 @@ class Cascade {
 /**
  * Compiles design systems laid one over the other, the DMS default first and
  * a project's `design/` last, with what the DMS adds: its formulas and the
- * input roles they read. A token is written in the block of the resolver
- * source that declares it, and again in each later block where its value
- * differs from what the cascade would give, so light, dark and increased
- * contrast stay right also under a `.dark` set on a descendant. Throws a
- * {@link DesignError} listing every problem.
+ * input roles they read. Each block holds the tokens that apply to its
+ * context, else the formulas it has or inherits from the blocks before it. A
+ * token or a formula is written in its own block, and again in each later
+ * block where the cascade would give another value, so light, dark and
+ * increased contrast stay right also under a `.dark` set on a descendant.
+ * Throws a {@link DesignError} listing every problem.
  */
 export function compileDesign(
   sources: readonly DesignSource[],
@@ -321,11 +331,17 @@ export function compileDesign(
   for (const block of BLOCKS) {
     cascade.add(
       block,
-      valuesOf(block.input),
-      variablesDeclaredIn(sources, block.name),
-      formulas.get(block.name) ?? new Map<string, string>(),
+      new Map([...formulasHeldBy(block, formulas), ...valuesOf(block.input)]),
+      new Set([
+        ...variablesDeclaredIn(sources, block.name),
+        ...(formulas.get(block.name)?.keys() ?? []),
+      ]),
     );
   }
+  const darkFormulas = formulasHeldBy(DARK_BLOCK, formulas);
+  const carriedIntoDark = tokensOf(DEFAULT_INPUT).filter(
+    (token) => !darkFormulas.has(token.variable),
+  );
   const roles = uiColors(sources);
   return {
     css: cascade.css(),
@@ -338,8 +354,8 @@ export function compileDesign(
         roles,
       ),
       dark: resolvedValues(
-        tokensOf(DARK_INPUT),
-        formulasOf(["base", "light", "dark"]),
+        [...carriedIntoDark, ...tokensOf(DARK_INPUT)],
+        darkFormulas,
         roles,
       ),
     },

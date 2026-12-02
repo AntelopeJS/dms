@@ -54,9 +54,7 @@ function parseFiles(read: FileReader): DesignSource | undefined {
   const source: SourceFiles = { read, issues: [], files: [THEME_FILE] };
   const json = parseJson(theme.text);
   if (json instanceof Error) {
-    throw new DesignError([
-      { file: THEME_FILE, message: `is not valid JSON: ${json.message}` },
-    ]);
+    throw new DesignError([{ file: THEME_FILE, message: json.message }]);
   }
   const parsed = envelopeSchema.safeParse(json);
   if (!parsed.success)
