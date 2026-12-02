@@ -111,20 +111,50 @@ const DEFAULT_ROLES = new Map([
   ["neutral", "neutral"],
 ]);
 
-const ownPalette = z.object({
-  500: z.object({ $value: z.object({ hex: z.string() }) }),
-});
+const ownPalette = z.record(
+  z.string(),
+  z.object({ $value: z.object({ hex: z.string() }) }),
+);
 const ownRoles = z.object({ roles: z.record(z.string(), z.string()) });
 
-function palettesOf(document: DesignDocument): Map<string, string> {
-  const palettes = new Map(PALETTE_500);
+type Steps = ReadonlyMap<string, string>;
+
+const allSteps = (hex: string): Steps =>
+  new Map(STEPS.map((step) => [step, hex]));
+
+function palettesOf(document: DesignDocument): Map<string, Steps> {
+  const palettes = new Map(
+    [...PALETTE_500].map(([name, hex]) => [name, allSteps(hex)]),
+  );
   const color = group.safeParse(document.tokens.base.color);
   for (const [name, steps] of Object.entries(color.success ? color.data : {})) {
     const palette = ownPalette.safeParse(steps);
-    if (palette.success) palettes.set(name, palette.data[500].$value.hex);
+    if (palette.success) {
+      palettes.set(
+        name,
+        new Map(
+          Object.entries(palette.data).map(([step, token]) => [
+            step,
+            token.$value.hex,
+          ]),
+        ),
+      );
+    }
   }
   return palettes;
 }
+
+function lighter(hex: string): string {
+  const channels = [1, 3, 5].map((at) =>
+    Math.round((Number.parseInt(hex.slice(at, at + 2), 16) + 255) / 2)
+      .toString(16)
+      .padStart(2, "0"),
+  );
+  return `#${channels.join("")}`;
+}
+
+/** The step the fake palette puts its colour on: not 500, as for most seeds of the real one. */
+export const FAKE_SEED_ANCHOR = "600";
 
 function rolesOf(document: DesignDocument): Map<string, string> {
   const own = ownRoles.safeParse(document.theme);
@@ -134,7 +164,7 @@ function rolesOf(document: DesignDocument): Map<string, string> {
   ]);
 }
 
-/** The values a document compiles to here: each palette's steps all its 500, each role's steps its palette's, white ink on every fill. */
+/** The values a document compiles to here: each palette's steps as its tokens hold them, each role's steps its palette's, white ink on every fill. */
 export function fakeValues(document: DesignDocument): DesignValues {
   const palettes = palettesOf(document);
   const light = new Map([
@@ -146,13 +176,15 @@ export function fakeValues(document: DesignDocument): DesignValues {
     ["--text-base--line-height", "1.5"],
     ["--ui-radius", "calc(0.5rem / 1.5)"],
   ]);
-  for (const [palette, hex] of palettes) {
-    for (const step of STEPS) light.set(`--color-${palette}-${step}`, hex);
+  for (const [palette, steps] of palettes) {
+    for (const [step, hex] of steps)
+      light.set(`--color-${palette}-${step}`, hex);
   }
   for (const [role, palette] of rolesOf(document)) {
-    const hex = palettes.get(palette) ?? "#000000";
-    for (const step of STEPS) light.set(`--ui-color-${role}-${step}`, hex);
-    light.set(`--ui-${role}`, hex);
+    const steps = palettes.get(palette) ?? allSteps("#000000");
+    for (const [step, hex] of steps)
+      light.set(`--ui-color-${role}-${step}`, hex);
+    light.set(`--ui-${role}`, steps.get("500") ?? "#000000");
     light.set(`--ui-on-${role}`, "#ffffff");
   }
   light.set(
@@ -298,17 +330,19 @@ export function fakeDesign(
       }
       const body = writeBody.parse(init?.body ?? {});
       if (url === `${DESIGN_API}/palette`) {
-        const token = {
+        const color = body.color ?? "#000000";
+        const token = (hex: string) => ({
           $type: "color",
-          $value: {
-            colorSpace: "srgb",
-            components: [0, 0, 0],
-            hex: body.color,
-          },
-        };
+          $value: { colorSpace: "srgb", components: [0, 0, 0], hex },
+        });
         return {
-          anchor: "500",
-          tokens: Object.fromEntries(STEPS.map((step) => [step, token])),
+          anchor: FAKE_SEED_ANCHOR,
+          tokens: Object.fromEntries(
+            STEPS.map((step) => [
+              step,
+              token(step === FAKE_SEED_ANCHOR ? color : lighter(color)),
+            ]),
+          ),
         };
       }
       if (url === `${DESIGN_API}/preview`) {

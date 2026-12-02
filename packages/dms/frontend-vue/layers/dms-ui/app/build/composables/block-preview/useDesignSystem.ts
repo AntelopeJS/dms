@@ -18,6 +18,7 @@ import {
   type DesignChange,
   type DesignPatch,
   type DesignUpload,
+  documentHolds,
   documentPatch,
   isEmptyPatch,
   patchOf,
@@ -43,20 +44,20 @@ interface DesignSystemOptions {
   logoUrl: (scheme: DesignScheme) => string | undefined;
 }
 
-/** Runs `run` on the patch the last call produces, one at a time: calls made while one runs keep only the latest. */
-function latestOnly(run: (patch: DesignPatch) => Promise<void>) {
-  let next: (() => Promise<DesignPatch | undefined>) | undefined;
+/** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
+function latestOnly<T>(run: (produced: T) => Promise<void>) {
+  let next: (() => Promise<T | undefined>) | undefined;
   let running: Promise<void> | undefined;
   async function pump(): Promise<void> {
     while (next) {
       const produce = next;
       next = undefined;
-      const patch = await produce();
-      if (patch) await run(patch);
+      const produced = await produce();
+      if (produced) await run(produced);
     }
     running = undefined;
   }
-  return (produce: () => Promise<DesignPatch | undefined>): Promise<void> => {
+  return (produce: () => Promise<T | undefined>): Promise<void> => {
     next = produce;
     running ??= pump();
     return running;
@@ -160,15 +161,16 @@ function useDesignDraft(
     return isEmptyValues(changed) ? {} : changed;
   });
 
-  const previewOne = latestOnly(async (patch) => {
-    const asked = generation;
-    const answer = parsePreview(
-      await options
-        .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
-        .catch(() => undefined),
-    );
-    if (answer?.ok && asked === generation) draft.value = answer.data.values;
-  });
+  const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
+    async ({ patch, asked }) => {
+      const answer = parsePreview(
+        await options
+          .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
+          .catch(() => undefined),
+      );
+      if (answer?.ok && asked === generation) draft.value = answer.data.values;
+    },
+  );
 
   async function paletteOf(hex: string) {
     return parsePalette(
@@ -180,9 +182,12 @@ function useDesignDraft(
   }
 
   function previewSeed(hex: string): Promise<void> {
+    const asked = generation;
     return previewOne(async () => {
       const palette = await paletteOf(hex);
-      return palette && patchOf({ kind: "seed", hex, palette });
+      return (
+        palette && { patch: patchOf({ kind: "seed", hex, palette }), asked }
+      );
     });
   }
 
@@ -328,7 +333,6 @@ export function useDesignSystem(options: DesignSystemOptions) {
       : await logoBefore(change, before, options.logoUrl);
     if (!(await send(patch, designAction(change, undone), version))) return;
     if (!(await load()) || !snapshot.value?.document) return;
-    draft.drop();
     status.value = "ready";
     problem.value = undefined;
     last.value = { change, undone };
@@ -337,14 +341,20 @@ export function useDesignSystem(options: DesignSystemOptions) {
   }
 
   function queued(task: () => Promise<void>): Promise<void> {
-    writes = writes.then(task).catch((error: unknown) => {
-      fail(error instanceof Error ? error.message : "the write failed");
-    });
+    writes = writes
+      .then(task)
+      .catch((error: unknown) => {
+        fail(error instanceof Error ? error.message : "the write failed");
+      })
+      .finally(draft.drop);
     return writes;
   }
 
   async function record(change: DesignChange): Promise<void> {
-    const entry = await write(change, patchOf(change), false);
+    const patch = patchOf(change);
+    const document = snapshot.value?.document;
+    if (document && documentHolds(document, patch)) return;
+    const entry = await write(change, patch, false);
     if (entry) history.done(entry);
   }
 

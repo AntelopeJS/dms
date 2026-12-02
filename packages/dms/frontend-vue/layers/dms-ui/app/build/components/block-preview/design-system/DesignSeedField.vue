@@ -6,10 +6,11 @@ const HEX = /^#[\da-f]{6}$/i;
 /**
  * A seed colour (D39): a swatch that opens the browser's colour picker and
  * the hex beside it. Dragging in the picker draws each colour without
- * writing it; letting go, or Enter in the hex, writes it.
+ * writing it; letting go commits the colour let go on, and Enter in the hex
+ * commits any other colour than `value`.
  */
 const props = defineProps<{
-  /** The primary colour `design/` holds, as `#rrggbb`: a release on any other colour writes it. */
+  /** The primary colour `design/` holds, as `#rrggbb`. */
   value: string | undefined;
   disabled?: boolean;
 }>();
@@ -27,20 +28,20 @@ function hexOf(text: string): string | undefined {
   return HEX.test(hex) ? hex.toLowerCase() : undefined;
 }
 
-function commit(text: string): void {
+function commit(text: string, released: boolean): void {
   const hex = hexOf(text);
   if (!hex) {
     draft.value = props.value ?? "";
     return;
   }
   draft.value = hex;
-  if (hex !== props.value) emit("commit", hex);
+  if (released || hex !== props.value) emit("commit", hex);
 }
 
-function onPick(event: Event, isFinal: boolean): void {
+function onPick(event: Event, released: boolean): void {
   if (!(event.target instanceof HTMLInputElement)) return;
   draft.value = event.target.value;
-  if (isFinal) commit(event.target.value);
+  if (released) commit(event.target.value, true);
   else emit("preview", event.target.value);
 }
 </script>
@@ -73,8 +74,8 @@ function onPick(event: Event, isFinal: boolean): void {
       :aria-invalid="draft !== '' && !hexOf(draft)"
       spellcheck="false"
       data-dms-design-seed-hex
-      @keydown.enter.prevent="commit(draft)"
-      @blur="commit(draft)"
+      @keydown.enter.prevent="commit(draft, false)"
+      @blur="commit(draft, false)"
     />
   </div>
 </template>
