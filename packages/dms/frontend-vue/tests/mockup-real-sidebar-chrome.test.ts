@@ -246,7 +246,9 @@ describe("the dashboard's sidebar around a mockup", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(widget.textContent).toContain("Your plan");
-    const frame = widget.querySelector("iframe");
+    const frame = widget.querySelector<HTMLIFrameElement>(
+      "iframe[data-dms-preview-sketch-frame]",
+    );
     expect(frame?.getAttribute("sandbox")).toBe("");
     expect(frame?.getAttribute("srcdoc")).toContain("<p>Pro</p>");
     expect(frame?.style.height).toBe("120px");

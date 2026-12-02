@@ -33,6 +33,7 @@ import {
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
+  SKETCH_HEIGHT_DESCRIPTION,
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
@@ -166,6 +167,7 @@ const SKETCH_NODE: JsonObject = {
           minimum: SKETCH_MIN_HEIGHT,
           maximum: SKETCH_MAX_HEIGHT,
           default: SKETCH_DEFAULT_HEIGHT,
+          description: SKETCH_HEIGHT_DESCRIPTION,
         },
         caption: { type: "string", maxLength: SKETCH_MAX_CAPTION },
         states: SKETCH_STATES,

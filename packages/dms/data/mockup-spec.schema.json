@@ -154,7 +154,8 @@
                 "type": "integer",
                 "minimum": 80,
                 "maximum": 1200,
-                "default": 120
+                "default": 120,
+                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
               }
             }
           }
@@ -244,7 +245,7 @@
           "minimum": 80,
           "maximum": 3000,
           "default": 800,
-          "description": "A custom page's frame height, in pixels."
+          "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
         },
         "states": {
           "type": "object",
@@ -259,7 +260,7 @@
             "type": "string",
             "maxLength": 524288
           },
-          "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css."
+          "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
         },
         "id": {
           "type": "string",
@@ -12223,7 +12224,8 @@
                   "type": "integer",
                   "minimum": 80,
                   "maximum": 3000,
-                  "default": 320
+                  "default": 320,
+                  "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
                 },
                 "caption": {
                   "type": "string",
@@ -12242,7 +12244,7 @@
                     "type": "string",
                     "maxLength": 524288
                   },
-                  "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css."
+                  "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
                 }
               }
             },
