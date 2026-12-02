@@ -4,22 +4,25 @@ import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { wcagContrast } from "./helpers/contrast.mjs";
 
 const ROLES = ["primary", "secondary", "success", "info", "warning", "error"];
+const SURFACES = ["--ui-bg", "--ui-bg-muted", "--ui-bg-elevated"];
 
-await test("each role's text on the DMS default's background reads at 4.5:1 or more in light and in dark; secondary left undeclared, which Nuxt UI paints violet 500 at 4.40:1 on white, fails it", () => {
+await test("each role's text on the DMS default's background, muted and elevated surfaces reads at 4.5:1 or more in light and in dark; primary and warning text on step 700 in light, at 4.17:1 and 4.43:1 on the elevated surface, fail it", () => {
   const dms = dmsDefaultDesign();
   const { resolved } = compileDesign(dms.sources, dms);
   for (const scheme of /** @type {const} */ (["light", "dark"])) {
     const values = resolved[scheme];
-    const background = values["--ui-bg"];
-    assert.ok(background !== undefined, `${scheme} --ui-bg`);
-    for (const role of ROLES) {
-      const text = values[`--ui-${role}`];
-      assert.ok(text !== undefined, `${scheme} --ui-${role} is not declared`);
-      const ratio = wcagContrast(text, background);
-      assert.ok(
-        ratio >= 4.5,
-        `${scheme} --ui-${role} ${text} on ${background} reads at ${ratio.toFixed(2)}:1`,
-      );
+    for (const surface of SURFACES) {
+      const background = values[surface];
+      assert.ok(background !== undefined, `${scheme} ${surface}`);
+      for (const role of ROLES) {
+        const text = values[`--ui-${role}`];
+        assert.ok(text !== undefined, `${scheme} --ui-${role} is not declared`);
+        const ratio = wcagContrast(text, background);
+        assert.ok(
+          ratio >= 4.5,
+          `${scheme} --ui-${role} ${text} on ${surface} ${background} reads at ${ratio.toFixed(2)}:1`,
+        );
+      }
     }
   }
 });
