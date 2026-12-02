@@ -103,8 +103,9 @@ export type DesignStructure = {
 /**
  * A change to a project's design system. `theme` and `tokens` are JSON merge
  * patches (RFC 7386): an object merges key by key, `null` removes a key, and
- * any other value replaces it. In a token file, a token (an object holding
- * `$value`) replaces the token whole.
+ * any other value replaces it. In a token file, a token's `$value` replaces
+ * the one before whole: a color never keeps a component of the color it
+ * replaces.
  */
 export interface DesignUpdate {
   /**

@@ -14,23 +14,33 @@ function isTreeName(key: string): boolean {
   return !key.startsWith("$");
 }
 
+/** Whether a node of a token tree is a group with no token nor group left in it. */
+function isEmptyGroup(node: DesignJson): boolean {
+  return (
+    isJsonObject(node) &&
+    !Object.hasOwn(node, TOKEN_VALUE) &&
+    !Object.keys(node).some(isTreeName)
+  );
+}
+
 function merge(
   target: DesignJson | undefined,
   patch: DesignJson,
   tokenTree: boolean,
 ): DesignJson {
   if (!isJsonObject(patch)) return patch;
-  const replacesToken = tokenTree && Object.hasOwn(patch, TOKEN_VALUE);
-  const base = isJsonObject(target) && !replacesToken ? target : {};
-  const merged = new Map(Object.entries(base));
+  const merged = new Map(Object.entries(isJsonObject(target) ? target : {}));
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) {
       merged.delete(key);
+    } else if (tokenTree && key === TOKEN_VALUE) {
+      merged.set(key, value);
+    } else if (tokenTree && isTreeName(key)) {
+      const child = merge(merged.get(key), value, true);
+      if (isEmptyGroup(child)) merged.delete(key);
+      else merged.set(key, child);
     } else {
-      merged.set(
-        key,
-        merge(merged.get(key), value, tokenTree && isTreeName(key)),
-      );
+      merged.set(key, merge(merged.get(key), value, false));
     }
   }
   return Object.fromEntries(merged);
@@ -50,8 +60,9 @@ export function mergeObject(
 
 /**
  * `patch` merged into a DTCG token tree like {@link mergeObject}, except that
- * a token of the patch, an object holding `$value`, replaces the token whole:
- * a color's `$value` object never keeps a component of the one it replaces.
+ * a token's `$value` replaces the one before whole, so a color never keeps a
+ * component of the color it replaces, and that a group the patch leaves
+ * without a token or a group goes away.
  */
 export function mergeTokens(
   target: DesignJsonObject,

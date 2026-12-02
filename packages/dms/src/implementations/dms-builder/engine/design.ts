@@ -23,6 +23,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import {
   downloadMissingFontFiles,
+  FONT_DIRECTORY,
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
@@ -34,11 +35,12 @@ import {
   type FileProblem,
   readDesignFiles,
   readDocument,
+  TOKEN_DIRECTORY,
   TOKEN_FILES,
 } from "./design-layout";
 import { mergeObject, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
-import { FileBatch } from "./file-batch";
+import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
 
@@ -254,6 +256,8 @@ export async function updateDesign(
     batch.stageRemoval(orphan);
   }
   const changes = batch.flush();
+  removeIfEmpty(path.join(files.directory, TOKEN_DIRECTORY));
+  removeIfEmpty(path.join(files.directory, FONT_DIRECTORY));
   Logging.Info(
     `[DMS] design/ updated (${changes.length} files): ${update.action}`,
   );
