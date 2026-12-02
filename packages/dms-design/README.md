@@ -200,7 +200,7 @@ A few fixed values stay formulas, because no DTCG token holds them exactly: `--u
 
 ## Make a palette from one color
 
-`generatePalette(color, step?)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on `step` when given, else on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
+`generatePalette(color)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
 
 ## Same source, same bytes
 

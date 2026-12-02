@@ -265,7 +265,7 @@ await test("a role on an imported palette that lacks steps gets the missing step
   assert.equal(new Set(steps).size, 11);
 });
 
-await test("an imported neutral palette is the one the neutral role reads, since Nuxt UI reads that role from old-neutral; an import that writes --color-neutral, which the role never reads, fails it", () => {
+await test("an imported neutral palette is the project's neutral and the one the neutral role reads, which Nuxt UI takes from old-neutral; an import that writes only one of the two fails it", () => {
   const warm = [
     "#fafaf9",
     "#f5f5f4",
@@ -287,10 +287,12 @@ await test("an imported neutral palette is the one the neutral role reads, since
     applyImport(importTailwind(`@theme { ${theme} }`)),
   );
   assert.equal(uiColors.neutral, "neutral");
-  assert.deepEqual(
-    steps.map((step) => resolved.light[`--ui-color-neutral-${step}`]),
-    warm,
-  );
+  for (const palette of ["ui-color-neutral", "color-neutral"])
+    assert.deepEqual(
+      steps.map((step) => resolved.light[`--${palette}-${step}`]),
+      warm,
+      palette,
+    );
 });
 
 const STEPS = [
@@ -322,7 +324,10 @@ const brandLightness = (given) => {
     const kept = colors[STEPS.indexOf(step)].components;
     const expected = parseCssColor(value).components;
     for (const [index, component] of expected.entries())
-      assert.ok(Math.abs(kept[index] - component) < 1e-9, `step ${step} kept`);
+      assert.ok(
+        kept[index] === component || Math.abs(kept[index] - component) < 1e-9,
+        `step ${step} kept`,
+      );
   }
   return colors.map(lightnessOf);
 };

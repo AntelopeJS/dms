@@ -6,7 +6,12 @@ import { dmsDefaultDesign } from "../dms-default";
 import { type DesignEnvelope, THEME_FILE } from "../envelope";
 import type { JsonObject, JsonValue } from "../json";
 import { compareNames } from "../natural-order";
-import { generatePalette, PALETTE_STEPS, type PaletteStep } from "../palette";
+import {
+  completePalette,
+  generatePalette,
+  PALETTE_STEPS,
+  type PaletteStep,
+} from "../palette";
 import { parseDesign } from "../read-design";
 import { paletteTokens } from "../role-palettes";
 import { dtcgValue } from "../token-json";
@@ -319,7 +324,7 @@ function chooseRoles(proposal: ImportProposal, writer: Writer): RoleChoice {
 function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   const palette = generatePalette(seed.color);
   for (const step of PALETTE_STEPS) {
-    writer.write("base", `color.${paletteTokens(role)}.${step}`, {
+    writer.write("base", `color.${role}.${step}`, {
       type: "color",
       value: dtcgValue({ type: "color", value: palette.steps[step] }),
     });
@@ -332,24 +337,22 @@ function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   });
 }
 
-function completePalette(
+function completeGiven(
   writer: Writer,
   rows: readonly ImportRow[],
   palette: string,
 ): void {
-  const distance = (step: PaletteStep) => Math.abs(Number(step) - 500);
-  const given = rows
-    .flatMap((row) =>
-      row.target?.kind === "palette" && row.target.palette === palette
-        ? [{ step: row.target.step, seed: writer.seed(row) }]
-        : [],
-    )
-    .toSorted((first, second) => distance(first.step) - distance(second.step))
-    .find(({ seed }) => seed !== undefined);
-  if (given?.seed === undefined) return;
-  const generated = generatePalette(given.seed.color, given.step);
+  const given = new Map<PaletteStep, ColorValue>();
+  for (const row of rows) {
+    if (row.target?.kind !== "palette" || row.target.palette !== palette)
+      continue;
+    const seed = writer.seed(row);
+    if (seed !== undefined) given.set(row.target.step, seed.color);
+  }
+  const steps = completePalette(given);
+  if (steps === undefined) return;
   for (const step of PALETTE_STEPS) {
-    const path = `color.${paletteTokens(palette)}.${step}`;
+    const path = `color.${palette}.${step}`;
     if (
       writer.has("base", path) ||
       (writer.has("light", path) && writer.has("dark", path))
@@ -357,8 +360,22 @@ function completePalette(
       continue;
     writer.write("base", path, {
       type: "color",
-      value: dtcgValue({ type: "color", value: generated.steps[step] }),
+      value: dtcgValue({ type: "color", value: steps[step] }),
     });
+  }
+}
+
+function followNeutral(writer: Writer): void {
+  for (const step of PALETTE_STEPS) {
+    const alias = `color.${paletteTokens("neutral")}.${step}`;
+    if (IMPORT_CONTEXTS.some((context) => writer.has(context, alias))) continue;
+    for (const context of IMPORT_CONTEXTS) {
+      if (writer.has(context, `color.neutral.${step}`))
+        writer.write(context, alias, {
+          type: "color",
+          value: `{color.neutral.${step}}`,
+        });
+    }
   }
 }
 
@@ -381,8 +398,9 @@ function designFiles(
  * Writes the design system an import proposal describes: each placed row as
  * a token in the files of its contexts, and the palette of each role in
  * `theme.json`. A role given one color gets a palette generated from it,
- * and a role on an imported palette that lacks steps gets them generated
- * from its given step nearest 500.
+ * and a role on an imported palette that lacks steps gets them completed
+ * between its given steps. An imported `neutral` palette replaces the DMS
+ * `neutral`, and `old-neutral`, which the neutral role reads, follows it.
  * The role's variable, such as `ui.primary`, is that color in light, or in
  * dark when the source gives it only there; a single-mode source counts as
  * light. The other contexts follow the generated palette through the DMS
@@ -410,8 +428,9 @@ export function applyImport(
   for (const role of ROLES) {
     const palette = roles[role];
     if (palette !== undefined && !generated.has(role))
-      completePalette(writer, proposal.rows, palette);
+      completeGiven(writer, proposal.rows, palette);
   }
+  followNeutral(writer);
   const tokenFiles = writer.files();
   const written: DesignEnvelope = {
     resolver: tokenFiles.size > 0 ? RESOLVER_FILE : undefined,

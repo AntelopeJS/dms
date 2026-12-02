@@ -1,7 +1,6 @@
 import type { Role } from "../axes";
 import { DesignError } from "../design-error";
 import type { PaletteStep } from "../palette";
-import { paletteTokens } from "../role-palettes";
 import type { TokenType, TypedValue } from "../token-values";
 
 /** The formats an import reads. */
@@ -59,7 +58,7 @@ export function refuseLongSource(texts: readonly string[]): void {
 
 export function targetPath(target: ImportTarget): string {
   return target.kind === "palette"
-    ? `color.${paletteTokens(target.palette)}.${target.step}`
+    ? `color.${target.palette}.${target.step}`
     : target.path;
 }
 
