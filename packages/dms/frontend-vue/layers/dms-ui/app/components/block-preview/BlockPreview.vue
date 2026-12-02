@@ -285,32 +285,35 @@ onMounted(async () => {
     >
       {{ t("dms.block_preview.empty") }}
     </p>
-    <Suspense v-else>
-      <div :key="scope" class="dms-page-stack space-y-6" :class="fillClass">
-        <div
-          v-for="component in components"
-          :key="component.id"
-          class="empty:hidden"
-          :class="component.id === fillingId && FILL_COLUMN_CLASS"
-          data-dms-preview-block
+    <div
+      v-else
+      :key="scope"
+      class="dms-page-stack space-y-6"
+      :class="fillClass"
+    >
+      <div
+        v-for="component in components"
+        :key="component.id"
+        class="empty:hidden"
+        :class="component.id === fillingId && FILL_COLUMN_CLASS"
+        data-dms-preview-block
+      >
+        <PreviewFixtureData
+          :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
         >
-          <PreviewFixtureData
-            :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
-          >
-            <DmsRecursiveComponent
-              :component="component"
-              :page-id="liveRoots.get(component.id)?.page ?? pageId"
-              :component-id="
-                liveRoots.get(component.id)?.key ??
-                childComponentId(componentId, component.id)
-              "
-              :layout-path="component.id"
-              :route-params="routeParams"
-            />
-          </PreviewFixtureData>
-        </div>
+          <DmsRecursiveComponent
+            :component="component"
+            :page-id="liveRoots.get(component.id)?.page ?? pageId"
+            :component-id="
+              liveRoots.get(component.id)?.key ??
+              childComponentId(componentId, component.id)
+            "
+            :layout-path="component.id"
+            :route-params="routeParams"
+          />
+        </PreviewFixtureData>
       </div>
-    </Suspense>
+    </div>
   </div>
 </template>
 
