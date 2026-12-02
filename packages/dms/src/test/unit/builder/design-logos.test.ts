@@ -20,7 +20,6 @@ import {
 const UNSAFE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect onclick="alert(1)" width="8" height="8"/></svg>';
 
-/** The name the builder gives a file of these bytes for a slot and mode. */
 function ownedName(
   slot: string,
   mode: string,

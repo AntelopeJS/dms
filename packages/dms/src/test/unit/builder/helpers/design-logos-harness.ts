@@ -11,15 +11,11 @@ export const OTHER_PNG = Buffer.concat([PNG_LOGO, Buffer.from([1])]);
 export const SVG_LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
 
-/** A project's design directory and its layer's `public/`, in a folder of their own. */
 export interface LogoProject {
   designDirectory: string;
   publicDirectory: string;
-  /** Writes a file of the design directory. */
   writeDesign: (relative: string, content: string | Buffer) => void;
-  /** Writes a file of the layer's `public/`. */
   writePublic: (relative: string, content: string | Buffer) => void;
-  /** Writes a file beside the design directory and links a path of the design directory to it. */
   linkOutOfDesign: (relative: string, content: string | Buffer) => void;
   remove: () => void;
 }
@@ -51,7 +47,6 @@ export function createLogoProject(): LogoProject {
   };
 }
 
-/** The text of a file the engine staged, for an assertion on what it holds. */
 export function stagedText(bytes: Buffer): string {
   return bytes.toString("utf8");
 }
@@ -70,7 +65,6 @@ export function upload(
   };
 }
 
-/** A layer's app config, parsed as the builder reads one. */
 export function appConfig(source: string): SourceFile {
   return new Project({
     useInMemoryFileSystem: true,

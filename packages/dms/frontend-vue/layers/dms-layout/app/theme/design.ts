@@ -7,11 +7,6 @@ import type {
   DmsDesignLogo,
 } from "#dms-layout/app/build/types/dms-design";
 
-/**
- * Nuxt UI's `ui.colors` for a compiled design: the palette of each role, and
- * each DMS input role with the palette of the role it follows, so that
- * `--ui-color-assistant-*` follows the role a design points `assistant` at.
- */
 export function designUiColors({
   uiColors,
   inputRoles,
@@ -35,12 +30,6 @@ function withDarkFallback({ light, dark }: DmsDesignLogo): DmsLogoSources {
   return { light, dark: dark ?? light };
 }
 
-/**
- * `branding.logo` for a compiled design: each slot the design gives replaces
- * the DMS's, and a slot without a dark file draws its light one in dark mode,
- * never the DMS's dark logo. The name a screen reader announces follows a
- * design that gives the sidebar a logo.
- */
 export function designBrandingLogo(
   { name, logo }: DmsDesign["brand"],
   dms: DmsBrandingLogo,

@@ -15,17 +15,13 @@ const BADGES = "/foundations/foundations-labels";
 const BUTTON = "Try it";
 const BADGE = "Small";
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
-/** The palette the DMS points `secondary` at: once `primary` points at it too, both roles paint the same colors. */
-const SECONDARY_PALETTE = "violet";
+const DMS_SECONDARY_PALETTE = "violet";
 const REPAINT_TIMEOUT_MS = 15_000;
 const REPAINT_POLL_MS = 250;
 
 /**
- * The colors the open page computes for CSS color values, read on an element
- * it adds and removes.
- *
  * @param {Tab} tab
- * @param {string[]} values Such as `var(--ui-primary)`
+ * @param {string[]} values
  * @returns {Promise<string[]>}
  */
 function colorsOf(tab, values) {
@@ -42,8 +38,6 @@ function colorsOf(tab, values) {
 }
 
 /**
- * Whether the open page paints every primary shade as the secondary one.
- *
  * @param {Tab} tab
  */
 async function primaryIsSecondary(tab) {
@@ -55,10 +49,6 @@ async function primaryIsSecondary(tab) {
 }
 
 /**
- * On the page of buttons: whether every primary shade paints as the
- * secondary one, the fill of the primary solid button, and the accent fill the
- * page computes.
- *
  * @param {Tab} tab
  * @returns {Promise<ButtonsPaint>}
  */
@@ -76,9 +66,6 @@ async function buttonsPaint(tab) {
 }
 
 /**
- * On the page of badges: the text color of the primary status pill, and the
- * primary text color the page computes.
- *
  * @param {Tab} tab
  * @returns {Promise<BadgesPaint>}
  */
@@ -115,8 +102,6 @@ function check(name, pass, detail) {
 }
 
 /**
- * Waits until the open page paints every primary shade as the secondary one.
- *
  * @param {Tab} tab
  * @returns {Promise<boolean>}
  */
@@ -129,7 +114,6 @@ async function primaryRepainted(tab) {
   return false;
 }
 
-/** The project's design system in `design/`: its roles reach every component through Nuxt UI's colors. */
 export const journeys = [
   {
     id: "a-primary-set-in-design-reaches-buttons-and-badges",
@@ -155,16 +139,16 @@ export const journeys = [
         );
 
         mkdirSync(design, { recursive: true });
-        writeFileSync(join(design, "theme.json"), `${JSON.stringify({ roles: { primary: SECONDARY_PALETTE } }, null, 2)}\n`);
+        writeFileSync(join(design, "theme.json"), `${JSON.stringify({ roles: { primary: DMS_SECONDARY_PALETTE } }, null, 2)}\n`);
         await tab.goto(BUTTONS);
         await ctx.verify("the open dashboard takes the primary palette design/ sets", [
-          check(`primary paints the ${SECONDARY_PALETTE} palette`, await primaryRepainted(tab), SECONDARY_PALETTE),
+          check(`primary paints the ${DMS_SECONDARY_PALETTE} palette`, await primaryRepainted(tab), DMS_SECONDARY_PALETTE),
         ]);
 
         for (const mode of /** @type {const} */ (["light", "dark"])) {
           const after = await paintIn(ctx, tab, mode);
           await ctx.verify(`${mode}: buttons and badges follow the primary of design/`, [
-            check(`${mode}: every primary shade is the ${SECONDARY_PALETTE} one`, after.buttons.samePalette, after.buttons),
+            check(`${mode}: every primary shade is the ${DMS_SECONDARY_PALETTE} one`, after.buttons.samePalette, after.buttons),
             check(`${mode}: the page renders in ${mode} mode`, after.buttons.dark === (mode === "dark"), after.buttons),
             check(
               `${mode}: the primary button fills with the new accent`,

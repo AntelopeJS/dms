@@ -50,7 +50,6 @@ function objectOf(node: Node | undefined): ObjectLiteralExpression | undefined {
   return undefined;
 }
 
-/** The object the app config default-exports: a literal, maybe wrapped in `defineDmsAppConfig()`, a cast or a local const. */
 function exportedObject(
   appConfig: SourceFile,
 ): ObjectLiteralExpression | undefined {
@@ -65,11 +64,6 @@ function propertyName(property: PropertyAssignment): string {
   return Node.isStringLiteral(name) ? name.getLiteralValue() : name.getText();
 }
 
-/**
- * The `key: value` properties of an object literal by name, or undefined when
- * it has anything else (a spread, a shorthand, a method), which may set a
- * key the builder cannot read.
- */
 function plainProperties(
   object: ObjectLiteralExpression,
 ): Map<string, PropertyAssignment> | undefined {
@@ -83,26 +77,26 @@ function plainProperties(
   return properties;
 }
 
-/**
- * The `key: value` property named `key`: undefined when the object does not
- * set it, null when a spread may set it or code sets it another way (a
- * shorthand, a method).
- */
+type NamedProperty =
+  | { kind: "absent" }
+  | { kind: "plain"; property: PropertyAssignment }
+  | { kind: "code" };
+
 function namedProperty(
   object: ObjectLiteralExpression,
   key: string,
-): PropertyAssignment | null | undefined {
-  let found: PropertyAssignment | undefined;
+): NamedProperty {
+  let found: NamedProperty = { kind: "absent" };
   for (const property of object.getProperties()) {
     if (Node.isSpreadAssignment(property)) {
-      return null;
+      return { kind: "code" };
     }
     if (!Node.isPropertyAssignment(property)) {
       if (property.getName() === key) {
-        return null;
+        return { kind: "code" };
       }
     } else if (propertyName(property) === key) {
-      found = property;
+      found = { kind: "plain", property };
     }
   }
   return found;
@@ -123,7 +117,6 @@ function objectValue(
   return Node.isObjectLiteralExpression(initializer) ? initializer : undefined;
 }
 
-/** The `branding` and `logo` properties, or why the builder cannot read them. */
 function brandingLogo(
   appConfig: SourceFile,
 ):
@@ -134,16 +127,19 @@ function brandingLogo(
   if (!config) {
     return "the app config does not default-export an object literal";
   }
-  const brandingProperty = namedProperty(config, BRANDING_KEY);
-  if (brandingProperty === undefined) {
+  const branding = namedProperty(config, BRANDING_KEY);
+  if (branding.kind === "absent") {
     return undefined;
   }
-  const branding = brandingProperty && objectValue(brandingProperty);
-  const logo = branding && namedProperty(branding, LOGO_KEY);
-  if (!branding || logo === null) {
+  const brandingObject =
+    branding.kind === "plain" ? objectValue(branding.property) : undefined;
+  const logo = brandingObject && namedProperty(brandingObject, LOGO_KEY);
+  if (!brandingObject || !logo || logo.kind === "code") {
     return "branding is set in code";
   }
-  return logo ? { branding, logo } : undefined;
+  return logo.kind === "plain"
+    ? { branding: brandingObject, logo: logo.property }
+    : undefined;
 }
 
 function slotPaths(
