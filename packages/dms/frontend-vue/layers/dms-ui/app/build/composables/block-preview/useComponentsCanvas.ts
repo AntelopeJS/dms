@@ -45,6 +45,26 @@ export interface ComponentsCanvas extends CanvasCamera {
   land: (atom: AtomName, variant: string) => void;
 }
 
+const VARIANT_NAME = /^[\w?-]{1,80}$/;
+
+/** A selection as the URL's `?component=` names it: its card, then the atom and the variant, `buttons/button:neutral-ghost`. */
+export function componentKey(selection: ComponentsSelection): string {
+  const { card, variant } = selection;
+  return variant ? `${card}/${variant.atom}:${variant.variant}` : card;
+}
+
+/** The selection a `?component=` names, on the rest cell of its variant; none for a card the canvas has not, and no variant for an atom its card does not draw. */
+export function selectionOfKey(key: string): ComponentsSelection | undefined {
+  const [id = "", named] = key.split("/");
+  const card = cardById(id);
+  if (!card) return undefined;
+  const [atom, variant = ""] = (named ?? "").split(":");
+  const sample = card.family?.variants.find((entry) => entry.atom === atom);
+  return sample && VARIANT_NAME.test(variant)
+    ? { card: card.id, variant: { atom: sample.atom, variant }, state: "rest" }
+    : { card: card.id };
+}
+
 /** Whether a card draws its variants as cells the keyboard walks: an atom's card. */
 export const hasCells = (card: ComponentCard | undefined): boolean =>
   card?.lane === "atom" && !!card.family;
@@ -59,6 +79,8 @@ export const hasCells = (card: ComponentCard | undefined): boolean =>
 export function useComponentsCanvas(options: {
   name: string;
   mode: Ref<MockupMode>;
+  /** The selection kept in the URL, as {@link componentKey} names it. */
+  component?: Ref<string | undefined>;
 }): ComponentsCanvas {
   const frames = shallowRef<readonly CardFrame[]>([]);
   const isOpen = computed(() => options.mode.value === "components");
@@ -86,7 +108,14 @@ export function useComponentsCanvas(options: {
       ...(variant && next.state && { state: next.state }),
     };
     owed.value = selected.value;
+    const key = selected.value && componentKey(selected.value);
+    if (options.component && options.component.value !== key)
+      options.component.value = key;
   }
+
+  const kept = options.component?.value;
+  const restored = kept === undefined ? undefined : selectionOfKey(kept);
+  if (restored) select(restored);
 
   return {
     ...camera,

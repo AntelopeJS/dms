@@ -412,6 +412,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       pushes.push(to.query);
       route.query = to.query;
     },
+    replace: async (to: { query?: Record<string, string> }) => {
+      if (to.query) route.query = to.query;
+    },
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend/" } },

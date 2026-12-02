@@ -18,7 +18,7 @@ const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
 const POLL_MS = 500;
 const SETTLE_MS = 150;
-/** How long the journey waits for the dev server to reload the editor after a component is added. */
+/** How long the journey waits for the dev server's full reload of the editor once a component is added. */
 const RELOAD_WAIT_MS = 10_000;
 
 const SPEC = {
@@ -202,7 +202,7 @@ export const journeys = [
     id: "components-mode-tunes-from-a-page-and-goes-to-usage",
     frontend: "dev",
     backend: "dev",
-    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, pins a request to the agent, and counts a component added to the code",
+    title: "a click on a button in a page offers to tune it, which opens the Components mode on that button; the inspector counts its uses in the mockup and in the project's Vue code, goes back to the block, lists the sketch left to create, pins a request to the agent, and counts a component added to the code after the dev server's reload, which keeps the mode and the selection",
     entryPoint: "/mockup?name=<mockup>, Pages then Components mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -299,9 +299,8 @@ export const journeys = [
         writeFileSync(probe, '<template>\n  <UButton label="One" />\n  <UButton color="neutral" variant="ghost" label="Two" />\n</template>\n');
         const counted = await buttonsCounted(ctx, buttons + 2);
         const didReload = await reloaded;
-        await tab.goto(`/mockup?name=${name}&page=orders`);
-        await switchMode(tab.page, "Components");
-        await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
+        const modeKept = await shows(tab.page, '[data-dms-mockup-mode-view="components"]');
+        const selectionKept = await shows(tab.page, '[data-dms-component-card="buttons"][data-selected]');
         await tab.page.locator("[data-dms-tuner-rung=atom]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -311,9 +310,11 @@ export const journeys = [
             () => true,
             () => false,
           );
-        await ctx.verify("a component added to the code counts on the dev server and in the editor", [
+        await ctx.verify("a component added to the code counts on the dev server and in the editor, whose mode and selection the reload keeps", [
+          ctx.holds("the dev server reloaded the page", didReload, "load event"),
+          ctx.holds("Components mode and the Buttons selection come back from the URL", modeKept && selectionKept, `mode ${String(modeKept)}, selection ${String(selectionKept)}, ${tab.page.url()}`),
           ctx.equal("buttons the dev server counts", counted, buttons + 2),
-          ctx.holds("two more lines of code listed", followed, `${String(await codeLines(tab.page))}, the dev server reloaded the page: ${String(didReload)}`),
+          ctx.holds("two more lines of code listed", followed, String(await codeLines(tab.page))),
         ]);
       } finally {
         rmSync(probe, { force: true });

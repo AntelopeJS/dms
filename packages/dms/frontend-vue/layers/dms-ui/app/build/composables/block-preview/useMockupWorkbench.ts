@@ -4,7 +4,6 @@ import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { DesignScheme } from "../../utils/designSystem";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
-import type { MockupMode } from "../../utils/mockupModes";
 import { outlineRows } from "../../utils/mockupOutline";
 import { currentSketchScheme } from "../../utils/sketch";
 import { useDesignSystem } from "./useDesignSystem";
@@ -19,6 +18,7 @@ import { useMockupPageFrame } from "./useMockupPageFrame";
 import { useMockupPanels } from "./useMockupPanels";
 import { useMockupPins } from "./useMockupPins";
 import { useMockupRealData } from "./useMockupRealData";
+import { type MockupRoutePage, useMockupRoutePage } from "./useMockupRoutePage";
 import { useMockupSectionWrites } from "./useMockupSectionWrites";
 import { useMockupSession } from "./useMockupSession";
 import { useMockupToolModes } from "./useMockupToolModes";
@@ -41,7 +41,11 @@ interface WorkbenchOptions {
   initialData?: MockupDataMode;
 }
 
-function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
+function useWorkbenchMockup(
+  options: WorkbenchOptions,
+  route: MockupRoutePage,
+  onNotice: () => void,
+) {
   const { $authFetch } = useAuthFetch();
   const config = useDmsRuntimeConfig();
 
@@ -72,7 +76,13 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
     open: openPage,
     close: closePage,
     ...viewed
-  } = useMockupViewerPages({ name: options.name, state, history, spec });
+  } = useMockupViewerPages({
+    name: options.name,
+    state,
+    history,
+    spec,
+    route,
+  });
   const { currentPage, pages, isOverview } = viewed;
   const dataChoice = useMockupRealData(
     currentPage,
@@ -115,7 +125,7 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
 /** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
-function useWorkbenchDesign(name: string) {
+function useWorkbenchDesign(name: string, route: MockupRoutePage) {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
   const design = useDesignSystem({
@@ -127,8 +137,8 @@ function useWorkbenchDesign(name: string) {
     canvasScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
   });
-  const mode = ref<MockupMode>("pages");
-  const components = useComponentsCanvas({ name, mode });
+  const { mode, component } = route;
+  const components = useComponentsCanvas({ name, mode, component });
   return { mode, canvasScheme, design, components };
 }
 
@@ -320,8 +330,11 @@ function useWorkbenchCanvas(
 
 /** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
-  const studio = useWorkbenchDesign(options.name);
-  const mockup = useWorkbenchMockup(options, () => edits.editing.settle());
+  const route = useMockupRoutePage();
+  const studio = useWorkbenchDesign(options.name, route);
+  const mockup = useWorkbenchMockup(options, route, () =>
+    edits.editing.settle(),
+  );
   const edits = useWorkbenchEditing(options, mockup, studio);
   return {
     ...studio,
