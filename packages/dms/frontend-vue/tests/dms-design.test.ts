@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -346,6 +347,29 @@ it("refuses any file of design/brand/ or design/fonts/ whose real path leaves it
   }
   expect(await status(`/@fs${designDir}/brand/alias.svg`)).toBe(200);
   expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+});
+
+it("refuses a link out of design/brand/ asked for through another case of a folder name, and serves the logo so on a disk that ignores case; a plugin that compares names case by case fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const projectDir = realpathSync(project);
+  const designDir = join(projectDir, "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/BRAND/link.svg`,
+    `/@fs${designDir}/Brand/link.svg?raw`,
+    `/@fs${projectDir}/DESIGN/brand/link.svg`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  const ignoresCase = existsSync(join(designDir, "BRAND"));
+  expect(await status(`/@fs${designDir}/BRAND/logo.svg`)).toBe(
+    ignoresCase ? 200 : 404,
+  );
 });
 
 it("emits the e-mail logo as a file of the e-mail build, never as a data: URL; a plugin that lets Vite inline it fails it", async () => {

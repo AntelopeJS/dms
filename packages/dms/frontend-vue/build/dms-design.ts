@@ -50,6 +50,7 @@ const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 const FS_PREFIX = "/@fs/";
+const IGNORES_CASE = existsSync(STYLESHEET.toUpperCase());
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -97,12 +98,18 @@ function requestedPath(url: string, base: string): string | undefined {
   return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
 }
 
+function isOnDiskInside(directory: string, path: string): boolean {
+  return IGNORES_CASE
+    ? isInside(directory.toLowerCase(), path.toLowerCase())
+    : isInside(directory, path);
+}
+
 function leavesItsFolder(folders: readonly string[], file: string): boolean {
-  const folder = folders.find((candidate) => isInside(candidate, file));
+  const folder = folders.find((candidate) => isOnDiskInside(candidate, file));
   return (
     folder !== undefined &&
     existsSync(file) &&
-    !isInside(folder, realpathSync(file))
+    !isOnDiskInside(folder, realpathSync(file))
   );
 }
 
