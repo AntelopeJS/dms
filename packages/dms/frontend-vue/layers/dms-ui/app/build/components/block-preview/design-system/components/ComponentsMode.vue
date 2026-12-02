@@ -34,8 +34,9 @@ import ComponentsInspector from "./ComponentsInspector.vue";
  * hovered, what it would change is tinted instead, and the inspector offers
  * to fit what is off screen. Usages come from the mockup's spec and from the
  * project's own Vue code, which the dev server counts again after each hot
- * update. A request to the agent is pinned as a note on the first place of
- * the mockup it is about, else on the first page.
+ * update and each time the window takes the focus back. A request to the
+ * agent is pinned as a note on the first place of the mockup it is about,
+ * else on the first page.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { components: canvas, design, spec, mode, session } = props.workbench;
@@ -116,6 +117,7 @@ async function ask(request: AgentRequest): Promise<void> {
       <MockupCanvasTools :workbench="workbench" />
     </div>
     <ComponentsInspector
+      :design="design"
       :tuning="tuning"
       :selected="canvas.selected.value"
       :usages="usages"

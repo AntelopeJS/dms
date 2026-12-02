@@ -58,7 +58,6 @@ function headerAt(target: EventTarget | null): Element | undefined {
     : undefined;
 }
 
-/** The innermost marked atom around `target` that the Components canvas draws, inside the block at `path`. */
 function canvasAtomIn(
   path: string,
   target: EventTarget | null,

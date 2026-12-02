@@ -13,7 +13,6 @@ import {
   type MockupSpecPage,
 } from "./mockupSpec";
 
-/** An instance of an atom variant: `variant` reads `?` in a part the code binds to an expression. */
 interface UsageBase {
   atom: AtomName;
   variant: string;
@@ -39,7 +38,7 @@ export interface CodeAtomUsage extends UsageBase {
   line: number;
 }
 
-/** Where an atom variant is used: a place of the mockup, or a line of the project's code. */
+/** Where an atom variant is used: a place of the mockup, or a line of the project's code, whose `variant` reads `?` in a part bound to an expression. */
 export type AtomUsage = MockupAtomUsage | CodeAtomUsage;
 
 type Found = Pick<AtomUsage, "atom" | "variant">;
@@ -87,7 +86,6 @@ function atomsOf(node: MockupSpecNode): Found[] {
   }
 }
 
-/** Calls `visit` on every node of every page's tree, with its spec pointer. */
 function eachNode(
   spec: MockupSpecDocument,
   visit: (node: MockupSpecNode, pointer: string, page: MockupSpecPage) => void,

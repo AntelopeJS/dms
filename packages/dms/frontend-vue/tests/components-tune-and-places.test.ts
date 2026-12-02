@@ -11,6 +11,7 @@ import {
   type FunctionalComponent,
   type VNode,
 } from "vue";
+import ComponentsInspector from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsInspector.vue";
 import ComponentPlaces from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentPlaces.vue";
 import ProjectCardBody from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ProjectCardBody.vue";
 import DesignComposer from "../layers/dms-ui/app/build/components/block-preview/design-system/DesignComposer.vue";
@@ -20,6 +21,8 @@ import {
   type MockupPlace,
   useMockupGoTo,
 } from "../layers/dms-ui/app/build/composables/block-preview/useMockupGoTo";
+import en from "../layers/dms-ui/i18n/locales/ui-en-GB.json";
+import fr from "../layers/dms-ui/i18n/locales/ui-fr-FR.json";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import type { AtomUsage } from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
 import type { MockupMode } from "../layers/dms-ui/app/build/utils/mockupModes";
@@ -253,5 +256,41 @@ describe("usages from code in the editor", () => {
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => expect(usages?.value).toHaveLength(1));
     expect(asked).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a refused write in the Components mode", () => {
+  it("says the design system was not written, and why, as the Design system mode does (fails when a stale tab's write is dropped silently)", async () => {
+    const status = ref<"ready" | "failed">("ready");
+    const design = {
+      status,
+      problem: ref<string>(),
+      last: ref(),
+      isEditable: ref(true),
+      snapshot: ref(),
+    };
+    await mount(() =>
+      h(ComponentsInspector, {
+        design,
+        tuning: { settings: ref({}), catalog: () => ({}) },
+        selected: undefined,
+        usages: [],
+        offscreen: 0,
+      }),
+    );
+
+    status.value = "failed";
+    design.problem.value = "design/ changed since it was read";
+    await nextTick();
+
+    const line = find("[data-dms-design-status]");
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.textContent).toContain("write_failed");
+    expect(line.textContent).toContain("design/ changed since it was read");
+  });
+
+  it("names a written atom setting in words (fails when the status prints the bare key of the atom change)", () => {
+    expect(en.dms.mockup.design_system.change_atom).toBeTypeOf("string");
+    expect(fr.dms.mockup.design_system.change_atom).toBeTypeOf("string");
   });
 });

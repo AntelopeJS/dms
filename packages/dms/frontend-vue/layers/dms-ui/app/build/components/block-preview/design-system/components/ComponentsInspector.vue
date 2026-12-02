@@ -21,10 +21,13 @@ import {
 } from "../../../../utils/designTuner";
 import { atomKey, defaultFillOf } from "../../../../utils/designComponents";
 import type {
+  AgentRequest,
   AtomUsage,
   MockupAtomUsage,
 } from "../../../../utils/mockupAtomUsage";
+import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
 import DesignComposer from "../DesignComposer.vue";
+import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
 import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
@@ -45,6 +48,11 @@ import VariantTiles from "./VariantTiles.vue";
  * draw the project's design and follow the Tuner.
  */
 const props = defineProps<{
+  /** Where the design system stands, which the inspector's foot says. */
+  design: Pick<
+    DesignSystem,
+    "status" | "problem" | "last" | "isEditable" | "snapshot"
+  >;
   tuning: ComponentsDesign;
   selected: ComponentsSelection | undefined;
   usages: readonly AtomUsage[];
@@ -59,8 +67,7 @@ const emit = defineEmits<{
   /** Fit the canvas to everything the hovered choice would change. */
   fitReach: [];
   goTo: [place: MockupAtomUsage];
-  /** A request to the agent about `subject`, and the usages it is about. */
-  ask: [request: { subject: string; text: string; places: AtomUsage[] }];
+  ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
 const K = "dms.mockup.design_system";
@@ -300,5 +307,8 @@ function titleOf(entry: ComponentCard): string {
         @send="emit('ask', { subject, text: $event, places })"
       />
     </div>
+    <footer class="border-default flex items-center border-t px-4 py-2.5">
+      <DesignWriteStatus :design="design" />
+    </footer>
   </aside>
 </template>

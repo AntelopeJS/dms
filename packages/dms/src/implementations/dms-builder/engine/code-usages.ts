@@ -65,7 +65,6 @@ const fixed = (atom: CodeAtom, variant: string): AtomRule => ({
   variant: () => variant,
 });
 
-/** The tags of the public atoms, by their name without dashes in lower case, as parse5 and both Vue spellings agree on it. */
 const ATOM_TAGS: ReadonlyMap<string, AtomRule> = new Map([
   ["ubutton", roleAndFill("button")],
   ["ubadge", roleAndFill("badge")],
@@ -90,11 +89,6 @@ const ATOM_TAGS: ReadonlyMap<string, AtomRule> = new Map([
   ["dmskpicard", fixed("kpi", "default")],
 ]);
 
-/**
- * How an element sets the prop `name`: its static value, {@link BOUND} when an
- * expression gives it (`:name`, `v-bind:name`, or a `v-bind` of an object),
- * none when it leaves the default.
- */
 function propReader(element: Element): (name: string) => string | undefined {
   const spread = element.attrs.some((attr) => attr.name === "v-bind");
   return (name) => {
@@ -147,7 +141,6 @@ interface Found {
   truncated: boolean;
 }
 
-/** The `.vue` files under `directory`, never through a link, a dependency or a hidden or built directory, at most {@link MAX_FILES}. */
 async function vueFiles(directory: string): Promise<Found> {
   const files: string[] = [];
   const queue = [directory];

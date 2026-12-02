@@ -1357,7 +1357,8 @@
         "card_to_create": "To create",
         "to_create_empty": "Nothing to create: every part of the mockup is drawn by the design system.",
         "to_create_hint": "Sketches draw what the design system has no component for yet. Ask the agent to make each one a composition.",
-        "to_create_sketch": "Sketch"
+        "to_create_sketch": "Sketch",
+        "change_atom": "component setting"
       },
       "shortcut_group_components_canvas": "Components canvas"
     },

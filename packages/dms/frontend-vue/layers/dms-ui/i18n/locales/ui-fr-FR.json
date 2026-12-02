@@ -1357,7 +1357,8 @@
         "card_to_create": "À créer",
         "to_create_empty": "Rien à créer : chaque partie de la maquette est dessinée par le design system.",
         "to_create_hint": "Les sketches dessinent ce que le design system n'a pas encore. Demandez à l'agent d'en faire des compositions.",
-        "to_create_sketch": "Sketch"
+        "to_create_sketch": "Sketch",
+        "change_atom": "réglage de composant"
       },
       "shortcut_group_components_canvas": "Canevas Composants"
     },
