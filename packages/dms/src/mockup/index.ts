@@ -26,6 +26,7 @@ export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
 export * from "./compile";
+export * from "./design-routes";
 export * from "./files";
 export * from "./from-page";
 export * from "./from-page-sketch";
