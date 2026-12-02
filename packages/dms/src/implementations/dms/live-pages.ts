@@ -19,12 +19,12 @@ import { navigationTree } from "./page/state";
 import type { SiteLayoutTree } from "./page/types";
 
 /** A JSON object, keyed by property name. */
-export interface LiveJsonObject {
+interface LiveJsonObject {
   [key: string]: JsonValue;
 }
 
 /** A component a registered page serves, as plain JSON: the name of its block and its options. */
-export interface LiveComponent {
+interface LiveComponent {
   componentName: string;
   options?: LiveJsonObject;
   children?: LiveChild[];

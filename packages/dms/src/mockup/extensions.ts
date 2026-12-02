@@ -104,15 +104,6 @@ export interface ExtensionPlan<Page extends ExtensionOrdered> {
   unknown: UnknownAnchor<Page>[];
 }
 
-function sideOf(page: ExtensionOrdered): "before" | "after" | undefined {
-  if (page.before !== undefined) return "before";
-  return page.after === undefined ? undefined : "after";
-}
-
-function anchorOf(page: ExtensionOrdered): string | undefined {
-  return page.before ?? page.after;
-}
-
 /** The blocks of `level` the page declares: an anchor names one of those, never one another module injected. */
 function declaredBlocks(level: readonly LiveChild[]): LiveChild[] {
   return level.filter((block) => block.injected !== true);
@@ -162,13 +153,14 @@ export function planExtensions<Page extends ExtensionOrdered>(
   target: ExtensionTarget | undefined,
   pages: readonly Page[],
 ): ExtensionPlan<Page> {
+  const pageSlot = (page: Page): ExtensionSlot<Page> => ({
+    kind: "page",
+    page,
+  });
   if (!target) {
     const { before, after, end } = extensionOrder(pages);
     return {
-      slots: [...before, ...after, ...end].map((page) => ({
-        kind: "page",
-        page,
-      })),
+      slots: [...before, ...after, ...end].map(pageSlot),
       unknown: [],
     };
   }
@@ -176,9 +168,9 @@ export function planExtensions<Page extends ExtensionOrdered>(
   const end: Page[] = [];
   const unknown: UnknownAnchor<Page>[] = [];
   for (const page of pages.toSorted(byPlacement)) {
-    const side = sideOf(page);
-    const anchor = anchorOf(page);
-    if (side === undefined || anchor === undefined) {
+    const side = page.before === undefined ? "after" : "before";
+    const anchor = page.before ?? page.after;
+    if (anchor === undefined) {
       end.push(page);
       continue;
     }
@@ -192,10 +184,6 @@ export function planExtensions<Page extends ExtensionOrdered>(
     spot[side].push(page);
     spots.set(anchor, spot);
   }
-  const pageSlot = (page: Page): ExtensionSlot<Page> => ({
-    kind: "page",
-    page,
-  });
   const around = (
     block: LiveChild,
     path: readonly string[],
