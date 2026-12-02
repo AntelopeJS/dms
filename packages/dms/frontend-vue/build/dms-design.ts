@@ -37,11 +37,9 @@ const STYLESHEET = normalizePath(
     ),
   ),
 );
-const OUTPUTS = [STYLESHEET, DESIGN_MODULE, RESOLVED_MODULE] as const;
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 
-type Output = (typeof OUTPUTS)[number];
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
 type Logo = NonNullable<NonNullable<DesignEnvelope["brand"]>["logo"]>;
@@ -52,8 +50,22 @@ interface LogoFiles {
   readonly dark?: string;
 }
 
-/** The code of each output, or the message of the error that stopped the compile. */
-type Compiled = ReadonlyMap<Output, string> | Error;
+/** What the plugin gives Vite: the CSS appended to `main.css` and the code of each virtual module. */
+interface Outputs {
+  readonly stylesheet: string;
+  readonly design: string;
+  readonly resolved: string;
+}
+
+type Output = keyof Outputs;
+
+const OUTPUTS: readonly Output[] = ["stylesheet", "design", "resolved"];
+
+/** The outputs, or the error that stopped the compile. */
+type Compiled = Outputs | Error;
+
+/** A file the dashboard serves from `design/`, or why it cannot. */
+type Served = { readonly file: string } | { readonly problem: string };
 
 function isInside(directory: string, path: string): boolean {
   const fromDirectory = relative(directory, path);
@@ -65,30 +77,23 @@ function isInside(directory: string, path: string): boolean {
   );
 }
 
-/**
- * The real path of a file of the design directory, `brand/…` or `fonts/…`,
- * as the dashboard serves it, or `undefined` once `issue` has said why it
- * cannot be served.
- */
-function servedFile(
-  root: string,
-  path: string,
-  issue: (message: string) => undefined,
-): string | undefined {
+/** The real path of a file of the design directory, `brand/…` or `fonts/…`, as the dashboard serves it. */
+function servedFile(root: string, path: string): Served {
   const file = join(root, path);
-  if (!existsSync(file)) return issue("does not exist");
+  if (!existsSync(file)) return { problem: "does not exist" };
   const real = realpathSync(file);
   const folder = path.slice(0, path.indexOf("/"));
   if (!isInside(join(root, folder), real)) {
-    return issue(`leads out of ${folder}/ through a link`);
+    return { problem: `leads out of ${folder}/ through a link` };
   }
-  if (!statSync(real).isFile()) return issue("is not a file");
+  if (!statSync(real).isFile()) return { problem: "is not a file" };
   const served = normalizePath(real);
   return UNSERVABLE.test(served)
-    ? issue(
-        'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
-      )
-    : served;
+    ? {
+        problem:
+          'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
+      }
+    : { file: served };
 }
 
 function servedLogos(
@@ -100,19 +105,21 @@ function servedLogos(
   for (const slot of LOGO_SLOTS) {
     const paths = logo[slot];
     if (paths === undefined) continue;
-    const at = (scheme: keyof LogoFiles) => (message: string) => {
-      issues.push({
-        file: THEME_FILE,
-        path: `brand.logo.${slot}.${scheme}`,
-        message,
-      });
-      return undefined;
-    };
-    const light = servedFile(root, paths.light, at("light"));
-    const dark =
-      paths.dark === undefined
-        ? undefined
-        : servedFile(root, paths.dark, at("dark"));
+    const files: Partial<LogoFiles> = {};
+    for (const scheme of ["light", "dark"] as const) {
+      const path = paths[scheme];
+      if (path === undefined) continue;
+      const served = servedFile(root, path);
+      if ("file" in served) files[scheme] = served.file;
+      else {
+        issues.push({
+          file: THEME_FILE,
+          path: `brand.logo.${slot}.${scheme}`,
+          message: served.problem,
+        });
+      }
+    }
+    const { light, dark } = files;
     if (light !== undefined) {
       logos[slot] = dark === undefined ? { light } : { light, dark };
     }
@@ -120,7 +127,7 @@ function servedLogos(
   return logos;
 }
 
-/** The `@font-face` rule of one file of a hosted font, as the builder wrote it in a theme stylesheet. */
+/** The `@font-face` rule of one file of a hosted font. */
 function fontFace(
   font: HostedFont,
   style: FontStyle,
@@ -150,13 +157,11 @@ function fontFaces(root: string, issues: DesignIssue[]): string {
         FONT_SUBSET_NAMES.flatMap((subset) => {
           const name = `${font.packageName}-${font.version}-${subset}-wght-${style}.woff2`;
           if (!present.has(name)) return [];
-          const file = servedFile(root, `fonts/${name}`, (message) => {
-            issues.push({ file: `fonts/${name}`, message });
-            return undefined;
-          });
-          return file === undefined
-            ? []
-            : [fontFace(font, style, subset, file)];
+          const served = servedFile(root, `fonts/${name}`);
+          if ("file" in served)
+            return [fontFace(font, style, subset, served.file)];
+          issues.push({ file: `fonts/${name}`, message: served.problem });
+          return [];
         }),
     ),
   );
@@ -231,10 +236,7 @@ function designModule(
  * stylesheet output escapes `<`, so a font name cannot close a `<style>`
  * that holds it.
  */
-function compileOutputs(
-  directory: string,
-  dms: DmsDefaultDesign,
-): ReadonlyMap<Output, string> {
+function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
   const project = readDesign(directory);
   const compiled = compileDesign(
     project === undefined ? dms.sources : [...dms.sources, project],
@@ -249,20 +251,18 @@ function compileOutputs(
       : servedLogos(root, logo, issues);
   const faces = root === undefined ? "" : fontFaces(root, issues);
   if (issues.length > 0) throw new DesignError(issues);
-  return new Map<Output, string>([
-    [
-      STYLESHEET,
-      `${faces}${`${compiled.tailwindTheme}\n${compiled.css}`.replaceAll("<", "\\3c ")}`,
-    ],
-    [DESIGN_MODULE, designModule(compiled, project?.envelope.brand, logos)],
-    [RESOLVED_MODULE, `export default ${JSON.stringify(compiled.resolved)};\n`],
-  ]);
+  const tokens = `${compiled.tailwindTheme}\n${compiled.css}`;
+  return {
+    stylesheet: `${faces}${tokens.replaceAll("<", "\\3c ")}`,
+    design: designModule(compiled, project?.envelope.brand, logos),
+    resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
+  };
 }
 
 function compiledCode(compiled: Compiled | undefined, output: Output) {
   return compiled instanceof Error
     ? `error: ${compiled.message}`
-    : compiled?.get(output);
+    : compiled?.[output];
 }
 
 /**
@@ -310,7 +310,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         { cause: compiled },
       );
     }
-    return compiled.get(output) ?? "";
+    return compiled[output];
   };
   const designFile = (file: string): string | undefined => {
     const path = normalizePath(file);
@@ -343,14 +343,14 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         : undefined;
     },
     load(id) {
-      if (id === `\0${DESIGN_MODULE}`) return code(DESIGN_MODULE);
-      if (id === `\0${RESOLVED_MODULE}`) return code(RESOLVED_MODULE);
+      if (id === `\0${DESIGN_MODULE}`) return code("design");
+      if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
       return undefined;
     },
     transform(source, id) {
       const [path, query = ""] = id.split("?", 2);
       if (path !== STYLESHEET || NOT_A_STYLESHEET.test(query)) return undefined;
-      return { code: `${source}\n${code(STYLESHEET)}`, map: null };
+      return { code: `${source}\n${code("stylesheet")}`, map: null };
     },
     hotUpdate({ file, timestamp, modules }) {
       const changedFile = designFile(file);
@@ -366,11 +366,13 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       }
       const graph = this.environment.moduleGraph;
       const stale = changed.flatMap((output) =>
-        output === STYLESHEET
-          ? [...(graph.getModulesByFile(output) ?? [])]
-          : [graph.getModuleById(`\0${output}`)].filter(
-              (module) => module !== undefined,
-            ),
+        output === "stylesheet"
+          ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
+          : [
+              graph.getModuleById(
+                `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
+              ),
+            ].filter((module) => module !== undefined),
       );
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {
