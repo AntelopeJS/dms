@@ -42,9 +42,6 @@ const propNameSchema = z
 /** What a definition writes, as a whole string, where the value of a prop goes. */
 export const COMPOSITION_PROP_REFERENCE = "$props.";
 
-/** The values an instance gives the props of the composition it uses. */
-export const compositionPropsSchema = z.record(z.string(), z.json());
-
 /**
  * How deep a definition's JSON nests at most: three levels for each atom of
  * a composition at its deepest (a node, its slots, one slot's list), and a few
@@ -57,31 +54,54 @@ const container = z.union([
   z.record(z.string(), z.unknown()),
 ]);
 
-function entriesUnder(value: unknown): unknown[] {
+function containersUnder(value: unknown): unknown[] {
   const read = container.safeParse(value);
   if (!read.success) return [];
-  return Array.isArray(read.data) ? read.data : Object.values(read.data);
+  return Object.values(read.data).filter(
+    (entry) => container.safeParse(entry).success,
+  );
+}
+
+/**
+ * Any JSON value whose objects and arrays nest at most `levels` deep, its
+ * depth read level by level before the value is, so that no depth overflows
+ * the stack.
+ */
+function boundedJson(levels: number, message: string) {
+  return z.preprocess((value: Json, context) => {
+    let level: unknown[] = [value];
+    for (let depth = 1; level.length > 0; depth += 1) {
+      if (depth > levels) {
+        context.addIssue({ code: "custom", message });
+        return value;
+      }
+      level = level.flatMap(containersUnder);
+    }
+    return value;
+  }, z.json());
 }
 
 /**
  * Any JSON value that nests at most {@link MAX_DEFINITION_JSON_DEPTH} levels,
- * its depth read level by level before the value is, so that no depth
- * overflows the stack.
+ * as a definition file must.
  */
-export const definitionJsonSchema = z.preprocess((value, context) => {
-  let level = [value];
-  for (let depth = 1; level.length > 0; depth += 1) {
-    if (depth > MAX_DEFINITION_JSON_DEPTH) {
-      context.addIssue({
-        code: "custom",
-        message: `a named composition nests its JSON ${MAX_DEFINITION_JSON_DEPTH} levels deep at most: flatten it`,
-      });
-      return value;
-    }
-    level = level.flatMap(entriesUnder);
-  }
-  return value;
-}, z.json());
+export const definitionJsonSchema = boundedJson(
+  MAX_DEFINITION_JSON_DEPTH,
+  `a named composition nests its JSON ${MAX_DEFINITION_JSON_DEPTH} levels deep at most: flatten it`,
+);
+
+/**
+ * The values an instance gives the props of the composition it uses, each
+ * nested at most {@link MAX_COMPOSITION_DEPTH} levels deep, as an atom's
+ * prop is.
+ */
+export const compositionPropsSchema = z.record(
+  z.string(),
+  boundedJson(
+    MAX_COMPOSITION_DEPTH,
+    `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+  ),
+);
 
 /** A named composition, as `design/components/<name>.json` holds it. */
 export const compositionDefinitionSchema = definitionJsonSchema.pipe(

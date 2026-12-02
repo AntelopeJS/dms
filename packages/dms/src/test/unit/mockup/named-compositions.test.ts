@@ -4,6 +4,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { ValidateBlockOptions } from "@antelopejs/interface-dms/base/block-types";
 import { MAX_COMPOSITION_DEPTH } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
 import {
@@ -286,6 +287,27 @@ describe("[unit] named compositions nested too deep", () => {
     expect(past.issues.map(({ path }) => path)).to.deep.equal([
       "/pages/0/tree/0/options/props",
     ]);
+  });
+});
+
+describe("[unit] named composition props nested too deep", () => {
+  it("refuses an instance prop value nested 5000 levels deep at its prop, without overflowing the stack (fails when the props are read recursively before their depth)", () => {
+    const deep: unknown = JSON.parse(`${"[".repeat(5000)}1${"]".repeat(5000)}`);
+
+    expect(
+      ValidateBlockOptions("Composition", {
+        uses: "loyalty-banner",
+        props: { inner: deep },
+      }),
+    ).to.deep.include({ valid: false });
+    expect(
+      ValidateBlockOptions("Composition", {
+        uses: "loyalty-banner",
+        props: { inner: deep },
+      }),
+    )
+      .to.have.nested.property("issues[0].pointer")
+      .that.equals("/props/inner");
   });
 });
 
