@@ -9,7 +9,7 @@ const HEX = /^#[\da-f]{6}$/i;
  * writing it; letting go, or Enter in the hex, writes it.
  */
 const props = defineProps<{
-  /** The primary colour the design draws now, as `#rrggbb`. */
+  /** The primary colour `design/` holds, as `#rrggbb`: a release on any other colour writes it. */
   value: string | undefined;
   disabled?: boolean;
 }>();
