@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -102,21 +108,20 @@ function servedLogos(
   for (const slot of LOGO_SLOTS) {
     const paths = logo[slot];
     if (paths === undefined) continue;
-    const files: Partial<LogoFiles> = {};
-    for (const scheme of ["light", "dark"] as const) {
+    const file = (scheme: keyof LogoFiles): string | undefined => {
       const path = paths[scheme];
-      if (path === undefined) continue;
+      if (path === undefined) return undefined;
       const served = servedFile(root, path);
-      if ("file" in served) files[scheme] = served.file;
-      else {
-        issues.push({
-          file: THEME_FILE,
-          path: `brand.logo.${slot}.${scheme}`,
-          message: served.problem,
-        });
-      }
-    }
-    const { light, dark } = files;
+      if ("file" in served) return served.file;
+      issues.push({
+        file: THEME_FILE,
+        path: `brand.logo.${slot}.${scheme}`,
+        message: served.problem,
+      });
+      return undefined;
+    };
+    const light = file("light");
+    const dark = file("dark");
     if (light !== undefined) {
       logos[slot] = dark === undefined ? { light } : { light, dark };
     }
@@ -258,10 +263,11 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * DMS default with the project's `design/` laid over it, read in place, with
  * nothing written into the project.
  *
- * - The layout's `main.css` gets, in place of its `@dms-design-tokens`
- *   marker, the `@font-face` rules of the hosted fonts in `design/fonts/`,
- *   the Tailwind `@theme reference` block that gives the design's palettes,
- *   fonts and text steps their utility classes, and the compiled CSS.
+ * - The layout's `main.css` is read with, in place of its
+ *   `@dms-design-tokens` marker, the `@font-face` rules of the hosted fonts
+ *   in `design/fonts/`, the Tailwind `@theme reference` block that gives the
+ *   design's palettes, fonts and text steps their utility classes, and the
+ *   compiled CSS, so every transform, Tailwind's included, sees them.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
@@ -333,11 +339,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     load(id) {
       if (id === `\0${DESIGN_MODULE}`) return code("design");
       if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
-      return undefined;
-    },
-    transform(source, id) {
       const [path, query = ""] = id.split("?", 2);
       if (path !== STYLESHEET || NOT_A_STYLESHEET.test(query)) return undefined;
+      const source = readFileSync(STYLESHEET, "utf8");
       if (!source.includes(TOKENS_MARKER)) {
         throw new Error(
           `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,

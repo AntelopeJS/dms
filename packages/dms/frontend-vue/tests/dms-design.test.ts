@@ -13,11 +13,13 @@ import {
   build,
   createServer,
   normalizePath,
+  type PluginOption,
   type Rollup,
   type ViteDevServer,
 } from "vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
+import ui from "@nuxt/ui/vite";
 import { dmsDesign } from "../build/dms-design.ts";
 
 type Json =
@@ -153,12 +155,12 @@ function design(light: JsonObject, theme: JsonObject = {}): void {
   writeJson("design/tokens/light.tokens.json", light);
 }
 
-async function serve(): Promise<ViteDevServer> {
+async function serve(before: PluginOption[] = []): Promise<ViteDevServer> {
   const server = await createServer({
     root,
     logLevel: "silent",
     configFile: false,
-    plugins: [dmsDesign(project)],
+    plugins: [...before, dmsDesign(project)],
     server: { host: "127.0.0.1", port: 0, fs: { allow: [root, LAYER] } },
   });
   servers.push(server);
@@ -218,14 +220,23 @@ it("puts the token a project sets in design/ into the layout's stylesheet, over 
   );
 });
 
-it("registers the design's palettes with Tailwind before the tokens, so a project palette gets its classes; a plugin that leaves the theme block out fails it", async () => {
+it("lets Tailwind, which runs before it in the dashboard, compile the design's palettes into classes; a plugin that fills main.css after Tailwind read it fails it", async () => {
   design({ color: { terracotta: { 500: color("#d96233") } } });
-  const css = await stylesheet(await serve());
-  const theme = css.slice(css.lastIndexOf("@theme reference {"));
-  expect(theme).toMatch(
-    /^@theme reference \{[^}]*--color-terracotta-500: #d96233;/u,
+  writeFileSync(join(root, "page.html"), '<p class="bg-terracotta-500"></p>');
+  const css = await stylesheet(
+    await serve([
+      ui({
+        router: "inertia",
+        dts: false,
+        autoImport: false,
+        components: false,
+      }),
+    ]),
   );
-  expect(theme.indexOf("@layer theme")).toBeGreaterThan(0);
+  expect(css).toMatch(
+    /\.bg-terracotta-500 \{\s*background-color: var\(--color-terracotta-500, #d96233\);/u,
+  );
+  expect(css).not.toContain("@theme");
 });
 
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
