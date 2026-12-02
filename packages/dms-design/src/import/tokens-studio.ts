@@ -71,11 +71,17 @@ interface SetToken {
   readonly token: FoundToken;
 }
 
-type Expansion =
+type Expansion = { readonly themed: boolean } & (
   | { readonly text: string; readonly references: number }
-  | { readonly failure: string };
+  | { readonly failure: string }
+);
 
-const LOOP: Expansion = { failure: "its references loop back to it" };
+const LOOP: Expansion = {
+  failure: "its references loop back to it",
+  themed: false,
+};
+
+const THEMES = ["light", "dark"] as const;
 
 function contextOfSet(set: string): ImportContext {
   if (/dark/iu.test(set)) return "dark";
@@ -99,6 +105,22 @@ class Sets {
     );
   }
 
+  dependsOnTheme(each: SetToken): boolean {
+    const { value } = each.token;
+    return isString(value)
+      ? this.expand("light", each, value).themed
+      : this.#reachesTheme(value);
+  }
+
+  expand(context: ImportContext, each: SetToken, text: string): Expansion {
+    const expanded = this.#expandedIn(context);
+    const known = expanded.get(each);
+    if (known !== undefined) return known;
+    const expansion = this.resolve(context, text);
+    expanded.set(each, expansion);
+    return expansion;
+  }
+
   resolve(context: ImportContext, text: string): Expansion {
     const expanded = this.#expandedIn(context);
     const open = new Set<SetToken>();
@@ -116,6 +138,16 @@ class Sets {
       }
     }
     return this.#substitute(context, text);
+  }
+
+  #reachesTheme(value: JsonValue): boolean {
+    if (isString(value)) return this.resolve("light", value).themed;
+    if (isJsonList(value))
+      return value.some((each) => this.#reachesTheme(each));
+    return (
+      isJsonObject(value) &&
+      Object.values(value).some((each) => this.#reachesTheme(each))
+    );
   }
 
   #expandedIn(context: ImportContext): Map<SetToken, Expansion> {
@@ -143,19 +175,26 @@ class Sets {
     const expanded = this.#expandedIn(context);
     let references = 0;
     let length = 0;
+    let themed = false;
     let failure: string | undefined;
     const substituted = text.replaceAll(
       REFERENCE,
       (whole, braced?: string, dollar?: string) => {
+        const path = braced ?? dollar ?? "";
+        themed ||=
+          this.#byPath.has(`light|${path}`) || this.#byPath.has(`dark|${path}`);
         const found =
-          failure === undefined
-            ? this.find(context, braced ?? dollar ?? "")
-            : undefined;
+          failure === undefined ? this.find(context, path) : undefined;
         if (found === undefined) return whole;
         const { value } = found.token;
         const inner: Expansion = isString(value)
           ? (expanded.get(found) ?? LOOP)
-          : { text: isNumber(value) ? String(value) : whole, references: 0 };
+          : {
+              text: isNumber(value) ? String(value) : whole,
+              references: 0,
+              themed: false,
+            };
+        themed ||= inner.themed;
         if ("failure" in inner) {
           failure = inner.failure;
           return whole;
@@ -174,8 +213,8 @@ class Sets {
       },
     );
     return failure === undefined
-      ? { text: substituted, references }
-      : { failure };
+      ? { text: substituted, references, themed }
+      : { failure, themed };
   }
 }
 
@@ -269,10 +308,15 @@ function resolveLayers(
   );
 }
 
-function read(sets: Sets, each: SetToken, type: TokenType): Reading {
+function read(
+  sets: Sets,
+  each: SetToken,
+  type: TokenType,
+  context: ImportContext,
+): Reading {
   const { value } = each.token;
   if (type === "shadow") {
-    const resolved = resolveLayers(sets, each.context, value);
+    const resolved = resolveLayers(sets, context, value);
     if (JSON.stringify(resolved).includes("rgba(#"))
       return {
         kind: "formula",
@@ -290,7 +334,7 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
       kind: "invalid",
       reason: `a ${type} that is neither text nor a number`,
     };
-  const expansion = sets.resolve(each.context, value);
+  const expansion = sets.expand(context, each, value);
   if ("failure" in expansion)
     return { kind: "reference", reason: expansion.failure };
   const resolved = expansion.text;
@@ -319,6 +363,30 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
     : reading;
 }
 
+function readings(
+  sets: Sets,
+  each: SetToken,
+  type: TokenType,
+): [ImportContext, Reading][] {
+  if (each.context !== "base")
+    return [[each.context, read(sets, each, type, each.context)]];
+  const light = read(sets, each, type, "light");
+  if (!sets.dependsOnTheme(each)) return [["base", light]];
+  const path = each.token.path.join(".");
+  const owned = THEMES.filter((theme) => sets.find(theme, path) === each).map(
+    (theme): [ImportContext, Reading] => [
+      theme,
+      theme === "light" ? light : read(sets, each, type, theme),
+    ],
+  );
+  if (owned.length === 0) return [["base", read(sets, each, type, "base")]];
+  const same = JSON.stringify(light);
+  return owned.length === THEMES.length &&
+    owned.every(([, other]) => JSON.stringify(other) === same)
+    ? [["base", light]]
+    : owned;
+}
+
 function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
   if (!isJsonObject(json)) return [];
   return Object.entries(json).flatMap(([set, tree]) =>
@@ -336,7 +404,8 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * Reads a Tokens Studio export, in its DTCG form (`$value`, `$type`) or its
  * legacy form (`value`, `type`): each token set applies under every input,
  * or under light or dark when its name says so. References become aliases,
- * math is evaluated, and Tokens Studio's types map onto the DTCG ones; its
+ * math is evaluated (once per theme when it reads a token each theme
+ * defines), and Tokens Studio's types map onto the DTCG ones; its
  * composite types (typography, composition, border) and color functions over
  * references are left out with their reason. Names are scored, since Tokens
  * Studio has no fixed vocabulary. Throws a `DesignError` when the text
@@ -370,17 +439,12 @@ export function importTokensStudio(text: string): ImportProposal {
       collector.alias(id, each.context, target, each.set);
       continue;
     }
-    const reading = read(sets, each, type);
-    if ("kind" in reading)
-      collector.skip(source, each.set, reading.kind, reading.reason);
-    else
-      collector.literal(
-        id,
-        each.context,
-        reading.value,
-        each.set,
-        reading.note,
-      );
+    for (const [context, reading] of readings(sets, each, type)) {
+      if ("kind" in reading)
+        collector.skip(source, each.set, reading.kind, reading.reason);
+      else
+        collector.literal(id, context, reading.value, each.set, reading.note);
+    }
   }
   const placer = new Placer(undefined);
   const place = (id: string, type: TokenType): Placement => {
