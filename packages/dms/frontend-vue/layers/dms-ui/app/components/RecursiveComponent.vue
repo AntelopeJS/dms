@@ -40,14 +40,19 @@ interface Props {
 
 const props = defineProps<Props>();
 
+function unsafeKeyOf<Bound extends object>(
+  bound: Bound | undefined,
+): string | undefined {
+  return bound && Object.keys(bound).find(isUnsafeOptionKey);
+}
+
 function refusal(): PreviewIssue | undefined {
   const name = props.component.componentName ?? "";
   if (!isComponentCode(props.component.component)) {
     return { key: "unknown_component", name };
   }
-  const option = Object.keys(props.component.options ?? {}).find(
-    isUnsafeOptionKey,
-  );
+  const option =
+    unsafeKeyOf(props.component.options) ?? unsafeKeyOf(props.rootProps);
   return option ? { key: "unsafe_option", name, value: option } : undefined;
 }
 

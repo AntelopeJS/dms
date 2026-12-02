@@ -99,6 +99,7 @@ export const journeys = [
     async run(/** @type {Ctx} */ ctx) {
       const tab = await previewTab(ctx);
       const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
+      const ownProto = parseJson(`{"type":"KpiCard","options":{"title":"Prototype","__proto__":{"innerHTML":${JSON.stringify(xss)}}}}`);
       const tree = [
         { type: "NoSuchBlock", options: { innerHTML: xss } },
         { componentName: "DmsTableRoot" },
@@ -106,6 +107,7 @@ export const journeys = [
         { type: "KpiCard", options: { title: "Clicked", onclick: "document.body.dataset.pwn = 'clicked'" } },
         { type: "HStack", options: { spacing: "0;background:url(https://example.invalid/leak)" }, children: [KPI] },
         { type: "Card", children: [{ ...KPI, slot: "evil" }] },
+        ownProto,
       ];
       /** @type {string[]} */
       const warnings = [];
@@ -121,6 +123,7 @@ export const journeys = [
         tab.shows(/“DmsTableRoot” is not a registered block type/),
         tab.shows(/KpiCard was not drawn: its “innerHTML” option would write markup, a script or a style into the page/),
         tab.shows(/KpiCard was not drawn: its “onclick” option/),
+        tab.shows(/KpiCard was not drawn: its “__proto__” option/),
         tab.shows(/A block was not drawn: Card has no “evil” slot/),
         tab.shows(/48\.2K/),
       ]);
