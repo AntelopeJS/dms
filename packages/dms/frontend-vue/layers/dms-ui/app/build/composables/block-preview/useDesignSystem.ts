@@ -21,6 +21,7 @@ import {
   type DesignChange,
   type DesignPatch,
   type DesignUpload,
+  documentHolds,
   documentPatch,
   isEmptyPatch,
   patchOf,
@@ -46,20 +47,20 @@ interface DesignSystemOptions {
   logoUrl: (scheme: DesignScheme) => string | undefined;
 }
 
-/** Runs `run` on the patch the last call produces, one at a time: calls made while one runs keep only the latest. */
-function latestOnly(run: (patch: DesignPatch) => Promise<void>) {
-  let next: (() => Promise<DesignPatch | undefined>) | undefined;
+/** Runs `run` on what the last call produces, one at a time: calls made while one runs keep only the latest. */
+function latestOnly<T>(run: (produced: T) => Promise<void>) {
+  let next: (() => Promise<T | undefined>) | undefined;
   let running: Promise<void> | undefined;
   async function pump(): Promise<void> {
     while (next) {
       const produce = next;
       next = undefined;
-      const patch = await produce();
-      if (patch) await run(patch);
+      const produced = await produce();
+      if (produced) await run(produced);
     }
     running = undefined;
   }
-  return (produce: () => Promise<DesignPatch | undefined>): Promise<void> => {
+  return (produce: () => Promise<T | undefined>): Promise<void> => {
     next = produce;
     running ??= pump();
     return running;
@@ -153,6 +154,18 @@ async function compile(
   return answer?.ok ? answer.data : undefined;
 }
 
+async function exportedFiles(
+  options: DesignSystemOptions,
+  fail: (text: string) => void,
+): Promise<DesignExportFiles | undefined> {
+  const answer = parseExport(
+    await options.authFetch(`${DESIGN_API}/export`).catch(() => undefined),
+  );
+  if (answer?.ok) return answer.data;
+  fail(answer ? refusalText(answer.error) : "the export failed");
+  return undefined;
+}
+
 /**
  * What a change being made draws, before it is written: `previewSeed` asks
  * the dev server for the palette and the compile, the latest drag step only,
@@ -175,11 +188,12 @@ function useDesignDraft(
     return isEmptyValues(changed) ? {} : changed;
   });
 
-  const previewOne = latestOnly(async (patch) => {
-    const asked = generation;
-    const values = await compile(options, patch);
-    if (values && asked === generation) draft.value = values;
-  });
+  const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
+    async ({ patch, asked }) => {
+      const values = await compile(options, patch);
+      if (values && asked === generation) draft.value = values;
+    },
+  );
 
   async function paletteOf(hex: string) {
     return parsePalette(
@@ -191,9 +205,12 @@ function useDesignDraft(
   }
 
   function previewSeed(hex: string): Promise<void> {
+    const asked = generation;
     return previewOne(async () => {
       const palette = await paletteOf(hex);
-      return palette && patchOf({ kind: "seed", hex, palette });
+      return (
+        palette && { patch: patchOf({ kind: "seed", hex, palette }), asked }
+      );
     });
   }
 
@@ -319,7 +336,6 @@ export function useDesignSystem(options: DesignSystemOptions) {
       : await logoBefore(change, before, options.logoUrl);
     if (!(await send(patch, designAction(change, undone), version))) return;
     if (!(await load()) || !snapshot.value?.document) return;
-    draft.drop();
     status.value = "ready";
     problem.value = undefined;
     last.value = { change, undone };
@@ -328,23 +344,20 @@ export function useDesignSystem(options: DesignSystemOptions) {
   }
 
   function queued(task: () => Promise<void>): Promise<void> {
-    writes = writes.then(task).catch((error: unknown) => {
-      fail(error instanceof Error ? error.message : "the write failed");
-    });
+    writes = writes
+      .then(task)
+      .catch((error: unknown) => {
+        fail(error instanceof Error ? error.message : "the write failed");
+      })
+      .finally(draft.drop);
     return writes;
   }
 
-  async function exported(): Promise<DesignExportFiles | undefined> {
-    const answer = parseExport(
-      await options.authFetch(`${DESIGN_API}/export`).catch(() => undefined),
-    );
-    if (answer?.ok) return answer.data;
-    fail(answer ? refusalText(answer.error) : "the export failed");
-    return undefined;
-  }
-
   async function record(change: DesignChange): Promise<void> {
-    const entry = await write(change, patchOf(change), false);
+    const patch = patchOf(change);
+    const document = snapshot.value?.document;
+    if (document && documentHolds(document, patch)) return;
+    const entry = await write(change, patch, false);
     if (entry) history.done(entry);
   }
 
@@ -363,7 +376,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
     compile: (patch: DesignPatch) => compile(options, patch),
     /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
-    exported,
+    exported: () => exportedFiles(options, fail),
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
