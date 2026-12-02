@@ -8,6 +8,7 @@ import {
   nextTick,
   ref,
   type App,
+  type Component,
   type FunctionalComponent,
   type VNode,
 } from "vue";
@@ -269,8 +270,9 @@ describe("a refused write in the Components mode", () => {
       isEditable: ref(true),
       snapshot: ref(),
     };
+    const Inspector: Component = ComponentsInspector;
     await mount(() =>
-      h(ComponentsInspector, {
+      h(Inspector, {
         design,
         tuning: { settings: ref({}), catalog: () => ({}) },
         selected: undefined,
