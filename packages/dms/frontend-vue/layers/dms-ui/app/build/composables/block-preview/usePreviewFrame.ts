@@ -12,6 +12,7 @@ import {
   previewCaptureRequestMessage,
   previewHelloMessage,
   type PreviewBlockRect,
+  type PreviewAtom,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
@@ -22,8 +23,8 @@ interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
-  /** A block of the preview was picked, by its layout path. */
-  onSelect: (path: string) => void;
+  /** A block of the preview was picked, by its layout path, and the atom of the canvas the click landed on in it. */
+  onSelect: (path: string, atom?: PreviewAtom) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
   /** Where each block now sits, while inspecting. */
@@ -103,7 +104,8 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       else waiting?.reject(new Error(message.error));
     },
     select: (message) => {
-      if (message.type === "select") options.onSelect(message.path);
+      if (message.type === "select")
+        options.onSelect(message.path, message.atom);
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {

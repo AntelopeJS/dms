@@ -71,7 +71,13 @@ class FakeResizeObserver {
 }
 
 const Probe: FunctionalComponent = () =>
-  h("button", { class: "probe", onClick: clicked }, "Revenue");
+  h("button", { class: "probe", onClick: clicked }, [
+    h(
+      "span",
+      { class: "dms-atom--button dms-atom-variant--neutral-ghost" },
+      "Revenue",
+    ),
+  ]);
 const Caption = defineComponent({ render: () => h("h2", "Caption") });
 const Frame: FunctionalComponent = (_props, { slots }) =>
   h("section", { class: "frame" }, [
@@ -316,6 +322,23 @@ describe("an inspected preview reports what the editor draws over it", () => {
     ]);
     expect(posted("text")).toEqual([
       expect.objectContaining({ path: "block-1", text: "Caption" }),
+    ]);
+  });
+
+  it("names the innermost atom of the canvas a click lands on inside its block, and none from outside it (fails when an atom around the block is reported)", async () => {
+    host.classList.add("dms-atom--card");
+    await mountPreview();
+    postFromParent({ type: "inspect", enabled: true });
+    for (const selector of [".probe span", "h2"]) {
+      host
+        .querySelector(selector)
+        ?.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true }),
+        );
+    }
+    expect(posted("select").map(({ path, atom }) => ({ path, atom }))).toEqual([
+      { path: "block-0", atom: { atom: "button", variant: "neutral-ghost" } },
+      { path: "block-1", atom: undefined },
     ]);
   });
 

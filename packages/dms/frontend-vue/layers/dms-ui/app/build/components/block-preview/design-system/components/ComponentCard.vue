@@ -112,7 +112,7 @@ const isAtom = computed(
         :is-reached="!!reach"
         @pick="(sample, state) => emit('select', { variant: sample, state })"
       />
-      <ProjectCardBody v-else-if="card.lane === 'project'" />
+      <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
       <CompositionSample v-else :id="card.id" />
       <ReachTint v-if="reach" :reach="reach" />
     </div>

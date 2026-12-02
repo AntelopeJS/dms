@@ -6,6 +6,7 @@ import {
   isTunedAtom,
   variantLabel,
 } from "./designComponents";
+import { REGISTRY_FAMILIES } from "./designRegistry";
 import type { AtomUsage } from "./mockupAtomUsage";
 
 /**
@@ -47,6 +48,28 @@ export function tunerTarget(
   const [role = "primary", named = "default"] = variant.split("-");
   const fill = named === "default" ? defaultFillOf(atom, settings) : named;
   return { atom, variant, role, fill };
+}
+
+/**
+ * The registry's name of a variant the preview reports: the preview names
+ * the fill an instance draws, the registry names `default` an instance that
+ * names no fill, so a reported fill that is the atom's default lands on that
+ * row when the registry has it.
+ */
+export function registryVariantOf(
+  atom: AtomName,
+  variant: string,
+  settings: ComponentSettings,
+): string {
+  const variants = REGISTRY_FAMILIES.flatMap((family) => family.variants);
+  const known = (name: string) =>
+    variants.some((entry) => entry.atom === atom && entry.variant === name);
+  if (known(variant) || !ROLE_FILL_ATOMS.includes(atom)) return variant;
+  const [role, fill] = variant.split("-");
+  const named = `${role}-default`;
+  return fill === defaultFillOf(atom, settings) && known(named)
+    ? named
+    : variant;
 }
 
 /** The scope of `theme.json`'s `components` a change at `level` writes under. */
@@ -135,6 +158,25 @@ export function usagesAt(
   );
 }
 
+/**
+ * The usages a rung of `target` stands for: what a change at `level` reaches,
+ * or, for an atom the Tuner cannot write, the instances of its variant.
+ */
+export function rungUsages(options: {
+  target: TunerTarget;
+  usages: readonly AtomUsage[];
+  settings: ComponentSettings;
+  level: TunerLevel;
+}): AtomUsage[] {
+  const { target, usages, settings, level } = options;
+  if (ATOM_CATALOG[target.atom].via !== "ui") {
+    return usages.filter(
+      (usage) => usage.atom === target.atom && usage.variant === target.variant,
+    );
+  }
+  return usagesAt(usages, target, level, defaultFillOf(target.atom, settings));
+}
+
 /** A step of the Tuner's selection ladder: how far in the design system a change reaches. */
 export interface TunerRung {
   id: TunerLevel;
@@ -166,9 +208,8 @@ export function designRungs(options: {
   te: (key: string) => boolean;
 }): TunerRung[] {
   const { target, usages, settings, t, te } = options;
-  const defaultFill = defaultFillOf(target.atom, settings);
   const count = (level: TunerLevel): number =>
-    usagesAt(usages, target, level, defaultFill).length;
+    rungUsages({ target, usages, settings, level }).length;
   const variantRung = (variant: string): string =>
     capitalised(
       t(`${K}.tuner.variant_rung`, {
@@ -180,10 +221,7 @@ export function designRungs(options: {
     );
   if (ATOM_CATALOG[target.atom].via !== "ui") {
     const label = variantRung(target.variant);
-    const exact = usages.filter(
-      (usage) => usage.atom === target.atom && usage.variant === target.variant,
-    ).length;
-    return [{ id: "atom", label, short: label, count: exact }];
+    return [{ id: "atom", label, short: label, count: count("atom") }];
   }
   const everyLabel = t(`${K}.tuner.every_${target.atom}`);
   const every: TunerRung = {

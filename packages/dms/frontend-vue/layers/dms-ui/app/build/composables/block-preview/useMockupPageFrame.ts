@@ -1,4 +1,5 @@
 import { shallowRef, watch, type Ref } from "vue";
+import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -61,6 +62,12 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const canvasElement = shallowRef<HTMLElement | null>(null);
   const stageElement = shallowRef<HTMLElement | null>(null);
   const sketchStates = useMockupSketchStates(sync);
+  const picked = shallowRef<{ pointer: string; atom: CanvasAtom }>();
+  watch(editing.selection, (pointer) => {
+    if (picked.value && pointer !== picked.value.pointer) {
+      picked.value = undefined;
+    }
+  });
 
   function sync(): void {
     const page = options.currentPage.value;
@@ -96,8 +103,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       bridge.post(previewVariablesMessage(options.variables.value));
       sync();
     },
-    onSelect: (layoutPath) => {
+    onSelect: (layoutPath, reported) => {
       editing.selectPath(layoutPath);
+      const pointer = editing.selection.value;
+      const atom = reported && reportedCanvasAtom(reported);
+      picked.value = pointer && atom ? { pointer, atom } : undefined;
       focusCanvas();
     },
     onSelectPage: deselect,
@@ -151,6 +161,8 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     bridge,
     sketchStates,
     focusCanvas,
+    /** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+    picked,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
     onCanvasClick: (event: MouseEvent): void => {
       if (event.target === event.currentTarget) deselect();

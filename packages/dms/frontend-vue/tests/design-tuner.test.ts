@@ -20,6 +20,7 @@ const SOLID_PRIMARY: TunerTarget = {
 };
 
 const usage = (variant: string, page = "orders"): AtomUsage => ({
+  kind: "mockup",
   atom: "button",
   variant,
   page,

@@ -193,6 +193,14 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
+  /** The innermost atom of the Components canvas the click landed on in that block. */
+  atom?: PreviewAtom;
+}
+
+/** An atom of the Components canvas, as the preview names a marked element. */
+export interface PreviewAtom {
+  atom: string;
+  variant: string;
 }
 
 /** Where one block of the preview sits. */
@@ -444,8 +452,29 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  atom?: PreviewAtom,
+): PreviewSelectMessage {
+  return atom
+    ? { channel: PREVIEW_CHANNEL, type: "select", path, atom }
+    : { channel: PREVIEW_CHANNEL, type: "select", path };
+}
+
+const ATOM_NAME = /^[a-z][a-zA-Z]{0,39}$/;
+const ATOM_VARIANT = /^[\w?-]{1,80}$/;
+
+function parsePreviewAtom(
+  value: JsonValue | undefined,
+): PreviewAtom | undefined {
+  if (!isObjectValue(value)) return undefined;
+  const { atom, variant } = value;
+  return isString(atom) &&
+    isString(variant) &&
+    ATOM_NAME.test(atom) &&
+    ATOM_VARIANT.test(variant)
+    ? { atom, variant }
+    : undefined;
 }
 
 export function previewLayoutMessage(
@@ -524,6 +553,7 @@ interface PostedFields {
   button?: JsonValue;
   edit?: JsonValue;
   renderId?: JsonValue;
+  atom?: JsonValue;
 }
 
 const OUTBOUND_PARSERS: Record<
@@ -537,8 +567,10 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
+  select: ({ path, atom }) =>
+    isString(path)
+      ? previewSelectMessage(path, parsePreviewAtom(atom))
+      : undefined,
   layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
     if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
