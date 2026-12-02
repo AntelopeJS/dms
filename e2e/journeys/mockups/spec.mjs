@@ -23,6 +23,19 @@ export function writeSpec(ctx, name, spec) {
 }
 
 /**
+ * Writes a named composition under the run's `design/components/`, which the development backend reads.
+ *
+ * @param {Ctx} ctx
+ * @param {string} name
+ * @param {Record<string, unknown>} definition
+ */
+export function writeDefinition(ctx, name, definition) {
+  const folder = join(ctx.state.runPlayground ?? ctx.state.playground, "design", "components");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, `${name}.json`), JSON.stringify(definition));
+}
+
+/**
  * Waits until the backend compiled `count` pages of the mockup `name`.
  *
  * @param {Ctx} ctx
