@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useTemplateRef,
-  watch,
-} from "vue";
+import { computed, ref, useTemplateRef } from "vue";
+import { useCanvasGestures } from "../../composables/block-preview/useCanvasGestures";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
@@ -15,16 +9,12 @@ import type {
   MockupDataMode,
   MockupPageState,
 } from "../../utils/mockup";
-import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import {
   OVERVIEW_FRAME_WIDTH,
   sectionLabelScale,
-  wheelPixels,
-  wheelZoomFactor,
 } from "../../utils/mockupOverview";
 import { readsRealData } from "../../utils/mockupRealData";
-import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
@@ -72,25 +62,26 @@ const props = defineProps<{
 
 const emit = defineEmits<{ open: [page: string] }>();
 
-const ARROW_PAN_PX = 80;
-const ARROW_PAN_FAST_PX = 400;
-/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
-const ARROWS = new Map<string, readonly [number, number]>([
-  ["ArrowLeft", [1, 0]],
-  ["ArrowRight", [-1, 0]],
-  ["ArrowUp", [0, 1]],
-  ["ArrowDown", [0, -1]],
-]);
-const MIDDLE_BUTTON = 1;
-
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
-const isSpaceHeld = ref(false);
+const world = useTemplateRef<HTMLElement>("world");
 const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
-const panning = ref<{ pointerId: number; x: number; y: number }>();
-
-const world = useTemplateRef<HTMLElement>("world");
+const {
+  isSpaceHeld,
+  panning,
+  startPan,
+  onPointerMove,
+  stopPanning,
+  onKeydown,
+} = useCanvasGestures({
+  viewport,
+  world,
+  camera: props.overview,
+  zoomProperties: (zoom) => ({
+    "--dms-section-scale": String(sectionLabelScale(zoom)),
+  }),
+});
 
 /** Draws a label at its own size on the screen, however far the canvas is zoomed out: one frame wide, above it. */
 const labelStyle = {
@@ -104,30 +95,6 @@ const sectionStyle = {
   transform: "scale(var(--dms-section-scale, 1))",
   transformOrigin: "bottom left",
 };
-
-let drawnZoom: number | undefined;
-
-/**
- * Writes the camera onto the elements it moves, and onto nothing the template
- * draws: the world's transform, the dot grid behind it, and, when the zoom
- * changed, `--dms-zoom` and the scale of a section's title for the CSS that
- * keeps the pieces at their screen size. A pan costs these writes alone.
- */
-function drawCamera(): void {
-  const element = world.value;
-  const canvas = viewport.value;
-  if (!element || !canvas) return;
-  const { x, y, zoom } = props.overview.camera.value;
-  element.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-  Object.assign(canvas.style, dotGridStyle({ x, y, zoom }));
-  if (zoom === drawnZoom) return;
-  drawnZoom = zoom;
-  element.style.setProperty("--dms-zoom", String(zoom));
-  element.style.setProperty(
-    "--dms-section-scale",
-    String(sectionLabelScale(zoom)),
-  );
-}
 
 const pageById = computed(
   () => new Map(props.pages.map((page) => [page.id, page])),
@@ -223,23 +190,6 @@ function rectStyle(rect: PreviewRect) {
   };
 }
 
-function onWheel(event: WheelEvent): void {
-  event.preventDefault();
-  const box = viewport.value?.getBoundingClientRect();
-  const moved = wheelPixels(event, {
-    width: box?.width ?? 0,
-    height: box?.height ?? 0,
-  });
-  if (event.ctrlKey || event.metaKey) {
-    props.overview.zoomBy(wheelZoomFactor(moved.y), {
-      x: event.clientX,
-      y: event.clientY,
-    });
-  } else {
-    props.overview.panBy(-moved.x, -moved.y);
-  }
-}
-
 /** Whether a press is on the canvas itself or a frame, which leave the focus to the canvas, rather than on a pin or a card. */
 function isOnCanvas(target: EventTarget | null): boolean {
   return (
@@ -252,70 +202,8 @@ function isOnCanvas(target: EventTarget | null): boolean {
 function onPointerDown(event: PointerEvent): void {
   if (isOnCanvas(event.target)) viewport.value?.focus({ preventScroll: true });
   if (event.target === viewport.value) props.overview.pick(undefined);
-  const isPan =
-    event.button === MIDDLE_BUTTON || (event.button === 0 && isSpaceHeld.value);
-  if (!isPan) return;
-  event.preventDefault();
-  viewport.value?.setPointerCapture?.(event.pointerId);
-  panning.value = {
-    pointerId: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-  };
+  startPan(event);
 }
-
-function onPointerMove(event: PointerEvent): void {
-  const from = panning.value;
-  if (!from || from.pointerId !== event.pointerId) return;
-  props.overview.panBy(event.clientX - from.x, event.clientY - from.y);
-  panning.value = { ...from, x: event.clientX, y: event.clientY };
-}
-
-function stopPanning(event: PointerEvent): void {
-  if (panning.value?.pointerId === event.pointerId) panning.value = undefined;
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  const direction = ARROWS.get(event.key);
-  if (!direction || isFieldKey(event.target) || event.altKey) return;
-  event.preventDefault();
-  const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;
-  props.overview.panBy(direction[0] * distance, direction[1] * distance);
-}
-
-function onSpace(event: KeyboardEvent): void {
-  if (event.code !== "Space" || isFieldKey(event.target)) return;
-  event.preventDefault();
-  isSpaceHeld.value = event.type === "keydown";
-}
-
-function releaseSpace(): void {
-  isSpaceHeld.value = false;
-}
-
-watch(viewport, (element) => props.overview.attach(element), {
-  immediate: true,
-});
-watch([() => props.overview.camera.value, viewport, world], drawCamera, {
-  flush: "post",
-  immediate: true,
-});
-
-onMounted(() => {
-  viewport.value?.addEventListener("wheel", onWheel, { passive: false });
-  window.addEventListener("keydown", onSpace);
-  window.addEventListener("keyup", onSpace);
-  window.addEventListener("blur", releaseSpace);
-  viewport.value?.focus({ preventScroll: true });
-});
-
-onBeforeUnmount(() => {
-  viewport.value?.removeEventListener("wheel", onWheel);
-  window.removeEventListener("keydown", onSpace);
-  window.removeEventListener("keyup", onSpace);
-  window.removeEventListener("blur", releaseSpace);
-  props.overview.attach(null);
-});
 </script>
 
 <template>
