@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableViewListResponse } from "../../../composables/table-view/types";
 import {
   type QuickFilterItem,
@@ -81,7 +82,10 @@ export function useTableViewQuickFilters<T extends Data>(
           ? processI18n(filter.allLabel)
           : t("dms.table.quick_filter.all"),
         mode,
-        items: items ?? relationQuickFilterValues.value[filter.field] ?? [],
+        items:
+          items ??
+          ownValue(relationQuickFilterValues.value, filter.field) ??
+          [],
         pending: !items && !!source && !relationQuickFiltersLoaded.value,
       }))
       .filter((filter) => filter.items.length > 0 || filter.pending),

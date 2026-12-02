@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { UseClipboardReturn } from "@vueuse/core";
 import type { ActionTarget } from "../../../composables/table-view/types/action-target";
 import type { ConfirmValues } from "../../../composables/confirm/types";
@@ -103,7 +104,9 @@ export function createActionRequests(
       ...(Object.keys(body).length > 0 ? { body } : undefined),
     });
     if (target.copy)
-      await copyToClipboard(String(response?.[target.copy] ?? ""));
+      await copyToClipboard(
+        String((response ? ownValue(response, target.copy) : undefined) ?? ""),
+      );
     const toastParams = selection
       ? { ...rowData, count: readBulkCount(response) ?? selection.count }
       : (rowData ?? {});

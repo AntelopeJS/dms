@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { usePageLive } from "../../../composables/live/usePageLive";
 import {
   useUserRealtime,
@@ -155,7 +156,7 @@ export function useTableViewRowEvents<T extends Data>(
 
   useRealtimeTopic(realtimeRowTopic, (event) => {
     if (!("type" in event)) return;
-    const handler = realtimeEventHandlers[event.type];
+    const handler = ownValue(realtimeEventHandlers, event.type);
     if (!handler) return;
     const rawIds = event.payload?.ids;
     const ids = Array.isArray(rawIds) ? rawIds.filter(isString) : [];

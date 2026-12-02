@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { pageRequestUrl } from "../../../build/composables/page/pageUrlValues";
 import {
   buildCascaderTree,
@@ -325,7 +326,7 @@ const keyHandlers: Record<KeyboardEvent["key"], () => void> = {
 };
 
 function handleKeydown(event: KeyboardEvent) {
-  const handler = keyHandlers[event.key];
+  const handler = ownValue(keyHandlers, event.key);
   if (!handler) return;
   event.preventDefault();
   handler();

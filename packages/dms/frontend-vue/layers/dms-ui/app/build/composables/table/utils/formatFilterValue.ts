@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableFilter } from "../../../components/table/TableRoot.vue";
 import { isString } from "#dms-core/app/utils/type-check";
 
@@ -47,7 +48,7 @@ export function formatFilterValue(
   if (!dataType?.formatter) return String(filter.value);
 
   const formatter =
-    dataType.formatter[filter.mode] || dataType.formatter.default;
+    ownValue(dataType.formatter, filter.mode) || dataType.formatter.default;
 
   try {
     const result = formatter(readableValue(filter), locale);
