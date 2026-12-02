@@ -3,6 +3,7 @@ import type { ColorComponent, ColorValue } from "./color";
 type Vector = readonly [number, number, number];
 type Matrix = readonly [Vector, Vector, Vector];
 
+/** A color in gamma-encoded sRGB, red, green and blue unclipped, with its alpha. */
 export interface Srgb {
   readonly rgb: Vector;
   readonly alpha: number;
@@ -55,8 +56,10 @@ const REC2020_ALPHA = 1.09929682680944;
 const REC2020_BETA = 0.018053968510807;
 
 function multiply(matrix: Matrix, [x, y, z]: Vector): Vector {
-  const row = ([a, b, c]: Vector): number => a * x + b * y + c * z;
-  return [row(matrix[0]), row(matrix[1]), row(matrix[2])];
+  const [first, second, third] = matrix.map(
+    ([a, b, c]) => a * x + b * y + c * z,
+  );
+  return [first ?? 0, second ?? 0, third ?? 0];
 }
 
 function each(vector: Vector, transfer: (value: number) => number): Vector {
@@ -146,13 +149,15 @@ function fromXyz(xyz: Vector): Vector {
   return each(multiply(XYZ_TO_LINEAR_SRGB, xyz), linearToSrgb);
 }
 
-function present(component: ColorComponent): number {
-  return component === "none" ? 0 : component;
-}
-
 function gammaSrgb(color: ColorValue): Vector {
-  const [first, second, third] = color.components;
-  const vector: Vector = [present(first), present(second), present(third)];
+  const components = color.components.map((component: ColorComponent) =>
+    component === "none" ? 0 : component,
+  );
+  const vector: Vector = [
+    components[0] ?? 0,
+    components[1] ?? 0,
+    components[2] ?? 0,
+  ];
   switch (color.colorSpace) {
     case "srgb":
       return vector;
@@ -193,11 +198,17 @@ function gammaSrgb(color: ColorValue): Vector {
 }
 
 function fromHex(hex: string): Vector {
-  const channel = (index: number): number =>
-    Number.parseInt(hex.slice(index, index + 2), 16) / 255;
-  return [channel(1), channel(3), channel(5)];
+  const [red, green, blue] = [1, 3, 5].map(
+    (index) => parseInt(hex.slice(index, index + 2), 16) / 255,
+  );
+  return [red ?? 0, green ?? 0, blue ?? 0];
 }
 
+/**
+ * A DTCG color in sRGB: its own components when it is sRGB, its `hex`
+ * fallback when another color space has one, or else the CSS Color 4
+ * conversion of its components, a missing (`none`) component read as 0.
+ */
 export function toSrgb(color: ColorValue): Srgb {
   const alpha = color.alpha ?? 1;
   if (color.colorSpace !== "srgb" && color.hex !== undefined) {
@@ -210,6 +221,10 @@ function byte(value: number): number {
   return Math.round(Math.min(1, Math.max(0, value)) * 255);
 }
 
+/**
+ * The text an e-mail client reads: `#rrggbb` when opaque, or else
+ * `rgba(r, g, b, a)`. A channel out of the sRGB gamut is clipped.
+ */
 export function formatSrgb({ rgb, alpha }: Srgb): string {
   const bytes = rgb.map(byte);
   if (alpha >= 1) {
@@ -228,6 +243,7 @@ const NAMED = new Map<string, Srgb>([
   ["transparent", { rgb: [0, 0, 0], alpha: 0 }],
 ]);
 
+/** The sRGB color of `text` written as {@link formatSrgb} writes it, or `black`, `white` or `transparent`. */
 export function parseSrgb(text: string): Srgb | undefined {
   const trimmed = text.trim();
   const named = NAMED.get(trimmed.toLowerCase());
@@ -243,11 +259,18 @@ export function parseSrgb(text: string): Srgb | undefined {
   };
 }
 
+/** One side of a `color-mix()`: a color and its percentage, when written. */
 export interface MixPart {
   readonly color: Srgb;
   readonly percent?: number;
 }
 
+/**
+ * `color-mix(in srgb, first, second)` as CSS Color 5 defines it: the
+ * percentages normalized to a sum of 100 (a smaller sum also scales the
+ * alpha), then a premultiplied interpolation. `undefined` when the
+ * percentages sum to 0 or one lies outside 0 to 100.
+ */
 export function mixSrgb(first: MixPart, second: MixPart): Srgb | undefined {
   const firstPercent = first.percent ?? 100 - (second.percent ?? 50);
   const secondPercent = second.percent ?? 100 - firstPercent;

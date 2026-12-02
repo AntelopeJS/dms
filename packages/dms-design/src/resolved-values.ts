@@ -62,8 +62,12 @@ function topLevelArguments(text: string): string[] {
 function mixPart(text: string): MixPart | undefined {
   const trailing = TRAILING_PERCENT.exec(text);
   const leading = LEADING_PERCENT.exec(text);
-  const color = parseSrgb(trailing?.[1] ?? leading?.[2] ?? text);
-  const percent = trailing?.[2] ?? leading?.[1];
+  const [colorText, percent] = trailing
+    ? [trailing[1], trailing[2]]
+    : leading
+      ? [leading[2], leading[1]]
+      : [text, undefined];
+  const color = parseSrgb(colorText ?? "");
   if (color === undefined) return undefined;
   return percent === undefined
     ? { color }
@@ -80,10 +84,14 @@ function withColorMixes(text: string): string | undefined {
     const open = start + COLOR_MIX.length;
     const close = closingParenthesis(result, open);
     if (close === undefined) return undefined;
-    const parts = topLevelArguments(result.slice(open, close));
-    if (parts.length !== 3 || !IN_SRGB.test(parts[0])) return undefined;
-    const firstPart = mixPart(parts[1]);
-    const secondPart = mixPart(parts[2]);
+    const [space, first, second, ...rest] = topLevelArguments(
+      result.slice(open, close),
+    );
+    if (space === undefined || !IN_SRGB.test(space) || rest.length > 0) {
+      return undefined;
+    }
+    const firstPart = mixPart(first ?? "");
+    const secondPart = mixPart(second ?? "");
     const mixed =
       firstPart && secondPart ? mixSrgb(firstPart, secondPart) : undefined;
     if (mixed === undefined) return undefined;
@@ -92,6 +100,15 @@ function withColorMixes(text: string): string | undefined {
   return result;
 }
 
+/**
+ * The values of one input for targets that cannot run CSS variables: each
+ * token, every color in sRGB; each role's palette as Nuxt UI names it,
+ * `--ui-color-<role>-<step>`, the `neutral` palette read from `old-neutral`
+ * as Nuxt UI reads it; and each formula no token replaces, once its `var()`
+ * references resolve and its `color-mix(in srgb, …)` are computed. A formula
+ * that reads an unknown variable, or mixes in another space or another color
+ * syntax, has no value.
+ */
 export function resolvedValues(
   tokens: readonly ResolvedToken[],
   formulas: ReadonlyMap<string, string>,
