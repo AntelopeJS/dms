@@ -49,12 +49,13 @@ function isBalanced(value: string): boolean {
   const open: string[] = [];
   let quote: string | undefined;
   for (const character of value) {
+    const closing = CLOSING.get(character);
     if (quote) {
       if (character === quote) quote = undefined;
     } else if (character === '"' || character === "'") {
       quote = character;
-    } else if (CLOSING.has(character)) {
-      open.push(CLOSING.get(character) ?? character);
+    } else if (closing) {
+      open.push(closing);
     } else if (character === ")" || character === "]") {
       if (open.pop() !== character) return false;
     }

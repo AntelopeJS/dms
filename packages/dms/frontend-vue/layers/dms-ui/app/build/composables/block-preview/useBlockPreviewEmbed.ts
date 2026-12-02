@@ -170,8 +170,8 @@ function onPress(event: PointerEvent): void {
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
  * the parent window, applies the theme, the locale and the CSS variables a
  * `variables` message hands it, and reports `ready`, each height change and
- * errors back to it. While inspecting, it also reports
- * where each block sits and the text a double-click lands on.
+ * errors back to it. While inspecting, it also reports where each block sits
+ * and the text a double-click lands on.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
