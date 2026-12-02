@@ -129,6 +129,38 @@ describe("tuning through Apply to", () => {
   });
 });
 
+describe("a drag of a control", () => {
+  it("writes each value it rests on and undoes them all at once (fails when every write of one drag is an undo of its own)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = find("[data-dms-tuner-radius] input[type=range]");
+    if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
+    slider.dispatchEvent(new PointerEvent("pointerdown"));
+    for (const step of [2, Number(slider.max)]) {
+      slider.value = String(step);
+      slider.dispatchEvent(new Event("input"));
+      vi.runAllTimers();
+      await settle();
+    }
+    slider.dispatchEvent(new PointerEvent("pointerup"));
+    vi.useRealTimers();
+    await settle();
+
+    expect(design.writes).toHaveLength(2);
+    expect(design.document.theme).toEqual({
+      components: { button: { "neutral-outline": { radius: "full" } } },
+    });
+
+    find("[data-dms-mockup-undo]")?.click();
+    await settle();
+    expect(design.document.theme).toEqual({});
+    expect(
+      find("[data-dms-mockup-undo]")?.hasAttribute("disabled") ||
+        find("[data-dms-mockup-undo]")?.getAttribute("aria-disabled") ===
+          "true",
+    ).toBe(true);
+  });
+});
+
 describe("the shortcuts sheet", () => {
   it("lists the Components canvas's keys, the ones its hint shows (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
