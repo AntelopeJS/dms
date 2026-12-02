@@ -1,8 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { type DefaultTreeAdapterTypes, parseFragment } from "parse5";
-import { resolveProjectRoot } from "./project";
-import { resolveProjectLayer } from "./project-layer";
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -207,8 +205,12 @@ const NO_LAYER: CodeUsages = {
   truncated: false,
 };
 
-/** The public atoms of the project's own frontend layer; none when the project has no layer. */
+/** The public atoms of the project's own frontend layer; none when the project has no layer. The builder's engine loads on the first call, so a start with the builder off loads none of it. */
 export async function projectCodeUsages(): Promise<CodeUsages> {
+  const [{ resolveProjectLayer }, { resolveProjectRoot }] = await Promise.all([
+    import("./project-layer"),
+    import("./project"),
+  ]);
   const layer = await resolveProjectLayer();
   if (!layer) return NO_LAYER;
   return scanner.scan(resolveProjectRoot(), layer.sourcePath);
