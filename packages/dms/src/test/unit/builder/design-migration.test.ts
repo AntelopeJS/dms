@@ -121,6 +121,22 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
     expect(theme).to.have.nested.property("brand.logo.alt", "Console");
   });
 
+  it("reports every value the moved palette and roles change, as design/ compiles it", async () => {
+    const { changed } = (await migrated(fixture("console"))).updated;
+    const compiled = compiledDesign();
+    for (const mode of ["light", "dark"] as const) {
+      for (const step of [
+        50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
+      ]) {
+        expect(changed[mode]).to.have.property(`--color-cloud-${step}`);
+      }
+      expect(changed[mode]).to.have.property("--ui-primary");
+      for (const [variable, value] of Object.entries(changed[mode])) {
+        expect(value, variable).to.equal(compiled.resolved[mode][variable]);
+      }
+    }
+  });
+
   it("leaves the console's layer with what the design does not hold", async () => {
     await migrated(fixture("console"));
     const stylesheet = readLayerFile("app/assets/css/console.css");

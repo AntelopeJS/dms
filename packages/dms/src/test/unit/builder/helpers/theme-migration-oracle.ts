@@ -53,9 +53,18 @@ export function declaredValue(
   throw new Error(`${selector} sets no ${variable}`);
 }
 
+function legacyRgb(text: string): string {
+  return text.replaceAll(/rgba?\(([^)]*)\)/giu, (_, channels: string) => {
+    const [red, green, blue, alpha = "1"] = channels
+      .split(/[\s,/]+/u)
+      .filter((channel) => channel !== "");
+    return `rgba(${red}, ${green}, ${blue}, ${Number(alpha)})`;
+  });
+}
+
 function shadowLayer(layer: string): string {
   const color =
-    /(?:rgb|rgba|hsl|oklch)\([^)]*\)|#[\da-f]+/iu.exec(layer)?.[0] ?? "";
+    /(?:rgba|hsl|oklch)\([^)]*\)|#[\da-f]+/iu.exec(layer)?.[0] ?? "";
   const lengths = layer
     .replace(color, "")
     .trim()
@@ -80,8 +89,8 @@ export function computed(value: string, type: string): string {
       .join(",");
   }
   return type === "shadow"
-    ? text
-        .split(/,\s*(?=-?\d)/u)
+    ? legacyRgb(text)
+        .split(/,\s*(?![^(]*\))/u)
         .map(shadowLayer)
         .join(", ")
     : text;
