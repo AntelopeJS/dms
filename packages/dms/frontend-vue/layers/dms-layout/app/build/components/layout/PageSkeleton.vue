@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+
 interface PageSkeletonProps {
   /** Draws the page title too (when the layout shows no page header). */
   withTitle?: boolean;
@@ -9,6 +11,7 @@ const props = defineProps<PageSkeletonProps>();
 const CONTENT_LINE_WIDTHS = ["72%", "58%", "66%", "44%"];
 
 const { t } = useI18n();
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
@@ -26,7 +29,7 @@ const { t } = useI18n();
         />
       </div>
     </div>
-    <div class="dms-card space-y-4 p-[18px]">
+    <div :class="cardUi.root({ class: 'space-y-4 p-[18px]' })">
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3.5 w-40" />
       <USkeleton
         v-for="width in CONTENT_LINE_WIDTHS"

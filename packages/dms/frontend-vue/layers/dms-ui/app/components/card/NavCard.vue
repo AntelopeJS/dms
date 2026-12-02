@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { tv } from "tailwind-variants";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import DmsIconWell, { type IconWellTone } from "../icon-well/IconWell.vue";
 import DmsStatusPill from "../status-pill/StatusPill.vue";
 import DmsAutoLink from "../link/AutoLink.vue";
@@ -49,7 +51,7 @@ const attrs = useAttrs();
 
 const theme = tv({
   slots: {
-    root: "dms-card dms-card--interactive group flex flex-col gap-3 p-[18px] text-start",
+    root: "group flex flex-col gap-3 p-[18px] text-start",
 
     title:
       "text-highlighted line-clamp-2 min-w-0 text-sm font-[650] [overflow-wrap:anywhere]",
@@ -64,8 +66,11 @@ const theme = tv({
 });
 
 const ui = theme();
+const cardUi = atomTheme("card", DMS_CARD)({ interactive: true });
 const rootClass = computed(() =>
-  ui.root({ class: isString(attrs.class) ? attrs.class : undefined }),
+  cardUi.root({
+    class: ui.root({ class: isString(attrs.class) ? attrs.class : undefined }),
+  }),
 );
 const passthrough = computed(() => {
   const { class: _class, ...rest } = attrs;

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import DmsEmptyState, {
   type EmptyStateSize,
   type EmptyStateVariant,
@@ -56,10 +58,12 @@ const { processI18n } = useTranslation();
 const description = computed(() =>
   props.description ? processI18n(props.description) : undefined,
 );
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <div :class="props.card && 'dms-card overflow-hidden'">
+  <div :class="props.card && cardUi.root({ class: 'overflow-hidden' })">
     <DmsEmptyState
       :title="processI18n(props.title)"
       :description="description"

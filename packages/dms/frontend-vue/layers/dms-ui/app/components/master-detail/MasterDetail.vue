@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { VNode } from "vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 
 interface MdItem {
   value: string | number;
@@ -18,6 +20,8 @@ const selected = defineModel<string | number>();
 defineSlots<{
   default?: (props: { selected: string | number | undefined }) => VNode[];
 }>();
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
@@ -26,7 +30,7 @@ defineSlots<{
       class="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[380px_minmax(0,1fr)]"
     >
       <!-- List pane -->
-      <div class="dms-card p-2">
+      <div :class="cardUi.root({ class: 'p-2' })">
         <p
           v-if="listLabel"
           class="text-dimmed px-2.5 pt-2.5 pb-1 font-mono text-[10px] tracking-widest uppercase"
@@ -73,7 +77,7 @@ defineSlots<{
       </div>
 
       <!-- Detail pane -->
-      <div class="dms-card overflow-hidden">
+      <div :class="cardUi.root({ class: 'overflow-hidden' })">
         <slot :selected="selected" />
       </div>
     </div>

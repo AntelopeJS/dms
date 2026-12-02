@@ -31,7 +31,7 @@ const FIRST_ROW_CELL_GUTTER = "first:ps-[18px] [td:empty:first-child+&]:ps-4";
 
 const theme = tv({
   slots: {
-    root: "dms-card flow-root overflow-hidden",
+    root: "flow-root overflow-hidden",
     header:
       "flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 ps-[18px] pe-3.5",
     caption:

@@ -42,6 +42,7 @@ import type {
 } from "./Table.types";
 import { HEADER_MATCH_BG, theme } from "./tableComponentTheme";
 import { atomTheme } from "../../atoms/themeOverride";
+import { DMS_CARD } from "../../atoms/card";
 import { useTableComponentGroups } from "./tableComponentGroups";
 import { useTableComponentRows } from "./tableComponentRows";
 import { useTableComponentScroll } from "./tableComponentScroll";
@@ -212,6 +213,7 @@ const isUsingDefaultSort = computed(() => {
 });
 
 const uiTableRoot = atomTheme("table", theme);
+const cardUi = atomTheme("card", DMS_CARD)();
 const uiTable = computed(() =>
   uiTableRoot({
     density: densityState.value,
@@ -438,7 +440,7 @@ defineShortcuts({
 </script>
 
 <template>
-  <div :class="uiTable.root()" :style="rootStyle">
+  <div :class="cardUi.root({ class: uiTable.root() })" :style="rootStyle">
     <template v-if="resolvedCapabilities.header">
       <header
         :class="

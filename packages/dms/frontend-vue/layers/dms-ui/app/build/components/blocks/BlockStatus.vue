@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { DMS_CARD } from "../../atoms/card";
+import { atomTheme } from "../../atoms/themeOverride";
 import DmsEmptyState from "../../../components/empty-state/EmptyState.vue";
 import DmsBlockActions from "./BlockActions.vue";
 import { type FetchNotFound, notFoundTexts } from "../../utils/fetchNotFound";
@@ -76,10 +78,12 @@ const description = computed(() => {
   if (isNotFound.value) return notFoundState.value.description;
   return translate(props.empty?.description);
 });
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <div :class="props.card && 'dms-card'">
+  <div :class="props.card && cardUi.root()">
     <DmsEmptyState
       size="sm"
       :variant="VARIANTS[props.state]"

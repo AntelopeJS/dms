@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { pageLink } from "../../build/composables/page/pageUrlValues";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import { gridColumnsTemplate } from "../grid/columns";
 import {
   useCategoryNavCards,
@@ -140,6 +142,8 @@ const isLeftOut = computed(
 );
 
 const { t } = useI18n();
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
@@ -176,7 +180,7 @@ const { t } = useI18n();
         <div
           v-for="index in placeholders"
           :key="index"
-          class="dms-card flex flex-col gap-2.5 p-[18px]"
+          :class="cardUi.root({ class: 'flex flex-col gap-2.5 p-[18px]' })"
         >
           <div class="flex items-center gap-3">
             <USkeleton

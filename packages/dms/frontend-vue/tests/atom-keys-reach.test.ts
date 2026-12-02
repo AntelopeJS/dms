@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
+  computed,
   createApp,
   defineComponent,
   h,
@@ -8,6 +9,9 @@ import {
   type App,
   type Component,
   type VNodeChild,
+  onMounted,
+  onUnmounted,
+  ref,
 } from "vue";
 import { defu } from "defu";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
@@ -15,6 +19,13 @@ import type { DataType } from "../layers/dms-core/app/composables/data-types/use
 import { isObject } from "../layers/dms-core/app/utils/type-check";
 import StatusPill from "../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 import InstantSaveBadge from "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue";
+import CardPanel from "../layers/dms-ui/app/components/card/CardPanel.vue";
+import SectionPanel from "../layers/dms-ui/app/components/section/SectionPanel.vue";
+import NavCard from "../layers/dms-ui/app/components/card/NavCard.vue";
+import RecordCard from "../layers/dms-ui/app/components/record-card/RecordCard.vue";
+import MasterDetail from "../layers/dms-ui/app/components/master-detail/MasterDetail.vue";
+import StatCell from "../layers/dms-ui/app/entries/components/stat/StatCell";
+import BlockStatus from "../layers/dms-ui/app/entries/components/blocks/BlockStatus";
 import {
   DMS_ATOMS,
   type DmsAtomKey,
@@ -110,6 +121,66 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
       })),
     ],
   },
+  {
+    key: "card",
+    renderings: [
+      ...[
+        {},
+        { variant: "elevated" },
+        { interactive: true },
+        { selected: true },
+      ].map((props) => ({
+        name: `DmsCardPanel ${JSON.stringify(props)}`,
+        render: () => h(CardPanel, props, () => "Body"),
+        roots: firstChild,
+      })),
+      {
+        name: "DmsCardPanel with a head and a foot",
+        render: () =>
+          h(
+            CardPanel,
+            { title: "Usage" },
+            { default: () => "Body", footer: () => "Foot" },
+          ),
+        roots: firstChild,
+      },
+      {
+        name: "DmsSectionPanel",
+        render: () => h(SectionPanel, {}, () => "Rows"),
+        roots: (host) => [...host.querySelectorAll("section > div")],
+      },
+      {
+        name: "DmsStatCell md",
+        render: () =>
+          h(StatCell, { size: "md", eyebrow: "Revenue", value: 12 }),
+        roots: firstChild,
+      },
+      {
+        name: "DmsNavCard",
+        render: () => h(NavCard, { title: "Settings", to: "/settings" }),
+        roots: firstChild,
+      },
+      {
+        name: "DmsRecordCard",
+        render: () => h(RecordCard, { title: "Order 12" }),
+        roots: firstChild,
+      },
+      {
+        name: "DmsMasterDetail, its list and its detail",
+        render: () =>
+          h(MasterDetail, {
+            items: [{ value: "a", label: "A" }],
+            modelValue: "a",
+          }),
+        roots: (host) => [...host.querySelectorAll(".grid > div")],
+      },
+      {
+        name: "a block's status in a card",
+        render: () => h(BlockStatus, { card: true, status: "error" }),
+        roots: firstChild,
+      },
+    ],
+  },
 ];
 
 const IconStub = defineComponent({
@@ -151,7 +222,17 @@ beforeAll(async () => {
     "getBooleanLabel",
   ])
     vi.stubGlobal(name, () => "");
+  vi.stubGlobal("computed", computed);
+  vi.stubGlobal("ref", ref);
+  vi.stubGlobal("onMounted", onMounted);
+  vi.stubGlobal("onUnmounted", onUnmounted);
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("useDefinedFunctions", () => ({
+    getFunction: () => undefined,
+  }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
   vi.stubGlobal("useDmsApp", () => ({
     $i18n: { t: (key: string) => key, locale: { value: "en" } },
   }));
@@ -200,4 +281,30 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
       expect(withDefaults).toBe((await rendered(rendering)).innerHTML);
     },
   );
+});
+
+it("styles DmsCardPanel's head, body and foot through ui.card", async () => {
+  useLayers({
+    ui: {
+      card: { slots: { header: "x-head", body: "x-body", footer: "x-foot" } },
+    },
+  });
+  const host = await rendered({
+    name: "DmsCardPanel with a head and a foot",
+    render: () =>
+      h(
+        CardPanel,
+        { title: "Usage" },
+        { default: () => "Body", footer: () => "Foot" },
+      ),
+    roots: firstChild,
+  });
+
+  expect(
+    [...(host.firstElementChild?.children ?? [])].map((part) =>
+      ["x-head", "x-body", "x-foot"].find((marker) =>
+        part.classList.contains(marker),
+      ),
+    ),
+  ).toEqual(["x-head", "x-body", "x-foot"]);
 });
