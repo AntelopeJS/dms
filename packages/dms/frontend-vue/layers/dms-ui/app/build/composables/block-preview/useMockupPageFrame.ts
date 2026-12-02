@@ -62,7 +62,6 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   function sync(): void {
     const page = options.currentPage.value;
     if (!page) return;
-    bridge.post(previewVariablesMessage(options.variables.value));
     bridge.post(
       mockupPageRender(
         page,
@@ -87,7 +86,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   const bridge = usePreviewFrame({
     frame: previewElement,
-    onReady: sync,
+    onReady: () => {
+      bridge.post(previewVariablesMessage(options.variables.value));
+      sync();
+    },
     onSelect: (layoutPath) => {
       editing.selectPath(layoutPath);
       focusCanvas();

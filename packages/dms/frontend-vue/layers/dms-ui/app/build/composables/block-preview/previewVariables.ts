@@ -29,8 +29,8 @@ function variablesSheet(): CSSStyleSheet | null {
 /**
  * Sets `variables` on the preview's own document alone, in place of the last
  * set: one rule per scheme, after every stylesheet and outside any layer, so
- * it wins over the compiled design system. Each value goes through `setProperty`, which
- * reads it as one declaration's value and nothing more.
+ * it wins over the compiled design system. Each value goes through
+ * `setProperty`, which reads it as one declaration's value and nothing more.
  */
 export function applyVariables(variables: PreviewVariables): void {
   const sheet = variablesSheet();

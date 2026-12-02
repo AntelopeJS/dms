@@ -131,7 +131,6 @@ function sync(): void {
   renders += 1;
   asked = { page: props.page.id, key: props.captureKey, render: renders };
   drawTimeout.start();
-  bridge.post(previewVariablesMessage(props.variables));
   bridge.post({
     ...mockupPageRender(
       props.page,
@@ -153,6 +152,7 @@ const bridge = usePreviewFrame({
   onReady: () => {
     fallback.stop();
     emit("booted");
+    bridge.post(previewVariablesMessage(props.variables));
     sync();
   },
   onSelect: () => undefined,

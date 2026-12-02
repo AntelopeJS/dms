@@ -26,7 +26,7 @@ export interface PreviewVariablesMessage {
 /** The most variables one scheme sets: twice the DMS's compiled set. */
 export const MAX_PREVIEW_VARIABLES = 1024;
 
-/** The longest value a variable takes: five times the DMS's longest, a font stack. */
+/** The longest value a variable takes: about six times the DMS's longest, a font stack. */
 export const MAX_PREVIEW_VARIABLE_LENGTH = 512;
 
 const VARIABLE_NAME = /^--[\w-]{1,126}$/;
