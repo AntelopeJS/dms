@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  applyImport,
   DesignError,
   importDtcg,
   importFigma,
@@ -58,4 +59,19 @@ await test("sources nested within the limit import as before; a limit that refus
   assert.equal(importTailwind(nestedCss(3)).rows.length, 1);
   assert.doesNotThrow(() => importTailwind(nestedCss(3)));
   assert.ok(new DesignError([]) instanceof Error);
+});
+
+await test("an alias resolves through 64 aliases at most: past that, the value is left out as a reference naming the limit, so a long or looping chain costs no more than that; an importer that follows a chain of a thousand aliases to its end fails it", () => {
+  /** @type {Record<string, { $type: string, $value: string }>} */
+  const core = { a0: { $type: "color", $value: "#000000" } };
+  for (let index = 1; index <= 1000; index++)
+    core[`a${index}`] = { $type: "color", $value: `{a${index - 1}}` };
+  const proposal = importTokensStudio(JSON.stringify({ core }));
+  assert.equal(proposal.rows.length, 65);
+  const chained = proposal.leftovers.filter(
+    (leftover) => leftover.kind === "reference",
+  );
+  assert.equal(chained.length, 936);
+  assert.ok(chained.every((leftover) => leftover.reason.includes("64")));
+  assert.doesNotThrow(() => applyImport(proposal));
 });
