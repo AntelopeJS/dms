@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
+import { safeLinkTarget } from "../../../build/utils/link";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-loading";
 import type { PresignResponse } from "../../../composables/form/useUploadWithProgress";
@@ -346,7 +347,7 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
             class="text-success h-4 w-4"
           />
           <ULink
-            :to="getMetadata(key)!.url"
+            :to="safeLinkTarget(getMetadata(key)!.url)"
             target="_blank"
             class="decoration-dimmed/40 hover:decoration-muted text-muted hover:text-default flex-1 truncate text-sm font-normal underline"
             @click.prevent="openFile(key)"

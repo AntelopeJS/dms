@@ -1,11 +1,12 @@
 import type { PreviewSketch } from "./blockPreview";
-import { MOCKUP_VIEWER_PATH } from "./mockupLinks";
+import { MOCKUP_VIEWER_PATH, mockupLinkOf } from "./mockupLinks";
 
 /**
  * How a sketch is drawn. The frame is the security boundary: a `sandbox`
  * with no scripts, an opaque origin, no forms or popups, and top navigation
- * only for a sketch linking to a page ({@link sketchSandbox}), and a CSP that
- * loads nothing but inline styles and `data:` images and fonts.
+ * only for a sketch whose one way out is a link to a page
+ * ({@link sketchSandbox}), and a CSP that loads nothing but inline styles and
+ * `data:` images and fonts.
  */
 export const SKETCH_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
@@ -17,7 +18,6 @@ export const SKETCH_CSP =
  * drawn as an absolute URL.
  */
 const PAGE_LINK = `<a href="(${MOCKUP_VIEWER_PATH}\\?[^"]*)" target="_top"`;
-const HOLDS_PAGE_LINK = new RegExp(PAGE_LINK);
 const EVERY_PAGE_LINK = new RegExp(PAGE_LINK, "g");
 
 /** A route token of a link's row, `{{params.<name>}}`, which the preview fills. */
@@ -29,15 +29,92 @@ export interface SketchLinkContext {
   params?: Readonly<Record<string, string>>;
 }
 
+const TOP_NAVIGATION = "allow-top-navigation-by-user-activation";
+
+const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
+const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
+
+const HYPERLINKS: ReadonlySet<string> = new Set(["a", "area"]);
+const NESTED_DOCUMENTS: ReadonlySet<string> = new Set([
+  "iframe",
+  "frame",
+  "object",
+  "embed",
+  "fencedframe",
+  "portal",
+]);
+const SVG_ANIMATIONS: ReadonlySet<string> = new Set([
+  "animate",
+  "animatemotion",
+  "animatetransform",
+  "discard",
+  "set",
+]);
+
+function* drawnElements(root: ParentNode): Generator<Element> {
+  for (const element of root.querySelectorAll("*")) {
+    yield element;
+    if (element instanceof HTMLTemplateElement) {
+      yield* drawnElements(element.content);
+    }
+  }
+}
+
+function staysInFrame(target: string | null): boolean {
+  return target === null || target === "" || target.toLowerCase() === "_self";
+}
+
+function isPageLink(element: Element, origin: string): boolean {
+  const href = element.getAttribute("href");
+  return (
+    element.namespaceURI === HTML_NAMESPACE &&
+    element.localName === "a" &&
+    !staysInFrame(element.getAttribute("target")) &&
+    href !== null &&
+    URL.canParse(href) &&
+    mockupLinkOf(href, origin) !== undefined
+  );
+}
+
+function leadsOutOfSketch(element: Element): boolean {
+  const name = element.localName;
+  const hrefs = [
+    element.getAttribute("href"),
+    element.getAttributeNS(XLINK_NAMESPACE, "href"),
+  ];
+  return (
+    NESTED_DOCUMENTS.has(name) ||
+    (element.namespaceURI === SVG_NAMESPACE &&
+      SVG_ANIMATIONS.has(name.toLowerCase())) ||
+    (name === "meta" &&
+      /refresh/i.test(element.getAttribute("http-equiv") ?? "")) ||
+    !staysInFrame(element.getAttribute("target")) ||
+    ((HYPERLINKS.has(name) || element.namespaceURI === MATHML_NAMESPACE) &&
+      hrefs.some((href) => href !== null && !href.startsWith("#")))
+  );
+}
+
 /**
- * The frame's `sandbox`: empty, except for a sketch linking to a page of the
- * mockup, which may navigate the window holding the dashboard when the user
- * clicks a link. Never scripts, never the dashboard's origin.
+ * The frame's `sandbox` for the document `srcdoc` a sketch is drawn as
+ * ({@link buildSketchDocument}), read with the browser's parser as the frame
+ * reads it, shadow roots it declares included: empty, except when the
+ * sketch's links to pages of the mockup on `origin` are its only way out.
+ * Then the frame may navigate the window holding the dashboard when the user
+ * clicks. The grant holds for every document the frame shows, so a sketch
+ * with any other way out (another link leaving its `#anchors`, a target, a
+ * refresh, a frame of its own, an animated link) gets none, its page links
+ * included. Never scripts, never the dashboard's origin.
  */
-export function sketchSandbox(html: string): string {
-  return HOLDS_PAGE_LINK.test(html)
-    ? "allow-top-navigation-by-user-activation"
-    : "";
+export function sketchSandbox(srcdoc: string, origin: string): string {
+  const drawn = new DOMParser().parseFromString(srcdoc, "text/html");
+  let pageLinks = 0;
+  for (const element of drawnElements(drawn)) {
+    if (isPageLink(element, origin)) pageLinks += 1;
+    else if (leadsOutOfSketch(element)) return "";
+  }
+  return pageLinks > 0 ? TOP_NAVIGATION : "";
 }
 
 /**
