@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -37,10 +37,7 @@ const pageSize = computed({
   },
 });
 
-const uiTableMenuPageVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuPage"),
-});
+const uiTableMenuPageVariant = atomTheme("tableMenuPage", theme);
 const uiTableMenuPage = computed(() => uiTableMenuPageVariant());
 </script>
 

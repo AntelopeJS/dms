@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -57,10 +57,7 @@ const { processI18n } = useTranslation();
 
 const appConfig = useDmsAppConfig();
 
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableFiltersRow"),
-});
+const uiVariant = atomTheme("tableFiltersRow", theme);
 const ui = computed(() => uiVariant());
 
 const filters = computed({

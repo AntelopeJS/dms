@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { injectLocal, useIntersectionObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -112,10 +112,7 @@ const currentPage = computed(
   () => (tableSharedData.value?.paginationState.value.pageIndex || 0) + 1,
 );
 
-const uiTablePaginationVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tablePagination"),
-});
+const uiTablePaginationVariant = atomTheme("tablePagination", theme);
 const uiTablePagination = computed(() => uiTablePaginationVariant());
 </script>
 

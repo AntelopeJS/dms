@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -123,10 +123,7 @@ function resetToDefault() {
   tableSharedData?.value?.resetSorting();
 }
 
-const uiTableMenuSortVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableMenuSort"),
-});
+const uiTableMenuSortVariant = atomTheme("tableMenuSort", theme);
 const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
 </script>
 
