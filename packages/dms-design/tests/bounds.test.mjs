@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { compileDesign } from "../dist/index.js";
 import {
   designOf,
   issuesOf,
   number,
   resolverIssues,
+  tokensDesign,
 } from "./helpers/designs.mjs";
 
 const JSON_DEPTH = "nests more than 64 levels deep, the most a design file may";
@@ -12,6 +14,8 @@ const REFERENCE_DEPTH =
   "is more than 64 references deep: a chain of references holds at most 64";
 const SOURCE_COUNT =
   "takes the resolver document past 10000 sources, the most it may expand to";
+const ALIAS_DEPTH =
+  "is more than 64 aliases deep: a chain of aliases holds at most 64";
 
 /**
  * @param {number} depth
@@ -95,4 +99,19 @@ await test("sets that reference the next one twice expand past 10000 sources and
     issues.map(({ message }) => message),
     [SOURCE_COUNT],
   );
+});
+
+await test("a chain of more than 64 token aliases is refused where it passes the bound; a resolver that recurses until the stack overflows fails it", () => {
+  const issues = issuesOf(() =>
+    compileDesign([
+      tokensDesign({
+        base: {
+          $type: "number",
+          ...chain(5000, (next) => ({ $value: `{n${next}}` }), { $value: 1 }),
+        },
+      }),
+    ]),
+  );
+  assert.ok(issues.length > 0);
+  assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
 });
