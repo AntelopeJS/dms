@@ -25,7 +25,6 @@ import {
 } from "@antelopejs/dms-design";
 import { normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
-import type { DmsDesignChange } from "../layers/dms-layout/app/build/types/dms-design";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
 
@@ -374,11 +373,10 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       );
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {
-        const data: DmsDesignChange = { file: changedFile };
         this.environment.hot.send({
           type: "custom",
           event: DESIGN_CHANGED,
-          data,
+          data: { file: changedFile },
         });
       }
       return [...modules, ...stale];
