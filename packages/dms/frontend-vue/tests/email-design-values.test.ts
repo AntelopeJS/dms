@@ -5,6 +5,7 @@ import {
   dmsDefaultDesign,
   parseDesign,
   generatePalette,
+  parseCssColor,
 } from "@antelopejs/dms-design";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Component, createSSRApp, defineComponent, h } from "vue";
@@ -71,7 +72,7 @@ function srgbToken(hex: string) {
 /** A complete role palette, as the compiler requires, around the brand's terracotta. */
 const TERRACOTTA = Object.fromEntries(
   Object.entries(
-    generatePalette(srgbToken("#e07a4f").$value).steps,
+    generatePalette(defined(parseCssColor("#e07a4f"))).steps,
   ).map(([step, $value]) => [step, { $type: "color", $value }]),
 );
 

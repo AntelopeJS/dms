@@ -120,8 +120,7 @@ function sketchScope(scope: PageScope) {
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketchNode(node, pointer, scope, sketchScope(scope))
+      ? (pointer) => compileSketchNode(node, pointer, scope, sketchScope(scope))
       : undefined,
 };
 
@@ -310,7 +309,13 @@ function compileCustomPage(
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
 interface SpecScope extends Pick<
   PageScope,
-  "catalog" | "definitions" | "used" | "issues" | "warnings" | "answers" | "vocabulary"
+  | "catalog"
+  | "definitions"
+  | "used"
+  | "issues"
+  | "warnings"
+  | "answers"
+  | "vocabulary"
 > {
   name: MockupName;
   graph: PageGraph;
