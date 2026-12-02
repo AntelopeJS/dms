@@ -31,8 +31,8 @@ import {
 } from "./helpers/api-data-runtime";
 import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrls";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../layers/dms-ui/app/composables/form/types/content-language";
-import { useFileMetadata } from "../layers/dms-ui/app/build/composables/files/useFileMetadata";
-import { FIXTURE_DATA_KEY } from "../layers/dms-ui/app/build/utils/previewFixturesOnly";
+import { useFileMetadata } from "../layers/dms-ui/app/entries/composables/files/useFileMetadata";
+import { FIXTURE_DATA_KEY } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
 import { defined } from "./helpers/defined";
 
 const RESOURCE_KEY = "localized/private.png";
