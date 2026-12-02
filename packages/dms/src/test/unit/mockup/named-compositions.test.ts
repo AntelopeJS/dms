@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
@@ -24,8 +24,13 @@ import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const DESK = mockupNameSchema.parse("desk");
-/** How long a test waits for a watched write's event before it writes again: an event sent while a watch starts can be lost. */
+/** How long a directory watch takes to start: fs.watch lost 3 of 30 writes made as it started, none of 60 made 20 ms later. */
+const WATCH_START_MS = 100;
+/** How long a test waits for a watched write's event before it writes again, which only heavy load may need. */
 const REWRITE_MS = 2000;
+const MAX_WRITES = 2;
+/** The load average past which a watch may take longer than {@link WATCH_START_MS} to start: losses were seen at 20 to 33 on 12 cores. */
+const HEAVY_LOAD = availableParallelism() * 1.5;
 const BANNER = "loyalty-banner";
 const COMPONENTS_API = `${MOCKUP_API}-components/${BANNER}/history`;
 
@@ -339,6 +344,7 @@ describe("[unit] named compositions followed by a watched mockup", () => {
       const drawn = drawnOf(event.data.pages);
       if (accept(drawn)) resolve(drawn);
     });
+    await new Promise((settle) => setTimeout(settle, WATCH_START_MS));
     return {
       followed,
       close: () => {
@@ -351,8 +357,8 @@ describe("[unit] named compositions followed by a watched mockup", () => {
   async function writeUntilFollowed(
     write: () => Promise<void>,
     followed: Promise<string[]>,
-  ): Promise<string[]> {
-    for (;;) {
+  ): Promise<{ drawn: string[]; writes: number }> {
+    for (let writes = 1; writes <= MAX_WRITES; writes += 1) {
       await write();
       const drawn = await Promise.race([
         followed,
@@ -360,8 +366,9 @@ describe("[unit] named compositions followed by a watched mockup", () => {
           setTimeout(() => settle(undefined), REWRITE_MS),
         ),
       ]);
-      if (drawn) return drawn;
+      if (drawn) return { drawn, writes };
     }
+    throw new Error(`no state was sent after ${MAX_WRITES} writes`);
   }
 
   it("sends a watched mockup's new state once a definition it uses changes, with no write to the mockup (fails when instances follow only a spec write)", async () => {
@@ -370,12 +377,17 @@ describe("[unit] named compositions followed by a watched mockup", () => {
       drawn.every((page) => page.includes("DmsMeterBar")),
     );
     try {
-      const drawn = await writeUntilFollowed(
+      const { drawn, writes } = await writeUntilFollowed(
         () =>
           writeDefinition(projectRoot, definitionOf("Loyalty programme", true)),
         watched.followed,
       );
 
+      if (writes > 1)
+        expect(
+          loadavg()[0],
+          `the first write was not followed, ${writes} writes were`,
+        ).to.be.above(HEAVY_LOAD);
       expect(drawn).to.deep.equal([
         'DmsSectionHeader("Loyalty programme") + DmsMeterBar',
         'DmsSectionHeader("Club members") + DmsMeterBar',

@@ -332,7 +332,7 @@ function checkAtom(node: ParsedNode<unknown>, context: z.RefinementCtx): void {
     );
     return;
   }
-  checkProps(atom, contract, node.props, context);
+  checkProps(atom, contract, jsonPropsOf(node.props, context), context);
   checkSlots(atom, contract, node, context);
 }
 
@@ -385,22 +385,40 @@ function containersUnder(value: unknown): unknown[] {
   );
 }
 
-const propValue = z.preprocess((value: z.core.util.JSONType, context) => {
-  if (nestsPastTheCap(value, containersUnder))
-    refuse(
-      context,
-      "invalid_prop",
-      [],
-      `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
-    );
-  return value;
-}, z.json());
+const json = z.json();
+
+function jsonPropsOf(
+  props: ParsedNode<unknown>["props"],
+  context: z.RefinementCtx,
+): ParsedNode<unknown>["props"] {
+  const read = Object.entries(props ?? {}).filter(([prop, value]) => {
+    if (nestsPastTheCap(value, containersUnder)) {
+      refuse(
+        context,
+        "invalid_prop",
+        ["props", prop],
+        `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+      );
+      return false;
+    }
+    const issues = json.safeParse(value).error?.issues ?? [];
+    for (const issue of issues)
+      refuse(
+        context,
+        "invalid_prop",
+        ["props", prop, ...issue.path],
+        issue.message,
+      );
+    return issues.length === 0;
+  });
+  return Object.fromEntries(read);
+}
 
 function nodeSchema<Child extends z.ZodType>(child: Child) {
   return z
     .strictObject({
       component: z.string(),
-      props: z.record(z.string(), propValue).optional(),
+      props: z.record(z.string(), z.custom<z.core.util.JSONType>()).optional(),
       children: z.array(child).optional(),
       slots: z.record(z.string(), z.array(child)).optional(),
     })
