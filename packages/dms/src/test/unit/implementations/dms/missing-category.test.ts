@@ -24,6 +24,7 @@ import {
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { ownValue } from "../../../../utils/own-value";
 
 const TENANT = "missing-category-tenant";
 const MEMBER = userFixture({ _id: "missing-category-member" });
@@ -45,7 +46,7 @@ async function pagesLevel(
     roleModel,
     TENANT,
   );
-  const pages = payload.siteLayoutTree.children[pagesCategory.id];
+  const pages = ownValue(payload.siteLayoutTree.children, pagesCategory.id);
   if (!pages) throw new Error("the pages category is not in the tree");
   return pages;
 }

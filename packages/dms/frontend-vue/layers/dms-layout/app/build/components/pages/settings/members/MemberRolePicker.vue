@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { inject } from "vue";
 import { isObject } from "#dms-core/app/utils/type-check";
 import {
@@ -74,7 +75,10 @@ const formState = inject(formStateInjectionKey, undefined);
 const hasFieldError = computed(() => !!formField?.value?.error);
 
 const isOwner = computed(
-  () => !!props.ownerField && formState?.value?.[props.ownerField] === true,
+  () =>
+    !!props.ownerField &&
+    !!formState?.value &&
+    ownValue(formState.value, props.ownerField) === true,
 );
 const isInert = computed(() => props.disabled || isOwner.value);
 

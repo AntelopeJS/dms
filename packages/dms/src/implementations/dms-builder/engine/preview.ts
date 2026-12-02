@@ -214,7 +214,7 @@ function loadedController(
     if (!file.startsWith(root) || file.includes(dependencies)) {
       continue;
     }
-    const exported: unknown = exports[record.apiName];
+    const exported: unknown = ownValue(exports, record.apiName);
     if (!isControllerClass(exported)) {
       continue;
     }
@@ -487,7 +487,7 @@ function listedColumns(meta: TableMetadata) {
       .map((column) => [
         column.id,
         {
-          ...picked(meta.columns[column.id], SOURCE_COLUMN_OPTIONS),
+          ...picked(ownValue(meta.columns, column.id), SOURCE_COLUMN_OPTIONS),
           sortable: column.enableSorting,
         },
       ]),

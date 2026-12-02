@@ -7,6 +7,7 @@ import type { RowActionRule } from "../../types/row-action";
 import type { AnyFieldRule } from "../../types/row-action-operators";
 import { TableViewMeta } from "../meta";
 import { assertRowRule } from "./row-rule-shape";
+import { ownEntry } from "../../../internal/own-entry";
 import { servesRoute } from "./tabs";
 import type {
   TableViewEmptyStateSerialized,
@@ -95,7 +96,9 @@ export function serializeFooter<T extends object>(
 ): TableViewFooterSerialized | undefined {
   if (!footer) return undefined;
   const { summary, ...texts } = footer;
-  const legendColumn = footer.legend ? meta.columns[footer.legend] : undefined;
+  const legendColumn = footer.legend
+    ? ownEntry(meta.columns, footer.legend)
+    : undefined;
   if (
     footer.legend &&
     (!legendColumn || getDataTypeId(legendColumn.type) !== LEGEND_TYPE_ID)
