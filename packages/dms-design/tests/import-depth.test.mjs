@@ -168,3 +168,22 @@ await test("a Tokens Studio value that expands through more than 64 references i
   );
   assert.match(leftoverOf(looping, "global: c")?.reason ?? "", /64/u);
 });
+
+await test("applying a proposal whose token target is more than 64 names deep is refused with a DesignError naming the limit, never a stack overflow; a writer that builds the token tree by recursion fails it", () => {
+  const proposal = importTailwind("@theme { --spacing-x: 4px; }");
+  for (const names of [65, 20000]) {
+    const path = Array.from({ length: names }, () => "a").join(".");
+    const edited = {
+      ...proposal,
+      rows: proposal.rows.map((row) => ({
+        ...row,
+        target: { kind: "token", path },
+      })),
+    };
+    const issues = issuesOf(() => applyImport(edited));
+    assert.ok(
+      issues.some((issue) => issue.message.includes("64")),
+      `${names}: ${issues.map((issue) => issue.message).join("; ")}`,
+    );
+  }
+});
