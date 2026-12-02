@@ -3,7 +3,8 @@
  * takes with the values each one allows, and the slots it may fill. A
  * composition is data a page or a mockup carries, so this contract is closed:
  * a name outside it, a prop it does not list, a value outside a prop's rule or
- * a slot it does not declare is refused, node by node, and a composition of
+ * a slot it does not declare is refused, node by node, as is a prop value
+ * nested more than {@link MAX_COMPOSITION_DEPTH} levels deep, and a composition of
  * more than {@link MAX_COMPOSITION_NODES} atoms, or nested more than
  * {@link MAX_COMPOSITION_DEPTH} levels deep, is refused whole.
  *
@@ -315,38 +316,16 @@ function checkAtom(node: ParsedNode<unknown>, context: z.RefinementCtx): void {
   checkSlots(atom, contract, node, context);
 }
 
-function nodeSchema<Child extends z.ZodType>(child: Child) {
-  return z
-    .strictObject({
-      component: z.string(),
-      props: z.record(z.string(), z.json()).optional(),
-      children: z.array(child).optional(),
-      slots: z.record(z.string(), z.array(child)).optional(),
-    })
-    .superRefine(checkAtom);
-}
-
-/**
- * One node of a composition, its children left unchecked: its atom, its props
- * and the slots it fills. The renderer reads a composition node by node with
- * it, to draw an issue in place of each node it refuses.
- */
-export const compositionNodeSchema = nodeSchema(z.json());
-
-/** A node of a composition: an atom with its props and its slots' children. */
-export type CompositionNode = ParsedNode<CompositionChild>;
-
-/** A child of a composition node: another node, or a line of text. */
-export type CompositionChild = CompositionNode | string;
-
-const compositionChildSchema: z.ZodType<CompositionChild, CompositionChild> =
-  z.lazy(() => z.union([text, compositionDeepSchema]));
-
-const compositionDeepSchema: z.ZodType<CompositionNode, CompositionNode> =
-  z.lazy(() => nodeSchema(compositionChildSchema));
-
-function isNode(child: CompositionChild): child is CompositionNode {
-  return !text.safeParse(child).success;
+function nestsPastTheCap<Value>(
+  value: Value,
+  under: (value: Value) => Value[],
+): boolean {
+  let level = [value];
+  for (let depth = 1; level.length > 0; depth += 1) {
+    if (depth > MAX_COMPOSITION_DEPTH) return true;
+    level = level.flatMap(under);
+  }
+  return false;
 }
 
 const nestingNode = z.looseObject({
@@ -370,12 +349,65 @@ function nodesUnder(value: unknown): unknown[] {
 export function nestsTooDeep(
   tree: CompositionChild | z.core.util.JSONType,
 ): boolean {
-  let level: unknown[] = [tree];
-  for (let depth = 1; level.length > 0; depth += 1) {
-    if (depth > MAX_COMPOSITION_DEPTH) return true;
-    level = level.flatMap(nodesUnder);
-  }
-  return false;
+  return nestsPastTheCap(tree, nodesUnder);
+}
+
+const jsonContainer = z.union([
+  z.array(z.unknown()),
+  z.record(z.string(), z.unknown()),
+]);
+
+function containersUnder(value: unknown): unknown[] {
+  const container = jsonContainer.safeParse(value);
+  if (!container.success) return [];
+  return Object.values(container.data).filter(
+    (child) => jsonContainer.safeParse(child).success,
+  );
+}
+
+const propValue = z.preprocess((value: z.core.util.JSONType, context) => {
+  if (nestsPastTheCap(value, containersUnder))
+    refuse(
+      context,
+      "invalid_prop",
+      [],
+      `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+    );
+  return value;
+}, z.json());
+
+function nodeSchema<Child extends z.ZodType>(child: Child) {
+  return z
+    .strictObject({
+      component: z.string(),
+      props: z.record(z.string(), propValue).optional(),
+      children: z.array(child).optional(),
+      slots: z.record(z.string(), z.array(child)).optional(),
+    })
+    .superRefine(checkAtom);
+}
+
+/**
+ * One node of a composition, its children left unchecked: its atom, its props
+ * and the slots it fills. The renderer reads a composition node by node with
+ * it, to draw an issue in place of each node it refuses.
+ */
+export const compositionNodeSchema = nodeSchema(z.unknown());
+
+/** A node of a composition: an atom with its props and its slots' children. */
+export type CompositionNode = ParsedNode<CompositionChild>;
+
+/** A child of a composition node: another node, or a line of text. */
+export type CompositionChild = CompositionNode | string;
+
+const compositionChildSchema: z.ZodType<CompositionChild, CompositionChild> =
+  z.lazy(() => z.union([text, compositionDeepSchema]));
+
+const compositionDeepSchema: z.ZodType<CompositionNode, CompositionNode> =
+  z.lazy(() => nodeSchema(compositionChildSchema));
+
+function isNode(child: CompositionChild): child is CompositionNode {
+  return !text.safeParse(child).success;
 }
 
 function countNodes(node: CompositionNode): number {

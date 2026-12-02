@@ -121,31 +121,6 @@ describe("[unit] mockup composition node", () => {
     ).to.deep.equal(["/pages/0/tree/0/options/tree"]);
   });
 
-  it(`accepts atoms nested ${MAX_COMPOSITION_DEPTH} deep and refuses one level more, at the tree, however deep (fails when the depth is uncapped or a deep tree overflows the stack)`, () => {
-    const nestedOf = (depth: number) => ({
-      tree: Array.from({ length: depth - 1 }).reduce<Json>(
-        (child) => ({ component: "DmsVStack", children: [child] }),
-        pill,
-      ),
-    });
-    expect(
-      ValidateBlockOptions("Composition", nestedOf(MAX_COMPOSITION_DEPTH)),
-    ).to.deep.equal({ valid: true });
-    for (const depth of [MAX_COMPOSITION_DEPTH + 1, 5000]) {
-      expect(
-        ValidateBlockOptions("Composition", nestedOf(depth)),
-      ).to.deep.equal({
-        valid: false,
-        issues: [
-          {
-            pointer: "/tree",
-            message: `a composition nests its atoms ${MAX_COMPOSITION_DEPTH} levels deep at most: flatten it, or draw the rest with a sketch`,
-          },
-        ],
-      });
-    }
-  });
-
   it("is a node of a version 1 spec, which the shipped JSON Schema describes atom by atom (fails when the schema refuses a composition, or lets an attack through)", () => {
     const validate = new Ajv2020({ validateFormats: false }).compile(
       MOCKUP_SPEC_SCHEMA,
@@ -211,5 +186,59 @@ describe("[unit] a spec written for a newer DMS", () => {
     expect(issue.path).to.equal("/pages/0/tree/0/type");
     expect(issue.message).to.include(`in DMS ${await dmsVersion()}`);
     expect(issue.message).to.include("a newer DMS");
+  });
+});
+
+describe("[unit] how deep a composition nests", () => {
+  it(`accepts atoms nested ${MAX_COMPOSITION_DEPTH} deep and refuses one level more, at the tree, however deep (fails when the depth is uncapped or a deep tree overflows the stack)`, () => {
+    const nestedOf = (depth: number) => ({
+      tree: Array.from({ length: depth - 1 }).reduce<Json>(
+        (child) => ({ component: "DmsVStack", children: [child] }),
+        pill,
+      ),
+    });
+    expect(
+      ValidateBlockOptions("Composition", nestedOf(MAX_COMPOSITION_DEPTH)),
+    ).to.deep.equal({ valid: true });
+    for (const depth of [MAX_COMPOSITION_DEPTH + 1, 5000]) {
+      expect(
+        ValidateBlockOptions("Composition", nestedOf(depth)),
+      ).to.deep.equal({
+        valid: false,
+        issues: [
+          {
+            pointer: "/tree",
+            message: `a composition nests its atoms ${MAX_COMPOSITION_DEPTH} levels deep at most: flatten it, or draw the rest with a sketch`,
+          },
+        ],
+      });
+    }
+  });
+
+  it(`refuses a prop value nested more than ${MAX_COMPOSITION_DEPTH} levels deep at the prop, however deep (fails when a prop's depth is uncapped or overflows the stack)`, () => {
+    const labelOf = (depth: number) => ({
+      tree: {
+        component: "DmsStatusPill",
+        props: {
+          label: Array.from({ length: depth }).reduce<Json>(
+            (value) => [value],
+            "Gold",
+          ),
+        },
+      },
+    });
+    for (const depth of [MAX_COMPOSITION_DEPTH + 1, 3000]) {
+      expect(ValidateBlockOptions("Composition", labelOf(depth))).to.deep.equal(
+        {
+          valid: false,
+          issues: [
+            {
+              pointer: "/tree/props/label",
+              message: `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+            },
+          ],
+        },
+      );
+    }
   });
 });
