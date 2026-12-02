@@ -4,6 +4,7 @@ import { markRaw, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
 import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
+import PreviewFixtureData from "../../build/components/block-preview/PreviewFixtureData.vue";
 import {
   previewHeader,
   previewNavigation,
@@ -297,16 +298,20 @@ onMounted(async () => {
         :class="component.id === fillingId && FILL_COLUMN_CLASS"
         data-dms-preview-block
       >
-        <DmsRecursiveComponent
-          :component="component"
-          :page-id="liveRoots.get(component.id)?.page ?? pageId"
-          :component-id="
-            liveRoots.get(component.id)?.key ??
-            childComponentId(componentId, component.id)
-          "
-          :layout-path="component.id"
-          :route-params="routeParams"
-        />
+        <PreviewFixtureData
+          :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
+        >
+          <DmsRecursiveComponent
+            :component="component"
+            :page-id="liveRoots.get(component.id)?.page ?? pageId"
+            :component-id="
+              liveRoots.get(component.id)?.key ??
+              childComponentId(componentId, component.id)
+            "
+            :layout-path="component.id"
+            :route-params="routeParams"
+          />
+        </PreviewFixtureData>
       </div>
     </div>
   </div>

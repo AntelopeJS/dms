@@ -1,3 +1,14 @@
+import type { InjectionKey } from "vue";
+
+/**
+ * Set on the blocks a mockup's spec writes, in a preview drawn on fixtures:
+ * a stored file their values name is fixture data, so it resolves to no file
+ * and is never read from the site's file routes.
+ */
+export const FIXTURE_DATA_KEY: InjectionKey<boolean> = Symbol(
+  "dms-preview-fixture-data",
+);
+
 /** The query `/dms-preview` reads to draw a mockup on its fixtures alone, and its value. */
 export const FIXTURES_ONLY_QUERY = "fixtures";
 export const FIXTURES_ONLY_VALUE = "only";
@@ -63,8 +74,9 @@ export type PolicyLocation = Pick<Location, "origin" | "host" | "protocol">;
  * which pages a mockup draws: the real blocks of a registered page read their
  * page's routes and their module's. What keeps a block the spec writes off
  * those routes is the check of each node, not this policy: a node that is not
- * a real block is refused a URL under them (`resolvePreviewTree`), and a block
- * that needs a controller is refused. Scripts stay the dashboard's own: the
+ * a real block is refused a URL under them (`resolvePreviewTree`), a block
+ * that needs a controller is refused, and a stored file its values name is
+ * never read ({@link FIXTURE_DATA_KEY}). Scripts stay the dashboard's own: the
  * frame loads block code after the policy is set, and no value a block draws
  * becomes a script.
  */
