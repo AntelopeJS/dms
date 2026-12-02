@@ -8,6 +8,8 @@ import { z } from "zod";
 import { assertApiErrorPresentation } from "./check-api-error-presentation.mjs";
 import "./test-api-error-presentation.mjs";
 import { assertDmsComponents } from "./check-dms-components.mjs";
+import { assertAtomKeysDocumented, assertCardFrames } from "./check-atoms.mjs";
+import "./test-atoms.mjs";
 import "./test-dms-components.mjs";
 import "./check-autoimport-boundaries.mjs";
 import "./test-autoimport-boundaries.mjs";
@@ -530,24 +532,6 @@ function checkVitestPragmas() {
   );
 }
 
-const CARD_ATOM = join(LAYERS_DIR, "dms-ui/app/build/atoms/card.ts");
-
-/** A card frame drawn without the card atom would not read `ui.card`. */
-function checkCardFrames() {
-  const frames = sources.flatMap(({ file, source }) =>
-    file === CARD_ATOM
-      ? []
-      : [...source.matchAll(/(?<![\w-])dms-card(?:--[a-z]+)?(?![\w-])/g)].map(
-          (match) => `${relative(LAYERS_DIR, file)}:${match[0]}`,
-        ),
-  );
-  assert.deepEqual(
-    frames,
-    [],
-    "Draw a card frame with DMS_CARD from build/atoms/card.ts, which reads ui.card",
-  );
-}
-
 /** @type {[string, () => unknown][]} */
 const CHECKS = [
   ["API error presentation", () => assertApiErrorPresentation([LAYERS_DIR])],
@@ -569,7 +553,21 @@ const CHECKS = [
   ["onboarding page meta", checkOnboardingPageMeta],
   ["vitest environment pragmas", checkVitestPragmas],
   ["legal identifier rule parity", checkLegalIdentifierParity],
-  ["card frames from the card atom", checkCardFrames],
+  [
+    "card frames from the card atom",
+    () => assertCardFrames({ layersDir: LAYERS_DIR, sources }),
+  ],
+  [
+    "atom keys in the theming guide",
+    () =>
+      assertAtomKeysDocumented({
+        atoms: join(LAYERS_DIR, "dms-ui/app/build/atoms/atoms.ts"),
+        guide: join(
+          ROOT,
+          "../docs/05.extending-the-dashboard/04.theming-and-branding.md",
+        ),
+      }),
+  ],
 ];
 
 for (const [name, check] of CHECKS) {
