@@ -21,7 +21,7 @@ export type PaletteStep = (typeof PALETTE_STEPS)[number];
 
 /** A palette made from one color: the color on its step, the ten others in OKLCH. */
 export interface GeneratedPalette {
-  /** The step that holds the given color, the one nearest its lightness. */
+  /** The step that holds the given color: the one asked, else the one nearest its lightness. */
   readonly anchor: PaletteStep;
   readonly steps: Readonly<Record<PaletteStep, ColorValue>>;
 }
@@ -55,15 +55,19 @@ function nearestStep(lightness: number): number {
 
 /**
  * Makes the eleven steps of a palette from one color. The color goes
- * unchanged on the step whose lightness is nearest its own, not always on
- * 500, so a near-black or near-white color keeps a full palette. The other
- * steps keep its hue, follow the lightness of a Tailwind palette shifted
- * toward the color, and scale its chroma, lowered where sRGB cannot show it.
- * Lightness falls from 50 to 950.
+ * unchanged on `step` when given, else on the step whose lightness is
+ * nearest its own, not always on 500, so a near-black or near-white color
+ * keeps a full palette. The other steps keep its hue, follow the lightness
+ * of a Tailwind palette shifted toward the color, and scale its chroma,
+ * lowered where sRGB cannot show it. Lightness falls from 50 to 950.
  */
-export function generatePalette(color: ColorValue): GeneratedPalette {
+export function generatePalette(
+  color: ColorValue,
+  step?: PaletteStep,
+): GeneratedPalette {
   const seed = toOklch(color);
-  const anchor = nearestStep(seed.l);
+  const anchor =
+    step === undefined ? nearestStep(seed.l) : PALETTE_STEPS.indexOf(step);
   const shift = seed.l - STEP_LIGHTNESS[anchor];
   const at = (index: number): ColorValue => {
     if (index === anchor) return color;

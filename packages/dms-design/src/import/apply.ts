@@ -2,11 +2,13 @@ import { ROLES, type Role } from "../axes";
 import type { ColorValue } from "../color";
 import { compileDesign } from "../compile";
 import { DesignError } from "../design-error";
+import { dmsDefaultDesign } from "../dms-default";
 import { type DesignEnvelope, THEME_FILE } from "../envelope";
 import type { JsonObject, JsonValue } from "../json";
 import { compareNames } from "../natural-order";
-import { generatePalette, PALETTE_STEPS } from "../palette";
+import { generatePalette, PALETTE_STEPS, type PaletteStep } from "../palette";
 import { parseDesign } from "../read-design";
+import { paletteTokens } from "../role-palettes";
 import { dtcgValue } from "../token-json";
 import type { TokenType, TypedValue } from "../token-values";
 import {
@@ -140,6 +142,10 @@ class Writer {
 
   place(row: string, path: string): void {
     if (!this.#placements.has(row)) this.#placements.set(row, path);
+  }
+
+  has(context: ImportContext, path: string): boolean {
+    return this.#written.get(context)?.has(path) ?? false;
   }
 
   write(context: ImportContext, path: string, entry: Entry): void {
@@ -313,7 +319,7 @@ function chooseRoles(proposal: ImportProposal, writer: Writer): RoleChoice {
 function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   const palette = generatePalette(seed.color);
   for (const step of PALETTE_STEPS) {
-    writer.write("base", `color.${role}.${step}`, {
+    writer.write("base", `color.${paletteTokens(role)}.${step}`, {
       type: "color",
       value: dtcgValue({ type: "color", value: palette.steps[step] }),
     });
@@ -324,6 +330,36 @@ function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
     type: "color",
     value: `{color.${role}.${palette.anchor}}`,
   });
+}
+
+function completePalette(
+  writer: Writer,
+  rows: readonly ImportRow[],
+  palette: string,
+): void {
+  const distance = (step: PaletteStep) => Math.abs(Number(step) - 500);
+  const given = rows
+    .flatMap((row) =>
+      row.target?.kind === "palette" && row.target.palette === palette
+        ? [{ step: row.target.step, seed: writer.seed(row) }]
+        : [],
+    )
+    .toSorted((first, second) => distance(first.step) - distance(second.step))
+    .find(({ seed }) => seed !== undefined);
+  if (given?.seed === undefined) return;
+  const generated = generatePalette(given.seed.color, given.step);
+  for (const step of PALETTE_STEPS) {
+    const path = `color.${paletteTokens(palette)}.${step}`;
+    if (
+      writer.has("base", path) ||
+      (writer.has("light", path) && writer.has("dark", path))
+    )
+      continue;
+    writer.write("base", path, {
+      type: "color",
+      value: dtcgValue({ type: "color", value: generated.steps[step] }),
+    });
+  }
 }
 
 function designFiles(
@@ -344,7 +380,9 @@ function designFiles(
 /**
  * Writes the design system an import proposal describes: each placed row as
  * a token in the files of its contexts, and the palette of each role in
- * `theme.json`. A role given one color gets a palette generated from it.
+ * `theme.json`. A role given one color gets a palette generated from it,
+ * and a role on an imported palette that lacks steps gets them generated
+ * from its given step nearest 500.
  * The role's variable, such as `ui.primary`, is that color in light, or in
  * dark when the source gives it only there; a single-mode source counts as
  * light. The other contexts follow the generated palette through the DMS
@@ -353,7 +391,7 @@ function designFiles(
  * resolver's contrast contexts apply to both themes. The brand, vision and
  * input roles of `current` are kept. Returns `theme.json`, the resolver
  * document and the token files it lists; throws a {@link DesignError} when
- * the result does not compile, such as a row mapped to a token that another
+ * the result does not compile over the DMS default, such as a row mapped to a token that another
  * row's path makes a group.
  */
 export function applyImport(
@@ -369,6 +407,11 @@ export function applyImport(
     if (row.target !== undefined) writer.writeRow(row, targetPath(row.target));
   }
   for (const [role, seed] of generated) writeGenerated(writer, role, seed);
+  for (const role of ROLES) {
+    const palette = roles[role];
+    if (palette !== undefined && !generated.has(role))
+      completePalette(writer, proposal.rows, palette);
+  }
   const tokenFiles = writer.files();
   const written: DesignEnvelope = {
     resolver: tokenFiles.size > 0 ? RESOLVER_FILE : undefined,
@@ -377,6 +420,10 @@ export function applyImport(
   const files = designFiles(tokenFiles, { ...current, ...written });
   const checked = designFiles(tokenFiles, written);
   const design = parseDesign((file) => checked.get(file));
-  if (design !== undefined) compileDesign([design]);
+  const dms = dmsDefaultDesign();
+  compileDesign(
+    design === undefined ? dms.sources : [...dms.sources, design],
+    dms,
+  );
   return Object.fromEntries(files);
 }

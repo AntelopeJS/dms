@@ -210,7 +210,7 @@ Each import reads one format and returns a proposal for the person to check befo
 
 A source over 16,000,000 characters, nesting past 64 levels or a written token path past 64 names is a `DesignError`; past 64 aliases, nested parentheses or expanded references, or 1024 expanded characters, a value is a leftover. Names map onto the DMS variables through a table when the source follows shadcn/ui, Material 3 or iOS, at confidence 1. Other names get a guess from their words, at 0.7 at most. Light, dark and the high-contrast modes become contexts. A Figma mode the DMS has no context for, such as medium contrast or another color theme, is a leftover.
 
-`applyImport(proposal, current)` returns the files of the design system the proposal describes: `theme.json`, `tokens/design.resolver.json` and the token files the resolver lists. It keeps the brand, the vision and the input roles of `current`, and throws a `DesignError` when the result does not compile. A role given one color gets a palette named after the role. The role's variable, such as `ui.primary`, is that color in light, or in dark when the source gives it only there; a source with one mode counts as light. Dark follows the palette through the DMS formulas.
+`applyImport(proposal, current)` returns the files of the design system the proposal describes: `theme.json`, `tokens/design.resolver.json` and the token files the resolver lists. It keeps the brand, the vision and the input roles of `current`, and throws a `DesignError` when the result does not compile over the DMS default, as the dashboard compiles it. A role given one color gets a palette named after the role. A role on an imported palette that lacks steps gets them generated from its given step nearest 500. An imported `neutral` palette becomes `old-neutral`, the one the neutral role reads. The role's variable, such as `ui.primary`, is that color in light, or in dark when the source gives it only there; a source with one mode counts as light. Dark follows the palette through the DMS formulas.
 
 `summarizeImport(proposal)` counts the values on each tier. `reviewImport(proposal)` lists what would look wrong once applied: no primary, no dark values, a role color that is almost white or almost black, translucent text, or a font that arrives without its files.
 
@@ -225,7 +225,7 @@ console.log(Object.keys(files));
 
 ## Make a palette from one color
 
-`generatePalette(color)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
+`generatePalette(color, step?)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on `step` when given, else on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
 
 ## Export a design system
 
