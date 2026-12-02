@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { fakeDesign } from "./helpers/mockup-design-backend";
 import {
   flush,
@@ -25,7 +26,7 @@ async function settle(): Promise<void> {
   for (let round = 0; round < 6; round += 1) await flush();
 }
 
-const CUSTOMERS = {
+const CUSTOMERS: MockupSpecPage = {
   id: "customers",
   title: "Customers",
   tree: [
