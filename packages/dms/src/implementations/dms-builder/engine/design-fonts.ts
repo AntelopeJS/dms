@@ -1,14 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { DesignSource } from "@antelopejs/dms-design";
 import {
-  FONT_PACKAGES_URL,
+  type DesignSource,
   FONT_SUBSET_NAMES,
   type FontSubset,
   HOSTED_FONTS,
   type HostedFont,
-} from "./font-catalog";
+} from "@antelopejs/dms-design";
 import { isString } from "./scalar-guards";
+
+/** Where the packages of the hosted fonts are fetched from: jsDelivr's mirror of npm. */
+const FONT_PACKAGES_URL = "https://cdn.jsdelivr.net/npm/@fontsource-variable";
 
 /** Where the files of the hosted fonts go, in the design directory. */
 export const FONT_DIRECTORY = "fonts";

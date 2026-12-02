@@ -1,3 +1,4 @@
+import { HOSTED_FONTS } from "@antelopejs/dms-design";
 import {
   CreateFrontendLayer,
   type DesignStructure,
@@ -5,7 +6,6 @@ import {
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
-import { HOSTED_FONTS } from "../../implementations/dms-builder/engine/font-catalog";
 import { JsonObjectSchema } from "../json";
 import { defineTool, textResult } from "../tool";
 import { opResult, withEscalationNote } from "./builder-shared";
