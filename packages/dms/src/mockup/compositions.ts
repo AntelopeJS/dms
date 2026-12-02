@@ -97,7 +97,7 @@ function readText(text: string): DefinitionRead {
   }
 }
 
-/** The named composition `name` of the project, or undefined when it has no such file. */
+/** The named composition `name` of the project, or undefined when `name` is no composition name or the project has no such file. */
 export async function readDefinitionFile(
   projectRoot: string,
   name: string,
