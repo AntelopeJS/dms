@@ -77,17 +77,17 @@ const PALETTE = z.string().nullable().optional();
 const LOGO_PATH = z.string().nullable().optional();
 
 const LOGO_MODES = z
-  .object({ light: LOGO_PATH, dark: LOGO_PATH })
+  .strictObject({ light: LOGO_PATH, dark: LOGO_PATH })
   .nullable()
   .optional();
 
 const THEME_PATCH = z
-  .object({
+  .strictObject({
     brand: z
-      .object({
+      .strictObject({
         name: z.string().nullable().optional(),
         logo: z
-          .object({
+          .strictObject({
             alt: z.string().nullable().optional(),
             default: LOGO_MODES,
             collapsed: LOGO_MODES,
@@ -103,7 +103,7 @@ const THEME_PATCH = z
       .nullable()
       .optional(),
     roles: z
-      .object({
+      .strictObject({
         primary: PALETTE,
         secondary: PALETTE,
         success: PALETTE,
@@ -130,7 +130,7 @@ const THEME_PATCH = z
 
 const TOKEN_PATCH = JsonObjectSchema.optional();
 
-const LOGO_UPLOAD = z.object({
+const LOGO_UPLOAD = z.strictObject({
   slot: z.enum(["default", "collapsed", "email", "favicon"]),
   mode: z.enum(["light", "dark"]),
   contentType: z
@@ -150,7 +150,7 @@ const updateDesign = defineTool({
     `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the role palettes, and the light and dark values that changed (\`null\` when gone).`,
   ),
   effect: "builder",
-  input: z.object({
+  input: z.strictObject({
     action: z
       .string()
       .describe(
@@ -165,7 +165,11 @@ const updateDesign = defineTool({
         "The brand vision, in Markdown, at most 2,000 characters: what an agent reads before it designs. `null` removes it.",
       ),
     tokens: z
-      .object({ base: TOKEN_PATCH, light: TOKEN_PATCH, dark: TOKEN_PATCH })
+      .strictObject({
+        base: TOKEN_PATCH,
+        light: TOKEN_PATCH,
+        dark: TOKEN_PATCH,
+      })
       .optional()
       .describe("A merge patch over each file of `document.tokens`."),
     uploads: z
