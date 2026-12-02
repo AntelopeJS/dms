@@ -121,18 +121,27 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
     expect(theme).to.have.nested.property("brand.logo.alt", "Console");
   });
 
-  it("reports every value the moved palette and roles change, as design/ compiles it", async () => {
+  it("reports every value the moved palette and roles change, as design/ compiles it and Nuxt UI derives it", async () => {
     const { changed } = (await migrated(fixture("console"))).updated;
     const compiled = compiledDesign();
-    for (const mode of ["light", "dark"] as const) {
-      for (const step of [
+    for (const [mode, step] of [
+      ["light", 500],
+      ["dark", 400],
+    ] as const) {
+      for (const shade of [
         50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
       ]) {
-        expect(changed[mode]).to.have.property(`--color-cloud-${step}`);
+        expect(changed[mode]).to.have.property(`--color-cloud-${shade}`);
       }
-      expect(changed[mode]).to.have.property("--ui-primary");
+      expect(changed[mode]).to.include.keys("--ui-primary", "--ui-assistant");
+      const compiledAs = (variable: string) =>
+        variable === "--ui-assistant" || variable === "--ui-secondary"
+          ? `--ui-color-secondary-${step}`
+          : variable.replace("--ui-color-assistant-", "--ui-color-secondary-");
       for (const [variable, value] of Object.entries(changed[mode])) {
-        expect(value, variable).to.equal(compiled.resolved[mode][variable]);
+        expect(value, variable).to.equal(
+          compiled.resolved[mode][compiledAs(variable)],
+        );
       }
     }
   });

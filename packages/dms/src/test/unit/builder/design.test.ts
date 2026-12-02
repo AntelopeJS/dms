@@ -81,7 +81,11 @@ describe("a project without design/", function () {
       await UpdateDesign(update({ theme: { roles: { primary: "violet" } } })),
       "UpdateDesign",
     );
-    expect(updated.colors).to.deep.equal({ ...DMS_ROLES, primary: "violet" });
+    expect(updated.colors).to.deep.equal({
+      ...DMS_ROLES,
+      primary: "violet",
+      assistant: "violet",
+    });
     expect(designFileNames()).to.deep.equal(["theme.json"]);
     expect(readDesignJson("theme.json")).to.deep.equal({
       roles: { primary: "violet" },
@@ -90,6 +94,27 @@ describe("a project without design/", function () {
     expect(design.exists).to.equal(true);
     expect(design.version).to.equal(updated.version);
     expect(design.compiled.colors.primary).to.equal("violet");
+  });
+
+  it("answers the palette and the variables of an input role it repoints; an answer that lists the roles alone fails it", async () => {
+    const updated = expectOk(
+      await UpdateDesign(
+        update({ theme: { inputRoles: { assistant: "info" } } }),
+      ),
+      "UpdateDesign",
+    );
+    expect(updated.colors).to.include({ info: "cyan", assistant: "cyan" });
+    const { values } = expectOk(await GetDesign(), "GetDesign").compiled;
+    for (const [mode, step] of [
+      ["light", 500],
+      ["dark", 400],
+    ] as const) {
+      const cyan = values[mode][`--ui-color-info-${step}`];
+      expect(updated.changed[mode]).to.include({
+        [`--ui-color-assistant-${step}`]: cyan,
+        "--ui-assistant": cyan,
+      });
+    }
   });
 });
 

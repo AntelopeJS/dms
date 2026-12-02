@@ -14,6 +14,7 @@ import {
 } from "@antelopejs/dms-design";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type {
+  ColorMode,
   CompiledDesignValues,
   FileChange,
   DesignDocument,
@@ -200,14 +201,57 @@ function parseTexts(
   return parseDesign((file) => texts.get(file) ?? undefined);
 }
 
+function dashboardColors(compiled: CompiledDesign): DesignUpdated["colors"] {
+  const colors: DesignUpdated["colors"] = {};
+  for (const [role, palette] of Object.entries(compiled.uiColors)) {
+    if (palette !== undefined) colors[role] = palette;
+  }
+  for (const [inputRole, role] of Object.entries(compiled.inputRoles)) {
+    const palette = compiled.uiColors[role];
+    if (palette !== undefined) colors[inputRole] = palette;
+  }
+  return colors;
+}
+
+function dashboardValues(
+  compiled: CompiledDesign,
+  mode: ColorMode,
+): Map<string, string> {
+  const resolved = Object.entries(compiled.resolved[mode]);
+  const values = new Map(resolved);
+  const derive = (variable: string, value: string | undefined) => {
+    if (value !== undefined && !values.has(variable)) {
+      values.set(variable, value);
+    }
+  };
+  for (const [inputRole, role] of Object.entries(compiled.inputRoles)) {
+    const prefix = `--ui-color-${role}-`;
+    for (const [variable, value] of resolved) {
+      if (variable.startsWith(prefix)) {
+        derive(
+          `--ui-color-${inputRole}-${variable.slice(prefix.length)}`,
+          value,
+        );
+      }
+    }
+  }
+  const step = mode === "light" ? 500 : 400;
+  for (const color of Object.keys(dashboardColors(compiled))) {
+    if (color !== "neutral") {
+      derive(`--ui-${color}`, values.get(`--ui-color-${color}-${step}`));
+    }
+  }
+  return values;
+}
+
 function changedValues(
   before: CompiledDesign,
   after: CompiledDesign,
 ): DesignUpdated["changed"] {
   const changed: DesignUpdated["changed"] = { light: {}, dark: {} };
   for (const mode of COLOR_MODES) {
-    const old = new Map(Object.entries(before.resolved[mode]));
-    for (const [variable, value] of Object.entries(after.resolved[mode])) {
+    const old = dashboardValues(before, mode);
+    for (const [variable, value] of dashboardValues(after, mode)) {
       if (old.get(variable) !== value) changed[mode][variable] = value;
       old.delete(variable);
     }
@@ -328,12 +372,12 @@ function updatedResult(
     ok: true,
     data: {
       version: designVersion(written),
-      colors: { ...after.uiColors },
+      colors: dashboardColors(after),
       changed: isCompiled(before)
         ? changedValues(before, after)
         : {
-            light: { ...after.resolved.light },
-            dark: { ...after.resolved.dark },
+            light: Object.fromEntries(dashboardValues(after, "light")),
+            dark: Object.fromEntries(dashboardValues(after, "dark")),
           },
     },
     changes,
