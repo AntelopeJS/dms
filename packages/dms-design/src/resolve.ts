@@ -37,6 +37,8 @@ export type ResolvedToken = TypedValue & {
 
 const ALIAS_DEPTH = 64;
 
+const ALIAS_DEPTH_MESSAGE = `is more than ${ALIAS_DEPTH} aliases deep: a chain of aliases holds at most ${ALIAS_DEPTH}`;
+
 type RawPart =
   | ColorValue
   | DimensionValue
@@ -63,7 +65,8 @@ function appliesTo(
 
 class AliasResolver {
   readonly #done = new Map<string, TypedValue | undefined>();
-  readonly #stack: string[] = [];
+  readonly #aliases = new Map<string, number>();
+  readonly #stack: { readonly path: string; aliases: number }[] = [];
 
   constructor(
     private readonly declared: ReadonlyMap<string, SourceToken>,
@@ -74,27 +77,31 @@ class AliasResolver {
     if (this.#done.has(path)) return this.#done.get(path);
     const source = this.declared.get(path);
     if (source === undefined) return undefined;
-    const start = this.#stack.indexOf(path);
+    const start = this.#stack.findIndex((frame) => frame.path === path);
     if (start !== -1) {
+      const cycle = this.#stack.slice(start).map((frame) => frame.path);
       this.report(
         source,
-        `is part of an alias cycle: ${[...this.#stack.slice(start), path].join(" -> ")}`,
+        `is part of an alias cycle: ${[...cycle, path].join(" -> ")}`,
       );
       return undefined;
     }
     if (this.#stack.length > ALIAS_DEPTH) {
-      this.report(
-        source,
-        `is more than ${ALIAS_DEPTH} aliases deep: a chain of aliases holds at most ${ALIAS_DEPTH}`,
-      );
+      this.report(source, ALIAS_DEPTH_MESSAGE);
       return undefined;
     }
-    this.#stack.push(path);
-    const value =
+    const frame = { path, aliases: 0 };
+    this.#stack.push(frame);
+    const resolved =
       source.value.kind === "alias"
         ? this.alias(source, source.value)
         : this.literal(source, source.value);
     this.#stack.pop();
+    const value = frame.aliases > ALIAS_DEPTH ? undefined : resolved;
+    if (resolved !== undefined && value === undefined) {
+      this.report(source, ALIAS_DEPTH_MESSAGE);
+    }
+    this.#aliases.set(path, frame.aliases);
     this.#done.set(path, value);
     return value;
   }
@@ -113,6 +120,13 @@ class AliasResolver {
       return undefined;
     }
     const target = this.token(path);
+    const frame = this.#stack.at(-1);
+    if (frame !== undefined) {
+      frame.aliases = Math.max(
+        frame.aliases,
+        (this.#aliases.get(path) ?? 0) + 1,
+      );
+    }
     if (
       target !== undefined &&
       expected !== undefined &&

@@ -113,3 +113,37 @@ await test("a chain of more than 64 token aliases is refused where it passes the
   assert.ok(issues.length > 0);
   assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
 });
+
+/**
+ * @param {number} aliases
+ * @param {"first" | "last"} literal
+ * @returns {Record<string, object>}
+ */
+const aliasChain = (aliases, literal) =>
+  Object.fromEntries(
+    Array.from({ length: aliases + 1 }, (_, index) => {
+      const end = literal === "first" ? 0 : aliases;
+      const next = literal === "first" ? index - 1 : index + 1;
+      return [
+        `n${index}`,
+        index === end ? { $value: 1 } : { $value: `{n${next}}` },
+      ];
+    }),
+  );
+
+await test("a chain of token aliases holds 64 and refuses 65 or 5000 whichever end the resolver reaches first; a bound that counts only the aliases still being resolved, so a chain resolved from its literal end grows without limit, fails it", () => {
+  for (const literal of /** @type {const} */ (["first", "last"])) {
+    const compile = (/** @type {number} */ aliases) => () =>
+      compileDesign([
+        tokensDesign({
+          base: { $type: "number", ...aliasChain(aliases, literal) },
+        }),
+      ]);
+    assert.doesNotThrow(compile(64), `64 aliases, literal ${literal}`);
+    for (const aliases of [65, 5000]) {
+      const issues = issuesOf(compile(aliases));
+      assert.ok(issues.length > 0, `${aliases} aliases, literal ${literal}`);
+      assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
+    }
+  }
+});
