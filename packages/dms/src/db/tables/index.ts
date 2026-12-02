@@ -8,3 +8,4 @@ export * from "./userEmailChanges.table";
 export * from "./userKnownDevices.table";
 export * from "./userNotificationPreferences.table";
 export * from "./userNotifications.table";
+export * from "./mcpActionProposals.table";

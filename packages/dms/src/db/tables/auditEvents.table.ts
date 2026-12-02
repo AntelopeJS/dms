@@ -34,6 +34,8 @@ export class AuditEventRow extends Table {
 
   @Field("string") declare action: AuditAction;
 
+  @Field("string") declare actionId?: string;
+
   @Field("any") declare changedFields: string[];
 
   @Field("any") declare before?: Record<string, JsonValue>;

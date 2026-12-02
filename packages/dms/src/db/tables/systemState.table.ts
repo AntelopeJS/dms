@@ -30,6 +30,9 @@ export class SystemState extends Table {
   /** Language chosen during onboarding for the administrator account. */
   @Field("string") declare default_language?: string;
 
+  /** Whether agents may run dashboard actions through `/dms/mcp`; off unless an owner turns it on. */
+  @Field("boolean") declare agent_actions_enabled?: boolean;
+
   @Index() @Field("date") declare createdAt: Date;
   @Index() @Field("date") declare updatedAt: Date;
 }

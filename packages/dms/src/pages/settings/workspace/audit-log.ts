@@ -48,7 +48,10 @@ function rowOf(event: StoredAuditEvent): AuditLogRow {
     at: event.at.toISOString(),
     table: event.table,
     recordId: event.recordId,
-    action: event.action,
+    action:
+      event.actionId === undefined
+        ? event.action
+        : `${event.action}: ${event.actionId}`,
     changedFields: event.changedFields.join(", "),
     actorId: event.actor.id,
     actor: event.actor.name,

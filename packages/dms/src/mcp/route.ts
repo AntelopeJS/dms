@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import {
   Context,
@@ -11,12 +11,17 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { z } from "zod";
 import { narrowedAccess } from "./access";
+import { answerElicitation } from "./actions/elicitation";
+import type { McpChannel } from "./channel";
 import {
   MCP_CLIENT_ACCESS_HEADER,
+  MCP_CLIENT_CAPABILITIES_HEADER,
   MCP_CLIENT_HEADER,
   MCP_SESSION_HEADER,
   McpClientSchema,
+  declaresElicitation,
 } from "./bridge";
 import { getConfig } from "../config";
 import {
@@ -24,10 +29,14 @@ import {
   memberTokenAuthenticator,
 } from "../implementations/dms-auth/services";
 import { isLoopbackUrl } from "./backend-url";
-import { JsonValueSchema } from "./json";
+import { JsonObjectSchema, JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
+import { sessionCapabilities } from "./session-capabilities";
+import { ACTION_TOOLS } from "./tools/actions";
 import { DATA_TOOLS } from "./tools/data";
+
+const MEMBER_TOOLS = [...DATA_TOOLS, ...ACTION_TOOLS];
 
 const CONTROLLER_LOCATION = "/dms";
 const HANDLER_LOCATION = "mcp";
@@ -60,6 +69,27 @@ const HTTP_FORBIDDEN = 403;
 /** A member call that arrived on no TCP address: its tools would have no origin to read from. */
 const HTTP_MISDIRECTED = 421;
 const JSON_RPC_PARSE_ERROR = -32700;
+const EVENT_STREAM = "text/event-stream";
+/** The header a server names the session it assigned in, as Streamable HTTP defines it. */
+const ASSIGNED_SESSION_HEADER = "Mcp-Session-Id";
+
+const InitializeMessageSchema = z.object({ method: z.literal("initialize") });
+const ClientResponseSchema = z.union([
+  z
+    .object({
+      jsonrpc: z.literal("2.0"),
+      id: z.union([z.string(), z.number()]),
+      result: JsonObjectSchema,
+    })
+    .strict(),
+  z
+    .object({
+      jsonrpc: z.literal("2.0"),
+      id: z.union([z.string(), z.number()]),
+      error: JsonObjectSchema,
+    })
+    .strict(),
+]);
 
 type LocalSession = Extract<McpSession, { access: unknown }>;
 
@@ -166,7 +196,7 @@ async function sessionOf(
       return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
     }
     const member = await memberOf(bearer, origin);
-    return IsHTTPResult(member) ? member : { member, tools: DATA_TOOLS };
+    return IsHTTPResult(member) ? member : { member, tools: MEMBER_TOOLS };
   }
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
@@ -195,6 +225,75 @@ const PARSE_ERROR = {
   error: { code: JSON_RPC_PARSE_ERROR, message: "Parse error" },
 };
 
+function acceptsEventStream(accept: string | undefined): boolean {
+  return (
+    accept?.split(",").some((type) => type.trim().startsWith(EVENT_STREAM)) ===
+    true
+  );
+}
+
+function eventOf(message: JsonValue): string {
+  return `event: message\ndata: ${JSON.stringify(message)}\n\n`;
+}
+
+/**
+ * The answer of one message, switched to an event stream when a tool sends
+ * the client a request before its result: the stream then carries those
+ * requests, then the result, and ends.
+ */
+async function streamedAnswer(
+  answer: (channel: McpChannel) => Promise<JsonValue | undefined>,
+  canElicit: boolean,
+): Promise<HTTPResult> {
+  let stream:
+    | { result: HTTPResult; write(text: string): void; end(): void }
+    | undefined;
+  let onOpen: ((result: HTTPResult) => void) | undefined;
+  const streamOpened = new Promise<HTTPResult>((resolve) => {
+    onOpen = resolve;
+  });
+  const channel: McpChannel = {
+    canElicit,
+    send(message) {
+      if (stream === undefined) {
+        const result = new HTTPResult(HTTP_OK);
+        const writable = result.getWriteStream(EVENT_STREAM, HTTP_OK);
+        stream = {
+          result,
+          write: (text) => writable.write(text),
+          end: () => writable.end(),
+        };
+        onOpen?.(result);
+      }
+      stream.write(eventOf(message));
+    },
+  };
+  const answering = answer(channel);
+  const first = await Promise.race([
+    answering.then((value) => ({ value })),
+    streamOpened.then((result) => ({ result })),
+  ]);
+  if ("result" in first) {
+    void answering
+      .then(
+        (value) => {
+          if (value !== undefined) stream?.write(eventOf(value));
+        },
+        () => undefined,
+      )
+      .finally(() => stream?.end());
+    return first.result;
+  }
+  if (stream !== undefined) {
+    if (first.value !== undefined) stream.write(eventOf(first.value));
+    stream.end();
+    return stream.result;
+  }
+  return first.value === undefined
+    ? new HTTPResult(HTTP_ACCEPTED)
+    : new HTTPResult(HTTP_OK, first.value);
+}
+
 export class McpController extends Controller(CONTROLLER_LOCATION) {
   @Post(HANDLER_LOCATION)
   async answer(
@@ -215,14 +314,47 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);
     }
-    const answer = await answerMcpMessage(
-      session,
-      message,
-      sessionId,
-      McpClientSchema.safeParse(client).data,
+    if (!("member" in session)) {
+      const answer = await answerMcpMessage(
+        session,
+        message,
+        sessionId,
+        McpClientSchema.safeParse(client).data,
+      );
+      return answer === undefined
+        ? new HTTPResult(HTTP_ACCEPTED)
+        : new HTTPResult(HTTP_OK, answer);
+    }
+    const { member } = session;
+    if (ClientResponseSchema.safeParse(message).success) {
+      return new HTTPResult(await answerElicitation(member, message));
+    }
+    const assigned =
+      sessionId === undefined &&
+      InitializeMessageSchema.safeParse(message).success
+        ? randomUUID()
+        : undefined;
+    const memberSessionId = sessionId ?? assigned;
+    const canElicit =
+      acceptsEventStream(ctx.rawRequest.headers.accept) &&
+      (declaresElicitation(
+        ctx.rawRequest.headers[MCP_CLIENT_CAPABILITIES_HEADER],
+      ) ||
+        sessionCapabilities.elicits(member, memberSessionId));
+    const result = await streamedAnswer(
+      (channel) =>
+        answerMcpMessage(
+          session,
+          message,
+          memberSessionId,
+          McpClientSchema.safeParse(client).data,
+          channel,
+        ),
+      canElicit,
     );
-    return answer === undefined
-      ? new HTTPResult(HTTP_ACCEPTED)
-      : new HTTPResult(HTTP_OK, answer);
+    if (assigned !== undefined) {
+      result.addHeader(ASSIGNED_SESSION_HEADER, assigned);
+    }
+    return result;
   }
 }
