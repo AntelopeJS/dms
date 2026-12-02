@@ -1,4 +1,5 @@
 import { type FSWatcher, watch } from "node:fs";
+import { stat } from "node:fs/promises";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { keepDefinitions } from "./composition-history";
 import {
@@ -11,6 +12,9 @@ import { MISSING_FILE, parseFsError } from "./files";
 /** How long a burst of writes to one definition is waited out before it is read. */
 const SETTLE_MS = 40;
 
+/** How often a missing `design/components/` is looked for, as the mockups directory is for a new mockup. */
+const MISSING_POLL_MS = 500;
+
 /**
  * A watch on a project's `design/components/`: once the writes to a named
  * composition settle, it is kept in its history and `changed` is told its
@@ -18,6 +22,7 @@ const SETTLE_MS = 40;
  */
 export class DefinitionsWatch {
   private watcher: FSWatcher | undefined;
+  private poll: NodeJS.Timeout | undefined;
   private readonly timers = new Map<string, NodeJS.Timeout>();
 
   constructor(
@@ -25,9 +30,14 @@ export class DefinitionsWatch {
     private readonly changed: (name: string | undefined) => void,
   ) {}
 
-  /** Starts watching, unless it watches already or the directory does not exist yet. */
+  /**
+   * Starts watching, unless it watches already. While `design/components/`
+   * does not exist, it looks for it every {@link MISSING_POLL_MS} ms, and
+   * watches it once it appears: a definition made after a viewer subscribed
+   * is followed too.
+   */
   arm(): void {
-    if (this.watcher) return;
+    if (this.watcher || this.poll) return;
     const directory = compositionsDirectory(this.projectRoot);
     try {
       const watcher = watch(directory, (_event, filename) =>
@@ -41,14 +51,35 @@ export class DefinitionsWatch {
     } catch (error) {
       if (parseFsError(error).code !== MISSING_FILE) {
         Logging.Warn(`[DMS] ${directory} cannot be watched:`, error);
+        return;
       }
+      this.poll = setInterval(
+        () => void this.lookFor(directory),
+        MISSING_POLL_MS,
+      );
+      this.poll.unref();
     }
+  }
+
+  /** Watches `directory` once it exists, and reads the definitions it holds once their writes settle. */
+  private async lookFor(directory: string): Promise<void> {
+    try {
+      await stat(directory);
+    } catch {
+      return;
+    }
+    clearInterval(this.poll);
+    this.poll = undefined;
+    this.arm();
+    this.fileChanged(null);
   }
 
   /** Stops watching, and drops every read waiting out a burst. */
   close(): void {
     this.watcher?.close();
     this.watcher = undefined;
+    clearInterval(this.poll);
+    this.poll = undefined;
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
   }

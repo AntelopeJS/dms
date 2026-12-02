@@ -12,7 +12,6 @@ import {
   type Json,
   keepDefinitions,
   type JsonObject,
-  type MockupEvent,
   mockupNameSchema,
   MockupStore,
   parseSpec,
@@ -24,9 +23,10 @@ import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const DESK = mockupNameSchema.parse("desk");
+/** How long a test waits for a watched write's event before it writes again: an event sent while a watch starts can be lost. */
+const REWRITE_MS = 2000;
 const BANNER = "loyalty-banner";
 const COMPONENTS_API = `${MOCKUP_API}-components/${BANNER}/history`;
-const FOLLOW_BUDGET_MS = 5000;
 
 function definitionOf(title: string, meter = false): JsonObject {
   return {
@@ -189,6 +189,24 @@ describe("[unit] named compositions", () => {
       .that.deep.equals({ uses: "missing-banner" });
   });
 
+  it("names an undeclared prop at a JSON pointer that escapes its ~ and / (fails when the issue points at another member)", async () => {
+    await writeDefinition(projectRoot, definitionOf("Loyalty programme"));
+    const { issues } = await compiled(projectRoot, {
+      version: 1,
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          tree: [instanceOf({ "a/b~c": "x" })],
+        },
+      ],
+    });
+
+    expect(issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/0/tree/0/options/props/a~1b~0c",
+    ]);
+  });
+
   it("refuses a definition that draws outside the atoms' contract or refers to a prop it does not declare (fails when a definition passes a script tag or an unknown prop through)", async () => {
     await writeDefinition(projectRoot, {
       tree: { component: "DmsCardPanel", props: { as: "script" } },
@@ -282,49 +300,82 @@ describe("[unit] named compositions followed by a watched mockup", () => {
     await rm(projectRoot, { recursive: true, force: true });
   });
 
-  it("sends a watched mockup's new state once a definition it uses changes, with no write to the mockup (fails when instances follow only a spec write)", async () => {
+  async function watchShop(accept: (drawn: string[]) => boolean) {
     const mockups = join(projectRoot, "mockups");
     await mkdir(join(mockups, DESK), { recursive: true });
-    await writeDefinition(projectRoot, definitionOf("Loyalty programme"));
     await writeFile(
       join(mockups, DESK, "spec.json"),
       JSON.stringify(shopSpec()),
     );
     const store = new MockupStore(mockups);
-    let resolve: (event: MockupEvent) => void = () => {};
-    const followed = new Promise<MockupEvent>((settle) => {
+    let resolve: (drawn: string[]) => void = () => {};
+    const followed = new Promise<string[]>((settle) => {
       resolve = settle;
     });
     const unsubscribe = await store.subscribe(DESK, (event) => {
       if (event.event !== "state") return;
-      if (drawnOf(event.data.pages)[0]?.includes("DmsMeterBar")) {
-        resolve(event);
-      }
+      const drawn = drawnOf(event.data.pages);
+      if (accept(drawn)) resolve(drawn);
     });
-    try {
-      await writeDefinition(
-        projectRoot,
-        definitionOf("Loyalty programme", true),
-      );
-      const timeout = new Promise<undefined>((settle) =>
-        setTimeout(() => settle(undefined), FOLLOW_BUDGET_MS),
-      );
-      const event = await Promise.race([followed, timeout]);
+    return {
+      followed,
+      close: () => {
+        unsubscribe?.();
+        store.close();
+      },
+    };
+  }
 
-      expect(
-        event &&
-          drawnOf(
-            z
-              .object({ data: z.object({ pages: z.array(z.unknown()) }) })
-              .parse(event).data.pages,
-          ),
-      ).to.deep.equal([
+  async function writeUntilFollowed(
+    write: () => Promise<void>,
+    followed: Promise<string[]>,
+  ): Promise<string[]> {
+    for (;;) {
+      await write();
+      const drawn = await Promise.race([
+        followed,
+        new Promise<undefined>((settle) =>
+          setTimeout(() => settle(undefined), REWRITE_MS),
+        ),
+      ]);
+      if (drawn) return drawn;
+    }
+  }
+
+  it("sends a watched mockup's new state once a definition it uses changes, with no write to the mockup (fails when instances follow only a spec write)", async () => {
+    await writeDefinition(projectRoot, definitionOf("Loyalty programme"));
+    const watched = await watchShop((drawn) =>
+      drawn.every((page) => page.includes("DmsMeterBar")),
+    );
+    try {
+      const drawn = await writeUntilFollowed(
+        () =>
+          writeDefinition(projectRoot, definitionOf("Loyalty programme", true)),
+        watched.followed,
+      );
+
+      expect(drawn).to.deep.equal([
         'DmsSectionHeader("Loyalty programme") + DmsMeterBar',
         'DmsSectionHeader("Club members") + DmsMeterBar',
       ]);
     } finally {
-      unsubscribe?.();
-      store.close();
+      watched.close();
+    }
+  });
+
+  it("draws a definition its watched mockup uses once it is created, though design/ did not exist when the viewer subscribed (fails when only a later spec read arms the watch)", async () => {
+    const watched = await watchShop((drawn) =>
+      drawn.every((page) => page.startsWith("DmsSectionHeader")),
+    );
+    try {
+      await writeDefinition(projectRoot, definitionOf("Loyalty programme"));
+
+      expect(await watched.followed).to.deep.equal([
+        'DmsSectionHeader("Loyalty programme")',
+        'DmsSectionHeader("Club members")',
+      ]);
+    } finally {
+      watched.close();
     }
   });
 });

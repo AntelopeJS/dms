@@ -10,7 +10,7 @@ import {
   type CompositionDefinitions,
   issueText,
 } from "../utils/named-compositions";
-import type { JsonObject, MockupIssue } from "./model";
+import { type JsonObject, jsonPointer, type MockupIssue } from "./model";
 
 /** The block type a composition is written as. */
 export const COMPOSITION_TYPE = "Composition";
@@ -71,7 +71,7 @@ export function drawnUse(
     : "it takes no prop";
   const issues: MockupIssue[] = undeclaredProps(read.definition, props).map(
     (prop) => ({
-      path: `${pointer}/props/${prop}`,
+      path: `${pointer}${jsonPointer(["props", prop])}`,
       message: `"${uses}" takes no prop "${prop}": ${known}`,
     }),
   );
