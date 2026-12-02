@@ -102,6 +102,7 @@ describe("Open on a frame of the Overview", () => {
 
     frame("p4")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await flush();
+    await mounted().say({ type: "ready" });
 
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p4");
@@ -114,6 +115,7 @@ describe("Open on a frame of the Overview", () => {
 
     frame("p2")?.focus();
     await press("Enter");
+    await mounted().say({ type: "ready" });
 
     expect(overview()).toBeNull();
     expect(shownPage()).toBe("p2");

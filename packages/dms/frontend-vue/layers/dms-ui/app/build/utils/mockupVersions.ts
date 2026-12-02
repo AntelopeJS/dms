@@ -3,13 +3,8 @@ import {
   isObject,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
-import {
-  mockupEndpoint,
-  parseAnnotations,
-  parseMockupState,
-  type MockupAnnotation,
-  type MockupState,
-} from "./mockup";
+import { mockupEndpoint, parseMockupState, type MockupState } from "./mockup";
+import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
 
 /** Who wrote a version of a mockup: the AI's tools, this viewer, or an edit of the file. */
 export type MockupVersionAuthor = "ai" | "you" | "disk";

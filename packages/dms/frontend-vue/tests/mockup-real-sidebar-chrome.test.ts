@@ -1,36 +1,25 @@
 // @vitest-environment jsdom
-import {
-  computed,
-  createApp,
-  defineComponent,
-  h,
-  reactive,
-  ref,
-  shallowRef,
-  type App,
-} from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
+import { defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  applyMenuRouteState,
-  translateMenuItems,
-} from "../layers/dms-core/app/utils/menu";
-import MockupLayout from "../layers/dms-layout/app/custom-layouts/MockupLayout.vue";
-import DashboardSidebar from "../layers/dms-layout/app/entries/components/layout/DashboardSidebar";
+import { SETTINGS_ROOT_PAGE_ID } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 import { useSidebarState } from "../layers/dms-layout/app/entries/components/layout/sidebarState";
-import type { PreviewNavigation } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
 import {
   flush,
-  registerMenu,
+  posted,
   shopNavigation,
   stubMenuRuntime,
 } from "./helpers/mockup-sidebar";
+import {
+  mountSidebar as mountSidebarIn,
+  probe,
+  reachable,
+  stubSidebarRuntime,
+} from "./helpers/mockup-sidebar-mount";
 
 let app: App | undefined;
 let host: HTMLDivElement;
-let sidebarModel = { collapsed: false, resizable: false };
-let groupPersists = true;
-let collapse: (collapsed: boolean) => void = () => {};
 
 beforeEach(() => {
   stubMenuRuntime();
@@ -45,179 +34,44 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The app's own menu as the site layout serves it: one page. */
-const SITE_LAYOUT_TREE = {
-  id: "root",
-  fullId: "",
-  displayName: "",
-  fullSlug: "",
-  childrenOrders: ["orders"],
-  children: {
-    orders: {
-      id: "orders",
-      fullId: "orders",
-      displayName: "Live orders",
-      fullSlug: "/orders",
-      layoutUrl: "/orders",
-      childrenOrders: [],
-      children: {},
-    },
-  },
-};
-
-const DemoWidget = defineComponent({
-  render: () => h("button", { type: "button", "data-widget": "" }, "Widget"),
-});
-
-function stubSidebarRuntime() {
-  const readApiData = vi.fn(() => ({
-    data: ref(null),
-    error: ref(null),
-    pending: ref(false),
-    status: ref("success"),
-  }));
-  const cleanupFavorites = vi.fn();
-  Object.entries({
-    useApiData: readApiData,
-    useAuthFetch: () => ({ $authFetch: vi.fn() }),
-    useApiErrorPresenter: () => ({ resolveError: vi.fn() }),
-    useDmsAppConfig: () => ({}),
-    useDmsRoute: () => reactive({ path: "/dms-preview", query: {} }),
-    isDmsHydrating: () => false,
-    useDmsUserSession: () => ({ loggedIn: ref(true) }),
-    shallowRef,
-    useDmsCookie: <T>(_key: string, options: { default: () => T }) =>
-      ref(options.default()),
-    useSiteLayout: () => ({
-      siteLayout: ref({}),
-      siteLayoutTree: ref(SITE_LAYOUT_TREE),
-      findMatchingRoute: () => null,
-      findMatchingRouteOrCategory: () => null,
-    }),
-    useFavoritePages: () => ({
-      cleanupInvalidFavorites: cleanupFavorites,
-      sortedFavorites: ref([]),
-    }),
-    useIsOwner: () => ref(true),
-    useCurrentModule: () => computed(() => null),
-    useSidebarWidgets: () => ({
-      widgets: ref([{ id: "demo", component: "DemoWidget" }]),
-    }),
-    useHomepage: () => "/",
-    useCurrentUser: () => ({ user: ref({ name: "Viewer" }) }),
-    useLogout: () => ({ logout: vi.fn() }),
-    useColorModePreference: () => ref("light"),
-    useUniqueLocales: () => ({ uniqueLocales: ref([]) }),
-    useUserLanguage: () => ({ changeLanguage: vi.fn() }),
-    useFileReadUrls: () => ({
-      getUrl: () => undefined,
-      resolve: async () => {},
-    }),
-    useModulesListing: () => ({ modules: ref([]) }),
-    SETTINGS_ROUTE: "/settings",
-    ACCOUNT_MENU_ENTRIES: [],
-    DEFAULT_PAGE_ICON: "i-ph-file",
-    collectOpenItemIds: () => [],
-    translateMenuItems,
-    applyMenuRouteState,
-  }).forEach(([key, value]) => vi.stubGlobal(key, value));
-  return { readApiData, cleanupFavorites };
-}
-
-const PassThrough = (tag: string) =>
-  defineComponent({
-    inheritAttrs: false,
-    setup:
-      (_, { attrs, slots }) =>
-      () =>
-        h(
-          tag,
-          { ...attrs, type: tag === "button" ? "button" : undefined },
-          slots.default?.(),
-        ),
-  });
-
 const find = (selector: string) => host.querySelector<HTMLElement>(selector);
 
-async function mountSidebar(props: {
-  navigation?: PreviewNavigation;
-  lockedCollapsed?: boolean;
-  inMockupLayout?: boolean;
-}): Promise<void> {
-  app = createApp({
-    render: () =>
-      props.inMockupLayout
-        ? h(MockupLayout, null, () => h("p", { "data-viewer": "" }, "Viewer"))
-        : h(DashboardSidebar, props),
-  });
-  registerMenu(app);
-  app.component(
-    "UDashboardGroup",
-    defineComponent({
-      inheritAttrs: false,
-      props: { persistent: { type: Boolean, default: true } },
-      setup: (groupProps, { slots, attrs }) => {
-        groupPersists = groupProps.persistent;
-        return () =>
-          h("div", { ...attrs, "data-group": "" }, slots.default?.());
-      },
-    }),
-  );
-  app.component(
-    "UDashboardSidebar",
-    defineComponent({
-      inheritAttrs: false,
-      props: { collapsed: Boolean, resizable: Boolean },
-      emits: ["update:collapsed"],
-      setup: (modelProps, { slots, attrs, emit }) => {
-        collapse = (collapsed) => emit("update:collapsed", collapsed);
-        return () => {
-          sidebarModel = {
-            collapsed: modelProps.collapsed,
-            resizable: modelProps.resizable,
-          };
-          return h("aside", attrs, [
-            slots.header?.({ collapsed: false }),
-            slots.default?.({ collapsed: false }),
-            slots.footer?.({ collapsed: false }),
-          ]);
-        };
-      },
-    }),
-  );
-  app.component("DmsLink", PassThrough("a"));
-  app.component("UColorModeImage", PassThrough("img"));
-  app.component("UDashboardSearchButton", PassThrough("button"));
-  app.component("DemoWidget", DemoWidget);
-  app.component("UAvatar", PassThrough("span"));
-  app.component(
-    "DmsDashboardSearch",
-    defineComponent({ render: () => h("div", { "data-search": "" }) }),
-  );
-  app.mount(host);
-  await flush();
+async function mountSidebar(
+  props: Parameters<typeof mountSidebarIn>[1],
+): Promise<void> {
+  app = await mountSidebarIn(host, props);
 }
 
-/** The links and buttons a pointer or the keyboard can reach. */
-function reachable(): HTMLElement[] {
-  return [...host.querySelectorAll<HTMLElement>("a, button")].filter(
-    (element) =>
-      element.closest("[inert]") === null &&
-      !(element instanceof HTMLButtonElement && element.disabled),
+/** The frame a sketch is drawn in, not the hidden twin it is measured on. */
+const sketchFrame = (root: Element) =>
+  root.querySelector<HTMLIFrameElement>(
+    "iframe[data-dms-preview-sketch-frame]",
   );
-}
 
 describe("the dashboard's sidebar around a mockup", () => {
-  it("draws the brand, the widgets, the search and the account but lists only the mockup's pages and lets only them act, and reads nothing for itself (fails when a copied control acts, the app's own pages show or each frame reads the module store)", async () => {
+  it("draws the brand, the widgets, the search and the account, the app's own menu first and inert, then the mockup's pages, and lets only the mockup's pages and the account menu's trigger act, and reads nothing for itself (fails when a copied control acts, the app's own pages are missing or act, or each frame reads the module store)", async () => {
     const { readApiData, cleanupFavorites } = stubSidebarRuntime();
     await mountSidebar({ navigation: shopNavigation(false) });
 
     expect(find("[data-widget]")).not.toBeNull();
     expect(host.querySelector("img")).not.toBeNull();
-    expect(host.textContent).not.toContain("Live orders");
-    expect(reachable().map((element) => element.textContent?.trim())).toEqual([
+    const appRow = [...host.querySelectorAll("[inert]")].find((element) =>
+      element.textContent?.includes("Live orders"),
+    );
+    const home = find('[data-dms-preview-page="home"]');
+    if (!appRow || !home) throw new Error("no app row or mockup row");
+    expect(
+      appRow.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      reachable(host).map((element) => element.textContent?.trim()),
+    ).toEqual([
       "Home",
       "Orders",
+      "menu.modules",
+      "Viewer",
+      "page.settings.appearance.theme_title",
+      "page.settings.overview.language",
     ]);
     expect(find("aside")?.hasAttribute("data-dms-preview-navigation")).toBe(
       true,
@@ -246,9 +100,7 @@ describe("the dashboard's sidebar around a mockup", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(widget.textContent).toContain("Your plan");
-    const frame = widget.querySelector<HTMLIFrameElement>(
-      "iframe[data-dms-preview-sketch-frame]",
-    );
+    const frame = sketchFrame(widget);
     expect(frame?.getAttribute("sandbox")).toBe("");
     expect(frame?.getAttribute("srcdoc")).toContain("<p>Pro</p>");
     expect(frame?.style.height).toBe("120px");
@@ -271,10 +123,10 @@ describe("the dashboard's sidebar around a mockup", () => {
     dashboard.open.value = true;
     await mountSidebar({ lockedCollapsed: true });
 
-    expect(sidebarModel).toEqual({ collapsed: true, resizable: false });
-    collapse(false);
+    expect(probe.sidebarModel).toEqual({ collapsed: true, resizable: false });
+    probe.collapse(false);
     await flush();
-    expect(sidebarModel.collapsed).toBe(true);
+    expect(probe.sidebarModel.collapsed).toBe(true);
     expect(dashboard.collapsed.value).toBe(false);
     expect(find("button.fixed")).toBeNull();
     expect(find("aside")?.className).not.toContain("fixed");
@@ -290,21 +142,22 @@ describe("the dashboard's sidebar around a mockup", () => {
     dashboard.open.value = false;
     await mountSidebar({});
 
-    expect(sidebarModel.collapsed).toBe(false);
-    collapse(true);
+    expect(probe.sidebarModel.collapsed).toBe(false);
+    probe.collapse(true);
     await flush();
     expect(dashboard.collapsed.value).toBe(true);
-    expect(sidebarModel.collapsed).toBe(true);
+    expect(probe.sidebarModel.collapsed).toBe(true);
   });
 
-  it("is what the mockup workbench's layout draws beside the viewer, in a group that keeps no size of its own (fails when the layout leaves the sidebar unlocked or out, or the group persists sizes)", async () => {
+  it("draws no app sidebar beside the viewer, which fills the screen, in a group that keeps no size of its own and still docks the assistant's panel (fails when the layout draws the dashboard's sidebar again, loses the viewer's page region, or the group persists sizes or stops docking the side panel)", async () => {
     stubSidebarRuntime();
     await mountSidebar({ inMockupLayout: true });
 
-    expect(sidebarModel.collapsed).toBe(true);
-    expect(groupPersists).toBe(false);
+    expect(find("aside")).toBeNull();
+    expect(probe.groupPersists).toBe(false);
     expect(find("main [data-viewer]")).not.toBeNull();
     expect(find("main[data-dms-page-content]")).not.toBeNull();
+    expect(find("[data-group][data-dms-docks-side-panel]")).not.toBeNull();
   });
 
   it("stops its group short of the assistant's folded bar, from the moment the bar is drawn until it goes, so the bar and the docked panel stay above the viewer (fails when the workbench covers the assistant)", async () => {
@@ -327,5 +180,97 @@ describe("the dashboard's sidebar around a mockup", () => {
     remove();
     await flush();
     expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
+  });
+});
+
+/** Nuxt UI's menu with its items drawn in place, open: each a button, disabled as the item says. */
+const UDropdownMenu = defineComponent(
+  (props: { items: DropdownMenuItem[][] }, { slots, attrs }) =>
+    () =>
+      h("div", attrs, [
+        slots.default?.(),
+        ...props.items.flat().map((item) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "data-menu-item": item.label,
+              "data-to": item.to,
+              disabled: item.disabled === true,
+              onClick: () => item.onSelect?.(new Event("select")),
+            },
+            item.label,
+          ),
+        ),
+      ]),
+  { inheritAttrs: false, props: { items: Array } },
+);
+
+const ACCOUNT_ENTRIES = [
+  {
+    labelKey: "menu.profile",
+    icon: "i-ph-user-light",
+    to: "/settings/user/profile",
+  },
+  {
+    labelKey: "menu.section.settings",
+    icon: "i-ph-gear-light",
+    to: "/settings",
+  },
+  {
+    labelKey: "menu.switch_account",
+    icon: "i-ph-users-light",
+    to: "/auth/accounts",
+  },
+];
+
+describe("the account menu of the dashboard's sidebar around a mockup", () => {
+  async function mountMenu(navigation: boolean): Promise<void> {
+    stubSidebarRuntime();
+    vi.stubGlobal("ACCOUNT_MENU_ENTRIES", ACCOUNT_ENTRIES);
+    await mountSidebar({
+      ...(navigation && { navigation: shopNavigation(false) }),
+      extraComponents: { UDropdownMenu },
+    });
+  }
+
+  const item = (label: string) =>
+    host.querySelector<HTMLButtonElement>(`[data-menu-item="${label}"]`);
+
+  it("lets only the Settings entry, the theme and the language act, Settings asking the viewer to open the real settings root, and draws every other entry disabled (fails when Settings is inert, another entry acts, or Settings opens a page of the dashboard instead)", async () => {
+    await mountMenu(true);
+
+    expect(item("menu.section.settings")?.disabled).toBe(false);
+    expect(
+      ["menu.profile", "menu.switch_account"].map(
+        (label) => item(label)?.disabled,
+      ),
+    ).toEqual([true, true]);
+    expect(
+      [...host.querySelectorAll<HTMLButtonElement>("[data-menu-item]")]
+        .filter((entry) => !entry.disabled)
+        .map((entry) => entry.textContent),
+    ).toEqual([
+      "menu.section.settings",
+      "page.settings.appearance.theme_title",
+      "page.settings.overview.language",
+    ]);
+
+    expect(item("menu.section.settings")?.dataset.to).toBeUndefined();
+    item("menu.section.settings")?.click();
+
+    expect(posted("navigate")).toEqual([
+      expect.objectContaining({ id: SETTINGS_ROOT_PAGE_ID }),
+    ]);
+  });
+
+  it("acts in full in the dashboard: Settings goes to /settings, and nothing is disabled or posted to a viewer (fails when the dashboard's own menu goes inert)", async () => {
+    await mountMenu(false);
+
+    expect(host.querySelector("[data-menu-item][disabled]")).toBeNull();
+    expect(item("menu.section.settings")?.dataset.to).toBe("/settings");
+    item("menu.section.settings")?.click();
+
+    expect(posted("navigate")).toEqual([]);
   });
 });

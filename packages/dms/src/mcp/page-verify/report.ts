@@ -155,6 +155,8 @@ export interface PageReport {
 export interface PageVerifyReport {
   ok: boolean;
   dashboardUrl: string;
+  /** One line per failed check of the run itself, such as a module the mockup installs that the project lacks. */
+  failures: string[];
   account: VerifyAccountSummary;
   /** What the run could not do, such as a role no member holds. */
   notes: string[];

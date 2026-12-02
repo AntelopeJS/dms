@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import type { PreviewSketch } from "../../utils/blockPreview";
+import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
   computedStyleReader,
   currentSketchScheme,
+  sketchLinkHref,
   sketchSandbox,
   sketchTokensCss,
 } from "../../utils/sketch";
+import {
+  previewSketchesFramed,
+  requestPreviewPage,
+} from "../../composables/block-preview/previewNavigation";
 import { useSketchFit } from "../../composables/block-preview/useSketchFit";
 
 defineOptions({ inheritAttrs: false });
 
 /**
  * Draws a sketch node: static HTML and CSS of a part that is not a DMS block,
- * in a sandboxed frame, marked as custom so it is never mistaken for a block.
- * A link of the sketch to a page of the mockup opens it in the window holding
- * the dashboard, on the row `routeParams` names when it passes one. The frame
- * takes the height of the markup it shows, measured on a hidden twin frame;
- * the sketch's `height` is drawn until the first measure.
+ * in a sandboxed frame, marked as custom so it is never mistaken for a block,
+ * unless {@link previewSketchesFramed} says the page is previewed. A link of the
+ * sketch to a page of the mockup opens that page in the mockup, on the row
+ * `routeParams` names when it passes one. The frame takes the height of the
+ * markup it shows, measured on a hidden twin frame; the sketch's `height` is
+ * drawn until the first measure.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -29,12 +36,22 @@ const OBSERVED_ATTRIBUTES = ["class", "style"];
 
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
+const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const twin = useTemplateRef<HTMLIFrameElement>("twin");
 const fit = useSketchFit(twin);
+const isFramed = previewSketchesFramed;
 const themeRevision = ref(0);
 let observer: MutationObserver | undefined;
 
+function onMessage(event: MessageEvent): void {
+  if (!frame.value || event.source !== frame.value.contentWindow) return;
+  const href = sketchLinkHref(event.data);
+  const link = href && mockupLinkOf(href, window.location.href);
+  if (link) requestPreviewPage(link.page, link.record);
+}
+
 onMounted(() => {
+  window.addEventListener("message", onMessage);
   themeRevision.value += 1;
   observer = new MutationObserver(() => {
     themeRevision.value += 1;
@@ -44,7 +61,10 @@ onMounted(() => {
     attributeFilter: OBSERVED_ATTRIBUTES,
   });
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  window.removeEventListener("message", onMessage);
+  observer?.disconnect();
+});
 
 const label = computed(() => t("dms.block_preview.sketch_label"));
 const srcdoc = computed(() => {
@@ -65,7 +85,11 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
 <template>
   <figure
     ref="host"
-    class="relative m-0 space-y-2 rounded-(--dms-radius-card) bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-warning)_22%,transparent)_0_6px,transparent_6px_12px)] pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed"
+    class="relative m-0"
+    :class="{
+      'space-y-2 rounded-(--dms-radius-card) bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ui-warning)_22%,transparent)_0_6px,transparent_6px_12px)] pt-2 outline-1 -outline-offset-1 outline-(--ui-border-accented) outline-dashed':
+        isFramed,
+    }"
     data-dms-preview-sketch
   >
     <div
@@ -87,6 +111,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
       />
     </div>
     <figcaption
+      v-if="isFramed"
       class="text-muted flex items-center gap-2 font-mono text-[10.5px] font-[650] tracking-[0.08em] uppercase"
     >
       <span data-dms-preview-sketch-label>{{ label }}</span>
@@ -100,6 +125,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </figcaption>
     <iframe
       v-if="srcdoc"
+      ref="frame"
       :sandbox="sandbox"
       referrerpolicy="no-referrer"
       class="bg-default block w-full rounded-md border-0"

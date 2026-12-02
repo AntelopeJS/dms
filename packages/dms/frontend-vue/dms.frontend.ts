@@ -23,6 +23,7 @@ import fontPreloadPlugin from "./layers/dms-layout/app/plugins/font-preload";
 import permissionPreviewPrepaintPlugin from "./layers/dms-layout/app/plugins/permission-preview-prepaint";
 import regionalPreferencesPlugin from "./layers/dms-layout/app/plugins/regional-preferences";
 import seoPlugin from "./layers/dms-layout/app/plugins/seo";
+import registeredSidebarWidgetsPlugin from "./layers/dms-layout/app/plugins/registered-sidebar-widgets";
 import sidePanelHostPlugin from "./layers/dms-layout/app/plugins/side-panel-host";
 import livePauseSourcePlugin from "./layers/dms-ui/app/plugins/live-pause-source";
 import onboardingMiddleware from "./layers/dms-onboarding/app/middleware/onboarding.global";
@@ -189,6 +190,11 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
       ),
       clientOnly,
     );
+    sdk.registerPlugin(
+      lazyPlugin(
+        () => import("./layers/dms-layout/app/plugins/mockup-store-installer"),
+      ),
+    );
     sdk.registerComponent(
       "MockupCards",
       lazyComponent(
@@ -208,6 +214,7 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
   sdk.registerPlugin(accessibilityPlugin);
   sdk.registerPlugin(regionalPreferencesPlugin);
   sdk.registerPlugin(seoPlugin);
+  sdk.registerPlugin(registeredSidebarWidgetsPlugin);
   sdk.registerPlugin(faviconPlugin);
   sdk.registerPlugin(sidePanelHostPlugin);
 
