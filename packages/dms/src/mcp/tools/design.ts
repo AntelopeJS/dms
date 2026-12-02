@@ -14,7 +14,7 @@ const VARIABLES = z
   .array(z.string())
   .optional()
   .describe(
-    "The CSS variables whose compiled value to answer, in light and dark, such as `--ui-radius`; a name ending in `*` takes every variable it starts, such as `--ui-color-primary-*` or `--ui-*`. Left out, no value is answered.",
+    "CSS variables to answer the light and dark values of, such as `--ui-radius`; a trailing `*` takes a prefix, such as `--ui-*`.",
   );
 
 function matches(variable: string, pattern: string): boolean {
@@ -55,7 +55,7 @@ const getDesign = defineTool({
   name: "design_get",
   title: "Get design system",
   description: withEscalationNote(
-    "Reads the project's design system. `document` is the project's own `design/`, what design_update changes: `theme` (from `theme.json`: `brand.name`, `brand.logo` by slot and mode, the palette of each color role in `roles`, the role each DMS input role follows in `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` is that design laid over the DMS default: the palette each Nuxt UI color role resolves to (`colors`), the role each input role follows, and the CSS value in light and dark of the `variables` you name. A project without `design/` reads the DMS default, with `exists: false`: its first design_update creates the files. A `design/` laid out by hand in a way the builder does not write answers `editable: false` with the `reason`, and design_update cannot change it. `version` goes back as design_update's `expectedVersion`. When the project's frontend layer still holds a theme from before `design/` (custom properties in the stylesheets its entry imports, `ui.colors` and `branding.logo` in its app config, files in `public/branding/`), `themeLayer` lists what design_update with `migrateThemeLayer: true` moves into `design/`, and what stays in the layer, each with its reason.",
+    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
   ),
   effect: "read",
   input: z.object({ variables: VARIABLES }),
@@ -72,27 +72,14 @@ const getDesign = defineTool({
   },
 });
 
-const PALETTE = z
-  .string()
-  .nullable()
-  .optional()
-  .describe(
-    "A palette name: a Tailwind palette (`violet`), or one the tokens declare (`brand` for `color.brand.50` to `color.brand.950`). `null` gives the role back to the DMS default.",
-  );
+const PALETTE = z.string().nullable().optional();
 
-const LOGO_PATH = z
-  .string()
-  .nullable()
-  .optional()
-  .describe(
-    "A file in `design/brand/`, as `brand/<file>`; the `email` slot takes a PNG or a JPEG. `null` gives the slot back to the DMS logo.",
-  );
+const LOGO_PATH = z.string().nullable().optional();
 
 const LOGO_MODES = z
   .object({ light: LOGO_PATH, dark: LOGO_PATH })
   .nullable()
-  .optional()
-  .describe("A dark logo left out falls back to the light one.");
+  .optional();
 
 const THEME_PATCH = z
   .object({
@@ -108,7 +95,10 @@ const THEME_PATCH = z
             email: LOGO_MODES,
           })
           .nullable()
-          .optional(),
+          .optional()
+          .describe(
+            "The file of each slot in each mode, a file of `design/brand/` such as `brand/logo.svg`; the `email` slot takes a PNG or a JPEG, and a dark file left out follows the light one. `null` gives a slot back to the DMS logo. Send new files as `uploads`.",
+          ),
       })
       .nullable()
       .optional(),
@@ -123,7 +113,10 @@ const THEME_PATCH = z
         neutral: PALETTE,
       } satisfies Record<Role, typeof PALETTE>)
       .nullable()
-      .optional(),
+      .optional()
+      .describe(
+        "The palette of each color role: a Tailwind palette (`violet`), or one the tokens declare (`brand` for `color.brand.50` to `color.brand.950`). `null` gives a role back to the DMS default.",
+      ),
     inputRoles: z
       .record(z.string(), z.enum(ROLES).nullable())
       .nullable()
@@ -154,7 +147,7 @@ const updateDesign = defineTool({
   name: "design_update",
   title: "Update design system",
   description: withEscalationNote(
-    `Changes the project's design system in \`design/\` in one transaction: every file is checked, and the result compiled over the DMS default, before anything is written; a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10: \`color\`, \`dimension\`, \`fontFamily\`, \`fontWeight\`, \`duration\`, \`cubicBezier\`, \`number\`, \`shadow\`, \`strokeStyle\`, \`border\`, \`transition\`, and \`{path}\` aliases. A token compiles to the CSS variable of its path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette that \`theme.roles\` can then name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo the change no longer uses has its file in \`design/brand/\` deleted when the builder named it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the palette of each role, and each variable whose compiled value changed, in light and dark (\`null\` when it went away).`,
+    `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the role palettes, and the light and dark values that changed (\`null\` when gone).`,
   ),
   effect: "builder",
   input: z.object({
@@ -172,18 +165,9 @@ const updateDesign = defineTool({
         "The brand vision, in Markdown, at most 2,000 characters: what an agent reads before it designs. `null` removes it.",
       ),
     tokens: z
-      .object({
-        base: TOKEN_PATCH.describe(
-          "A merge patch over `document.tokens.base`.",
-        ),
-        light: TOKEN_PATCH.describe(
-          "A merge patch over `document.tokens.light`.",
-        ),
-        dark: TOKEN_PATCH.describe(
-          "A merge patch over `document.tokens.dark`.",
-        ),
-      })
-      .optional(),
+      .object({ base: TOKEN_PATCH, light: TOKEN_PATCH, dark: TOKEN_PATCH })
+      .optional()
+      .describe("A merge patch over each file of `document.tokens`."),
     uploads: z
       .array(LOGO_UPLOAD)
       .optional()
@@ -194,7 +178,7 @@ const updateDesign = defineTool({
       .literal(true)
       .optional()
       .describe(
-        "Moves the theme the project's frontend layer still holds into `design/` first, in the same write, and takes it out of the layer: design_get's `themeLayer` lists what moves. The answer's `themeLayer` lists what moved and what stayed, each with its reason. The rest of the update applies over the result.",
+        "Moves the theme the frontend layer still holds into `design/` and out of the layer, in the same write, before the rest of the update. The answer's `themeLayer` lists what moved and what stayed.",
       ),
     expectedVersion: z
       .string()
