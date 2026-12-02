@@ -30,6 +30,7 @@ export * from "./composition-history";
 export * from "./composition-routes";
 export * from "./compositions";
 export * from "./convert-component";
+export * from "./definitions-watch";
 export * from "./files";
 export * from "./from-page";
 export * from "./from-page-sketch";

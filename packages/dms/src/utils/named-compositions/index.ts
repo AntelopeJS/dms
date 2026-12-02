@@ -1,5 +1,5 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, readFile, realpath } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
 import {
   type CompositionChild,
   type CompositionDefinition,
@@ -102,19 +102,32 @@ function readText(text: string): DefinitionRead {
   }
 }
 
-/** The named composition `name` of the project, or undefined when `name` is no composition name or the project has no such file. */
+function isInside(directory: string, path: string): boolean {
+  const to = relative(directory, path);
+  return to !== ".." && !to.startsWith(`..${sep}`) && !isAbsolute(to);
+}
+
+/**
+ * The named composition `name` of the project, or undefined when `name` is no
+ * composition name or the project has no such file. A file that leads out of
+ * `design/` through a link is refused.
+ */
 export async function readDefinitionFile(
   projectRoot: string,
   name: string,
 ): Promise<DefinitionRead | undefined> {
   if (!compositionNameSchema.safeParse(name).success) return undefined;
   try {
-    return readText(
-      await readFile(
-        join(compositionsDirectory(projectRoot), `${name}.json`),
-        "utf8",
-      ),
-    );
+    const [design, file] = await Promise.all([
+      realpath(join(projectRoot, "design")),
+      realpath(join(compositionsDirectory(projectRoot), `${name}.json`)),
+    ]);
+    if (!isInside(design, file))
+      return {
+        ok: false,
+        reason: "leads out of the design directory through a link",
+      };
+    return readText(await readFile(file, "utf8"));
   } catch (error) {
     if (fsError.parse(error).code === MISSING_FILE) return undefined;
     throw error;

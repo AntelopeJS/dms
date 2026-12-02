@@ -68,6 +68,7 @@ export class DefinitionsWatch {
     } catch {
       return;
     }
+    if (!this.poll) return;
     clearInterval(this.poll);
     this.poll = undefined;
     this.arm();
