@@ -306,3 +306,41 @@ describe("migrating a theme layer: fonts and an existing design", function () {
     expect(resolved.light["--color-brand-600"]).to.equal("#ffffff");
   });
 });
+
+describe("migrating a theme layer: values the design cannot hold", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => createDesignFixture());
+  afterEach(() => destroyDesignFixture());
+
+  it("keeps a color whose channels CSS does not read, a length in an rgb() or a saturation in px", async () => {
+    const report = await migrate(
+      ":root {\n  --color-brand-500: rgb(10px 0 0);\n  --color-brand-600: hsl(120 50px 40%);\n}\n",
+    );
+    expect(report.moved).to.deep.equal([]);
+    for (const what of [
+      ":root { --color-brand-500 }",
+      ":root { --color-brand-600 }",
+    ]) {
+      expect(reasonOf(report, what)).to.include("no value of a token type");
+    }
+  });
+
+  it("keeps a variable whose token path runs through another variable's token, and moves that one whole", async () => {
+    const report = await migrate(
+      ":root {\n  --brand: #000000;\n  --brand-500: #ffffff;\n}\n",
+    );
+    expect(destinationOf(report, ":root { --brand }")).to.equal(
+      "tokens/base.tokens.json brand",
+    );
+    expect(reasonOf(report, ":root { --brand-500 }")).to.include(
+      "token path is taken",
+    );
+    const { resolved } = compiledDesign();
+    expect(resolved.light["--brand"]).to.equal("#000000");
+    expect(resolved.light).to.not.have.property("--brand-500");
+    expect(readLayerFile(STYLESHEET)).to.equal(
+      ":root {\n  --brand-500: #ffffff;\n}\n",
+    );
+  });
+});

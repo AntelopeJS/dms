@@ -88,14 +88,19 @@ export interface VariableBase {
     string,
     { readonly path: string; readonly type: TokenType | undefined }
   >;
-  /** The variables the DMS default declares a dark-mode token for. */
+  /**
+   * The variables a token of the DMS default or of the design sets in dark
+   * mode, from a set or from the dark context: the compiled dark block keeps
+   * their value whatever a light token does.
+   */
   readonly darkTokens: ReadonlySet<string>;
   /** The role each input role follows today: the design's choice over the DMS default. */
   readonly inputRoles: ReadonlyMap<string, Role>;
 }
 
-/** The input role a copy of a DMS formula reads, and the roles that make the copy equal to the formula. */
+/** A declaration that copies a DMS formula: the input role the formula reads, and the roles that make the copy equal to it. */
 interface FormulaCopy {
+  readonly from: RootDeclaration;
   readonly inputRole: string | undefined;
   readonly roles: ReadonlySet<Role>;
 }
@@ -139,6 +144,11 @@ function effective(
 const PALETTE_STEP =
   /^--color-([a-z][\da-z]*(?:-[a-z][\da-z]*)*)-(50|[1-9]00|950)$/u;
 
+/** The palette a variable is a shade of, as `cloud` for `--color-cloud-500`. */
+export function paletteOf(variable: string): string | undefined {
+  return PALETTE_STEP.exec(variable)?.[1];
+}
+
 /** The token path a variable of no known token takes: a palette shade, or its first word as the group. */
 export function newTokenPath(variable: string): string {
   const shade = PALETTE_STEP.exec(variable);
@@ -158,7 +168,7 @@ const ROLE_SHADE = /--ui-color-([a-z][\da-z]*(?:-[a-z][\da-z]*)*)-(\d+)/gu;
 function inputRolesRead(formula: string, base: VariableBase): string[] {
   return [...formula.matchAll(ROLE_SHADE)]
     .map(([, name]) => name ?? "")
-    .filter((name) => Object.hasOwn(base.dms.inputRoles ?? {}, name));
+    .filter((name) => Object.hasOwn(base.dms.inputRoles, name));
 }
 
 /** The formula a block of the DMS writes for the variable, read as an own key. */
@@ -194,16 +204,15 @@ function formulaFor(
 function formulaCopy(
   base: VariableBase,
   mode: Mode,
-  variable: string,
-  value: string,
+  from: RootDeclaration,
 ): FormulaCopy | undefined {
-  const formula = formulaFor(base, mode, variable);
-  if (formula === undefined || base.tokens.has(variable)) return undefined;
+  const formula = formulaFor(base, mode, from.variable);
+  if (formula === undefined || base.tokens.has(from.variable)) return undefined;
   const read = [...new Set(inputRolesRead(formula, base))];
-  const wanted = canonical(value);
+  const wanted = canonical(from.value);
   if (read.length === 0) {
     return canonical(formula) === wanted
-      ? { inputRole: undefined, roles: new Set(ROLES) }
+      ? { from, inputRole: undefined, roles: new Set(ROLES) }
       : undefined;
   }
   const [inputRole] = read;
@@ -216,7 +225,9 @@ function formulaCopy(
         ),
       ) === wanted,
   );
-  return roles.length === 0 ? undefined : { inputRole, roles: new Set(roles) };
+  return roles.length === 0
+    ? undefined
+    : { from, inputRole, roles: new Set(roles) };
 }
 
 function hasDarkValue(
@@ -295,7 +306,7 @@ export function variableOutcome(
   const copies = new Map<Mode, FormulaCopy>();
   const literals = new Map<Mode, RootDeclaration>();
   for (const [mode, winner] of winners) {
-    const copy = formulaCopy(base, mode, variable, winner.value);
+    const copy = formulaCopy(base, mode, winner);
     if (copy !== undefined) copies.set(mode, copy);
     else if (isFormula(winner.value)) {
       return stays(
@@ -410,7 +421,7 @@ function formulaSlots(
   inputRole: string,
 ): Array<{ variable: string; mode: Mode }> {
   const variables = new Set(
-    Object.values(base.dms.formulas ?? {}).flatMap((declarations) =>
+    Object.values(base.dms.formulas).flatMap((declarations) =>
       Object.keys(declarations ?? {}),
     ),
   );

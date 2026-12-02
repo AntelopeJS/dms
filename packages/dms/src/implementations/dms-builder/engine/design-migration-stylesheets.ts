@@ -1,5 +1,6 @@
 import type { Role } from "@antelopejs/dms-design";
 import type {
+  DesignJson,
   DesignJsonObject,
   DesignTokenFile,
   KeptThemeValue,
@@ -21,6 +22,7 @@ import {
 import { removeRanges, statementRange } from "./design-migration-text";
 import {
   inputRoleDecisions,
+  paletteOf,
   type PlacedToken,
   type RootDeclaration,
   rootContext,
@@ -44,7 +46,7 @@ export interface StylesheetMigration {
   readonly texts: ReadonlyMap<string, string | null>;
   /** The palettes the stylesheets declare shades of, moved or kept. */
   readonly palettes: ReadonlySet<string>;
-  /** The files of the fonts whose faces left the stylesheets, to move from `public/branding/fonts` to `design/fonts`. */
+  /** The files of the fonts whose faces left the stylesheets, to copy from `public/branding/fonts` to `design/fonts`. */
   readonly fontFiles: readonly string[];
   readonly moved: readonly MovedThemeValue[];
   readonly kept: readonly KeptThemeValue[];
@@ -63,9 +65,6 @@ const TOKEN_FILE_PATHS: Readonly<Record<DesignTokenFile, string>> = {
   light: "tokens/light.tokens.json",
   dark: "tokens/dark.tokens.json",
 };
-
-const PALETTE_SHADE =
-  /^--color-([a-z][\da-z]*(?:-[a-z][\da-z]*)*)-(?:50|[1-9]00|950)$/u;
 
 function describe(statement: CssStatement): string {
   const text =
@@ -112,16 +111,14 @@ interface Reading {
   readonly palettes: Set<string>;
 }
 
-const APPLICATION_CSS =
-  "CSS of the application, outside the design system: it stays in the layer";
-
 function keepReason(statement: CssStatement): string {
   if (statement.atRule === "layer" && statement.block === undefined) {
     return "orders the cascade layers of the rules that stay in the layer";
   }
-  if (statement.atRule === "import")
+  if (statement.atRule === "import") {
     return "imports a stylesheet the migration does not read";
-  return APPLICATION_CSS;
+  }
+  return "CSS of the application, outside the design system: it stays in the layer";
 }
 
 function readStylesheets(sheets: readonly Stylesheet[]): Reading {
@@ -137,8 +134,8 @@ function readStylesheets(sheets: readonly Stylesheet[]): Reading {
   for (const sheet of sheets) {
     for (const statement of parseStylesheet(sheet.text)) {
       for (const [variable] of customProperties(statement.block, "")) {
-        const shade = PALETTE_SHADE.exec(variable);
-        if (shade?.[1] !== undefined) reading.palettes.add(shade[1]);
+        const palette = paletteOf(variable);
+        if (palette !== undefined) reading.palettes.add(palette);
       }
       const face =
         statement.atRule === "font-face" && statement.block !== undefined
@@ -213,47 +210,39 @@ function readStylesheets(sheets: readonly Stylesheet[]): Reading {
   return reading;
 }
 
-/**
- * Puts the token at its path of the tree, creating the groups on the way.
- * False when the path runs through a token or ends on a group: a name is a
- * token or a group, never both.
- */
-function setToken(
-  tree: DesignJsonObject,
-  path: string,
-  token: PlacedToken,
-): boolean {
-  const names = path.split(".");
-  const last = names.pop();
-  let group = tree;
-  for (const name of names) {
-    const next = Object.hasOwn(group, name) ? group[name] : {};
-    if (!isJsonObject(next) || Object.hasOwn(next, "$value")) return false;
-    group[name] = next;
-    group = next;
-  }
-  if (last === undefined) return false;
-  const existing = Object.hasOwn(group, last) ? group[last] : undefined;
-  if (
-    existing !== undefined &&
-    !(isJsonObject(existing) && Object.hasOwn(existing, "$value"))
-  ) {
-    return false;
-  }
-  group[last] = { $type: token.type, $value: token.value };
-  return true;
+function isToken(node: DesignJson | undefined): boolean {
+  return isJsonObject(node) && Object.hasOwn(node, "$value");
 }
 
-function keptOutcome(
-  outcome: Extract<VariableOutcome, { kind: "moved" }>,
-  reason: string,
-): VariableOutcome {
-  return {
-    kind: "stays",
-    variable: outcome.variable,
-    reason,
-    declarations: outcome.declarations,
-  };
+/**
+ * Whether the tree can hold a token at the path: the path runs through no
+ * token and does not end on a group, since a name is a token or a group,
+ * never both.
+ */
+function hasRoomFor(tree: DesignJsonObject, path: string): boolean {
+  const names = path.split(".");
+  const last = names.pop() ?? "";
+  let node: DesignJson = tree;
+  for (const name of names) {
+    if (!isJsonObject(node) || isToken(node)) return false;
+    node = Object.hasOwn(node, name) ? node[name] : {};
+  }
+  if (!isJsonObject(node) || isToken(node)) return false;
+  return !Object.hasOwn(node, last) || isToken(node[last]);
+}
+
+/** Puts the token at its path of the tree, creating the groups on the way; {@link hasRoomFor} said it fits. */
+function setToken(tree: DesignJsonObject, token: PlacedToken): void {
+  const names = token.path.split(".");
+  const last = names.pop() ?? "";
+  let group = tree;
+  for (const name of names) {
+    const next = Object.hasOwn(group, name) ? group[name] : undefined;
+    const child = isJsonObject(next) ? next : {};
+    group[name] = child;
+    group = child;
+  }
+  group[last] = { $type: token.type, $value: token.value };
 }
 
 /** The outcome of each variable, and the role each input role follows once its copies leave. */
@@ -300,31 +289,38 @@ function decide(reading: Reading, base: VariableBase): Decisions {
             : refused.get(copy.inputRole),
         )
         .find((found) => found !== undefined);
-      return reason === undefined ? outcome : keptOutcome(outcome, reason);
+      return reason === undefined
+        ? outcome
+        : { ...outcome, kind: "stays", reason };
     }),
     inputRoles,
     pinned,
   };
 }
 
-function copyDestination(
+/** Where a moved declaration went: its token, the input role its copy points, or why nothing holds it. */
+function destination(
   outcome: Extract<VariableOutcome, { kind: "moved" }>,
   declaration: RootDeclaration,
-  inputRoles: ReadonlyMap<string, Role>,
-  pinned: ReadonlySet<string>,
-): string | undefined {
-  for (const copy of outcome.copies.values()) {
-    if (copy.inputRole === undefined) continue;
-    const role = inputRoles.get(copy.inputRole);
-    if (role !== undefined && pinned.has(copy.inputRole))
-      return `theme.json inputRoles.${copy.inputRole} = ${role}`;
-    if (role !== undefined)
-      return `dropped: the DMS formula reads ${role} for ${copy.inputRole} already`;
+  decisions: Decisions,
+): string {
+  const token = outcome.tokens.find((placed) => placed.from === declaration);
+  if (token !== undefined) {
+    return `${TOKEN_FILE_PATHS[token.file]} ${token.path}`;
   }
-  return outcome.copies.size > 0 &&
-    outcome.tokens.every((token) => token.from !== declaration)
-    ? "dropped: the DMS formula computes the same value"
-    : undefined;
+  const copy = [...outcome.copies.values()].find(
+    (found) => found.from === declaration,
+  );
+  if (copy === undefined) {
+    return "dropped: another declaration of the variable wins in every mode";
+  }
+  if (copy.inputRole === undefined) {
+    return "dropped: the DMS formula computes the same value";
+  }
+  const role = decisions.inputRoles.get(copy.inputRole) ?? "";
+  return decisions.pinned.has(copy.inputRole)
+    ? `theme.json inputRoles.${copy.inputRole} = ${role}`
+    : `dropped: the DMS formula reads ${role} for ${copy.inputRole} already`;
 }
 
 /**
@@ -342,7 +338,8 @@ export function migrateStylesheets(
   fonts: FontContext,
 ): StylesheetMigration {
   const reading = readStylesheets(sheets);
-  const { outcomes, inputRoles, pinned } = decide(reading, base);
+  const decisions = decide(reading, base);
+  const { outcomes, inputRoles, pinned } = decisions;
   const tokens: Record<DesignTokenFile, DesignJsonObject> = {
     base: {},
     light: {},
@@ -355,7 +352,7 @@ export function migrateStylesheets(
     if (
       outcome.kind === "moved" &&
       !outcome.tokens.every((token) =>
-        setToken(tokens[token.file], token.path, token),
+        hasRoomFor(tokens[token.file], token.path),
       )
     ) {
       kept.push(
@@ -375,15 +372,14 @@ export function migrateStylesheets(
         continue;
       }
       removed.add(declaration);
-      const token = outcome.tokens.find(
-        (placed) => placed.from === declaration,
-      );
-      const to =
-        token === undefined
-          ? (copyDestination(outcome, declaration, inputRoles, pinned) ??
-            "dropped: another declaration of the variable wins in every mode")
-          : `${TOKEN_FILE_PATHS[token.file]} ${token.path}`;
-      moved.push({ from: declaration.file, what, to });
+      moved.push({
+        from: declaration.file,
+        what,
+        to: destination(outcome, declaration, decisions),
+      });
+    }
+    if (outcome.kind === "moved") {
+      for (const token of outcome.tokens) setToken(tokens[token.file], token);
     }
   }
   const faces = movedFaces(reading, outcomes, fonts);

@@ -153,9 +153,24 @@ function unitInterval(value: Numeric, percentScale = 100): number | undefined {
   return value.unit === "" ? value.value : undefined;
 }
 
+/** A hue in degrees, turned into [0, 360) only when it lies outside, so a hue as written keeps its digits. */
 function hue(value: Numeric): number | undefined {
   if (value.unit !== "" && value.unit !== "deg") return undefined;
-  return ((value.value % 360) + 360) % 360;
+  const degrees = value.value;
+  return degrees >= 0 && degrees < 360
+    ? degrees
+    : ((degrees % 360) + 360) % 360;
+}
+
+/** A percentage of `hsl()`, written with `%` or as a bare number. */
+function percent(value: Numeric): number | undefined {
+  return value.unit === "%" || value.unit === "" ? value.value : undefined;
+}
+
+/** An `rgb()` channel in [0, 1]: a number out of 255, or a percentage. */
+function rgbChannel(value: Numeric): number | undefined {
+  if (value.unit === "%") return value.value / 100;
+  return value.unit === "" ? value.value / 255 : undefined;
 }
 
 function hexDigits(component: number): string {
@@ -226,14 +241,10 @@ const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
 >([
   [
     "rgb",
-    (channels, alpha) => {
-      const [red, green, blue] = channels.map((channel) =>
-        channel.unit === "%"
-          ? channel.value / 100
-          : channel.unit === ""
-            ? channel.value / 255
-            : Number.NaN,
-      );
+    ([r, g, b], alpha) => {
+      const red = r === undefined ? undefined : rgbChannel(r);
+      const green = g === undefined ? undefined : rgbChannel(g);
+      const blue = b === undefined ? undefined : rgbChannel(b);
       return red === undefined || green === undefined || blue === undefined
         ? undefined
         : srgb(red, green, blue, alpha);
@@ -243,10 +254,8 @@ const COLOR_FUNCTIONS: ReadonlyMap<string, ColorReader> = new Map<
     "hsl",
     ([h, s, l], alpha) => {
       const angle = h === undefined ? undefined : hue(h);
-      const saturation =
-        s === undefined || s.unit === "deg" ? undefined : s.value;
-      const lightness =
-        l === undefined || l.unit === "deg" ? undefined : l.value;
+      const saturation = s === undefined ? undefined : percent(s);
+      const lightness = l === undefined ? undefined : percent(l);
       if (
         angle === undefined ||
         saturation === undefined ||
@@ -301,13 +310,11 @@ function colorOfPart(part: Part): DesignJsonObject | undefined {
     : reader(args.channels, alpha);
 }
 
-function lengthOf(
-  part: Part,
-  zeroIsLength: boolean,
-): DesignJsonObject | undefined {
+/** A length in `px` or `rem`, a bare `0` read as `0px`. */
+function lengthOf(part: Part): DesignJsonObject | undefined {
   const [token] = part;
   if (part.length !== 1 || token === undefined) return undefined;
-  if (isTokenNumber(token) && token[4].value === 0 && zeroIsLength) {
+  if (isTokenNumber(token) && token[4].value === 0) {
     return { value: 0, unit: "px" };
   }
   if (!isTokenDimension(token)) return undefined;
@@ -339,10 +346,11 @@ function cubicBezierOf(part: Part): DesignJson | undefined {
         !isTokenComment(token) &&
         !isTokenComma(token),
     );
-  if (points.length !== 4 || !points.every(isTokenNumber)) return undefined;
-  const values = points.map((token) =>
-    isTokenNumber(token) ? token[4].value : Number.NaN,
-  );
+  const numbers = points.filter(isTokenNumber);
+  if (numbers.length !== 4 || numbers.length !== points.length) {
+    return undefined;
+  }
+  const values = numbers.map((token) => token[4].value);
   const [x1 = -1, , x2 = -1] = values;
   return x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 ? values : undefined;
 }
@@ -411,7 +419,7 @@ function shadowLayerOf(group: Part[]): DesignJsonObject | undefined {
       inset = true;
       continue;
     }
-    const length = lengthOf(part, true);
+    const length = lengthOf(part);
     if (length !== undefined) {
       lengths.push(length);
       continue;
@@ -444,41 +452,35 @@ function shadowLayerOf(group: Part[]): DesignJsonObject | undefined {
   return layer;
 }
 
+/** One shadow layer as a DTCG shadow, several as a list of them. */
 function shadowOf(text: string): DesignJson | undefined {
-  const layers = groups(text).map(shadowLayerOf);
-  if (layers.length === 0 || layers.some((layer) => layer === undefined))
-    return undefined;
-  const defined = layers.filter((layer) => layer !== undefined);
-  return defined.length === 1 ? (defined[0] ?? null) : defined;
+  const layers: DesignJsonObject[] = [];
+  for (const group of groups(text)) {
+    const layer = shadowLayerOf(group);
+    if (layer === undefined) return undefined;
+    layers.push(layer);
+  }
+  const [only] = layers;
+  return layers.length === 1 && only !== undefined ? only : layers;
 }
 
 type TypeReader = (text: string) => DesignJson | undefined;
 
+/** A reader of a value that is one component value. */
+function onePart(read: (part: Part) => DesignJson | undefined): TypeReader {
+  return (text) => {
+    const part = onlyPart(text);
+    return part === undefined ? undefined : read(part);
+  };
+}
+
 const READERS: Readonly<Partial<Record<TokenType, TypeReader>>> = {
-  color: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : colorOfPart(part);
-  },
-  dimension: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : lengthOf(part, true);
-  },
-  duration: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : durationOf(part);
-  },
-  cubicBezier: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : cubicBezierOf(part);
-  },
-  number: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : numberOf(part);
-  },
-  fontWeight: (text) => {
-    const part = onlyPart(text);
-    return part === undefined ? undefined : fontWeightOf(part);
-  },
+  color: onePart(colorOfPart),
+  dimension: onePart(lengthOf),
+  duration: onePart(durationOf),
+  cubicBezier: onePart(cubicBezierOf),
+  number: onePart(numberOf),
+  fontWeight: onePart(fontWeightOf),
   fontFamily: fontFamilyOf,
   shadow: shadowOf,
 };
