@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { DefinitionRead } from "../utils/named-compositions";
 
 export const COMPOSE_THEN_LIST =
-  "Compose a custom part from the registry. When the registry cannot draw part of the request (an illustration, a background, a colour the tones lack), compose the rest and end your reply with the list of what is missing, each with the way to get it: a sketch limited to that part, a new registry component, or the data palette. Never add a sketch on your own.";
+  "Compose a custom part from the registry. When the registry cannot draw part of the request (an illustration, a background, a colour the tones lack), compose the rest and end your reply with the list of what is missing, each with the way to get it: a sketch limited to that part, a new registry component, or the data palette. Never add a sketch on your own. A tone you chose in place of a colour the request names (a gold tier drawn `warning`) is a colour the tones lack: list it, with the tone you used and the data palette as the way to get it (`--dms-data-1` to `--dms-data-8`, the design system's colours for series, segments and tiers).";
 
 export const READ_THE_PREVIEW =
   "Read the preview before you describe it. The answer of each write lists, by path, every node the preview draws as an issue in its place; once a page is built from the mockup, page_verify with `mockup` reads the drawn preview block by block. Describe only what one of them showed, and never write that the preview updated, or how it looks, without having read it.";

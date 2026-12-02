@@ -11,10 +11,7 @@ import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { MISSING_FILE, parseFsError } from "../../../mockup";
-import {
-  COMPOSE_THEN_LIST,
-  READ_THE_PREVIEW,
-} from "../../../mockup/design-context";
+import { READ_THE_PREVIEW } from "../../../mockup/design-context";
 import {
   createDesignFixture,
   destroyDesignFixture,
@@ -30,6 +27,10 @@ const AnswerSchema = z.object({
 });
 
 const PREAMBLE = "Design context of this project.";
+const COMPOSE_THEN_LIST =
+  "Compose a custom part from the registry. When the registry cannot draw part of the request (an illustration, a background, a colour the tones lack), compose the rest and end your reply with the list of what is missing, each with the way to get it: a sketch limited to that part, a new registry component, or the data palette. Never add a sketch on your own.";
+const SUBSTITUTED_TONE =
+  "A tone you chose in place of a colour the request names (a gold tier drawn `warning`) is a colour the tones lack: list it, with the tone you used and the data palette as the way to get it (`--dms-data-1` to `--dms-data-8`, the design system's colours for series, segments and tiers).";
 const VISION = "Warm, artisanal, calm. Terracotta accents on quiet neutrals.";
 const BANNER = `p6c-banner-${randomBytes(4).toString("hex")}`;
 const BROKEN = `p6c-broken-${randomBytes(4).toString("hex")}`;
@@ -123,7 +124,7 @@ describe("[unit] the design context the MCP server gives a design session", func
     await removeDefinitions();
   });
 
-  it("gives the first mockup answer of a session the brand, its vision, its color roles and public variables, then the registry and the rules (fails when any of them is left out or the tool's own answer moves)", async () => {
+  it("gives the first mockup answer of a session the brand, its vision, its color roles and public variables, then the registry and the rules, the study's compose-then-list text word for word with the substituted tone after it (fails when any of them is left out or reworded, or the tool's own answer moves)", async () => {
     const { texts, isError } = await writeSpec(newSession());
 
     expect(isError).to.equal(false);
@@ -135,7 +136,7 @@ describe("[unit] the design context the MCP server gives a design session", func
     expect(context).to.contain("| primary | orange |");
     expect(context).to.contain("`--ui-primary`");
     expect(context).to.contain("## Component registry");
-    expect(context).to.contain(COMPOSE_THEN_LIST);
+    expect(context).to.contain(`${COMPOSE_THEN_LIST} ${SUBSTITUTED_TONE}`);
     expect(context).to.contain(READ_THE_PREVIEW);
   });
 
