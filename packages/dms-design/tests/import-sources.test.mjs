@@ -8,55 +8,79 @@ import {
 } from "../dist/index.js";
 import { IMPORT_SOURCES } from "./helpers/import-sources.mjs";
 
-/**
- * Per source: values, then palette, role, token and unmapped values, then
- * the leftovers by kind.
- */
 const TIERS = {
-  "Tailwind 4.3.5 default theme": [
-    423,
-    286,
-    0,
-    103,
-    0,
-    { "not-a-token": 8, unit: 7, invalid: 15, reference: 4 },
-  ],
-  "shadcn/ui neutral (Tailwind v4)": [
-    98,
-    0,
-    2,
-    17,
-    44,
-    { binding: 32, formula: 3 },
-  ],
-  "Figma native export, 8 modes": [
-    112,
-    0,
-    2,
-    28,
-    26,
-    { "no-context": 28, "alternative-theme": 28 },
-  ],
-  "Figma native export, 4 modes with IC": [52, 0, 0, 12, 36, { type: 4 }],
-  "Figma plugin export, Harbor": [14, 0, 2, 7, 3, { invalid: 2 }],
-  "Figma plugin export, Lantern": [7, 0, 0, 2, 4, { invalid: 1 }],
-  "Figma REST API 2024 example": [
-    104,
-    6,
-    1,
-    18,
-    45,
-    { type: 3, "alternative-theme": 31 },
-  ],
-  "Tokens Studio, DTCG form": [
-    166,
-    90,
-    1,
-    15,
-    44,
-    { formula: 7, unit: 2, type: 5, invalid: 2 },
-  ],
-  "Tokens Studio, legacy form": [35, 9, 0, 2, 15, { formula: 2, type: 7 }],
+  "Tailwind 4.3.5 default theme": {
+    values: 423,
+    palette: 286,
+    role: 0,
+    token: 103,
+    unmapped: 0,
+    leftovers: { "not-a-token": 8, unit: 7, invalid: 15, reference: 4 },
+  },
+  "shadcn/ui neutral (Tailwind v4)": {
+    values: 98,
+    palette: 0,
+    role: 2,
+    token: 17,
+    unmapped: 44,
+    leftovers: { binding: 32, formula: 3 },
+  },
+  "Figma native export, 8 modes": {
+    values: 112,
+    palette: 0,
+    role: 2,
+    token: 28,
+    unmapped: 26,
+    leftovers: { "no-context": 28, "alternative-theme": 28 },
+  },
+  "Figma native export, 4 modes with IC": {
+    values: 52,
+    palette: 0,
+    role: 0,
+    token: 12,
+    unmapped: 36,
+    leftovers: { type: 4 },
+  },
+  "Figma plugin export, Harbor": {
+    values: 14,
+    palette: 0,
+    role: 2,
+    token: 7,
+    unmapped: 3,
+    leftovers: { invalid: 2 },
+  },
+  "Figma plugin export, Lantern": {
+    values: 7,
+    palette: 0,
+    role: 0,
+    token: 2,
+    unmapped: 4,
+    leftovers: { invalid: 1 },
+  },
+  "Figma REST API 2024 example": {
+    values: 104,
+    palette: 6,
+    role: 1,
+    token: 18,
+    unmapped: 45,
+    leftovers: { type: 3, "alternative-theme": 31 },
+  },
+  "Tokens Studio, DTCG form": {
+    values: 166,
+    palette: 90,
+    role: 1,
+    token: 15,
+    unmapped: 44,
+    leftovers: { formula: 7, unit: 2, type: 5, invalid: 2 },
+  },
+  "Tokens Studio, legacy form": {
+    values: 35,
+    palette: 9,
+    role: 0,
+    token: 2,
+    unmapped: 15,
+    leftovers: { formula: 2, type: 7 },
+  },
 };
 
 await test("each of the nine import sources accounts for all its values: every value is placed on a palette, a role or a DMS variable, left for the person to map, or listed with its reason, and the proposal applies to a design system that compiles; an importer that drops or invents a value fails it", () => {
@@ -83,7 +107,10 @@ await test("each source reaches the tiers recorded for it, so a change of the ma
       const kinds = Object.fromEntries(
         Object.entries(leftovers).filter(([, count]) => count > 0),
       );
-      return [source.id, [values, palette, role, token, unmapped, kinds]];
+      return [
+        source.id,
+        { values, palette, role, token, unmapped, leftovers: kinds },
+      ];
     }),
   );
   assert.deepEqual(tiers, TIERS);

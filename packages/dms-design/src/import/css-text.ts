@@ -35,13 +35,11 @@ function splitTopLevel(text: string, separator: RegExp): string[] {
   return parts;
 }
 
-/** A number written alone, such as `1.5`. */
 export function parseNumber(text: string): number | undefined {
   const trimmed = text.trim();
   return NUMBER.test(trimmed) ? Number(trimmed) : undefined;
 }
 
-/** A length in `px` or `rem`; a bare `0` reads as `0px`. */
 export function parseLength(text: string): DimensionValue | undefined {
   const match = LENGTH.exec(text.trim());
   if (match === null) return undefined;
@@ -52,7 +50,6 @@ export function parseLength(text: string): DimensionValue | undefined {
   return { value, unit: unit.toLowerCase() === "rem" ? "rem" : "px" };
 }
 
-/** A time in `ms` or `s`. */
 export function parseDuration(text: string): DurationValue | undefined {
   const match = DURATION.exec(text.trim());
   if (match === null) return undefined;
@@ -76,15 +73,9 @@ const GENERIC_FAMILIES = new Set([
   "ui-rounded",
 ]);
 
-/** The note on a font stack the import ended with a generic family. */
 export const FALLBACK_NOTE =
   "a generic family added after the imported fonts, which arrive without their files";
 
-/**
- * The font stack with a generic family at its end, `monospace` for a mono
- * font and `sans-serif` otherwise, when it has none: an imported font arrives
- * without its files, and without a generic family the browser shows serif.
- */
 export function withGenericFamily(families: readonly string[]): string[] {
   if (families.some((family) => GENERIC_FAMILIES.has(family.toLowerCase())))
     return [...families];
@@ -92,7 +83,6 @@ export function withGenericFamily(families: readonly string[]): string[] {
   return [...families, mono ? "monospace" : "sans-serif"];
 }
 
-/** A font stack: the families of a comma list, quotes removed. */
 export function parseFamilies(text: string): string[] | undefined {
   const families = splitTopLevel(text, /,/u).map((family) =>
     family.replace(/^(["'])(.*)\1$/u, "$2").trim(),
@@ -102,7 +92,6 @@ export function parseFamilies(text: string): string[] | undefined {
     : undefined;
 }
 
-/** `cubic-bezier(x1, y1, x2, y2)`, with both x in [0, 1]. */
 export function parseCubicBezier(text: string): CubicBezierValue | undefined {
   const body = /^cubic-bezier\(([^()]*)\)$/iu.exec(text.trim())?.[1];
   const points = body?.split(",").map((part) => parseNumber(part));
@@ -151,7 +140,6 @@ function shadowLayer(text: string): ShadowLayer | undefined {
   };
 }
 
-/** A `box-shadow` value: comma-separated layers, each with a color. */
 export function parseShadow(text: string): ShadowLayer[] | undefined {
   const layers = splitTopLevel(text, /,/u).map(shadowLayer);
   return layers.length > 0 && layers.every((layer) => layer !== undefined)

@@ -238,12 +238,12 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
     : reading;
 }
 
-function setTokens(json: JsonValue, legacy: boolean): SetToken[] {
+function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
   if (!isJsonObject(json)) return [];
   return Object.entries(json).flatMap(([set, tree]) =>
     set.startsWith("$")
       ? []
-      : walkTokens(tree, legacy).map((token) => ({
+      : walkTokens(tree, legacyTokensStudio).map((token) => ({
           set,
           context: contextOfSet(set),
           token,
@@ -262,8 +262,8 @@ function setTokens(json: JsonValue, legacy: boolean): SetToken[] {
  */
 export function importTokensStudio(text: string): ImportProposal {
   const json = parseFile("tokens.json", text);
-  const legacy = !text.includes('"$value"');
-  const sets = new Sets(setTokens(json, legacy));
+  const legacyTokensStudio = !text.includes('"$value"');
+  const sets = new Sets(setTokens(json, legacyTokensStudio));
   const collector = new Collector();
   const ids = new Set(sets.tokens.map((each) => each.token.path.join(".")));
   for (const each of sets.tokens) {

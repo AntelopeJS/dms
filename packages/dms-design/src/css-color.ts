@@ -8,25 +8,24 @@ import {
 
 type Components = readonly [ColorComponent, ColorComponent, ColorComponent];
 
-/** How a function reads a component written as a percentage: the value 100% stands for. */
-type PercentScale = readonly [number, number, number];
+type ValueAtFullPercent = readonly [number, number, number];
 
 interface ColorFunction {
   readonly space: ColorSpace;
-  readonly percent: PercentScale;
+  readonly fullPercent: ValueAtFullPercent;
   readonly hue?: number;
 }
 
 const FUNCTIONS = new Map<string, ColorFunction>([
-  ["rgb", { space: "srgb", percent: [1, 1, 1] }],
-  ["rgba", { space: "srgb", percent: [1, 1, 1] }],
-  ["hsl", { space: "hsl", percent: [0, 100, 100], hue: 0 }],
-  ["hsla", { space: "hsl", percent: [0, 100, 100], hue: 0 }],
-  ["hwb", { space: "hwb", percent: [0, 100, 100], hue: 0 }],
-  ["lab", { space: "lab", percent: [100, 125, 125] }],
-  ["lch", { space: "lch", percent: [100, 150, 0], hue: 2 }],
-  ["oklab", { space: "oklab", percent: [1, 0.4, 0.4] }],
-  ["oklch", { space: "oklch", percent: [1, 0.4, 0], hue: 2 }],
+  ["rgb", { space: "srgb", fullPercent: [1, 1, 1] }],
+  ["rgba", { space: "srgb", fullPercent: [1, 1, 1] }],
+  ["hsl", { space: "hsl", fullPercent: [0, 100, 100], hue: 0 }],
+  ["hsla", { space: "hsl", fullPercent: [0, 100, 100], hue: 0 }],
+  ["hwb", { space: "hwb", fullPercent: [0, 100, 100], hue: 0 }],
+  ["lab", { space: "lab", fullPercent: [100, 125, 125] }],
+  ["lch", { space: "lch", fullPercent: [100, 150, 0], hue: 2 }],
+  ["oklab", { space: "oklab", fullPercent: [1, 0.4, 0.4] }],
+  ["oklch", { space: "oklch", fullPercent: [1, 0.4, 0], hue: 2 }],
 ]);
 
 const COLOR_PROFILES = new Map<string, ColorSpace>([
@@ -87,7 +86,7 @@ function withAlpha(color: ColorValue, alpha: number): ColorValue {
 
 function parseNumber(
   token: string,
-  percent: number,
+  fullPercent: number,
   hueUnit: boolean,
 ): ColorComponent | undefined {
   if (token.toLowerCase() === "none") return "none";
@@ -95,7 +94,7 @@ function parseNumber(
   if (number === undefined) return undefined;
   const unit = token.slice(number.length).toLowerCase();
   const value = Number(number);
-  if (unit === "%") return (value / 100) * percent;
+  if (unit === "%") return (value / 100) * fullPercent;
   const hueScale = hueUnit ? HUE_UNITS.get(unit) : undefined;
   if (hueScale !== undefined) {
     const degrees = value * hueScale;
@@ -113,7 +112,6 @@ function parseAlpha(token: string | undefined): number | undefined {
   return alpha === "none" ? 0 : Math.min(1, Math.max(0, alpha));
 }
 
-/** The components and the alpha of a function's arguments, modern or legacy comma syntax. */
 function splitArguments(body: string): readonly string[] | undefined {
   const [main = "", alpha, ...rest] = body
     .split("/")
@@ -129,13 +127,13 @@ function splitArguments(body: string): readonly string[] | undefined {
 
 function readComponents(
   parts: readonly string[],
-  percent: PercentScale,
+  fullPercent: ValueAtFullPercent,
   hue: number | undefined,
 ): Components | undefined {
   const components = parts
     .slice(0, 3)
     .map((part, index) =>
-      parseNumber(part, percent[index] ?? 1, index === hue),
+      parseNumber(part, fullPercent[index] ?? 1, index === hue),
     );
   const [first, second, third] = components;
   if (first === undefined || second === undefined || third === undefined)
@@ -160,7 +158,7 @@ function functionColor(name: string, body: string): ColorValue | undefined {
   const syntax = FUNCTIONS.get(name);
   if (syntax === undefined || parts.length < 3 || parts.length > 4)
     return undefined;
-  const components = readComponents(parts, syntax.percent, syntax.hue);
+  const components = readComponents(parts, syntax.fullPercent, syntax.hue);
   const alpha = parseAlpha(parts[3]);
   if (components === undefined || alpha === undefined) return undefined;
   if (syntax.space === "srgb") {

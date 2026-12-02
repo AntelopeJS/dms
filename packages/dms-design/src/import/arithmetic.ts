@@ -85,11 +85,6 @@ class Parser {
   }
 }
 
-/**
- * The value of an arithmetic expression of plain numbers: `+ - * /`,
- * parentheses and a leading minus. Undefined for anything else, a unit or a
- * name included, and for a result that is not a finite number.
- */
 export function evaluate(text: string): number | undefined {
   const tokens = tokenize(text);
   if (tokens === undefined || tokens.length === 0) return undefined;

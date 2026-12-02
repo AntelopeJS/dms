@@ -41,17 +41,12 @@ export type ImportTarget =
     }
   | { readonly kind: "token"; readonly path: string };
 
-/** The token path a target writes: `color.<palette>.<step>` or the token's own path. */
 export function targetPath(target: ImportTarget): string {
   return target.kind === "palette"
     ? `color.${target.palette}.${target.step}`
     : target.path;
 }
 
-/**
- * The contexts a value of each context falls back to when the source gives
- * none there, in order: the value under that input.
- */
 export const CONTEXT_FALLBACKS: Readonly<
   Record<ImportContext, readonly ImportContext[]>
 > = {
@@ -62,11 +57,6 @@ export const CONTEXT_FALLBACKS: Readonly<
   "dark-increased": ["dark-increased", "dark", "base"],
 };
 
-/**
- * Whether values given in these contexts give one under `context`: through
- * its fallbacks, or, for `base`, in both light and dark, since an alias
- * resolves under each input.
- */
 export function reaches(
   values: Readonly<Partial<Record<ImportContext, ImportValue>>>,
   context: ImportContext,

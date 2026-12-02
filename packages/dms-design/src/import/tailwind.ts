@@ -22,7 +22,6 @@ import type { Reading } from "./json-values";
 import type { ImportContext, ImportProposal, Vocabulary } from "./proposal";
 import { paletteStep, Placer, recognize } from "./targets";
 
-/** The Tailwind v4 theme namespaces, longest first so `--font-weight-*` is not read as `--font-*`. */
 const NAMESPACES = [
   "inset-shadow",
   "drop-shadow",
@@ -54,9 +53,15 @@ const ALIAS = /^(?:var|--theme)\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)$/u;
 const SHADCN_RADIUS = "--radius";
 
 function namespaceOf(name: string): Namespace | undefined {
-  return NAMESPACES.find(
+  return NAMESPACES.filter(
     (namespace) =>
       name === `--${namespace}` || name.startsWith(`--${namespace}-`),
+  ).reduce<Namespace | undefined>(
+    (longest, namespace) =>
+      longest === undefined || namespace.length > longest.length
+        ? namespace
+        : longest,
+    undefined,
   );
 }
 

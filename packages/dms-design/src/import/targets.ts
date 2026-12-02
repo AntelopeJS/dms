@@ -4,7 +4,6 @@ import type { TokenType } from "../token-values";
 import type { Placement } from "./collect";
 import type { ImportTarget, RoleSource, Vocabulary } from "./proposal";
 
-/** What a known name of a vocabulary becomes: a DMS variable, or the color of a role. */
 type Meaning =
   | { readonly target: ImportTarget }
   | { readonly role: Role }
@@ -94,7 +93,6 @@ function normalName(name: string): string {
 
 const VOCABULARY_NAMES: readonly Vocabulary[] = ["shadcn", "material", "ios"];
 
-/** The vocabulary whose signature names the source uses, if any. */
 export function recognize(names: Iterable<string>): Vocabulary | undefined {
   const known = new Set([...new Set(names)].map(normalName));
   return VOCABULARY_NAMES.find((vocabulary) =>
@@ -287,7 +285,6 @@ function guessFont(name: string): Placement {
   return NOWHERE;
 }
 
-/** The palette and step a color named `…/<palette>/<step>` belongs to, Tailwind steps only. */
 export function paletteStep(path: readonly string[]): ImportTarget | undefined {
   const step = PALETTE_STEPS.find((each) => each === path.at(-1));
   const groups = path
@@ -327,13 +324,6 @@ function rolesOfPalettes(
   return roles;
 }
 
-/**
- * Places the rows of an import by their names: a known name of the
- * vocabulary first, then the importer's own reading, then a guess when no
- * vocabulary is known. It gathers the roles the names claim, the most
- * certain claim winning, and the palettes, which claim the role they are
- * named after.
- */
 export class Placer {
   readonly #claims: Partial<Record<Role, RoleSource>> = {};
   readonly #palettes = new Set<string>();

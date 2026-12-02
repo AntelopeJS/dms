@@ -8,7 +8,6 @@ import {
   property,
 } from "../json";
 
-/** A token found in a DTCG-like file, with the type its group gives when it has none. */
 export interface FoundToken {
   readonly path: readonly string[];
   readonly type: string | undefined;
@@ -16,7 +15,6 @@ export interface FoundToken {
   readonly extensions: JsonObject | undefined;
 }
 
-/** The JSON of a file an importer reads, or a DesignError naming the file. */
 export function parseFile(name: string, text: string): JsonValue {
   const json = parseJson(text);
   if (json instanceof Error)
@@ -26,26 +24,21 @@ export function parseFile(name: string, text: string): JsonValue {
   return json;
 }
 
-/**
- * The tokens of a DTCG tree: every object with `$value`, or with `value` and
- * `type` in the legacy form Tokens Studio writes. Keys that start with `$`
- * are metadata, not groups.
- */
 export function walkTokens(
   tree: JsonValue,
-  legacy = false,
+  legacyTokensStudio = false,
   path: readonly string[] = [],
   inherited?: string,
 ): FoundToken[] {
   if (!isJsonObject(tree)) return [];
-  const declared = property(tree, legacy ? "type" : "$type");
+  const declared = property(tree, legacyTokensStudio ? "type" : "$type");
   const type = isString(declared) ? declared : inherited;
-  const valueKey = legacy ? "value" : "$value";
+  const valueKey = legacyTokensStudio ? "value" : "$value";
   const value = property(tree, valueKey);
   if (
     path.length > 0 &&
     value !== undefined &&
-    (!legacy || isString(declared))
+    (!legacyTokensStudio || isString(declared))
   ) {
     const extensions = property(tree, "$extensions");
     return [
@@ -61,6 +54,8 @@ export function walkTokens(
     ];
   }
   return Object.entries(tree).flatMap(([key, child]) =>
-    key.startsWith("$") ? [] : walkTokens(child, legacy, [...path, key], type),
+    key.startsWith("$")
+      ? []
+      : walkTokens(child, legacyTokensStudio, [...path, key], type),
   );
 }

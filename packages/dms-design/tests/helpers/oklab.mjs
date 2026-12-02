@@ -6,7 +6,6 @@ const toLinear = (channel) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
 /**
- * Björn Ottosson's sRGB to OKLab, written apart from the package's XYZ route.
  * @param {readonly number[]} rgb
  * @returns {[number, number, number]}
  */
@@ -23,7 +22,6 @@ const srgbToOklab = (rgb) => {
 };
 
 /**
- * Björn Ottosson's OKLCH to linear sRGB, unclamped.
  * @param {readonly number[]} lch
  * @returns {[number, number, number]}
  */
@@ -41,7 +39,6 @@ export const oklchToLinearSrgb = ([lightness = 0, chroma = 0, hue = 0]) => {
 };
 
 /**
- * The OKLab lightness of a DTCG color in srgb or oklch.
  * @param {{ colorSpace: string, components: readonly (number | "none")[] }} color
  * @returns {number}
  */

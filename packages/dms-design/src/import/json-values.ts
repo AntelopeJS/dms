@@ -9,19 +9,16 @@ import {
 import { parseLength, parseShadow } from "./css-text";
 import type { LeftoverKind } from "./proposal";
 
-/** What an importer made of a value: a typed value with what it changed, or the reason it left it out. */
 export type Reading =
   | { readonly value: TypedValue; readonly note?: string }
   | { readonly kind: LeftoverKind; readonly reason: string };
 
-/** A JSON array. */
 export function isJsonList(
   value: JsonValue | undefined,
 ): value is readonly JsonValue[] {
   return Array.isArray(value);
 }
 
-/** A JSON number. */
 export function isNumber(value: JsonValue | undefined): value is number {
   return typeof value === "number";
 }
@@ -30,7 +27,6 @@ function quoted(value: JsonValue): string {
   return JSON.stringify(value).slice(0, 40);
 }
 
-/** A color written as CSS text or as a DTCG color object, its hex lowercased and an alpha of 1 dropped. */
 export function readColor(value: JsonValue): Reading {
   if (isString(value)) {
     const color = parseCssColor(value);
@@ -61,7 +57,6 @@ export function readColor(value: JsonValue): Reading {
       };
 }
 
-/** A length written as a DTCG object, as CSS text in px or rem, or as a number of px. */
 export function readLength(
   value: JsonValue | undefined,
 ): DimensionValue | undefined {
@@ -108,7 +103,6 @@ function shadowLayer(layer: JsonValue): ShadowLayer | undefined {
   };
 }
 
-/** A shadow written as CSS text, or as one layer object or a list of them, Figma and Tokens Studio keys included. */
 export function readShadow(value: JsonValue): ShadowLayer[] | undefined {
   if (isString(value)) return parseShadow(value);
   const layers = (isJsonList(value) ? value : [value]).map(shadowLayer);

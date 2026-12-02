@@ -3,7 +3,6 @@ import type { ColorComponent, ColorSpace, ColorValue } from "./color";
 type Vector = readonly [number, number, number];
 type Matrix = readonly [Vector, Vector, Vector];
 
-/** A color in OKLCH: lightness in [0, 1], chroma from 0, hue in degrees. */
 export interface Oklch {
   readonly l: number;
   readonly c: number;
@@ -187,7 +186,6 @@ function numeric(component: ColorComponent): number {
 
 const ACHROMATIC = 1e-6;
 
-/** The OKLCH coordinates of a color of any DTCG color space; alpha is left aside. */
 export function toOklch({ colorSpace, components }: ColorValue): Oklch {
   if (colorSpace === "oklch") {
     return {
@@ -225,7 +223,6 @@ function inSrgbGamut(color: Oklch): boolean {
   );
 }
 
-/** The color with its chroma lowered until it fits sRGB: lightness and hue kept. */
 export function fitSrgb(color: Oklch): Oklch {
   if (inSrgbGamut(color)) return color;
   let low = 0;

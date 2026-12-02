@@ -11,14 +11,12 @@ import {
   targetPath,
 } from "./proposal";
 
-/** Where a row goes and how sure the import is. */
 export interface Placement {
   readonly target: ImportTarget | undefined;
   readonly confidence: number;
   readonly note?: string;
 }
 
-/** The rows of an import and the values it left out. */
 export interface Collected {
   readonly rows: ImportRow[];
   readonly leftovers: ImportLeftover[];
@@ -31,11 +29,6 @@ interface Draft {
   readonly modes: Map<ImportContext, string | undefined>;
 }
 
-/**
- * Gathers the values an importer reads into rows, one per source name with a
- * value per context, and the values it cannot read into leftovers. Aliases
- * are checked once every row is known.
- */
 export class Collector {
   readonly #drafts = new Map<string, Draft>();
   readonly #leftovers: ImportLeftover[] = [];

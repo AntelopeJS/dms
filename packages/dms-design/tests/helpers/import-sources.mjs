@@ -13,8 +13,6 @@ const plugin = (name) =>
   fixtureFiles("imports/figma-plugin").filter((file) => file.name === name);
 
 /**
- * The nine import sources of the tests, one per format, with the number of
- * values each holds.
  * @type {readonly { id: string, values: number, run: () => import("../../dist/index.js").ImportProposal }[]}
  */
 export const IMPORT_SOURCES = [

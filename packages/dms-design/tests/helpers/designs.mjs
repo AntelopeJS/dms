@@ -36,7 +36,6 @@ export const fixtureFolder = (name) => join(fixtures, name);
 export const fixtureText = (path) => readFileSync(join(fixtures, path), "utf8");
 
 /**
- * A reader of the fixture design folder `name`, as `parseDesign` takes it.
  * @param {string} name
  * @returns {(file: string) => string | undefined}
  */
@@ -49,7 +48,6 @@ export const fixtureReader = (name) => (file) => {
 };
 
 /**
- * The files of a fixture folder as an import reads them, by name.
  * @param {string} folder
  * @returns {{ name: string, text: string }[]}
  */

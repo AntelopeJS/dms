@@ -34,9 +34,7 @@ function variableLines(variables: readonly PublicVariable[]): string[] {
  * of each role, the input roles), then its public variables, the only ones a
  * sketch or a custom component may read, grouped by what they style. The
  * variables come by name, without value: an agent picks a role or a
- * variable, never a color. Its size follows from what it holds: the vision
- * has 2,000 characters at most, the roles are seven, and each public
- * variable is one name.
+ * variable, never a color.
  */
 export function renderDesignMarkdown(compiled: CompiledDesign): string {
   const lines = variableLines(compiled.publicVariables);

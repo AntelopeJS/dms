@@ -14,7 +14,6 @@ function isSet(field: Field): field is readonly [string, JsonValue] {
   return field[1] !== undefined;
 }
 
-/** The object of the fields whose value is set. */
 export function compact(fields: readonly Field[]): JsonObject {
   return Object.fromEntries(fields.filter(isSet));
 }
@@ -47,7 +46,6 @@ function shadowLayer(layer: ShadowLayer): JsonObject {
   ]);
 }
 
-/** The DTCG `$value` of a typed value, as a token file holds it. */
 export function dtcgValue(typed: TypedValue): JsonValue {
   switch (typed.type) {
     case "color":

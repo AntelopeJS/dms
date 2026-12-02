@@ -27,7 +27,6 @@ const counted = (proposal) =>
   ) + proposal.leftovers.length;
 
 /**
- * A native export of one collection, one file per mode.
  * @param {Record<string, Record<string, string>>} modes
  */
 const nativeExport = (modes) =>
