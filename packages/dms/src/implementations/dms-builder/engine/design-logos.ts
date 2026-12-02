@@ -127,16 +127,25 @@ function readFile(filePath: string): Buffer | undefined {
   return isFile(filePath) ? fs.readFileSync(filePath) : undefined;
 }
 
-function isFileInside(designDirectory: string, designPath: string): boolean {
-  const filePath = path.join(designDirectory, designPath);
+function isFileInside(directory: string, relativePath: string): boolean {
+  const filePath = path.join(directory, relativePath);
   if (!isFile(filePath)) {
     return false;
   }
   const inside = path.relative(
-    fs.realpathSync(designDirectory),
+    fs.realpathSync(directory),
     fs.realpathSync(filePath),
   );
   return !inside.startsWith("..") && !path.isAbsolute(inside);
+}
+
+function readFileInside(
+  directory: string,
+  relativePath: string,
+): Buffer | undefined {
+  return isFileInside(directory, relativePath)
+    ? fs.readFileSync(path.join(directory, relativePath))
+    : undefined;
 }
 
 class LogoStaging {
@@ -199,6 +208,11 @@ class LogoStaging {
           pointer,
           message: `the design directory has no file ${value}`,
         });
+      } else if (logoContentType(value) === undefined) {
+        this.issues.push({
+          pointer,
+          message: `${value} is not a logo format, such as brand/logo.svg`,
+        });
       } else if (!slotAccepts(slot, path.extname(value).slice(1))) {
         this.issues.push({
           pointer,
@@ -211,7 +225,7 @@ class LogoStaging {
     }
     const bytes =
       publicDirectory !== undefined && isRootedPublicPath(value)
-        ? readFile(path.join(publicDirectory, value))
+        ? readFileInside(publicDirectory, value)
         : undefined;
     const contentType = logoContentType(value);
     if (bytes === undefined || contentType === undefined) {
@@ -390,8 +404,8 @@ export function stageLogoMigration(
   }
   const logos: LogoPaths = {};
   for (const slot of LOGO_SLOTS) {
-    const files = { ...current?.[slot], ...legacy.logos[slot] };
-    if (Object.keys(files).length > 0) {
+    const files = legacy.logos[slot] ?? current?.[slot];
+    if (files) {
       logos[slot] = files;
     }
   }
