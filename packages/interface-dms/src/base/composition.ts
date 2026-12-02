@@ -1,3 +1,4 @@
+import { InterfaceFunction } from "@antelopejs/interface-core";
 import { ComponentBuilder } from "../component";
 import { z } from "zod";
 import { type BlockOptionsFor, RegisterBlockType, ui } from "./block-registry";
@@ -5,27 +6,108 @@ import {
   type CompositionNode,
   compositionTreeSchema,
 } from "./composition-atoms";
+import {
+  type CompositionDefinition,
+  compositionNameSchema,
+  compositionPropsSchema,
+  expandComposition,
+} from "./composition-definition";
 
 export * from "./composition-atoms";
+export * from "./composition-definition";
 
-/** Options for the Composition block. */
+/**
+ * Options for the Composition block: the tree it draws, or the named
+ * composition it `uses` with the props this instance gives it. One of
+ * `tree` and `uses`, never both.
+ */
 export interface CompositionOptions {
   /** The atom the composition draws, with its children. */
-  tree: CompositionNode;
+  tree?: CompositionNode;
+  /** The named composition it draws, `design/components/<uses>.json`. */
+  uses?: string;
+  /** The values this instance gives the props of the composition it uses. */
+  props?: Record<string, z.core.util.JSONType>;
 }
+
+/**
+ * The named composition `name` as `design/components/<name>.json` holds it
+ * now, or undefined when there is none or it does not read as one.
+ */
+export const ReadCompositionDefinition =
+  InterfaceFunction<
+    (name: string) => Promise<CompositionDefinition | undefined>
+  >();
 
 const COMPOSITION_COMPONENT_NAME = "dms-composition";
 const DEFAULT_ICON = "i-ph-squares-four";
 
-/** The options `Composition` accepts: a tree that keeps to the atoms' contracts. */
-export const CompositionSchema = z.object({
-  tree: ui(
-    compositionTreeSchema.describe(
-      "The atom the composition draws: { component, props, children, slots }, each child a node or a text.",
+/**
+ * The options `Composition` accepts: a tree that keeps to the atoms'
+ * contracts, or the name of a named composition and its props.
+ */
+export const CompositionSchema = z
+  .object({
+    tree: ui(
+      compositionTreeSchema
+        .optional()
+        .describe(
+          "The atom the composition draws: { component, props, children, slots }, each child a node or a text.",
+        ),
+      { label: "Tree", group: "content", widget: "json" },
     ),
-    { label: "Tree", group: "content", widget: "json" },
-  ),
-}) satisfies BlockOptionsFor<CompositionOptions>;
+    uses: ui(
+      compositionNameSchema
+        .optional()
+        .describe(
+          "The named composition it draws instead of a tree: design/components/<uses>.json.",
+        ),
+      { label: "Named composition", group: "content" },
+    ),
+    props: ui(
+      compositionPropsSchema
+        .optional()
+        .describe(
+          "The values this instance gives the named composition's props.",
+        ),
+      { label: "Props", group: "content", widget: "json" },
+    ),
+  })
+  .superRefine(({ tree, uses, props }, context) => {
+    if ((tree === undefined) === (uses === undefined)) {
+      context.addIssue({
+        code: "custom",
+        path: tree === undefined ? [] : ["uses"],
+        message:
+          "a Composition draws a tree or uses a named composition: give one of them",
+      });
+    } else if (props !== undefined && uses === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["props"],
+        message: "props go with uses: a tree writes its values in place",
+      });
+    }
+  }) satisfies BlockOptionsFor<CompositionOptions>;
+
+/**
+ * The options the page sends of a Composition that uses a named composition:
+ * the tree its definition draws now with this instance's props, or the name
+ * alone when the definition is missing or draws outside the atoms' contract,
+ * which the dashboard draws as an issue.
+ */
+async function drawnUse(
+  options: CompositionOptions,
+): Promise<CompositionOptions> {
+  if (options.uses === undefined) return options;
+  const definition = await ReadCompositionDefinition(options.uses);
+  const tree =
+    definition &&
+    compositionTreeSchema.safeParse(
+      expandComposition(definition, options.props),
+    ).data;
+  return tree ? { tree } : { uses: options.uses };
+}
 
 /**
  * Composition - a tree of the dashboard's atoms, drawn by one component
@@ -34,6 +116,10 @@ export const CompositionSchema = z.object({
  * part of a page no block draws, without writing a component. Each node names
  * one of the {@link COMPOSITION_ATOMS} and keeps to its contract; a node that
  * does not is drawn as an issue in its place.
+ *
+ * With `uses`, it draws the named composition `design/components/<uses>.json`
+ * with the `props` this instance gives, read on each request: every instance
+ * follows an edit of the definition.
  *
  * @example
  * ```typescript
@@ -46,6 +132,11 @@ export const CompositionSchema = z.object({
  *     ],
  *   },
  * })
+ *
+ * // design/components/loyalty-banner.json:
+ * // { "props": { "title": { "default": "Loyalty programme" } },
+ * //   "tree": { "component": "DmsCardPanel", "props": { "title": "$props.title" } } }
+ * Composition({ uses: "loyalty-banner", props: { title: "Club members" } })
  * ```
  *
  * @docsApi
@@ -53,9 +144,14 @@ export const CompositionSchema = z.object({
 export function Composition(
   options: CompositionOptions,
 ): ComponentBuilder<CompositionOptions> {
-  return new ComponentBuilder<CompositionOptions>(COMPOSITION_COMPONENT_NAME)
+  const builder = new ComponentBuilder<CompositionOptions>(
+    COMPOSITION_COMPONENT_NAME,
+  )
     .options(options)
     .meta({ name: "Composition", icon: DEFAULT_ICON });
+  return options.uses === undefined
+    ? builder
+    : builder.onFilter((_permissions, current) => drawnUse(current));
 }
 
 RegisterBlockType({

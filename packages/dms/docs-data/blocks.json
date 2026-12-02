@@ -8449,9 +8449,210 @@
               "optional": true
             }
           },
+          "optional": true,
           "description": "The atom the composition draws: { component, props, children, slots }, each child a node or a text.",
           "ui": {
             "label": "Tree",
+            "group": "content",
+            "widget": "json"
+          }
+        },
+        "uses": {
+          "type": "string",
+          "optional": true,
+          "description": "The named composition it draws instead of a tree: design/components/<uses>.json.",
+          "ui": {
+            "label": "Named composition",
+            "group": "content"
+          }
+        },
+        "props": {
+          "type": "record",
+          "keys": {
+            "type": "string"
+          },
+          "values": {
+            "type": "union",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "unknown"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "union",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "unknown"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "union",
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "unknown"
+                          },
+                          {
+                            "type": "array",
+                            "truncated": true
+                          },
+                          {
+                            "type": "record",
+                            "truncated": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "record",
+                      "keys": {
+                        "type": "string"
+                      },
+                      "values": {
+                        "type": "union",
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "unknown"
+                          },
+                          {
+                            "type": "array",
+                            "truncated": true
+                          },
+                          {
+                            "type": "record",
+                            "truncated": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "record",
+                "keys": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "union",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "unknown"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "union",
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "unknown"
+                          },
+                          {
+                            "type": "array",
+                            "truncated": true
+                          },
+                          {
+                            "type": "record",
+                            "truncated": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "record",
+                      "keys": {
+                        "type": "string"
+                      },
+                      "values": {
+                        "type": "union",
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "unknown"
+                          },
+                          {
+                            "type": "array",
+                            "truncated": true
+                          },
+                          {
+                            "type": "record",
+                            "truncated": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "optional": true,
+          "description": "The values this instance gives the named composition's props.",
+          "ui": {
+            "label": "Props",
             "group": "content",
             "widget": "json"
           }
@@ -8460,7 +8661,9 @@
       "defaults": {},
       "presentation": {
         "version": 1,
-        "paths": []
+        "paths": [
+          "uses"
+        ]
       }
     },
     {
