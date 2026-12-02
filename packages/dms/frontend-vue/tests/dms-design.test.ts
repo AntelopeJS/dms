@@ -372,6 +372,26 @@ it("refuses a link out of design/brand/ asked for through another case of a fold
   );
 });
 
+it("refuses a link out of design/brand/ asked for with a trailing or doubled slash, which Vite drops before it reads the file; a plugin that checks the path as written fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const designDir = join(realpathSync(project), "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/brand/link.svg/`,
+    `/@fs${designDir}/brand/link.svg/?raw`,
+    `/@fs${designDir}/brand/link.svg//`,
+    `/@fs${designDir}//brand//link.svg/`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+});
+
 it("emits the e-mail logo as a file of the e-mail build, never as a data: URL; a plugin that lets Vite inline it fails it", async () => {
   write("design/brand/logo-email.png", PNG);
   design({}, { brand: { logo: { email: { light: "brand/logo-email.png" } } } });

@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileDesign,
@@ -104,13 +104,19 @@ function isOnDiskInside(directory: string, path: string): boolean {
     : isInside(directory, path);
 }
 
-function leavesItsFolder(folders: readonly string[], file: string): boolean {
+function leavesItsFolder(folders: readonly string[], request: string): boolean {
+  const file = resolve(request);
   const folder = folders.find((candidate) => isOnDiskInside(candidate, file));
-  return (
-    folder !== undefined &&
-    existsSync(file) &&
-    !isOnDiskInside(folder, realpathSync(file))
-  );
+  if (folder === undefined) return false;
+  try {
+    return !isOnDiskInside(folder, realpathSync(file));
+  } catch (error) {
+    return !(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    );
+  }
 }
 
 function refuseLinksOut(
