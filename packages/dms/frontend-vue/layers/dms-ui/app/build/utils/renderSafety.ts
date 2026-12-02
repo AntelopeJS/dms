@@ -21,6 +21,7 @@ const CONTENT_SINKS = new Set([
   "outertext",
   "srcdoc",
 ]);
+const SUBMIT_URLS = new Set(["action", "formaction"]);
 const FORCED_BINDING = /^[.^]/;
 const EVENT_ATTRIBUTE = /^on/i;
 const LISTENER = /^on[A-Z]/;
@@ -28,15 +29,23 @@ const LISTENER = /^on[A-Z]/;
 /**
  * Whether Vue, binding `key` on the element a component falls through to,
  * writes the value into the page as markup, script or style: a content
- * property, a forced binding, `style` or an event handler attribute such as
- * `onclick`. Attribute names are compared without case, as the browser
- * lowercases them. `onClick` stays allowed: Vue reads it as a listener and
- * drops a value that is not a function.
+ * property, a forced binding, `style`, an event handler attribute such as
+ * `onclick`, or the URL a form or a button submits to (`action`,
+ * `formaction`), where a `javascript:` URL runs. Attribute names are
+ * compared without case, as the browser lowercases them. `onClick` stays
+ * allowed: Vue reads it as a listener and drops a value that is not a
+ * function.
+ *
+ * `__proto__` is refused too: Vue copies bound props into a new object by
+ * assignment, which turns that key into the object's prototype, then binds
+ * every key the prototype holds.
  */
 export function isUnsafeOptionKey(key: string): boolean {
   const name = key.toLowerCase();
   return (
+    key === "__proto__" ||
     CONTENT_SINKS.has(name) ||
+    SUBMIT_URLS.has(name) ||
     name === "style" ||
     FORCED_BINDING.test(key) ||
     (EVENT_ATTRIBUTE.test(key) && !LISTENER.test(key))
@@ -56,7 +65,9 @@ export function isComponentCode(value: unknown): value is Component {
 /**
  * The elements an atom's `as` may render: the sections, list items,
  * headings and text its callers use, plus the `form` and `button` cards
- * use. None runs a script, embeds a document or loads a resource.
+ * use. None embeds a document or loads a resource, and none runs a script
+ * of its own: a form or a button runs one only through the URL it submits
+ * to, an option {@link isUnsafeOptionKey} refuses.
  */
 export const SAFE_TAGS = [
   "div",
