@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_INPUT, resolveDesign } from "../dist/index.js";
-import { designOf, issuesOf, sorted, srgb } from "./helpers/designs.mjs";
+import { DEFAULT_INPUT } from "../dist/index.js";
+import {
+  designOf,
+  issuesOf,
+  number,
+  resolvedCss,
+  resolverIssues,
+  sorted,
+  srgb,
+} from "./helpers/designs.mjs";
 
 const RESOLVER = {
   version: "2025.10",
@@ -10,44 +18,6 @@ const RESOLVER = {
 };
 
 const DARK = { theme: "dark", contrast: "normal" };
-
-/**
- * @param {object} resolver
- */
-const resolverIssues = (resolver) =>
-  issuesOf(() =>
-    designOf({
-      "theme.json": { resolver: "design.resolver.json" },
-      "design.resolver.json": resolver,
-      "base.tokens.json": {},
-    }),
-  );
-
-/**
- * @param {object} resolver
- * @param {Record<string, object>} [files]
- * @param {import("../dist/index.js").DesignInput} [input]
- * @returns {Record<string, string>}
- */
-const resolvedCss = (resolver, files = {}, input = DEFAULT_INPUT) => {
-  const design = designOf({
-    "theme.json": { resolver: "design.resolver.json" },
-    "design.resolver.json": resolver,
-    ...files,
-  });
-  assert.ok(design !== undefined);
-  return Object.fromEntries(
-    [...resolveDesign([design], input)].map(([path, token]) => [
-      path,
-      token.css,
-    ]),
-  );
-};
-
-/**
- * @param {number} value
- */
-const number = (value) => ({ $type: "number", $value: value });
 
 await test("the resolver accepts only the theme and contrast modifiers, each with exactly its contexts; a reader that resolves another axis at its default fails it", () => {
   const density = resolverIssues({
@@ -70,7 +40,7 @@ await test("the resolver accepts only the theme and contrast modifiers, each wit
   );
 });
 
-await test("the resolver refuses another version, inline steps, missing sets and references out of the folder; a reader that ignores them fails it", () => {
+await test("the resolver refuses another version, missing sets and references out of the folder; a reader that ignores them fails it", () => {
   assert.equal(
     resolverIssues({ ...RESOLVER, version: "2026.01" })[0]?.path,
     "version",
@@ -78,15 +48,10 @@ await test("the resolver refuses another version, inline steps, missing sets and
   const issues = resolverIssues({
     ...RESOLVER,
     sets: { base: { sources: [{ $ref: "../outside.tokens.json" }] } },
-    resolutionOrder: [
-      { $ref: "#/sets/base" },
-      { $ref: "#/sets/missing" },
-      { name: "inline", type: "set", sources: [] },
-    ],
+    resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/sets/missing" }],
   });
   assert.deepEqual(sorted(issues.map(({ path }) => path)), [
     "resolutionOrder.1",
-    "resolutionOrder.2",
     "sets.base.sources.0",
   ]);
 });

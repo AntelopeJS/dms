@@ -9,7 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DesignError, parseDesign } from "../../dist/index.js";
+import {
+  DEFAULT_INPUT,
+  DesignError,
+  parseDesign,
+  resolveDesign,
+} from "../../dist/index.js";
 
 const fixtures = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -132,6 +137,45 @@ export const issuesOf = (action) => {
   }
   throw new Error("expected a DesignError");
 };
+
+/**
+ * @param {object} resolver
+ * @returns {readonly import("../../dist/index.js").DesignIssue[]}
+ */
+export const resolverIssues = (resolver) =>
+  issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": resolver,
+      "base.tokens.json": {},
+    }),
+  );
+
+/**
+ * @param {object} resolver
+ * @param {Record<string, object>} [files]
+ * @param {import("../../dist/index.js").DesignInput} [input]
+ * @returns {Record<string, string>}
+ */
+export const resolvedCss = (resolver, files = {}, input = DEFAULT_INPUT) => {
+  const design = designOf({
+    "theme.json": { resolver: "design.resolver.json" },
+    "design.resolver.json": resolver,
+    ...files,
+  });
+  if (design === undefined) throw new Error("the design has no theme.json");
+  return Object.fromEntries(
+    [...resolveDesign([design], input)].map(([path, token]) => [
+      path,
+      token.css,
+    ]),
+  );
+};
+
+/**
+ * @param {number} value
+ */
+export const number = (value) => ({ $type: "number", $value: value });
 
 /**
  * @param {string} hex
