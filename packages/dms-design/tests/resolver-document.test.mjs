@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { designOf, issuesOf, sorted } from "./helpers/designs.mjs";
+import { DEFAULT_INPUT, resolveDesign } from "../dist/index.js";
+import { designOf, issuesOf, sorted, srgb } from "./helpers/designs.mjs";
 
 const RESOLVER = {
   version: "2025.10",
   sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
   resolutionOrder: [{ $ref: "#/sets/base" }],
 };
+
+const DARK = { theme: "dark", contrast: "normal" };
 
 /**
  * @param {object} resolver
@@ -19,6 +22,32 @@ const resolverIssues = (resolver) =>
       "base.tokens.json": {},
     }),
   );
+
+/**
+ * @param {object} resolver
+ * @param {Record<string, object>} [files]
+ * @param {import("../dist/index.js").DesignInput} [input]
+ * @returns {Record<string, string>}
+ */
+const resolvedCss = (resolver, files = {}, input = DEFAULT_INPUT) => {
+  const design = designOf({
+    "theme.json": { resolver: "design.resolver.json" },
+    "design.resolver.json": resolver,
+    ...files,
+  });
+  assert.ok(design !== undefined);
+  return Object.fromEntries(
+    [...resolveDesign([design], input)].map(([path, token]) => [
+      path,
+      token.css,
+    ]),
+  );
+};
+
+/**
+ * @param {number} value
+ */
+const number = (value) => ({ $type: "number", $value: value });
 
 await test("the resolver accepts only the theme and contrast modifiers, each with exactly its contexts; a reader that resolves another axis at its default fails it", () => {
   const density = resolverIssues({
@@ -139,6 +168,226 @@ await test("a set that references itself, directly or through another set, is re
   assert.equal(shared?.layers.length, 2);
 });
 
+await test("keys beside $ref override the keys of the token file it references, each replaced whole (resolver module 4.2.2); a reader that refuses them, keeps the file's value or merges a group fails it", () => {
+  const css = resolvedCss(
+    {
+      ...RESOLVER,
+      sets: {
+        base: {
+          sources: [
+            {
+              $ref: "base.tokens.json",
+              size: number(2),
+              color: { red: { $type: "color", $value: srgb("#ff0000") } },
+            },
+          ],
+        },
+      },
+    },
+    {
+      "base.tokens.json": {
+        size: number(1),
+        gap: number(3),
+        color: {
+          red: { $type: "color", $value: srgb("#aa0000") },
+          blue: { $type: "color", $value: srgb("#0000aa") },
+        },
+      },
+    },
+  );
+  assert.deepEqual(css, { "color.red": "#ff0000", gap: "3", size: "2" });
+});
+
+await test("a token set beside $ref is declared in the resolver document, so its problems point there, and the file's problems point at the file; a reader that credits one file with both fails it", () => {
+  const issues = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        ...RESOLVER,
+        sets: {
+          base: {
+            sources: [
+              {
+                $ref: "base.tokens.json",
+                size: { $type: "number", $value: "2" },
+              },
+            ],
+          },
+        },
+      },
+      "base.tokens.json": { gap: { $type: "number", $value: "3" } },
+    }),
+  );
+  assert.deepEqual(sorted(issues.map(({ file, path }) => `${file} ${path}`)), [
+    "base.tokens.json gap.$value",
+    "design.resolver.json size.$value",
+  ]);
+});
+
+await test("Example 12 of the resolver module: a reference to any place of the document takes the keys beside $ref over that place's keys; a reader that refuses the pointer or the keys fails it", () => {
+  const brown = { $type: "color", $value: srgb("#8b4513") };
+  const green = { $type: "color", $value: srgb("#008000") };
+  const css = resolvedCss({
+    version: "2025.10",
+    $defs: { animal: { color: brown, legs: number(4) } },
+    sets: {
+      lizard: {
+        sources: [{ color: green, $ref: "#/$defs/animal", size: number(1) }],
+      },
+    },
+    resolutionOrder: [{ $ref: "#/sets/lizard" }],
+  });
+  assert.deepEqual(css, { color: "#008000", legs: "4", size: "1" });
+});
+
+await test("keys beside a $ref in resolutionOrder override the set or the modifier it references; a reader that refuses them or ignores the override fails it", () => {
+  const resolver = {
+    version: "2025.10",
+    sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+    modifiers: {
+      theme: {
+        contexts: { light: [{ $ref: "light.tokens.json" }], dark: [] },
+      },
+    },
+    resolutionOrder: [
+      { $ref: "#/sets/base", description: "Foundation" },
+      {
+        $ref: "#/modifiers/theme",
+        default: "light",
+        contexts: { light: [], dark: [{ $ref: "dark.tokens.json" }] },
+      },
+    ],
+  };
+  const files = {
+    "base.tokens.json": { ink: number(1) },
+    "light.tokens.json": { ink: number(2) },
+    "dark.tokens.json": { ink: number(3) },
+  };
+  assert.deepEqual(resolvedCss(resolver, files), { ink: "1" });
+  assert.deepEqual(resolvedCss(resolver, files, DARK), { ink: "3" });
+});
+
+await test("Example 19 of the resolver module: a resolver bundled into $defs resolves like the same resolver with its files, and $defs that nothing references is no error; a reader that refuses #/$defs pointers fails it", () => {
+  const files = {
+    "foundation/colors.json": {
+      color: { ink: { $type: "color", $value: srgb("#111111") } },
+    },
+    "foundation/size.json": { size: { gap: number(4) } },
+    "theme/light.json": {
+      color: { bg: { $type: "color", $value: srgb("#ffffff") } },
+    },
+    "theme/dark.json": {
+      color: { bg: { $type: "color", $value: srgb("#000000") } },
+    },
+  };
+  /**
+   * @param {(file: string) => string} reference
+   */
+  const resolverWith = (reference) => ({
+    version: "2025.10",
+    sets: {
+      foundation: {
+        sources: [
+          { $ref: reference("foundation/colors.json") },
+          { $ref: reference("foundation/size.json") },
+        ],
+      },
+    },
+    modifiers: {
+      theme: {
+        contexts: {
+          light: [
+            { $ref: reference("foundation/colors.json") },
+            { $ref: reference("theme/light.json") },
+          ],
+          dark: [
+            { $ref: reference("foundation/colors.json") },
+            { $ref: reference("theme/dark.json") },
+          ],
+        },
+      },
+    },
+    resolutionOrder: [
+      { $ref: "#/sets/foundation" },
+      { $ref: "#/modifiers/theme" },
+    ],
+  });
+  const unbundled = resolverWith((file) => file);
+  const bundled = {
+    ...resolverWith((file) => `#/$defs/${file.replaceAll("/", "~1")}`),
+    $defs: { ...files, notes: "free text", list: [1, 2] },
+  };
+  for (const input of [DEFAULT_INPUT, DARK]) {
+    const fromFiles = resolvedCss(unbundled, files, input);
+    assert.equal(Object.keys(fromFiles).length, 3);
+    assert.deepEqual(resolvedCss(bundled, {}, input), fromFiles);
+  }
+});
+
+/** @type {readonly [string, string, Record<string, string>][]} */
+const POINTERS = [
+  ["a source of a set", "#/sets/base/sources/0", { ink: "1" }],
+  ["inline tokens of a set", "#/sets/base/sources/1", { "space.gap": "4" }],
+  ["a group inside inline tokens", "#/sets/base/sources/1/space", { gap: "4" }],
+  ["a set, its name percent-encoded", "#/sets/brand%20colors", { brand: "7" }],
+  ["a place that references a set", "#/$defs/alias", { brand: "7" }],
+];
+
+for (const [form, pointer, expected] of POINTERS) {
+  await test(`a source may point at ${form}, in a set and in a context (resolver module 4.2.1); a reader that refuses the pointer or resolves it elsewhere fails it`, () => {
+    /**
+     * @param {object[]} picked
+     * @param {object[]} light
+     */
+    const resolverWith = (picked, light) => ({
+      version: "2025.10",
+      $defs: { alias: { $ref: "#/sets/brand colors" } },
+      sets: {
+        base: {
+          sources: [
+            { $ref: "base.tokens.json" },
+            { space: { gap: number(4) } },
+          ],
+        },
+        "brand colors": { sources: [{ brand: number(7) }] },
+        picked: { sources: picked },
+      },
+      modifiers: { theme: { contexts: { light, dark: [] } } },
+      resolutionOrder: [
+        { $ref: "#/sets/picked" },
+        { $ref: "#/modifiers/theme" },
+      ],
+    });
+    const files = { "base.tokens.json": { ink: number(1) } };
+    assert.deepEqual(
+      resolvedCss(resolverWith([{ $ref: pointer }], []), files),
+      expected,
+    );
+    assert.deepEqual(
+      resolvedCss(resolverWith([], [{ $ref: pointer }]), files),
+      expected,
+    );
+  });
+}
+
+await test("Example 11 of the resolver module: two references that point at each other through $defs are a cycle; a reader that loops or resolves them fails it", () => {
+  const issues = resolverIssues({
+    version: "2025.10",
+    $defs: {
+      foo: { bar: { $ref: "#/$defs/baz/bat" } },
+      baz: { bat: { $ref: "#/$defs/foo/bar" } },
+    },
+    sets: { base: { sources: [{ $ref: "#/$defs/foo/bar" }] } },
+    resolutionOrder: [{ $ref: "#/sets/base" }],
+  });
+  assert.deepEqual(
+    issues.map(({ path, message }) => `${path}: ${message}`),
+    [
+      "$defs.baz.bat: is part of a reference cycle: #/$defs/foo/bar -> #/$defs/baz/bat -> #/$defs/foo/bar",
+    ],
+  );
+});
+
 /** @type {readonly [string, object][]} */
 const REFUSED_SOURCES = [
   [
@@ -146,20 +395,14 @@ const REFUSED_SOURCES = [
     { $ref: "#/modifiers/theme" },
   ],
   ["a resolutionOrder item", { $ref: "#/resolutionOrder/0" }],
-  [
-    "$defs, which the resolver module leaves undefined",
-    { $ref: "#/$defs/base" },
-  ],
-  ["a part of a set", { $ref: "#/sets/base/sources/0" }],
   ["a set that does not exist", { $ref: "#/sets/missing" }],
+  ["a place that does not exist", { $ref: "#/$defs/missing" }],
+  ["a fragment that is not a JSON pointer", { $ref: "#sets/base" }],
+  ["an escape JSON pointers do not define", { $ref: "#/sets/base~2" }],
   ["a part of a token file", { $ref: "base.tokens.json#/size" }],
   ["a remote file", { $ref: "https://example.com/base.tokens.json" }],
   ["a file outside the folder", { $ref: "../base.tokens.json" }],
   ["a percent-encoded path", { $ref: "%2e%2e/base.tokens.json" }],
-  [
-    "a file with keys beside $ref that would override it",
-    { $ref: "base.tokens.json", size: {} },
-  ],
 ];
 
 for (const [form, source] of REFUSED_SOURCES) {
@@ -187,3 +430,18 @@ for (const [form, source] of REFUSED_SOURCES) {
     );
   });
 }
+
+await test("a key beside a $ref to a set must be a key of a set, since it overrides the set and not its tokens; a reader that drops the key or reads it as a token fails it", () => {
+  const issues = resolverIssues({
+    ...RESOLVER,
+    sets: {
+      base: { sources: [{ $ref: "base.tokens.json" }] },
+      extra: { sources: [{ $ref: "#/sets/base", size: number(2) }] },
+    },
+    resolutionOrder: [{ $ref: "#/sets/extra" }],
+  });
+  assert.deepEqual(
+    issues.map(({ path }) => path),
+    ["sets.extra.sources.0.size"],
+  );
+});
