@@ -116,6 +116,7 @@ export function moduleContext({
   declarations = new Map<string, StoreDeclaration>(),
   catalog = TEST_CATALOG,
   live = NO_MODULES.live,
+  projectKind = NO_MODULES.projectKind,
   settings,
 }: {
   running?: readonly string[];
@@ -123,11 +124,13 @@ export function moduleContext({
   declarations?: ReadonlyMap<string, StoreDeclaration>;
   catalog?: readonly DescribedCatalogEntry[];
   live?: ModuleContext["live"];
+  projectKind?: ModuleContext["projectKind"];
   settings?: ModuleContext["settings"];
 } = {}): ModuleContext {
   return {
     catalog,
     declarations,
+    projectKind,
     registry,
     live,
     ...(settings && { settings }),

@@ -1,4 +1,14 @@
-import { isLive, type RuntimeModule, type StoreDeclaration } from "../store";
+import { access } from "node:fs/promises";
+import { join } from "node:path";
+import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
+import {
+  isLive,
+  listCatalogDeclarations,
+  listRuntimeModules,
+  type RuntimeModule,
+  type StoreCatalogEntry,
+  type StoreDeclaration,
+} from "../store";
 
 /** A catalog module a spec lists, with the npm package that installs it. */
 export interface ListedCatalogModule {
@@ -6,27 +16,80 @@ export interface ListedCatalogModule {
   package: string;
 }
 
+/**
+ * How a project lists its modules. A `standalone` project is run by the `ajs`
+ * CLI from its `antelope.config.ts`. An `embedded` one has no such file: a host
+ * application, such as an AdonisJS provider, starts the runtime with
+ * `createRuntime` and the module list is the `modules` map it passes.
+ */
+export type ProjectKind = "standalone" | "embedded";
+
 /** What the project has of the catalog modules. */
 export interface InstalledModules {
   /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
   declarations: ReadonlyMap<string, StoreDeclaration>;
   /** The modules the runtime holds, working copies among them. */
   runtime: readonly RuntimeModule[];
+  projectKind: ProjectKind;
 }
 
-const ADD_MODULE_ARGUMENTS = ["project", "modules", "add"] as const;
+const CONFIG_FILE = "antelope.config.ts";
 
-/** The command that adds the npm package `packageName` to the project, as the warnings and the store card show it. */
-export function installCommand(packageName: string): string {
-  return ["ajs", ...ADD_MODULE_ARGUMENTS, packageName].join(" ");
+/** The kind of the project at `projectPath`: `standalone` when it has an `antelope.config.ts`. */
+export async function readProjectKind(
+  projectPath: string,
+): Promise<ProjectKind> {
+  try {
+    await access(join(projectPath, CONFIG_FILE));
+    return "standalone";
+  } catch {
+    return "embedded";
+  }
 }
 
-/**
- * The arguments `pnpm` runs to execute {@link installCommand}: `packageName`
- * is one argument of its own, whatever it holds, never split into several.
- */
-export function installArguments(packageName: string): string[] {
-  return ["exec", "ajs", ...ADD_MODULE_ARGUMENTS, packageName];
+/** What the running project has of the modules of `catalog`, and its kind. */
+export async function readInstalledModules(
+  catalog: readonly StoreCatalogEntry[],
+): Promise<InstalledModules> {
+  const { projectPath } = await GetRuntimeInfo();
+  const [declarations, runtime, projectKind] = await Promise.all([
+    listCatalogDeclarations(catalog).catch(
+      () => new Map<string, StoreDeclaration>(),
+    ),
+    listRuntimeModules(),
+    readProjectKind(projectPath),
+  ]);
+  return { declarations, runtime: [...runtime.values()], projectKind };
+}
+
+/** How a project of one kind adds a catalog module. */
+export interface InstallStep {
+  /** The command the warnings and the store card show, run in the project. */
+  command: string;
+  /** The arguments `pnpm` runs for {@link command}: the package is one argument of its own, never split. */
+  pnpmArguments: readonly string[];
+  /** What is left to do once the command ran, before the module loads. */
+  afterward: string;
+}
+
+/** The step that adds the npm package `packageName` to a project of kind `kind`. */
+export function installStep(
+  packageName: string,
+  kind: ProjectKind,
+): InstallStep {
+  if (kind === "embedded") {
+    return {
+      command: `pnpm add ${packageName}`,
+      pnpmArguments: ["add", packageName],
+      afterward: `add \`'${packageName}': {}\` to the \`modules\` map the host passes to \`createRuntime\`, restart the backend, then rebuild the dashboard with \`pnpm frontend:build\` and restart \`pnpm frontend:start\``,
+    };
+  }
+  const add = ["ajs", "project", "modules", "add", packageName];
+  return {
+    command: add.join(" "),
+    pnpmArguments: ["exec", ...add],
+    afterward: "restart the backend",
+  };
 }
 
 /** The ids of the runtime modules that run `packageName`, from npm or from a working copy. */
@@ -54,8 +117,10 @@ export function uninstalledModuleReason(
   if (runningModuleIds(name, installed.runtime).size > 0) return undefined;
   const declaration = installed.declarations.get(id);
   const installs = `modules: the mockup installs ${id} (${name})`;
-  if (declaration === undefined)
-    return `${installs}, which the project does not have: run \`${installCommand(name)}\` in the project, then restart the backend`;
+  if (declaration === undefined) {
+    const step = installStep(name, installed.projectKind);
+    return `${installs}, which the project does not have: run \`${step.command}\` in the project, then ${step.afterward}`;
+  }
   if (declaration.disabled)
     return `${installs}, which antelope.config.ts disables: enable it from the Modules page or in antelope.config.ts, then restart the backend`;
   return `${installs}, which antelope.config.ts declares but the backend does not run: read the backend log for why it did not start`;

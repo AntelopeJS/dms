@@ -3,6 +3,10 @@ import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
 import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
+import {
+  STORE_MODULE_INSTALLER,
+  type StoreModuleInstaller,
+} from "../layers/dms-ui/app/entries/composables/block-preview/storeModuleInstaller";
 import type {
   PreviewNavigation,
   PreviewOutboundMessage,
@@ -88,19 +92,6 @@ const REGISTERED_WIDGETS = [
 let app: App | undefined;
 let host: HTMLElement;
 
-/** What the card sends to the store's install route. */
-interface InstallRequest {
-  method: string;
-  body: { id: string };
-}
-/** What the store answers while no operation runs. */
-interface IdleListing {
-  busy: boolean;
-  modules: [];
-}
-const authFetch =
-  vi.fn<(url: string, options?: InstallRequest) => Promise<IdleListing>>();
-
 beforeEach(() => {
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: Record<string, string>) =>
@@ -109,14 +100,6 @@ beforeEach(() => {
   vi.stubGlobal("useTranslation", () => ({
     processI18n: (text: string) =>
       text === "$modules.store.catalog.saas.title" ? "SaaS" : text,
-  }));
-  authFetch.mockReset();
-  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
-  vi.stubGlobal("useApiErrorPresenter", () => ({
-    resolveError: () => ({
-      message: "refused by the store",
-      severity: "error",
-    }),
   }));
   Object.defineProperty(window, "parent", {
     value: parentWindow,
@@ -135,11 +118,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function mountStore(modules: PreviewStoreModule[]): void {
+/** An installer that records the installs asked of it, with the state a test sets. */
+function fakeInstaller() {
+  return {
+    install: vi.fn<(id: string) => Promise<void>>(() => Promise.resolve()),
+    installing: ref<string>(),
+    errorOf: vi.fn<(id: string) => string | undefined>(),
+  };
+}
+
+function mountStore(
+  modules: PreviewStoreModule[],
+  installer: StoreModuleInstaller | null = fakeInstaller(),
+): void {
   app = createApp({
     render: () => h(MockupModuleStore, { modules }),
   });
   app.provide(REGISTERED_SIDEBAR_WIDGETS, ref(REGISTERED_WIDGETS));
+  if (installer) app.provide(STORE_MODULE_INSTALLER, () => installer);
   registerStoreComponents(app);
   app.mount(host);
 }
@@ -295,79 +291,69 @@ describe("the mockup's module store of modules to install", () => {
     expect(host.querySelector("[data-dms-mockup-store-install]")).toBeNull();
   });
 
-  it("asks before installing, installs nothing on Cancel, and starts the store's install operation for the module on Confirm (fails when a click installs at once, Cancel installs, or the confirmation posts another module)", async () => {
-    authFetch.mockResolvedValue({ busy: false, modules: [] });
-    mountStore([SAAS_MISSING]);
-
-    const click = (selector: string) =>
-      host.querySelector<HTMLElement>(selector)?.click();
-    click("[data-dms-mockup-store-install-button]");
-    await nextTick();
-    expect(host.querySelector("[data-modal]")).not.toBeNull();
-    expect(authFetch).not.toHaveBeenCalled();
-
-    click("[data-dms-mockup-store-install-cancel]");
-    await nextTick();
-    expect(host.querySelector("[data-modal]")).toBeNull();
-    expect(authFetch).not.toHaveBeenCalled();
-
-    click("[data-dms-mockup-store-install-button]");
-    await nextTick();
-    click("[data-dms-mockup-store-install-confirm]");
-    await vi.waitFor(() =>
-      expect(authFetch).toHaveBeenCalledWith("/dms/store/install", {
-        method: "POST",
-        body: { id: "saas" },
-      }),
-    );
-    expect(host.querySelector("[data-modal]")).toBeNull();
-  });
-
-  it("stops reading the store's listing once the card is gone, however long the install runs (fails when the polling of an install outlives the card)", async () => {
-    vi.useFakeTimers();
-    authFetch.mockImplementation((url) =>
-      Promise.resolve({ busy: url === "/dms/store/listing", modules: [] }),
-    );
-    mountStore([SAAS_MISSING]);
-    const listingReads = () =>
-      authFetch.mock.calls.filter(([url]) => url === "/dms/store/listing")
-        .length;
+  it("installs through the layout layer's installer, for the card's module only, and marks the card while its install runs (fails when a click installs another module, or a running install leaves the buttons live)", async () => {
+    const installer = fakeInstaller();
+    mountStore([SAAS_MISSING], installer);
 
     host
       .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
       ?.click();
-    await nextTick();
-    host
-      .querySelector<HTMLElement>("[data-dms-mockup-store-install-confirm]")
-      ?.click();
-    await vi.advanceTimersByTimeAsync(2500);
-    const whileMounted = listingReads();
-    app?.unmount();
-    app = undefined;
-    await vi.advanceTimersByTimeAsync(30_000);
+    expect(installer.install).toHaveBeenCalledWith("saas");
 
-    expect(whileMounted).toBeGreaterThan(1);
-    expect(listingReads()).toBe(whileMounted);
+    installer.installing.value = "saas";
+    await nextTick();
+    const button = host.querySelector<HTMLButtonElement>(
+      "[data-dms-mockup-store-install-button]",
+    );
+    expect(button?.disabled).toBe(true);
+    expect(button?.textContent).toContain("dms.mockup.store_installing");
   });
 
-  it("names why an install was refused on the card (fails when a refused install leaves no trace)", async () => {
-    authFetch.mockRejectedValue(new Error("403"));
-    mountStore([SAAS_MISSING]);
+  it("names why an install failed on the card (fails when a failed install leaves no trace)", () => {
+    const installer = fakeInstaller();
+    installer.errorOf.mockReturnValue("refused by the store");
+    mountStore([SAAS_MISSING], installer);
 
-    host
-      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
-      ?.click();
-    await nextTick();
-    host
-      .querySelector<HTMLElement>("[data-dms-mockup-store-install-confirm]")
-      ?.click();
+    expect(
+      host.querySelector("[data-dms-mockup-store-install-error]")?.textContent,
+    ).toContain("refused by the store");
+  });
 
-    await vi.waitFor(() =>
-      expect(
-        host.querySelector("[data-dms-mockup-store-install-error]")
-          ?.textContent,
-      ).toContain("refused by the store"),
+  it("offers no Install in an embedded project and says what is left to do by hand after its command (fails when the card offers an install the store cannot write, or hides the step that lists the module)", () => {
+    mountStore(
+      [
+        {
+          ...SAAS_MISSING,
+          command: "pnpm add @antelopejs/dms-saas",
+          manual:
+            "add `'@antelopejs/dms-saas': {}` to the `modules` map the host passes to `createRuntime`",
+        },
+      ],
+      fakeInstaller(),
     );
+
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-command]")
+        ?.textContent,
+    ).toContain("pnpm add @antelopejs/dms-saas");
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-install-button]"),
+    ).toBeNull();
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-manual]")
+        ?.textContent,
+    ).toContain("createRuntime");
+  });
+
+  it("offers no Install without the layout layer's installer (fails when the card installs on its own)", () => {
+    mountStore([SAAS_MISSING], null);
+
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-install-button]"),
+    ).toBeNull();
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-command]"),
+    ).not.toBeNull();
   });
 });
 

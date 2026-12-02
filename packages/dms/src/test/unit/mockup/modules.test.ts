@@ -148,7 +148,7 @@ describe("[unit] mockup modules", () => {
 
     expect(catalog.enum).to.deep.equal(["mailing", "media", "crm"]);
     expect(custom.required).to.deep.equal(["id", "title"]);
-    expect(modules.description).to.contain("ajs project modules add");
+    expect(modules.description).to.contain("the command that adds it");
     expect(modules.description).to.contain("mockup_install_modules");
   });
 });

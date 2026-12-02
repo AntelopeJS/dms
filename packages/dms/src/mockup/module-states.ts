@@ -4,7 +4,7 @@ import { CATALOG_I18N_PREFIX, type StoreCatalogEntry } from "../store";
 import { jsonPointer } from "./json";
 import type { ModuleContext } from "./module-context";
 import {
-  installCommand,
+  installStep,
   type ListedCatalogModule,
   runningModuleIds,
   uninstalledModuleReason,
@@ -150,6 +150,7 @@ export function moduleStates(
     seen.add(entry);
     const owners = runningModuleIds(found.package, context.runtime);
     if (owners.size > 0) return [installedModule(found, owners, context)];
+    const step = installStep(found.package, context.projectKind);
     return [
       {
         kind: "catalog",
@@ -161,7 +162,8 @@ export function moduleStates(
         ...(found.description !== undefined && {
           description: found.description,
         }),
-        command: installCommand(found.package),
+        command: step.command,
+        ...(context.projectKind === "embedded" && { manual: step.afterward }),
       },
     ];
   });
@@ -207,7 +209,7 @@ export function compileModules(
     const path = jsonPointer(["modules", index]);
     const remedy = context.declarations.has(found.id)
       ? "do what the warning says"
-      : `ask the user, then call mockup_install_modules with approved: true, which runs \`${installCommand(found.package)}\``;
+      : `ask the user, then call mockup_install_modules with approved: true, which runs \`${installStep(found.package, context.projectKind).command}\``;
     return [
       {
         path,

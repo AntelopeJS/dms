@@ -20,7 +20,11 @@ import {
   type StoreDeclaration,
 } from "../store";
 import type { MockupSpecModule } from "./model";
-import { runningModuleIds } from "./module-install";
+import {
+  type ProjectKind,
+  readProjectKind,
+  runningModuleIds,
+} from "./module-install";
 import { isCatalogModule } from "./modules";
 
 /**
@@ -35,6 +39,8 @@ export interface ModuleContext {
   runtime: readonly RuntimeModule[];
   /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
   declarations: ReadonlyMap<string, StoreDeclaration>;
+  /** How the project adds a module, which the command of a missing one follows. */
+  projectKind: ProjectKind;
   registry: RegistrySnapshot;
   /**
    * The pages the project registers that the spec extends, by full id: each
@@ -70,6 +76,7 @@ export const NO_MODULES: ModuleContext = {
   catalog: [],
   runtime: [],
   declarations: new Map(),
+  projectKind: "standalone",
   registry: EMPTY_REGISTRY,
   live: new Map(),
 };
@@ -178,7 +185,7 @@ export async function loadModuleContext(
     return { ...NO_MODULES, ...(modules.length > 0 && { catalog }), ...read };
   }
   const { projectPath } = await GetRuntimeInfo();
-  const [described, declarations] = await Promise.all([
+  const [described, declarations, projectKind] = await Promise.all([
     describe
       ? describe(
           catalog.filter((entry) => listed.has(entry.id)),
@@ -188,12 +195,14 @@ export async function loadModuleContext(
     listCatalogDeclarations(catalog).catch(
       () => new Map<string, StoreDeclaration>(),
     ),
+    readProjectKind(projectPath),
   ]);
   const byId = new Map(described.map((entry) => [entry.id, entry]));
   return {
     catalog: catalog.map((entry) => byId.get(entry.id) ?? entry),
     runtime: [...(runtime?.values() ?? [])],
     declarations,
+    projectKind,
     registry: readRegistrySnapshot(),
     ...read,
   };

@@ -61,8 +61,10 @@ export interface MockupMissingModule {
   title: string;
   /** The package's npm description, when npm can say. */
   description?: string;
-  /** `ajs project modules add <package>`. */
+  /** The command that adds it in this project: `ajs project modules add <package>`, or `pnpm add <package>` in an embedded one. */
   command: string;
+  /** What is left to do by hand after the command, in an embedded project, whose module list the store cannot write: the card then offers no Install. */
+  manual?: string;
 }
 
 /** A catalog module the project runs, with what it registers in the DMS runtime. */
@@ -174,7 +176,8 @@ function isMissingModule(value: unknown): value is MockupMissingModule {
     isString(value.icon) &&
     isString(value.title) &&
     isOptionalString(value.description) &&
-    isString(value.command)
+    isString(value.command) &&
+    isOptionalString(value.manual)
   );
 }
 

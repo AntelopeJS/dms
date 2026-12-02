@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
-import type { StoreListing } from "#dms-core/app/types/module-store";
 import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
 import { useRegisteredSidebarWidgets } from "../../composables/block-preview/registeredSidebarWidgets";
+import { useStoreModuleInstaller } from "../../composables/block-preview/storeModuleInstaller";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
 import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
 
@@ -14,34 +13,19 @@ import { widgetBelongsTo } from "../../utils/mockupModuleNavigation";
  * (the ones its root holds marked owner only), the settings pages it adds and
  * the sidebar widgets the dashboard has registered for it. A card of a module
  * that has a page the mockup draws opens the first one. A catalog module the
- * project does not run says so, shows the command that adds it and offers an
- * Install button: after a confirmation it starts the install the Modules page
- * starts, and the mockup is read again once the module loads.
+ * project does not run says so and shows the command that adds it. When the
+ * store can add it, an Install button installs it as the Modules page does,
+ * and the frame reloads once the frontend serves it; otherwise the card says
+ * what is left to do by hand.
  */
 const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const sidebarWidgets = useRegisteredSidebarWidgets();
-const { $authFetch } = useAuthFetch();
-const errorPresenter = useApiErrorPresenter();
+const installer = useStoreModuleInstaller();
 
 const MODULES_ROOT = "/modules";
-const ENDPOINT_INSTALL = "/dms/store/install";
-const ENDPOINT_LISTING = "/dms/store/listing";
-const FOLLOW_INTERVAL_MS = 1000;
-const MAX_FOLLOWS = 600;
-
-const confirming = ref<PreviewStoreModule>();
-const installing = ref<string>();
-const failure = ref<{ id: string; message: string }>();
-
-const isConfirmOpen = computed({
-  get: () => confirming.value !== undefined,
-  set: (open: boolean) => {
-    if (!open) confirming.value = undefined;
-  },
-});
 
 function open(module: PreviewStoreModule): void {
   const first = module.pages.find((page) => page.registered !== true);
@@ -63,64 +47,6 @@ function widgetsOf(module: PreviewStoreModule): string[] {
   return sidebarWidgets.value
     .filter((widget) => widgetBelongsTo(widget, module.id))
     .map((widget) => widgetName(widget.id));
-}
-
-/** Aborted when the card unmounts: the polling of an install stops with it. */
-const unmounted = new AbortController();
-onBeforeUnmount(() => unmounted.abort());
-
-function pause(): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, FOLLOW_INTERVAL_MS);
-    unmounted.signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
-}
-
-/** Reads the store's listing until its operation is over or the card goes, and answers the error it ended with. */
-async function follow(id: string): Promise<string | undefined> {
-  for (
-    let read = 0;
-    read < MAX_FOLLOWS && !unmounted.signal.aborted;
-    read += 1
-  ) {
-    const listing = await $authFetch<StoreListing>(ENDPOINT_LISTING);
-    if (!listing.busy) {
-      return listing.modules.find((entry) => entry.id === id)?.error;
-    }
-    await pause();
-  }
-  return undefined;
-}
-
-async function install(module: PreviewStoreModule): Promise<void> {
-  confirming.value = undefined;
-  installing.value = module.id;
-  failure.value = undefined;
-  try {
-    await $authFetch<StoreListing>(ENDPOINT_INSTALL, {
-      method: "POST",
-      body: { id: module.id },
-    });
-    const error = await follow(module.id);
-    if (error !== undefined) failure.value = { id: module.id, message: error };
-  } catch (error) {
-    const notice = errorPresenter.resolveError(error, {
-      fallbackKey: "dms.mockup.store_install_failed",
-    });
-    failure.value = {
-      id: module.id,
-      message: notice?.message ?? t("dms.mockup.store_install_failed"),
-    };
-  } finally {
-    installing.value = undefined;
-  }
 }
 </script>
 
@@ -196,29 +122,38 @@ async function install(module: PreviewStoreModule): Promise<void> {
           >
             {{ module.command }}
           </code>
-          <UButton
-            size="xs"
-            color="primary"
-            icon="i-ph-download-simple"
-            :loading="installing === module.id"
-            :disabled="installing !== undefined"
-            data-dms-mockup-store-install-button
-            @click="confirming = module"
-          >
-            {{
-              installing === module.id
-                ? t("dms.mockup.store_installing")
-                : t("dms.mockup.store_install")
-            }}
-          </UButton>
           <p
-            v-if="failure?.id === module.id"
-            class="text-error text-xs"
-            role="alert"
-            data-dms-mockup-store-install-error
+            v-if="module.manual"
+            class="text-muted text-xs"
+            data-dms-mockup-store-manual
           >
-            {{ failure.message }}
+            {{ t("dms.mockup.store_install_manual", { steps: module.manual }) }}
           </p>
+          <template v-else-if="installer">
+            <UButton
+              size="xs"
+              color="primary"
+              icon="i-ph-download-simple"
+              :loading="installer.installing.value === module.id"
+              :disabled="installer.installing.value !== undefined"
+              data-dms-mockup-store-install-button
+              @click="installer.install(module.id)"
+            >
+              {{
+                installer.installing.value === module.id
+                  ? t("dms.mockup.store_installing")
+                  : t("dms.mockup.store_install")
+              }}
+            </UButton>
+            <p
+              v-if="installer.errorOf(module.id)"
+              class="text-error text-xs"
+              role="alert"
+              data-dms-mockup-store-install-error
+            >
+              {{ installer.errorOf(module.id) }}
+            </p>
+          </template>
         </div>
         <div class="space-y-1" data-dms-mockup-store-pages>
           <div
@@ -301,40 +236,5 @@ async function install(module: PreviewStoreModule): Promise<void> {
         </div>
       </div>
     </div>
-    <UModal
-      v-model:open="isConfirmOpen"
-      :title="
-        t('dms.mockup.store_install_title', {
-          name: confirming ? processI18n(confirming.title) : '',
-        })
-      "
-    >
-      <template #body>
-        <p class="text-default text-sm" data-dms-mockup-store-install-body>
-          {{
-            t("dms.mockup.store_install_body", {
-              package: confirming?.package ?? "",
-            })
-          }}
-        </p>
-      </template>
-      <template #footer>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          data-dms-mockup-store-install-cancel
-          @click="confirming = undefined"
-        >
-          {{ t("dms.mockup.store_install_cancel") }}
-        </UButton>
-        <UButton
-          color="primary"
-          data-dms-mockup-store-install-confirm
-          @click="confirming && install(confirming)"
-        >
-          {{ t("dms.mockup.store_install") }}
-        </UButton>
-      </template>
-    </UModal>
   </section>
 </template>

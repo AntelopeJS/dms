@@ -1,7 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { expect } from "chai";
 import { z } from "zod";
+import { installStep, readProjectKind } from "../../../mockup";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const HISTORY = `${MOCKUP_API}/desk/history`;
@@ -54,18 +56,16 @@ describe("[unit] mockup history and the modules of a spec", () => {
 
       const { data }: { data: unknown } = await owner.get(`${HISTORY}/1`);
       const { state } = versionSchema.parse(data);
+      const { projectPath } = await GetRuntimeInfo();
+      const { command } = installStep(
+        "@antelopejs/dms-saas",
+        await readProjectKind(projectPath),
+      );
 
       expect(state.modules).to.deep.equal([
-        {
-          id: "saas",
-          kind: "catalog",
-          installed: false,
-          command: "ajs project modules add @antelopejs/dms-saas",
-        },
+        { id: "saas", kind: "catalog", installed: false, command },
       ]);
-      expect(JSON.stringify(state.warnings)).to.contain(
-        "ajs project modules add @antelopejs/dms-saas",
-      );
+      expect(JSON.stringify(state.warnings)).to.contain(command);
     });
   });
 

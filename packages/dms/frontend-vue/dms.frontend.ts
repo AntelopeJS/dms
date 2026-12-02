@@ -190,6 +190,11 @@ function registerPlugins(sdk: Parameters<DmsFrontendModule["setup"]>[0]): void {
       ),
       clientOnly,
     );
+    sdk.registerPlugin(
+      lazyPlugin(
+        () => import("./layers/dms-layout/app/plugins/mockup-store-installer"),
+      ),
+    );
     sdk.registerComponent(
       "MockupCards",
       lazyComponent(
