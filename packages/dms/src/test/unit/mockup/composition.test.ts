@@ -241,4 +241,34 @@ describe("[unit] how deep a composition nests", () => {
       );
     }
   });
+
+  it(`refuses a nested atom's prop value nested more than ${MAX_COMPOSITION_DEPTH} levels deep at that prop (fails when the refusal aborts the text-or-atom choice and lands on the child)`, () => {
+    for (const depth of [MAX_COMPOSITION_DEPTH + 1, 3000]) {
+      const options = {
+        tree: {
+          component: "DmsVStack",
+          children: [
+            {
+              component: "DmsStatusPill",
+              props: {
+                label: Array.from({ length: depth }).reduce<Json>(
+                  (value) => [value],
+                  "Gold",
+                ),
+              },
+            },
+          ],
+        },
+      };
+      expect(ValidateBlockOptions("Composition", options)).to.deep.equal({
+        valid: false,
+        issues: [
+          {
+            pointer: "/tree/children/0/props/label",
+            message: `a prop value nests ${MAX_COMPOSITION_DEPTH} levels deep at most`,
+          },
+        ],
+      });
+    }
+  });
 });
