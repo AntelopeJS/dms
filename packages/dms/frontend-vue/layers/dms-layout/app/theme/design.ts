@@ -7,10 +7,7 @@ import type {
   DmsDesignLogo,
 } from "#dms-layout/app/build/types/dms-design";
 
-export function designUiColors({
-  uiColors,
-  inputRoles,
-}: DmsDesign): Record<string, string> {
+export function designUiColors({ uiColors, inputRoles }: DmsDesign) {
   const colors: Record<string, string> = {};
   for (const [role, palette] of Object.entries(uiColors)) {
     if (palette !== undefined) {
