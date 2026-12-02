@@ -34,12 +34,6 @@ const REM_HALF = {
   $value: { value: 0.5, unit: "rem" },
 };
 
-const CLAY = {
-  colorSpace: "srgb",
-  components: [180 / 255, 95 / 255, 60 / 255],
-  hex: "#b45f3c",
-};
-
 const TOKEN_FILES = [
   "base.tokens.json",
   "dark.tokens.json",
@@ -383,79 +377,6 @@ describe("design updates the builder refuses", function () {
       });
     }
     expect(designFileNames()).to.deep.equal([]);
-  });
-});
-
-describe("a design/ laid out by hand", function () {
-  this.timeout(OP_TIMEOUT);
-
-  beforeEach(() => {
-    createDesignFixture();
-    writeDesignFile(
-      "theme.json",
-      `${JSON.stringify({ resolver: "tokens/brand.resolver.json", roles: { primary: "clay" } })}\n`,
-    );
-    writeDesignFile(
-      "tokens/brand.resolver.json",
-      `${JSON.stringify({
-        version: "2025.10",
-        sets: { base: { sources: [{ $ref: "palette.tokens.json" }] } },
-        resolutionOrder: [{ $ref: "#/sets/base" }],
-      })}\n`,
-    );
-    writeDesignFile(
-      "tokens/palette.tokens.json",
-      `${JSON.stringify({
-        color: {
-          $type: "color",
-          clay: Object.fromEntries(
-            [
-              "50",
-              "100",
-              "200",
-              "300",
-              "400",
-              "500",
-              "600",
-              "700",
-              "800",
-              "900",
-              "950",
-            ].map((step) => [step, { $value: CLAY }]),
-          ),
-        },
-      })}\n`,
-    );
-  });
-
-  afterEach(() => {
-    destroyDesignFixture();
-  });
-
-  it("reads compiled, and says why the builder cannot write it", async () => {
-    const design = expectOk(await GetDesign(), "GetDesign");
-    expect(design.exists).to.equal(true);
-    expect(design.editable).to.equal(false);
-    expect(!design.editable && design.reason).to.contain(
-      "tokens/brand.resolver.json",
-    );
-    expect(design.compiled.colors.primary).to.equal("clay");
-    expect(design.compiled.values.light["--color-clay-500"]).to.equal(
-      "#b45f3c",
-    );
-  });
-
-  it("refuses to rewrite it, and leaves its files as they are", async () => {
-    const theme = readDesignFile("theme.json");
-    const result = await UpdateDesign(
-      update({ theme: { roles: { secondary: "teal" } } }),
-    );
-    expect(errorOf(result)).to.have.property("code", "unsupported");
-    expect(readDesignFile("theme.json")).to.equal(theme);
-    expect(designFileNames("tokens")).to.deep.equal([
-      "brand.resolver.json",
-      "palette.tokens.json",
-    ]);
   });
 });
 

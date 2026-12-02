@@ -161,10 +161,30 @@ function parseObject(
     : { kind: "problem", problem: { file, message: "is not a JSON object" } };
 }
 
+function unnamedFiles(
+  theme: DesignJsonObject,
+  texts: ReadonlyMap<string, string>,
+): string[] {
+  const named = [
+    ...(theme.vision === undefined ? [] : [VISION_FILE]),
+    ...(theme.resolver === undefined
+      ? []
+      : [RESOLVER_FILE, ...TOKEN_FILES.map(tokenFilePath)]),
+  ];
+  return LAYOUT_FILES.filter(
+    (file) => file !== THEME_FILE && texts.has(file) && !named.includes(file),
+  );
+}
+
 function layoutProblem(
   theme: DesignJsonObject,
   resolver: DesignJsonObject | undefined,
+  texts: ReadonlyMap<string, string>,
 ): string | undefined {
+  const unnamed = unnamedFiles(theme, texts);
+  if (unnamed.length > 0) {
+    return `${THEME_FILE} does not name ${unnamed.join(", ")}, which an update would overwrite or delete: name each in ${THEME_FILE} or move it elsewhere`;
+  }
   if (theme.vision !== undefined && theme.vision !== VISION_FILE) {
     return `${THEME_FILE} names ${JSON.stringify(theme.vision)} as its vision, where the builder writes ${VISION_FILE}`;
   }
@@ -205,6 +225,7 @@ export function readDocument(files: DesignFiles): ReadDocument {
   const reason = layoutProblem(
     themeJson,
     resolver.kind === "object" ? resolver.json : undefined,
+    files.texts,
   );
   if (reason !== undefined) return { kind: "layout", reason };
   const tokens: Record<DesignTokenFile, DesignJsonObject> = {
