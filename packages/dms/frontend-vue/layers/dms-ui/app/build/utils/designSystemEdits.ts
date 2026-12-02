@@ -303,6 +303,36 @@ export function documentPatch(
   return patch;
 }
 
+function holdsMerge(
+  value: DesignJson | undefined,
+  patch: DesignJson,
+  tokens: boolean,
+): boolean {
+  if (patch === null) return value === undefined;
+  if (!isObject(patch) || !isObject(value) || (tokens && isToken(patch))) {
+    return same(value, patch);
+  }
+  return Object.entries(patch).every(([key, inner]) =>
+    holdsMerge(value[key], inner, tokens),
+  );
+}
+
+/** Whether `document` already holds everything `patch` writes: a write of it would change nothing. */
+export function documentHolds(
+  document: DesignDocument,
+  patch: DesignPatch,
+): boolean {
+  if (patch.uploads?.length) return false;
+  if (patch.vision !== undefined && patch.vision !== (document.vision ?? null))
+    return false;
+  if (patch.theme && !holdsMerge(document.theme, patch.theme, false))
+    return false;
+  return TOKEN_FILES.every((file) => {
+    const tokens = patch.tokens?.[file];
+    return !tokens || holdsMerge(document.tokens[file], tokens, true);
+  });
+}
+
 /** Whether `patch` changes nothing. */
 export function isEmptyPatch(patch: DesignPatch): boolean {
   return Object.values(patch).every((value) => value === undefined);
