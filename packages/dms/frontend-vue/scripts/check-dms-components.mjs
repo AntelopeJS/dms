@@ -39,6 +39,11 @@ const COMPONENT_TAG = 1;
 const ATTRIBUTE = 6;
 
 const COMPONENT_FILE = /\/app\/(?:build\/)?components\/(?:.*\/)?([^/]+)\.vue$/;
+const INTERNAL_FILE = /\/app\/build\/components\/(?:.*\/)?([^/]+)\.vue$/;
+const PAGE_SECTIONS_FILE = join(
+  DMS_LAYERS,
+  "dms-ui/app/build/registry/pageComponents.ts",
+);
 const PAGE_FILE = /\/app\/custom-pages\/(.+?)(?:\/index)?\.vue$/;
 const LAYOUT_FILE = /\/app\/custom-layouts\/(.+)\.vue$/;
 
@@ -183,6 +188,61 @@ export function dmsRegistrations() {
     ),
     layouts: new Set(layouts),
   };
+}
+
+/**
+ * @param {Tools["ts"]} ts
+ * @returns {Set<string>} The names in `DMS_PAGE_SECTIONS`: the internal components the DMS's own pages draw.
+ */
+function dmsPageSections(ts) {
+  if (!existsSync(PAGE_SECTIONS_FILE)) return new Set();
+  const tree = parseScript(
+    PAGE_SECTIONS_FILE,
+    readFileSync(PAGE_SECTIONS_FILE, "utf8"),
+    ts,
+  );
+  /** @type {Set<string>} */
+  const names = new Set();
+  /** @param {import("typescript").Node} node */
+  const collect = (node) => {
+    if (ts.isStringLiteral(node)) names.add(node.text);
+    ts.forEachChild(node, collect);
+  };
+  /** @param {import("typescript").Node} node */
+  const visit = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "DMS_PAGE_SECTIONS"
+    )
+      collect(node);
+    else ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return names;
+}
+
+/**
+ * The components the installed `@antelopejs/dms` registers from a layer's
+ * `app/build/`, which a page may not draw, less the `DMS_PAGE_SECTIONS` its
+ * own pages draw, as the renderer compares names.
+ *
+ * @param {Tools["ts"]} ts
+ * @returns {Set<string>} The keys of the internal component names.
+ */
+function dmsInternalComponents(ts) {
+  const sections = dmsPageSections(ts);
+  return new Set(
+    files(DMS_LAYERS, (path) => path.endsWith(".vue"))
+      .map((path) => relative(DMS_LAYERS, path).split(sep).join("/"))
+      .filter((file) => !UNREGISTERED_DMS_FILES.has(file))
+      .flatMap((file) => {
+        const name = INTERNAL_FILE.exec(`/${file}`)?.[1];
+        return name ? [DMS_PREFIX + pascalCase(name)] : [];
+      })
+      .filter((name) => !sections.has(name))
+      .map(componentKey),
+  );
 }
 
 /**
@@ -369,10 +429,12 @@ function isKnown({ kind, name }, known) {
  * files, or a string an interface-dms builder takes as a component name in
  * the layer or in `sources` (the module's backend directories). Vue renders
  * an unknown tag as an empty element, with no error. Each diagnostic names
- * the file, the line and the name.
+ * the file, the line and the name. A string in `sources` that names an
+ * internal component of `@antelopejs/dms` gets one too: the renderer draws a
+ * notice in its place.
  *
  * @param {DmsComponentsOptions} options
- * @returns {Promise<string[]>} One diagnostic per unknown component name.
+ * @returns {Promise<string[]>} One diagnostic per unknown or internal component name.
  */
 export async function checkDmsComponents(options) {
   return (await inspect(options)).diagnostics;
@@ -402,7 +464,19 @@ async function inspect({ layer, sources = [] }) {
       ({ file, line, name }) =>
         `${relative(process.cwd(), file)}:${line}: \`${name}\` is no component the installed @antelopejs/dms, @antelopejs/dms-frontend or this layer registers`,
     );
-  return { diagnostics, root, rendererMissing: !tools.rendererGlobals };
+  const internal = dmsInternalComponents(tools.ts);
+  const internalUses = sourceStrings
+    .filter(({ kind }) => kind === "builder" || kind === "componentName")
+    .filter(({ name }) => internal.has(componentKey(name)))
+    .map(
+      ({ file, line, name }) =>
+        `${relative(process.cwd(), file)}:${line}: \`${name}\` is an internal component of @antelopejs/dms, which a page cannot draw: name one of its public components`,
+    );
+  return {
+    diagnostics: [...diagnostics, ...internalUses],
+    root,
+    rendererMissing: !tools.rendererGlobals,
+  };
 }
 
 /**

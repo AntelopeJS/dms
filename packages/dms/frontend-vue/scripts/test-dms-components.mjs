@@ -241,6 +241,23 @@ assert.deepEqual(
   [],
 );
 
+const INTERNAL = "is an internal component of @antelopejs/dms, which a page cannot draw: name one of its public components";
+assert.deepEqual(
+  await diagnose({
+    backend: [
+      'const table = CustomComponent("DmsTableRoot");',
+      'const layout = { componentName: "dms-table-root" };',
+      'const email = CustomComponent("DmsSecurityEmail");',
+      'const card = CustomComponent("DmsCardPanel");',
+    ].join("\n"),
+    screen: "<DmsTableRoot />",
+  }),
+  [
+    `src/pages/home.ts:1: \`DmsTableRoot\` ${INTERNAL}`,
+    `src/pages/home.ts:2: \`dms-table-root\` ${INTERNAL}`,
+  ],
+);
+
 assert.deepEqual(
   await diagnose({
     screen: "<DmsCardPanel />",
