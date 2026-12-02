@@ -1,4 +1,5 @@
 import type { Role } from "./axes";
+import type { CssBlock } from "./compile";
 import type { DesignIssue } from "./design-error";
 import { THEME_FILE } from "./envelope";
 
@@ -13,32 +14,43 @@ export function paletteStep(palette: string, step: number): string {
   return `--color-${name}-${step}`;
 }
 
+const SCHEMES: readonly CssBlock[] = ["light", "dark"];
+
 export function checkRolePalettes(
   uiColors: Readonly<Partial<Record<Role, string>>>,
-  schemes: Readonly<
-    Record<"light" | "dark", { readonly variables: ReadonlySet<string> }>
-  >,
+  contexts: readonly {
+    readonly block: CssBlock;
+    readonly values: { readonly variables: ReadonlySet<string> };
+  }[],
   issues: DesignIssue[],
 ): void {
+  const schemes = contexts.filter(({ block }) => SCHEMES.includes(block));
   for (const [role, palette] of Object.entries(uiColors)) {
-    const [light = "", dark = ""] = [schemes.light, schemes.dark].map(
-      ({ variables }) =>
-        STEPS.filter((step) => !variables.has(paletteStep(palette, step))).join(
-          ", ",
-        ),
+    const gaps = new Map(
+      schemes
+        .map(
+          ({ block, values }) =>
+            [
+              block,
+              STEPS.filter(
+                (step) => !values.variables.has(paletteStep(palette, step)),
+              ).join(", "),
+            ] as const,
+        )
+        .filter(([, steps]) => steps !== ""),
     );
-    if (light === "" && dark === "") continue;
-    const gaps =
-      light === dark
-        ? `${light} in light and dark`
-        : [
-            ...(light === "" ? [] : [`${light} in light`]),
-            ...(dark === "" ? [] : [`${dark} in dark`]),
-          ].join(" and ");
+    if (gaps.size === 0) continue;
+    const missing = [...new Set(gaps.values())];
+    const text =
+      missing.length === 1
+        ? `${missing.join("")} in ${[...gaps.keys()].join(" and ")}`
+        : [...gaps]
+            .map(([block, steps]) => `${steps} in ${block}`)
+            .join(" and ");
     issues.push({
       file: THEME_FILE,
       path: `roles.${role}`,
-      message: `points at the palette ${palette}, which lacks the steps ${gaps}: a role palette holds every step from 50 to 950, which Nuxt UI and the DMS read`,
+      message: `points at the palette ${palette}, which lacks the steps ${text}: a role palette holds every step from 50 to 950, which Nuxt UI and the DMS read`,
     });
   }
 }

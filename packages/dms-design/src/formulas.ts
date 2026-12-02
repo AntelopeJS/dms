@@ -38,7 +38,7 @@ export interface DmsLayer {
   readonly publicFormulas?: Readonly<Record<string, string>>;
   /**
    * The variables that hold text on a fill, each with its fill and the inks
-   * to try, which the compiler chooses per scheme by contrast.
+   * to try, which the compiler chooses per scheme and contrast.
    */
   readonly onColours?: Readonly<Record<string, OnColour>>;
 }

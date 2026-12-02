@@ -111,6 +111,48 @@ await test("the ink is chosen per scheme and written in the block of that scheme
   assertReadable(resolved.dark, "dark");
 });
 
+await test("the ink is chosen per contrast context too: a pale brand whose increased contrast darkens its 400 gets its 50 there, at 4.5:1 or more, and keeps its dark ink at normal contrast; a compiler that carries the normal-contrast ink into increased contrast, at 1.25:1, fails it", () => {
+  const dms = dmsDefaultDesign();
+  const deep400 = {
+    color: {
+      brand: {
+        400: {
+          $type: "color",
+          $value: { colorSpace: "oklch", components: [0.3, 0.12, 265] },
+        },
+      },
+    },
+  };
+  const { css, resolved } = compileDesign(
+    [...dms.sources, brand(lime(), { normal: {}, increased: deep400 })],
+    dms,
+  );
+  const darkInk = "color-mix(in srgb, var(--ui-color-primary-950) 50%, black)";
+  const values = contextValues(css, "--dms-accent-on-fill");
+  assert.equal(values.light, darkInk);
+  assert.equal(values.dark, darkInk);
+  assert.equal(
+    values["light, increased contrast"],
+    "var(--ui-color-primary-50)",
+  );
+  assert.equal(
+    values["dark, increased contrast"],
+    "var(--ui-color-primary-50)",
+  );
+  const asIncreased = compileDesign(
+    [...dms.sources, brand({ ...lime(), ...deep400.color.brand })],
+    dms,
+  ).resolved;
+  for (const [values, increased] of [
+    [resolved.light, asIncreased.light],
+    [resolved.dark, asIncreased.dark],
+  ]) {
+    const fill = increased["--dms-accent-fill"] ?? "";
+    assert.ok(wcagContrast(values["--ui-color-primary-50"] ?? "", fill) >= 4.5);
+    assert.ok(wcagContrast(values["--dms-accent-on-fill"] ?? "", fill) < 4.5);
+  }
+});
+
 await test("the DMS default keeps its inks where they read, and takes black on the red 500 where its 950 and its 50 do not; a compiler that keeps white on red, at 3.8:1, fails it", () => {
   const dms = dmsDefaultDesign();
   const { css, resolved } = compileDesign(dms.sources, dms);
@@ -197,6 +239,6 @@ await test("an on-colour whose fill has no opaque value is an issue that says to
     issuesOf(() => compileDesign([...dms.sources, veiled], dms)).map(
       ({ path }) => path,
     ),
-    ["onColours.--dms-accent-on-fill", "onColours.--dms-accent-on-fill"],
+    ["onColours.--dms-accent-on-fill"],
   );
 });
