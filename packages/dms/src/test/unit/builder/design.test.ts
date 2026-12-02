@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
 import type {
   BuilderError,
@@ -5,10 +7,12 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { recordProjectPath } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
   designFileNames,
+  designPath,
   destroyDesignFixture,
   isDesignLink,
   linkDesignFile,
@@ -73,6 +77,24 @@ describe("a project without design/", function () {
     });
     expect(design.compiled.values.light["--ui-bg"]).to.equal("#ffffff");
     expect(design.compiled.values.dark["--ui-bg"]).to.equal("#10151a");
+    expect(designFileNames()).to.deep.equal([]);
+  });
+
+  it("reads and writes design/ in the AntelopeJS project folder, where the dashboard reads it, not in the builder's project root; a builder that joins its project root fails it", async () => {
+    const playground = path.join(path.dirname(designPath("")), "playground");
+    fs.mkdirSync(playground);
+    recordProjectPath(playground);
+    const before = expectOk(await GetDesign(), "GetDesign");
+    expect(before.directory).to.equal(path.join(playground, "design"));
+    expectOk(
+      await UpdateDesign(update({ theme: { roles: { primary: "violet" } } })),
+      "UpdateDesign",
+    );
+    const after = expectOk(await GetDesign(), "GetDesign");
+    expect(after.exists).to.equal(true);
+    expect(after.editable && after.document.theme).to.deep.equal({
+      roles: { primary: "violet" },
+    });
     expect(designFileNames()).to.deep.equal([]);
   });
 

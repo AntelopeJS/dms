@@ -10,7 +10,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { jsonObjectSchema } from "./design-update";
 import { contentVersion } from "./page-structure";
-import { resolveProjectRoot } from "./project";
+import { resolveProjectPath } from "./project";
 
 export const DESIGN_DIRECTORY = "design";
 
@@ -76,7 +76,7 @@ export interface DesignFiles {
 }
 
 export function designDirectory(): string {
-  return path.join(resolveProjectRoot(), DESIGN_DIRECTORY);
+  return path.join(resolveProjectPath(), DESIGN_DIRECTORY);
 }
 
 function isInside(directory: string, filePath: string): boolean {
