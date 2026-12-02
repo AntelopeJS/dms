@@ -280,3 +280,25 @@ await test("realistic Tokens Studio math stays well under the expansion limit: a
   assert.equal(fluid?.kind, "literal");
   assert.ok(fluid.css.endsWith("px"), fluid.css);
 });
+
+await test("a source longer than 16,000,000 characters is refused with a DesignError naming the limit before it is parsed, Figma's files counted together, since an import holds about 40 to 75 bytes per character of a dense source; an importer that reads any length fails it", () => {
+  const half = " ".repeat(8_000_001);
+  const long = half + half;
+  const imports = {
+    "Tokens Studio": () => importTokensStudio(long),
+    Tailwind: () => importTailwind(long),
+    Figma: () =>
+      importFigma([
+        { name: "a.Light.json", text: half },
+        { name: "a.Dark.json", text: half },
+      ]),
+    "DTCG export": () => importDtcg(long),
+  };
+  for (const [name, run] of Object.entries(imports)) {
+    const issues = issuesOf(run);
+    assert.ok(
+      issues.some((issue) => issue.message.includes("16,000,000")),
+      `${name}: ${issues.map((issue) => issue.message).join("; ")}`,
+    );
+  }
+});
