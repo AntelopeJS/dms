@@ -1,7 +1,7 @@
 /**
- * The DMS's own `ui.badge`: Nuxt UI's `UBadge` in the v2 badge look. The
- * badge atom's other renderings (`DmsStatusPill`, the pills of table cells)
- * keep their own look and take only what the app's layers set on top of it.
+ * The badge atom: the DMS's own `ui.badge` for Nuxt UI's `UBadge`, and the
+ * themes of the DMS's other badges, which take only what the app's layers
+ * set under `ui.badge`.
  *
  * Every class stays a literal string so Tailwind finds it when scanning.
  *

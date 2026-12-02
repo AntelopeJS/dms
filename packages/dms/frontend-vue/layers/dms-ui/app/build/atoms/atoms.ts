@@ -49,8 +49,6 @@ export const DMS_ATOMS = {
     root: "base",
     nuxtUi: BADGE_UI,
   },
-  chipGroup: { components: ["DmsChipGroup"], root: "root" },
-  copyButton: { components: ["DmsCopyButton"], root: "base" },
   card: {
     components: [
       "UCard",
@@ -66,6 +64,8 @@ export const DMS_ATOMS = {
     root: "root",
     nuxtUi: CARD_UI,
   },
+  chipGroup: { components: ["DmsChipGroup"], root: "root" },
+  copyButton: { components: ["DmsCopyButton"], root: "base" },
   formSectionNav: { components: ["DmsFormSectionNav"], root: "root" },
   layoutFooter: { components: ["DmsLayoutFooter"], root: "root" },
   listRow: { components: ["DmsListRow"], root: "root" },

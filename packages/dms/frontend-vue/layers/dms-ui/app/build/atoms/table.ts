@@ -1,7 +1,7 @@
 import { EYEBROW_CLASS } from "../utils/eyebrow";
 
 /**
- * A plain UTable reads like the DMS table (build/components/table/Table.vue):
+ * A plain UTable reads like the DMS table (build/components/table/TableRoot.vue):
  * mono eyebrow headers on the muted band, 44px rows on hairline dividers,
  * the accent tint and a 2px accent edge on selected rows, the 2px accent
  * loading bar under the header and 18px outer gutters.

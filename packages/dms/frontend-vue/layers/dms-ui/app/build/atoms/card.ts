@@ -2,10 +2,8 @@ import { tv } from "tailwind-variants";
 import { EYEBROW_CLASS } from "../utils/eyebrow";
 
 /**
- * The DMS's own `ui.card`, extending Nuxt UI's `UCard` default: the card
- * head, body and muted footer, and the outline card drawn as `.dms-card`
- * draws itself. The card atom's own rendering, `.dms-card`, keeps its look
- * and takes only what the app's layers set on top of it.
+ * The DMS's own `ui.card` for Nuxt UI's `UCard`: the card head, body and
+ * muted footer, and an outline card that matches `.dms-card`.
  *
  * Every class stays a literal string so Tailwind finds it when scanning.
  */
