@@ -22,7 +22,7 @@ type FontStyle = (typeof FONT_STYLES)[number];
  * release, so a new release gets a new URL, then the subset and style for a
  * face, or the license. Only matching files are ever deleted.
  */
-const OWNED_FONT_FILE =
+export const OWNED_FONT_FILE =
   /^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+-(?:(?:latin|latin-ext)-wght-(?:normal|italic)\.woff2|OFL\.txt)$/;
 
 const WOFF2_SIGNATURE = Buffer.from("wOF2");
@@ -155,9 +155,10 @@ async function download(url: string): Promise<Buffer | string> {
 export async function downloadMissingFontFiles(
   fonts: HostedFont[],
   designDirectory: string,
+  provided: ReadonlySet<string> = new Set(),
 ): Promise<DownloadedFontFile[] | string> {
   const missing = fontFiles(fonts, designDirectory).filter(
-    (file) => !fs.existsSync(file.filePath),
+    (file) => !fs.existsSync(file.filePath) && !provided.has(file.filePath),
   );
   const results = await Promise.all(
     missing.map(async (file) => {

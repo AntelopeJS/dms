@@ -60,6 +60,7 @@ const designUpdateSchema = z.strictObject({
       }),
     )
     .optional(),
+  migrateThemeLayer: z.literal(true).optional(),
 });
 
 function pointerOf(path: readonly PropertyKey[]): string {
