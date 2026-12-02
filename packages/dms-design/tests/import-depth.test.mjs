@@ -198,12 +198,7 @@ await test("applying a proposal whose token target is more than 64 names deep is
   }
 });
 
-/**
- * Imports, in a child process with a 128 MB heap and a 10 s limit, a Tokens
- * Studio export whose token L is 1 followed by `leaf` repeated `times` times,
- * and `tokens` values that each write `body`.
- * @param {{ leaf: string, times: number, tokens: number, body: string }} source
- */
+/** @param {{ leaf: string, times: number, tokens: number, body: string }} source */
 const importInSmallHeap = ({ leaf, times, tokens, body }) => {
   const script = `
     const { importTokensStudio } = await import(${JSON.stringify(new URL("../dist/index.js", import.meta.url).href)});
