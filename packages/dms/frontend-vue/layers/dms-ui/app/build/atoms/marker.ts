@@ -7,7 +7,7 @@ export const ATOM_ATTRIBUTE = "data-dms-atom";
 export const ATOM_VARIANT_ATTRIBUTE = "data-dms-atom-variant";
 
 /** The variant of an atom drawn as it comes. */
-export const DEFAULT_ATOM_VARIANT = "default";
+const DEFAULT_ATOM_VARIANT = "default";
 
 /** An atom whose root an element is, and the variant it is drawn in. */
 export interface AtomMark {
@@ -19,7 +19,10 @@ export interface AtomMark {
 export type AtomRoots = Partial<Record<DmsAtomKey, string>>;
 
 /** The attributes an atom's root carries, so the page names it by `closest()`. */
-export type AtomMarker = Record<string, string>;
+export interface AtomMarker {
+  [ATOM_ATTRIBUTE]: string;
+  [ATOM_VARIANT_ATTRIBUTE]?: string;
+}
 
 /**
  * The attributes marking an element as the root of `roots`, in their order:
@@ -28,13 +31,13 @@ export type AtomMarker = Record<string, string>;
  */
 export function atomMarker(roots: AtomRoots): AtomMarker {
   const marks = Object.entries(roots);
-  const variants = marks.map(([, variant]) => variant);
-  return {
+  const marker: AtomMarker = {
     [ATOM_ATTRIBUTE]: marks.map(([atom]) => atom).join(" "),
-    ...(variants.every((variant) => variant === DEFAULT_ATOM_VARIANT)
-      ? {}
-      : { [ATOM_VARIANT_ATTRIBUTE]: variants.join(" ") }),
   };
+  const variants = marks.map(([, variant]) => variant);
+  if (variants.some((variant) => variant !== DEFAULT_ATOM_VARIANT))
+    marker[ATOM_VARIANT_ATTRIBUTE] = variants.join(" ");
+  return marker;
 }
 
 function isAtomKey(name: string): name is DmsAtomKey {
