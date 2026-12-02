@@ -121,6 +121,26 @@ await test("a set that applies everywhere evaluates a value over a token each th
   assert.equal(css("gap", "dark"), "alias");
 });
 
+await test("a loop in one theme only leaves the other theme's value whatever the token order; an import that caches the loop as unthemed fails it in one order", () => {
+  /** @param {boolean} loopFirst */
+  const darkOf = (loopFirst) => {
+    const b = { value: "{L} * 2", type: "spacing" };
+    const c = { value: "{b} + 1", type: "spacing" };
+    const z = { value: "{b} + 0", type: "spacing" };
+    const global = loopFirst ? { z, b, c } : { c, z, b };
+    const proposal = importTokensStudio(
+      JSON.stringify({
+        global,
+        light: { L: { value: "{c}", type: "spacing" } },
+        dark: { L: { value: "5", type: "spacing" } },
+      }),
+    );
+    const value = row(proposal, "c")?.values.dark;
+    return value?.kind === "literal" ? value.css : value?.kind;
+  };
+  assert.deepEqual([darkOf(true), darkOf(false)], ["11px", "11px"]);
+});
+
 await test('what DTCG cannot hold is left out with its reason: composites, color functions over references, multi-values, percentages and Tokens Studio functions; an import that writes "8 64" as a length fails it', () => {
   const kinds = new Map(
     importTokensStudio(DTCG).leftovers.map((leftover) => [
