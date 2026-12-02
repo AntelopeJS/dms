@@ -1,5 +1,6 @@
-import { isObject } from "../../../../../dms-core/app/utils/type-check";
+import { isString } from "../../../../../dms-core/app/utils/type-check";
 import { resolveDataComponent } from "../../utils/dataComponent";
+import { isComponentCode } from "../../utils/renderSafety";
 
 import type { PaginationState } from "@tanstack/vue-table";
 import type { TableViewDisplayConfig } from "../../../composables/table-view/types";
@@ -116,27 +117,24 @@ export function useTableViewDisplayComponent<T extends Data>(
     [KANBAN_DISPLAY_ID]: KanbanDisplay,
   };
 
-  const isComponentInfo = (
-    component: Component | ComponentInfo,
-  ): component is ComponentInfo =>
-    isObject(component) && "componentName" in component;
-
-  const resolveDisplayComponentRef = (
-    component: Component | ComponentInfo,
+  const displayComponentOf = (
+    component: Component | ComponentInfo | string,
   ): Component | undefined =>
-    isComponentInfo(component)
-      ? resolveDataComponent(component, resolveDmsComponent)
-      : component;
+    isComponentCode(component)
+      ? component
+      : resolveDataComponent(
+          isString(component) ? { componentName: component } : component,
+          resolveDmsComponent,
+        );
 
   const activeDisplayComponent = computed<Component | undefined>(() => {
     const id = activeDisplayId.value;
     if (id === TABLE_DISPLAY_ID || !offeredDisplayIds.has(id)) return undefined;
 
-    const fromConfig = resolvedDisplay(id)?.component;
-    if (fromConfig) return resolveDisplayComponentRef(fromConfig);
-    const registered = getById(id)?.component;
-    if (registered) return resolveDisplayComponentRef(registered);
-    return STATIC_DISPLAY_COMPONENTS[id];
+    const declared = resolvedDisplay(id)?.component ?? getById(id)?.component;
+    return declared
+      ? displayComponentOf(declared)
+      : STATIC_DISPLAY_COMPONENTS[id];
   });
   return {
     reorderConfig,
