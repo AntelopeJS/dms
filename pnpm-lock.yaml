@@ -280,6 +280,9 @@ importers:
 
   packages/dms-design:
     dependencies:
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
       zod:
         specifier: ^4.5.0
         version: 4.6.7

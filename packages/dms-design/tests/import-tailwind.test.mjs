@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  applyImport,
+  compileDesign,
+  DesignError,
+  importTailwind,
+  resolveDesign,
+} from "../dist/index.js";
+import { designOf, fixtureText, issuesOf } from "./helpers/designs.mjs";
+
+const TAILWIND = fixtureText("v10/tailwind/tailwind-4.3.5-theme.css");
+const SHADCN = fixtureText("v10/tailwind/shadcn-neutral.css");
+
+/** @param {Record<string, string>} files */
+const compiled = (files) => {
+  const design = designOf(files);
+  assert.ok(design !== undefined);
+  return compileDesign([design]);
+};
+
+/** @param {Record<string, string>} files */
+const designFrom = (files) => {
+  const design = designOf(files);
+  assert.ok(design !== undefined);
+  return design;
+};
+
+/**
+ * @param {Record<string, string>} files
+ * @param {"light" | "dark"} theme
+ * @param {string} path
+ */
+const cssAt = (files, theme, path) =>
+  resolveDesign([designFrom(files)], { theme, contrast: "normal" }).get(path)
+    ?.css;
+
+await test("a Tailwind theme's palettes land on tier 1 under their own names, 26 palettes of 11 steps; an import that renames or drops a step fails it", () => {
+  const proposal = importTailwind(TAILWIND);
+  /** @type {Map<string, string[]>} */
+  const palettes = new Map();
+  for (const row of proposal.rows) {
+    if (row.target?.kind !== "palette") continue;
+    palettes.set(row.target.palette, [
+      ...(palettes.get(row.target.palette) ?? []),
+      row.target.step,
+    ]);
+  }
+  assert.equal(palettes.size, 26);
+  for (const [palette, steps] of palettes)
+    assert.equal(steps.length, 11, palette);
+  const files = applyImport(proposal);
+  assert.equal(
+    compiled(files).resolved.light["--color-red-500"],
+    "oklch(0.637 0.237 25.331)",
+  );
+});
+
+await test("the other theme variables keep their Tailwind names and values, so the utilities read them; an import that turns --text-xs--line-height into a group or loses the calc() result fails it", () => {
+  const files = applyImport(importTailwind(TAILWIND));
+  const { light } = compiled(files).resolved;
+  assert.equal(light["--spacing"], "0.25rem");
+  assert.equal(light["--radius-md"], "0.375rem");
+  assert.equal(light["--font-weight-semibold"], "600");
+  assert.equal(light["--text-xs--line-height"], String(1 / 0.75));
+  assert.equal(light["--ease-in-out"], "cubic-bezier(0.4, 0, 0.2, 1)");
+  assert.equal(
+    light["--shadow-sm"],
+    "0px 1px 3px 0px rgb(0 0 0 / 0.1), 0px 1px 2px -1px rgb(0 0 0 / 0.1)",
+  );
+  assert.ok(
+    light["--font-sans"]?.startsWith(
+      '-apple-system, BlinkMacSystemFont, "Segoe UI"',
+    ),
+  );
+});
+
+await test("what cannot become a token is listed with its reason, and nothing is dropped silently: 423 values in rows or leftovers; an import that skips @keyframes or keeps an em unit fails it", () => {
+  const proposal = importTailwind(TAILWIND);
+  const values = proposal.rows.reduce(
+    (count, row) => count + Object.keys(row.values).length,
+    0,
+  );
+  assert.equal(values + proposal.leftovers.length, 423);
+  const reasons = new Map(
+    proposal.leftovers.map((leftover) => [leftover.source, leftover.kind]),
+  );
+  assert.equal(reasons.get("@keyframes spin"), "not-a-token");
+  assert.equal(reasons.get("--animate-spin"), "not-a-token");
+  assert.equal(reasons.get("--tracking-tight"), "unit");
+  assert.equal(
+    reasons.get("--container-prose") ?? reasons.get("--max-width-prose"),
+    "unit",
+  );
+  assert.equal(reasons.get("--drop-shadow-md"), "invalid");
+  assert.equal(reasons.get("--text-shadow-sm"), "invalid");
+  assert.equal(reasons.get("--blur"), "invalid");
+});
+
+await test("shadcn's names map onto the DMS variables in light and dark, and its roles become palettes; an import that keeps shadcn's names or drops the dark values fails it", () => {
+  const proposal = importTailwind(SHADCN);
+  assert.equal(proposal.vocabulary, "shadcn");
+  const files = applyImport(proposal);
+  assert.equal(cssAt(files, "light", "ui.bg"), "oklch(1 0 0)");
+  assert.equal(cssAt(files, "dark", "ui.bg"), "oklch(0.145 0 0)");
+  assert.equal(cssAt(files, "light", "ui.text-muted"), "oklch(0.556 0 0)");
+  assert.equal(cssAt(files, "light", "ui.border"), "oklch(0.922 0 0)");
+  assert.deepEqual(JSON.parse(files["theme.json"] ?? "{}").roles, {
+    primary: "primary",
+    error: "error",
+  });
+});
+
+await test("a role given one color gets a palette with the color on its nearest step, and the role's variable is that color in each theme; an import that anchors the near-black primary on 500 or keeps the formula's step 700 fails it", () => {
+  const files = applyImport(importTailwind(SHADCN));
+  assert.equal(cssAt(files, "light", "color.primary.950"), "oklch(0.205 0 0)");
+  assert.equal(cssAt(files, "light", "ui.primary"), "oklch(0.205 0 0)");
+  assert.equal(cssAt(files, "dark", "ui.primary"), "oklch(0.922 0 0)");
+  assert.equal(
+    JSON.parse(files["tokens/light.tokens.json"] ?? "{}").ui.primary.$value,
+    "{color.primary.950}",
+  );
+});
+
+await test("shadcn's secondary, a background of secondary buttons, is not proposed as a role (V10 visual control); an import that makes it the secondary accent fails it", () => {
+  const proposal = importTailwind(SHADCN);
+  assert.equal(proposal.roles.secondary, undefined);
+  const secondary = proposal.rows.find((row) => row.id === "--secondary");
+  assert.equal(secondary?.target, undefined);
+  assert.ok(secondary?.notes.some((note) => note.includes("background")));
+});
+
+await test("shadcn's --radius, its lg radius, becomes half as the Nuxt UI base unit; an import that copies 0.625rem and doubles every radius fails it", () => {
+  const files = applyImport(importTailwind(SHADCN));
+  assert.equal(cssAt(files, "light", "ui.radius"), "0.3125rem");
+});
+
+await test("utility bindings of @theme inline are listed as bindings, not imported as values; an import that turns --color-primary into an alias of --primary fails it", () => {
+  const proposal = importTailwind(SHADCN);
+  const binding = proposal.leftovers.find(
+    (leftover) => leftover.source === "--color-primary",
+  );
+  assert.equal(binding?.kind, "binding");
+  assert.ok(proposal.rows.every((row) => row.id !== "--color-primary"));
+});
+
+await test("text that is not CSS is refused with a DesignError; an import that returns an empty proposal fails it", () => {
+  const issues = issuesOf(() => importTailwind("@theme { --a: 1"));
+  assert.ok(issues[0]?.message.startsWith("is not CSS"));
+  assert.ok(issuesOf(() => importTailwind("}")).length > 0);
+  assert.throws(() => importTailwind(":root {"), DesignError);
+});
+
+await test("applying keeps the brand, vision and input roles of the current design and replaces its roles; an apply that drops the brand fails it", () => {
+  const files = applyImport(importTailwind(SHADCN), {
+    brand: { name: "Maison Ocre" },
+    vision: "vision.md",
+    roles: { secondary: "violet" },
+    inputRoles: { assistant: "secondary" },
+  });
+  assert.deepEqual(JSON.parse(files["theme.json"] ?? "{}"), {
+    brand: { name: "Maison Ocre" },
+    vision: "vision.md",
+    inputRoles: { assistant: "secondary" },
+    resolver: "tokens/design.resolver.json",
+    roles: { primary: "primary", error: "error" },
+  });
+});
+
+await test("a mapping that makes a token also a group is refused with a DesignError naming the path; an apply that writes one of the two silently fails it", () => {
+  /** @param {string} css */
+  const literal = (css) => ({
+    kind: "literal",
+    value: { type: "dimension", value: { value: 4, unit: "px" } },
+    css,
+  });
+  const issues = issuesOf(() =>
+    applyImport({
+      format: "tailwind",
+      vocabulary: undefined,
+      rows: [
+        {
+          id: "--a",
+          type: "dimension",
+          values: { base: literal("4px") },
+          target: { kind: "token", path: "radius" },
+          confidence: 1,
+          notes: [],
+        },
+        {
+          id: "--b",
+          type: "dimension",
+          values: { base: literal("4px") },
+          target: { kind: "token", path: "radius.sm" },
+          confidence: 1,
+          notes: [],
+        },
+      ],
+      roles: {},
+      leftovers: [],
+    }),
+  );
+  assert.deepEqual(
+    issues.map((issue) => issue.path),
+    ["radius"],
+  );
+});

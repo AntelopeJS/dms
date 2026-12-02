@@ -19,6 +19,22 @@ export { parseCssColor } from "./css-color";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
+export { applyImport, type DesignFiles } from "./import/apply";
+export {
+  IMPORT_CONTEXTS,
+  type ImportContext,
+  type ImportFormat,
+  type ImportLeftover,
+  type ImportProposal,
+  type ImportRow,
+  type ImportTarget,
+  type ImportValue,
+  LEFTOVER_KINDS,
+  type LeftoverKind,
+  type RoleSource,
+  type Vocabulary,
+} from "./import/proposal";
+export { importTailwind } from "./import/tailwind";
 export {
   generatePalette,
   type GeneratedPalette,
