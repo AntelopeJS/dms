@@ -134,7 +134,7 @@ await test("a layout stylesheet selects the design package, whose DMS default te
     affectedPackages([
       "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css",
     ]),
-    ["dms-design", "frontend-vue", "playground", "e2e", "agents"],
+    ["dms-design", "dms", "frontend-vue", "playground", "e2e", "agents"],
   );
 });
 

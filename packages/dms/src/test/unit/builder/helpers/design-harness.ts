@@ -2,8 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { z } from "zod";
-import { type JsonObject, JsonObjectSchema } from "../../../../mcp/json";
-import { removeFrontendModulesUnder } from "../../../../store/internal/frontend/frontend-modules";
+import { removeFrontendModulesUnder } from "../../../../store/frontend";
 import { createFixture, destroyFixture, type Fixture } from "../harness";
 
 export const LAYER = "frontend-vue";
@@ -110,8 +109,12 @@ export function isDesignLink(relative: string): boolean {
   return fs.lstatSync(designPath(relative)).isSymbolicLink();
 }
 
-export function readDesignJson(relative: string): JsonObject {
-  return JsonObjectSchema.parse(JSON.parse(readDesignFile(relative)));
+const DesignFileSchema = z.record(z.string(), z.json());
+
+export function readDesignJson(
+  relative: string,
+): z.infer<typeof DesignFileSchema> {
+  return DesignFileSchema.parse(JSON.parse(readDesignFile(relative)));
 }
 
 export function designFileNames(relative = ""): string[] {
