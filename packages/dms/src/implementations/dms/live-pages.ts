@@ -52,6 +52,8 @@ export interface RegisteredPage {
   order?: number;
   /** The path its block routes are served under, `/dms/pages/<slug>`. */
   api: string;
+  /** The component name of the layout the page is served in, such as `dms-settings-layout`. */
+  layout?: string;
   /** The page's own and injected components, in the order the page draws them; `id` is the component's key. */
   components: LiveChild[];
 }
@@ -163,6 +165,7 @@ export async function readRegisteredPage(
   const resolved = await ResolveComponentSlots(assembled);
   const placed = withTableViewPlacements(resolved);
   const category = resolveCategoryInfo(info.category);
+  const layout = owner.layoutRef?.layout?.componentName;
   return {
     id: info.fullId,
     title: info.displayName,
@@ -171,6 +174,7 @@ export async function readRegisteredPage(
     ...(category !== undefined && { category: category.fullId }),
     ...(info.order !== undefined && { order: info.order }),
     api: pageRoutePath(info.fullSlug),
+    ...(layout !== undefined && { layout }),
     components: Object.entries(placed).map(([id, component]) =>
       liveChild({ id, component }, id, declared),
     ),

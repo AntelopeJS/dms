@@ -7,9 +7,15 @@ import {
   mockupNameSchema,
   parseSpec,
 } from "../../../mockup";
+import {
+  liveBlock,
+  livePages,
+  registeredPage,
+} from "../../helpers/mockup-modules";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
 
 const NAME = mockupNameSchema.parse("settings");
+const MEMBERS = "settings.workspace.members";
 
 const validate = new Ajv2020({ validateFormats: false }).compile(
   MOCKUP_SPEC_SCHEMA,
@@ -132,12 +138,26 @@ describe("[unit] mockup settings pages", () => {
       });
     });
 
-    it("is left to the extended page for a page that extends one: its layout stays the page's own (fails when every Settings extension is drawn in SettingsLayout)", () => {
-      const spec = specOf(
-        [page("seats", { extends: "settings.workspace.members" })],
-        { modules: ["saas"] },
-      );
+    it("is the layout the extended page is served in for a page that extends one: SettingsLayout for a real settings page, none for a page in another layout or no module registers (fails when an extension of a real settings page loses the settings navigation, or every Settings extension is drawn in SettingsLayout)", () => {
+      const served = (layout: string): MockupPageState | undefined => {
+        const read = parseSpec(
+          JSON.stringify(specOf([page("seats", { extends: MEMBERS })])),
+        );
+        if (!read.ok) throw new Error(JSON.stringify(read.issues));
+        const target = registeredPage(MEMBERS, [liveBlock("table")], {
+          layout,
+        });
+        return compileSpec(NAME, read.spec, undefined, livePages(target))
+          .pages[0];
+      };
+      const spec = specOf([page("seats", { extends: MEMBERS })], {
+        modules: ["saas"],
+      });
 
+      expect(served("dms-settings-layout")?.layout).to.deep.equal({
+        type: "settings",
+      });
+      expect(served("dms-default-layout")).to.not.have.property("layout");
       expect(pageOf(spec, "seats")).to.not.have.property("layout");
     });
   });

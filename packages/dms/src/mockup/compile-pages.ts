@@ -37,6 +37,19 @@ import { compileSketchPage } from "./sketch";
 /** A spec page and where it is in the spec: `/pages/<index>`. */
 export type SpecPage = MockupSpecPage & { pointer: string };
 
+/** The component name of the layout the real Settings pages are served in. */
+const SETTINGS_LAYOUT_COMPONENT = "dms-settings-layout";
+
+/** Whether a page at `place` is drawn in the settings layout: a settings page of the spec, or one that extends a page the project serves in it. */
+function isInSettings(
+  place: MockupPagePlace,
+  target: RegisteredPage | undefined,
+): boolean {
+  return (
+    place.kind === "settings" || target?.layout === SETTINGS_LAYOUT_COMPONENT
+  );
+}
+
 /** A custom page's tree: the one sketch its fields draw, which no spec node holds, so it has no layout path. */
 function compileCustomPage(
   page: MockupSpecPage,
@@ -147,6 +160,8 @@ interface PageHost {
   id: string;
   options: MockupPageOptions;
   place: MockupPagePlace;
+  /** Whether it is drawn in the settings layout, as {@link isInSettings} decides. */
+  inSettings: boolean;
 }
 
 /** What one spec page compiles to, before it is the page the viewer draws or merged into one. */
@@ -194,7 +209,7 @@ function compileBody(
       generated: true,
       parent: host.id,
       ...(generated.route && { route: generated.route }),
-      ...(host.place.kind === "settings" && { layout: SETTINGS_LAYOUT_STATE }),
+      ...(host.inSettings && { layout: SETTINGS_LAYOUT_STATE }),
     })),
   );
   const body: PageBody = {
@@ -235,7 +250,7 @@ type PageTitles = Pick<MockupSpecPage, "title" | "icon" | "description">;
  */
 function pageState(
   lead: SpecPage,
-  place: MockupPagePlace,
+  host: PageHost,
   body: PageBody,
   spec: SpecScope,
   titles: PageTitles = lead,
@@ -243,7 +258,7 @@ function pageState(
   const state: MockupPageState = {
     id: lead.id,
     title: titles.title,
-    place,
+    place: host.place,
     options: lead.options ?? {},
     links: [...spec.graph.keys()].filter((id) => body.links.has(id)),
     tree: body.tree,
@@ -258,11 +273,7 @@ function pageState(
     state.description = titles.description;
   }
   if (body.headerActions) state.headerActions = body.headerActions;
-  const layout = layoutStateOf(
-    lead.layout,
-    place.kind === "settings",
-    spec.layouts,
-  );
+  const layout = layoutStateOf(lead.layout, host.inSettings, spec.layouts);
   if (layout) state.layout = layout;
   return state;
 }
@@ -273,10 +284,15 @@ function compilePage(
   place: MockupPagePlace,
   spec: SpecScope,
 ): MockupPageState {
-  const host = { id: page.id, options: page.options ?? {}, place };
+  const host: PageHost = {
+    id: page.id,
+    options: page.options ?? {},
+    place,
+    inSettings: isInSettings(place, undefined),
+  };
   const state = pageState(
     page,
-    place,
+    host,
     compileBody(page, host, spec, rootPath),
     spec,
   );
@@ -373,8 +389,13 @@ function compileExtension(
     menu: entry.menu,
   };
   const lead = leadOf(entry);
-  const host = { id: lead.id, options: lead.options ?? {}, place };
   const target = spec.live.get(entry.target);
+  const host: PageHost = {
+    id: lead.id,
+    options: lead.options ?? {},
+    place,
+    inSettings: isInSettings(place, target),
+  };
   const plan = planExtensions(target, entry.pages);
   spec.warnings.push(
     ...plan.unknown.map((unknown) =>
@@ -453,7 +474,7 @@ function compileExtension(
     roots: drawing.roots,
   };
   if (drawing.bodies.some((body) => body.realTree)) merged.realTree = real;
-  const state = pageState(lead, place, merged, spec, target ?? lead);
+  const state = pageState(lead, host, merged, spec, target ?? lead);
   if (entry.menu === "app" && lead.category !== undefined) {
     state.category = lead.category;
   }
