@@ -7,7 +7,12 @@ import {
   importTailwind,
   resolveDesign,
 } from "../dist/index.js";
-import { designOf, fixtureText, issuesOf } from "./helpers/designs.mjs";
+import {
+  blockOf,
+  designOf,
+  fixtureText,
+  issuesOf,
+} from "./helpers/designs.mjs";
 
 const TAILWIND = fixtureText("v10/tailwind/tailwind-4.3.5-theme.css");
 const SHADCN = fixtureText("v10/tailwind/shadcn-neutral.css");
@@ -111,14 +116,24 @@ await test("shadcn's names map onto the DMS variables in light and dark, and its
   });
 });
 
-await test("a role given one color gets a palette with the color on its nearest step, and the role's variable is that color in each theme; an import that anchors the near-black primary on 500 or keeps the formula's step 700 fails it", () => {
+await test("a role given one color gets a palette with the color on its nearest step, and the role's variable is that color in light while dark follows the palette through the DMS formula; an import that anchors the near-black primary on 500, keeps the formula's step 700 in light or forces the light color into dark fails it", () => {
   const files = applyImport(importTailwind(SHADCN));
   assert.equal(cssAt(files, "light", "color.primary.950"), "oklch(0.205 0 0)");
-  assert.equal(cssAt(files, "light", "ui.primary"), "oklch(0.205 0 0)");
-  assert.equal(cssAt(files, "dark", "ui.primary"), "oklch(0.922 0 0)");
   assert.equal(
     JSON.parse(files["tokens/light.tokens.json"] ?? "{}").ui.primary.$value,
     "{color.primary.950}",
+  );
+  const { css, uiColors } = compileDesign([designFrom(files)], {
+    formulas: {
+      light: { "--ui-primary": "var(--ui-color-primary-700)" },
+      dark: { "--ui-primary": "var(--ui-color-primary-400)" },
+    },
+  });
+  assert.equal(uiColors.primary, "primary");
+  assert.equal(blockOf(css, ":root").get("--ui-primary"), "oklch(0.205 0 0)");
+  assert.equal(
+    blockOf(css, ".dark").get("--ui-primary"),
+    "var(--ui-color-primary-400)",
   );
 });
 

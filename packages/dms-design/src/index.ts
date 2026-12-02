@@ -20,6 +20,7 @@ export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
 export { applyImport, type DesignFiles } from "./import/apply";
+export { type ImportFile, importFigma } from "./import/figma";
 export {
   IMPORT_CONTEXTS,
   type ImportContext,

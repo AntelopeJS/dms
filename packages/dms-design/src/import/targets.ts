@@ -117,6 +117,7 @@ function vocabularyMeaning(
 const FAMILIES = {
   text: [
     "text",
+    "texts",
     "fg",
     "foreground",
     "label",
@@ -125,15 +126,28 @@ const FAMILIES = {
     "ink",
     "copy",
   ],
-  bg: ["background", "backgrounds", "bg", "surface", "canvas", "page"],
+  bg: [
+    "background",
+    "backgrounds",
+    "bg",
+    "surface",
+    "surfaces",
+    "canvas",
+    "page",
+  ],
   border: [
     "border",
+    "borders",
     "outline",
+    "outlines",
     "stroke",
+    "strokes",
     "separator",
     "separators",
     "divider",
+    "dividers",
     "line",
+    "lines",
   ],
 } as const;
 
@@ -251,7 +265,11 @@ const NOWHERE: Placement = { target: undefined, confidence: 0 };
 
 function guessRadius(name: string): Placement {
   const found = words(name);
-  if (!found.some((word) => ["radius", "rounded", "corner"].includes(word)))
+  if (
+    !found.some((word) =>
+      ["radius", "rounded", "corner", "corners"].includes(word),
+    )
+  )
     return NOWHERE;
   const size = found
     .toReversed()

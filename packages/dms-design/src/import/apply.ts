@@ -267,19 +267,14 @@ function resolverDocument(files: ReadonlySet<TokenFile>): JsonObject {
   };
 }
 
-interface Generated {
-  readonly row: ImportRow;
-  readonly seed: Seed;
-}
-
 interface RoleChoice {
   readonly roles: Partial<Record<Role, string>>;
-  readonly generated: Map<Role, Generated>;
+  readonly generated: Map<Role, Seed>;
 }
 
 function chooseRoles(proposal: ImportProposal, writer: Writer): RoleChoice {
   const roles: Partial<Record<Role, string>> = {};
-  const generated = new Map<Role, Generated>();
+  const generated = new Map<Role, Seed>();
   for (const role of ROLES) {
     const source = proposal.roles[role];
     if (source?.kind === "palette") roles[role] = source.palette;
@@ -287,18 +282,12 @@ function chooseRoles(proposal: ImportProposal, writer: Writer): RoleChoice {
     const seed = row === undefined ? undefined : writer.seed(row);
     if (row === undefined || seed === undefined) continue;
     roles[role] = role;
-    generated.set(role, { row, seed });
-    const variable = ROLE_VARIABLES.get(role);
-    if (variable !== undefined) writer.place(row.id, variable);
+    generated.set(role, seed);
   }
   return { roles, generated };
 }
 
-function writeGenerated(
-  writer: Writer,
-  role: Role,
-  { row, seed }: Generated,
-): void {
+function writeGenerated(writer: Writer, role: Role, seed: Seed): void {
   const palette = generatePalette(seed.color);
   for (const step of PALETTE_STEPS) {
     writer.write("base", `color.${role}.${step}`, {
@@ -308,7 +297,6 @@ function writeGenerated(
   }
   const variable = ROLE_VARIABLES.get(role);
   if (variable === undefined) return;
-  writer.writeRow(row, variable);
   writer.write(seed.context, variable, {
     type: "color",
     value: `{color.${role}.${palette.anchor}}`,
@@ -332,12 +320,14 @@ function designFiles(
 
 /**
  * Writes the design system an import proposal describes: each placed row as
- * a token in the files of its contexts, the palette of each role in
- * `theme.json`, and for a role given one color a palette generated from it
- * (D39) with the role's variable pinned to that color in each context the row
- * gives. Values at increased contrast go through `<path>-hc` helpers, since
- * the resolver's contrast contexts apply to both themes. The brand, vision
- * and input roles of `current` are kept. Returns `theme.json`, the resolver
+ * a token in the files of its contexts, and the palette of each role in
+ * `theme.json`. A role given one color gets a palette generated from it
+ * (D39), and its variable, such as `ui.primary`, is pinned to that color in
+ * the context the color comes from, light unless the source gives only dark:
+ * the other contexts follow the generated palette through the DMS formulas.
+ * Values at increased contrast go through `<path>-hc` helpers, since the
+ * resolver's contrast contexts apply to both themes. The brand, vision and
+ * input roles of `current` are kept. Returns `theme.json`, the resolver
  * document and the token files it lists; throws a {@link DesignError} when
  * the result does not compile, such as a row mapped to a token that another
  * row's path makes a group.
@@ -354,7 +344,7 @@ export function applyImport(
   for (const row of proposal.rows) {
     if (row.target !== undefined) writer.writeRow(row, targetPath(row.target));
   }
-  for (const [role, each] of generated) writeGenerated(writer, role, each);
+  for (const [role, seed] of generated) writeGenerated(writer, role, seed);
   const tokenFiles = writer.files();
   const written: DesignEnvelope = {
     resolver: tokenFiles.size > 0 ? RESOLVER_FILE : undefined,
