@@ -193,9 +193,6 @@ export const COMPOSITION_ATOMS = {
   { props: Record<string, z.ZodType>; slots: readonly string[] }
 >;
 
-/** The registered name of an atom a composition draws. */
-export type CompositionAtomName = keyof typeof COMPOSITION_ATOMS;
-
 interface AtomContract {
   props: z.ZodType;
   propNames: readonly string[];
@@ -376,7 +373,7 @@ export interface CompositionIssue {
   key: CompositionIssueKey;
   /** The atom refused, or the atom whose prop or slot is refused. */
   name: string;
-  /** The prop or the slot refused. */
+  /** The prop or the slot refused, or the most atoms a composition draws. */
   value?: string;
 }
 
