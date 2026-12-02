@@ -2,6 +2,7 @@ import type { AxisCondition, DesignInput } from "./axes";
 import type { ColorValue } from "./color";
 import { cssValue, variableName } from "./css-values";
 import type { DesignIssue } from "./design-error";
+import type { StylesheetPackage } from "./dms-extension";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
 import type { DesignSource } from "./read-design";
@@ -27,6 +28,11 @@ export type ResolvedToken = TypedValue & {
   readonly variable: string;
   /** The value as CSS text, the same bytes for the same value. */
   readonly css: string;
+  /**
+   * The package whose stylesheet already declares the variable, as the
+   * declaration that applies says: the compiled CSS leaves the token out.
+   */
+  readonly declaredBy: StylesheetPackage | undefined;
 };
 
 type RawPart =
@@ -300,7 +306,9 @@ export function resolveTokens(
   reportGroupConflicts(declared, issues);
   const resolver = new AliasResolver(declared, issues);
   const resolved = new Map<string, ResolvedToken>();
-  for (const path of [...declared.keys()].sort(compareNames)) {
+  for (const [path, token] of [...declared].sort(([left], [right]) =>
+    compareNames(left, right),
+  )) {
     const typed = resolver.token(path);
     if (typed !== undefined) {
       resolved.set(path, {
@@ -308,6 +316,7 @@ export function resolveTokens(
         path,
         variable: variableName(path),
         css: cssValue(typed),
+        declaredBy: token.declaredBy,
       });
     }
   }

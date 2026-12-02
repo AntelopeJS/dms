@@ -18,13 +18,6 @@ const TAILWIND = fixtureText("imports/tailwind/tailwind-4.3.5-theme.css");
 const SHADCN = fixtureText("imports/tailwind/shadcn-neutral.css");
 
 /** @param {Record<string, string>} files */
-const compiled = (files) => {
-  const design = designOf(files);
-  assert.ok(design !== undefined);
-  return compileDesign([design]);
-};
-
-/** @param {Record<string, string>} files */
 const designFrom = (files) => {
   const design = designOf(files);
   assert.ok(design !== undefined);
@@ -56,25 +49,26 @@ await test("a Tailwind theme's palettes land on tier 1 under their own names, 26
     assert.equal(steps.length, 11, palette);
   const files = applyImport(proposal);
   assert.equal(
-    compiled(files).resolved.light["--color-red-500"],
+    cssAt(files, "light", "color.red.500"),
     "oklch(0.637 0.237 25.331)",
   );
 });
 
 await test("the other theme variables keep their Tailwind names and values, so the utilities read them; an import that turns --text-xs--line-height into a group or loses the calc() result fails it", () => {
   const files = applyImport(importTailwind(TAILWIND));
-  const { light } = compiled(files).resolved;
-  assert.equal(light["--spacing"], "0.25rem");
-  assert.equal(light["--radius-md"], "0.375rem");
-  assert.equal(light["--font-weight-semibold"], "600");
-  assert.equal(light["--text-xs--line-height"], String(1 / 0.75));
-  assert.equal(light["--ease-in-out"], "cubic-bezier(0.4, 0, 0.2, 1)");
+  /** @param {string} path */
+  const css = (path) => cssAt(files, "light", path);
+  assert.equal(css("spacing"), "0.25rem");
+  assert.equal(css("radius.md"), "0.375rem");
+  assert.equal(css("font-weight.semibold"), "600");
+  assert.equal(css("text.xs--line-height"), String(1 / 0.75));
+  assert.equal(css("ease.in-out"), "cubic-bezier(0.4, 0, 0.2, 1)");
   assert.equal(
-    light["--shadow-sm"],
+    css("shadow.sm"),
     "0px 1px 3px 0px rgb(0 0 0 / 0.1), 0px 1px 2px -1px rgb(0 0 0 / 0.1)",
   );
   assert.ok(
-    light["--font-sans"]?.startsWith(
+    css("font.sans")?.startsWith(
       '-apple-system, BlinkMacSystemFont, "Segoe UI"',
     ),
   );

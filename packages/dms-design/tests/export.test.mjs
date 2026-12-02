@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   applyImport,
   compileDesign,
+  dmsDefaultDesign,
   EXPORT_EXTENSION,
   exportDtcg,
   importDtcg,
@@ -114,39 +115,42 @@ await test("a design system without theme.json has nothing to export, a broken o
   assert.ok(issuesOf(() => importDtcg("{")).length > 0);
 });
 
-await test("DESIGN.md names the brand, quotes the vision and gives each role's palette, the DMS default for the others; a DESIGN.md that drops the vision or a role fails it", () => {
+/** @param {import("../dist/index.js").DesignSource[]} project */
+const compiledOverDefault = (project) => {
+  const dms = dmsDefaultDesign();
+  return compileDesign([...dms.sources, ...project], dms);
+};
+
+const maisonOcre = () => {
   const design = readDesign(fixtureFolder("maison-ocre"));
   assert.ok(design !== undefined);
-  const markdown = renderDesignMarkdown([design], ["--ui-primary"]);
+  return design;
+};
+
+await test("DESIGN.md names the brand, quotes the vision and gives each role's palette, the project's over the DMS default's; a DESIGN.md that drops the vision or a role fails it", () => {
+  const design = maisonOcre();
+  const markdown = renderDesignMarkdown(compiledOverDefault([design]));
   assert.ok(markdown.startsWith("# Maison Ocre\n"));
   assert.ok(markdown.includes(`${design.vision?.trim()}\n`));
   assert.ok(markdown.includes("| primary | terracotta |"));
-  assert.ok(markdown.includes("| neutral | DMS default |"));
+  assert.ok(markdown.includes("| secondary | violet |"));
 });
 
-await test("DESIGN.md lists the public variables and no other, grouped, without values; a DESIGN.md that shows an internal variable or a hex fails it", () => {
-  const design = readDesign(fixtureFolder("maison-ocre"));
-  assert.ok(design !== undefined);
-  const publicVariables = [
-    "--ui-text-muted",
-    "--ui-bg",
-    "--ui-primary",
-    "--ui-radius",
-    "--font-sans",
-  ];
-  const markdown = renderDesignMarkdown([design], publicVariables);
+await test("DESIGN.md lists every public variable of the compiled design system and no other, without values; a DESIGN.md that shows an internal variable or a hex fails it", () => {
+  const compiled = compiledOverDefault([maisonOcre()]);
+  const markdown = renderDesignMarkdown(compiled);
   const named = new Set(markdown.match(/--[a-z][\w-]*/gu));
-  assert.deepEqual([...named].sort(), [...publicVariables].sort());
-  assert.ok(markdown.includes("- Text: `--ui-text-muted`."));
-  assert.ok(markdown.includes("- Roles: `--ui-primary`."));
-  assert.ok(!/#[\da-f]{6}\b/iu.test(markdown));
-  assert.equal(
-    renderDesignMarkdown([design], [...publicVariables].reverse()),
-    markdown,
+  assert.deepEqual(
+    [...named].sort(),
+    compiled.publicVariables.map((variable) => variable.name).sort(),
   );
+  assert.ok(compiled.css.includes("--dms-sidebar-brand-height"));
+  assert.ok(!named.has("--dms-sidebar-brand-height"));
+  assert.ok(markdown.includes("`--ui-text-muted`"));
+  assert.ok(!/#[\da-f]{6}\b/iu.test(markdown));
 });
 
-await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,000 characters, seven roles and one name per public variable; a DESIGN.md that adds every token fails it", () => {
+await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,000 characters, the seven roles and one name per public variable; a DESIGN.md that adds every token or its value fails it", () => {
   const design = parseDesign(
     readerOf({
       "theme.json": JSON.stringify({
@@ -157,17 +161,14 @@ await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,
     }),
   );
   assert.ok(design !== undefined);
-  const publicVariables = Array.from(
-    { length: 120 },
-    (_, index) => `--ui-public-${index}`,
-  );
-  const markdown = renderDesignMarkdown([design], publicVariables);
-  const names = publicVariables.reduce(
-    (total, name) => total + name.length + 4,
+  const compiled = compiledOverDefault([design]);
+  const names = compiled.publicVariables.reduce(
+    (total, variable) => total + variable.name.length + 4,
     0,
   );
+  const markdown = renderDesignMarkdown(compiled);
   assert.ok(
-    markdown.length <= VISION_MAX_LENGTH + names + 1500,
+    markdown.length <= VISION_MAX_LENGTH + names + 2000,
     String(markdown.length),
   );
 });

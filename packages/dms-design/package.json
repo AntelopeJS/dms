@@ -23,6 +23,7 @@
     "LICENSE",
     "README.md",
     "dist",
+    "dms-default",
     "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
