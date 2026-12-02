@@ -29,7 +29,7 @@ function packageNote(
     (entry) => `${entry.id} is ${entry.package}`,
   );
   if (named.length === 0) return "";
-  return `The project runs its modules once each is added with \`ajs project modules add <package>\`, which \`mockup_install_modules\` runs after the user approves: ${named.join(", ")}.`;
+  return `The project runs its modules once each is added with the project's install command, which \`mockup_install_modules\` runs after the user approves: ${named.join(", ")}.`;
 }
 
 /** `mockup_read_spec`: reads a mockup's spec, whole or at one JSON pointer. */

@@ -138,7 +138,10 @@ export function storeModules(
     ...(module.kind === "catalog" && { package: module.package }),
     installed: module.kind === "custom" || module.installed,
     ...(module.kind === "catalog" &&
-      !module.installed && { command: module.command }),
+      !module.installed && {
+        command: module.command,
+        ...(module.manual !== undefined && { manual: module.manual }),
+      }),
     ...(providesTenancy(module) && { tenancy: true as const }),
     pages: [
       ...listedPages(module, pages).map(specPage),

@@ -76,8 +76,10 @@ export interface PreviewStoreModule {
   /** The npm package the build installs; none for a custom module. */
   package?: string;
   installed: boolean;
-  /** `ajs project modules add <package>`; only for a catalog module the project does not run. */
+  /** The command that adds it in this project; only for a catalog module the project does not run. */
   command?: string;
+  /** What is left to do by hand after {@link command}, in a project whose module list the store cannot write; the card then offers no Install. */
+  manual?: string;
   /** The module runs and owns a tenant access gate: the app is multi-tenant. */
   tenancy?: true;
   /** The pages it adds, extends or registers, in order; the first one the mockup draws opens when the card is picked. */
@@ -199,6 +201,7 @@ export function isStoreModule(value: unknown): value is PreviewStoreModule {
     isOptionalString(value.package) &&
     isBoolean(value.installed) &&
     isOptionalString(value.command) &&
+    isOptionalString(value.manual) &&
     (value.tenancy === undefined || value.tenancy === true) &&
     Array.isArray(value.pages) &&
     value.pages.every(isStorePage) &&

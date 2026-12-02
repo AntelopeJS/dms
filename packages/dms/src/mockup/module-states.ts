@@ -150,6 +150,7 @@ export function moduleStates(
     seen.add(entry);
     const owners = runningModuleIds(found.package, context.runtime);
     if (owners.size > 0) return [installedModule(found, owners, context)];
+    const step = installStep(found.package, context.projectKind);
     return [
       {
         kind: "catalog",
@@ -161,7 +162,8 @@ export function moduleStates(
         ...(found.description !== undefined && {
           description: found.description,
         }),
-        command: installStep(found.package, context.projectKind).command,
+        command: step.command,
+        ...(context.projectKind === "embedded" && { manual: step.afterward }),
       },
     ];
   });
