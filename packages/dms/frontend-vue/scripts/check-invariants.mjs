@@ -11,6 +11,7 @@ import { assertDmsComponents } from "./check-dms-components.mjs";
 import { assertAtomKeysDocumented, assertCardFrames } from "./check-atoms.mjs";
 import "./test-atoms.mjs";
 import { assertPublicComponentsGenerated } from "./public-components.mjs";
+import "./test-public-components.mjs";
 import "./test-dms-components.mjs";
 import "./check-autoimport-boundaries.mjs";
 import "./test-autoimport-boundaries.mjs";

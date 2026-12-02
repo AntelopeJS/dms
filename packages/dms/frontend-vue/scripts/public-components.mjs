@@ -120,6 +120,20 @@ function slotsOf(source, file) {
 }
 
 /**
+ * The name `dms.frontend.ts` registers a layer file under when it is a
+ * public component: a `.vue` file under a layer's `app/components/`.
+ *
+ * @param {string} path An absolute path.
+ * @returns {string | undefined} The registered name, or `undefined` when `path` is no public component.
+ */
+export function publicComponentName(path) {
+  const file = relative(LAYERS, path).split(sep).join("/");
+  const match = PUBLIC_FILE.exec(file);
+  if (!match || UNREGISTERED.has(file)) return undefined;
+  return `Dms${pascalCase(match[1])}`;
+}
+
+/**
  * Every public component of the DMS layers: each `.vue` file under a layer's
  * `app/components/`, by the name `dms.frontend.ts` registers it under, with
  * the slots it renders.
