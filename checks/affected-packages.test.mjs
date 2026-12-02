@@ -129,6 +129,15 @@ await test("a design compiler change selects the runtime that compiles with it a
   ]);
 });
 
+await test("a layout stylesheet selects the design package, whose DMS default test reads it (catches the read edge left out, so a CSS change skips that test)", () => {
+  assert.deepEqual(
+    affectedPackages([
+      "packages/dms/frontend-vue/layers/dms-layout/app/assets/css/main.css",
+    ]),
+    ["dms-design", "frontend-vue", "playground", "e2e", "agents"],
+  );
+});
+
 await test("a documentation-only change selects no package (catches a docs path treated as shared tooling)", () => {
   assert.deepEqual(
     affectedPackages([
