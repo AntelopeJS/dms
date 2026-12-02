@@ -13,7 +13,6 @@ import {
   build,
   createServer,
   normalizePath,
-  type PluginOption,
   type Rollup,
   type ViteDevServer,
 } from "vite";
@@ -155,12 +154,20 @@ function design(light: JsonObject, theme: JsonObject = {}): void {
   writeJson("design/tokens/light.tokens.json", light);
 }
 
-async function serve(before: PluginOption[] = []): Promise<ViteDevServer> {
+async function serve(): Promise<ViteDevServer> {
   const server = await createServer({
     root,
     logLevel: "silent",
     configFile: false,
-    plugins: [...before, dmsDesign(project)],
+    plugins: [
+      ui({
+        router: "inertia",
+        dts: false,
+        autoImport: false,
+        components: false,
+      }),
+      dmsDesign(project),
+    ],
     server: { host: "127.0.0.1", port: 0, fs: { allow: [root, LAYER] } },
   });
   servers.push(server);
