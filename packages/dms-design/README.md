@@ -9,6 +9,7 @@ The package is pure TypeScript: no Vite, no Vue, no DMS runtime. The Vite plugin
 - Reads a design folder (`theme.json`, the vision, the DTCG resolver document and its token files) and reports every problem at once, each with its file and path.
 - Resolves the tokens for one input: the `theme` axis (`light` or `dark`) and the `contrast` axis (`normal` or `increased`). Design systems stack: the DMS default comes first, and a project's `design/` folder lies over it.
 - Compiles the stack to CSS whose text depends on the values alone: the same source gives the same bytes.
+- Imports a Tailwind theme, Figma variables or a Tokens Studio export as a proposal the person checks, and exports a design system as DTCG and as a `DESIGN.md` for agents.
 
 ## Install
 
@@ -114,6 +115,45 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 `formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
 
 `resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+
+## Import a design system from another tool
+
+Each import reads one format and returns a proposal for the person to check before anything is written. The proposal is plain JSON:
+
+- `rows`: each named value of the source, with its value in each context (`base`, `light`, `dark`, `light-increased`, `dark-increased`), the place proposed for it and a `confidence` from 0 to 1. A place is a palette step, `color.<palette>.<step>`, or a variable the DMS reads, such as `ui.bg` or `radius.md`. A row without a place is left out unless the person maps it.
+- `roles`: the palette each role follows, a palette of the import or one generated from a row's color.
+- `leftovers`: each value that cannot become a token, with its `kind` and its reason.
+
+| Function | Reads |
+| --- | --- |
+| `importTailwind(css)` | A Tailwind theme in CSS: its `@theme` blocks, and the `:root` and `.dark` custom properties that shadcn/ui writes. |
+| `importFigma(files)` | Figma variables: the native export, one file per mode; a plugin's single-file export; the REST API files named `<collection>.<mode>.json`. |
+| `importTokensStudio(text)` | A Tokens Studio export, in its DTCG form or its legacy form. |
+
+Names map onto the DMS variables through a table when the source follows shadcn/ui, Material 3 or iOS, at confidence 1. Other names get a guess from their words, at 0.7 at most. Light, dark and the high-contrast modes become contexts. A Figma mode the DMS has no context for, such as medium contrast or another color theme, is a leftover.
+
+`applyImport(proposal, current)` returns the files of the design system the proposal describes: `theme.json`, `tokens/design.resolver.json` and the token files the resolver lists. It keeps the brand, the vision and the input roles of `current`, and throws a `DesignError` when the result does not compile. A role given one color gets a palette named after the role. The role's variable, such as `ui.primary`, is that color in the context it comes from, light unless the source gives only dark. Dark follows the palette through the DMS formulas.
+
+`summarizeImport(proposal)` counts the values on each tier. `reviewImport(proposal)` lists what would look wrong once applied: no primary, no dark values, a role color that is almost white or almost black, translucent text, or a font that arrives without its files.
+
+```ts
+import { applyImport, importTailwind, reviewImport } from "@antelopejs/dms-design";
+
+const proposal = importTailwind(":root { --primary: oklch(0.205 0 0); }");
+console.log(reviewImport(proposal));
+const files = applyImport(proposal);
+console.log(Object.keys(files));
+```
+
+## Make a palette from one color
+
+`generatePalette(color)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
+
+## Export a design system
+
+`exportDtcg(read)` returns the design system as one DTCG 2025.10 resolver document. Each token file sits under `$defs`, and `theme.json`, the vision and the resolver's path sit under `$extensions["com.antelopejs.dms"]`. Logos are named, not carried. `importDtcg(text)` returns the files of such a document as they were exported, or takes another tool's resolver document as the design's resolver.
+
+`renderDesignMarkdown(sources, publicVariables)` returns the `DESIGN.md` an agent reads: the brand, the vision, the palette of each role and the public variables, names without values. Only the variables in `publicVariables` appear.
 
 ## Same source, same bytes
 
