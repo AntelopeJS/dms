@@ -11,7 +11,7 @@ import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { MISSING_FILE, parseFsError } from "../../../mockup";
-import { READ_THE_PREVIEW } from "../../../mockup/design-context";
+import { READ_THE_PREVIEW } from "../../../utils/design-context";
 import {
   createDesignFixture,
   destroyDesignFixture,

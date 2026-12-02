@@ -5,7 +5,7 @@ import {
 } from "@antelopejs/dms-design";
 import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
 import { expect } from "chai";
-import { renderProjectDesignMarkdown } from "../../../mockup/design-context";
+import { renderProjectDesignMarkdown } from "../../../utils/design-context";
 import { readDefinition } from "../../../utils/named-compositions";
 
 const FOOTER =

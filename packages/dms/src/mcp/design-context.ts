@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { defaultMockupsDir, projectDefinitions } from "../mockup";
-import { renderDesignContext } from "../mockup/design-context";
+import { renderDesignContext } from "../utils/design-context";
 import type { McpToolResult } from "./tool";
 
 const MAX_SESSIONS = 64;
@@ -25,7 +25,7 @@ function isNewTo(sessionId: string | undefined, digest: string): boolean {
 
 async function projectDesignContext(): Promise<string> {
   const { compileProjectDesign } =
-    await import("../implementations/dms-builder/engine/design");
+    await import("../implementations/dms-builder/engine");
   const compiled = compileProjectDesign();
   const context = renderDesignContext({
     compiled,

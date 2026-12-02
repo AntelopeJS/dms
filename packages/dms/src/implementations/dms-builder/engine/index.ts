@@ -17,6 +17,7 @@ export * from "./database-connection";
 export * from "./database-connection-remove";
 export * from "./database-pin";
 export * from "./database-repair";
+export { compileProjectDesign } from "./design";
 export * from "./design-logos";
 export * from "./dms-database";
 export * from "./driver-packages";
