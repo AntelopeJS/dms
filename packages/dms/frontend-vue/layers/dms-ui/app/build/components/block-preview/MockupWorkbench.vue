@@ -23,7 +23,6 @@ import { useMockupViewerShortcuts } from "../../composables/block-preview/useMoc
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
-import { outlineRows } from "../../utils/mockupOutline";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
@@ -188,6 +187,7 @@ const editing = useMockupEditing({
   revision: computed(() => state.value?.revision),
   selection,
   isHeld: locks.isHeld,
+  holders: locks.holders,
 });
 const overview = useMockupOverview({
   name: props.name,
@@ -219,6 +219,7 @@ const pins = useMockupPins({
   previewed: computed(() => history.previewing.value?.annotations),
 });
 const { isPreviewing, mode } = useMockupToolModes({
+  name: props.name,
   editing,
   pins,
   isOverview,
@@ -226,16 +227,6 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-const rows = computed(() =>
-  spec.value
-    ? outlineRows(
-        spec.value,
-        pageIndex.value,
-        catalog.byType.value,
-        locks.holders.value,
-      )
-    : [],
-);
 /** The editing panels show on the current spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
 const canEdit = computed(
   () =>
@@ -379,7 +370,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         v-if="showsLeft && spec"
         :blocks="catalog.blocks.value"
         :has-catalog-failed="catalog.hasFailed.value"
-        :rows="rows"
+        :rows="editing.rows.value"
         :selection="editing.selection.value"
         :pages="spec.pages"
         :categories="specCategories(spec)"
@@ -543,6 +534,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :issues="issues"
         :warnings="warnings"
         :locked-by="locks.blocker.value?.name"
+        :drawn="viewedPage"
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
         "

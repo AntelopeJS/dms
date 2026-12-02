@@ -65,17 +65,21 @@ describe("the top bar", () => {
     }
   });
 
-  it("lists History, the two widths, the shortcuts and the two panels in the menu on a page, with no Real data for a page that reads no live route (fails when an item is missing, or Real data shows for a mockup with none)", async () => {
+  it("lists History, Real data, the two widths, the shortcuts and the two panels in the menu on a page, Real data off and disabled for a page that reads no live route (fails when an item is missing, or Real data acts for a mockup with none)", async () => {
     await mountBuilder();
 
     expect(items()).toEqual([
       MENU_ITEM.history,
+      MENU_ITEM.realData,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
       MENU_ITEM.shortcuts,
       MENU_ITEM.editPanel,
       MENU_ITEM.inspector,
     ]);
+    const realData = defined(menuItem(viewer.host, MENU_ITEM.realData));
+    expect(realData.hasAttribute("disabled")).toBe(true);
+    expect(realData.getAttribute("aria-checked")).toBe("false");
   });
 
   it("marks the width of the frame on its menu item, and moves the frame to the other width on a pick (fails when the width is not marked, or a pick leaves the frame as it was)", async () => {
@@ -133,6 +137,7 @@ describe("the top bar over the Overview", () => {
     expect(find("[data-dms-mockup-preview-toggle]")).toBeNull();
     expect(items()).toEqual([
       MENU_ITEM.history,
+      MENU_ITEM.realData,
       MENU_ITEM.shortcuts,
       MENU_ITEM.editPanel,
       MENU_ITEM.inspector,

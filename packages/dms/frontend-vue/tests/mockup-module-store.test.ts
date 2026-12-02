@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
+import { useBlockInspector } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockInspector";
 import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 import {
   STORE_MODULE_INSTALLER,
@@ -118,6 +119,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A dialog in the frame holding one button, whose clicks `clicked` records; `modal` makes it an open dismissable layer, as the install confirmation is. */
+function dialogWithButton(modal: boolean) {
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  if (modal) {
+    dialog.setAttribute("data-dismissable-layer", "");
+    dialog.setAttribute("data-state", "open");
+  }
+  const button = document.createElement("button");
+  const clicked = vi.fn();
+  button.addEventListener("click", clicked);
+  dialog.append(button);
+  document.body.append(dialog);
+  return { dialog, button, clicked };
+}
+
 /** An installer that records the installs asked of it, with the state a test sets. */
 function fakeInstaller() {
   return {
@@ -130,9 +147,13 @@ function fakeInstaller() {
 function mountStore(
   modules: PreviewStoreModule[],
   installer: StoreModuleInstaller | null = fakeInstaller(),
+  inspector?: Parameters<typeof useBlockInspector>[0],
 ): void {
   app = createApp({
-    render: () => h(MockupModuleStore, { modules }),
+    setup: () => {
+      if (inspector) useBlockInspector(inspector);
+      return () => h(MockupModuleStore, { modules });
+    },
   });
   app.provide(REGISTERED_SIDEBAR_WIDGETS, ref(REGISTERED_WIDGETS));
   if (installer) app.provide(STORE_MODULE_INSTALLER, () => installer);
@@ -307,6 +328,42 @@ describe("the mockup's module store of modules to install", () => {
     );
     expect(button?.disabled).toBe(true);
     expect(button?.textContent).toContain("dms.mockup.store_installing");
+  });
+
+  it("takes its clicks, and those of the dialog an install opens, while the frame inspects its blocks, and a floating prompt releases no other click (fails when the block inspector swallows a click on the store or in its confirmation, or lets any role=dialog release the page)", async () => {
+    const installer = fakeInstaller();
+    const inspector = {
+      enabled: ref(false),
+      onSelect: vi.fn(),
+      onSelectPage: vi.fn(),
+    };
+    mountStore([SAAS_MISSING], installer, inspector);
+    inspector.enabled.value = true;
+    await nextTick();
+
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
+      ?.click();
+    const confirmation = dialogWithButton(true);
+    confirmation.button.click();
+    confirmation.dialog.remove();
+
+    expect(installer.install).toHaveBeenCalledWith("saas");
+    expect(confirmation.clicked).toHaveBeenCalledTimes(1);
+    expect(inspector.onSelectPage).not.toHaveBeenCalled();
+    expect(inspector.onSelect).not.toHaveBeenCalled();
+
+    const prompt = dialogWithButton(false);
+    const outside = document.createElement("button");
+    const outsideClicked = vi.fn();
+    outside.addEventListener("click", outsideClicked);
+    document.body.append(outside);
+    outside.click();
+    prompt.dialog.remove();
+    outside.remove();
+
+    expect(outsideClicked).not.toHaveBeenCalled();
+    expect(inspector.onSelectPage).toHaveBeenCalledTimes(1);
   });
 
   it("names why an install failed on the card (fails when a failed install leaves no trace)", () => {

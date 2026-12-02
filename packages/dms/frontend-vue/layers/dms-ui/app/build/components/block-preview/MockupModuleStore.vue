@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { requestPreviewPage } from "../../composables/block-preview/previewNavigation";
+import {
+  PREVIEW_NAVIGATION_ATTRIBUTE,
+  requestPreviewPage,
+} from "../../composables/block-preview/previewNavigation";
 import { useRegisteredSidebarWidgets } from "../../composables/block-preview/registeredSidebarWidgets";
 import { useStoreModuleInstaller } from "../../composables/block-preview/storeModuleInstaller";
 import type { PreviewStoreModule } from "../../utils/blockPreviewMessages";
@@ -26,6 +29,7 @@ const sidebarWidgets = useRegisteredSidebarWidgets();
 const installer = useStoreModuleInstaller();
 
 const MODULES_ROOT = "/modules";
+const navigationAttribute = { [PREVIEW_NAVIGATION_ATTRIBUTE]: "" };
 
 function open(module: PreviewStoreModule): void {
   const first = module.pages.find((page) => page.registered !== true);
@@ -51,7 +55,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
 </script>
 
 <template>
-  <section data-dms-mockup-store>
+  <section data-dms-mockup-store v-bind="navigationAttribute">
     <p
       v-if="props.modules.length === 0"
       class="text-muted py-8 text-center text-sm"

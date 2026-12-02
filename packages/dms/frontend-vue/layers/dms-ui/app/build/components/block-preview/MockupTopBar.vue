@@ -34,7 +34,7 @@ const props = defineProps<{
   /** The warnings the compiler gave the spec, which a clean spec has none of. */
   warnings: readonly MockupWarning[];
   isConnected: boolean;
-  /** Whether the page has live routes to read: the Real data item shows only then. */
+  /** Whether the page has live routes to read: the Real data item acts only then, and is drawn off and disabled otherwise. */
   hasRealData: boolean;
   panels: MockupPanelsOpen;
   /** Whether the version history panel is open. */
@@ -108,16 +108,16 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       onSelect: () => emit("history"),
     },
   ];
-  if (props.hasRealData) {
-    session.push({
-      type: "checkbox",
-      label: t("dms.mockup.real_data"),
-      checked: realData.value,
-      onUpdateChecked: (checked: boolean) => {
-        realData.value = checked;
-      },
-    });
-  }
+  session.push({
+    type: "checkbox",
+    label: t("dms.mockup.real_data"),
+    icon: "i-ph-database",
+    checked: props.hasRealData && realData.value,
+    disabled: !props.hasRealData,
+    onUpdateChecked: (checked: boolean) => {
+      realData.value = checked;
+    },
+  });
   const groups: DropdownMenuItem[][] = [session];
   if (!isPageHidden.value) {
     groups.push(

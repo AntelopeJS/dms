@@ -28,6 +28,7 @@ import {
   type MockupDropTarget,
 } from "../../utils/mockupDrop";
 import { editTargets, type MockupEdit } from "../../utils/mockupEdit";
+import { outlineRows, type MockupOutlineRow } from "../../utils/mockupOutline";
 import {
   nodeAt,
   nodePointer,
@@ -66,6 +67,8 @@ interface EditingOptions {
   selection?: Ref<string | undefined>;
   /** Whether another viewer holds the block at a pointer, or one it sits in or holds: an edit of such a block changes nothing. */
   isHeld?: (pointer: string) => boolean;
+  /** Who holds each block another viewer edits, by pointer, which the outline names. */
+  holders?: ComputedRef<ReadonlyMap<string, string>>;
 }
 
 /** A block armed from the catalog, waiting for a click on the page to drop it. */
@@ -78,6 +81,8 @@ export interface MockupPlacing {
 /** Edit mode's state: what is selected, dragged, armed and edited in place, and the actions on it. */
 export interface MockupEditing {
   selection: Ref<string | undefined>;
+  /** The open page's blocks as the Layers panel lists them; none without a spec. */
+  rows: ComputedRef<MockupOutlineRow[]>;
   rects: ShallowRef<PreviewBlockRect[]>;
   drag: Ref<MockupDrag | undefined>;
   /** The block armed for a click on the page; none while nothing is. */
@@ -510,6 +515,16 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
 
   return {
     selection,
+    rows: computed(() =>
+      spec.value
+        ? outlineRows(
+            spec.value,
+            options.pageIndex.value,
+            catalog.byType.value,
+            options.holders?.value,
+          )
+        : [],
+    ),
     rects,
     drag,
     drop,

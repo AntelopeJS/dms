@@ -74,10 +74,11 @@ describe("Real data", () => {
     expect(lastTree()).toEqual(SAMPLE_TREE);
   });
 
-  it("is absent from a hand-made mockup, which draws its fixtures even with ?data=real (fails on a toggle that reads the query alone)", async () => {
+  it("is off and disabled on a hand-made mockup, which draws its fixtures even with ?data=real (fails on a toggle that reads the query alone)", async () => {
     await open(mockupPage({ tree: SAMPLE_TREE }), { data: "real" });
 
-    expect(toggle()).toBeNull();
+    expect(toggle()?.hasAttribute("disabled")).toBe(true);
+    expect(toggle()?.getAttribute("aria-checked")).toBe("false");
     expect(lastTree()).toEqual(SAMPLE_TREE);
   });
 

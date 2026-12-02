@@ -57,7 +57,7 @@ export const previewPageLayout = shallowRef<PreviewPageLayout>();
 /** Marks the page header, whose click picks the page while inspecting. */
 export const PREVIEW_HEADER_ATTRIBUTE = "data-dms-preview-header";
 
-/** Marks the sidebar, whose clicks reach it even while inspecting. */
+/** Marks the sidebar and the module store, whose clicks reach them even while inspecting. */
 export const PREVIEW_NAVIGATION_ATTRIBUTE = "data-dms-preview-navigation";
 
 /** Marks the element holding the sidebar and the blocks, whose height the preview reports. */

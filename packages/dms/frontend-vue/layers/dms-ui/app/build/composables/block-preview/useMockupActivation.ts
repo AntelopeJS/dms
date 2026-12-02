@@ -32,7 +32,7 @@ interface ActivationOptions {
   document: Readonly<Ref<string>>;
   /** The image of the page to open that matches what the frame is to draw, if there is one. */
   capture: Readonly<Ref<PageCapture | undefined>>;
-  /** Whether a page is asked for, as the URL names one: the frame boots at once, before the state that holds the page arrived. */
+  /** Whether a page or the module store is asked for, as the URL names one: the frame boots at once, before the state that holds the page arrived. */
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it: the frame boots once it is idle. */
   isSettled: Readonly<Ref<boolean>>;
