@@ -37,6 +37,18 @@ const COLOR_FUNCTIONS: ReadonlySet<string> = new Set([
 ]);
 const RESOLVED_HEX = /^#[\da-f]{6}$/i;
 const NUXT_UI_PREFIX = "--ui-";
+
+interface ReadState {
+  readonly depth: number;
+  readonly inValue: boolean;
+  readonly startsDeclaration: boolean;
+}
+
+const READ_START = {
+  sheet: { depth: 0, inValue: false, startsDeclaration: false },
+  declarations: { depth: 1, inValue: false, startsDeclaration: true },
+  value: { depth: 1, inValue: true, startsDeclaration: false },
+} as const satisfies Record<CssText["kind"], ReadState>;
 const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?(%|deg|grad|rad|turn)?/gi;
 
 /**
@@ -134,7 +146,6 @@ const HUE_DEGREES: ReadonlyMap<string, number> = new Map([
   ["turn", 360],
 ]);
 
-/** The sRGB channels of a literal colour a sketch writes, or undefined when it reads none it can compare. */
 function literalRgb(literal: string): Rgb | undefined {
   if (literal.startsWith("#")) return hexRgb(literal.slice(1));
   const name = literal.slice(0, literal.indexOf("(")).toLowerCase();
@@ -164,7 +175,6 @@ function distance(left: Oklab, right: Oklab): number {
   return Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]);
 }
 
-/** The public variable whose light value is the opaque colour nearest to `rgb`, a Nuxt UI one on a tie. */
 function nearestColor(
   rgb: Rgb,
   vocabulary: SketchVocabulary,
@@ -216,7 +226,6 @@ function nearestName(name: string, vocabulary: SketchVocabulary): string {
   return nearest.name;
 }
 
-/** What the CSS of a sketch reads, declares and writes as a literal colour. */
 interface CssUse {
   readonly read: Set<string>;
   readonly declared: Set<string>;
@@ -231,8 +240,7 @@ function significant(tokens: readonly CSSToken[], from: number): number {
   return at;
 }
 
-/** The index past the parenthesis that closes the function or block opened at `open`. */
-function closing(tokens: readonly CSSToken[], open: number): number {
+function pastClosingParen(tokens: readonly CSSToken[], open: number): number {
   let depth = 0;
   for (let at = open; at < tokens.length; at += 1) {
     const token = tokens[at];
@@ -243,11 +251,6 @@ function closing(tokens: readonly CSSToken[], open: number): number {
   return tokens.length;
 }
 
-/**
- * Reads the function opened at `at` into `use`: the variable a `var()`
- * reads, or the literal colour an `rgb()` or `hsl()` with no function inside
- * writes in a value. Answers the index of the last token it read.
- */
 function readFunction(
   tokens: readonly CSSToken[],
   at: number,
@@ -261,28 +264,19 @@ function readFunction(
     if (isTokenIdent(variable) && variable[4].value.startsWith("--")) {
       use.read.add(variable[4].value);
     }
-    return at;
+    return at + 1;
   }
-  if (!inValue || !COLOR_FUNCTIONS.has(name)) return at;
-  const end = closing(tokens, at);
+  if (!inValue || !COLOR_FUNCTIONS.has(name)) return at + 1;
+  const end = pastClosingParen(tokens, at);
   const inside = tokens.slice(at, end);
-  if (inside.slice(1).some((part) => isTokenFunction(part))) return at;
+  if (inside.slice(1).some((part) => isTokenFunction(part))) return at + 1;
   use.literals.add(inside.map((part) => part[1]).join(""));
-  return end - 1;
+  return end;
 }
 
-/**
- * Reads `text` into `use`: each `var()` it reads, each custom property it
- * declares, and each hex, `rgb()` or `hsl()` colour it writes in a value
- * with no `var()` in it. A sheet's values are what follows a property and its
- * colon inside a block; a `style` attribute holds declarations, and a
- * presentation attribute one value.
- */
 function readCss({ kind, css }: CssText, use: CssUse): void {
   const tokens = tokenize({ css });
-  let depth = kind === "sheet" ? 0 : 1;
-  let inValue = kind === "value";
-  let startsDeclaration = kind === "declarations";
+  let { depth, inValue, startsDeclaration } = READ_START[kind];
   for (let at = 0; at < tokens.length; at += 1) {
     const token = tokens[at];
     if (isTokenWhiteSpaceOrComment(token)) continue;
@@ -305,7 +299,7 @@ function readCss({ kind, css }: CssText, use: CssUse): void {
         at = next;
       }
     } else if (isTokenFunction(token)) {
-      at = readFunction(tokens, at, inValue, use);
+      at = readFunction(tokens, at, inValue, use) - 1;
     } else if (
       inValue &&
       isTokenHash(token) &&
@@ -345,18 +339,11 @@ function literalFinding(literal: string, vocabulary: SketchVocabulary): string {
     : `${fixed}: write var(${nearest}), the public colour nearest to it`;
 }
 
-/** A sketch's markup or style sheet, and the spec pointer that holds it. */
 interface SketchField {
   readonly at: string;
   readonly css: readonly CssText[];
 }
 
-/**
- * The warnings of a sketch's fields against `vocabulary`: a variable it
- * reads that is not public, with the public one to write, and a literal
- * colour, with the nearest public colour (D32). A custom property the sketch
- * declares itself is its own. The sketch is drawn anyway.
- */
 function vocabularyWarnings(
   fields: readonly SketchField[],
   vocabulary: SketchVocabulary,
@@ -385,7 +372,6 @@ function vocabularyWarnings(
   ]);
 }
 
-/** The fields of a checked sketch: the CSS its markup at `htmlAt` holds, and its style sheet at `cssAt`. */
 function sketchFields(
   sketch: { readonly html: string; readonly css?: string },
   htmlAt: string,

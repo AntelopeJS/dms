@@ -448,7 +448,6 @@ export function staysInStyle(css: string): boolean {
   );
 }
 
-/** The presentation attributes of SVG and MathML that hold a colour. */
 const COLOR_ATTRIBUTES: ReadonlySet<string> = new Set([
   "color",
   "fill",

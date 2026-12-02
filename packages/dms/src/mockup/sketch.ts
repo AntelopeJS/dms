@@ -224,7 +224,6 @@ export interface SketchScope {
   drawn: SketchDrawn;
 }
 
-/** Where a sketch's fields are compiled: the spec pointer of the object holding them, and its scope. */
 interface SketchSite extends SketchScope {
   at: string;
 }

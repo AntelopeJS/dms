@@ -77,13 +77,8 @@ export interface SketchVocabulary {
   readonly aliases: Readonly<Record<string, string>>;
 }
 
-/** A dashboard value that could end the declaration or the rule it is written into. */
 const UNSAFE_VALUE = /[{};]/;
 
-/**
- * Neutral base under the sketch's CSS, so a bare sketch already looks
- * native, and the marker of a value the sketch invented (`data-fixture`).
- */
 const SKETCH_BASE_CSS = `*,*::before,*::after{box-sizing:border-box}
 html{color-scheme:var(--sketch-scheme);background:var(--ui-bg-muted)}
 body{margin:0;padding:16px;font:14px/1.5 var(--font-sans);color:var(--ui-text);-webkit-font-smoothing:antialiased}
@@ -96,11 +91,14 @@ code,kbd,pre{font-family:var(--font-mono)}
 /** Reads a dashboard variable; an empty string when it is unset. */
 export type TokenReader = (variable: string) => string;
 
-/** `value` written into the frame's style element, or undefined when it is empty or unsafe: a font name is free text, so `<` is escaped. */
+function htmlSafeCss(css: string): string {
+  return css.replaceAll("<", "\\3c ");
+}
+
 function frameValue(value: string): string | undefined {
   const trimmed = value.trim();
   if (trimmed === "" || UNSAFE_VALUE.test(trimmed)) return undefined;
-  return trimmed.replaceAll("<", "\\3c ");
+  return htmlSafeCss(trimmed);
 }
 
 /**

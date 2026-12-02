@@ -1,8 +1,7 @@
 /**
  * The `--sketch-*` variables of the sketches written before sketches
  * received the public variables, each with the public variable it stands
- * for. A sketch's frame still declares them, and the sketch validator names
- * the public variable to write instead.
+ * for.
  */
 export const SKETCH_ALIASES: ReadonlyMap<string, string> = new Map([
   ["--sketch-canvas", "--ui-bg-muted"],

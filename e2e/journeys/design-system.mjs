@@ -12,13 +12,12 @@ const AFTER = "#abcdef";
 const REPAINT_TIMEOUT_MS = 10_000;
 const SKETCH_MOCKUP = "sketch-accent";
 const PREVIEW_PATH = "/dms-preview";
-/** The accent of each round, one after the other, so every edit changes it. */
 const ACCENTS = ["#b8481f", "#2f6f3e"];
 const ROUNDS = 10;
-/** B3: a change to design/ shows in an open sketch in under a second. */
+const LIGHT_ACCENT_STEP = 700;
+const DARK_ACCENT_STEP = 400;
 const SKETCH_BUDGET_MS = 1_000;
 const POLL_MS = 10;
-/** The first draw of the viewer in a cold development server compiles its pages. */
 const FIRST_DRAW_TIMEOUT_MS = 60_000;
 
 function cardSurface() {
@@ -67,19 +66,14 @@ function writeDesign(root, hex) {
 }
 
 /**
- * The project's primary palette with the steps the dashboard's accent reads, 400 in dark and 700 in light, set to `hex`.
- *
  * @param {string} root
  * @param {string} hex
  */
 function writeAccent(root, hex) {
-  writeTokens(root, { color: { dms: { 400: colorToken(hex), 700: colorToken(hex) } } });
+  writeTokens(root, { color: { dms: { [DARK_ACCENT_STEP]: colorToken(hex), [LIGHT_ACCENT_STEP]: colorToken(hex) } } });
 }
 
 /**
- * The accent the preview document shows and the one the sketch's frame reads, under its public name and its alias,
- * with the style of the value the sketch marks as sample data; undefined for a frame that is not drawn yet.
- *
  * @param {import("playwright-core").Page} page
  */
 async function readAccents(page) {
@@ -113,8 +107,6 @@ function percentile(values, rank) {
 }
 
 /**
- * Edits the accent to `hex` and answers how long the preview document and the sketch's frame took to show it.
- *
  * @param {import("playwright-core").Page} page
  * @param {string} root
  * @param {string} hex
