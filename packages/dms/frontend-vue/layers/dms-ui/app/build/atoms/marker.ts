@@ -6,7 +6,6 @@ export const ATOM_ATTRIBUTE = "data-dms-atom";
 /** The attribute naming each atom's variant, in the order of {@link ATOM_ATTRIBUTE}. */
 export const ATOM_VARIANT_ATTRIBUTE = "data-dms-atom-variant";
 
-/** The variant of an atom drawn as it comes. */
 const DEFAULT_ATOM_VARIANT = "default";
 
 /** An atom whose root an element is, and the variant it is drawn in. */
