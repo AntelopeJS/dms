@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
+import { importDtcg } from "@antelopejs/dms-design";
 import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
 import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
 import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
@@ -9,6 +11,8 @@ import {
   designPath,
   destroyDesignFixture,
   OP_TIMEOUT,
+  readDesignFile,
+  writeDesignFile,
 } from "../builder/helpers/design-harness";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 
@@ -22,6 +26,7 @@ const ENGINE: DesignOperations = {
   get: GetDesign,
   update: UpdateDesign,
   preview: previewDesign,
+  export: exportDesign,
 };
 
 const designAnswer = z.object({
@@ -46,6 +51,11 @@ const previewAnswer = z.object({
 const refusal = z.object({
   ok: z.literal(false),
   error: z.object({ code: z.string() }),
+});
+
+const exportAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({ dtcg: z.string().optional(), markdown: z.string() }),
 });
 
 const paletteAnswer = z.object({
@@ -161,5 +171,77 @@ describe("[unit] mockup design routes", function () {
     });
 
     expect(answer.status).to.equal(400);
+  });
+});
+
+describe("[unit] mockup design export route", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, pages: [] }),
+    undefined,
+    undefined,
+    ENGINE,
+  );
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("exports DESIGN.md and no DTCG document on a project without design/", async () => {
+    const answer = await served().owner.get(`${MOCKUP_DESIGN_API}/export`);
+
+    const { data } = exportAnswer.parse(answer.data);
+    expect(data.dtcg).to.equal(undefined);
+    expect(data.markdown).to.include("## Public variables");
+    expect(data.markdown).to.include("`--ui-radius`");
+  });
+
+  it("exports what design/ holds as one DTCG document that imports back to the same files", async () => {
+    const { owner } = served();
+    const { version } = designAnswer.parse(
+      (await owner.get(MOCKUP_DESIGN_API)).data,
+    ).data.design;
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the corners more",
+      tokens: { base: RADIUS },
+      vision: "Calm and precise.",
+      expectedVersion: version,
+    });
+
+    const answer = await owner.get(`${MOCKUP_DESIGN_API}/export`);
+
+    const { dtcg, markdown } = exportAnswer.parse(answer.data).data;
+    const files = importDtcg(dtcg ?? "");
+    expect(Object.keys(files)).to.not.have.length(0);
+    for (const [file, text] of Object.entries(files)) {
+      const written = readDesignFile(file);
+      if (file.endsWith(".json")) {
+        expect(JSON.parse(text), file).to.deep.equal(JSON.parse(written));
+      } else {
+        expect(text.trim(), file).to.equal(written.trim());
+      }
+    }
+    expect(markdown).to.include("Calm and precise.");
+  });
+
+  it("refuses the export, as the read, while design/ does not compile", async () => {
+    const { owner } = served();
+    const { version } = designAnswer.parse(
+      (await owner.get(MOCKUP_DESIGN_API)).data,
+    ).data.design;
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the corners more",
+      tokens: { base: RADIUS },
+      expectedVersion: version,
+    });
+    writeDesignFile("tokens/base.tokens.json", "{");
+
+    const answer = await owner.get(`${MOCKUP_DESIGN_API}/export`);
+
+    expect(refusal.parse(answer.data).error.code).to.equal("invalid_config");
   });
 });

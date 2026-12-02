@@ -27,6 +27,10 @@ import {
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import {
+  type DesignExport,
+  exportDesign,
+} from "../implementations/dms-builder/engine/design-export";
+import {
   type DesignPreview,
   previewDesign,
 } from "../implementations/dms-builder/engine/design-preview";
@@ -116,7 +120,7 @@ export interface MockupDesignAnswer {
   hostedFonts: string[];
 }
 
-/** What the design routes run: design_get, design_update, and a compile of an update that writes nothing. */
+/** What the design routes run: design_get, design_update, a compile of an update that writes nothing, and the export of what is written. */
 export interface DesignOperations {
   get(): Promise<OpResult<DesignStructure>>;
   update(
@@ -124,6 +128,7 @@ export interface DesignOperations {
     opts?: MutationOpts,
   ): Promise<OpResult<DesignUpdated>>;
   preview(update: DesignUpdate): Promise<OpResult<DesignPreview>>;
+  export(): Promise<OpResult<DesignExport>>;
 }
 
 /** The builder's design operations. */
@@ -131,6 +136,7 @@ export const BUILDER_DESIGN: DesignOperations = {
   get: () => GetDesign(),
   update: (update, opts) => UpdateDesign(update, opts),
   preview: previewDesign,
+  export: exportDesign,
 };
 
 function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -144,9 +150,10 @@ function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
 /**
  * The routes the mockup editor's Design system mode reads and writes
  * `design/` through: the same builder operations as the design_get and
- * design_update tools, with design_update's input, and a compile that writes
- * nothing, which draws a change while it is made. Development only, and
- * platform owners only, like the rest of the mockup API.
+ * design_update tools, with design_update's input, a compile that writes
+ * nothing, which draws a change while it is made, and the export of the
+ * design as DTCG and `DESIGN.md`. Development only, and platform owners
+ * only, like the rest of the mockup API.
  */
 export function registerDesignRoutes(
   design: DesignOperations = BUILDER_DESIGN,
@@ -190,6 +197,12 @@ export function registerDesignRoutes(
         action: PREVIEW_ACTION,
         ...parsed(previewInput, body),
       });
+    }
+
+    @Get("export")
+    async export(): Promise<OpResult<DesignExport>> {
+      await this.assertOwner();
+      return design.export();
     }
 
     @Post("palette")

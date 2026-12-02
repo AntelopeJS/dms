@@ -7,10 +7,12 @@ import {
   type DesignSource,
   type DmsDefaultDesign,
   dmsDefaultDesign,
+  exportDtcg,
   type HostedFont,
   parseDesign,
   type PublicVariable,
   readDesign,
+  renderDesignMarkdown,
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -356,6 +358,34 @@ export function previewDesign(update: DesignUpdate): OpResult<DesignPreview> {
       values: compiledValues(compiled).values,
       publicVariables: compiled.publicVariables,
     },
+    changes: [],
+  };
+}
+
+/** The project's design system as files to take elsewhere: the DTCG resolver document, absent while `design/` has no `theme.json`, and the `DESIGN.md` an agent reads. */
+export interface DesignExport {
+  dtcg?: string;
+  markdown: string;
+}
+
+/**
+ * The design system the dashboard draws, exported: `design/` as one DTCG
+ * resolver document ({@link exportDtcg}), and the `DESIGN.md` of the DMS
+ * default with `design/` over it ({@link renderDesignMarkdown}). Refused,
+ * like design_get, while `design/` does not compile.
+ */
+export function exportDesign(): OpResult<DesignExport> {
+  const files = readDesignFiles();
+  if (files.refused) return fileProblem(files.refused);
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(files.directory),
+  );
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  const dtcg = exportDtcg((file) => files.texts.get(file));
+  const markdown = renderDesignMarkdown(compiled);
+  return {
+    ok: true,
+    data: dtcg === undefined ? { markdown } : { dtcg, markdown },
     changes: [],
   };
 }
