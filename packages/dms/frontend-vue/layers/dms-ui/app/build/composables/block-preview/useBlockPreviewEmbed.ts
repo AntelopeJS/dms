@@ -26,11 +26,11 @@ import {
   previewSelectPageMessage,
   previewTextMessage,
   type PreviewInboundMessage,
-  type PreviewOutboundMessage,
 } from "../../utils/blockPreviewMessages";
 import { capturePreviewFrame } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import { PREVIEW_FRAME_ATTRIBUTE, takeRenderChrome } from "./previewNavigation";
+import { postToParent } from "./previewParent";
 import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
@@ -70,12 +70,6 @@ interface EmbedOptions {
 
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
-
-function postToParent(message: PreviewOutboundMessage): void {
-  if (window.parent === window) return;
-
-  window.parent.postMessage(message, "*");
-}
 
 /**
  * Sets the class the color mode plugin keeps on `<html>`, without writing the
