@@ -353,7 +353,11 @@ export async function updateDesign(
 ): Promise<OpResult<DesignUpdated>> {
   const open = openForUpdate(update, opts);
   if ("ok" in open) return open;
-  const migration = await themeMigration(update, open.files);
+  const requested = await themeMigration(update, open.files);
+  if ("designIssues" in requested) {
+    return invalidConfig(designIssues(requested.designIssues));
+  }
+  const migration = requested.plan;
   const plan = planUpdate(
     migration === undefined
       ? open

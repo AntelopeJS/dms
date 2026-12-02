@@ -25,7 +25,7 @@ function leadingComment(text: string, start: number): number | undefined {
   return opening < 0 ? undefined : opening;
 }
 
-export function statementRange(
+export function rangeWithLeadingComment(
   text: string,
   statement: SourceRange,
 ): SourceRange {

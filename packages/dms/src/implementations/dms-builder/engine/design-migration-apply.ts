@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import {
   DesignError,
+  type DesignIssue,
   type DesignSource,
   parseDesign,
 } from "@antelopejs/dms-design";
@@ -24,15 +25,6 @@ function readText(filePath: string): string | undefined {
   }
 }
 
-function projectSource(files: DesignFiles): DesignSource | undefined {
-  try {
-    return parseDesign((file) => files.texts.get(file));
-  } catch (error) {
-    if (error instanceof DesignError) return undefined;
-    throw error;
-  }
-}
-
 export async function pendingThemeLayer(
   directory: string,
   project: DesignSource | undefined,
@@ -43,13 +35,23 @@ export async function pendingThemeLayer(
     : undefined;
 }
 
+export type RequestedMigration =
+  | { readonly plan: ThemeMigrationPlan | undefined }
+  | { readonly designIssues: readonly DesignIssue[] };
+
 export async function themeMigration(
   update: DesignUpdate,
   files: DesignFiles,
-): Promise<ThemeMigrationPlan | undefined> {
-  return update.migrateThemeLayer === true
-    ? planThemeMigration(files.directory, projectSource(files))
-    : undefined;
+): Promise<RequestedMigration> {
+  if (update.migrateThemeLayer !== true) return { plan: undefined };
+  let project: DesignSource | undefined;
+  try {
+    project = parseDesign((file) => files.texts.get(file));
+  } catch (error) {
+    if (error instanceof DesignError) return { designIssues: error.issues };
+    throw error;
+  }
+  return { plan: await planThemeMigration(files.directory, project) };
 }
 
 export function providedFonts(

@@ -74,15 +74,18 @@ function isDirectory(directory: string): boolean {
   );
 }
 
-function themeRoot(layerPath: string): string | undefined {
-  const layers = path.join(layerPath, LAYERS_DIRECTORY);
-  if (!fs.existsSync(layers)) return layerPath;
+function lastFolderByName(directory: string): string | undefined {
   const last = fs
-    .readdirSync(layers)
+    .readdirSync(directory)
+    .filter((name) => isDirectory(path.join(directory, name)))
     .sort()
-    .filter((name) => isDirectory(path.join(layers, name)))
-    .pop();
-  return last === undefined ? undefined : path.join(layers, last);
+    .at(-1);
+  return last === undefined ? undefined : path.join(directory, last);
+}
+
+function folderTheLoaderReads(layerPath: string): string | undefined {
+  const layers = path.join(layerPath, LAYERS_DIRECTORY);
+  return fs.existsSync(layers) ? lastFolderByName(layers) : layerPath;
 }
 
 function readText(filePath: string): string | undefined {
@@ -197,7 +200,7 @@ interface LayerTheme {
 }
 
 function readLayerTheme(layer: FrontendLayer): LayerTheme | undefined {
-  const root = themeRoot(layer.sourcePath);
+  const root = folderTheLoaderReads(layer.sourcePath);
   const entryPath = path.join(layer.sourcePath, ENTRY_FILE);
   const entryText = readText(entryPath);
   if (root === undefined || entryText === undefined) return undefined;

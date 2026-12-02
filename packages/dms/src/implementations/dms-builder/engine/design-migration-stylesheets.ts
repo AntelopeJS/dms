@@ -19,7 +19,7 @@ import {
   type HostedFace,
   hostedFace,
 } from "./design-migration-fonts";
-import { removeRanges, statementRange } from "./design-migration-text";
+import { removeRanges, rangeWithLeadingComment } from "./design-migration-text";
 import {
   inputRoleDecisions,
   paletteOf,
@@ -438,7 +438,7 @@ function editedTexts(
       .filter(
         ({ file, statement }) => file === sheet.path && faces.has(statement),
       )
-      .map(({ statement }) => statementRange(sheet.text, statement));
+      .map(({ statement }) => rangeWithLeadingComment(sheet.text, statement));
     for (const { file, statement, declarations } of reading.rules) {
       if (file !== sheet.path) continue;
       const gone = declarations.filter((declaration) =>
@@ -451,7 +451,7 @@ function editedTexts(
         statement.block.declarations.every((declaration) =>
           gone.some((root) => root.range === declaration),
         );
-      if (emptied) ranges.push(statementRange(sheet.text, statement));
+      if (emptied) ranges.push(rangeWithLeadingComment(sheet.text, statement));
       else ranges.push(...gone.map((declaration) => declaration.range));
     }
     if (ranges.length === 0) continue;

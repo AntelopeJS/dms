@@ -344,3 +344,27 @@ describe("migrating a theme layer: values the design cannot hold", function () {
     );
   });
 });
+
+describe("migrating a theme layer over a design that does not parse", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => createDesignFixture());
+  afterEach(() => destroyDesignFixture());
+
+  it("refuses with the design's problems and leaves the layer as it was", async () => {
+    const stylesheet = ":root {\n  --color-brand-500: #10b981;\n}\n";
+    writeLayer({ "dms.frontend.ts": ENTRY, [STYLESHEET]: stylesheet });
+    await registerProjectLayer();
+    writeDesignFile(
+      "theme.json",
+      `${JSON.stringify({ roles: { primary: 42 } })}\n`,
+    );
+    const result = await UpdateDesign({
+      action: "Migrate",
+      migrateThemeLayer: true,
+    });
+    expect(result.ok).to.equal(false);
+    expect(!result.ok && result.error.code).to.equal("invalid_config");
+    expect(readLayerFile(STYLESHEET)).to.equal(stylesheet);
+  });
+});
