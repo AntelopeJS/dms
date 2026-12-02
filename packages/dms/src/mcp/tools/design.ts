@@ -14,7 +14,7 @@ const VARIABLES = z
   .array(z.string())
   .optional()
   .describe(
-    "The CSS variables whose compiled value to answer, in light and dark, such as `--ui-radius`; a name ending in `*` takes every variable it starts, such as `--ui-color-primary-*` or `--ui-*`. Left out, no value is answered.",
+    "CSS variables to answer the light and dark values of, such as `--ui-radius`; a trailing `*` takes a prefix, such as `--ui-*`.",
   );
 
 function matches(variable: string, pattern: string): boolean {
@@ -55,7 +55,7 @@ const getDesign = defineTool({
   name: "design_get",
   title: "Get design system",
   description: withEscalationNote(
-    "Reads the project's design system. `document` is the project's own `design/`, what design_update changes: `theme` (from `theme.json`: `brand.name`, `brand.logo` by slot and mode, the palette of each color role in `roles`, the role each DMS input role follows in `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` is that design laid over the DMS default: the palette each Nuxt UI color role resolves to (`colors`), the role each input role follows, and the CSS value in light and dark of the `variables` you name. A project without `design/` reads the DMS default, with `exists: false`: its first design_update creates the files. A `design/` laid out by hand in a way the builder does not write answers `editable: false` with the `reason`, and design_update cannot change it. `version` goes back as design_update's `expectedVersion`.",
+    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`.",
   ),
   effect: "read",
   input: z.object({ variables: VARIABLES }),
