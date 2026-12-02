@@ -12758,7 +12758,8 @@
               "properties": {
                 "icon": {
                   "type": "string",
-                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "icon name, such as i-ph-star"
                 },
                 "tone": {
                   "type": "string",
@@ -12846,7 +12847,8 @@
                 },
                 "icon": {
                   "type": "string",
-                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "icon name, such as i-ph-star"
                 },
                 "variant": {
                   "type": "string",
@@ -12886,7 +12888,8 @@
                       },
                       "icon": {
                         "type": "string",
-                        "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        "pattern": "^i-[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "description": "icon name, such as i-ph-star"
                       },
                       "tone": {
                         "type": "string",

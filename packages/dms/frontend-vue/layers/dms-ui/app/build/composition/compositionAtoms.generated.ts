@@ -78,9 +78,9 @@ const meterTone = z.enum([
 
 /**
  * The atoms a composition draws, by registered name: what each one is, the
- * props it takes, every one optional, and the slots it fills. Each name is a public component
- * of the dashboard, so a project that registers its own component under the
- * name reaches every composition.
+ * props it takes, every one optional, and the slots it fills. Each name is a
+ * public component of the dashboard, so a project that registers its own
+ * component under the name reaches every composition.
  */
 export const COMPOSITION_ATOMS = {
   DmsCardPanel: {
