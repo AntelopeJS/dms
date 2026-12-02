@@ -136,10 +136,11 @@ export function isRestartablePort(port) {
  * fail with `EADDRINUSE`, as a port from {@link freePort} can be held.
  *
  * @param {Iterable<number>} [exclude] Skipped ports
+ * @param {(count: number) => number} [draw] Where each candidate's index comes from, a random one below `count` by default
  * @returns {Promise<RestartablePort>} The port
  * @throws When none is free
  */
-export async function restartablePort(exclude = []) {
+export async function restartablePort(exclude = [], draw = randomInt) {
   const excluded = new Set(exclude);
   const range = ephemeralRange();
   const below =
@@ -147,7 +148,7 @@ export async function restartablePort(exclude = []) {
   const above = range === null ? 0 : Math.max(LAST_PORT - range.high, 0);
   if (range === null || below + above === 0) return restartableFree(excluded);
   for (let attempt = 0; attempt < RESTARTABLE_PORT_ATTEMPTS; attempt += 1) {
-    const index = randomInt(below + above);
+    const index = draw(below + above);
     const port =
       index < below
         ? FIRST_UNPRIVILEGED_PORT + index
