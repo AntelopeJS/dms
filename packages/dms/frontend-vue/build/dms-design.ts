@@ -332,7 +332,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   let compiled: Compiled | undefined;
   let compiledAt: number | undefined;
   let changed: readonly Output[] = [];
-  let served: readonly string[] = [];
+  let served: string[] = [];
 
   const compile = (): Compiled => {
     try {
