@@ -1033,7 +1033,8 @@
       "shortcut_group_preview": "Preview",
       "shortcut_preview": "Turn Preview on or off",
       "shortcut_close_preview": "Leave Preview",
-      "page_hidden": "Hidden from the sidebar"
+      "page_hidden": "Hidden from the sidebar",
+      "page_layout": "(Layout: {type})"
     },
     "drawer": {
       "resize": "Resize the drawer"
