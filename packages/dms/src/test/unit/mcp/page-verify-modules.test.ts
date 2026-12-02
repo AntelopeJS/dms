@@ -1,8 +1,6 @@
 import { expect } from "chai";
-import {
-  mockupModuleFailures,
-  uninstalledModuleFailures,
-} from "../../../mcp/page-verify";
+import { mockupModuleFailures } from "../../../mcp/page-verify";
+import { uninstalledModuleFailures } from "../../../mockup";
 import type { RuntimeModule, StoreDeclaration } from "../../../store";
 import { NAME, mockupTool, useWorkspace } from "../../helpers/mockup-mcp";
 

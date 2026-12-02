@@ -2,15 +2,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupModule } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupPage, mockupState } from "./helpers/mockup-runtime";
+import { customModule } from "./helpers/mockup-module-fixtures";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
-const FLEET: MockupModule = {
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 let viewerRef: Awaited<ReturnType<typeof mountOverviewViewer>>["viewer"];
 const { find, openOverview } = overviewDriver(() => viewerRef);

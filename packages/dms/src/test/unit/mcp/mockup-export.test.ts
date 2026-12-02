@@ -10,8 +10,16 @@ import {
 import {
   type AnnotationInSpec,
   type JsonObject,
+  type MockupSpec,
+  moduleStates,
   parseSpec,
 } from "../../../mockup";
+import {
+  moduleContext,
+  SAAS_MODULE_ID,
+  saasContext,
+  saasRegistry,
+} from "../../helpers/mockup-modules";
 
 const NOW = new Date("2026-11-29T10:00:00Z");
 const ALL: ExportOptions = { annotations: false, includeSchema: false };
@@ -55,6 +63,11 @@ function spec(raw: JsonObject = SPEC) {
   return read.spec;
 }
 
+/** The spec's modules as the viewer draws them, with dms-saas running. */
+function modulesOf(planned: MockupSpec) {
+  return moduleStates(planned.modules ?? [], saasContext());
+}
+
 function note(
   page: string,
   text: string,
@@ -76,13 +89,15 @@ function plan(
   notes: AnnotationInSpec[] = [],
   raw?: JsonObject,
 ): ExportPlan {
-  const planned = planExport(spec(raw), notes, options, NOW);
+  const parsed = spec(raw);
+  const planned = planExport(parsed, notes, options, NOW, modulesOf(parsed));
   if (!planned.ok) throw new Error(JSON.stringify(planned.refusal));
   return planned.plan;
 }
 
 function refusal(options: ExportOptions): PlanRefusal | undefined {
-  const planned = planExport(spec(), [], options, NOW);
+  const parsed = spec();
+  const planned = planExport(parsed, [], options, NOW, modulesOf(parsed));
   return planned.ok ? undefined : planned.refusal;
 }
 
@@ -274,11 +289,13 @@ describe("[unit] mockup_export_pdf plan in SaaS mode", () => {
       known: ["acme"],
     });
     for (const modules of [[], ["mailing"]]) {
+      const parsed = spec({ ...SPEC, modules, pages: [] });
       const planned = planExport(
-        spec({ ...SPEC, modules, pages: [] }),
+        parsed,
         [],
         { ...ALL, saasTenant: "acme" },
         NOW,
+        modulesOf(parsed),
       );
       expect(planned.ok ? undefined : planned.refusal).to.deep.equal({
         kind: "no_saas",
@@ -347,11 +364,13 @@ describe("[unit] mockup_export_pdf plan of extended pages", () => {
   });
 
   it("refuses the id of a page merged into another, which the viewer does not draw (fails when it prints a screen of the lead's frame twice)", () => {
+    const parsed = spec(extended);
     const planned = planExport(
-      spec(extended),
+      parsed,
       [],
       { ...ALL, pages: ["seat-banner"] },
       NOW,
+      modulesOf(parsed),
     );
 
     expect(planned.ok ? undefined : planned.refusal).to.include({
@@ -422,5 +441,55 @@ describe("[unit] mockup_export_pdf document", () => {
     );
     expect(html).not.to.include("<img src=x");
     expect(html).to.include("&lt;img src=x onerror=alert(1)&gt;");
+  });
+});
+
+describe("[unit] mockup_export_pdf plan titles a catalog module", () => {
+  const SAAS_PAGES: JsonObject = {
+    version: 1,
+    modules: ["saas"],
+    pages: [
+      {
+        id: "workspaces",
+        title: "Workspaces",
+        module: "saas",
+        tree: [],
+      },
+    ],
+  };
+
+  function groupTitles(context: ReturnType<typeof moduleContext>) {
+    const parsed = spec(SAAS_PAGES);
+    const planned = planExport(
+      parsed,
+      [],
+      ALL,
+      NOW,
+      moduleStates(parsed.modules ?? [], context),
+    );
+    if (!planned.ok) throw new Error(JSON.stringify(planned.refusal));
+    return planned.plan.groups.map((group) => group.title);
+  }
+
+  it("prints a module's registered title as it is, and its id when the title is an i18n key, for an installed module and for one the project does not run (fails when the PDF prints a raw `$…` key)", () => {
+    const registry = saasRegistry(SAAS_MODULE_ID);
+    const [root] = registry.modules;
+    const keyed = {
+      ...registry,
+      modules: [{ ...root, title: "$dms_saas.title" }],
+    };
+
+    expect(groupTitles(saasContext())).to.include("SaaS");
+    expect(
+      groupTitles(moduleContext({ running: ["saas"], registry: keyed })),
+    ).to.include("saas");
+    expect(groupTitles(moduleContext())).to.deep.equal(["saas"]);
+    expect(
+      [
+        ...groupTitles(saasContext()),
+        ...groupTitles(moduleContext({ running: ["saas"], registry: keyed })),
+        ...groupTitles(moduleContext()),
+      ].filter((title) => title.startsWith("$")),
+    ).to.deep.equal([]);
   });
 });

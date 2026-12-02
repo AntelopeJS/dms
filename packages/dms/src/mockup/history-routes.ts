@@ -13,7 +13,7 @@ import {
   listVersionAnnotations,
   type MockupAnnotation,
 } from "./annotations";
-import { compileSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
 import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
 import { batchResponse } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
@@ -152,10 +152,10 @@ interface CachedVersion {
   compiled: Promise<CompiledVersion | undefined>;
 }
 
-function compileVersion(
+async function compileVersion(
   name: MockupName,
   version: MockupVersion,
-): CompiledVersion {
+): Promise<CompiledVersion> {
   const read = parseSpec(JSON.stringify(version.spec));
   if (!read.ok) {
     return {
@@ -172,7 +172,7 @@ function compileVersion(
       batches: new Map(),
     };
   }
-  const compiled = compileSpec(name, read.spec);
+  const compiled = await compileSpecWithModules(name, read.spec);
   const source: BatchSource = {
     fixtures: compiled.fixtures,
     tenantFixtures: compiled.tenantFixtures,

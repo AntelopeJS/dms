@@ -2,9 +2,10 @@ import { type FSWatcher, watch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
-import { compileSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
 import {
   CreatedWatcher,
   type MockupCreated,
@@ -40,6 +41,12 @@ import type {
   MockupTenant,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
+import { isCatalogModule } from "./modules";
+import {
+  describeWithinBudget,
+  type ModuleLoader,
+  loadModuleContext,
+} from "./module-context";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
 import { digestOf, readSpecText, withSpecLock } from "./source";
@@ -78,6 +85,12 @@ interface Entry {
   day: number;
   /** The state this entry makes, built once. */
   state?: MockupState;
+  /**
+   * The `modulesVersion` the entry was compiled at, set only when the spec
+   * lists a catalog module: what such a module registers is read from the
+   * runtime, so the entry is stale once the version moves.
+   */
+  registryVersion?: number;
   title?: string;
   categories?: MockupCategory[];
   sidebar?: MockupState["sidebar"];
@@ -154,9 +167,12 @@ function lastGood(
  */
 export class MockupStore {
   private readonly entries = new Map<MockupName, Entry>();
+  /** The highest revision each mockup's loads were given: a load takes the next one when it starts. */
+  private readonly issued = new Map<MockupName, number>();
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
+  private stopModules: (() => void) | undefined;
 
   /**
    * Without `livePages`, as when the builder is off, no built page reads as
@@ -166,6 +182,8 @@ export class MockupStore {
     readonly mockupsDir: string,
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
+    private readonly loadModules: ModuleLoader = (modules) =>
+      loadModuleContext(modules, { describe: describeWithinBudget }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
@@ -271,7 +289,8 @@ export class MockupStore {
   private async current(name: MockupName): Promise<Entry | undefined> {
     const today = startOfDay(this.clock());
     const cached = this.entries.get(name);
-    const kept = cached?.day === today ? cached : undefined;
+    const kept =
+      cached?.day === today && !this.isStale(cached) ? cached : undefined;
     if (kept && this.watches.has(name)) return kept;
     const text = await this.readSpec(name);
     if (text === undefined) return undefined;
@@ -314,24 +333,73 @@ export class MockupStore {
     name: MockupName,
     text: string,
   ): Promise<Entry | undefined> {
+    const revision = this.nextRevision(name);
     await this.observeDisk(name);
     const previous = this.entries.get(name);
-    const revision = (previous?.revision ?? 0) + 1;
     const textHash = digestOf(text);
     const read = parseSpec(text);
     const now = this.clock();
     const day = startOfDay(now);
+    const version = modulesVersion();
     const entry: Entry = read.ok
       ? withFixtureRoutes(name, {
           revision,
           textHash,
           day,
-          ...compileSpec(name, read.spec, now),
+          ...(read.spec.modules?.some(isCatalogModule) && {
+            registryVersion: version,
+          }),
+          ...(await compileSpecWithModules(
+            name,
+            read.spec,
+            now,
+            this.loadModules,
+          )),
           batches: new Map(),
         })
       : lastGood(previous, revision, read.issues, textHash, day);
+    return this.keep(name, entry);
+  }
+
+  /** The revision for a load that starts now: above every revision the mockup was read at, so loads that overlap never share one. */
+  private nextRevision(name: MockupName): number {
+    const revision =
+      Math.max(
+        this.issued.get(name) ?? 0,
+        this.entries.get(name)?.revision ?? 0,
+      ) + 1;
+    this.issued.set(name, revision);
+    return revision;
+  }
+
+  /**
+   * Keeps `entry` as the mockup's read, unless a load that started after it
+   * already kept its own: a read that compiles slowly, as one that waits for
+   * npm does, then ends last and must not put its older spec back. Answers
+   * the entry the store holds.
+   */
+  private keep(name: MockupName, entry: Entry): Entry {
+    const held = this.entries.get(name);
+    if (held && held.revision > entry.revision) return held;
     this.entries.set(name, entry);
     return entry;
+  }
+
+  /** Whether `entry` read what modules register before it changed. */
+  private isStale(entry: Entry): boolean {
+    return (
+      entry.registryVersion !== undefined &&
+      entry.registryVersion !== modulesVersion()
+    );
+  }
+
+  /** What modules register or run changed: a watched mockup that lists a catalog module reads its spec again. */
+  private modulesChanged(): void {
+    for (const name of this.watches.keys()) {
+      if (this.entries.get(name)?.registryVersion !== undefined) {
+        this.changed(name, SPEC_FILE);
+      }
+    }
   }
 
   /** The state `entry` makes, built once however many times it is asked for. */
@@ -403,6 +471,7 @@ export class MockupStore {
       this.directoryChanged(filename),
     );
     const watched: Watch = { subscribers: new Set(), timers: new Map() };
+    this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
     return watched;
@@ -497,6 +566,8 @@ export class MockupStore {
     for (const timer of watched.timers.values()) clearTimeout(timer);
     watched.watcher?.close();
     if (this.watches.size) return;
+    this.stopModules?.();
+    this.stopModules = undefined;
     this.watcher?.close();
     this.watcher = undefined;
   }

@@ -2,8 +2,10 @@ import { join } from "node:path";
 import {
   EXPORT_PDF_FILE,
   listAnnotationsInSpec,
+  loadModuleContext,
   type MockupName,
   mockupDirectory,
+  moduleStates,
   parseSpec,
   readSpecText,
   writeAtomically,
@@ -83,7 +85,9 @@ async function startPrinting(request: ExportRequest): Promise<ExportStart> {
     };
   }
   const notes = (await listAnnotationsInSpec(name, mockupsDir)) ?? [];
-  const planned = planExport(read.spec, notes, options, new Date());
+  const listed = read.spec.modules ?? [];
+  const modules = moduleStates(listed, await loadModuleContext(listed));
+  const planned = planExport(read.spec, notes, options, new Date(), modules);
   if (!planned.ok) {
     return {
       ok: false,

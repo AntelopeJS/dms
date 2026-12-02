@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import {
-  createApp,
-  h,
-  nextTick,
-  type App,
-  type FunctionalComponent,
-} from "vue";
+import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupModuleStore from "../layers/dms-ui/app/entries/components/block-preview/MockupModuleStore";
+import { REGISTERED_SIDEBAR_WIDGETS } from "../layers/dms-ui/app/entries/composables/block-preview/registeredSidebarWidgets";
 import type {
   PreviewNavigation,
   PreviewOutboundMessage,
@@ -27,6 +22,8 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { customModule } from "./helpers/mockup-module-fixtures";
+import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
 
 const parentWindow = {
   postMessage: vi.fn<(message: PreviewOutboundMessage) => void>(),
@@ -37,39 +34,90 @@ const FLEET: PreviewStoreModule = {
   title: "Fleet",
   icon: "i-ph-truck",
   description: "Vans and drivers",
+  installed: true,
   pages: [
     { id: "vehicles", label: "Vehicles", icon: "i-ph-truck", ownerOnly: true },
     { id: "drivers", label: "Drivers", ownerOnly: true },
     { id: "fleet-notes", label: "Fleet notes", ownerOnly: false },
   ],
   settings: [],
-  widgets: [],
 };
 const MAILING: PreviewStoreModule = {
   id: "mailing",
   title: "Mailing",
   icon: "i-ph-envelope-simple",
   package: "@antelopejs/dms-mailing",
+  installed: true,
   pages: [],
   settings: [{ title: "Senders", icon: "i-ph-paper-plane-tilt" }],
-  widgets: ["workspace switcher"],
+};
+const SAAS: PreviewStoreModule = {
+  id: "saas",
+  title: "SaaS",
+  icon: "i-ph-buildings",
+  package: "@antelopejs/dms-saas",
+  installed: true,
+  pages: [
+    {
+      id: "modules.saas.workspaces",
+      label: "Workspaces",
+      ownerOnly: false,
+      registered: true,
+    },
+  ],
+  settings: [{ title: "Billing" }],
+};
+const SAAS_MISSING: PreviewStoreModule = {
+  id: "saas",
+  title: "$modules.store.catalog.saas.title",
+  icon: "i-ph-buildings",
+  package: "@antelopejs/dms-saas",
+  installed: false,
+  command: "ajs project modules add @antelopejs/dms-saas",
+  pages: [],
+  settings: [],
 };
 
-const UIcon: FunctionalComponent<{ name?: string }> = (props) =>
-  h("i", { "data-icon": props.name });
-UIcon.props = ["name"];
-const DmsIconWell: FunctionalComponent<{ icon?: string }> = (props) =>
-  h("span", { "data-well": props.icon });
-DmsIconWell.props = ["icon"];
-const DmsStatusPill: FunctionalComponent<{ label?: string }> = (props) =>
-  h("span", { "data-pill": "" }, props.label);
-DmsStatusPill.props = ["label"];
+/** What the dashboard registered in the sidebar: two of saas's, one scoped to mailing, one of the app. */
+const REGISTERED_WIDGETS = [
+  { id: "saas:workspace-switcher", component: "SaasSwitcher" },
+  { id: "digest", component: "MailingDigest", module: "mailing" },
+  { id: "demo", component: "DemoWidget" },
+];
 
 let app: App | undefined;
 let host: HTMLElement;
 
+/** What the card sends to the store's install route. */
+interface InstallRequest {
+  method: string;
+  body: { id: string };
+}
+/** What the store answers while no operation runs. */
+interface IdleListing {
+  busy: boolean;
+  modules: [];
+}
+const authFetch =
+  vi.fn<(url: string, options?: InstallRequest) => Promise<IdleListing>>();
+
 beforeEach(() => {
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("useI18n", () => ({
+    t: (key: string, params?: Record<string, string>) =>
+      params ? `${key} ${Object.values(params).join(" ")}` : key,
+  }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) =>
+      text === "$modules.store.catalog.saas.title" ? "SaaS" : text,
+  }));
+  authFetch.mockReset();
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  vi.stubGlobal("useApiErrorPresenter", () => ({
+    resolveError: () => ({
+      message: "refused by the store",
+      severity: "error",
+    }),
+  }));
   Object.defineProperty(window, "parent", {
     value: parentWindow,
     configurable: true,
@@ -84,15 +132,15 @@ afterEach(() => {
   app = undefined;
   host.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function mountStore(modules: PreviewStoreModule[]): void {
   app = createApp({
     render: () => h(MockupModuleStore, { modules }),
   });
-  app.component("UIcon", UIcon);
-  app.component("DmsIconWell", DmsIconWell);
-  app.component("DmsStatusPill", DmsStatusPill);
+  app.provide(REGISTERED_SIDEBAR_WIDGETS, ref(REGISTERED_WIDGETS));
+  registerStoreComponents(app);
   app.mount(host);
 }
 
@@ -116,7 +164,6 @@ describe("the mockup's module store", () => {
     expect(card("fleet")?.textContent).not.toContain("@antelopejs");
     expect(card("mailing")?.textContent).toContain("@antelopejs/dms-mailing");
     expect(card("mailing")?.textContent).toContain("Senders");
-    expect(card("mailing")?.textContent).toContain("workspace switcher");
     expect(
       card("fleet")?.querySelector("[data-dms-mockup-store-settings]"),
     ).toBeNull();
@@ -174,6 +221,43 @@ describe("the mockup's module store", () => {
     expect(card("mailing")?.getAttribute("role")).toBe("listitem");
   });
 
+  it("lists the sidebar widgets the dashboard registered for an installed module, by the saas: prefix of their id or the module they are scoped to, and none of another's (fails when widgets come from the spec, a prefix is not matched, or a widget of the app lands on a card)", () => {
+    mountStore([SAAS, MAILING, FLEET]);
+
+    const widgets = (id: string) =>
+      [
+        ...(card(id)?.querySelectorAll("[data-dms-mockup-store-widgets] li") ??
+          []),
+      ].map((item) => item.textContent?.trim());
+    expect(widgets("saas")).toEqual(["workspace switcher"]);
+    expect(widgets("mailing")).toEqual(["digest"]);
+    expect(
+      card("fleet")?.querySelector("[data-dms-mockup-store-widgets]"),
+    ).toBeNull();
+  });
+
+  it("lists a module's registered pages beside the spec's without opening them, and opens the first page the mockup draws (fails when a registered page is opened as a mockup page)", () => {
+    mountStore([
+      {
+        ...SAAS,
+        pages: [
+          ...SAAS.pages,
+          { id: "orders", label: "Orders", ownerOnly: false },
+        ],
+      },
+    ]);
+
+    expect(
+      [...host.querySelectorAll("[data-dms-mockup-store-page]")].map((page) =>
+        page.getAttribute("data-dms-mockup-store-page"),
+      ),
+    ).toEqual(["modules.saas.workspaces", "orders"]);
+    card("saas")?.querySelector<HTMLElement>("button")?.click();
+    expect(
+      parentWindow.postMessage.mock.calls.map(([message]) => message),
+    ).toEqual([expect.objectContaining({ type: "navigate", id: "orders" })]);
+  });
+
   it("says no module is installed for an empty store (fails when an empty store draws a blank frame)", () => {
     mountStore([]);
 
@@ -182,13 +266,116 @@ describe("the mockup's module store", () => {
   });
 });
 
-const FLEET_MODULE: MockupModule = {
+describe("the mockup's module store of modules to install", () => {
+  it("draws a module the project does not run as not installed, with its command and an Install button, and no widget of it (fails when a missing module looks installed, hides its command, or lists the widgets of a module that does not run)", () => {
+    mountStore([SAAS_MISSING]);
+
+    expect(card("saas")?.getAttribute("data-dms-mockup-store-installed")).toBe(
+      "false",
+    );
+    expect(card("saas")?.textContent).toContain(
+      "dms.mockup.store_not_installed",
+    );
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-command]")
+        ?.textContent,
+    ).toContain("ajs project modules add @antelopejs/dms-saas");
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-install-button]"),
+    ).not.toBeNull();
+    expect(card("saas")?.textContent).toContain("SaaS");
+    expect(
+      card("saas")?.querySelector("[data-dms-mockup-store-widgets]"),
+    ).toBeNull();
+  });
+
+  it("offers no Install button on an installed module or a custom one (fails when every card offers an install)", () => {
+    mountStore([SAAS, FLEET]);
+
+    expect(host.querySelector("[data-dms-mockup-store-install]")).toBeNull();
+  });
+
+  it("asks before installing, installs nothing on Cancel, and starts the store's install operation for the module on Confirm (fails when a click installs at once, Cancel installs, or the confirmation posts another module)", async () => {
+    authFetch.mockResolvedValue({ busy: false, modules: [] });
+    mountStore([SAAS_MISSING]);
+
+    const click = (selector: string) =>
+      host.querySelector<HTMLElement>(selector)?.click();
+    click("[data-dms-mockup-store-install-button]");
+    await nextTick();
+    expect(host.querySelector("[data-modal]")).not.toBeNull();
+    expect(authFetch).not.toHaveBeenCalled();
+
+    click("[data-dms-mockup-store-install-cancel]");
+    await nextTick();
+    expect(host.querySelector("[data-modal]")).toBeNull();
+    expect(authFetch).not.toHaveBeenCalled();
+
+    click("[data-dms-mockup-store-install-button]");
+    await nextTick();
+    click("[data-dms-mockup-store-install-confirm]");
+    await vi.waitFor(() =>
+      expect(authFetch).toHaveBeenCalledWith("/dms/store/install", {
+        method: "POST",
+        body: { id: "saas" },
+      }),
+    );
+    expect(host.querySelector("[data-modal]")).toBeNull();
+  });
+
+  it("stops reading the store's listing once the card is gone, however long the install runs (fails when the polling of an install outlives the card)", async () => {
+    vi.useFakeTimers();
+    authFetch.mockImplementation((url) =>
+      Promise.resolve({ busy: url === "/dms/store/listing", modules: [] }),
+    );
+    mountStore([SAAS_MISSING]);
+    const listingReads = () =>
+      authFetch.mock.calls.filter(([url]) => url === "/dms/store/listing")
+        .length;
+
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
+      ?.click();
+    await nextTick();
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-confirm]")
+      ?.click();
+    await vi.advanceTimersByTimeAsync(2500);
+    const whileMounted = listingReads();
+    app?.unmount();
+    app = undefined;
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(whileMounted).toBeGreaterThan(1);
+    expect(listingReads()).toBe(whileMounted);
+  });
+
+  it("names why an install was refused on the card (fails when a refused install leaves no trace)", async () => {
+    authFetch.mockRejectedValue(new Error("403"));
+    mountStore([SAAS_MISSING]);
+
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-button]")
+      ?.click();
+    await nextTick();
+    host
+      .querySelector<HTMLElement>("[data-dms-mockup-store-install-confirm]")
+      ?.click();
+
+    await vi.waitFor(() =>
+      expect(
+        host.querySelector("[data-dms-mockup-store-install-error]")
+          ?.textContent,
+      ).toContain("refused by the store"),
+    );
+  });
+});
+
+const FLEET_MODULE: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 const VIEWER_STATE: Partial<MockupState> = {
   pages: [

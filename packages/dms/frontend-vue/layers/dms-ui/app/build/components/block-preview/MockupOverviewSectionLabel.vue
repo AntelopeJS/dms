@@ -9,9 +9,10 @@ import type { OverviewSectionTitle } from "../../utils/mockupOverviewSections";
 const props = defineProps<{ label: OverviewSectionTitle }>();
 
 const { t } = useI18n();
+const { processI18n } = useTranslation();
 
 const title = computed(() => {
-  if (props.label.module) return props.label.module.title;
+  if (props.label.module) return processI18n(props.label.module.title);
   if (props.label.isSettings) return t("dms.mockup.overview_settings");
   return props.label.category?.title ?? t("dms.mockup.section_default");
 });

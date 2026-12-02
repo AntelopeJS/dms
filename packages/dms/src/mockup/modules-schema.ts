@@ -1,18 +1,20 @@
 import type { JsonObject } from "./model";
 import { SLUG_PATTERN } from "./model";
-import { knownModuleIds } from "./modules";
 
-/** The JSON Schema of a spec's `modules`: catalog ids, and custom modules as objects. */
-export function modulesSchema(): JsonObject {
+/**
+ * The JSON Schema of a spec's `modules`: the ids of the module store's
+ * catalog, and custom modules as objects.
+ */
+export function modulesSchema(catalogIds: readonly string[]): JsonObject {
   return {
     type: "array",
     uniqueItems: true,
     description:
-      "The DMS modules the app installs. A string is a catalog module's id in the module store catalog: building the mockup installs it (`ajs project modules add <package>`), the viewer's Modules button lists it in the module store, and it brings its sidebar widgets and settings pages, drawn from the spec's fixtures. An installed module's own pages are never drawn: the mockup shows only the pages it adds or extends. An object is a custom module, which a page joins with its `module`. A module that provides tenancy, such as saas, makes the viewer show the mockup in SaaS mode, as the first of fixtures.tenants.",
+      "The DMS modules the app installs. A string is a catalog module's id in the module store catalog (the remote `store.catalogUrl` one when it answers, the bundled one otherwise; `mockup_module_catalog` lists it). A module the project does not run is a spec warning naming its `ajs project modules add <package>` command: the `mockup_install_modules` tool installs the spec's missing modules once the user approves. An installed module is never described in the spec: the viewer reads its root, pages, page extensions, settings pages and tenancy from the DMS runtime registries the real menu is built from, and lists it in the module store opened by the viewer's Modules button. The mockup draws only the pages it adds or extends. An object is a custom module, which a page joins with its `module`. A module that owns a tenant access gate, such as saas, makes the viewer show the mockup in SaaS mode, as the first of fixtures.tenants.",
     items: {
       anyOf: [
         {
-          enum: knownModuleIds(),
+          enum: [...catalogIds],
           description: "A catalog module's id.",
         },
         {

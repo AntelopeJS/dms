@@ -15,24 +15,24 @@ import type {
   MockupPageState,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame";
+import {
+  customModule,
+  installedModule,
+} from "./helpers/mockup-module-fixtures";
 
 const SALES = { id: "sales", title: "Sales" };
 
-const SAAS: MockupModule = {
+const SAAS: MockupModule = installedModule({
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
-  widgets: [],
-  settings: [],
-};
-const FLEET: MockupModule = {
+});
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 type NavigationPage = Pick<
   MockupPageState,
@@ -207,9 +207,9 @@ describe("the preview's navigation of a mockup with modules", () => {
       id: "fleet",
       title: "Fleet",
       icon: "i-ph-truck",
+      installed: true,
       pages: [],
       settings: [],
-      widgets: [],
     };
 
     expect(render({ module, modules: [card], store: true })).toEqual(
@@ -220,9 +220,33 @@ describe("the preview's navigation of a mockup with modules", () => {
       render({ module: { ...module, items: [{ id: "x" }] } }),
     ).toBeUndefined();
     expect(render({ module: { ...module, icon: 3 } })).toBeUndefined();
-    expect(render({ modules: [{ ...card, widgets: [3] }] })).toBeUndefined();
     expect(render({ modules: [{ ...card, pages: "all" }] })).toBeUndefined();
     expect(render({ store: false })).toBeUndefined();
+  });
+});
+
+describe("the module store's cards", () => {
+  it("refuses a card whose installed flag, command or settings are malformed (fails when the guard reads a card as it did before a module could be missing)", () => {
+    const render = (card: Record<string, JsonValue>) =>
+      parsePreviewMessage({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [],
+        navigation: { sections: [], modules: [card] },
+      });
+    const card = {
+      id: "fleet",
+      title: "Fleet",
+      icon: "i-ph-truck",
+      installed: true,
+      pages: [],
+      settings: [],
+    };
+
+    expect(render(card)).toEqual(expect.objectContaining({ type: "render" }));
+    expect(render({ ...card, installed: "yes" })).toBeUndefined();
+    expect(render({ ...card, command: 3 })).toBeUndefined();
+    expect(render({ ...card, settings: [{ icon: "i-ph-x" }] })).toBeUndefined();
   });
 });
 
@@ -250,9 +274,9 @@ describe("the module store's pages", () => {
               id: "fleet",
               title: "Fleet",
               icon: "i-ph-truck",
+              installed: true,
               pages: [page],
               settings: [],
-              widgets: [],
             },
           ],
         },

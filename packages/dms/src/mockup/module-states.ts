@@ -1,102 +1,234 @@
 import { z } from "zod";
-import { bundledCatalog } from "../store/catalog";
-import type { MockupModule, MockupSpecModule, ModuleWidget } from "./model";
-import { SIDEBAR_WIDGET_DEFAULT_HEIGHT } from "./model";
-import { manifestOf } from "./module-manifests";
-import { isCatalogModule } from "./modules";
-import { checkSketch } from "./sketch";
+import type { RegisteredEntry } from "../implementations/dms/services";
+import { CATALOG_I18N_PREFIX, type StoreCatalogEntry } from "../store";
+import { jsonPointer } from "./json";
+import type { ModuleContext } from "./module-context";
+import {
+  installCommand,
+  type ListedCatalogModule,
+  runningModuleIds,
+  uninstalledModuleReason,
+} from "./module-install";
+import type { MockupIssue, MockupSpecModule, MockupWarning } from "./model";
+import { catalogModuleIssues, isCatalogModule } from "./modules";
+import type {
+  MockupInstalledModule,
+  MockupModule,
+  MockupModuleSetting,
+} from "./state";
 
 /** The icon of a custom module that names none. */
 export const DEFAULT_MODULE_ICON = "i-ph-squares-four";
 
-/**
- * The widget the viewer draws for `widget`: a sketch under the sketch rules,
- * its markup written back from the check, its height the sidebar's default
- * when it names none. Markup or CSS the check refuses is emitted empty, so
- * none of it reaches the frame.
- */
-export function drawnWidget(widget: ModuleWidget): ModuleWidget {
-  if (widget.kind !== "sketch") return widget;
-  const checked = checkSketch(
-    widget.css === undefined
-      ? { html: widget.html }
-      : { html: widget.html, css: widget.css },
-  );
-  const drawn = checked.ok ? checked.sketch : { html: "" };
+/** The full id of the settings root, whose descendants are the settings. */
+const SETTINGS_ROOT = "settings";
+
+function isUnderSettings(fullId: string): boolean {
+  return fullId === SETTINGS_ROOT || fullId.startsWith(`${SETTINGS_ROOT}.`);
+}
+
+function byFullId(left: RegisteredEntry, right: RegisteredEntry): number {
+  return left.fullId.localeCompare(right.fullId);
+}
+
+function settingOf(
+  entry: RegisteredEntry,
+  kind: MockupModuleSetting["kind"],
+): MockupModuleSetting {
   return {
-    id: widget.id,
-    kind: "sketch",
-    position: widget.position,
-    html: drawn.html,
-    height: widget.height ?? SIDEBAR_WIDGET_DEFAULT_HEIGHT,
-    ...(widget.title !== undefined && { title: widget.title }),
-    ...(drawn.css !== undefined && { css: drawn.css }),
+    id: entry.fullId,
+    title: entry.title,
+    kind,
+    ...(entry.icon !== undefined && { icon: entry.icon }),
+    ...(entry.category !== undefined && { category: entry.category }),
+  };
+}
+
+/**
+ * What the registries hold of the module `entry`, run by the runtime modules
+ * `owners`: the root it registers under the catalog id, the pages and
+ * settings entries those modules registered or a page declared as its own,
+ * none of them hidden from the menu, the page extensions, and whether it owns a tenant access gate. A settings
+ * page carries no `module`, so its owner is the AntelopeJS module that
+ * registered it.
+ */
+function installedModule(
+  entry: StoreCatalogEntry & { description?: string },
+  owners: ReadonlySet<string>,
+  { registry }: ModuleContext,
+): MockupInstalledModule {
+  const owns = (candidate: { owner?: string; module?: string }): boolean =>
+    (candidate.owner !== undefined && owners.has(candidate.owner)) ||
+    candidate.module === entry.id;
+  const root = registry.modules.find((module) => module.id === entry.id);
+  const pages = registry.pages
+    .filter(
+      (page) => owns(page) && !page.hidden && !isUnderSettings(page.fullId),
+    )
+    .sort(byFullId);
+  const settingCategories = registry.categories
+    .filter(
+      (category) =>
+        owns(category) && !category.hidden && isUnderSettings(category.fullId),
+    )
+    .map((category) => settingOf(category, "category"));
+  const settingPages = registry.pages
+    .filter(
+      (page) => owns(page) && !page.hidden && isUnderSettings(page.fullId),
+    )
+    .map((page) => settingOf(page, "page"));
+  return {
+    kind: "catalog",
+    installed: true,
+    id: entry.id,
+    package: entry.package,
+    icon: entry.icon,
+    title: root?.title ?? `${CATALOG_I18N_PREFIX}.${entry.id}.title`,
+    ...(entry.description !== undefined && {
+      description: entry.description,
+    }),
+    ...(registry.tenantGates.some(owns) && { tenancy: true as const }),
+    ...(root !== undefined && {
+      root: {
+        id: root.id,
+        title: root.title,
+        ...(root.icon !== undefined && { icon: root.icon }),
+        ...(root.description !== undefined && {
+          description: root.description,
+        }),
+      },
+    }),
+    pages: pages.map((page) => ({
+      id: page.fullId,
+      title: page.title,
+      blocks: page.blocks,
+      ...(page.icon !== undefined && { icon: page.icon }),
+      ...(page.description !== undefined && { description: page.description }),
+      ...(page.category !== undefined && { category: page.category }),
+    })),
+    extensions: registry.extensions
+      .filter(owns)
+      .map(({ name, target }) => ({ name, target }))
+      .sort(
+        (left, right) =>
+          left.target.localeCompare(right.target) ||
+          left.name.localeCompare(right.name),
+      ),
+    settings: [...settingCategories, ...settingPages].sort((left, right) =>
+      left.id.localeCompare(right.id),
+    ),
   };
 }
 
 /**
  * The modules of a spec as the viewer draws them, in the spec's order. A
- * catalog module takes its title, description, tenancy, widgets and settings
- * pages from its fixed manifest, and its package and icon from the catalog. An
- * id the catalog lacks and a catalog id listed again are left out: a spec
- * holding either is refused, and only a raw spec's strings reach here that
- * way.
+ * catalog module the runtime runs takes what it registers from the registries
+ * the real menu is built from; one it does not run is a store entry with the
+ * command that installs it. An id the catalog lacks and a catalog id listed
+ * again are left out: the spec is refused for either.
  */
 export function moduleStates(
   modules: readonly MockupSpecModule[],
+  context: ModuleContext,
 ): MockupModule[] {
-  const catalog = bundledCatalog();
   const seen = new Set<string>();
   return modules.flatMap((entry): MockupModule[] => {
     if (!isCatalogModule(entry)) {
       return [
         {
+          kind: "custom",
           id: entry.id,
           title: entry.title,
           icon: entry.icon ?? DEFAULT_MODULE_ICON,
           ...(entry.description !== undefined && {
             description: entry.description,
           }),
-          widgets: [],
-          settings: [],
         },
       ];
     }
-    const found = catalog.find((candidate) => candidate.id === entry);
-    const manifest = manifestOf(entry);
-    if (!found || !manifest || seen.has(entry)) return [];
+    const found = context.catalog.find((candidate) => candidate.id === entry);
+    if (!found || seen.has(entry)) return [];
     seen.add(entry);
+    const owners = runningModuleIds(found.package, context.runtime);
+    if (owners.size > 0) return [installedModule(found, owners, context)];
     return [
       {
+        kind: "catalog",
+        installed: false,
         id: found.id,
-        title: manifest.title,
-        icon: found.icon,
-        description: manifest.description,
         package: found.package,
-        ...(manifest.tenancy && { tenancy: true }),
-        widgets: manifest.widgets.map(drawnWidget),
-        settings: manifest.settings,
+        icon: found.icon,
+        title: `${CATALOG_I18N_PREFIX}.${found.id}.title`,
+        ...(found.description !== undefined && {
+          description: found.description,
+        }),
+        command: installCommand(found.package),
       },
     ];
   });
 }
 
 /** Whether a module of `modules` makes the app multi-tenant, so the viewer shows it in SaaS mode. */
-export function hasTenancy(modules: readonly MockupSpecModule[]): boolean {
-  return moduleStates(modules).some((module) => module.tenancy === true);
+export function hasTenancy(modules: readonly MockupModule[]): boolean {
+  return modules.some(
+    (module) =>
+      module.kind === "catalog" && module.installed && module.tenancy === true,
+  );
 }
 
-/** A catalog module a spec lists, with the npm package that installs it. */
-export interface ListedCatalogModule {
-  id: string;
-  package: string;
+/** What a spec's `modules` make of a compile: their states, what refuses the spec, and what it only warns of. */
+export interface CompiledModules {
+  modules: MockupModule[];
+  issues: MockupIssue[];
+  warnings: MockupWarning[];
+}
+
+/**
+ * The modules of a spec read against `context`: their states, an issue for an
+ * id the catalog lacks or a custom module on a catalog id, and a warning for
+ * each catalog module the project does not run, with the command that adds it.
+ */
+export function compileModules(
+  modules: readonly MockupSpecModule[],
+  context: ModuleContext,
+): CompiledModules {
+  const states = moduleStates(modules, context);
+  const issues = catalogModuleIssues(modules, context.catalog).map(
+    ({ path, message }) => ({ path: jsonPointer(path), message }),
+  );
+  const warnings = modules.flatMap((entry, index): MockupWarning[] => {
+    if (!isCatalogModule(entry)) return [];
+    const found = context.catalog.find((candidate) => candidate.id === entry);
+    if (found === undefined) return [];
+    const reason = uninstalledModuleReason(
+      { id: found.id, package: found.package },
+      context,
+    );
+    if (reason === undefined) return [];
+    const path = jsonPointer(["modules", index]);
+    const remedy = context.declarations.has(found.id)
+      ? "do what the warning says"
+      : `ask the user, then call mockup_install_modules with approved: true, which runs \`${installCommand(found.package)}\``;
+    return [
+      {
+        path,
+        message: reason,
+        fix: `${remedy}, or remove the module, { "op": "remove", "path": "${path}" }`,
+      },
+    ];
+  });
+  return { modules: states, issues, warnings };
 }
 
 /**
  * The catalog modules a raw spec's `modules` lists, in its order, each with
- * its package. A custom module and an id the catalog lacks are left out.
+ * its package. A custom module, an id `catalog` lacks and an id listed again
+ * are left out.
  */
-export function listedCatalogModules(modules: unknown): ListedCatalogModule[] {
+export function listedCatalogModules(
+  modules: unknown,
+  catalog: ReadonlyArray<{ id: string; package: string }>,
+): ListedCatalogModule[] {
   const ids = z
     .array(z.unknown())
     .catch([])
@@ -105,9 +237,11 @@ export function listedCatalogModules(modules: unknown): ListedCatalogModule[] {
       const id = z.string().safeParse(entry);
       return id.success ? [id.data] : [];
     });
-  return moduleStates(ids).flatMap((module) =>
-    module.package === undefined
-      ? []
-      : [{ id: module.id, package: module.package }],
-  );
+  const seen = new Set<string>();
+  return ids.flatMap((id) => {
+    const found = catalog.find((candidate) => candidate.id === id);
+    if (!found || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id: found.id, package: found.package }];
+  });
 }

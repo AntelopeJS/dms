@@ -1,48 +1,91 @@
-import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
+import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isOptionalString, isRecord } from "./recordGuards";
 
-/** A settings page a module adds under `/settings`: its full page id, its title and its icon. */
-export interface MockupModuleSettingsPage {
+/** The root a module registers with `RegisterModule`, as the runtime holds it. */
+export interface MockupModuleRoot {
   id: string;
+  /** As registered, an i18n key (`$…`) included. */
   title: string;
-  icon: string;
+  icon?: string;
+  description?: string;
 }
 
-/** Where in the sidebar a module's widget sits. */
-export type MockupWidgetPosition = "above-search" | "below-search";
+/** A page an installed module owns outside `/settings`. */
+export interface MockupModulePage {
+  /** The page's full id, such as `saas.billing`. */
+  id: string;
+  title: string;
+  icon?: string;
+  description?: string;
+  /** The full id of the category the page is filed under. */
+  category?: string;
+  /** The keys of the blocks the page declares. */
+  blocks: string[];
+}
 
-/**
- * A widget an installed module puts in the sidebar. Its `id` is the id of the
- * real widget it stands for, so the sidebar hides that one in its favour.
- */
-export type MockupModuleWidget =
-  | { id: string; kind: "workspace-switcher"; position: MockupWidgetPosition }
-  | {
-      id: string;
-      kind: "sketch";
-      title?: string;
-      /** Checked markup: empty when the manifest's was refused. */
-      html: string;
-      css?: string;
-      /** Frame height in CSS pixels. */
-      height?: number;
-      position: MockupWidgetPosition;
-    };
+/** A page extension an installed module registers: its name and the full id of the page it extends. */
+export interface MockupModuleExtension {
+  name: string;
+  target: string;
+}
 
-/** A module the mockup installs, as the module store and the sidebar draw it. */
-export interface MockupModule {
-  /** The catalog id, or the id of the module the spec defines. */
+/** A category or a page an installed module adds under the settings root. */
+export interface MockupModuleSetting {
+  /** The entry's full id, such as `settings.workspace.billing`. */
+  id: string;
+  title: string;
+  icon?: string;
+  kind: "category" | "page";
+  /** The full id of the category it is filed under. */
+  category?: string;
+}
+
+/** A module the spec defines. */
+export interface MockupCustomModule {
+  kind: "custom";
   id: string;
   title: string;
   icon: string;
   description?: string;
-  /** The npm package building the mockup installs; a spec's own module has none. */
-  package?: string;
-  /** Installing the module makes the app multi-tenant: the viewer shows SaaS mode. */
-  tenancy?: true;
-  widgets: MockupModuleWidget[];
-  settings: MockupModuleSettingsPage[];
 }
+
+/** A catalog module the project does not run: what the store offers, and the command that installs it. */
+export interface MockupMissingModule {
+  kind: "catalog";
+  installed: false;
+  /** The catalog id, which is the id of the module's `RegisterModule` root. */
+  id: string;
+  package: string;
+  icon: string;
+  /** The store's i18n key for the module's name. */
+  title: string;
+  /** The package's npm description, when npm can say. */
+  description?: string;
+  /** `ajs project modules add <package>`. */
+  command: string;
+}
+
+/** A catalog module the project runs, with what it registers in the DMS runtime. */
+export interface MockupInstalledModule {
+  kind: "catalog";
+  installed: true;
+  id: string;
+  package: string;
+  icon: string;
+  /** The module root's title, as registered. */
+  title: string;
+  description?: string;
+  /** The module owns a tenant access gate: the viewer shows the app in SaaS mode. */
+  tenancy?: true;
+  root?: MockupModuleRoot;
+  pages: MockupModulePage[];
+  extensions: MockupModuleExtension[];
+  settings: MockupModuleSetting[];
+}
+
+/** A module the mockup lists, as the module store and the sidebar draw it. */
+export type MockupModule =
+  MockupCustomModule | MockupMissingModule | MockupInstalledModule;
 
 /** Where in the menu an extended page is listed. */
 export type MockupExtensionMenu = "app" | "settings" | { module: string };
@@ -59,53 +102,109 @@ export type MockupPagePlace =
   | { kind: "settings" }
   | { kind: "extension"; target: string; menu: MockupExtensionMenu };
 
-function isWidgetPosition(
-  value: Parameters<typeof isString>[0],
-): value is MockupWidgetPosition {
-  return value === "above-search" || value === "below-search";
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
 }
 
-function isModuleWidget(value: unknown): value is MockupModuleWidget {
-  if (!isRecord(value) || !isString(value.id)) return false;
-  if (!isWidgetPosition(value.position)) return false;
-  if (value.kind === "workspace-switcher") return true;
-  return (
-    value.kind === "sketch" &&
-    isString(value.html) &&
-    isOptionalString(value.title) &&
-    isOptionalString(value.css) &&
-    (value.height === undefined || isNumber(value.height))
-  );
-}
-
-function isSettingsPage(value: unknown): value is MockupModuleSettingsPage {
+function isModuleRoot(value: unknown): value is MockupModuleRoot {
   return (
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
-    isString(value.icon)
+    isOptionalString(value.icon) &&
+    isOptionalString(value.description)
+  );
+}
+
+function isModulePage(value: unknown): value is MockupModulePage {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isOptionalString(value.icon) &&
+    isOptionalString(value.description) &&
+    isOptionalString(value.category) &&
+    isStringList(value.blocks)
+  );
+}
+
+function isModuleExtension(value: unknown): value is MockupModuleExtension {
+  return isRecord(value) && isString(value.name) && isString(value.target);
+}
+
+function isModuleSetting(value: unknown): value is MockupModuleSetting {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isOptionalString(value.icon) &&
+    (value.kind === "category" || value.kind === "page") &&
+    isOptionalString(value.category)
+  );
+}
+
+function isInstalledModule(value: unknown): value is MockupInstalledModule {
+  return (
+    isRecord(value) &&
+    value.kind === "catalog" &&
+    value.installed === true &&
+    isString(value.id) &&
+    isString(value.package) &&
+    isString(value.icon) &&
+    isString(value.title) &&
+    isOptionalString(value.description) &&
+    (value.tenancy === undefined || value.tenancy === true) &&
+    (value.root === undefined || isModuleRoot(value.root)) &&
+    Array.isArray(value.pages) &&
+    value.pages.every(isModulePage) &&
+    Array.isArray(value.extensions) &&
+    value.extensions.every(isModuleExtension) &&
+    Array.isArray(value.settings) &&
+    value.settings.every(isModuleSetting)
+  );
+}
+
+function isMissingModule(value: unknown): value is MockupMissingModule {
+  return (
+    isRecord(value) &&
+    value.kind === "catalog" &&
+    value.installed === false &&
+    isString(value.id) &&
+    isString(value.package) &&
+    isString(value.icon) &&
+    isString(value.title) &&
+    isOptionalString(value.description) &&
+    isString(value.command)
+  );
+}
+
+function isCustomModule(value: unknown): value is MockupCustomModule {
+  return (
+    isRecord(value) &&
+    value.kind === "custom" &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isString(value.icon) &&
+    isOptionalString(value.description)
   );
 }
 
 function isModule(value: unknown): value is MockupModule {
   return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.title) &&
-    isString(value.icon) &&
-    isOptionalString(value.description) &&
-    isOptionalString(value.package) &&
-    (value.tenancy === undefined || value.tenancy === true) &&
-    Array.isArray(value.widgets) &&
-    value.widgets.every(isModuleWidget) &&
-    Array.isArray(value.settings) &&
-    value.settings.every(isSettingsPage)
+    isCustomModule(value) || isMissingModule(value) || isInstalledModule(value)
   );
 }
 
-/** Whether `value` is a list of installed modules, each read. */
+/** Whether `value` is a list of the mockup's modules, each read. */
 export function isMockupModules(value: unknown): value is MockupModule[] {
   return Array.isArray(value) && value.every(isModule);
+}
+
+/** Whether a module makes the app multi-tenant, so the viewer shows it in SaaS mode: it runs, and owns a tenant access gate. */
+export function providesTenancy(module: MockupModule): boolean {
+  return (
+    module.kind === "catalog" && module.installed && module.tenancy === true
+  );
 }
 
 function isExtensionMenu(value: unknown): value is MockupExtensionMenu {

@@ -287,6 +287,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     te: () => false,
     locale,
   }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
+  }));
   const route = reactive({
     path: "/mockup",
     query: options.query ?? { name: "demo", page: "orders" },

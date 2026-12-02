@@ -4,9 +4,16 @@ import {
   compileSpec,
   type Json,
   type JsonObject,
+  compileModules,
   mockupNameSchema,
+  moduleStates,
   parseSpec,
 } from "../../../mockup";
+import {
+  moduleContext,
+  SAAS_MODULE_ID,
+  saasRegistry,
+} from "../../helpers/mockup-modules";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -27,6 +34,15 @@ function issuesOf(spec: JsonObject): Array<{ path: string; message: string }> {
 
 function pathsOf(spec: JsonObject): string[] {
   return issuesOf(spec).map((issue) => issue.path);
+}
+
+/** Where a spec's modules are refused: by the parse, else by the catalog it is read against. */
+function moduleIssuePathsOf(spec: JsonObject): string[] {
+  const read = parseSpec(JSON.stringify(spec));
+  if (!read.ok) return read.issues.map((issue) => issue.path);
+  return compileModules(read.spec.modules ?? [], moduleContext()).issues.map(
+    (issue) => issue.path,
+  );
 }
 
 function compiled(spec: JsonObject): CompiledSpec {
@@ -146,16 +162,18 @@ describe("[unit] mockup module pages", () => {
   });
 
   it("keeps refusing an unknown catalog id, a module listed twice and a custom module with a catalog id (fails when the module list is no longer checked)", () => {
-    expect(pathsOf(specOf(["saas", "billing"], []))).to.deep.equal([
+    expect(moduleIssuePathsOf(specOf(["saas", "billing"], []))).to.deep.equal([
       "/modules/1",
     ]);
-    expect(pathsOf(specOf(["saas", "saas"], []))).to.deep.equal(["/modules/1"]);
-    expect(
-      pathsOf(specOf([FLEET, { id: "fleet", title: "Again" }], [])),
-    ).to.deep.equal(["/modules/1/id"]);
-    expect(pathsOf(specOf([{ id: "saas", title: "Mine" }], []))).to.deep.equal([
-      "/modules/0/id",
+    expect(moduleIssuePathsOf(specOf(["saas", "saas"], []))).to.deep.equal([
+      "/modules/1",
     ]);
+    expect(
+      moduleIssuePathsOf(specOf([FLEET, { id: "fleet", title: "Again" }], [])),
+    ).to.deep.equal(["/modules/1/id"]);
+    expect(
+      moduleIssuePathsOf(specOf([{ id: "saas", title: "Mine" }], [])),
+    ).to.deep.equal(["/modules/0/id"]);
   });
 });
 
@@ -200,51 +218,52 @@ describe("[unit] mockup module page compiling", () => {
     ]);
   });
 
-  it("states each installed module from its manifest or its spec entry, in the spec's order, with no page list (fails when a module still lists pages, or the order or the package is lost)", () => {
-    const result = compiled(specOf(["saas", "mailing", FLEET], []));
+  it("states each module of the spec in its order: a running catalog module from what it registers, a missing one as the store entry with its command, a custom one from its entry (fails when the order or a state's kind is lost, or a missing module is drawn as installed)", () => {
+    const read = parseSpec(
+      JSON.stringify(specOf(["saas", "mailing", FLEET], [])),
+    );
+    if (!read.ok) throw new Error(JSON.stringify(read.issues));
+    const states = moduleStates(
+      read.spec.modules ?? [],
+      moduleContext({
+        running: ["saas"],
+        registry: saasRegistry(SAAS_MODULE_ID),
+      }),
+    );
 
-    expect(result.issues).to.deep.equal([]);
     expect(
-      result.modules?.map(({ id, title, icon, package: pkg, tenancy }) => ({
-        id,
-        title,
-        icon,
-        pkg,
-        tenancy,
-      })),
+      states.map((state) => [
+        state.id,
+        state.kind,
+        state.kind === "catalog" ? state.installed : null,
+      ]),
     ).to.deep.equal([
-      {
-        id: "saas",
-        title: "SaaS",
-        icon: "i-ph-buildings",
-        pkg: "@antelopejs/dms-saas",
-        tenancy: true,
-      },
-      {
-        id: "mailing",
-        title: "Mailing",
-        icon: "i-ph-envelope-simple",
-        pkg: "@antelopejs/dms-mailing",
-        tenancy: undefined,
-      },
-      {
-        id: "fleet",
-        title: "Fleet",
-        icon: "i-ph-truck",
-        pkg: undefined,
-        tenancy: undefined,
-      },
+      ["saas", "catalog", true],
+      ["mailing", "catalog", false],
+      ["fleet", "custom", null],
     ]);
-    const saas = result.modules?.[0];
-    expect(saas?.widgets.map((widget) => widget.id)).to.deep.equal([
-      "saas:workspace-switcher",
-    ]);
-    expect(saas?.settings.map((entry) => entry.id)).to.include(
-      "settings.workspace.general",
-    );
-    expect(result.modules?.every((entry) => !("pages" in entry))).to.equal(
-      true,
-    );
+    expect(states[0]).to.include({
+      installed: true,
+      title: "SaaS",
+      icon: "i-ph-buildings",
+      package: "@antelopejs/dms-saas",
+      tenancy: true,
+    });
+    expect(states[1]).to.deep.equal({
+      kind: "catalog",
+      installed: false,
+      id: "mailing",
+      package: "@antelopejs/dms-mailing",
+      icon: "i-ph-envelope-simple",
+      title: "$modules.store.catalog.mailing.title",
+      command: "ajs project modules add @antelopejs/dms-mailing",
+    });
+    expect(states[2]).to.deep.equal({
+      kind: "custom",
+      id: "fleet",
+      title: "Fleet",
+      icon: "i-ph-truck",
+    });
   });
 
   it("draws no page of a catalog module the spec lists but adds nothing to (fails when an installed module brings its own pages into the viewer)", () => {
@@ -254,18 +273,18 @@ describe("[unit] mockup module page compiling", () => {
   });
 
   it("gives a custom module the default icon, no package and its description (fails when a custom module borrows a catalog module's fields)", () => {
-    const result = compiled(
-      specOf([{ id: "fleet", title: "Fleet", description: "Vans" }], []),
+    const states = moduleStates(
+      [{ id: "fleet", title: "Fleet", description: "Vans" }],
+      moduleContext(),
     );
 
-    expect(result.modules).to.deep.equal([
+    expect(states).to.deep.equal([
       {
+        kind: "custom",
         id: "fleet",
         title: "Fleet",
         icon: "i-ph-squares-four",
         description: "Vans",
-        widgets: [],
-        settings: [],
       },
     ]);
   });

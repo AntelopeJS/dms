@@ -497,6 +497,7 @@ function describesSafeMode(): void {
         mockup_resolve_annotation: "builder",
         mockup_read_spec: "read",
         mockup_module_catalog: "read",
+        mockup_install_modules: "project",
         mockup_write_spec: "builder",
         mockup_patch_spec: "builder",
         mockup_from_page: "builder",

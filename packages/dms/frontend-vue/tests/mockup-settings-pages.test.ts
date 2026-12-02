@@ -20,39 +20,52 @@ import {
   settingsNavigation,
 } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
 import { overviewSections } from "../layers/dms-ui/app/entries/utils/mockupOverviewSections";
+import {
+  customModule,
+  installedModule,
+} from "./helpers/mockup-module-fixtures";
 
-const SAAS: MockupModule = {
+const SAAS: MockupModule = installedModule({
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
-  widgets: [],
   settings: [
-    { id: "settings.workspace.general", title: "General", icon: "i-ph-gear" },
+    {
+      id: "settings.workspace.general",
+      title: "General",
+      icon: "i-ph-gear",
+      kind: "page",
+      category: "settings.workspace",
+    },
     {
       id: "settings.workspace.billing",
       title: "Billing",
       icon: "i-ph-credit-card",
+      kind: "page",
+      category: "settings.workspace",
     },
   ],
-};
-const MAILING: MockupModule = {
+});
+const MAILING: MockupModule = installedModule({
   id: "mailing",
   title: "Mailing",
   icon: "i-ph-envelope",
   package: "@antelopejs/dms-mailing",
-  widgets: [],
   settings: [
-    { id: "settings.mailing.senders", title: "Senders", icon: "i-ph-at" },
+    {
+      id: "settings.mailing.senders",
+      title: "Senders",
+      icon: "i-ph-at",
+      kind: "page",
+    },
   ],
-};
-const FLEET: MockupModule = {
+});
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 type NavigationPage = Pick<
   MockupPageState,

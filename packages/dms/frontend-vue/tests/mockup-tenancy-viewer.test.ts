@@ -21,6 +21,11 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import {
+  customModule,
+  installedModule,
+  missingModule,
+} from "./helpers/mockup-module-fixtures";
 
 const FIXTURES = "/api/mockup/demo/pages/orders/fixtures/orders";
 
@@ -33,28 +38,18 @@ const ORDERS_TREE: PreviewNode[] = [
 
 const PAGES = [mockupPage({ tree: ORDERS_TREE })];
 
-const SAAS: MockupModule = {
+const SAAS: MockupModule = installedModule({
   id: "saas",
   title: "SaaS",
   icon: "i-ph-buildings",
   package: "@antelopejs/dms-saas",
   tenancy: true,
-  widgets: [
-    {
-      id: "saas:workspace-switcher",
-      kind: "workspace-switcher",
-      position: "above-search",
-    },
-  ],
-  settings: [],
-};
-const FLEET: MockupModule = {
+});
+const FLEET: MockupModule = customModule({
   id: "fleet",
   title: "Fleet",
   icon: "i-ph-truck",
-  widgets: [],
-  settings: [],
-};
+});
 
 const TENANTS = [
   { id: "acme", name: "Acme Logistics", plan: "Pro" },
@@ -147,13 +142,6 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
       active: "acme",
       hidden: [{ entity: "orders", shown: 2, total: 3 }],
     });
-    expect(navigationOf(message).moduleWidgets).toEqual([
-      {
-        id: "saas:workspace-switcher",
-        kind: "workspace-switcher",
-        position: "above-search",
-      },
-    ]);
   });
 
   it("selects the first tenant while no page is open, on the Overview that opens the viewer, so the first page opened is drawn for it with no pick made (fails when SaaS mode needs a page to be open)", async () => {
@@ -166,7 +154,6 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
 
     const message = lastRender();
     expect(navigationOf(message).workspace?.active).toBe("acme");
-    expect(navigationOf(message).moduleWidgets).toHaveLength(1);
   });
 
   it("starts on the tenant the page's query names, and on the first when it names none the spec lists (fails when the query is ignored or an unknown id stays active)", async () => {
@@ -181,7 +168,15 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
   it("is not tied to the saas id: any installed module with tenancy turns it on (fails when the viewer looks for one module id)", async () => {
     await mount({
       ...SAAS_STATE,
-      modules: [{ ...FLEET, tenancy: true as const }],
+      modules: [
+        installedModule({
+          id: "billing-suite",
+          title: "Billing suite",
+          icon: "i-ph-receipt",
+          package: "@acme/dms-billing-suite",
+          tenancy: true,
+        }),
+      ],
     });
 
     expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
@@ -226,13 +221,29 @@ describe("SaaS mode of a mockup that installs a module with tenancy", () => {
     expect(navigationOf(lastRender()).workspace?.active).toBe("acme");
   });
 
-  it("draws the module's widgets without a switcher feed or tenant URLs for a spec that lists no tenant (fails when SaaS mode needs tenants to draw the widgets)", async () => {
+  it("draws no workspace and no tenant URLs for a spec that lists no tenant, while a module still has tenancy (fails when SaaS mode needs tenants to draw the page)", async () => {
     await mount({ ...SAAS_STATE, tenants: undefined });
 
     const message = lastRender();
     expect(fetchUrlOf(message)).toBe(`${FIXTURES}/rows`);
     expect(navigationOf(message).workspace).toBeUndefined();
-    expect(navigationOf(message).moduleWidgets).toHaveLength(1);
+  });
+
+  it("stays out of SaaS mode while the module that owns the tenant gate is not installed (fails when a module that is only listed makes the app multi-tenant)", async () => {
+    await mount({
+      ...SAAS_STATE,
+      modules: [
+        missingModule({
+          id: "saas",
+          title: "$modules.store.catalog.saas.title",
+          icon: "i-ph-buildings",
+          package: "@antelopejs/dms-saas",
+        }),
+      ],
+    });
+
+    expect(fetchUrlOf(lastRender())).toBe(`${FIXTURES}/rows`);
+    expect(navigationOf(lastRender()).workspace).toBeUndefined();
   });
 
   it("leaves SaaS mode when no installed module has tenancy any more (fails when the mode outlives the module)", async () => {
