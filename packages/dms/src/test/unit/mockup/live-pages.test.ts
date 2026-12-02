@@ -216,6 +216,22 @@ describe("[unit] a registered page read for the spec that extends it", () => {
     ]);
   });
 
+  it("keeps the extensions of the DMS and of a module that runs a catalog package, and drops those of the project's own module, of a module the catalog does not know and of none (fails when the DMS's own extension, or a working copy of a catalog module, is dropped, or an unowned extension is kept)", () => {
+    const keep = shippedExtensions(TEST_CATALOG, [
+      runningModule("@antelopejs/dms", "dms-runtime"),
+      runningModule("@antelopejs/dms-media", "media-working-copy"),
+      runningModule("my-app", PROJECT_MODULE),
+      runningModule("@acme/dms-extra", "acme-extra"),
+    ]);
+
+    expect(keep("dms-runtime")).to.equal(true);
+    expect(keep("media-working-copy")).to.equal(true);
+    expect(keep(PROJECT_MODULE)).to.equal(false);
+    expect(keep("acme-extra")).to.equal(false);
+    expect(keep("not-running")).to.equal(false);
+    expect(keep(undefined)).to.equal(false);
+  });
+
   it("draws the spec's blocks once and page_verify pairs every drawn block with the built page's, where reading the built extension too draws the block twice and leaves one missing (fails when the build's own extension is read back into the target)", async () => {
     const id = await registerBuiltTarget("lp-doubled");
     const served = (await readRegisteredPage(id))?.components ?? [];
