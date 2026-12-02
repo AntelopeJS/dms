@@ -15,6 +15,11 @@ function renderFailures(render: ViewportRender): string[] {
   return [
     ...blocks,
     ...(layout.horizontalOverflow ? [`${at} the page scrolls sideways`] : []),
+    ...(render.fixtures > 0
+      ? [
+          `${at} ${render.fixtures} value${render.fixtures === 1 ? "" : "s"} marked as sample data (data-fixture) still show`,
+        ]
+      : []),
     ...layout.overlappingBlocks.map(
       ([a, b]) => `${at} blocks ${a} and ${b} overlap`,
     ),

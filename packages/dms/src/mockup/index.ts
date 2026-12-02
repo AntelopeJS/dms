@@ -32,6 +32,7 @@ export * from "./compositions";
 export * from "./convert-component";
 export * from "./definitions-watch";
 export * from "./design-routes";
+export * from "./example";
 export * from "./files";
 export * from "./from-page";
 export * from "./from-page-sketch";

@@ -12,6 +12,13 @@ declare module "virtual:dms-design/resolved" {
   export default resolved;
 }
 
+declare module "virtual:dms-design/public" {
+  import type { DmsDesignPublic } from "#dms-layout/app/build/types/dms-design";
+
+  const vocabulary: DmsDesignPublic;
+  export default vocabulary;
+}
+
 declare module "vite/types/customEvent.d.ts" {
   import type { DmsDesignChange } from "#dms-layout/app/build/types/dms-design";
 

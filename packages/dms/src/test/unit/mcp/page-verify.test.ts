@@ -97,6 +97,7 @@ function readsPageBlocks(): void {
       viewportWidth: 1440,
       documentWidth: 1440,
       dataBlocks: [{ path: "total", type: "KpiCard", state: "stale" }],
+      fixtures: 0,
     };
     expect(
       readDataBlocks(probe, "desktop").map((entry) => [
@@ -264,7 +265,7 @@ function checksRolesAndListsFailures(): void {
     );
   });
 
-  it("lists one line per failed check and none for the checks that passed", () => {
+  it("lists one line per failed check, a sample value left on the page included, and none for the checks that passed", () => {
     const report = emptyReport();
     report.render.viewports.push({
       viewport: "mobile",
@@ -280,6 +281,7 @@ function checksRolesAndListsFailures(): void {
         },
         { ...block("wide", "dms-grid-block"), visible: false },
       ],
+      fixtures: 2,
       layout: {
         horizontalOverflow: true,
         overflowingBlocks: [],
@@ -324,6 +326,7 @@ function checksRolesAndListsFailures(): void {
       "mobile: block chart (dms-chart-card) is missing",
       "mobile: block wide (dms-grid-block) reaches outside the page width",
       "mobile: the page scrolls sideways",
+      "mobile: 2 values marked as sample data (data-fixture) still show",
       "data: TableView at orders is empty (reads /api/orders)",
       'form: form "New order": no form opened on click',
       "permissions: role Support should be refused but the page rendered",
