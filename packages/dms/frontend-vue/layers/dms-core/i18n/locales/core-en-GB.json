@@ -390,9 +390,9 @@
       "contains": "An ideal password must contain:",
       "upercase": "At least one uppercase letter",
       "number": "At least one number",
-      "special": "At least one special character",
-      "min": "At least 8 characters",
-      "allowed_only": "Only letters, digits and allowed special characters"
+      "special": "At least one special character (symbol, punctuation or space)",
+      "min": "Between 8 and 128 characters",
+      "allowed_only": "No control characters (tab, line break)"
     },
     "error": {
       "length_code_error": "The code must be 24 characters",

@@ -1,29 +1,25 @@
 import { z } from "zod";
 import type { Ref, ComputedRef } from "vue";
+import {
+  isPasswordCompliant,
+  normalizePassword,
+  PASSWORD_RULES,
+  type PasswordRuleId,
+} from "@antelopejs/interface-dms/auth/password";
 
 export interface PasswordRequirement {
   met: boolean;
   text: string;
 }
 
-const MIN_PASSWORD_LENGTH = 8;
-const ALLOWED_SPECIAL_CHARS = "@$!%*?&";
-const ALLOWED_CHARS_REGEX = /^[a-z\d@$!%*?&]+$/i;
-
-const PASSWORD_REQUIREMENTS = [
-  { regex: /.{8,}/, messageKey: "form.password_strength.min" },
-  { regex: /[A-Z]/, messageKey: "form.password_strength.upercase" },
-  { regex: /\d/, messageKey: "form.password_strength.number" },
-  {
-    regex: /[@$!%*?&]/,
-    messageKey: "form.password_strength.special",
-    suffix: ` (${ALLOWED_SPECIAL_CHARS})`,
-  },
-  {
-    regex: ALLOWED_CHARS_REGEX,
-    messageKey: "form.password_strength.allowed_only",
-  },
-];
+/** The i18n key that words each rule of the shared password policy. */
+const RULE_MESSAGE_KEYS: Record<PasswordRuleId, string> = {
+  length: "form.password_strength.min",
+  uppercase: "form.password_strength.upercase",
+  digit: "form.password_strength.number",
+  special: "form.password_strength.special",
+  characters: "form.password_strength.allowed_only",
+};
 
 const SCORE_THRESHOLDS = {
   error: 1,
@@ -40,24 +36,24 @@ type StrengthColor =
   | "neutral";
 
 const PASSWORD_REQUIRED = { message: "$dms.field_errors.required" };
-const PASSWORD_RULES = { message: "$dms.field_errors.password_rules" };
+const PASSWORD_NOT_COMPLIANT = { message: "$dms.field_errors.password_rules" };
 
+/**
+ * The rule of a new password, the one the backend enforces. It keeps what was
+ * typed: the backend normalizes the password before it hashes it.
+ */
 export const passwordSchema = z
   .string(PASSWORD_REQUIRED)
   .min(1, PASSWORD_REQUIRED)
-  .min(MIN_PASSWORD_LENGTH, PASSWORD_RULES)
-  .regex(/[A-Z]/, PASSWORD_RULES)
-  .regex(/\d/, PASSWORD_RULES)
-  .regex(/[@$!%*?&]/, PASSWORD_RULES)
-  .regex(ALLOWED_CHARS_REGEX, PASSWORD_RULES);
+  .refine(isPasswordCompliant, PASSWORD_NOT_COMPLIANT);
 
 export function usePasswordStrength(password: Ref<string>) {
   const { t } = useI18n();
 
   const strength: ComputedRef<PasswordRequirement[]> = computed(() =>
-    PASSWORD_REQUIREMENTS.map((req) => ({
-      met: req.regex.test(password.value || ""),
-      text: t(req.messageKey) + (req.suffix ?? ""),
+    PASSWORD_RULES.map((rule) => ({
+      met: rule.test(normalizePassword(password.value || "")),
+      text: t(RULE_MESSAGE_KEYS[rule.id]),
     })),
   );
 
