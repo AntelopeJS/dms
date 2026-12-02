@@ -20,12 +20,14 @@ import {
   type JsonWritable,
   type JsonWritableObject,
 } from "./json";
+import { LIVE_API_PREFIX } from "./previewFixturesOnly";
 import {
-  LIVE_API_PREFIX,
-  MOCKUP_ROUTES,
-  SITE_API_ROUTES,
-} from "./previewFixturesOnly";
-import { startsWithUrlToken } from "./urlVariables";
+  findRefusedOption,
+  FIXTURES_OPTION_RULES,
+  LIVE_OPTION_RULES,
+  OPTION_RULES,
+  type OptionRule,
+} from "./previewOptionRules";
 
 /**
  * A block the project's own page serves: the compiler marks it on a node it
@@ -138,8 +140,6 @@ export const PREVIEW_THEMES: readonly PreviewTheme[] = ["light", "dark"];
 
 /** What every layout path of a preview tree starts with: `block-<root index>`. */
 export const PREVIEW_ROOT_ID_PREFIX = "block-";
-const RELATIVE_PATH_PATTERN = /^\/(?![/\\])/;
-const SAFE_METHODS = new Set(["GET", "HEAD"]);
 const ROUTE_SOURCE_OPTION = "source";
 const BASE64_PADDING_LENGTH = 4;
 
@@ -262,120 +262,6 @@ export function decodePreviewState(param: string): PreviewState | undefined {
   } catch {
     return undefined;
   }
-}
-
-/**
- * A URL a block may fetch from the preview: a path of this site. Anything
- * with a scheme or a host (`https://…`, `//host/…`, `/\host`) would let an
- * embedding page make the preview call out with the visitor's cookies.
- */
-export function isRelativePath(url: string): boolean {
-  return RELATIVE_PATH_PATTERN.test(url);
-}
-
-/** A method a block may load with: it reads, so loading the page changes nothing. */
-export function isReadMethod(method: string): boolean {
-  return SAFE_METHODS.has(method.toUpperCase());
-}
-
-interface OptionRule {
-  issue: PreviewIssueKey;
-  /** Matches the option keys the rule applies to. */
-  key: RegExp;
-  isAllowed: (value: string) => boolean;
-}
-
-const FRAME_ORIGIN = "http://frame.invalid";
-
-/**
- * Whether `url`, a path of this site, reaches a route of the site's API that
- * is not the mockup's own, as the browser resolves it: dot segments and
- * percent-encoding applied, so `/api/mockup/../users` and `/%61pi/users` are
- * the `/api/users` they request. A URL that does not parse reaches it.
- */
-export function reachesSiteApi(url: string): boolean {
-  try {
-    const decoded = decodeURIComponent(new URL(url, FRAME_ORIGIN).pathname);
-    const { pathname } = new URL(decoded, FRAME_ORIGIN);
-    return (
-      !pathname.startsWith(MOCKUP_ROUTES) &&
-      SITE_API_ROUTES.some((route) => pathname.startsWith(route))
-    );
-  } catch {
-    return true;
-  }
-}
-
-/**
- * What a tree an embedding page hands over may not make the preview do with
- * the visitor's session: call another site, or write on load (`fetchUrl`
- * read with `POST`). A user action (a form's submit) stays the user's.
- */
-function optionRules(isUrlAllowed: (url: string) => boolean): OptionRule[] {
-  return [
-    urlRule(isUrlAllowed),
-    { issue: "unsafe_method", key: /urlmethod$/i, isAllowed: isReadMethod },
-  ];
-}
-
-function urlRule(isAllowed: (url: string) => boolean): OptionRule {
-  return { issue: "unsafe_url", key: /(url|^location)$/i, isAllowed };
-}
-
-/** The rules of a node the spec or an embedding page writes: relative paths, read on load. */
-const OPTION_RULES = optionRules(isRelativePath);
-
-/** The rules of such a node in a fixtures-only frame, which also keeps it off the routes of the site's API but the mockup's own. */
-const FIXTURES_OPTION_RULES = optionRules(
-  (url) => isRelativePath(url) && !reachesSiteApi(url),
-);
-
-/**
- * The rules of a real block of a registered page: the URLs it may read are the
- * relative paths of its page and its module, and the templates its block fills
- * per row or per route (`{{row.invoiceUrl}}`), which start with a token and so
- * name no foreign address themselves. A foreign literal stays refused. It loads
- * with the method its page declares, as on the real page: a list read with
- * `POST`, as the members table is.
- */
-const LIVE_OPTION_RULES = [
-  urlRule((url) => isRelativePath(url) || startsWithUrlToken(url)),
-];
-
-/** An option value the preview refuses, with the rule refusing it. */
-export interface RefusedOption {
-  issue: PreviewIssueKey;
-  value: string;
-}
-
-function refuseEntry(
-  key: string,
-  entry: Parameters<typeof isString>[0],
-  rules: readonly OptionRule[],
-): RefusedOption | undefined {
-  if (!isString(entry) || entry === "") return undefined;
-  const rule = rules.find(
-    (candidate) => candidate.key.test(key) && !candidate.isAllowed(entry),
-  );
-  return rule ? { issue: rule.issue, value: entry } : undefined;
-}
-
-/** The first option, at any depth, a rule of `rules` refuses: {@link OPTION_RULES} by default. */
-export function findRefusedOption(
-  value: Parameters<typeof isRecord>[0],
-  rules: readonly OptionRule[] = OPTION_RULES,
-): RefusedOption | undefined {
-  const entries: Array<[string, unknown]> = Array.isArray(value)
-    ? value.map((entry) => ["", entry])
-    : isRecord(value)
-      ? Object.entries(value)
-      : [];
-  for (const [key, entry] of entries) {
-    const refused =
-      refuseEntry(key, entry, rules) ?? findRefusedOption(entry, rules);
-    if (refused) return refused;
-  }
-  return undefined;
 }
 
 /** Same comparison as the engine's: case, separators and `dms` prefix aside. */

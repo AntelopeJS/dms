@@ -13,7 +13,6 @@ import {
   type PreviewState,
   type PreviewTheme,
   type PreviewTree,
-  withoutLiveNodes,
 } from "../../utils/blockPreview";
 import {
   parsePreviewMessage,
@@ -33,6 +32,7 @@ import {
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
+import { admitted } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
 import { blockRects, documentRect, fontOf } from "./previewGeometry";
 import {
@@ -420,24 +420,6 @@ function useZoomForwarding(isEnabled: boolean): void {
   onBeforeUnmount(() => {
     window.removeEventListener("wheel", forwardZoom, listener);
   });
-}
-
-/**
- * What the frame draws of `message`: a render from the mockup viewer's own
- * window, a frame of the viewer from the dashboard's origin, as it is. One
- * from any other window, as a docs page embedding `/dms-preview` sends, has no
- * real block in its tree: each node is held to the registered block types like
- * any tree an embedding page writes.
- */
-function admitted(
-  message: PreviewInboundMessage,
-  event: MessageEvent,
-  { isMockupFrame }: EmbedOptions,
-): PreviewInboundMessage {
-  const isViewer =
-    isMockupFrame === true && event.origin === window.location.origin;
-  if (isViewer || message.type !== "render") return message;
-  return { ...message, tree: withoutLiveNodes(message.tree) };
 }
 
 /** The presses `dismiss` makes, which are the parent's and not the frame's own. */

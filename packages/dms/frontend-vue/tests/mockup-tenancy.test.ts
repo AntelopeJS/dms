@@ -204,22 +204,22 @@ describe("the active tenant and the workspace the frame draws", () => {
   });
 
   it("is drawn for an active tenant alone, with the tenants, the active id and the hidden rows of the page, also while no page is open (fails when single-tenant mode draws a switcher, a spec without tenants does, or no open page loses the workspace)", () => {
-    expect(mockupWorkspace(TENANTS, "acme", [SCOPED_ORDERS], "orders")).toEqual(
-      {
-        tenants: TENANTS,
-        active: "acme",
-        hidden: [{ entity: "orders", shown: 2, total: 4 }],
-      },
-    );
+    const spec = { tenants: TENANTS, entities: [SCOPED_ORDERS] };
+    expect(mockupWorkspace(spec, "acme", "orders")).toEqual({
+      tenants: TENANTS,
+      active: "acme",
+      hidden: [{ entity: "orders", shown: 2, total: 4 }],
+    });
+    expect(mockupWorkspace(spec, "acme", undefined)).toEqual({
+      tenants: TENANTS,
+      active: "acme",
+      hidden: [],
+    });
+    expect(mockupWorkspace(spec, undefined, "orders")).toBeUndefined();
     expect(
-      mockupWorkspace(TENANTS, "acme", [SCOPED_ORDERS], undefined),
-    ).toEqual({ tenants: TENANTS, active: "acme", hidden: [] });
-    expect(
-      mockupWorkspace(TENANTS, undefined, [SCOPED_ORDERS], "orders"),
+      mockupWorkspace({ ...spec, tenants: [] }, "acme", "orders"),
     ).toBeUndefined();
-    expect(
-      mockupWorkspace([], "acme", [SCOPED_ORDERS], "orders"),
-    ).toBeUndefined();
+    expect(mockupWorkspace(undefined, "acme", "orders")).toBeUndefined();
   });
 });
 

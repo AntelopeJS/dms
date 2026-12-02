@@ -257,12 +257,7 @@ const navigation = computed(() =>
     modules: modules.value,
     settings: settings.value,
     isStoreOpen: isStoreOpen.value,
-    workspace: mockupWorkspace(
-      shown.value?.tenants,
-      tenant.value,
-      shown.value?.entities,
-      viewedPage.value?.id,
-    ),
+    workspace: mockupWorkspace(shown.value, tenant.value, viewedPage.value?.id),
   }),
 );
 const sections = useMockupSectionWrites({
