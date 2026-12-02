@@ -15,9 +15,16 @@ export {
   type ColorValue,
 } from "./color";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
+export { parseCssColor } from "./css-color";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
+export {
+  generatePalette,
+  type GeneratedPalette,
+  PALETTE_STEPS,
+  type PaletteStep,
+} from "./palette";
 export {
   type DesignReader,
   type DesignSource,
