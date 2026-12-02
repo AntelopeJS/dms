@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { MONO_CHIP_CLASS } from "../../build/utils/monoChip";
 import { computed, ref } from "vue";
 
@@ -139,7 +140,7 @@ function firstEnabledFrom(start: number, direction: StepFn): number {
 }
 
 function onKeydown(event: KeyboardEvent, index: number) {
-  const move = KEY_MOVES[event.key];
+  const move = ownValue(KEY_MOVES, event.key);
   if (!move) return;
   event.preventDefault();
   const target = move.target(index, props.items.length - 1);

@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { z } from "zod";
 import { isBlankValue } from "#dms-core/app/composables/useFormValidation";
 import { isObject } from "#dms-core/app/utils/type-check";
@@ -73,7 +74,10 @@ function lacksFallbackLocale(
   const isAnyFilled = Object.values(value).some(
     (text) => !isBlankValue(text, field.type),
   );
-  return isAnyFilled && isBlankValue(value[field.fallbackLocale], field.type);
+  return (
+    isAnyFilled &&
+    isBlankValue(ownValue(value, field.fallbackLocale), field.type)
+  );
 }
 
 /** Where a localized field's required error goes: the language to fill. */
@@ -170,7 +174,7 @@ export async function validateFormState(
     if (value === fallback || (fallback === null && value === undefined)) {
       continue;
     }
-    const fieldSchema = schema.shape[field.id];
+    const fieldSchema = ownValue(schema.shape, field.id);
     if (!fieldSchema) continue;
     const raw = await fieldSchema.safeParseAsync(value, context.parseParams);
     if (raw.success) continue;

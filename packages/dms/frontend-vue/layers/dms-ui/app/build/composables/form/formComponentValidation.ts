@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, provide, reactive, toValue, watch } from "vue";
 import type { z } from "zod";
 import { isObject } from "#dms-core/app/utils/type-check";
@@ -77,7 +78,7 @@ export function formComponentValidation(source: FormValidationSource) {
     source.state,
     (current) => {
       for (const field of toValue(source.allFields)) {
-        const snapshot = JSON.stringify(current[field.id]) ?? "";
+        const snapshot = JSON.stringify(ownValue(current, field.id)) ?? "";
         const previous = fieldValueSnapshots.get(field.id);
         fieldValueSnapshots.set(field.id, snapshot);
         if (previous === undefined || previous === snapshot) continue;
