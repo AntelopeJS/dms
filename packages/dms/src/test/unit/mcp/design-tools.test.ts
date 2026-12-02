@@ -137,6 +137,22 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     expect(designFileNames()).to.deep.equal([]);
   });
 
+  it("design_update refuses a theme key outside the patch rather than dropping it, and writes nothing", async () => {
+    const themes: JsonValue[] = [
+      { resolver: "../../package.json" },
+      { roles: { tertiary: "teal" } },
+      { brand: { logo: { banner: { light: "brand/x.svg" } } } },
+    ];
+    for (const theme of themes) {
+      const refused = await callTool("design_update", {
+        action: "Point the tokens elsewhere",
+        theme,
+      });
+      expect(refused.isError, JSON.stringify(theme)).to.equal(true);
+    }
+    expect(designFileNames()).to.deep.equal([]);
+  });
+
   it("design_update answers stale for an expectedVersion older than the files", async () => {
     const read = await callTool("design_get", {});
     const { version } = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
