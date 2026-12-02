@@ -1,4 +1,5 @@
 import type { Role } from "../axes";
+import { DesignError } from "../design-error";
 import type { PaletteStep } from "../palette";
 import type { TokenType, TypedValue } from "../token-values";
 
@@ -42,6 +43,18 @@ export type ImportTarget =
   | { readonly kind: "token"; readonly path: string };
 
 export const MAX_DEPTH = 64;
+
+const MAX_SOURCE_LENGTH = 16_000_000;
+
+export function refuseLongSource(texts: readonly string[]): void {
+  const length = texts.reduce((sum, text) => sum + text.length, 0);
+  if (length > MAX_SOURCE_LENGTH)
+    throw new DesignError([
+      {
+        message: `holds ${length.toLocaleString("en-US")} characters, more than the ${MAX_SOURCE_LENGTH.toLocaleString("en-US")} an import reads`,
+      },
+    ]);
+}
 
 export function targetPath(target: ImportTarget): string {
   return target.kind === "palette"

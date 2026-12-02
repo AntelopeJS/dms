@@ -3,6 +3,7 @@ import { THEME_FILE } from "../envelope";
 import { type DesignFiles, RESOLVER_FILE } from "../import/apply";
 import { parseFile } from "../import/dtcg-tree";
 import { isJsonList } from "../import/json-values";
+import { refuseLongSource } from "../import/proposal";
 import {
   isJsonObject,
   isString,
@@ -136,6 +137,7 @@ export function exportDtcg(read: DesignReader): string | undefined {
  * {@link DesignError} when the text is not JSON or the files do not read.
  */
 export function importDtcg(text: string): DesignFiles {
+  refuseLongSource([text]);
   const document = parseFile("design.resolver.json", text);
   if (!isJsonObject(document))
     throw new DesignError([

@@ -17,7 +17,12 @@ import {
   readColor,
   readShadow,
 } from "./json-values";
-import { type ImportContext, type ImportProposal, MAX_DEPTH } from "./proposal";
+import {
+  type ImportContext,
+  type ImportProposal,
+  MAX_DEPTH,
+  refuseLongSource,
+} from "./proposal";
 import { paletteStep, Placer } from "./targets";
 
 const TYPES = new Map<string, TokenType>([
@@ -336,6 +341,7 @@ function setTokens(json: JsonValue, legacyTokensStudio: boolean): SetToken[] {
  * Studio has no fixed vocabulary.
  */
 export function importTokensStudio(text: string): ImportProposal {
+  refuseLongSource([text]);
   const json = parseFile("tokens.json", text);
   const legacyTokensStudio = !text.includes('"$value"');
   const sets = new Sets(setTokens(json, legacyTokensStudio));

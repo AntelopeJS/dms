@@ -23,6 +23,7 @@ import {
   type ImportContext,
   type ImportProposal,
   MAX_DEPTH,
+  refuseLongSource,
   type Vocabulary,
 } from "./proposal";
 import { paletteStep, Placer, recognize } from "./targets";
@@ -404,6 +405,7 @@ function placeTailwind(placer: Placer, id: string, type: TokenType): Placement {
  * not CSS.
  */
 export function importTailwind(css: string): ImportProposal {
+  refuseLongSource([css]);
   const collector = new Collector();
   const found = declarations(parseCss(css), collector);
   const vocabulary = recognize(

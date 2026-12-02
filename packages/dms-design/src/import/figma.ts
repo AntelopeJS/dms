@@ -17,7 +17,11 @@ import {
   readLength,
   readShadow,
 } from "./json-values";
-import type { ImportContext, ImportProposal } from "./proposal";
+import {
+  type ImportContext,
+  type ImportProposal,
+  refuseLongSource,
+} from "./proposal";
 import { paletteStep, Placer, recognize } from "./targets";
 
 /** A file an import reads: its name, a path that may hold folders, and its text. */
@@ -200,6 +204,7 @@ function readTyped(token: FoundToken, name: string): Reading {
  * The result is a proposal the person checks before it is applied.
  */
 export function importFigma(files: readonly ImportFile[]): ImportProposal {
+  refuseLongSource(files.map((file) => file.text));
   const modes = files.map(modeFile);
   const collector = new Collector();
   const ids = new Set<string>();
