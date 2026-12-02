@@ -309,7 +309,7 @@ importers:
   packages/dms/frontend-vue:
     dependencies:
       '@antelopejs/dms-design':
-        specifier: workspace:^
+        specifier: workspace:~
         version: link:../../dms-design
       '@codemirror/autocomplete':
         specifier: ^6.18.6
