@@ -12,12 +12,6 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
 
 const MOCKUPS_PATH = "/mockups";
 
-/**
- * The workbench's top bar: back to the mockups, the edit panel, the title and
- * its issues, then undo and redo, Preview, Comment, the version history, Real
- * data when the page has live routes, the width, the shortcuts, "Build it" and
- * the inspector.
- */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();

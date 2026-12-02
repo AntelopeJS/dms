@@ -27,7 +27,6 @@ interface WorkbenchOptions {
   initialData?: MockupDataMode;
 }
 
-/** The mockup on screen: its live session, its spec with undo and its versions, the block catalog, the panels and the frame's width, the page the URL names and the data it reads, and the assistant's handoffs. */
 function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
   const { $authFetch } = useAuthFetch();
   const config = useDmsRuntimeConfig();
@@ -101,7 +100,6 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/** Editing the spec: the block selected, the locks of the blocks other viewers edit, the edits themselves, and the Overview of every page. */
 function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
@@ -146,7 +144,6 @@ function useWorkbenchEditing(
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
 
-/** The canvas around the page: its comments and tools, the outline of its blocks, the shortcuts, the preview frame, and the grid its panels leave it. */
 function useWorkbenchCanvas(
   mockup: WorkbenchMockup,
   { locks, editing, overview }: WorkbenchEditing,
@@ -266,12 +263,7 @@ function useWorkbenchCanvas(
   };
 }
 
-/**
- * Everything the mockup editor's top bar and modes read: the mockup's
- * session and spec, the mode on screen, and the Pages mode's editing,
- * canvas, Overview, comments and shortcuts. Each part is built once, in this
- * order, by the workbench that draws them.
- */
+/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
   const mockup = useWorkbenchMockup(options, () => edits.editing.settle());
   const edits = useWorkbenchEditing(options, mockup);

@@ -1,2 +1,2 @@
-/** A mode of the mockup editor, each drawn by its own view under the top bar: Pages edits the spec's pages. */
+/** A mode of the mockup editor. The workbench draws the current mode's view under its top bar. */
 export type MockupMode = "pages";

@@ -6,8 +6,7 @@ import type { CanvasCamera } from "./useCanvasCamera";
 
 const ARROW_PAN_PX = 80;
 const ARROW_PAN_FAST_PX = 400;
-/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
-const ARROWS = new Map<string, readonly [number, number]>([
+const PAN_BY_ARROW = new Map<string, readonly [number, number]>([
   ["ArrowLeft", [1, 0]],
   ["ArrowRight", [-1, 0]],
   ["ArrowUp", [0, 1]],
@@ -101,7 +100,7 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    const direction = ARROWS.get(event.key);
+    const direction = PAN_BY_ARROW.get(event.key);
     if (!direction || isFieldKey(event.target) || event.altKey) return;
     event.preventDefault();
     const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;

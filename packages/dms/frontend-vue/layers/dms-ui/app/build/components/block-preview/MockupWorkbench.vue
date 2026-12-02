@@ -29,8 +29,8 @@ import MockupTopBar from "./MockupTopBar.vue";
  * goes back to the Overview where it was. Preview hands every click to the
  * page, as the dashboard runs it; Escape leaves it. Each page opened, from
  * the Overview or a link, is a new entry of the browser's history. The
- * workbench draws the top bar and, under it, the view of the mode on screen:
- * Pages, which is the editor described here.
+ * workbench draws the top bar and, under it, the view of the current mode.
+ * Pages, described above, is the only mode.
  */
 const props = defineProps<{
   name: string;

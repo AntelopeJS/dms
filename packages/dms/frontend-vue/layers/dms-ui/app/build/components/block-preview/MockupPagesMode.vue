@@ -13,10 +13,6 @@ import MockupPlacementChip from "./MockupPlacementChip.vue";
 import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 
-/**
- * The Pages mode: the block panels, the canvas that draws the open page or
- * the Overview, and the inspector or the version history beside it.
- */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();

@@ -21,13 +21,10 @@ import {
 } from "../../utils/mockupOverview";
 import type { ClientPoint } from "./useMockupPins";
 
-/** How much one step of the zoom buttons zooms. */
 const ZOOM_STEP = 1.5;
 
-/** How long the camera eases to where a control sent it. */
 const EASE_MS = 220;
 
-/** How long the camera stays still before what follows it does, such as the Overview's live frames: longer than an ease, shorter than a pause to look. */
 const REST_MS = 250;
 
 /** A canvas of frames that pans and zooms: where its camera looks, and what moves it. */
@@ -62,7 +59,6 @@ interface CanvasCameraOptions {
   revealPadding: number;
 }
 
-/** The camera between `from` and `to`, `progress` of the way. */
 function between(
   from: OverviewCamera,
   to: OverviewCamera,
@@ -76,7 +72,6 @@ function between(
   };
 }
 
-/** The camera, and its easing to where a control sends it, which reduced motion skips. */
 function useCamera(camera: Ref<OverviewCamera>) {
   let easing: number | undefined;
 
@@ -111,7 +106,6 @@ function useCamera(camera: Ref<OverviewCamera>) {
   return { camera, jump, ease };
 }
 
-/** The element the frames are drawn in, its size, and where a point of the screen falls on it. */
 function useViewport() {
   const element = shallowRef<HTMLElement>();
   const size = ref<ViewportSize>({ width: 0, height: 0 });
