@@ -24,6 +24,7 @@
     "README.md",
     "dist",
     "dms-default",
+    "docs",
     "!dist/.tsbuildinfo"
   ],
   "main": "dist/index.js",
