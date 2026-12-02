@@ -17,12 +17,10 @@ export interface OnColour {
   readonly inks: readonly string[];
 }
 
-/** The minimum WCAG contrast of body text, 15 px at weight 600 included. */
 const AA = 4.5;
 
 const BLACK_AND_WHITE = ["#000000", "#ffffff"] as const;
 
-/** Each scheme's values: tokens, role palette steps and formulas. */
 export type SchemeValues = Readonly<Record<"light" | "dark", ValueReader>>;
 
 export function prepareOnColours(
@@ -65,11 +63,6 @@ function chooseInk(
   return ratioOf(black) >= ratioOf(white) ? black : white;
 }
 
-/**
- * The ink each on-colour takes in light and in dark, the dark one only where
- * it differs from light. A variable a token holds in a scheme keeps the
- * token there; a fill with no opaque value is an issue.
- */
 export function chooseInks(
   onColours: ReadonlyMap<string, OnColour>,
   schemes: SchemeValues,

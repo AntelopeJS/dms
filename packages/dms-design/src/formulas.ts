@@ -120,11 +120,6 @@ function withInputRoles(
   });
 }
 
-/**
- * The formula text with its input roles replaced by the roles they follow,
- * or `undefined` after an issue at `path` when `variable` is not a CSS
- * custom property or `formula` is not a value.
- */
 export function formulaValue(
   path: string,
   variable: string,

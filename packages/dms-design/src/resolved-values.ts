@@ -83,11 +83,6 @@ function withColorMixes(text: string): string | undefined {
   return result;
 }
 
-/**
- * A CSS value once its `var()` references read `valueOf` and its
- * `color-mix(in srgb, …)` are computed, or `undefined` when a reference has
- * no value or a mix is in another space or another color syntax.
- */
 export function evaluate(
   expression: string,
   valueOf: (variable: string) => string | undefined,
@@ -99,22 +94,11 @@ export function evaluate(
   return substituted.includes("var(") ? undefined : withColorMixes(substituted);
 }
 
-/** The values of one input, each read and converted on demand. */
 export interface ValueReader {
-  /** The tokens, the role palette steps and the formulas, in no order. */
   readonly variables: ReadonlySet<string>;
   readonly read: (variable: string) => string | undefined;
 }
 
-/**
- * Reads the values of one input for targets that cannot run CSS variables:
- * each token, every color in sRGB; each role's palette as Nuxt UI names it,
- * `--ui-color-<role>-<step>`, the `neutral` palette read from `old-neutral`
- * as Nuxt UI reads it; and each formula no token replaces, once its `var()`
- * references resolve and its `color-mix(in srgb, …)` are computed. A formula
- * that reads an unknown variable, or mixes in another space or another color
- * syntax, has no value.
- */
 export function valueReader(
   tokens: readonly ResolvedToken[],
   formulas: ReadonlyMap<string, string>,
@@ -158,7 +142,6 @@ export function valueReader(
   };
 }
 
-/** Every value a {@link ValueReader} gives, sorted by name. */
 export function resolvedValues(reader: ValueReader): Record<string, string> {
   return Object.fromEntries(
     [...reader.variables]

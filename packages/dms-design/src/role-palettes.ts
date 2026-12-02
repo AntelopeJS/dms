@@ -2,24 +2,17 @@ import type { Role } from "./axes";
 import type { DesignIssue } from "./design-error";
 import { THEME_FILE } from "./envelope";
 
-/** The steps of a Tailwind palette, which Nuxt UI declares for each role as `--ui-color-<role>-<step>`. */
 export const STEPS = [
   50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
 ] as const;
 
 const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
 
-/** The variable of a palette step a role reads, the neutral palette from old-neutral as Nuxt UI reads it. */
 export function paletteStep(palette: string, step: number): string {
   const name = palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
   return `--color-${name}-${step}`;
 }
 
-/**
- * Reports each role whose palette lacks a step in light or in dark, since
- * Nuxt UI and the DMS read every step and a missing one leaves its
- * variables undefined.
- */
 export function checkRolePalettes(
   uiColors: Readonly<Partial<Record<Role, string>>>,
   schemes: Readonly<

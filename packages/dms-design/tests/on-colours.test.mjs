@@ -7,7 +7,6 @@ import { issuesOf, srgb, tokensDesign } from "./helpers/designs.mjs";
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
-/** The fill each role's solid button and badge draws in the dashboard theme. */
 const SOLID_FILLS = {
   "--ui-on-primary": "--dms-accent-fill",
   "--ui-on-secondary": "--ui-color-secondary-400",
@@ -31,13 +30,11 @@ const oklchPalette = (lch) =>
     ]),
   );
 
-/** A brand whose 400 is dark, oklch(0.32 0.12 265): the default ink, 950 mixed with black, reads at 1.96:1 on it. */
 const midnight = () =>
   oklchPalette((step) =>
     step === 400 ? [0.32, 0.12, 265] : [1 - step / 1050, 0.1, 265],
   );
 
-/** A brand whose 400 is pale. */
 const lime = () => oklchPalette((step) => [0.99 - step / 1400, 0.2, 128]);
 
 /**

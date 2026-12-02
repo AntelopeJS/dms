@@ -300,7 +300,6 @@ function luminance({ rgb }: Srgb): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** The WCAG 2 contrast ratio of two opaque colors, from 1 to 21. */
 export function contrastRatio(first: Srgb, second: Srgb): number {
   const luminances = [luminance(first), luminance(second)];
   return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);

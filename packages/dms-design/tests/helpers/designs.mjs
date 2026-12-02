@@ -197,7 +197,6 @@ export const srgb = (hex, alpha) => {
 };
 
 /**
- * A palette of every step from 50 to 950, each step's sRGB color from `hexOf`.
  * @param {(step: number) => string} hexOf
  */
 export const palette = (hexOf) =>
