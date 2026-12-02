@@ -149,10 +149,12 @@ function readValue(name: string, raw: string): Reading {
   if (number !== undefined) return { value: { type: "number", value: number } };
   const computed = evaluate(/^calc\((.*)\)$/u.exec(text)?.[1] ?? text);
   if (computed !== undefined)
-    return {
-      value: { type: "number", value: computed },
-      note: "arithmetic of numbers, stored as its result",
-    };
+    return "reason" in computed
+      ? { kind: "invalid", reason: computed.reason }
+      : {
+          value: { type: "number", value: computed.value },
+          note: "arithmetic of numbers, stored as its result",
+        };
   if (/var\(|calc\(|color-mix\(|env\(/u.test(text))
     return {
       kind: "formula",

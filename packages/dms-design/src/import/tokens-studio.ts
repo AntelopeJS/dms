@@ -17,7 +17,7 @@ import {
   readColor,
   readShadow,
 } from "./json-values";
-import type { ImportContext, ImportProposal } from "./proposal";
+import { type ImportContext, type ImportProposal, MAX_DEPTH } from "./proposal";
 import { paletteStep, Placer } from "./targets";
 
 const TYPES = new Map<string, TokenType>([
@@ -85,24 +85,40 @@ class Sets {
     );
   }
 
-  resolve(context: ImportContext, text: string, depth = 0): string {
-    if (depth > 16) return text;
-    return text.replaceAll(
-      REFERENCE,
-      (whole, braced?: string, dollar?: string) => {
-        const found = this.find(context, braced ?? dollar ?? "");
-        if (found === undefined) return whole;
-        const value = found.token.value;
-        const inner = isString(value)
-          ? this.resolve(context, value, depth + 1)
-          : isNumber(value)
-            ? String(value)
-            : whole;
-        return evaluate(inner) === undefined || parseNumber(inner) !== undefined
-          ? inner
-          : `(${inner})`;
-      },
-    );
+  resolve(context: ImportContext, text: string): string | undefined {
+    let left = MAX_DEPTH;
+    const expand = (part: string): string | undefined => {
+      let exhausted = false;
+      const expanded = part.replaceAll(
+        REFERENCE,
+        (whole, braced?: string, dollar?: string) => {
+          const found = exhausted
+            ? undefined
+            : this.find(context, braced ?? dollar ?? "");
+          if (found === undefined) return whole;
+          left--;
+          const value = found.token.value;
+          const inner =
+            left < 0
+              ? undefined
+              : isString(value)
+                ? expand(value)
+                : isNumber(value)
+                  ? String(value)
+                  : whole;
+          if (inner === undefined) {
+            exhausted = true;
+            return whole;
+          }
+          return evaluate(inner) === undefined ||
+            parseNumber(inner) !== undefined
+            ? inner
+            : `(${inner})`;
+        },
+      );
+      return exhausted ? undefined : expanded;
+    };
+    return expand(text);
   }
 }
 
@@ -181,7 +197,7 @@ function resolveLayers(
   context: ImportContext,
   value: JsonValue,
 ): JsonValue {
-  if (isString(value)) return sets.resolve(context, value);
+  if (isString(value)) return sets.resolve(context, value) ?? value;
   if (isJsonList(value))
     return value.map((each) => resolveLayers(sets, context, each));
   if (!isJsonObject(value)) return value;
@@ -215,6 +231,11 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
       reason: `a ${type} that is neither text nor a number`,
     };
   const resolved = sets.resolve(each.context, value);
+  if (resolved === undefined)
+    return {
+      kind: "reference",
+      reason: `follows more than ${MAX_DEPTH} references, the most an import reads: they loop or fan out`,
+    };
   if (HAS_REFERENCE.test(resolved))
     return {
       kind: "reference",
@@ -227,9 +248,11 @@ function read(sets: Sets, each: SetToken, type: TokenType): Reading {
         "a color function over a reference (rgba({…}, a)): a formula, not a token",
     };
   const computed = resolved === value ? undefined : evaluate(resolved);
+  if (computed !== undefined && "reason" in computed)
+    return { kind: "invalid", reason: computed.reason };
   const reading = readText(
     type,
-    computed === undefined ? resolved : String(computed),
+    computed === undefined ? resolved : String(computed.value),
   );
   return computed !== undefined &&
     /[*/+]|\s-\s/u.test(value) &&

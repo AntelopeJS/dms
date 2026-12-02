@@ -1,7 +1,11 @@
+import { MAX_DEPTH } from "./proposal";
+
 const TOKEN =
   /\s*(?:(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?)|([()*/+-]))/iuy;
 
 type Token = { readonly number: number } | { readonly operator: string };
+
+type Evaluation = { readonly value: number } | { readonly reason: string };
 
 function tokenize(text: string): Token[] | undefined {
   const tokens: Token[] = [];
@@ -22,12 +26,22 @@ function tokenize(text: string): Token[] | undefined {
 
 class Parser {
   #index = 0;
+  #depth = 0;
+  #tooDeep = false;
 
   constructor(private readonly tokens: readonly Token[]) {}
 
-  parse(): number | undefined {
+  parse(): Evaluation | undefined {
     const value = this.sum();
-    return this.#index === this.tokens.length ? value : undefined;
+    if (this.#tooDeep)
+      return {
+        reason: `arithmetic nested more than ${MAX_DEPTH} parentheses or minus signs deep, the most an import reads`,
+      };
+    return value !== undefined &&
+      this.#index === this.tokens.length &&
+      Number.isFinite(value)
+      ? { value }
+      : undefined;
   }
 
   private peek(operator: string): boolean {
@@ -66,18 +80,27 @@ class Parser {
   }
 
   private unary(): number | undefined {
-    if (this.peek("-")) {
-      this.#index++;
-      const value = this.unary();
-      return value === undefined ? undefined : -value;
+    const negate = this.peek("-");
+    if (!negate && !this.peek("(")) return this.number();
+    if (this.#depth === MAX_DEPTH) {
+      this.#tooDeep = true;
+      return undefined;
     }
-    if (this.peek("(")) {
-      this.#index++;
-      const value = this.sum();
-      if (!this.peek(")")) return undefined;
-      this.#index++;
-      return value;
-    }
+    this.#index++;
+    this.#depth++;
+    const value = negate ? this.unary() : this.group();
+    this.#depth--;
+    return value === undefined ? undefined : negate ? -value : value;
+  }
+
+  private group(): number | undefined {
+    const value = this.sum();
+    if (!this.peek(")")) return undefined;
+    this.#index++;
+    return value;
+  }
+
+  private number(): number | undefined {
     const token = this.tokens[this.#index];
     if (token === undefined || !("number" in token)) return undefined;
     this.#index++;
@@ -85,9 +108,8 @@ class Parser {
   }
 }
 
-export function evaluate(text: string): number | undefined {
+export function evaluate(text: string): Evaluation | undefined {
   const tokens = tokenize(text);
   if (tokens === undefined || tokens.length === 0) return undefined;
-  const value = new Parser(tokens).parse();
-  return value !== undefined && Number.isFinite(value) ? value : undefined;
+  return new Parser(tokens).parse();
 }

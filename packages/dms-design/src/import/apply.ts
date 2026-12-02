@@ -72,6 +72,16 @@ function jsonText(value: JsonValue | DesignEnvelope): string {
 }
 
 function tokenTree(entries: ReadonlyMap<string, Entry>): JsonObject {
+  const deep = [...entries.keys()].filter(
+    (path) => path.split(".").length > MAX_DEPTH,
+  );
+  if (deep.length > 0)
+    throw new DesignError(
+      deep.map((path) => ({
+        path,
+        message: `nests more than ${MAX_DEPTH} names deep, the most an import writes`,
+      })),
+    );
   const root: TreeNode = { groups: new Map(), tokens: new Map() };
   for (const [path, entry] of entries) {
     const names = path.split(".");
