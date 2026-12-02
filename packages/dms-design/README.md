@@ -108,20 +108,42 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 - An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. A `$ref` inside a token (the format's JSON Pointer alias), `$extends` and `$root` are refused.
 - A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
 - An sRGB color with a `hex` must have components that round to that hex.
+- A token without a `$description` takes its nearest group's.
+
+### The DMS extension
+
+A token or a group may hold two keys under `$extensions` `com.antelopejs.dms`:
+
+- `public`: `true` puts the variable in the contract the DMS gives agents and sketches. A sketch receives these variables, the skills and `DESIGN.md` present them, and the sketch validator accepts them; the dashboard keeps every variable. Renaming or removing a public variable is a breaking change.
+- `declaredBy`: `tailwindcss` or `@nuxt/ui`, the package whose stylesheet already declares the variable with this value. The CSS leaves the token out, and the token still resolves, feeds aliases and gives `resolved` its value.
+
+A group's value applies to each token below it, unless a nearer group or the token sets its own, as `$type` does. Another key under `com.antelopejs.dms`, or a value of another kind, is refused. Other vendors' keys are kept and not read.
+
+```json
+{
+  "brand": {
+    "$extensions": { "com.antelopejs.dms": { "public": true } },
+    "ink": { "$type": "color", "$value": "{color.clay.800}" }
+  }
+}
+```
+
+A variable stays public when a later design system sets its value without the flag: a project changes a public value, not the contract. A project's own token joins the contract with `"public": true`.
 
 ## Outputs
 
-`compileDesign(sources, { formulas, inputRoles })` returns:
+`compileDesign(sources, { formulas, inputRoles, publicFormulas })` returns:
 
-- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
+- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
 - `resolved`: the value of each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
 
   Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
+- `publicVariables`: the contract the DMS gives agents and sketches, sorted by name. Each entry is a variable `name`, the path and `type` of the `token` that sets it, or none for a DMS formula, and its `description`.
 
-`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
 
 `resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
 

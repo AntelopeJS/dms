@@ -13,6 +13,7 @@ import type { DesignIssue } from "./design-error";
 import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
+import { type PublicVariable, publicVariables } from "./public-variables";
 import type { DesignSource } from "./read-design";
 import { type ResolvedToken, resolveTokens } from "./resolve";
 import { resolvedValues } from "./resolved-values";
@@ -31,7 +32,9 @@ export interface CompiledDesign {
   /**
    * The CSS: the set tokens in `@layer theme`, and the light, dark and
    * increased-contrast blocks in `@layer dms` under the selectors the DMS
-   * toggles. The same sources give the same bytes.
+   * toggles. A token whose `declaredBy` names a package is left out, since
+   * that package's stylesheet already declares it. The same sources give the
+   * same bytes.
    */
   readonly css: string;
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
@@ -52,6 +55,14 @@ export interface CompiledDesign {
   };
   /** The design system as Markdown for an agent's design context. */
   readonly context: string;
+  /**
+   * The contract the DMS gives agents and sketches, sorted by name: each
+   * token a design system flags `public`, and each public DMS formula.
+   * Sketches receive these variables, skills and `DESIGN.md` present them,
+   * and the sketch validator accepts them; the dashboard keeps every
+   * variable.
+   */
+  readonly publicVariables: readonly PublicVariable[];
 }
 
 type BlocksByPrecedence = readonly CssBlock[];
@@ -261,11 +272,22 @@ export function compileDesign(
     if (tokens.has(input)) continue;
     tokens.set(input, [...resolveTokens(sources, input, issues).values()]);
   }
-  throwIssues(issues);
   const tokensOf = (input: DesignInput): ResolvedToken[] =>
     tokens.get(input) ?? [];
+  const contract = publicVariables(
+    sources,
+    [tokensOf(DEFAULT_INPUT), tokensOf(DARK_INPUT)],
+    formulas,
+    dms.publicFormulas ?? {},
+    issues,
+  );
+  throwIssues(issues);
   const valuesOf = (input: DesignInput): Map<string, string> =>
-    new Map(tokensOf(input).map((token) => [token.variable, token.css]));
+    new Map(
+      tokensOf(input)
+        .filter((token) => token.declaredBy === undefined)
+        .map((token) => [token.variable, token.css]),
+    );
   const formulasOf = (blocks: readonly CssBlock[]): Map<string, string> =>
     new Map(blocks.flatMap((block) => [...(formulas.get(block) ?? [])]));
   const cascade = new Cascade();
@@ -302,5 +324,6 @@ export function compileDesign(
       roles,
       inputRoles,
     }),
+    publicVariables: contract,
   };
 }
