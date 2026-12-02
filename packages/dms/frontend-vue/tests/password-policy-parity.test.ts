@@ -8,7 +8,7 @@ import {
 
 const MAX_LENGTH = 128;
 
-/** The same literals as the backend unit test, with the verdict both sides share. */
+/** The same literals as the backend unit test, with the verdict the dashboard's own rules and the interface policy share. */
 const PASSWORDS: ReadonlyArray<
   readonly [label: string, password: string, accepted: boolean]
 > = [
@@ -54,7 +54,7 @@ afterEach(() => {
 
 describe("password policy parity between the dashboard and the interface", () => {
   it.each(PASSWORDS)(
-    "agrees with isPasswordCompliant on %s (fails when the dashboard keeps its own rules)",
+    "agrees with isPasswordCompliant on %s (fails when the dashboard's own rules drift from the interface policy)",
     (_label, password, accepted) => {
       const rows = rowsOf(password);
       expect(isPasswordCompliant(password)).toBe(accepted);
