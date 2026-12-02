@@ -34,7 +34,7 @@ import {
   migrateStylesheets,
   type Stylesheet,
 } from "./design-migration-stylesheets";
-import type { VariableBase } from "./design-migration-variables";
+import { paletteOf, type VariableBase } from "./design-migration-variables";
 import { ENTRY_FILE } from "./layer-entry";
 import { resolveProjectLayer } from "./project-layer";
 
@@ -65,8 +65,8 @@ export interface CopiedFile {
 
 /**
  * The move of a theme layer into `design/`, planned with nothing written:
- * `theme` and `tokens` are merge patches over the design's document, as a
- * {@link DesignUpdate}'s, and the files change as `edits` and `copies` say.
+ * `theme` and `tokens` are merge patches over the design's document, as an
+ * update's are, and the files change as `edits` and `copies` say.
  */
 export interface ThemeMigrationPlan {
   readonly theme: DesignJsonObject;
@@ -133,9 +133,6 @@ function variableOf(tokenPath: string): string {
   return `--${tokenPath.replaceAll(".", "-")}`;
 }
 
-const PALETTE_SHADE =
-  /^--color-([a-z][\da-z]*(?:-[a-z][\da-z]*)*)-(?:50|[1-9]00|950)$/u;
-
 /** What the DMS default and the project's design declare, for the migration to lay the layer's values over. */
 interface MigrationBase extends VariableBase {
   /** The palettes the DMS default or the design declare shades of. */
@@ -176,8 +173,8 @@ function migrationBase(project: DesignSource | undefined): MigrationBase {
   ].flatMap(sourceTokens)) {
     const variable = variableOf(token.path);
     tokens.set(variable, { path: token.path, type: token.value.type });
-    const shade = PALETTE_SHADE.exec(variable)?.[1];
-    if (shade !== undefined) palettes.add(shade);
+    const palette = paletteOf(variable);
+    if (palette !== undefined) palettes.add(palette);
     if (dark) darkTokens.add(variable);
   }
   const fontFamilies = new Set(
@@ -204,9 +201,10 @@ function listing(directory: string): string[] {
  * Plans the move of the theme the project's frontend layer holds into
  * `design/`, writing nothing: the custom properties of the stylesheets its
  * entry imports become tokens, the palettes of `ui.colors` the design's
- * roles, the fonts the layer hosts move with their files, and what moves
- * leaves the layer. Everything else stays, listed with its reason.
- * Undefined when the project has no layer of its own.
+ * roles, `branding.logo` its logos, and what moves leaves the layer. The
+ * files of the logos and of the fonts the layer hosts are copied, and stay
+ * in `public/`. Everything else stays, listed with its reason. Undefined
+ * when the project has no layer of its own.
  */
 export async function planThemeMigration(
   designDirectory: string,

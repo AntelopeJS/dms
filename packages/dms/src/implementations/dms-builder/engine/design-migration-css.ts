@@ -196,11 +196,8 @@ function declaration(
   };
 }
 
-function isCustomPropertyStart(tokens: readonly CSSToken[]): boolean {
-  const [name] = tokens;
-  return (
-    name !== undefined && isTokenIdent(name) && name[4].value.startsWith("--")
-  );
+function isCustomProperty(name: CSSToken): boolean {
+  return isTokenIdent(name) && name[4].value.startsWith("--");
 }
 
 function parseBlock(source: string, tokens: readonly CSSToken[]): CssBlock {
@@ -220,10 +217,10 @@ function parseBlock(source: string, tokens: readonly CSSToken[]): CssBlock {
       statements.push(parseStatement(source, reader, token));
       continue;
     }
-    const taken = reader.until(isCustomPropertyStart([token]));
+    const taken = reader.until(isCustomProperty(token));
     const stop = reader.peek();
     if (stop !== undefined && isTokenOpenCurly(stop)) {
-      statements.push(rule(source, reader, taken));
+      statements.push(statement(source, reader, undefined, taken));
       continue;
     }
     const parsed = declaration(
@@ -238,34 +235,31 @@ function parseBlock(source: string, tokens: readonly CSSToken[]): CssBlock {
 }
 
 /**
- * A qualified rule whose prelude was just read. One that a `;` ends instead
- * of a block is not valid CSS; it is kept, without a block, so its text stays.
+ * The rule or at-rule whose prelude was just read, with the block that
+ * follows it. One that a `;` ends instead, such as `@layer a, b;`, has no
+ * block; a qualified rule that does is not valid CSS, and is kept as text.
  */
-function rule(
+function statement(
   source: string,
   reader: Reader,
+  atKeyword: CSSToken | undefined,
   prelude: readonly CSSToken[],
 ): CssStatement {
-  const first = prelude.find((token) => !isBlank(token));
   const stop = reader.next();
-  if (stop === undefined || !isTokenOpenCurly(stop)) {
-    const last = stop ?? prelude.at(-1);
-    const end = last === undefined ? 0 : endOf(last);
-    return {
-      atRule: undefined,
-      prelude: compactText(prelude),
-      start: first?.[2] ?? end,
-      end,
-      block: undefined,
-    };
-  }
-  const { tokens, end } = reader.block();
+  const contents =
+    stop !== undefined && isTokenOpenCurly(stop) ? reader.block() : undefined;
+  const last = stop ?? prelude.at(-1) ?? atKeyword;
+  const end = contents?.end ?? (last === undefined ? 0 : endOf(last));
+  const first = atKeyword ?? prelude.find((token) => !isBlank(token));
   return {
-    atRule: undefined,
+    atRule:
+      atKeyword !== undefined && isTokenAtKeyword(atKeyword)
+        ? atKeyword[4].value.toLowerCase()
+        : undefined,
     prelude: compactText(prelude),
     start: first?.[2] ?? end,
     end,
-    block: parseBlock(source, tokens),
+    block: contents && parseBlock(source, contents.tokens),
   };
 }
 
@@ -275,29 +269,11 @@ function parseStatement(
   reader: Reader,
   first: CSSToken,
 ): CssStatement {
-  if (!isTokenAtKeyword(first))
-    return rule(source, reader, reader.until(false));
-  reader.next();
-  const prelude = reader.until(false);
-  const stop = reader.next();
-  const name = first[4].value.toLowerCase();
-  if (stop === undefined || !isTokenOpenCurly(stop)) {
-    return {
-      atRule: name,
-      prelude: compactText(prelude),
-      start: first[2],
-      end: stop === undefined ? endOf(prelude.at(-1) ?? first) : endOf(stop),
-      block: undefined,
-    };
+  if (!isTokenAtKeyword(first)) {
+    return statement(source, reader, undefined, reader.until(false));
   }
-  const { tokens, end } = reader.block();
-  return {
-    atRule: name,
-    prelude: compactText(prelude),
-    start: first[2],
-    end,
-    block: parseBlock(source, tokens),
-  };
+  reader.next();
+  return statement(source, reader, first, reader.until(false));
 }
 
 /** The top-level statements of a stylesheet, each with its range in `source`. */
