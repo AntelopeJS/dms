@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import type { VNode } from "vue";
+import { tv } from "tailwind-variants";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 interface MdItem {
   value: string | number;
@@ -18,52 +22,69 @@ const selected = defineModel<string | number>();
 defineSlots<{
   default?: (props: { selected: string | number | undefined }) => VNode[];
 }>();
+
+const cardUi = atomTheme("card", DMS_CARD)();
+
+const theme = tv({
+  slots: {
+    root: "@container",
+    layout:
+      "grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[380px_minmax(0,1fr)]",
+    list: "p-2",
+    listLabel:
+      "text-dimmed px-2.5 pt-2.5 pb-1 font-mono text-[10px] tracking-widest uppercase",
+    items: "flex flex-col gap-1.5",
+    item: "flex w-full items-start gap-3 rounded-md border border-transparent px-3.5 py-3 text-left transition-colors",
+    itemIcon: "grid size-[26px] shrink-0 place-items-center",
+    icon: "size-[18px]",
+    itemText: "min-w-0",
+    itemLabel: "text-highlighted block text-sm font-semibold",
+    itemSublabel: "text-muted mt-0.5 block truncate text-xs",
+    detail: "overflow-hidden",
+  },
+  variants: {
+    selected: {
+      true: { item: "bg-primary/10", itemIcon: "text-primary" },
+      false: { item: "hover:bg-elevated", itemIcon: "text-toned" },
+    },
+  },
+});
+const masterDetail = atomTheme("masterDetail", theme);
+const ui = masterDetail();
+const itemUi = (item: MdItem) =>
+  masterDetail({ selected: selected.value === item.value });
 </script>
 
 <template>
-  <div class="@container">
-    <div
-      class="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[380px_minmax(0,1fr)]"
-    >
+  <div :class="ui.root()" v-bind="atomMarker({ masterDetail: 'default' })">
+    <div :class="ui.layout()">
       <!-- List pane -->
-      <div class="dms-card p-2">
-        <p
-          v-if="listLabel"
-          class="text-dimmed px-2.5 pt-2.5 pb-1 font-mono text-[10px] tracking-widest uppercase"
-        >
+      <div
+        :class="cardUi.root({ class: ui.list() })"
+        v-bind="atomMarker({ card: 'default' })"
+      >
+        <p v-if="listLabel" :class="ui.listLabel()">
           {{ listLabel }}
         </p>
-        <ul class="flex flex-col gap-1.5">
+        <ul :class="ui.items()">
           <li v-for="item in items" :key="item.value">
             <button
               type="button"
-              class="flex w-full items-start gap-3 rounded-md border border-transparent px-3.5 py-3 text-left transition-colors"
-              :class="
-                selected === item.value
-                  ? 'border-primary bg-primary/10'
-                  : 'hover:bg-elevated'
-              "
+              :class="itemUi(item).item()"
               @click="selected = item.value"
             >
-              <span
-                v-if="item.icon"
-                class="grid size-[26px] shrink-0 place-items-center"
-                :class="selected === item.value ? 'text-primary' : 'text-toned'"
-              >
+              <span v-if="item.icon" :class="itemUi(item).itemIcon()">
                 <UIcon
                   :name="item.icon"
-                  class="size-[18px]"
+                  :class="ui.icon()"
                   :aria-hidden="true"
                 />
               </span>
-              <span class="min-w-0">
-                <span class="text-highlighted block text-sm font-semibold">
+              <span :class="ui.itemText()">
+                <span :class="ui.itemLabel()">
                   {{ item.label }}
                 </span>
-                <span
-                  v-if="item.sublabel"
-                  class="text-muted mt-0.5 block truncate text-xs"
-                >
+                <span v-if="item.sublabel" :class="ui.itemSublabel()">
                   {{ item.sublabel }}
                 </span>
               </span>
@@ -73,7 +94,10 @@ defineSlots<{
       </div>
 
       <!-- Detail pane -->
-      <div class="dms-card overflow-hidden">
+      <div
+        :class="cardUi.root({ class: ui.detail() })"
+        v-bind="atomMarker({ card: 'default' })"
+      >
         <slot :selected="selected" />
       </div>
     </div>

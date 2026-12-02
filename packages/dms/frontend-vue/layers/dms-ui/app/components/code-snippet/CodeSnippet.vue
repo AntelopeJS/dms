@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, watch } from "vue";
-import DmsCopyButton from "../copy/CopyButton.vue";
+import { cssLength } from "../../build/utils/renderSafety";
 import {
   codeLanguageLabel,
   PLAIN_CODE_LANGUAGE,
@@ -87,7 +87,8 @@ const sizeStyle = computed(() => {
     return {
       maxHeight: `${props.maxLines * LINE_HEIGHT_PX + CODE_PADDING_PX}px`,
     };
-  return props.maxHeight ? { maxHeight: props.maxHeight } : undefined;
+  const maxHeight = cssLength(props.maxHeight);
+  return maxHeight ? { maxHeight } : undefined;
 });
 
 async function loadHighlighter(): Promise<void> {

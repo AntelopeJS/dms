@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { tv } from "tailwind-variants";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 
 /** One chip: its value, its label and, optionally, a mono count after it. */
 export interface ChipGroupItem {
@@ -37,6 +39,7 @@ const CHECK_ICON = "i-ph-check";
 
 const theme = tv({
   slots: {
+    root: "flex flex-wrap gap-1.5",
     chip: "focus-visible:outline-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-[11px] text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
     count: "font-mono text-[10.5px] text-dimmed",
   },
@@ -60,10 +63,12 @@ const theme = tv({
   ],
 });
 
+const chipGroup = atomTheme("chipGroup", theme);
+
 const pickedValues = computed(() => new Set(props.selected));
 const isPicked = (item: ChipGroupItem) => pickedValues.value.has(item.value);
 const ui = (item: ChipGroupItem) =>
-  theme({
+  chipGroup({
     picked: isPicked(item),
     invalid: props.invalid,
     disabled: props.disabled,
@@ -78,7 +83,8 @@ const chipAria = (item: ChipGroupItem) =>
 
 <template>
   <div
-    class="flex flex-wrap gap-1.5"
+    :class="chipGroup().root()"
+    v-bind="atomMarker({ chipGroup: 'default' })"
     :role="groupRole"
     :aria-label="props.label"
     :aria-disabled="props.disabled || undefined"

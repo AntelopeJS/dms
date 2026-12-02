@@ -86,6 +86,16 @@ describe("[unit] block preview", () => {
       expect(listed.ResourceForm.needsController).to.equal(true);
     });
 
+    it("carries the named slots a block declares, fixed or read from its options (fails when the preview cannot tell a slot its block lacks)", () => {
+      const listed = listPreviewBlockTypes();
+      expect(listed.Card.slots).to.deep.equal(["actions", "footer"]);
+      expect(listed.Tab.dynamicSlots).to.deep.equal({
+        optionPath: "items",
+        idKey: "slot",
+      });
+      expect(listed.KpiCard).to.not.have.any.keys("slots", "dynamicSlots");
+    });
+
     it("lists the LiveToggle the block-types barrel registers", () => {
       expect(listPreviewBlockTypes().LiveToggle).to.deep.equal({
         componentName: "dms-live-toggle-block",

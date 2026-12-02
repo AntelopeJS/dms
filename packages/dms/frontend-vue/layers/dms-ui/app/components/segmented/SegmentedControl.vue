@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { MONO_CHIP_CLASS } from "../../build/utils/monoChip";
 import { computed, ref } from "vue";
+import { tv } from "tailwind-variants";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
+import { MONO_BADGE } from "../../build/atoms/badge";
 
 interface SegItem {
   /** The visible text; empty for an icon-only segment. */
@@ -38,39 +41,64 @@ interface Props {
   overflow?: "scroll" | "wrap";
 }
 
-const TRACK_SIZE_CLASSES: Record<SegmentedSize, string> = {
-  xs: "h-6",
-  sm: "h-7",
-  md: "h-8",
-  lg: "h-9",
-  xl: "h-10",
-};
-
-const WRAP_ITEM_HEIGHT_CLASSES: Record<SegmentedSize, string> = {
-  xs: "h-5",
-  sm: "h-6",
-  md: "h-7",
-  lg: "h-8",
-  xl: "h-9",
-};
-
-const ITEM_SIZE_CLASSES: Record<SegmentedSize, string> = {
-  xs: "px-[7px] text-[11.5px]",
-  sm: "px-2.5 text-[12.5px]",
-  md: "px-3 text-[12.5px]",
-  lg: "px-3.5 text-[13px]",
-  xl: "px-4 text-sm",
-};
-
-const VARIANT_CLASSES: Record<SegmentedVariant, string> = {
-  default: "",
-  mono: "font-mono text-[11.5px] tracking-[0.02em]",
-};
-
-const ACTIVE_CLASS =
-  "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented";
-const IDLE_CLASS = "text-muted hover:text-highlighted font-medium";
-const DISABLED_CLASS = "cursor-not-allowed opacity-40";
+const theme = tv({
+  slots: {
+    root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset",
+    item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+    icon: "size-3.5",
+    count: "text-[10px] font-semibold",
+  },
+  variants: {
+    size: {
+      xs: { item: "px-[7px] text-[11.5px]" },
+      sm: { item: "px-2.5 text-[12.5px]" },
+      md: { item: "px-3 text-[12.5px]" },
+      lg: { item: "px-3.5 text-[13px]" },
+      xl: { item: "px-4 text-sm" },
+    },
+    variant: {
+      default: "",
+      mono: { item: "font-mono tracking-[0.02em]" },
+    },
+    overflow: {
+      scroll: { item: "h-full" },
+      wrap: { root: "h-auto flex-wrap" },
+    },
+    block: {
+      true: { root: "flex w-full", item: "flex-1 shrink-0 justify-center" },
+      false: { root: "inline-flex", item: "shrink-0" },
+    },
+    disabled: { true: { root: "opacity-50" } },
+    active: {
+      true: {
+        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented",
+        count: "text-primary bg-(--dms-accent-tint)",
+      },
+      false: {
+        item: "text-muted hover:text-highlighted font-medium",
+        count: "text-dimmed bg-elevated",
+      },
+    },
+    itemDisabled: { true: { item: "cursor-not-allowed opacity-40" } },
+  },
+  compoundVariants: [
+    { overflow: "scroll", size: "xs", class: { root: "h-6" } },
+    { overflow: "scroll", size: "sm", class: { root: "h-7" } },
+    { overflow: "scroll", size: "md", class: { root: "h-8" } },
+    { overflow: "scroll", size: "lg", class: { root: "h-9" } },
+    { overflow: "scroll", size: "xl", class: { root: "h-10" } },
+    { overflow: "wrap", size: "xs", class: { item: "h-5" } },
+    { overflow: "wrap", size: "sm", class: { item: "h-6" } },
+    { overflow: "wrap", size: "md", class: { item: "h-7" } },
+    { overflow: "wrap", size: "lg", class: { item: "h-8" } },
+    { overflow: "wrap", size: "xl", class: { item: "h-9" } },
+    {
+      variant: "mono",
+      size: "xl",
+      class: { item: "text-[11.5px]/(--text-sm--line-height)" },
+    },
+  ],
+});
 
 const props = withDefaults(defineProps<Props>(), {
   size: "sm",
@@ -80,12 +108,17 @@ const props = withDefaults(defineProps<Props>(), {
   overflow: "scroll",
 });
 
-const isWrapping = computed(() => props.overflow === "wrap");
-const trackClass = computed(() => [
-  isWrapping.value ? "h-auto flex-wrap" : TRACK_SIZE_CLASSES[props.size],
-  props.block ? "flex w-full" : "inline-flex",
-  props.disabled && "opacity-50",
-]);
+const segmentedControl = atomTheme("segmentedControl", theme);
+const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
+const ui = computed(() =>
+  segmentedControl({
+    size: props.size,
+    variant: props.variant,
+    overflow: props.overflow,
+    block: props.block,
+    disabled: props.disabled,
+  }),
+);
 
 const model = defineModel<string | number>();
 
@@ -151,16 +184,15 @@ function itemAriaLabel(item: SegItem): string {
   return item.ariaLabel || item.label || String(item.value);
 }
 
-function itemClass(item: SegItem, index: number): (string | false)[] {
-  const isActive = model.value === item.value;
-  return [
-    ITEM_SIZE_CLASSES[props.size],
-    isWrapping.value ? WRAP_ITEM_HEIGHT_CLASSES[props.size] : "h-full",
-    VARIANT_CLASSES[props.variant],
-    isActive ? ACTIVE_CLASS : IDLE_CLASS,
-    isDisabled(index) && DISABLED_CLASS,
-    props.block && "flex-1 justify-center",
-  ];
+function itemUi(item: SegItem, index: number) {
+  return segmentedControl({
+    size: props.size,
+    variant: props.variant,
+    overflow: props.overflow,
+    block: props.block,
+    active: model.value === item.value,
+    itemDisabled: isDisabled(index),
+  });
 }
 </script>
 
@@ -169,8 +201,8 @@ function itemClass(item: SegItem, index: number): (string | false)[] {
     role="radiogroup"
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
-    class="ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset"
-    :class="trackClass"
+    :class="ui.root()"
+    v-bind="atomMarker({ segmentedControl: variant })"
   >
     <button
       v-for="(item, index) in items"
@@ -186,27 +218,21 @@ function itemClass(item: SegItem, index: number): (string | false)[] {
       :aria-label="itemAriaLabel(item)"
       :disabled="isDisabled(index)"
       :tabindex="index === focusIndex ? 0 : -1"
-      class="focus-visible:outline-primary inline-flex shrink-0 items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
-      :class="itemClass(item, index)"
+      :class="itemUi(item, index).item()"
       @click="select(index)"
       @keydown="onKeydown($event, index)"
     >
       <UIcon
         v-if="item.icon"
         :name="item.icon"
-        class="size-3.5"
+        :class="ui.icon()"
         :aria-hidden="true"
       />
       {{ item.label }}
       <span
         v-if="item.count !== undefined"
-        :class="[
-          MONO_CHIP_CLASS,
-          'text-[10px] font-semibold',
-          model === item.value
-            ? 'text-primary bg-(--dms-accent-tint)'
-            : 'text-dimmed bg-elevated',
-        ]"
+        :class="countBadge.base({ class: itemUi(item, index).count() })"
+        v-bind="atomMarker({ badge: 'chip' })"
       >
         {{ item.count }}
       </span>

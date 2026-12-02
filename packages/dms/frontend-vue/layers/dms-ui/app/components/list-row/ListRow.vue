@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { type Slot, computed, resolveComponent, useSlots } from "vue";
+import { type Slot, computed, useSlots } from "vue";
 import { tv } from "tailwind-variants";
-import DmsIconWell, {
-  type IconWellSize,
-  type IconWellTone,
-} from "../icon-well/IconWell.vue";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
+import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
+import { safeLinkTarget } from "../../build/utils/link";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
 
 interface ListRowProps {
   /** Root element when the row is not a link (`div`, `li`, `article`…). */
-  as?: string;
+  as?: SafeTag;
   /** Turns the whole row into a link (rendered through `DmsLink`). */
   to?: string;
   /** Leading icon well; the `leading` slot replaces it (avatar, initials). */
@@ -223,8 +225,9 @@ const hasDescription = computed(
 );
 const hasMeta = computed(() => !!slots.meta || !!props.meta?.length);
 
+const listRow = atomTheme("listRow", theme);
 const ui = computed(() =>
-  theme({
+  listRow({
     size: props.size,
     readState: readState.value,
     mono: props.mono,
@@ -238,8 +241,11 @@ const ui = computed(() =>
   }),
 );
 
+const linkTo = computed(() =>
+  props.bare ? undefined : safeLinkTarget(props.to),
+);
 const rootTag = computed(() =>
-  props.to && !props.bare ? resolveComponent("DmsLink") : props.as,
+  linkTo.value ? publicComponent("DmsAutoLink") : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),
@@ -249,8 +255,9 @@ const unreadText = computed(
 <template>
   <component
     :is="rootTag"
-    :to="props.to && !props.bare ? props.to : undefined"
+    :to="linkTo"
     :class="ui.root()"
+    v-bind="atomMarker({ listRow: 'default' })"
   >
     <div :class="props.bare ? 'contents' : ui.lead()">
       <span

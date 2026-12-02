@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal, useFocusWithin } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import { nextTick, type ShallowRef } from "vue";
@@ -354,15 +355,15 @@ const hasTrailingButtons = computed(
     (props.customButtons?.length ?? 0) > 0,
 );
 
-const uiTableActionsVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableActions"),
-});
+const uiTableActionsVariant = atomTheme("tableActions", theme);
 const uiTableActions = computed(() => uiTableActionsVariant());
 </script>
 
 <template>
-  <div :class="uiTableActions.root()">
+  <div
+    :class="uiTableActions.root()"
+    v-bind="atomMarker({ tableActions: 'default' })"
+  >
     <DmsSearchInput
       v-if="showSearch && isSearchField"
       ref="searchFieldRef"

@@ -43,18 +43,19 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const label = computed(() => t("dms.block_preview.sketch_label"));
-const srcdoc = computed(() => {
-  if (themeRevision.value === 0 || !host.value) return "";
+const drawn = computed(() => {
+  if (themeRevision.value === 0 || !host.value) return undefined;
   const tokens = sketchTokensCss(
     currentSketchScheme(),
     computedStyleReader(host.value),
   );
-  return buildSketchDocument(props.sketch, tokens, {
-    origin: window.location.origin,
+  const { origin } = window.location;
+  const srcdoc = buildSketchDocument(props.sketch, tokens, {
+    origin,
     params: props.routeParams,
   });
+  return { srcdoc, sandbox: sketchSandbox(srcdoc, origin) };
 });
-const sandbox = computed(() => sketchSandbox(props.sketch.html));
 </script>
 
 <template>
@@ -76,12 +77,12 @@ const sandbox = computed(() => sketchSandbox(props.sketch.html));
       </span>
     </figcaption>
     <iframe
-      v-if="srcdoc"
-      :sandbox="sandbox"
+      v-if="drawn"
+      :sandbox="drawn.sandbox"
       referrerpolicy="no-referrer"
       class="bg-default block w-full rounded-md border-0"
       :title="sketch.caption || label"
-      :srcdoc="srcdoc"
+      :srcdoc="drawn.srcdoc"
       :style="{ height: `${sketch.height}px` }"
     />
   </figure>

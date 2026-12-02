@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import { EXTERNAL_LINK_ATTRIBUTES, linkKind } from "../../build/utils/link";
+import {
+  EXTERNAL_LINK_ATTRIBUTES,
+  linkKind,
+  safeLinkTarget,
+} from "../../build/utils/link";
 
 interface AutoLinkProps {
   /** Route path, `#anchor` or absolute URL. */
@@ -14,14 +18,15 @@ interface AutoLinkSlots {
 const props = defineProps<AutoLinkProps>();
 defineSlots<AutoLinkSlots>();
 
-const kind = computed(() => linkKind(props.to));
+const target = computed(() => safeLinkTarget(props.to));
+const kind = computed(() => target.value && linkKind(target.value));
 </script>
 
 <template>
-  <DmsLink v-if="kind === 'internal'" :to="props.to"><slot /></DmsLink>
+  <DmsLink v-if="kind === 'internal'" :to="target"><slot /></DmsLink>
   <a
     v-else
-    :href="props.to"
+    :href="target"
     v-bind="kind === 'external' ? EXTERNAL_LINK_ATTRIBUTES : {}"
   >
     <slot />

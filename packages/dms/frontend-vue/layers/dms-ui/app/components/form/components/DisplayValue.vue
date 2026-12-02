@@ -3,6 +3,8 @@ import { isVNode } from "vue";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isString } from "#dms-core/app/utils/type-check";
 import { NUMERIC_TYPE_IDS } from "../../../build/composables/data-types/useColumnValueRenderer";
+import BlockPreviewIssue from "../../../build/components/block-preview/BlockPreviewIssue.vue";
+import { unsafeOptionKey } from "../../../build/utils/boundOptions";
 
 interface DisplayProps {
   modelValue?: unknown;
@@ -50,8 +52,17 @@ const isNumeric = computed(() => NUMERIC_TYPE_IDS.has(props.type ?? ""));
 </script>
 
 <template>
+  <BlockPreviewIssue
+    v-if="unsafeOptionKey($attrs)"
+    :issue="{
+      key: 'unsafe_option',
+      name: props.type ?? '',
+      value: unsafeOptionKey($attrs),
+    }"
+  />
+
   <USkeleton
-    v-if="loading"
+    v-else-if="loading"
     :aria-label="t('dms.a11y.loading')"
     class="h-9 w-full"
   />

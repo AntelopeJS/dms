@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import DmsCopyButton from "../../copy/CopyButton.vue";
-
 interface CopyableTextProps {
   id?: string;
   placeholder?: string;

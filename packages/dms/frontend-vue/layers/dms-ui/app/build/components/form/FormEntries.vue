@@ -14,7 +14,6 @@ import {
 import { combineSaveStates } from "#dms-ui/app/composables/layout/useInstantSaveHeader";
 import type { SaveStatusState } from "../../../components/save-bar/SaveStatus.vue";
 import DmsFormFieldControl from "./FormFieldControl.vue";
-import DmsFieldRow from "../../../components/field-row/FieldRow.vue";
 
 interface FormEntriesProps {
   entries: FormFieldOrGroup[];

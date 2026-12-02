@@ -7,6 +7,7 @@ import TableEmpty from "../table/TableEmpty.vue";
 import CardGridSkeleton from "./CardGridSkeleton.vue";
 import CardAvatar from "./CardAvatar.vue";
 import CardRowActions from "./CardRowActions.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import type { TableViewColumn } from "../../../composables/table-view/types/column";
 import type {
   TableViewCardReorder,
@@ -95,10 +96,9 @@ const card = computed(() => {
   };
 });
 
-const cardComponent = computed(() => {
-  const name = card.value.component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-});
+const cardComponent = computed(() =>
+  resolveDataComponent(card.value.component, resolveDmsComponent),
+);
 
 const fieldColumns = computed<TableViewColumn[]>(() =>
   cardFieldColumns(props.context.columns, card.value.fields, {

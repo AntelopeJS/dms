@@ -3,6 +3,7 @@ import { useId } from "vue";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import { GRID_CONTEXT, type GridContext } from "./constants";
 import {
+  GRID_DEFAULT_GAP,
   GRID_DEFAULT_MIN_COLUMN_WIDTH,
   gridCollapsedCellStyles,
   gridColumnsTemplate,
@@ -12,8 +13,6 @@ import {
 } from "./columns";
 
 interface GridRowProps extends DefaultComponentProps {}
-
-const DEFAULT_GAP = "1rem";
 
 const props = defineProps<GridRowProps>();
 
@@ -29,7 +28,7 @@ const columnCount = computed(() => props.childCount || 0);
 watchEffect(() => gridContext?.setRowColumnCount(rowId, columnCount.value));
 onUnmounted(() => gridContext?.dropRow(rowId));
 
-const gap = computed(() => gridContext?.gap.value ?? DEFAULT_GAP);
+const gap = computed(() => gridContext?.gap.value ?? GRID_DEFAULT_GAP);
 
 const maxColumns = computed(() =>
   Math.max(1, gridContext ? gridContext.maxColumns.value : columnCount.value),

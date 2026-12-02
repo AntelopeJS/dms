@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
-import DmsEyebrowLabel from "#dms-ui/app/components/section-header/EyebrowLabel.vue";
 import RoleMemberAvatars from "./RoleMemberAvatars.vue";
 import RolesListItem from "./RolesListItem.vue";
 import {

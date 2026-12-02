@@ -25,7 +25,6 @@ import { useReorderHandles } from "../../composables/table-view/useReorderHandle
 import { FlexRender } from "@tanstack/vue-table";
 import { computed, h, shallowRef, useId, watchEffect, type Slots } from "vue";
 import { provideLocal } from "@vueuse/core";
-import { tv } from "tailwind-variants";
 import TableActions from "./TableActions.vue";
 import TablePagination from "./TablePagination.vue";
 import TableFiltersRow from "./FiltersRow.vue";
@@ -41,7 +40,10 @@ import type {
   TableFilter,
   TableSharedData,
 } from "./Table.types";
-import { HEADER_MATCH_BG, theme, themeOverride } from "./tableComponentTheme";
+import { HEADER_MATCH_BG, theme } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
+import { DMS_CARD } from "../../atoms/card";
 import { useTableComponentGroups } from "./tableComponentGroups";
 import { useTableComponentRows } from "./tableComponentRows";
 import { useTableComponentScroll } from "./tableComponentScroll";
@@ -211,10 +213,8 @@ const isUsingDefaultSort = computed(() => {
   );
 });
 
-const uiTableRoot = tv({
-  extend: tv(theme),
-  ...themeOverride("table"),
-});
+const uiTableRoot = atomTheme("table", theme);
+const cardUi = atomTheme("card", DMS_CARD)();
 const uiTable = computed(() =>
   uiTableRoot({
     density: densityState.value,
@@ -441,7 +441,11 @@ defineShortcuts({
 </script>
 
 <template>
-  <div :class="uiTable.root()" :style="rootStyle">
+  <div
+    :class="cardUi.root({ class: uiTable.root() })"
+    :style="rootStyle"
+    v-bind="atomMarker({ table: 'default', card: 'default' })"
+  >
     <template v-if="resolvedCapabilities.header">
       <header
         :class="

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Slot } from "vue";
+import { CARD_PANEL } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 interface Props {
-  as?: string;
+  as?: SafeTag;
   padded?: boolean;
   variant?: "default" | "elevated";
   interactive?: boolean;
@@ -37,31 +40,31 @@ const props = withDefaults(defineProps<Props>(), {
 
 const slots = defineSlots<Slots>();
 
-const BODY_PADDING = "p-[18px] sm:p-5";
-
 const hasHead = computed(
   () => !!props.title || !!slots.header || !!slots.actions,
 );
 const isSectioned = computed(() => hasHead.value || !!slots.footer);
 
-const cardClass = computed(() => [
-  "dms-card",
-  props.variant === "elevated" && "dms-card--elevated",
-  props.interactive && "dms-card--interactive",
-  props.selected && "dms-card--selected",
-
-  isSectioned.value && "flex flex-col overflow-clip",
-  props.padded && !isSectioned.value && BODY_PADDING,
-]);
+const theme = atomTheme("card", CARD_PANEL);
+const ui = computed(() =>
+  theme({
+    elevated: props.variant === "elevated",
+    interactive: props.interactive,
+    selected: props.selected,
+    sectioned: isSectioned.value,
+    padded: props.padded,
+  }),
+);
 </script>
 
 <template>
-  <component :is="as" :class="cardClass">
+  <component
+    :is="safeTag(as, 'div')"
+    :class="ui.root()"
+    v-bind="atomMarker({ card: props.variant })"
+  >
     <template v-if="isSectioned">
-      <div
-        v-if="hasHead"
-        class="border-default @container flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b py-2 ps-[18px] pe-4"
-      >
+      <div v-if="hasHead" :class="ui.header()">
         <slot name="header">
           <!-- One line on wide screens; wraps on a phone, where the count
                and the actions leave it little room. -->
@@ -90,13 +93,10 @@ const cardClass = computed(() => [
           <slot name="actions" />
         </div>
       </div>
-      <div class="min-w-0 flex-1" :class="padded && BODY_PADDING">
+      <div :class="ui.body()">
         <slot />
       </div>
-      <div
-        v-if="slots.footer"
-        class="border-default flex items-center gap-2 border-t bg-(--dms-bg-muted) px-4 py-2.5"
-      >
+      <div v-if="slots.footer" :class="ui.footer()">
         <slot name="footer" />
       </div>
     </template>

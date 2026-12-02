@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { tv } from "tailwind-variants";
@@ -69,10 +70,7 @@ const theme = tv({
 });
 
 const appConfig = useDmsAppConfig();
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableViews"),
-});
+const uiVariant = atomTheme("tableViews", theme);
 const ui = computed(() => uiVariant({ divided: props.divided }));
 
 const { t, locale } = useI18n();
@@ -221,6 +219,7 @@ const openTab = (id: string) => emit("open", id);
     :role="layout === 'strip' ? 'toolbar' : undefined"
     :aria-label="layout === 'strip' ? t('dms.table.views.title') : undefined"
     :class="layout === 'tabs' ? ui.tabsRow() : ui.strip()"
+    v-bind="layout === 'tabs' ? {} : atomMarker({ tableViews: 'default' })"
   >
     <TableTabs
       v-if="layout === 'tabs'"

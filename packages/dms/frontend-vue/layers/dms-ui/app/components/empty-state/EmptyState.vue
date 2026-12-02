@@ -2,7 +2,8 @@
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import type { ButtonProps } from "@nuxt/ui";
-import DmsIconWell, { type IconWellSize } from "../icon-well/IconWell.vue";
+import type { IconWellSize } from "../icon-well/IconWell.vue";
+import { boundButtons } from "../../build/utils/boundOptions";
 import type { Tone } from "#dms-core/app/types/tone";
 
 export type EmptyStateVariant = "no-data" | "no-result" | "no-access" | "error";
@@ -109,7 +110,8 @@ const resolvedTone = computed<Tone>(
 );
 
 const hasDescription = (): boolean => !!props.description || !!slots.default;
-const hasActions = (): boolean => !!slots.actions || !!props.actions?.length;
+const actions = computed(() => boundButtons(props.actions));
+const hasActions = (): boolean => !!slots.actions || actions.value.length > 0;
 </script>
 
 <template>
@@ -133,7 +135,7 @@ const hasActions = (): boolean => !!slots.actions || !!props.actions?.length;
     <div v-if="hasActions()" :class="ui.actions()">
       <slot name="actions">
         <UButton
-          v-for="(action, index) in props.actions"
+          v-for="(action, index) in actions"
           :key="index"
           size="sm"
           v-bind="action"

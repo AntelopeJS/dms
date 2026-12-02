@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsIconWell, {
-  type IconWellTone,
-} from "../../../components/icon-well/IconWell.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
-import DmsAutoLink from "../../../components/link/AutoLink.vue";
+import type { IconWellTone } from "../../../components/icon-well/IconWell.vue";
 import { DMS_TONE_TEXT } from "../../utils/tone";
+import { DMS_CARD } from "../../atoms/card";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import type { Tone } from "#dms-core/app/types/tone";
 
 export type StatCellSize = "md" | "sm";
@@ -65,20 +64,19 @@ const props = withDefaults(defineProps<StatCellProps>(), {
 
 defineSlots<StatCellSlots>();
 
-const MD_CELL = "dms-card flex items-center gap-3.5 px-4 py-3.5";
+const MD_CELL = "flex items-center gap-3.5 px-4 py-3.5";
 const MD_STACK = "@max-md:flex-col @max-md:items-start @max-md:gap-2.5";
 const SM_CELL = "flex min-w-0 items-start gap-3 px-4 py-3.5";
 
 const isMd = computed(() => props.size === "md");
+const cardUi = atomTheme("card", DMS_CARD);
 const cellClass = computed(() => {
   if (!isMd.value) {
     return [SM_CELL, props.to && "hover:bg-elevated transition-colors"];
   }
-  return [
-    MD_CELL,
-    props.stack && MD_STACK,
-    props.to && "dms-card--interactive",
-  ];
+  return cardUi({ interactive: !!props.to }).root({
+    class: [MD_CELL, props.stack && MD_STACK],
+  });
 });
 const detailClass = computed(() => DMS_TONE_TEXT[props.detailTone]);
 
@@ -87,9 +85,10 @@ const { t } = useI18n();
 
 <template>
   <component
-    :is="props.to ? DmsAutoLink : 'div'"
+    :is="props.to ? 'DmsAutoLink' : 'div'"
     :to="props.to"
     :class="cellClass"
+    v-bind="isMd ? atomMarker({ card: 'default' }) : {}"
   >
     <template v-if="isMd">
       <USkeleton

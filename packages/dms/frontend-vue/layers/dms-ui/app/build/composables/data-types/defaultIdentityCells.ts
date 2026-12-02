@@ -10,12 +10,14 @@ import {
   toneClass,
 } from "./cellHelpers";
 import { getAppComposedText } from "../../../../../dms-core/app/composables/translation/useComposedText";
-import StatusPill, {
-  type StatusPillVariant,
-} from "../../../components/status-pill/StatusPill.vue";
+import type { StatusPillVariant } from "../../../components/status-pill/StatusPill.vue";
 import { isDmsTone } from "../../utils/tone";
+import { CELL_PILL } from "../../atoms/badge";
+import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import IdentityCell from "../../components/table-view/IdentityCell.vue";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
+import { publicComponent } from "../../registry/publicComponent";
 
 const DEFAULT_RELATION_LABEL_KEY = "name";
 
@@ -119,15 +121,7 @@ interface PillsOptions {
   emptyLabel?: string;
 }
 
-const PILL_CLASS =
-  "inline-flex h-[22px] items-center gap-[5px] rounded-full border px-[9px] font-mono text-[11px] whitespace-nowrap";
-
-const PILL_OUTLINE_CLASS = "border-accented text-toned font-[550]";
-
 const PILL_SHRINK_CLASS = "min-w-12";
-
-const PILL_FILLED_CLASS =
-  "shrink-0 border-(--dms-accent-fill) bg-(--dms-accent-fill) font-[650] text-(--dms-accent-on-fill)";
 
 /**
  * A pill the server styles per row. Mirror of `DefaultDisplays.PillItem` from
@@ -176,13 +170,14 @@ function pillsOf(
 /** A plain pill in the role-pill outline, a styled one as a status pill. */
 function renderPill(pill: PillItem) {
   if (!pill.tone && !pill.variant) {
+    const ui = atomTheme("badge", CELL_PILL)({ variant: "outline" });
     return h(
       "span",
-      { class: [PILL_CLASS, PILL_OUTLINE_CLASS, PILL_SHRINK_CLASS] },
-      [h("span", { class: "truncate" }, pill.label)],
+      { class: ui.base(), ...atomMarker({ badge: "outline" }) },
+      [h("span", { class: ui.label() }, pill.label)],
     );
   }
-  return h(StatusPill, {
+  return h(publicComponent("DmsStatusPill"), {
     label: pill.label,
     tone:
       isString(pill.tone) && isDmsTone(pill.tone)
@@ -204,9 +199,10 @@ export function renderPills(value: CellValue, options: CellOptions, row: Row) {
   const { processI18n } = getAppTranslation();
   const opts: PillsOptions = options ?? {};
   if (opts.exclusive && isSet(readRowField(row, opts.exclusive.field))) {
-    return h("span", { class: [PILL_CLASS, PILL_FILLED_CLASS] }, [
+    const ui = atomTheme("badge", CELL_PILL)({ variant: "solid" });
+    return h("span", { class: ui.base(), ...atomMarker({ badge: "solid" }) }, [
       opts.exclusive.icon
-        ? h(UIcon, { name: opts.exclusive.icon, class: "size-3" })
+        ? h(UIcon, { name: opts.exclusive.icon, class: ui.leadingIcon() })
         : null,
       processI18n(opts.exclusive.label),
     ]);

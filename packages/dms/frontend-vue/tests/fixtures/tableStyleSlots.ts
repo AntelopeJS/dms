@@ -9,4 +9,9 @@ export const TABLE_STYLE_SLOTS: TableStyleSlots = {
   rowSelection: noStyle,
   colOptionsTrigger: noStyle,
   columnActiveSortIcon: noStyle,
+  headLabel: noStyle,
+  sortButton: noStyle,
+  sortIconBox: noStyle,
+  sortIdleIcon: noStyle,
+  sortDefaultIcon: noStyle,
 };

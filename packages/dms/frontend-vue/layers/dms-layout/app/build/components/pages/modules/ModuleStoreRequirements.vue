@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DmsCopyButton from "#dms-ui/app/components/copy/CopyButton.vue";
 import type { StoreListingEntry } from "#dms-core/app/types/module-store";
 
 interface ModuleStoreRequirementsProps {

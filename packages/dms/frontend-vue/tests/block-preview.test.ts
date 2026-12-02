@@ -20,7 +20,7 @@ const BLOCK_TYPES: PreviewBlockTypes = {
     componentName: "dms-chart-block",
     fixedOptions: { type: "line" },
   },
-  Card: { componentName: "dms-card-block" },
+  Card: { componentName: "dms-card-block", slots: ["actions", "footer"] },
   TableView: { componentName: "dms-table-view", needsController: true },
   ResourceForm: { componentName: "dms-form-block", needsController: true },
 };

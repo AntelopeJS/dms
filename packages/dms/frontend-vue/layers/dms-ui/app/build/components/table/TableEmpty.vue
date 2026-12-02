@@ -1,9 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { injectLocal } from "@vueuse/core";
 import type { ShallowRef } from "vue";
-import DmsEmptyState, {
-  type EmptyStateVariant,
-} from "../../../components/empty-state/EmptyState.vue";
+import type { EmptyStateVariant } from "../../../components/empty-state/EmptyState.vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
@@ -13,6 +11,7 @@ import type {
   TableViewEmptyStatesConfig,
 } from "../../../composables/table-view/types";
 import { buttonLinkProps } from "../../utils/link";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { interpolateLiteral } from "../../utils/literalText";
 import { readTranslationKey } from "#dms-core/app/composables/translation/useTranslation";
 
@@ -68,10 +67,9 @@ const declaredText = (text: string | undefined) => {
     ? processI18n(text, params)
     : interpolateLiteral(text, params);
 };
-const customComponent = computed(() => {
-  const name = declared.value?.component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-});
+const customComponent = computed(() =>
+  resolveDataComponent(declared.value?.component, resolveDmsComponent),
+);
 const refresh = () => tableSharedData.value?.emits("refresh");
 
 const clearSearch = computed(() =>

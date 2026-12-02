@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useClipboard } from "@vueuse/core";
+import { tv } from "tailwind-variants";
+import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 const props = defineProps<{
   value: string;
@@ -12,6 +15,21 @@ const { copy, copied } = useClipboard({ copiedDuring: 1600 });
 const label = computed(() =>
   t(copied.value ? "dms.button.copied" : "dms.button.copy"),
 );
+
+const theme = tv({
+  slots: {
+    base: "inline-grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors",
+    leadingIcon: "size-[15px]",
+  },
+  variants: {
+    copied: {
+      true: { base: "text-success bg-success/10" },
+      false: { base: "text-muted hover:bg-elevated hover:text-highlighted" },
+    },
+  },
+});
+const copyButton = atomTheme("copyButton", theme);
+const ui = computed(() => copyButton({ copied: copied.value }));
 </script>
 
 <template>
@@ -19,17 +37,13 @@ const label = computed(() =>
     type="button"
     :title="label"
     :aria-label="label"
-    class="inline-grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors"
-    :class="
-      copied
-        ? 'text-success bg-success/10'
-        : 'text-muted hover:bg-elevated hover:text-highlighted'
-    "
+    :class="ui.base()"
+    v-bind="atomMarker({ copyButton: 'default' })"
     @click="copy(props.value)"
   >
     <UIcon
       :name="copied ? 'i-ph-check' : 'i-ph-copy'"
-      class="size-[15px]"
+      :class="ui.leadingIcon()"
       :aria-hidden="true"
     />
   </button>

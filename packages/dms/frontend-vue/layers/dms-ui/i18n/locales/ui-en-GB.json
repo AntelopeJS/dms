@@ -793,11 +793,14 @@
     },
     "block_preview": {
       "unknown_block": "“{name}” is not a registered block type.",
+      "unknown_component": "“{name}” is not a registered component.",
       "needs_backend": "{name} reads a backend resource, which a preview does not have.",
       "unsafe_url": "{name} was not drawn: “{value}” is not a path of this site.",
       "invalid_state": "The preview state could not be read.",
       "empty": "Nothing to preview yet.",
       "unsafe_method": "{name} was not drawn: a preview only reads its data, and {value} writes.",
+      "unsafe_option": "{name} was not drawn: its “{value}” option would write markup, a script or a style into the page.",
+      "undeclared_slot": "A block was not drawn: {name} has no “{value}” slot.",
       "invalid_sketch": "A sketch was not drawn: its options need an html string.",
       "sketch_label": "Custom"
     },

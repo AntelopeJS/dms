@@ -10,6 +10,7 @@
  * @packageDocumentation
  */
 
+import { CARD_UI } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import {
   CLOSING_OVERLAY_CLASS,
@@ -33,24 +34,6 @@ const OVERLAY_SURFACE =
  */
 const BACKDROP = `bg-(--dms-overlay) backdrop-blur-[2px] ${CLOSING_OVERLAY_CLASS}`;
 const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANEL_CLASS}`;
-
-const cardTheme = {
-  slots: {
-    header:
-      "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
-    title: `${EYEBROW_CLASS} text-muted`,
-    description: "mt-0.5 text-[13px]",
-    body: "p-[18px] sm:p-5",
-    footer: "flex items-center gap-2 px-4 py-2.5 sm:px-4 bg-(--dms-bg-muted)",
-  },
-  variants: {
-    variant: {
-      outline: {
-        root: "rounded-(--dms-radius-card) bg-(--dms-surface-card) ring ring-default shadow-(--dms-shadow-card)",
-      },
-    },
-  },
-};
 
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */
 const MENU_MD_SIZE = {
@@ -324,7 +307,7 @@ const accordionTheme = {
 
 /** Surface and feedback primitive themes, spread into `ui` of the app config. */
 export const surfacesTheme = {
-  card: cardTheme,
+  card: CARD_UI,
   dropdownMenu: menuTheme,
   contextMenu: menuTheme,
   popover: popoverTheme,

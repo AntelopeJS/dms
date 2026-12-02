@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadge } from "#dms-ui/app/entries/utils/atoms";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
-import DmsEmptyState from "#dms-ui/app/components/empty-state/EmptyState.vue";
-import DmsSectionHeader from "#dms-ui/app/components/section-header/SectionHeader.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
-import DmsStatGroup, {
-  type StatGroupItem,
-} from "#dms-ui/app/components/stat-group/StatGroup.vue";
+import type { StatGroupItem } from "#dms-ui/app/components/stat-group/StatGroup.vue";
 import type { JsonValue } from "#dms-core/app/types/json";
 import type { Tone } from "#dms-core/app/types/tone";
 import { useKeyboardPlatform } from "#dms-ui/app/composables/global/keyboardPlatform";
@@ -50,14 +45,19 @@ const siteLayout = useSiteLayout();
 const modulesListing = useModulesListing();
 const moduleHistory = useModuleHistory();
 
+const endpointBadge = monoBadge("chip", "bg-elevated text-highlighted text-xs");
+const ownerBadge = monoBadge(
+  "pill",
+  "border-(--ui-border-accented) text-toned max-sm:hidden",
+);
+
 usePageHeaderActions(() => {
   if (isForbidden.value) return null;
   return [
     h(
       "span",
       {
-        class:
-          "inline-flex h-7 items-center gap-1.5 rounded-full border border-(--ui-border-accented) px-[11px] font-mono text-[11px] font-semibold text-toned max-sm:hidden",
+        ...ownerBadge,
       },
       [
         h(UIcon, { name: "i-ph-shield-check", class: "size-3.5" }),
@@ -299,12 +299,7 @@ const summaryCards = computed<StatGroupItem[]>(() =>
         <template #description>
           <i18n-t keypath="modules.error.description" scope="global" tag="span">
             <template #endpoint>
-              <code
-                :class="[
-                  MONO_CHIP_CLASS,
-                  'bg-elevated text-highlighted text-xs',
-                ]"
-              >
+              <code v-bind="endpointBadge">
                 {{ ENDPOINT_MODULES_LISTING }}
               </code>
             </template>

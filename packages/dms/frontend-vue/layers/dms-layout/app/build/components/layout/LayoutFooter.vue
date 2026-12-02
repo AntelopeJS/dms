@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
+import { tv } from "tailwind-variants";
+import { atomMarker, atomTheme } from "#dms-ui/app/entries/utils/atoms";
 import { GITHUB_REPOSITORY_URL } from "../../utils/github-repository";
 
 const EXTERNAL_LINK_PATTERN = /^https?:\/\//;
@@ -31,6 +33,18 @@ function isExternal(to: string): boolean {
   return EXTERNAL_LINK_PATTERN.test(to);
 }
 
+const theme = tv({
+  slots: {
+    root: "border-default text-dimmed flex flex-wrap items-center gap-x-[18px] gap-y-1.5 border-t px-5 py-3 text-[12.5px] max-sm:justify-center",
+    link: "hover:text-highlighted transition-colors max-sm:relative max-sm:after:absolute max-sm:after:-inset-x-1 max-sm:after:-inset-y-1.5 max-sm:after:content-['']",
+    star: "border-default text-muted hover:text-highlighted hover:border-accented hover:bg-elevated inline-flex h-6 items-center gap-1.5 rounded-md border px-2 font-medium transition-colors max-sm:h-8",
+    githubIcon: "size-3.5",
+    starIcon: "size-3",
+    locale: "ms-auto w-auto max-sm:ms-0",
+  },
+});
+const ui = atomTheme("layoutFooter", theme)();
+
 async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
   if (isLoggedIn.value) {
     await changeLanguage(code);
@@ -44,9 +58,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
   <!-- v2 .au-foot: one quiet 12.5px row, the locale switcher pushed right.
        On phones the links get a taller invisible hit area, so each stays
        easy to tap. -->
-  <footer
-    class="border-default text-dimmed flex flex-wrap items-center gap-x-[18px] gap-y-1.5 border-t px-5 py-3 text-[12.5px] max-sm:justify-center"
-  >
+  <footer :class="ui.root()" v-bind="atomMarker({ layoutFooter: 'default' })">
     <span v-if="copyright">&copy; {{ copyright }}</span>
     <template v-for="link in links" :key="link.id">
       <a
@@ -54,15 +66,11 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
         :href="link.to"
         target="_blank"
         rel="noopener noreferrer"
-        class="hover:text-highlighted transition-colors max-sm:relative max-sm:after:absolute max-sm:after:-inset-x-1 max-sm:after:-inset-y-1.5 max-sm:after:content-['']"
+        :class="ui.link()"
       >
         {{ t(link.label) }}
       </a>
-      <DmsLink
-        v-else
-        :to="link.to"
-        class="hover:text-highlighted transition-colors max-sm:relative max-sm:after:absolute max-sm:after:-inset-x-1 max-sm:after:-inset-y-1.5 max-sm:after:content-['']"
-      >
+      <DmsLink v-else :to="link.to" :class="ui.link()">
         {{ t(link.label) }}
       </DmsLink>
     </template>
@@ -74,10 +82,14 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
       rel="noopener noreferrer"
       :aria-label="t('empty_layout.footer.github_star_label')"
       :title="t('empty_layout.footer.github_star_label')"
-      class="border-default text-muted hover:text-highlighted hover:border-accented hover:bg-elevated inline-flex h-6 items-center gap-1.5 rounded-md border px-2 font-medium transition-colors max-sm:h-8"
+      :class="ui.star()"
     >
-      <UIcon name="i-ph-github-logo" class="size-3.5" aria-hidden="true" />
-      <UIcon name="i-ph-star" class="size-3" aria-hidden="true" />
+      <UIcon
+        name="i-ph-github-logo"
+        :class="ui.githubIcon()"
+        aria-hidden="true"
+      />
+      <UIcon name="i-ph-star" :class="ui.starIcon()" aria-hidden="true" />
       {{ t("empty_layout.footer.github_star") }}
     </a>
 
@@ -91,7 +103,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
       color="neutral"
       variant="ghost"
       size="sm"
-      class="ms-auto w-auto max-sm:ms-0"
+      :class="ui.locale()"
       :ui="{
         base: 'text-muted hover:text-highlighted hover:bg-elevated gap-1.5 bg-transparent text-[12.5px] shadow-none ring-0 md:text-[12.5px]',
         leadingIcon: 'text-muted size-3.5',

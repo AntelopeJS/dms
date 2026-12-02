@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed, toRef } from "vue";
-import DmsCheckList, { type CheckListItem } from "./CheckList.vue";
+import type { CheckListItem } from "./CheckList.vue";
 
 export type PasswordRulesVariant = "meter" | "summary";
 

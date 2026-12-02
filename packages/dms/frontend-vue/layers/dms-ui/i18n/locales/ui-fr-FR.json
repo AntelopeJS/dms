@@ -793,11 +793,14 @@
     },
     "block_preview": {
       "unknown_block": "« {name} » n’est pas un type de bloc enregistré.",
+      "unknown_component": "« {name} » n’est pas un composant enregistré.",
       "needs_backend": "{name} lit une ressource du backend, qu’un aperçu n’a pas.",
       "unsafe_url": "{name} n’a pas été affiché : « {value} » n’est pas un chemin de ce site.",
       "invalid_state": "L’état de l’aperçu est illisible.",
       "empty": "Rien à prévisualiser pour l’instant.",
       "unsafe_method": "{name} n’a pas été affiché : un aperçu ne fait que lire ses données, et {value} écrit.",
+      "unsafe_option": "{name} n’a pas été affiché : son option « {value} » écrirait du balisage, un script ou un style dans la page.",
+      "undeclared_slot": "Un bloc n’a pas été affiché : {name} n’a pas d’emplacement « {value} ».",
       "invalid_sketch": "Une maquette libre n’a pas été affichée : ses options doivent contenir une chaîne html.",
       "sketch_label": "Sur mesure"
     },

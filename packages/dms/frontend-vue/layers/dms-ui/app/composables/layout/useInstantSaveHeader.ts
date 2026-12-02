@@ -1,7 +1,7 @@
 import { h } from "vue";
-import DmsInstantSaveBadge from "#dms-ui/app/components/save-bar/InstantSaveBadge.vue";
 import type { SaveStatusState } from "#dms-ui/app/components/save-bar/SaveStatus.vue";
 import { usePageHeaderActions } from "./usePageHeaderActions";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 const STATE_PRIORITY: readonly SaveStatusState[] = ["saving", "error", "saved"];
 
@@ -27,6 +27,6 @@ export const combineSaveStates = (
  */
 export const useInstantSaveHeader = (state?: () => SaveStatusState): void => {
   usePageHeaderActions(() =>
-    h(DmsInstantSaveBadge, { state: state?.() ?? "idle" }),
+    h(publicComponent("DmsInstantSaveBadge"), { state: state?.() ?? "idle" }),
   );
 };

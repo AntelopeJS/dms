@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import vue from "@vitejs/plugin-vue";
 import ui from "@nuxt/ui/vite";
 import { backendBoundary } from "./build/backend-boundary.ts";
+import { publicComponentsRegistry } from "./tests/helpers/public-components-registry.ts";
 
 export default defineConfig({
   plugins: [
     backendBoundary(),
     vue(),
+    publicComponentsRegistry(),
     ui({
       router: "inertia",
       dts: false,
