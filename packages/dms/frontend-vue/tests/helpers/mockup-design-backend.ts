@@ -158,9 +158,10 @@ function inkOn(fill: string): string {
 }
 
 /**
- * The values a document compiles to here: each palette's steps all its 500,
- * each role's steps its palette's, on each fill black or white, whichever
- * reads better, unless the project sets that ink in the scheme's tokens.
+ * The values a document compiles to here, at either contrast: each
+ * palette's steps all its 500, each role's steps its palette's, on each
+ * fill black or white, whichever reads better, unless the project sets that
+ * ink in the scheme's tokens.
  */
 export function fakeValues(document: DesignDocument): DesignValues {
   const palettes = palettesOf(document);
@@ -226,6 +227,7 @@ function snapshotAnswer(design: FakeDesign) {
         compiled: {
           colors: Object.fromEntries(rolesOf(design.document)),
           values: fakeValues(design.document),
+          increasedContrast: fakeValues(design.document),
         },
       },
       publicVariables: [
@@ -279,10 +281,8 @@ export function fakeDesign(
       }
       if (url === `${DESIGN_API}/preview`) {
         design.previews.push(body);
-        return {
-          ok: true,
-          data: { values: fakeValues(merged(design.document, body)) },
-        };
+        const values = fakeValues(merged(design.document, body));
+        return { ok: true, data: { values, increasedContrast: values } };
       }
       if (url !== DESIGN_API || init?.method !== "PATCH")
         return snapshotAnswer(design);

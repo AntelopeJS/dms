@@ -1,4 +1,5 @@
 import {
+  type CompiledValues,
   DESIGN_SCHEMES,
   type DesignRole,
   type DesignScheme,
@@ -18,6 +19,9 @@ const ERROR_CONTRAST = 3;
 export type ContrastPair =
   "on-fill" | "role-text" | "muted-text" | "dimmed-text";
 
+/** The contrast setting a finding is measured at: the default, or the increased contrast Settings › Appearance turns on. */
+export type HealthContrast = "normal" | "increased";
+
 export interface ContrastFinding {
   kind: "contrast";
   severity: HealthSeverity;
@@ -25,6 +29,7 @@ export interface ContrastFinding {
   /** The role card the finding marks; the neutral for the muted and dimmed text. */
   role: DesignRole;
   scheme: DesignScheme;
+  contrast: HealthContrast;
   ratio: number;
   text: string;
   surface: string;
@@ -57,13 +62,13 @@ export type HealthPlace =
 
 export interface HealthInput {
   /** The design's compiled values, which the solid labels are chosen on. */
-  values: DesignValues | undefined;
+  values: CompiledValues | undefined;
   /** Every variable the board draws in each scheme, the stylesheets' declarations under the compiled values. */
   canvasValues: DesignValues | undefined;
   /** The `--ui-on-<role>` variables the project sets itself. */
   ownInks: ReadonlySet<string>;
   /** The compiled values with the project's own inks taken out: what the compiler would choose. */
-  computedInks: DesignValues | undefined;
+  computedInks: CompiledValues | undefined;
   issues: readonly MockupIssue[];
   warnings: readonly MockupIssue[];
   /** Why the design system did not load, when it did not. */
@@ -138,6 +143,7 @@ function textFindings(
         pair: probe.pair,
         role: probe.role,
         scheme,
+        contrast: "normal",
         ratio,
         text,
         surface,
@@ -147,19 +153,27 @@ function textFindings(
   });
 }
 
+function atContrast(
+  values: CompiledValues,
+  contrast: HealthContrast,
+): DesignValues {
+  return contrast === "normal" ? values : values.increasedContrast;
+}
+
 function inkFindings(
   input: HealthInput,
-  values: DesignValues,
+  values: CompiledValues,
   scheme: DesignScheme,
+  contrast: HealthContrast,
 ): ContrastFinding[] {
   return FILL_ROLES.flatMap((role): ContrastFinding[] => {
-    const label = onFill(values, role, scheme);
+    const label = onFill(atContrast(values, contrast), role, scheme);
     const severity = label && severityOf(label.ratio);
     if (!label || !severity) return [];
     const ownInk = input.ownInks.has(`--ui-on-${role}`);
     const computedRatio =
       ownInk && input.computedInks
-        ? onFill(input.computedInks, role, scheme)?.ratio
+        ? onFill(atContrast(input.computedInks, contrast), role, scheme)?.ratio
         : undefined;
     const finding: ContrastFinding = {
       kind: "contrast",
@@ -167,6 +181,7 @@ function inkFindings(
       pair: "on-fill",
       role,
       scheme,
+      contrast,
       ratio: label.ratio,
       text: label.ink,
       surface: label.fill,
@@ -177,20 +192,25 @@ function inkFindings(
   });
 }
 
+const CONTRASTS: readonly HealthContrast[] = ["normal", "increased"];
+
 const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
 
 /**
  * What the Health panel lists (D42), errors first: the contrast below AA
  * of the text the design draws in light and dark (each role's solid label
- * on its fill, as compiled, a label the project sets itself included; each
- * role's text, the muted and the dimmed text on the background, as the
- * board draws them), why the design system does not load, and the spec's
- * issues and warnings, which carry the sketches' vocabulary findings.
+ * on its fill, as compiled at normal and at increased contrast, a label the
+ * project sets itself included; each role's text, the muted and the dimmed
+ * text on the background, as the board draws them), why the design system
+ * does not load, and the spec's issues and warnings, which carry the
+ * sketches' vocabulary findings.
  */
 export function designHealth(input: HealthInput): HealthFinding[] {
   const { values, canvasValues } = input;
   const contrast = DESIGN_SCHEMES.flatMap((scheme) => [
-    ...(values ? inkFindings(input, values, scheme) : []),
+    ...(values
+      ? CONTRASTS.flatMap((level) => inkFindings(input, values, scheme, level))
+      : []),
     ...(canvasValues ? textFindings(canvasValues, scheme) : []),
   ]);
   const findings: HealthFinding[] = [
@@ -240,7 +260,7 @@ export function healthPlace(finding: HealthFinding): HealthPlace | undefined {
 /** A key unique to `finding` among the others. */
 export function healthKey(finding: HealthFinding, index: number): string {
   return finding.kind === "contrast"
-    ? `contrast:${finding.pair}:${finding.role}:${finding.scheme}`
+    ? `contrast:${finding.pair}:${finding.role}:${finding.scheme}:${finding.contrast}`
     : `${finding.kind}:${index}`;
 }
 

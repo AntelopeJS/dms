@@ -77,6 +77,8 @@ export interface CompiledDesignValues {
   inputRoles: Record<string, DesignRole>;
   /** The CSS value of every variable the design system declares, in each mode, at normal contrast. */
   values: Record<ColorMode, Record<string, string>>;
+  /** The same values at increased contrast, in each mode. */
+  increasedContrast: Record<ColorMode, Record<string, string>>;
 }
 
 /**

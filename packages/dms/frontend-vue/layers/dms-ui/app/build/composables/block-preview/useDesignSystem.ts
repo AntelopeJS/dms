@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref, type Ref, shallowRef } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewVariables";
 import {
+  type CompiledValues,
   changedValues,
   DESIGN_API,
   type DesignDocument,
@@ -143,13 +144,13 @@ function inverseOf(
 async function compile(
   options: DesignSystemOptions,
   patch: DesignPatch,
-): Promise<DesignValues | undefined> {
+): Promise<CompiledValues | undefined> {
   const answer = parsePreview(
     await options
       .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
       .catch(() => undefined),
   );
-  return answer?.ok ? answer.data.values : undefined;
+  return answer?.ok ? answer.data : undefined;
 }
 
 /**
@@ -163,7 +164,7 @@ function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
-  const draft = shallowRef<DesignValues>();
+  const draft = shallowRef<CompiledValues>();
   const drawn = shallowRef<DesignValues>();
   let generation = 0;
 

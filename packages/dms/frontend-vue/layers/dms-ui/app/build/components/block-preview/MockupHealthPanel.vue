@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import {
   AA_CONTRAST,
+  type ContrastFinding,
   type HealthFinding,
   healthKey,
   healthPlace,
@@ -39,6 +40,13 @@ function kindLabel(finding: HealthFinding): string {
   return t(`${K}.kind_${finding.pair === "on-fill" ? "on_fill" : "contrast"}`);
 }
 
+function contextLabel(finding: ContrastFinding): string {
+  const scheme = t(`dms.mockup.design_system.scheme_${finding.scheme}`);
+  return finding.contrast === "normal"
+    ? scheme
+    : t(`${K}.scheme_increased`, { scheme });
+}
+
 function message(finding: HealthFinding): string {
   if (finding.kind === "design-problem") {
     return t(`${K}.design_problem`, { message: finding.message });
@@ -50,7 +58,7 @@ function message(finding: HealthFinding): string {
     ratio: finding.ratio,
     aa: AA_CONTRAST,
     role: t(`dms.mockup.design_system.role_${finding.role}`),
-    scheme: t(`dms.mockup.design_system.scheme_${finding.scheme}`),
+    scheme: contextLabel(finding),
     text: finding.text,
     surface: finding.surface,
     computed: finding.computedRatio ?? "",

@@ -1,4 +1,9 @@
-import { compileDesign, dmsDefaultDesign } from "@antelopejs/dms-design";
+import {
+  compileDesign,
+  type DesignSource,
+  dmsDefaultDesign,
+  parseDesign,
+} from "@antelopejs/dms-design";
 import { describe, expect, it } from "vitest";
 import {
   designHealth,
@@ -7,13 +12,66 @@ import {
   healthPlace,
   resolvedColour,
 } from "../layers/dms-ui/app/entries/utils/designHealth";
-import type { DesignValues } from "../layers/dms-ui/app/entries/utils/designSystem";
+import type { CompiledValues } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const dmsDefault = dmsDefaultDesign();
-const COMPILED_DMS_DEFAULT: DesignValues = compileDesign(
-  dmsDefault.sources,
-  dmsDefault,
-).resolved;
+
+function compiled(project?: DesignSource): CompiledValues {
+  const { resolved, increasedContrast } = compileDesign(
+    project ? [...dmsDefault.sources, project] : dmsDefault.sources,
+    dmsDefault,
+  );
+  return { ...resolved, increasedContrast };
+}
+
+const COMPILED_DMS_DEFAULT = compiled();
+
+const color = (hex: string) => ({
+  $type: "color",
+  $value: {
+    colorSpace: "srgb",
+    components: [1, 3, 5].map(
+      (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
+    ),
+    hex,
+  },
+});
+
+/** Lime primary, its label set by the project, and an increased contrast that darkens the fill under it. */
+function limeWithDarkerFillAtIncreasedContrast(): DesignSource {
+  const files = new Map(
+    Object.entries({
+      "theme.json": {
+        resolver: "tokens/design.resolver.json",
+        roles: { primary: "lime" },
+      },
+      "tokens/design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+        modifiers: {
+          contrast: {
+            default: "normal",
+            contexts: {
+              normal: [],
+              increased: [{ $ref: "contrast-increased.tokens.json" }],
+            },
+          },
+        },
+        resolutionOrder: [
+          { $ref: "#/sets/base" },
+          { $ref: "#/modifiers/contrast" },
+        ],
+      },
+      "tokens/base.tokens.json": { ui: { "on-primary": color("#1a1a1a") } },
+      "tokens/contrast-increased.tokens.json": {
+        color: { lime: { "400": color("#35530e") } },
+      },
+    }).map(([file, json]) => [file, JSON.stringify(json)]),
+  );
+  const source = parseDesign((file) => files.get(file));
+  if (!source) throw new Error("the lime design does not parse");
+  return source;
+}
 
 /** Nuxt UI declares the secondary role from its palette, in each scheme. */
 const DECLARED = {
@@ -24,10 +82,11 @@ const DECLARED = {
 function dms(
   light: Record<string, string> = {},
   dark: Record<string, string> = {},
-): DesignValues {
+): CompiledValues {
   return {
     light: { ...COMPILED_DMS_DEFAULT.light, ...light },
     dark: { ...COMPILED_DMS_DEFAULT.dark, ...dark },
+    increasedContrast: COMPILED_DMS_DEFAULT.increasedContrast,
   };
 }
 
@@ -51,7 +110,7 @@ function input(overrides: Partial<HealthInput> = {}): HealthInput {
 const summary = (findings: HealthFinding[]) =>
   findings.map((finding) =>
     finding.kind === "contrast"
-      ? `${finding.severity} ${finding.pair} ${finding.role} ${finding.scheme} ${finding.ratio}`
+      ? `${finding.severity} ${finding.pair} ${finding.role} ${finding.scheme}${finding.contrast === "increased" ? " increased" : ""} ${finding.ratio}`
       : `${finding.severity} ${finding.kind}`,
   );
 
@@ -90,6 +149,21 @@ describe("the design system's health", () => {
       text: "#ffffff",
       surface: "#ff00ff",
     });
+  });
+
+  it("reports the project's label on a fill that increased contrast darkens, in each scheme at increased contrast (fails when only normal contrast is measured)", () => {
+    const findings = designHealth(
+      input({
+        values: compiled(limeWithDarkerFillAtIncreasedContrast()),
+        ownInks: new Set(["--ui-on-primary"]),
+      }),
+    );
+
+    expect(summary(findings)).toEqual([
+      "error on-fill primary light increased 1.98",
+      "error on-fill primary dark increased 1.98",
+      "warning role-text secondary light 4.4",
+    ]);
   });
 
   it("follows the var() a stylesheet declares a role's text with, in each scheme (fails when a declared role is skipped or read in the wrong scheme)", () => {

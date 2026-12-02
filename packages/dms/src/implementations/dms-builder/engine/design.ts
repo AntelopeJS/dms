@@ -114,6 +114,10 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
       light: { ...compiled.resolved.light },
       dark: { ...compiled.resolved.dark },
     },
+    increasedContrast: {
+      light: { ...compiled.increasedContrast.light },
+      dark: { ...compiled.increasedContrast.dark },
+    },
   };
 }
 
@@ -330,11 +334,11 @@ function updatedResult(
   return result;
 }
 
-/** What a design update would compile to, nothing written: the light and dark values, and the public variables. */
-export interface DesignPreview {
-  values: CompiledDesignValues["values"];
-  publicVariables: readonly PublicVariable[];
-}
+/** What a design update would compile to, nothing written: the light and dark values at each contrast, and the public variables. */
+export type DesignPreview = Pick<
+  CompiledDesignValues,
+  "values" | "increasedContrast"
+> & { publicVariables: readonly PublicVariable[] };
 
 /**
  * Compiles the project's design with `update` applied, the way
@@ -353,10 +357,12 @@ export function previewDesign(update: DesignUpdate): OpResult<DesignPreview> {
   const texts = documentTexts(updatedDocument(open.document, update));
   const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  const { values, increasedContrast } = compiledValues(compiled);
   return {
     ok: true,
     data: {
-      values: compiledValues(compiled).values,
+      values,
+      increasedContrast,
       publicVariables: compiled.publicVariables,
     },
     changes: [],

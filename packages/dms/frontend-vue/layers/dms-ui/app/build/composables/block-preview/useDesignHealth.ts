@@ -7,6 +7,7 @@ import {
   type WatchStopHandle,
 } from "vue";
 import type {
+  CompiledValues,
   DesignRole,
   DesignScheme,
   DesignValues,
@@ -84,7 +85,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
   const { design } = options;
   const isOpen = ref(false);
   const focus = shallowRef<HealthFocus>();
-  const computedInks = shallowRef<DesignValues>();
+  const computedInks = shallowRef<CompiledValues>();
   let pending: WatchStopHandle | undefined;
 
   const inks = computed(() => {

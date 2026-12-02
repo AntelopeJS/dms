@@ -89,6 +89,7 @@ const answerSchema = z.object({
       compiled: z.object({
         colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
         values: schemeValues,
+        increasedContrast: schemeValues,
       }),
     }),
     publicVariables: z.array(publicVariable),
@@ -114,7 +115,7 @@ const writtenSchema = z.object({
 });
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({ values: schemeValues }),
+  data: z.object({ values: schemeValues, increasedContrast: schemeValues }),
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -124,6 +125,9 @@ const paletteSchema = z.object({
 /** The CSS value of every variable of a design in light and in dark, at normal contrast. */
 export type DesignValues = z.infer<typeof schemeValues>;
 
+/** What a design compiles to: its values at normal contrast, and the same at increased contrast. */
+export type CompiledValues = DesignValues & { increasedContrast: DesignValues };
+
 /** The project's design system as the editor holds it: the files, what they compile to, and the version to write against. */
 export interface DesignSnapshot {
   exists: boolean;
@@ -132,7 +136,7 @@ export interface DesignSnapshot {
   document: DesignDocument | undefined;
   reason: string | undefined;
   colors: Partial<Record<DesignRole, string>>;
-  values: DesignValues;
+  values: CompiledValues;
   publicVariables: readonly DesignPublicVariable[];
   hostedFonts: readonly string[];
 }
@@ -156,7 +160,10 @@ export function parseDesignAnswer(
       document: design.editable ? design.document : undefined,
       reason: design.reason,
       colors: design.compiled.colors,
-      values: design.compiled.values,
+      values: {
+        ...design.compiled.values,
+        increasedContrast: design.compiled.increasedContrast,
+      },
       publicVariables,
       hostedFonts,
     },
@@ -174,9 +181,12 @@ export function parseWritten(
 /** What a preview answered: the values the change compiles to, or why it was refused. */
 export function parsePreview(
   answer: unknown,
-): DesignAnswer<{ values: DesignValues }> | undefined {
+): DesignAnswer<CompiledValues> | undefined {
   const parsed = z.union([previewSchema, refusalSchema]).safeParse(answer);
-  return parsed.success ? parsed.data : undefined;
+  if (!parsed.success) return undefined;
+  if (!parsed.data.ok) return parsed.data;
+  const { values, increasedContrast } = parsed.data.data;
+  return { ok: true, data: { ...values, increasedContrast } };
 }
 
 /** A palette the dev server made from one colour: its tokens by step, and the step that holds the colour. */
