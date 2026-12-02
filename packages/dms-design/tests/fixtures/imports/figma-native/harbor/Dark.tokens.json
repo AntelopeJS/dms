@@ -1,0 +1,267 @@
+{
+  "Roles": {
+    "Brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.5490196078431373,
+          0.7803921568627451,
+          0.9019607843137255
+        ],
+        "alpha": 1,
+        "hex": "#8CC7E6"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1001",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "On Brand": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.023529411764705882,
+          0.1607843137254902,
+          0.22745098039215686
+        ],
+        "alpha": 1,
+        "hex": "#06293A"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1002",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Danger": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.7058823529411765,
+          0.6705882352941176
+        ],
+        "alpha": 1,
+        "hex": "#FFB4AB"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1003",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Surfaces": {
+    "Canvas": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.058823529411764705,
+          0.09019607843137255,
+          0.10980392156862745
+        ],
+        "alpha": 1,
+        "hex": "#0F171C"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1004",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Raised": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.09411764705882353,
+          0.13725490196078433,
+          0.16470588235294117
+        ],
+        "alpha": 1,
+        "hex": "#18232A"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1005",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Sunken": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0392156862745098,
+          0.06274509803921569,
+          0.0784313725490196
+        ],
+        "alpha": 1,
+        "hex": "#0A1014"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1006",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Ink": {
+    "Main": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8901960784313725,
+          0.9254901960784314,
+          0.9450980392156862
+        ],
+        "alpha": 1,
+        "hex": "#E3ECF1"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1007",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Soft": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6627450980392157,
+          0.7215686274509804,
+          0.7607843137254902
+        ],
+        "alpha": 1,
+        "hex": "#A9B8C2"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1008",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Faint": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.44313725490196076,
+          0.5098039215686274,
+          0.5529411764705883
+        ],
+        "alpha": 1,
+        "hex": "#71828D"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1009",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Link": {
+      "$type": "color",
+      "$value": "{Roles.Brand}",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1010",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "Lines": {
+    "Subtle": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.17254901960784313,
+          0.22745098039215686,
+          0.2627450980392157
+        ],
+        "alpha": 1,
+        "hex": "#2C3A43"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1011",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "Strong": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.30196078431372547,
+          0.3686274509803922,
+          0.4117647058823529
+        ],
+        "alpha": 1,
+        "hex": "#4D5E69"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1012",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "States": {
+    "Brand": {
+      "Hover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5490196078431373,
+            0.7803921568627451,
+            0.9019607843137255
+          ],
+          "alpha": 0.08,
+          "hex": "#8CC7E6"
+        },
+        "$extensions": {
+          "com.figma.variableId": "VariableID:9:1013",
+          "com.figma.scopes": [
+            "ALL_SCOPES"
+          ]
+        }
+      }
+    }
+  },
+  "Corners": {
+    "Card": {
+      "$type": "number",
+      "$value": 12,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:9:1014",
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    }
+  },
+  "$extensions": {
+    "com.figma.modeName": "Dark"
+  }
+}

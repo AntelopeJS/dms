@@ -9,6 +9,7 @@ export default antelopeFmtPreset({
     "packages/dms/docs-data/blocks.json",
     "packages/dms/data/mockup-spec.schema.json",
     "packages/dms-design/tests/fixtures/*.css",
+    "packages/dms-design/tests/fixtures/imports/**",
     "e2e/journeys/**",
     "e2e/*.mjs",
   ],
