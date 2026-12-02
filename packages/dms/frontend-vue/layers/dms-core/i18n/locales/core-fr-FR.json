@@ -649,7 +649,8 @@
         "no_token_provided": "Aucun jeton JWT fourni",
         "email_not_validated": "Adresse e-mail non validée",
         "owner_only": "Réservé aux propriétaires",
-        "authentication_required": "Authentification requise"
+        "authentication_required": "Authentification requise",
+        "invalid_tenant_assignment_token": "Jeton d'affectation à l'espace de travail invalide"
       },
       "export": {
         "not_accessible": "Export inaccessible",
@@ -712,7 +713,9 @@
         "different_decision": "L'invitation a déjà une autre décision finale",
         "different_replacement": "L'invitation a déjà un autre remplacement",
         "expired_before_acceptance": "L'invitation a expiré avant d'être acceptée",
-        "created_concurrently": "Une invitation pour cette adresse e-mail a été créée en parallèle avec un autre contenu"
+        "created_concurrently": "Une invitation pour cette adresse e-mail a été créée en parallèle avec un autre contenu",
+        "another_invite_pending": "Une invitation pour cette adresse e-mail a été créée en parallèle : annulez d'abord l'invitation {inviteId}, créée le {createdAt}",
+        "email_invited_concurrently": "Une invitation pour cette adresse e-mail a été créée en parallèle"
       },
       "mockup": {
         "not_found": "Maquette introuvable",
@@ -727,9 +730,11 @@
         "row_not_found": "Ligne introuvable",
         "route_not_found": "Route introuvable",
         "lock_not_found": "Verrou introuvable",
+        "capture_drawing_missing": "Indiquez l'empreinte du dessin que montre l'image dans le paramètre drawing",
         "capture_not_found": "Cette maquette n'a aucune image capturée",
         "capture_not_image": "Le corps n'est pas une image WebP ou PNG",
         "capture_not_first_page": "L'image n'est pas celle de la première page de la maquette",
+        "capture_stale": "L'image montre une version périmée : la première page a changé depuis sa capture",
         "capture_page_missing": "Indiquez la page que montre l'image dans le paramètre page",
         "spec_not_object": "spec.json ne contient aucun objet JSON",
         "spec_changed": "spec.json a changé depuis sa lecture",
@@ -746,6 +751,16 @@
       },
       "system": {
         "state_not_found": "État du système introuvable"
+      },
+      "period": {
+        "not_an_instant": "Le paramètre « {name} » de la période doit être un instant ISO tel que 2026-10-01T00:00:00.000Z, et non « {text} ».",
+        "bound_missing": "La période envoie « {sent} » sans « {missing} » : une fenêtre a besoin des deux.",
+        "bounds_reversed": "Le paramètre « {from} » de la période tombe après son « {to} ».",
+        "unknown_preset": "La période nomme le préréglage « {preset} », qui ne fait pas partie de {presets}.",
+        "unknown_comparison": "La période nomme la comparaison « {comparison} », qui ne fait pas partie de {comparisons}.",
+        "none_with_window": "La période ne compare à rien mais envoie « compareFrom » et « compareTo ».",
+        "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
+        "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
       }
     }
   }

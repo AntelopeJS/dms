@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../composables/form/types";
@@ -115,11 +116,15 @@ const shared = computed(() => ({
   pageId: props.pageId,
 }));
 const mainOffered = computed(() => {
-  const initial = props.initialValues?.[props.field.id];
+  const initial = props.initialValues
+    ? ownValue(props.initialValues, props.field.id)
+    : undefined;
   return offer({
     ...shared.value,
     initialValue:
-      isObject(initial) && initial !== null ? initial[locale.value] : undefined,
+      isObject(initial) && initial !== null
+        ? ownValue(initial, locale.value)
+        : undefined,
   });
 });
 const translationOffered = computed(() => offer(shared.value));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { isVNode, type VNodeChild } from "vue";
 import { isString, isNumber } from "#dms-core/app/utils/type-check";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
@@ -18,7 +19,7 @@ const context = injectFormEntryContext();
 const { t, locale } = useI18n();
 const { getDataType } = useDataTypes();
 
-const value = computed(() => context.state.value[props.field.id]);
+const value = computed(() => ownValue(context.state.value, props.field.id));
 const baseline = computed(() => context.baselineValue(props.field.id));
 const defaultValue = computed(() => props.field.defaultValue);
 
@@ -59,7 +60,7 @@ function wordValue(
  * the loaded value, its label, while that is still the baseline.
  */
 const loadedBaseline = computed(() => {
-  const loaded = context.initialValues.value[props.field.id];
+  const loaded = ownValue(context.initialValues.value, props.field.id);
   const dataType = props.field.type ? getDataType(props.field.type) : undefined;
   if (!dataType?.beforeStateMapper || isEmptyFormValue(loaded)) {
     return baseline.value;

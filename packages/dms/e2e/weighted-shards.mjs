@@ -1,6 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { decode, isNumber, recordOf } from "../packages/dms/e2e/json.mjs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { decode, isNumber, isString, objectOf, recordOf } from "./json.mjs";
 
 /**
  * @typedef {import("@playwright/test/reporter").Reporter} Reporter
@@ -11,7 +10,23 @@ import { decode, isNumber, recordOf } from "../packages/dms/e2e/json.mjs";
  * @typedef {import("@playwright/test/reporter").TestRun} TestRun
  */
 
-const WEIGHTS = fileURLToPath(new URL("./test-weights.json", import.meta.url));
+const isOptions = objectOf({ weights: isString });
+
+/**
+ * The seconds per test in the weights file, none when the file does not exist.
+ *
+ * @param {string} file The absolute path of `test-weights.json`
+ * @returns {Record<string, number>}
+ */
+function readWeights(file) {
+  if (!existsSync(file)) return {};
+  return decode(
+    recordOf(isNumber),
+    JSON.parse(readFileSync(file, "utf8")),
+    file,
+    "seconds per test",
+  );
+}
 
 /**
  * The key of a test in `test-weights.json`: its file, describe blocks and
@@ -76,20 +91,36 @@ function firstShardExtra() {
 
 /**
  * Replaces Playwright's `--shard`, which cuts the suite into contiguous runs
- * of equal count, with `contiguousShards`' runs of equal seconds by
- * `test-weights.json`. The workers of a shard take its journeys in the
+ * of equal count, with `contiguousShards`' runs of equal seconds by the
+ * `test-weights.json` its `weights` option names. Without that file every
+ * test counts as one second, so the shards are contiguous runs of equal count. The workers of a shard take its journeys in the
  * suite's order, so a shard stays a contiguous run of that order, as with
  * `--shard`. `DMS_E2E_FIRST_SHARD_EXTRA` is the wall-clock seconds shard 1
  * spends after the suite, which its workers would have spent on journeys.
- * With
- * `DMS_E2E_DURATIONS` set to a path, it writes there the seconds each test of
- * the run took, which `refresh-test-weights.mjs e2e` averages into the weights.
+ * With `DMS_E2E_DURATIONS` set to a path, it writes there the seconds each
+ * test of the run took, which `weights.mjs` averages into the weights.
  *
  * @implements {Reporter}
  */
 export default class WeightedShards {
   /** @type {Map<string, number>} */
   #seconds = new Map();
+
+  /** @type {string} */
+  #weights;
+
+  /**
+   * @param {unknown} options The reporter options: `weights`, the absolute path of `test-weights.json`
+   * @throws When `options` has no `weights` path
+   */
+  constructor(options) {
+    this.#weights = decode(
+      isOptions,
+      options,
+      "the weighted-shards reporter options",
+      "{ weights: <the path of test-weights.json> }",
+    ).weights;
+  }
 
   /**
    * @param {{ config: FullConfig, suite: Suite, testRun: TestRun }} params The run before it starts
@@ -98,12 +129,7 @@ export default class WeightedShards {
   async preprocess({ config, suite, testRun }) {
     if (!config.shard) return;
     testRun.skipSharding();
-    const weights = decode(
-      recordOf(isNumber),
-      JSON.parse(readFileSync(WEIGHTS, "utf8")),
-      WEIGHTS,
-      "seconds per test",
-    );
+    const weights = readWeights(this.#weights);
     const tests = suite.allTests();
     const shards = contiguousShards(
       tests.map((test) => weights[weightKey(test)]),
