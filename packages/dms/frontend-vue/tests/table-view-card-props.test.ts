@@ -23,6 +23,7 @@ import type { TableViewColumn } from "../layers/dms-ui/app/composables/table-vie
 import { displayContext } from "./fixtures/displayContext";
 import { tableViewColumn } from "./fixtures/tableViewColumn";
 import { defined } from "./helpers/defined";
+import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
 
 type DisplayRow = TableViewDisplayContext["items"][number];
 
@@ -139,6 +140,31 @@ describe("cards display with a custom card", () => {
     expect(received.map((props) => props.selected)).toEqual([false, true]);
     defined(buttons[0]).click();
     expect(opened).toEqual([rows[0]]);
+  });
+
+  it("draws an issue in place of an internal component the card names (fails when the card draws any registered component)", () => {
+    markInternalComponent("TaskCard", TaskCard);
+    const { context } = createContext();
+    app = createApp({ render: () => h(CardsDisplay, { context }) });
+    app.component("UAlert", {
+      props: ["title"],
+      setup:
+        (props: { title?: string }) =>
+        () =>
+          h("p", { "data-dms-preview-issue": "" }, props.title),
+    });
+    const container = document.createElement("div");
+    app.mount(container);
+
+    expect(received).toEqual([]);
+    expect(
+      [...container.querySelectorAll("[data-dms-preview-issue]")].map(
+        (issue) => issue.textContent,
+      ),
+    ).toEqual([
+      "dms.block_preview.unknown_component",
+      "dms.block_preview.unknown_component",
+    ]);
   });
 });
 
