@@ -31,6 +31,8 @@ const PREVIEW_PATH = "/dms-preview";
 const DRAW_TIMEOUT_MS = 30_000;
 const POLL_MS = 500;
 const SETTLE_MS = 3_000;
+/** The request budget of a cold-cache entry of the viewer: the page, its preview frame, their code and their data. */
+const COLD_ENTRY_MAX_REQUESTS = 30;
 /**
  * The dashboard's own API requests on any page, which read no block's data: its icons, its realtime session and
  * the page topics it subscribes to, and the onboarding and system state its shell checks.
@@ -110,6 +112,51 @@ async function previewStates(page) {
   }
   await page.waitForTimeout(SETTLE_MS);
   return states;
+}
+
+/**
+ * What one entry of the viewer sent until its preview frame drew: each request the network answered, of the page and
+ * its frames, and how long the frame took to draw.
+ *
+ * @typedef {{ requests: { entry: string, kind: string, inPreview: boolean }[], states: string[], drawnMs: number }} ViewerEntry
+ */
+
+/**
+ * Opens the viewer at `url` in a new page of `context`, and records its requests until the preview frame drew.
+ *
+ * @param {import("playwright-core").BrowserContext} context
+ * @param {string} url
+ * @returns {Promise<ViewerEntry>}
+ */
+async function viewerEntry(context, url) {
+  const page = await context.newPage();
+  const network = await context.newCDPSession(page);
+  await network.send("Network.enable");
+  /** @type {Map<string, ViewerEntry["requests"][number] & { frameId: string | undefined }>} */
+  const sent = new Map();
+  /** @type {Set<string>} */
+  const fromCache = new Set();
+  /** @type {Set<string>} */
+  const finished = new Set();
+  network.on("Network.requestWillBeSent", ({ requestId, request, type, frameId }) => {
+    if (request.url.startsWith("data:")) return;
+    sent.set(requestId, { entry: `${request.method} ${new URL(request.url).pathname}`, kind: type ?? "Other", inPreview: false, frameId });
+  });
+  network.on("Network.requestServedFromCache", ({ requestId }) => fromCache.add(requestId));
+  network.on("Network.responseReceived", ({ requestId, response }) => {
+    if (response.fromDiskCache || response.fromPrefetchCache) fromCache.add(requestId);
+  });
+  network.on("Network.loadingFinished", ({ requestId }) => finished.add(requestId));
+  const startedAt = Date.now();
+  await page.goto(url);
+  const states = await previewStates(page);
+  const drawnMs = Date.now() - startedAt - SETTLE_MS;
+  const mainFrame = [...sent.values()].find(({ kind }) => kind === "Document")?.frameId;
+  await page.close();
+  const requests = [...sent]
+    .filter(([requestId]) => finished.has(requestId) && !fromCache.has(requestId))
+    .map(([, { entry, kind, frameId }]) => ({ entry, kind, inPreview: frameId !== mainFrame }));
+  return { requests, states, drawnMs };
 }
 
 /**
@@ -290,6 +337,36 @@ export const journeys = [
         ctx.holds("the API requests of the preview frame", requests.length > 0, JSON.stringify(apiOf(true))),
         ctx.holds("the API requests of the page around it", true, JSON.stringify(apiOf(false))),
         ctx.holds("what the preview's policy refused", true, JSON.stringify(refused)),
+      ]);
+    },
+  },
+  {
+    id: "mockup-viewer-cold-entry-requests",
+    title: `a cold-cache entry of the /mockup viewer, its preview frame included, sends fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`,
+    entryPoint: `/mockup?name=${SAMPLE_MOCKUP}`,
+    backend: "dev",
+    async run(/** @type {Ctx} */ ctx) {
+      writeSampleSpec(ctx, [
+        { type: "KpiCard", options: { title: "Revenue", fetchUrl: LIVE.kpi, valueFormat: "currency" } },
+        { type: "ChartCard", options: { title: "Sales", fetchUrl: LIVE.chart, valueFormat: "currency" }, children: [{ id: "chart", type: "ChartArea" }] },
+        { type: "TableView", options: { caption: "Users", fetchUrl: `fixture:${ROWS_FIXTURE}`, rowIdKey: "_id", columns: { name: { name: "Name", type: "string" } } } },
+      ]);
+      await compiledTree(ctx, 3);
+      const admin = await ctx.tab("admin");
+      await admin.signIn("admin");
+      const url = new URL(`/mockup?name=${SAMPLE_MOCKUP}&page=live`, admin.page.url()).href;
+      const cold = await ctx.browser.newContext({ viewport: admin.page.viewportSize() ?? undefined, locale: "en-US", colorScheme: "light" });
+      await cold.addCookies(await admin.page.context().cookies());
+      const entry = await viewerEntry(cold, url);
+      const warm = await viewerEntry(cold, url);
+      await cold.close();
+      const byKind = (/** @type {ViewerEntry} */ { requests }) =>
+        Object.fromEntries(Object.entries(Object.groupBy(requests, ({ kind, inPreview }) => `${inPreview ? "frame" : "page"} ${kind}`)).map(([key, list]) => [key, list?.length ?? 0]));
+      await ctx.verify("the cold entry stays under the request budget", [
+        ctx.holds("the preview drew the data blocks", entry.states.length >= Object.keys(LIVE).length, JSON.stringify(entry.states)),
+        ctx.holds(`fewer than ${COLD_ENTRY_MAX_REQUESTS} requests`, entry.requests.length < COLD_ENTRY_MAX_REQUESTS, JSON.stringify({ total: entry.requests.length, byKind: byKind(entry) })),
+        ctx.holds("the requests of the cold entry", true, JSON.stringify(entry.requests.map(({ inPreview, entry: line }) => `${inPreview ? "frame" : "page"} ${line}`))),
+        ctx.holds("the warm entry", true, JSON.stringify({ total: warm.requests.length, byKind: byKind(warm), drawnMs: warm.drawnMs, coldDrawnMs: entry.drawnMs })),
       ]);
     },
   },
