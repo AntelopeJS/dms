@@ -37,20 +37,20 @@ const STYLESHEET = normalizePath(
     ),
   ),
 );
+const TOKENS_MARKER = "/* @dms-design-tokens */";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
+const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
 type Logo = NonNullable<NonNullable<DesignEnvelope["brand"]>["logo"]>;
 
-/** A logo's files, as real paths under `design/brand/`. */
 interface LogoFiles {
   readonly light: string;
   readonly dark?: string;
 }
 
-/** What the plugin gives Vite: the CSS appended to `main.css` and the code of each virtual module. */
 interface Outputs {
   readonly stylesheet: string;
   readonly design: string;
@@ -61,10 +61,8 @@ type Output = keyof Outputs;
 
 const OUTPUTS: readonly Output[] = ["stylesheet", "design", "resolved"];
 
-/** The outputs, or the error that stopped the compile. */
 type Compiled = Outputs | Error;
 
-/** A file the dashboard serves from `design/`, or why it cannot. */
 type Served = { readonly file: string } | { readonly problem: string };
 
 function isInside(directory: string, path: string): boolean {
@@ -77,7 +75,6 @@ function isInside(directory: string, path: string): boolean {
   );
 }
 
-/** The real path of a file of the design directory, `brand/…` or `fonts/…`, as the dashboard serves it. */
 function servedFile(root: string, path: string): Served {
   const file = join(root, path);
   if (!existsSync(file)) return { problem: "does not exist" };
@@ -127,7 +124,6 @@ function servedLogos(
   return logos;
 }
 
-/** The `@font-face` rule of one file of a hosted font. */
 function fontFace(
   font: HostedFont,
   style: FontStyle,
@@ -146,7 +142,6 @@ function fontFace(
   ].join("\n");
 }
 
-/** One `@font-face` rule per file of a hosted font in `design/fonts/`, in catalog order. */
 function fontFaces(root: string, issues: DesignIssue[]): string {
   const directory = join(root, "fonts");
   if (!existsSync(directory)) return "";
@@ -181,11 +176,6 @@ function textCode(text: string | undefined): string | undefined {
   return text === undefined ? undefined : JSON.stringify(text);
 }
 
-/**
- * `virtual:dms-design`: the roles and the brand, each logo imported with
- * `?url&no-inline`, so Vite serves it in development and emits it as a file
- * in a build, never as a `data:` URL, which mail clients refuse.
- */
 function designModule(
   compiled: CompiledDesign,
   brand: DesignEnvelope["brand"],
@@ -226,16 +216,15 @@ function designModule(
   ]);
   const lines = [...imports].map(
     ([file, name]) =>
-      `import ${name} from ${JSON.stringify(`${file}?url&no-inline`)};`,
+      `import ${name} from ${JSON.stringify(`${file}${EMITTED_FILE_URL}`)};`,
   );
   return [...lines, `export default ${design};`, ""].join("\n");
 }
 
-/**
- * Compiles the DMS default with the project's `design/` over it. The
- * stylesheet output escapes `<`, so a font name cannot close a `<style>`
- * that holds it.
- */
+function htmlSafeCss(css: string): string {
+  return css.replaceAll("<", "\\3c ");
+}
+
 function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
   const project = readDesign(directory);
   const compiled = compileDesign(
@@ -251,9 +240,8 @@ function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
       : servedLogos(root, logo, issues);
   const faces = root === undefined ? "" : fontFaces(root, issues);
   if (issues.length > 0) throw new DesignError(issues);
-  const tokens = `${compiled.tailwindTheme}\n${compiled.css}`;
   return {
-    stylesheet: `${faces}${tokens.replaceAll("<", "\\3c ")}`,
+    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
     design: designModule(compiled, project?.envelope.brand, logos),
     resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
   };
@@ -270,10 +258,10 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * DMS default with the project's `design/` laid over it, read in place, with
  * nothing written into the project.
  *
- * - The compiled CSS ends the layout's `main.css`, as its token block, after
- *   the `@font-face` rules of the hosted fonts in `design/fonts/` and the
- *   Tailwind `@theme reference` block that gives the design's palettes,
- *   fonts and text steps their utility classes.
+ * - The layout's `main.css` gets, in place of its `@dms-design-tokens`
+ *   marker, the `@font-face` rules of the hosted fonts in `design/fonts/`,
+ *   the Tailwind `@theme reference` block that gives the design's palettes,
+ *   fonts and text steps their utility classes, and the compiled CSS.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
@@ -350,7 +338,13 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     transform(source, id) {
       const [path, query = ""] = id.split("?", 2);
       if (path !== STYLESHEET || NOT_A_STYLESHEET.test(query)) return undefined;
-      return { code: `${source}\n${code("stylesheet")}`, map: null };
+      if (!source.includes(TOKENS_MARKER)) {
+        throw new Error(
+          `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,
+        );
+      }
+      const tokens = code("stylesheet");
+      return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
     },
     hotUpdate({ file, timestamp, modules }) {
       const changedFile = designFile(file);

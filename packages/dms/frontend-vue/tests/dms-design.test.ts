@@ -135,7 +135,6 @@ function color(hex: string): Json {
   };
 }
 
-/** A project `design/` whose light context sets `light`, under the envelope fields of `theme`. */
 function design(light: JsonObject, theme: JsonObject = {}): void {
   writeJson("design/theme.json", {
     resolver: "tokens/design.resolver.json",
@@ -192,7 +191,6 @@ async function loadResolved(server: ViteDevServer) {
   return resolvedModule.parse(module).default;
 }
 
-/** What the development server sends a browser over its HMR socket, as it arrives. */
 async function hmrMessages(server: ViteDevServer): Promise<HmrMessage[]> {
   const url = origin(server);
   url.protocol = "ws:";
@@ -211,7 +209,7 @@ async function hmrMessages(server: ViteDevServer): Promise<HmrMessage[]> {
   return messages;
 }
 
-it("ends the layout's stylesheet with the token a project sets in design/; a plugin that leaves main.css as written fails it", async () => {
+it("puts the token a project sets in design/ into the layout's stylesheet, over the DMS default; a plugin that leaves main.css as written fails it", async () => {
   design({ ui: { bg: color("#123456") } });
   const css = await stylesheet(await serve());
   expect(css).toContain("--ui-bg: #123456;");

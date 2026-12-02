@@ -33,9 +33,6 @@ runs:
     - shell: bash
       run: pnpm install --frozen-lockfile
 
-    # The runtime compiles against the interface's declarations, and the Vue
-    # layer's Vite plugin imports the design compiler, so both are built
-    # before anything reads them.
     - if: inputs.interface == 'true'
       shell: bash
       run: pnpm --filter @antelopejs/interface-dms --filter @antelopejs/interface-dms-builder --filter @antelopejs/dms-design build
