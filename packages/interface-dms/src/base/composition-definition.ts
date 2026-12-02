@@ -13,7 +13,10 @@
  * @packageDocumentation
  */
 import { z } from "zod";
-import { MAX_COMPOSITION_TEXT } from "./composition-atoms";
+import {
+  MAX_COMPOSITION_DEPTH,
+  MAX_COMPOSITION_TEXT,
+} from "./composition-atoms";
 
 type Json = z.core.util.JSONType;
 
@@ -42,22 +45,62 @@ export const COMPOSITION_PROP_REFERENCE = "$props.";
 /** The values an instance gives the props of the composition it uses. */
 export const compositionPropsSchema = z.record(z.string(), z.json());
 
+/**
+ * How deep a definition's JSON nests at most: three levels for each atom of
+ * a composition at its deepest (a node, its slots, one slot's list), and a few
+ * for the definition itself and a prop's value.
+ */
+export const MAX_DEFINITION_JSON_DEPTH = 3 * MAX_COMPOSITION_DEPTH + 8;
+
+const container = z.union([
+  z.array(z.unknown()),
+  z.record(z.string(), z.unknown()),
+]);
+
+function entriesUnder(value: unknown): unknown[] {
+  const read = container.safeParse(value);
+  if (!read.success) return [];
+  return Array.isArray(read.data) ? read.data : Object.values(read.data);
+}
+
+/**
+ * Any JSON value that nests at most {@link MAX_DEFINITION_JSON_DEPTH} levels,
+ * its depth read level by level before the value is, so that no depth
+ * overflows the stack.
+ */
+export const definitionJsonSchema = z.preprocess((value, context) => {
+  let level = [value];
+  for (let depth = 1; level.length > 0; depth += 1) {
+    if (depth > MAX_DEFINITION_JSON_DEPTH) {
+      context.addIssue({
+        code: "custom",
+        message: `a named composition nests its JSON ${MAX_DEFINITION_JSON_DEPTH} levels deep at most: flatten it`,
+      });
+      return value;
+    }
+    level = level.flatMap(entriesUnder);
+  }
+  return value;
+}, z.json());
+
 /** A named composition, as `design/components/<name>.json` holds it. */
-export const compositionDefinitionSchema = z.strictObject({
-  description: z.string().max(MAX_COMPOSITION_TEXT).optional(),
-  /** The props its instances may give, each with the value it takes when an instance gives none. */
-  props: z
-    .record(
-      propNameSchema,
-      z.strictObject({
-        default: z.json().optional(),
-        description: z.string().max(MAX_COMPOSITION_TEXT).optional(),
-      }),
-    )
-    .optional(),
-  /** The composition it draws, `"$props.<prop>"` where a prop's value goes. */
-  tree: z.json(),
-});
+export const compositionDefinitionSchema = definitionJsonSchema.pipe(
+  z.strictObject({
+    description: z.string().max(MAX_COMPOSITION_TEXT).optional(),
+    /** The props its instances may give, each with the value it takes when an instance gives none. */
+    props: z
+      .record(
+        propNameSchema,
+        z.strictObject({
+          default: z.json().optional(),
+          description: z.string().max(MAX_COMPOSITION_TEXT).optional(),
+        }),
+      )
+      .optional(),
+    /** The composition it draws, `"$props.<prop>"` where a prop's value goes. */
+    tree: z.json(),
+  }),
+);
 
 /** A named composition: the props its instances give, and the tree it draws. */
 export type CompositionDefinition = z.infer<typeof compositionDefinitionSchema>;

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
+import { MAX_COMPOSITION_DEPTH } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
 import {
   compileSpec,
@@ -70,16 +71,20 @@ function shopSpec(title = "Shop"): JsonObject {
   };
 }
 
-async function writeDefinition(
+async function writeDefinitionText(
   projectRoot: string,
-  definition: JsonObject,
+  text: string,
 ): Promise<void> {
   const directory = join(projectRoot, "design", "components");
   await mkdir(directory, { recursive: true });
-  await writeFile(
-    join(directory, `${BANNER}.json`),
-    JSON.stringify(definition),
-  );
+  await writeFile(join(directory, `${BANNER}.json`), text);
+}
+
+function writeDefinition(
+  projectRoot: string,
+  definition: JsonObject,
+): Promise<void> {
+  return writeDefinitionText(projectRoot, JSON.stringify(definition));
 }
 
 const drawnSchema = z.object({
@@ -209,6 +214,60 @@ describe("[unit] named compositions", () => {
     expect(validate(shopSpec()), JSON.stringify(validate.errors)).to.equal(
       true,
     );
+  });
+});
+
+describe("[unit] named compositions nested too deep", () => {
+  let projectRoot: string;
+
+  beforeEach(async () => {
+    projectRoot = await mkdtemp(join(tmpdir(), "dms-named-compositions-"));
+  });
+
+  afterEach(async () => {
+    await rm(projectRoot, { recursive: true, force: true });
+  });
+
+  it("refuses a definition nested 5000 levels deep, and an instance whose props nest its tree past the cap, without overflowing the stack (fails when a deep definition crashes the read or draws)", async () => {
+    const nestedOver = (levels: number, leaf: Json): Json =>
+      Array.from({ length: levels }).reduce<Json>(
+        (child) => ({ component: "DmsVStack", children: [child] }),
+        leaf,
+      );
+    const pill = { component: "DmsStatusPill", props: { label: "Gold" } };
+    const stack = '{"component":"DmsVStack","children":[';
+    await writeDefinitionText(
+      projectRoot,
+      `{"tree":${stack.repeat(4999)}${JSON.stringify(pill)}${"]}".repeat(4999)}}`,
+    );
+    const deep = (await readDefinitions(projectRoot)).get(BANNER);
+    await writeDefinition(projectRoot, {
+      props: { inner: {} },
+      tree: nestedOver(MAX_COMPOSITION_DEPTH - 1, "$props.inner"),
+    });
+    const atTheCap = await compiled(projectRoot, {
+      version: 1,
+      pages: [{ id: "home", title: "Home", tree: [instanceOf()] }],
+    });
+    const past = await compiled(projectRoot, {
+      version: 1,
+      pages: [
+        {
+          id: "home",
+          title: "Home",
+          tree: [instanceOf({ inner: nestedOver(4, pill) })],
+        },
+      ],
+    });
+
+    expect(deep).to.include({ ok: false });
+    expect(z.object({ reason: z.string() }).parse(deep).reason).to.match(
+      /levels deep/,
+    );
+    expect(atTheCap.issues).to.deep.equal([]);
+    expect(past.issues.map(({ path }) => path)).to.deep.equal([
+      "/pages/0/tree/0/options/props",
+    ]);
   });
 });
 

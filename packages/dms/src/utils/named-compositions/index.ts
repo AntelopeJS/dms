@@ -5,6 +5,7 @@ import {
   compositionDefinitionSchema,
   compositionNameSchema,
   compositionTreeSchema,
+  definitionJsonSchema,
   expandComposition,
   undeclaredReferences,
 } from "@antelopejs/interface-dms/base/composition";
@@ -51,6 +52,14 @@ export function issueText(issue: z.core.$ZodIssue): string {
   return at ? `${at}: ${issue.message}` : issue.message;
 }
 
+function refusal(error: z.ZodError): DefinitionRead {
+  const [issue] = error.issues;
+  return {
+    ok: false,
+    reason: issue ? issueText(issue) : "is not a JSON object",
+  };
+}
+
 /**
  * `json` read as a definition: its shape, the props its tree refers to, and
  * the tree it draws with every prop at its default, which must keep to the
@@ -58,14 +67,9 @@ export function issueText(issue: z.core.$ZodIssue): string {
  */
 export function readDefinition(json: Json): DefinitionRead {
   const parsed = compositionDefinitionSchema.safeParse(json);
+  if (!parsed.success) return refusal(parsed.error);
   const object = jsonObject.safeParse(json);
-  if (!parsed.success || !object.success) {
-    const [issue] = parsed.error?.issues ?? [];
-    return {
-      ok: false,
-      reason: issue ? issueText(issue) : "is not a JSON object",
-    };
-  }
+  if (!object.success) return refusal(object.error);
   const definition = parsed.data;
   const unknown = undeclaredReferences(definition);
   if (unknown.length > 0) {
@@ -86,7 +90,8 @@ export function readDefinition(json: Json): DefinitionRead {
 
 function readText(text: string): DefinitionRead {
   try {
-    return readDefinition(z.json().parse(JSON.parse(text)));
+    const json = definitionJsonSchema.safeParse(JSON.parse(text));
+    return json.success ? readDefinition(json.data) : refusal(json.error);
   } catch (error) {
     return {
       ok: false,
