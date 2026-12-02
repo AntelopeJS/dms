@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { ComponentPublicInstance, UnwrapRef } from "vue";
 import type { Form, FormSchema } from "@nuxt/ui";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
@@ -177,7 +178,10 @@ const containerId = props.containerId ?? container?.id;
 /** The value of every field, by id: what "unsaved changes" compares. */
 function fieldValues(): typeof state.value {
   return Object.fromEntries(
-    toValue(allFields).map((field) => [field.id, state.value[field.id]]),
+    toValue(allFields).map((field) => [
+      field.id,
+      ownValue(state.value, field.id),
+    ]),
   );
 }
 
@@ -222,8 +226,8 @@ const changedFields = computed(() =>
     (field) =>
       !isSameFieldValue(
         field,
-        state.value[field.id],
-        formDirty.baseline.value[field.id],
+        ownValue(state.value, field.id),
+        ownValue(formDirty.baseline.value, field.id),
       ),
   ),
 );
@@ -446,7 +450,9 @@ function isFieldDisabled(field: FormField): boolean {
 
 function isFieldHidden(field: FormField): boolean {
   if (hiddenFields.value?.has(field.id)) return true;
-  return createsRecord && isHiddenOnCreate(field, state.value[field.id]);
+  return (
+    createsRecord && isHiddenOnCreate(field, ownValue(state.value, field.id))
+  );
 }
 
 function isFieldRequired(field: FormField): boolean {

@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { z } from "zod";
 import { onMounted, unref } from "vue";
 import type { FormProps } from "../../../composables/form/types";
@@ -300,8 +301,10 @@ export function collectSubmitData(
   const fieldData: FormData = {};
   const isSameValue = context.isSameValue ?? defaultFieldValueComparer;
   for (const field of fields) {
-    const value = unref(data[field.id]);
-    const initial = context.initialValues?.[field.id];
+    const value = unref(ownValue(data, field.id));
+    const initial = context.initialValues
+      ? ownValue(context.initialValues, field.id)
+      : undefined;
     if (context.onlyChanged && isSameValue(field, value, initial)) continue;
     if (!isClearedField(field, value)) {
       const submitted = submittedFieldValue(field, value);
@@ -437,7 +440,7 @@ export function isFieldMarkedRequired(
 const meetsCondition = (
   condition: FieldCondition,
   values: FormState,
-): boolean => condition.in.includes(values[condition.field] ?? null);
+): boolean => condition.in.includes(ownValue(values, condition.field) ?? null);
 
 /** Combines watch-driven inactive fields with the conditions on current values. */
 export function withConditionFields(

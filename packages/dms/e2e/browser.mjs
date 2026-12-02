@@ -285,7 +285,9 @@ export async function capture(page, folder, state) {
  * @returns {Promise<Outcome>} The outcome
  */
 export async function perform(page, action, folder, state, options = {}) {
-  const run = ACTIONS[action.do];
+  const run = Object.hasOwn(ACTIONS, action.do)
+    ? ACTIONS[action.do]
+    : undefined;
   if (!run)
     throw new Error(
       `Unknown browser action ${action.do}; expected one of ${ACTION_NAMES.join(", ")}`,
