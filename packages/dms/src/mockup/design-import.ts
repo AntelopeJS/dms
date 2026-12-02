@@ -232,8 +232,7 @@ const designJson: z.ZodType<DesignJson> = z.lazy(() =>
     z.record(z.string(), designJson),
   ]),
 );
-/** A JSON object, as `design/`'s files hold them. */
-export const designObject = z.record(z.string(), designJson);
+const designObject = z.record(z.string(), designJson);
 
 function isObject(value: DesignJson | undefined): value is DesignJsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);

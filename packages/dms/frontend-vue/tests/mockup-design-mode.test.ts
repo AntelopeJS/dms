@@ -175,6 +175,24 @@ describe("a change made in the Design system mode", () => {
     });
   });
 
+  it("writes the colour a drag lets go on, though the drag already draws it (fails when the release is compared with the drawn draft)", async () => {
+    await openDesign();
+    const picker = find("[data-dms-design-seed-picker]");
+    if (!(picker instanceof HTMLInputElement))
+      throw new Error("no seed picker");
+
+    picker.value = "#0a7fc0";
+    picker.dispatchEvent(new Event("input"));
+    await settle();
+    picker.dispatchEvent(new Event("change"));
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.document.theme).toMatchObject({
+      roles: { primary: "seed" },
+    });
+  });
+
   it("posts a drag's variables to the previews at most once per wait, and its last step at the end (fails when every step redraws the frames)", async () => {
     await openDesign();
     viewer.posted.length = 0;

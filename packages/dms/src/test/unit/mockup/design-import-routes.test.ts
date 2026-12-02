@@ -111,22 +111,26 @@ const refusal = z.object({
   error: z.object({ code: z.string() }),
 });
 
-describe("[unit] mockup design import route", function () {
-  this.timeout(OP_TIMEOUT);
+/** Serves the mockup routes over the builder's design operations for the enclosing suite, on a fresh project per test. */
+function serveDesign() {
   const served = serveMockupRoutes(
     JSON.stringify({ version: 1, pages: [] }),
     undefined,
     undefined,
     ENGINE,
   );
-
   beforeEach(() => {
     createDesignFixture();
   });
-
   afterEach(() => {
     destroyDesignFixture();
   });
+  return served;
+}
+
+describe("[unit] mockup design import route", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveDesign();
 
   it("reads a shadcn theme into the design it makes, compiled, and writes nothing", async () => {
     const answer = await served().owner.post(IMPORT_API, tailwind(SHADCN));
@@ -215,6 +219,11 @@ describe("[unit] mockup design import route", function () {
     expect(data.unwritten).to.deep.equal(["ui.text"]);
     expect(data.compiled.values.light["--ui-text"]).to.equal("#222222");
   });
+});
+
+describe("[unit] mockup design import route limits", function () {
+  this.timeout(OP_TIMEOUT);
+  const served = serveDesign();
 
   it("reads a source larger than the default body limit", async () => {
     const padding = `/* ${"x".repeat(3_000_000)} */\n`;
@@ -228,6 +237,17 @@ describe("[unit] mockup design import route", function () {
     expect(importAnswer.parse(answer.data).data.proposal.vocabulary).to.equal(
       "shadcn",
     );
+  });
+
+  it("refuses a body nested deeper than the routes read, before parsing it", async () => {
+    const deep = `${"[".repeat(5_000)}${"]".repeat(5_000)}`;
+
+    const answer = await served().owner.post(IMPORT_API, deep, {
+      headers: { "Content-Type": "application/json" },
+    });
+
+    expect(answer.status).to.equal(400);
+    expect(JSON.stringify(answer.data)).to.include("nests deeper");
   });
 
   it("refuses a source over 16,000,000 characters, and two files for one Tailwind theme", async () => {

@@ -2,8 +2,8 @@ import {
   Controller,
   Get,
   HTTPResult,
-  JSONBody,
   Post,
+  RawBody,
   Route,
 } from "@antelopejs/interface-api";
 import {
@@ -20,19 +20,23 @@ import {
   type DesignUpdate,
   type DesignUpdated,
   GetDesign,
-  type LogoSlot,
   type MutationOpts,
   type OpResult,
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
+import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
+import {
+  DESIGN_UPDATE_INPUT,
+  designUpdateArgs,
+} from "../implementations/dms-builder/engine/design-input";
 import {
   type DesignPreview,
   previewDesign,
   previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
+import { jsonDepth, MAX_JSON_DEPTH } from "./compile";
 import {
-  designObject,
   IMPORT_BODY_LIMIT,
   IMPORT_TARGETS,
   importDesign,
@@ -48,40 +52,11 @@ export const MOCKUP_DESIGN_API = "/api/mockup-design";
 
 const PREVIEW_ACTION = "Preview a design change in the mockup editor";
 
-const LOGO_SLOTS = [
-  "default",
-  "collapsed",
-  "email",
-  "favicon",
-] as const satisfies readonly LogoSlot[];
-
-/** design_update's input, which the builder checks again before it writes. */
-const updateInput = z.strictObject({
-  action: z.string(),
-  theme: designObject.optional(),
-  vision: z.string().nullable().optional(),
-  tokens: z
-    .strictObject({
-      base: designObject.optional(),
-      light: designObject.optional(),
-      dark: designObject.optional(),
-    })
-    .optional(),
-  uploads: z
-    .array(
-      z.strictObject({
-        slot: z.enum(LOGO_SLOTS),
-        mode: z.enum(["light", "dark"]),
-        contentType: z.string(),
-        base64Content: z.string(),
-      }),
-    )
-    .optional(),
+const previewInput = DESIGN_UPDATE_INPUT.omit({
+  action: true,
+  uploads: true,
+  expectedVersion: true,
 });
-const writeInput = updateInput.extend({
-  expectedVersion: z.string().optional(),
-});
-const previewInput = updateInput.omit({ action: true, uploads: true });
 
 const paletteInput = z.strictObject({
   color: z
@@ -143,11 +118,33 @@ export const BUILDER_DESIGN: DesignOperations = {
   compile: previewDocument,
 };
 
-function parsed<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    throw new HTTPResult(HTTP_BAD_REQUEST, { message: result.error.message });
+const JSON_VALUE = z.json();
+
+const jsonText = z.string().transform((text, context) => {
+  if (jsonDepth(text) > MAX_JSON_DEPTH) {
+    context.addIssue({
+      code: "custom",
+      message: `nests deeper than ${MAX_JSON_DEPTH} levels`,
+    });
+    return z.NEVER;
   }
+  try {
+    return JSON_VALUE.parse(JSON.parse(text));
+  } catch {
+    context.addIssue({ code: "custom", message: "is not JSON" });
+    return z.NEVER;
+  }
+});
+
+function badRequest(error: z.ZodError): HTTPResult {
+  return new HTTPResult(HTTP_BAD_REQUEST, { message: error.message });
+}
+
+function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
+  const json = jsonText.safeParse(body.toString("utf8"));
+  if (!json.success) throw badRequest(json.error);
+  const result = schema.safeParse(json.data);
+  if (!result.success) throw badRequest(result.error);
   return result.data;
 }
 
@@ -184,27 +181,26 @@ export function registerDesignRoutes(
     }
 
     @Route("handler", "patch", "/")
-    async write(@JSONBody() body: unknown): Promise<OpResult<DesignUpdated>> {
+    async write(@RawBody() body: Buffer): Promise<OpResult<DesignUpdated>> {
       await this.assertOwner();
-      const { expectedVersion, ...update } = parsed(writeInput, body);
       return design.update(
-        update,
-        expectedVersion === undefined ? undefined : { expectedVersion },
+        ...designUpdateArgs(parsed(DESIGN_UPDATE_INPUT, body)),
       );
     }
 
     @Post("preview")
-    async preview(@JSONBody() body: unknown): Promise<OpResult<DesignPreview>> {
+    async preview(@RawBody() body: Buffer): Promise<OpResult<DesignPreview>> {
       await this.assertOwner();
-      return design.preview({
+      const [update] = designUpdateArgs({
         action: PREVIEW_ACTION,
         ...parsed(previewInput, body),
       });
+      return design.preview(update);
     }
 
     @Post("import")
     async import(
-      @JSONBody(IMPORT_BODY_LIMIT) body: unknown,
+      @RawBody(IMPORT_BODY_LIMIT) body: Buffer,
     ): Promise<OpResult<MockupImportAnswer>> {
       await this.assertOwner();
       const input = parsed(importInput, body);
@@ -237,8 +233,9 @@ export function registerDesignRoutes(
     }
 
     @Post("palette")
-    async palette(@JSONBody() body: unknown): Promise<DesignPaletteAnswer> {
+    async palette(@RawBody() body: Buffer): Promise<DesignPaletteAnswer> {
       await this.assertOwner();
+      if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
       const { color } = parsed(paletteInput, body);
       const palette = generatePalette(color);
       const tokens = Object.fromEntries(
