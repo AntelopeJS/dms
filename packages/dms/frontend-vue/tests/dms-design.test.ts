@@ -220,6 +220,16 @@ it("ends the layout's stylesheet with the token a project sets in design/; a plu
   );
 });
 
+it("registers the design's palettes with Tailwind before the tokens, so a project palette gets its classes; a plugin that leaves the theme block out fails it", async () => {
+  design({ color: { terracotta: { 500: color("#d96233") } } });
+  const css = await stylesheet(await serve());
+  const theme = css.slice(css.lastIndexOf("@theme reference {"));
+  expect(theme).toMatch(
+    /^@theme reference \{[^}]*--color-terracotta-500: #d96233;/u,
+  );
+  expect(theme.indexOf("@layer theme")).toBeGreaterThan(0);
+});
+
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
@@ -355,6 +365,18 @@ it("escapes < in the compiled CSS, so a font name cannot close a <style> holding
   const css = await stylesheet(await serve());
   expect(css).toContain('"Evil\\3c /style>\\3c script>alert(1)\\3c /script>"');
   expect(css).not.toMatch(/<\/style/iu);
+});
+
+it("picks up a design/ created after the server started; a plugin that only watches a folder that exists at startup fails it", async () => {
+  const server = await serve();
+  expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
+  await vi.waitFor(
+    async () => {
+      design({ ui: { bg: color("#123456") } });
+      expect(await stylesheet(server)).toContain("--ui-bg: #123456;");
+    },
+    { timeout: 10_000, interval: 500 },
+  );
 });
 
 it("fails the stylesheet with every problem of design/, under its path; a plugin that falls back to the default in silence fails it", async () => {
