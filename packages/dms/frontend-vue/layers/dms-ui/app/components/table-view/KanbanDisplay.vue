@@ -95,9 +95,9 @@ defineExpose({ refresh: () => kanbanBoardRef.value?.refresh() });
     :page-id="context.pageId"
     :edit-action="bridge?.editAction"
     :delete-action="bridge?.deleteAction"
-    @card-click="(item) => onCardClick(item)"
-    @card-delete="(item) => onCardDelete(item as T)"
+    @card-click="(item: T) => onCardClick(item)"
+    @card-delete="(item: T) => onCardDelete(item)"
     @moved="bridge?.onCardMoved?.()"
-    @rows-shown="(items) => context.setShownRows?.(items)"
+    @rows-shown="(items: T[]) => context.setShownRows?.(items)"
   />
 </template>
