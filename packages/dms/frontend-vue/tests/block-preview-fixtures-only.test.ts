@@ -20,7 +20,10 @@ class FakeResizeObserver {
 }
 
 /** Mounts the embed side of `/dms-preview`, and answers the policy its document then carries. */
-function mountEmbed(fixturesOnly: boolean): string | undefined {
+function mountEmbed(
+  fixturesOnly: boolean,
+  liveApis: readonly string[] = [],
+): string | undefined {
   const host = document.createElement("div");
   document.body.append(host);
   app = createApp(
@@ -32,6 +35,7 @@ function mountEmbed(fixturesOnly: boolean): string | undefined {
           initialState: undefined,
           setLocale: () => undefined,
           fixturesOnly,
+          liveApis,
         });
         return () => h("div", { ref: root });
       },
@@ -122,5 +126,46 @@ describe("a preview drawn on fixtures", () => {
 
   it("puts no policy on a preview that reads live routes, such as a docs or Real data one", () => {
     expect(mountEmbed(false)).toBeUndefined();
+  });
+});
+
+describe("a preview drawn on fixtures with a registered page's real blocks", () => {
+  const BILLING = "/dms/pages/settings/workspace/billing";
+
+  it("lets connections reach that page's routes and no other page's, and no other kind of load reach them (fails when the whole /dms/pages prefix is admitted, or an image may load from it)", () => {
+    const policy = mountEmbed(true, [BILLING]) ?? "";
+    const connect = sourcesOf(policy, "connect-src");
+
+    expect(admits(connect, BILLING)).toBe(true);
+    expect(admits(connect, `${BILLING}/plans/rows?offset=0`)).toBe(true);
+    expect(admits(connect, `${BILLING}-extra/plans`)).toBe(false);
+    expect(admits(connect, "/dms/pages/settings/workspace/members")).toBe(
+      false,
+    );
+    expect(admits(connect, "/dms/pages/settings/workspace")).toBe(false);
+    expect(admits(connect, "/api/dashboard/kpi/revenue")).toBe(false);
+    for (const directive of LOADS.filter((entry) => entry !== "connect-src")) {
+      expect(
+        admits(sourcesOf(policy, directive), `${BILLING}/logo.png`),
+        directive,
+      ).toBe(false);
+    }
+  });
+
+  it("drops an API path that is no page's: another host, a dot segment, a space, a semicolon (fails when a crafted path reaches the policy and widens or splits it)", () => {
+    const crafted = [
+      "https://elsewhere.test/dms/pages/x",
+      "/dms/pages/../../api/users",
+      "/dms/pages/a b",
+      "/dms/pages/x; connect-src *",
+      "/dms/pages",
+      "/api/user",
+    ];
+    const plain = mountEmbed(true) ?? "";
+    app?.unmount();
+    document.head.querySelectorAll(POLICY).forEach((meta) => meta.remove());
+    const policy = mountEmbed(true, crafted) ?? "";
+
+    expect(policy).toBe(plain);
   });
 });

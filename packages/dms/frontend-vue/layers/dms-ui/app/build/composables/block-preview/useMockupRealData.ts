@@ -1,6 +1,10 @@
 import { computed, ref, type Ref } from "vue";
 import type { MockupDataMode, MockupPageState } from "../../utils/mockup";
-import { mockupPreviewPath, readsRealData } from "../../utils/mockupRealData";
+import {
+  liveApisOf,
+  mockupPreviewPath,
+  readsRealData,
+} from "../../utils/mockupRealData";
 
 /**
  * Whether the page on screen reads its live routes, and the preview frame's
@@ -39,10 +43,18 @@ export function useMockupRealData(
       choice.value = isOn ? "real" : "sample";
     },
   });
+  const liveApis = computed((held: string[] | undefined) => {
+    const next = liveApisOf(pages.value);
+    return held && held.join() === next.join() ? held : next;
+  });
   const previewSrc = computed<string>((held) =>
     framePage.value
-      ? mockupPreviewPath(readsRealData(framePage.value, choice.value), "page")
-      : (held ?? mockupPreviewPath(false, "page")),
+      ? mockupPreviewPath(
+          readsRealData(framePage.value, choice.value),
+          "page",
+          liveApis.value,
+        )
+      : (held ?? mockupPreviewPath(false, "page", liveApis.value)),
   );
   return { choice, hasRealData, realData, previewSrc };
 }

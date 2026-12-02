@@ -26,6 +26,7 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  LIVE_QUERY,
   MOCKUP_PAGE_FRAME_QUERY,
   MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
@@ -90,12 +91,18 @@ const switchLocale: PreviewLocaleSetter = (code, options) => {
   if (known && code !== locale.value) void setLocale(code, options);
 };
 
+const liveQuery = route.query[LIVE_QUERY];
+const liveApis = (Array.isArray(liveQuery) ? liveQuery : [liveQuery]).filter(
+  isString,
+);
+
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
       initialState,
       setLocale: switchLocale,
       fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
+      liveApis,
       isMockupPage:
         route.query[MOCKUP_PAGE_FRAME_QUERY] === MOCKUP_PAGE_FRAME_VALUE,
     })
@@ -164,14 +171,26 @@ const resolved = computed<PreviewResolvedNode[]>(() =>
     : [],
 );
 
+/** The notice of a real block whose component this dashboard does not register, in place of an empty box. */
+function unregisteredIssue(
+  node: PreviewResolvedNode,
+): PreviewIssue | undefined {
+  return node.live && !resolveDmsComponent(node.componentName)
+    ? { key: "unknown_block", name: node.componentName ?? node.live.key }
+    : undefined;
+}
+
 function componentFor(node: PreviewResolvedNode): Component | string {
-  if (node.issue) return markRaw(BlockPreviewIssue);
+  if (node.issue || unregisteredIssue(node)) {
+    return markRaw(BlockPreviewIssue);
+  }
   if (node.sketch) return markRaw(BlockPreviewSketch);
   return resolveDmsComponent(node.componentName) ?? "div";
 }
 
 function optionsFor(node: PreviewResolvedNode) {
-  if (node.issue) return { issue: node.issue };
+  const issue = node.issue ?? unregisteredIssue(node);
+  if (issue) return { issue };
   if (node.sketch) return { sketch: node.sketch };
   return node.options;
 }
@@ -190,6 +209,16 @@ function toPageComponent(node: PreviewResolvedNode): ResolvedComponentInfo {
 }
 
 const components = computed(() => resolved.value.map(toPageComponent));
+
+/** The registered page and key of each root that is a real block, by root id: it is drawn under them, as that page draws it. */
+const liveRoots = computed(
+  () =>
+    new Map(
+      resolved.value.flatMap((node) =>
+        node.live ? [[node.id, node.live]] : [],
+      ),
+    ),
+);
 
 /** The block that takes the height left, when the page fills its frame. */
 const fillingId = computed(() =>
@@ -270,8 +299,11 @@ onMounted(async () => {
       >
         <DmsRecursiveComponent
           :component="component"
-          :page-id="pageId"
-          :component-id="childComponentId(componentId, component.id)"
+          :page-id="liveRoots.get(component.id)?.page ?? pageId"
+          :component-id="
+            liveRoots.get(component.id)?.key ??
+            childComponentId(componentId, component.id)
+          "
           :layout-path="component.id"
           :route-params="routeParams"
         />

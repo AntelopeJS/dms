@@ -10,6 +10,24 @@ export const FIXTURES_ONLY_VALUE = "only";
 export const MOCKUP_PAGE_FRAME_QUERY = "frame";
 export const MOCKUP_PAGE_FRAME_VALUE = "page";
 
+/** The query of `/dms-preview` that names a page the mockup draws live, repeated: the API path under which that page serves its block routes. */
+export const LIVE_QUERY = "live";
+
+/** Where the backend serves a page's block routes: every API path of a live block starts with it. */
+export const LIVE_API_PREFIX = "/dms/pages/";
+
+/**
+ * The API path of a page a mockup may draw live: `/dms/pages/` and a slug of
+ * letters, digits, `_` and `-`. A page whose slug has a route parameter has no
+ * such path, and its blocks reach no route of a fixtures-only frame.
+ */
+const LIVE_API_PATTERN = /^\/dms\/pages(?:\/[\w-]+)+$/;
+
+/** Whether `value` is the API path of a page a fixtures-only frame may let its live blocks call. */
+export function isLiveApi(value: string): boolean {
+  return LIVE_API_PATTERN.test(value);
+}
+
 /** The routes answering a mockup's fixtures and its own state. */
 const MOCKUP_ROUTES = "/api/mockup/";
 
@@ -57,18 +75,26 @@ export type PolicyLocation = Pick<Location, "origin" | "host" | "protocol">;
  * the frame read a live route, whatever block or data type draws it.
  * Scripts stay the dashboard's own: the frame loads block code after the
  * policy is set, and no value a block draws becomes a script.
+ *
+ * `liveApis` are the API paths of the pages whose real blocks the mockup
+ * draws: connections reach each one's routes, and no other page's. A path
+ * that is not {@link isLiveApi} is left out, so a crafted one admits nothing.
  */
-export function fixturesOnlyPolicy(location: PolicyLocation): string {
+export function fixturesOnlyPolicy(
+  location: PolicyLocation,
+  liveApis: readonly string[] = [],
+): string {
   const at = (paths: readonly string[]) =>
     paths.map((path) => `${location.origin}${path}`).join(" ");
   const socket = location.protocol === "https:" ? "wss:" : "ws:";
   const loads = `${INLINE} ${at([MOCKUP_ROUTES, ...ASSET_PATHS])}`;
+  const pages = liveApis.filter(isLiveApi).flatMap((api) => [api, `${api}/`]);
   return [
     `default-src ${loads}`,
     `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:`,
     `worker-src ${loads}`,
     `style-src 'unsafe-inline' ${loads}`,
-    `connect-src ${at([MOCKUP_ROUTES, ...SHELL_ROUTES, ...ASSET_PATHS])} ${socket}//${location.host}`,
+    `connect-src ${at([MOCKUP_ROUTES, ...SHELL_ROUTES, ...pages, ...ASSET_PATHS])} ${socket}//${location.host}`,
     "frame-src 'none'",
     "object-src 'none'",
   ].join("; ");
@@ -82,9 +108,10 @@ export function fixturesOnlyPolicy(location: PolicyLocation): string {
 export function applyFixturesOnlyPolicy(
   document: Document,
   location: PolicyLocation,
+  liveApis: readonly string[] = [],
 ): void {
   const meta = document.createElement("meta");
   meta.httpEquiv = "Content-Security-Policy";
-  meta.content = fixturesOnlyPolicy(location);
+  meta.content = fixturesOnlyPolicy(location, liveApis);
   document.head.prepend(meta);
 }

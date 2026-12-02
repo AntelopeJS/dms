@@ -20,6 +20,21 @@ import {
   type JsonWritable,
   type JsonWritableObject,
 } from "./json";
+import { LIVE_API_PREFIX } from "./previewFixturesOnly";
+
+/**
+ * A block the project's own page serves: the compiler marks it on a node it
+ * reads from the page registry, and the preview draws it as that page does,
+ * with the page's id and the block's key, its calls reaching the page's routes.
+ */
+export type PreviewLive = {
+  /** The registered page's full id. */
+  page: string;
+  /** The path under which the page serves its block routes. */
+  api: string;
+  /** The block's key in the page. */
+  key: string;
+};
 
 /** A block of a preview tree, named by its registry type or component name. */
 export interface PreviewNode {
@@ -29,6 +44,8 @@ export interface PreviewNode {
   componentName?: string;
   options?: JsonWritableObject;
   children?: PreviewChildNode[];
+  /** Set on a real block of a registered page: it is drawn by its own `componentName`, not matched against the block types. */
+  live?: PreviewLive;
 }
 
 /** A child of a container block, with what a page child carries besides. */
@@ -108,6 +125,8 @@ export interface PreviewResolvedNode {
   issue?: PreviewIssue;
   /** Set on a sketch node, which has no component. */
   sketch?: PreviewSketch;
+  /** Set on a real block of a registered page. */
+  live?: PreviewLive;
 }
 
 export const PREVIEW_THEMES: readonly PreviewTheme[] = ["light", "dark"];
@@ -129,6 +148,17 @@ function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
   return value === undefined || isString(value);
 }
 
+/** Whether `value` is the mark of a real block: its page, the API path of that page and the block's key. */
+export function isPreviewLive(value: JsonWritable | undefined): boolean {
+  return (
+    isWritableObject(value) &&
+    isString(value.page) &&
+    isString(value.key) &&
+    isString(value.api) &&
+    value.api.startsWith(LIVE_API_PREFIX)
+  );
+}
+
 function isPreviewNode(
   value: JsonWritable,
 ): value is JsonWritableObject & PreviewNode {
@@ -137,6 +167,7 @@ function isPreviewNode(
   if (!isOptionalString(value.componentName)) return false;
   if (value.options !== undefined && !isWritableObject(value.options))
     return false;
+  if (value.live !== undefined && !isPreviewLive(value.live)) return false;
   if (value.children === undefined) return true;
   return Array.isArray(value.children) && value.children.every(isPreviewNode);
 }
@@ -390,6 +421,41 @@ function resolveSketchNode(
   return resolved;
 }
 
+/**
+ * A real block of a registered page: it is no spec option, so it is not
+ * matched against the block types and may take a controller, yet its URLs are
+ * held to the preview's rules like any block's: relative paths, read on load.
+ */
+function resolveLiveNode(
+  node: PreviewChildNode,
+  live: PreviewLive,
+  placement: PreviewResolvedNode,
+  blockTypes: PreviewBlockTypes,
+): PreviewResolvedNode {
+  const options = node.options ?? {};
+  if (!node.componentName) {
+    return { ...placement, issue: { key: "unknown_block", name: live.key } };
+  }
+  const refused = findRefusedOption(options);
+  if (refused) {
+    return {
+      ...placement,
+      issue: {
+        key: refused.issue,
+        name: node.componentName,
+        value: refused.value,
+      },
+    };
+  }
+  return {
+    ...placement,
+    options,
+    live,
+    componentName: node.componentName,
+    children: resolveChildren(node.children, blockTypes),
+  };
+}
+
 function resolveNode(
   node: PreviewChildNode,
   id: string,
@@ -399,6 +465,7 @@ function resolveNode(
   if (node.slot) placement.slot = node.slot;
   if (node.colSpan !== undefined) placement.colSpan = node.colSpan;
   if (node.type === SKETCH_NODE_TYPE) return resolveSketchNode(node, placement);
+  if (node.live) return resolveLiveNode(node, node.live, placement, blockTypes);
 
   const match = matchBlockType(node, blockTypes);
   const options = { ...node.options, ...match?.blockType.fixedOptions };

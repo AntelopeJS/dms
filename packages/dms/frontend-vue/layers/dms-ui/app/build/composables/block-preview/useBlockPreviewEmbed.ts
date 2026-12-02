@@ -94,6 +94,12 @@ interface EmbedOptions {
    */
   fixturesOnly?: boolean;
   /**
+   * The API paths of the registered pages whose real blocks the mockup draws:
+   * the policy of a fixtures-only document admits connections to each one's
+   * routes, after checking it.
+   */
+  liveApis?: readonly string[];
+  /**
    * Draws the mockup viewer's page view, on sample or real data: it hands
    * the viewer the Ctrl or ⌘ wheel and the pinch turned over it, as a `zoom`
    * message, keeps the browser from zooming the page itself, and reports
@@ -527,7 +533,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
 
   onMounted(() => {
     if (options.fixturesOnly) {
-      applyFixturesOnlyPolicy(document, window.location);
+      applyFixturesOnlyPolicy(document, window.location, options.liveApis);
     }
     applyTheme(theme.value);
     setLocalFetchAnswerer(renderScope.answer);
