@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import type {
-  MockupPanelSide,
-  MockupPanelsOpen,
-} from "../../composables/block-preview/useMockupPanels";
+import { computed } from "vue";
+import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -14,37 +12,37 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
 
 const MOCKUPS_PATH = "/mockups";
 
-defineProps<{
-  title: string;
-  canUndo: boolean;
-  canRedo: boolean;
-  issueCount: number;
-  isConnected: boolean;
-  /** Whether the page has live routes to read: the Real data switch shows only then. */
-  hasRealData: boolean;
-  panels: MockupPanelsOpen;
-  /** Whether the version history panel is open. */
-  isHistoryOpen: boolean;
-  /** Whether the Overview is on screen in place of a page. */
-  isOverview: boolean;
-  /** Whether the assistant builds the mockup now: "Build it" then leads to its conversation. */
-  isBuilding: boolean;
-}>();
-const width = defineModel<MockupWidth>("width", { required: true });
-const realData = defineModel<boolean>("realData", { required: true });
-const isPlacing = defineModel<boolean>("placing", { required: true });
-const isPreviewing = defineModel<boolean>("previewing", { required: true });
-const emit = defineEmits<{
-  undo: [];
-  redo: [];
-  build: [];
-  panel: [side: MockupPanelSide];
-  rename: [title: string];
-  shortcuts: [];
-  history: [];
-}>();
+/**
+ * The workbench's top bar: back to the mockups, the edit panel, the title and
+ * its issues, then undo and redo, Preview, Comment, the version history, Real
+ * data when the page has live routes, the width, the shortcuts, "Build it" and
+ * the inspector.
+ */
+const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
+const {
+  width,
+  realData,
+  hasRealData,
+  isPreviewing,
+  title,
+  issues,
+  isConnected,
+  isOverview,
+  panels,
+  history,
+  editor,
+  editing,
+  canEdit,
+  shortcuts,
+  runs,
+  build,
+  showsShortcuts,
+} = props.workbench;
+const { isPlacing } = props.workbench.pins;
+const canUndo = computed(() => editor.canUndo.value && canEdit.value);
+const canRedo = computed(() => editor.canRedo.value && canEdit.value);
 </script>
 
 <template>
@@ -71,23 +69,26 @@ const { t } = useI18n();
       <UButton
         size="sm"
         color="neutral"
-        :variant="panels.left && !isOverview ? 'soft' : 'ghost'"
+        :variant="panels.open.value.left && !isOverview ? 'soft' : 'ghost'"
         icon="i-ph-sidebar-simple"
         :disabled="isOverview"
         :aria-label="t('dms.mockup.edit_panel')"
-        :aria-pressed="panels.left"
+        :aria-pressed="panels.open.value.left"
         data-dms-mockup-panel-toggle="left"
-        @click="emit('panel', 'left')"
+        @click="panels.toggle('left')"
       />
     </MockupShortcutTip>
-    <MockupTitle :title="title" @rename="emit('rename', $event)" />
+    <MockupTitle
+      :title="title"
+      @rename="editing.edit({ kind: 'setTitle', title: $event })"
+    />
     <UBadge
-      :color="issueCount ? 'warning' : 'success'"
+      :color="issues.length ? 'warning' : 'success'"
       variant="subtle"
       size="sm"
       data-dms-mockup-issue-count
     >
-      {{ t("dms.mockup.issues", { count: issueCount }) }}
+      {{ t("dms.mockup.issues", { count: issues.length }) }}
     </UBadge>
     <span
       v-if="!isConnected"
@@ -107,7 +108,7 @@ const { t } = useI18n();
             :disabled="!canUndo"
             :aria-label="t('dms.mockup.undo')"
             data-dms-mockup-undo
-            @click="emit('undo')"
+            @click="shortcuts.undo()"
           />
         </MockupShortcutTip>
         <MockupShortcutTip :label="t('dms.mockup.redo')" shortcut="redo">
@@ -119,7 +120,7 @@ const { t } = useI18n();
             :disabled="!canRedo"
             :aria-label="t('dms.mockup.redo')"
             data-dms-mockup-redo
-            @click="emit('redo')"
+            @click="shortcuts.redo()"
           />
         </MockupShortcutTip>
       </div>
@@ -163,11 +164,11 @@ const { t } = useI18n();
         <UButton
           size="sm"
           color="neutral"
-          :variant="isHistoryOpen ? 'soft' : 'ghost'"
+          :variant="history.isOpen.value ? 'soft' : 'ghost'"
           icon="i-ph-clock-counter-clockwise"
-          :aria-pressed="isHistoryOpen"
+          :aria-pressed="history.isOpen.value"
           data-dms-mockup-history
-          @click="emit('history')"
+          @click="history.toggle()"
         >
           {{ t("dms.mockup.history") }}
         </UButton>
@@ -217,20 +218,32 @@ const { t } = useI18n();
           icon="i-ph-keyboard"
           :aria-label="t('dms.mockup.shortcuts_title')"
           data-dms-mockup-shortcuts-open
-          @click="emit('shortcuts')"
+          @click="showsShortcuts = true"
         />
       </MockupShortcutTip>
       <MockupShortcutTip
-        :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"
+        :label="
+          t(
+            runs.isRunning('build')
+              ? 'dms.mockup.run_hint'
+              : 'dms.mockup.build_hint',
+          )
+        "
       >
         <UButton
           size="sm"
           color="primary"
           icon="i-ph-hammer"
           data-dms-mockup-build
-          @click="emit('build')"
+          @click="build()"
         >
-          {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
+          {{
+            t(
+              runs.isRunning("build")
+                ? "dms.mockup.build_running"
+                : "dms.mockup.build",
+            )
+          }}
         </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip
@@ -240,14 +253,14 @@ const { t } = useI18n();
         <UButton
           size="sm"
           color="neutral"
-          :variant="panels.right && !isOverview ? 'soft' : 'ghost'"
+          :variant="panels.open.value.right && !isOverview ? 'soft' : 'ghost'"
           icon="i-ph-sidebar-simple"
           class="-scale-x-100"
           :disabled="isOverview"
           :aria-label="t('dms.mockup.inspector')"
-          :aria-pressed="panels.right"
+          :aria-pressed="panels.open.value.right"
           data-dms-mockup-panel-toggle="right"
-          @click="emit('panel', 'right')"
+          @click="panels.toggle('right')"
         />
       </MockupShortcutTip>
     </div>

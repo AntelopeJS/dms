@@ -1,4 +1,4 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import { shallowRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -41,17 +41,17 @@ interface PageFrameOptions {
 }
 
 /**
- * The page view's frame: the preview iframe of the template's `preview`
- * element, drawn at the size the canvas gives it, which the page is posted to
+ * The page view's frame: the preview iframe the page view binds as its
+ * `preview` element, drawn at the size the canvas gives it, which the page is posted to
  * whenever what it draws changes, and what the frame reports back, a block
  * picked, a link followed, the sections of its sidebar edited. The sketch
  * states picked in the inspector are drawn through it too, so a pick redraws.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
   const { editing } = options;
-  const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
-  const canvasElement = useTemplateRef<HTMLElement>("canvas");
-  const stageElement = useTemplateRef<HTMLElement>("stage");
+  const previewElement = shallowRef<HTMLIFrameElement | null>(null);
+  const canvasElement = shallowRef<HTMLElement | null>(null);
+  const stageElement = shallowRef<HTMLElement | null>(null);
   const sketchStates = useMockupSketchStates(sync);
 
   function sync(): void {
@@ -124,16 +124,22 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   );
 
   return {
+    /** The page view's iframe, its canvas, and the stage the iframe is scaled in. */
+    elements: {
+      preview: previewElement,
+      canvas: canvasElement,
+      stage: stageElement,
+    },
     bridge,
     sketchStates,
     focusCanvas,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
-    onCanvasClick(event: MouseEvent): void {
+    onCanvasClick: (event: MouseEvent): void => {
       if (event.target === event.currentTarget) deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
-    toFrame(client: ClientPoint): PagePoint | undefined {
+    toFrame: (client: ClientPoint): PagePoint | undefined => {
       const stage = stageElement.value?.getBoundingClientRect();
       const page = options.currentPage.value?.id;
       if (!stage || page === undefined) return undefined;
