@@ -1,4 +1,5 @@
 import resolved from "virtual:dms-design/resolved";
+import type { DmsDesignResolved } from "../../build/types/dms-design";
 
 export * from "./email-logo";
 
@@ -8,9 +9,10 @@ export const emailFontFamily =
 /**
  * The inline styles of the DMS e-mails, every color read from the light
  * values of a design system (`virtual:dms-design/resolved`): e-mail clients
- * run no CSS variable. The call to action is the primary solid button.
+ * run no CSS variable and apply no dark scheme reliably. The call to action is
+ * the primary solid button.
  */
-export function emailStylesOf(color: Readonly<Record<string, string>>) {
+export function emailStylesOf({ light: color }: DmsDesignResolved) {
   const action = {
     fill: color["--dms-accent-fill"],
     ink: color["--dms-accent-on-fill"],
@@ -107,5 +109,9 @@ export function emailStylesOf(color: Readonly<Record<string, string>>) {
   };
 }
 
-/** The inline styles of the DMS e-mails in the project's design system. */
-export const emailStyles = emailStylesOf(resolved.light);
+/**
+ * The inline styles of the DMS e-mails in the project's design system. A pure
+ * call on the whole resolved module, so a client that imports only
+ * `emailLogoUrl` from here bundles none of the resolved values.
+ */
+export const emailStyles = /* @__PURE__ */ emailStylesOf(resolved);

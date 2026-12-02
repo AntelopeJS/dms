@@ -139,21 +139,21 @@ afterEach(() => {
 
 describe("e-mail colors", () => {
   it("follow a changed token: the project's primary fills the button, with its ink, and its text token colors the text; styles with written colors fail it", () => {
-    const byDefault = resolvedOf().light;
-    const project = emailStylesOf(resolvedOf(branded).light);
+    const byDefault = resolvedOf();
+    const project = emailStylesOf(resolvedOf(branded));
     expect(project.button).toMatchObject({
       backgroundColor: "#e07a4f",
       color: "#150803",
     });
     expect(project.text.color).toBe("#5c3a2e");
     expect(emailStylesOf(byDefault).button.backgroundColor).toBe(
-      byDefault["--dms-accent-fill"],
+      byDefault.light["--dms-accent-fill"],
     );
-    expect(byDefault["--dms-accent-fill"]).not.toBe("#e07a4f");
+    expect(byDefault.light["--dms-accent-fill"]).not.toBe("#e07a4f");
   });
 
   it("are the project's: emailStyles reads virtual:dms-design/resolved; styles that keep values of their own fail it", () => {
-    expect(emailStyles).toEqual(emailStylesOf(resolvedOf().light));
+    expect(emailStyles).toEqual(emailStylesOf(resolvedOf()));
   });
 
   it.each(templates)(
