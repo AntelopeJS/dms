@@ -226,20 +226,24 @@ export function tuneClass(atom: ComponentAtomName, scope: string): string {
   return `dms-tune-${atom}--${scope === EVERY_INSTANCE ? "all" : scope}`;
 }
 
-/** A Nuxt UI compound variant: the variants it matches, and the classes it adds per slot. */
-export interface AtomCompound {
+/**
+ * A Nuxt UI compound variant: the variants it matches, and the classes it
+ * adds per slot. A type, not an interface, so it reads as the plain record
+ * an app config holds.
+ */
+export type AtomCompound = {
   readonly color?: string;
   readonly variant?: string;
   readonly square?: false;
   readonly leading?: false;
   readonly class: Readonly<Record<string, string>>;
-}
+};
 
 /** What the settings add under one Nuxt UI `ui` key. */
-export interface AtomUi {
+export type AtomUi = {
   readonly defaultVariants?: Readonly<Record<string, string>>;
   readonly compoundVariants?: readonly AtomCompound[];
-}
+};
 
 /** The `ui` app config the settings compile to, by Nuxt UI key. */
 export type ComponentUi = Readonly<Record<string, AtomUi>>;
