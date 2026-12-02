@@ -115,6 +115,10 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 
 `resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
 
+## Hosted fonts
+
+`HOSTED_FONTS` lists the fonts the DMS hosts with a design system: the family, its Fontsource package and release, the range of its variable `wght` axis, and whether it has italic files. A design system keeps their files in `design/fonts/`, one per subset and style, named `<packageName>-<version>-<subset>-wght-<style>.woff2`, beside the license `<packageName>-<version>-OFL.txt`. `FONT_SUBSETS` gives the `unicode-range` of each subset, `latin` and `latin-ext`.
+
 ## Same source, same bytes
 
 The CSS text is a function of the values:

@@ -13,7 +13,7 @@ import {
   manifestPath,
   manifestWithDeclaration,
   readManifest,
-} from "./theme-declaration";
+} from "./layer-declaration";
 import {
   pruneUnusedImports,
   referencedImportNames,
