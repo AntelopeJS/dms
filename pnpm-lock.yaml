@@ -63,7 +63,7 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@antelopejs/dms-design':
-        specifier: workspace:^
+        specifier: workspace:~
         version: link:../dms-design
       '@antelopejs/interface-api':
         specifier: '>=0.3.5 <0.4.0'
