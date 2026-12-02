@@ -19,17 +19,25 @@ pnpm add @antelopejs/dms-design
 ## Quick start
 
 ```ts
-import { compileDesign, readDesign } from "@antelopejs/dms-design";
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  readDesign,
+} from "@antelopejs/dms-design";
 
+const dms = dmsDefaultDesign();
 const project = readDesign("design");
-const compiled = compileDesign(project === undefined ? [] : [project]);
+const compiled = compileDesign(
+  project === undefined ? dms.sources : [...dms.sources, project],
+  dms,
+);
 
 console.log(compiled.css);
 console.log(compiled.uiColors.primary);
 console.log(compiled.resolved.dark["--ui-bg"]);
 ```
 
-`readDesign` returns `undefined` for a folder without `theme.json`. It throws a `DesignError` whose `issues` list each problem with its `file`, `path` and `message`.
+A project's `design/` lies over the [DMS default](#the-dms-default) and holds only its differences. `readDesign` returns `undefined` for a folder without `theme.json`. It throws a `DesignError` whose `issues` list each problem with its `file`, `path` and `message`.
 
 ## The design folder
 
@@ -114,6 +122,27 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 `formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
 
 `resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+
+## The DMS default
+
+The package ships the design system of the DMS in `dms-default/`, a design folder like a project's `design/`:
+
+- the base set holds the fonts and the `dms` and `neutral` palettes;
+- the `theme` contexts hold the surfaces, text, borders, shadows and motion of light and of dark;
+- the `increased` context of `contrast` points the text and border tokens at their `-hc` tokens, the values each theme takes under Increase contrast: a context applies under one axis only, so a value for dark with increased contrast lives in the dark context under its own name;
+- `theme.json` points the seven roles at the palettes the dashboard uses, `primary` at `dms` and `secondary` at `violet`.
+
+`dmsDefaultDesign()` reads it and returns what a reader compiles a project with:
+
+- `sources`: the DMS default, which a project's `design/` lies over;
+- `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette;
+- `inputRoles`: the input roles the formulas read, `assistant` following `secondary`.
+
+The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
+
+A project changes a value of the default with a token of the same path, such as `ui.bg` in its `light` context, and a derived variable with a token of its name, such as `ui.primary`, which replaces the formula. It points the assistant at another role in its `theme.json`, `{ "inputRoles": { "assistant": "primary" } }`, without copying a formula.
+
+A few fixed values stay formulas, because no DTCG token holds them exactly: `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes, the fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 
 ## Same source, same bytes
 
