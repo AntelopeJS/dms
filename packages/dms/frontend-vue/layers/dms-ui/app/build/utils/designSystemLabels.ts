@@ -26,6 +26,8 @@ function described(change: DesignChange): string {
       return change.upload
         ? `Set the ${change.mode} logo`
         : `Remove the ${change.mode} logo`;
+    case "start":
+      return `Start the design system from ${change.start}`;
   }
 }
 

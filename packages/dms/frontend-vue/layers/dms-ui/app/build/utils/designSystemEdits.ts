@@ -57,7 +57,8 @@ export type DesignChange =
       value: DesignJson | null;
     }
   | { kind: "vision"; text: string | null }
-  | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null };
+  | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null }
+  | { kind: "start"; start: string; patch: DesignPatch };
 
 const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
@@ -240,6 +241,8 @@ export function patchOf(change: DesignChange): DesignPatch {
       };
     case "vision":
       return { vision: change.text };
+    case "start":
+      return change.patch;
     case "logo":
       return change.upload
         ? { uploads: [change.upload] }

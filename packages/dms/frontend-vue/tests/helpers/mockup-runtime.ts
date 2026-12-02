@@ -63,8 +63,9 @@ UAlert.props = ["title"];
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
   ["update:modelValue"]
-> = (props, { emit }) =>
+> = (props, { emit, attrs }) =>
   h("textarea", {
+    ...attrs,
     value: props.modelValue,
     onInput: (event: Event) => {
       if (event.target instanceof HTMLTextAreaElement) {
@@ -145,6 +146,18 @@ const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
       ])
     : null;
 UModal.props = ["open", "title"];
+
+/** Stands in for Nuxt UI's popover: a click on its trigger toggles `v-model:open`. */
+const UPopover: FunctionalComponent<{ open?: boolean }, ["update:open"]> = (
+  props,
+  { slots, emit },
+) =>
+  h("span", { onClick: () => emit("update:open", !props.open) }, [
+    slots.default?.(),
+    props.open ? h("div", { role: "dialog" }, slots.content?.()) : null,
+  ]);
+UPopover.props = ["open"];
+UPopover.emits = ["update:open"];
 
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
 const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
@@ -495,6 +508,7 @@ export async function mountViewer(): Promise<MountedViewer> {
   app.component("USwitch", USwitch);
   app.component("USelect", USelect);
   app.component("UModal", UModal);
+  app.component("UPopover", UPopover);
   app.component("UIcon", UIcon);
   app.component("UTooltip", UTooltip);
   app.component("UKbd", UKbd);

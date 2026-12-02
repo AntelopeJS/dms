@@ -207,9 +207,29 @@ function useDesignDraft(
       generation += 1;
       draft.value = undefined;
     },
+    /** Draws `values` as a change being made, or drops it with none. */
+    show: (values: DesignValues | undefined) => {
+      generation += 1;
+      draft.value = values;
+    },
     /** The first values read are what the stylesheets hold. */
     loaded: (values: DesignValues) => (drawn.value ??= values),
   };
+}
+
+/** The change that writes `document` in place of the design `now` holds. */
+function startChange(
+  now: DesignSnapshot | undefined,
+  start: string,
+  document: DesignDocument,
+): DesignChange | undefined {
+  return (
+    now?.document && {
+      kind: "start",
+      start,
+      patch: documentPatch(now.document, document),
+    }
+  );
 }
 
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
@@ -340,6 +360,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     canRedo: history.canRedo,
     load,
     previewSeed: draft.previewSeed,
+    /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
+    showDraft: draft.show,
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
@@ -348,6 +370,12 @@ export function useDesignSystem(options: DesignSystemOptions) {
         const palette = await draft.paletteOf(hex);
         if (palette) await record({ kind: "seed", hex, palette });
         else fail(`${hex} is not a colour`);
+      }),
+    /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
+    replace: (start: string, document: DesignDocument) =>
+      queued(async () => {
+        const change = startChange(snapshot.value, start, document);
+        if (change) await record(change);
       }),
     undo: () =>
       queued(async () => {

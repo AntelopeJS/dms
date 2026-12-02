@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, watch } from "vue";
+import { computed } from "vue";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
-import type { DesignValues } from "../../../utils/designSystem";
 import { dotGridStyle } from "../../../utils/dotGrid";
-import {
-  schemeDeclarations,
-  selfContained,
-} from "../../../utils/schemeDeclarations";
+import { selfContained } from "../../../utils/schemeDeclarations";
 import {
   brandName,
   densityChoice,
-  ownLogo,
   radiusChoice,
 } from "../../../utils/designSystemView";
+import { useProjectLogos } from "../../../composables/block-preview/useProjectLogos";
+import { useSchemeDeclarations } from "../../../composables/block-preview/useSchemeDeclarations";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
 import DesignInspector from "./DesignInspector.vue";
 import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
@@ -25,28 +22,16 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
-const appConfig = useDmsAppConfig();
 const { design, canvasScheme } = props.workbench;
 const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
-const declarations = shallowRef<DesignValues>({ light: {}, dark: {} });
+const declarations = useSchemeDeclarations(snapshot);
 const canvasValues = computed(
   () => shown.value && selfContained(declarations.value, shown.value),
 );
 
-function scanStylesheets(): void {
-  declarations.value = schemeDeclarations(globalThis.document.styleSheets);
-}
-
-onMounted(scanStylesheets);
-watch(snapshot, () => nextTick(scanStylesheets));
-/** The project's logo as the dashboard serves it, the dark one falling back to light; none while the DMS logo stands in. */
-const logos = computed(() => {
-  const logo = appConfig.branding?.logo?.default;
-  if (!logo || ownLogo(designDocument.value, "light") === undefined) return {};
-  return { light: logo.light, dark: logo.dark ?? logo.light };
-});
+const logos = useProjectLogos(designDocument);
 </script>
 
 <template>
@@ -66,7 +51,9 @@ const logos = computed(() => {
           :values="shown"
           :drawn="canvasValues"
           :scheme="canvasScheme"
-          :name="brandName(designDocument) ?? t('dms.mockup.design_system.name')"
+          :name="
+            brandName(designDocument) ?? t('dms.mockup.design_system.name')
+          "
           :vision="designDocument?.vision"
           :logo="logos[canvasScheme]"
           :roles="snapshot.colors"
@@ -102,10 +89,11 @@ const logos = computed(() => {
       <MockupCanvasTools :workbench="workbench" />
     </div>
     <DesignInspector
-      :canvas-values="canvasValues"
       v-model:scheme="canvasScheme"
+      :canvas-values="canvasValues"
       :design="design"
       :logos="logos"
+      @start="workbench.designStart.open"
     />
   </div>
 </template>

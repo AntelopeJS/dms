@@ -58,16 +58,20 @@ const json: z.ZodType<DesignJson> = z.lazy(() =>
 );
 const jsonObject = z.record(z.string(), json);
 const values = z.record(z.string(), z.string());
-const schemeValues = z.object({ light: values, dark: values });
+/** The CSS value of every variable of a design in light and in dark, as the design routes answer them. */
+export const designValuesSchema = z.object({ light: values, dark: values });
+const schemeValues = designValuesSchema;
+const roleColors = z.partialRecord(z.enum(DESIGN_ROLES), z.string());
 
-const documentSchema = z.object({
+/** `design/` as the design routes answer it. */
+export const designDocumentSchema = z.object({
   theme: jsonObject,
   vision: z.string().optional(),
   tokens: z.object({ base: jsonObject, light: jsonObject, dark: jsonObject }),
 });
 
 /** The project's own `design/`, as design_get answers it: what the editor changes. */
-export type DesignDocument = z.infer<typeof documentSchema>;
+export type DesignDocument = z.infer<typeof designDocumentSchema>;
 
 const publicVariable = z.object({
   name: z.string(),
@@ -85,9 +89,9 @@ const answerSchema = z.object({
       version: z.string(),
       editable: z.boolean(),
       reason: z.string().optional(),
-      document: documentSchema.optional(),
+      document: designDocumentSchema.optional(),
       compiled: z.object({
-        colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
+        colors: roleColors,
         values: schemeValues,
       }),
     }),
@@ -96,7 +100,8 @@ const answerSchema = z.object({
   }),
 });
 
-const refusalSchema = z.object({
+/** Why a design route refused a request. */
+export const designRefusalSchema = z.object({
   ok: z.literal(false),
   error: z.object({
     code: z.string(),
@@ -106,7 +111,7 @@ const refusalSchema = z.object({
       .optional(),
   }),
 });
-export type DesignRefusal = z.infer<typeof refusalSchema>["error"];
+export type DesignRefusal = z.infer<typeof designRefusalSchema>["error"];
 
 const writtenSchema = z.object({
   ok: z.literal(true),
@@ -114,7 +119,7 @@ const writtenSchema = z.object({
 });
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({ values: schemeValues }),
+  data: z.object({ values: schemeValues, colors: roleColors.optional() }),
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -137,14 +142,14 @@ export interface DesignSnapshot {
   hostedFonts: readonly string[];
 }
 
-type DesignAnswer<T> =
+export type DesignAnswer<T> =
   { ok: true; data: T } | { ok: false; error: DesignRefusal };
 
 /** What `GET /api/mockup-design` answered, or undefined when it is not shaped like an answer. */
 export function parseDesignAnswer(
   answer: unknown,
 ): DesignAnswer<DesignSnapshot> | undefined {
-  const parsed = z.union([answerSchema, refusalSchema]).safeParse(answer);
+  const parsed = z.union([answerSchema, designRefusalSchema]).safeParse(answer);
   if (!parsed.success) return undefined;
   if (!parsed.data.ok) return parsed.data;
   const { design, publicVariables, hostedFonts } = parsed.data.data;
@@ -167,15 +172,25 @@ export function parseDesignAnswer(
 export function parseWritten(
   answer: unknown,
 ): DesignAnswer<{ version: string }> | undefined {
-  const parsed = z.union([writtenSchema, refusalSchema]).safeParse(answer);
+  const parsed = z
+    .union([writtenSchema, designRefusalSchema])
+    .safeParse(answer);
   return parsed.success ? parsed.data : undefined;
+}
+
+/** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */
+export interface DesignPreview {
+  values: DesignValues;
+  colors?: Partial<Record<DesignRole, string>>;
 }
 
 /** What a preview answered: the values the change compiles to, or why it was refused. */
 export function parsePreview(
   answer: unknown,
-): DesignAnswer<{ values: DesignValues }> | undefined {
-  const parsed = z.union([previewSchema, refusalSchema]).safeParse(answer);
+): DesignAnswer<DesignPreview> | undefined {
+  const parsed = z
+    .union([previewSchema, designRefusalSchema])
+    .safeParse(answer);
   return parsed.success ? parsed.data : undefined;
 }
 

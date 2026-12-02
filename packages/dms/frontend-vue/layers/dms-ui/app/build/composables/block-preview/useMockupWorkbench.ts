@@ -7,6 +7,7 @@ import { mockupNavigation } from "../../utils/mockupFrame";
 import type { MockupMode } from "../../utils/mockupModes";
 import { outlineRows } from "../../utils/mockupOutline";
 import { currentSketchScheme } from "../../utils/sketch";
+import { useDesignStart } from "./useDesignStart";
 import { useDesignSystem } from "./useDesignSystem";
 import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
 import { useMockupCatalog } from "./useMockupCatalog";
@@ -113,7 +114,7 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
+/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, and its start screen. */
 function useWorkbenchDesign() {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
@@ -126,7 +127,8 @@ function useWorkbenchDesign() {
     canvasScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
   });
-  return { mode: ref<MockupMode>("pages"), canvasScheme, design };
+  const designStart = useDesignStart(design, $authFetch);
+  return { mode: ref<MockupMode>("pages"), canvasScheme, design, designStart };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
@@ -165,7 +167,9 @@ function useWorkbenchEditing(
   watchDebounced(
     design.previewVariables,
     (variables) => {
-      if (JSON.stringify(variables) !== JSON.stringify(previewVariables.value)) {
+      if (
+        JSON.stringify(variables) !== JSON.stringify(previewVariables.value)
+      ) {
         previewVariables.value = variables;
       }
     },
