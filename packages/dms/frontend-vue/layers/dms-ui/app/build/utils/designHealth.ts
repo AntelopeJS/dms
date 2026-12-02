@@ -1,0 +1,263 @@
+import {
+  DESIGN_SCHEMES,
+  type DesignRole,
+  type DesignScheme,
+  type DesignValues,
+} from "./designSystem";
+import { contrastRatio, onFill } from "./designSystemView";
+import type { MockupIssue } from "./mockup";
+
+/** An error reads badly or not at all; a warning reads worse than it should. Neither blocks anything. */
+export type HealthSeverity = "error" | "warning";
+
+/** WCAG 2 AA for body text. */
+export const AA_CONTRAST = 4.5;
+const ERROR_CONTRAST = 3;
+
+/** The text a contrast finding measures: a role's solid label on its fill, a role's text on the background, or the muted or dimmed text on it. */
+export type ContrastPair =
+  "on-fill" | "role-text" | "muted-text" | "dimmed-text";
+
+export interface ContrastFinding {
+  kind: "contrast";
+  severity: HealthSeverity;
+  pair: ContrastPair;
+  /** The role card the finding marks; the neutral for the muted and dimmed text. */
+  role: DesignRole;
+  scheme: DesignScheme;
+  ratio: number;
+  text: string;
+  surface: string;
+  /** For a label on a fill: the project sets the label's colour itself. */
+  own: boolean;
+  /** For a label the project sets: the contrast of the label the compiler would choose. */
+  computed?: number;
+}
+
+export interface SpecFinding {
+  kind: "spec-issue" | "spec-warning";
+  severity: HealthSeverity;
+  path: string;
+  message: string;
+}
+
+export interface DesignFinding {
+  kind: "design-problem";
+  severity: "error";
+  message: string;
+}
+
+/** One finding of the Health panel: what reads badly or is wrong, where, and the values that show it. */
+export type HealthFinding = ContrastFinding | SpecFinding | DesignFinding;
+
+/** Where a finding's "Go to" leads: a role card of the board in a scheme, a block or page of the spec, or the Design system. */
+export type HealthPlace =
+  | { mode: "design"; role?: DesignRole; scheme?: DesignScheme }
+  | { mode: "pages"; page: number; pointer?: string };
+
+export interface HealthInput {
+  /** The design's compiled values, which the solid labels are chosen on. */
+  values: DesignValues | undefined;
+  /** Every variable the board draws in each scheme, the stylesheets' declarations under the compiled values. */
+  drawn: DesignValues | undefined;
+  /** The `--ui-on-<role>` variables the project sets itself. */
+  ownInks: ReadonlySet<string>;
+  /** The compiled values with the project's own labels taken out: what the compiler would choose. */
+  computedInks: DesignValues | undefined;
+  issues: readonly MockupIssue[];
+  warnings: readonly MockupIssue[];
+  /** Why the design system did not load, when it did not. */
+  designProblem: string | undefined;
+}
+
+const FILL_ROLES = [
+  "primary",
+  "secondary",
+  "success",
+  "info",
+  "warning",
+  "error",
+] as const satisfies readonly DesignRole[];
+
+const VARIABLE = /^var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)$/;
+const HEX = /^#[\da-f]{6}$/i;
+const MAX_ALIASES = 8;
+
+/** The `#rrggbb` colour `name` resolves to through plain `var()` aliases, or undefined for anything else. */
+export function resolvedColour(
+  variables: Readonly<Record<string, string>>,
+  name: string,
+  aliases = 0,
+): string | undefined {
+  const value = Object.hasOwn(variables, name) ? variables[name] : undefined;
+  if (value === undefined || aliases > MAX_ALIASES) return undefined;
+  if (HEX.test(value)) return value.toLowerCase();
+  const alias = VARIABLE.exec(value.trim())?.[1];
+  return alias === undefined
+    ? undefined
+    : resolvedColour(variables, alias, aliases + 1);
+}
+
+function severityOf(ratio: number): HealthSeverity | undefined {
+  if (ratio < ERROR_CONTRAST) return "error";
+  return ratio < AA_CONTRAST ? "warning" : undefined;
+}
+
+interface TextProbe {
+  pair: Exclude<ContrastPair, "on-fill">;
+  role: DesignRole;
+  text: string;
+}
+
+const TEXT_PROBES: readonly TextProbe[] = [
+  ...FILL_ROLES.map((role): TextProbe => ({
+    pair: "role-text",
+    role,
+    text: `--ui-${role}`,
+  })),
+  { pair: "muted-text", role: "neutral", text: "--ui-text-muted" },
+  { pair: "dimmed-text", role: "neutral", text: "--ui-text-dimmed" },
+];
+
+function textFindings(
+  drawn: DesignValues,
+  scheme: DesignScheme,
+): ContrastFinding[] {
+  const variables = drawn[scheme];
+  const surface = resolvedColour(variables, "--ui-bg");
+  if (surface === undefined) return [];
+  return TEXT_PROBES.flatMap((probe): ContrastFinding[] => {
+    const text = resolvedColour(variables, probe.text);
+    const ratio = text === undefined ? undefined : contrastRatio(text, surface);
+    const severity = ratio === undefined ? undefined : severityOf(ratio);
+    if (text === undefined || ratio === undefined || !severity) return [];
+    return [
+      {
+        kind: "contrast",
+        severity,
+        pair: probe.pair,
+        role: probe.role,
+        scheme,
+        ratio,
+        text,
+        surface,
+        own: false,
+      },
+    ];
+  });
+}
+
+function labelFindings(
+  input: HealthInput,
+  values: DesignValues,
+  scheme: DesignScheme,
+): ContrastFinding[] {
+  return FILL_ROLES.flatMap((role): ContrastFinding[] => {
+    const label = onFill(values, role, scheme);
+    const severity = label && severityOf(label.ratio);
+    if (!label || !severity) return [];
+    const own = input.ownInks.has(`--ui-on-${role}`);
+    const computed =
+      own && input.computedInks
+        ? onFill(input.computedInks, role, scheme)?.ratio
+        : undefined;
+    const finding: ContrastFinding = {
+      kind: "contrast",
+      severity,
+      pair: "on-fill",
+      role,
+      scheme,
+      ratio: label.ratio,
+      text: label.ink,
+      surface: label.fill,
+      own,
+    };
+    if (computed !== undefined) finding.computed = computed;
+    return [finding];
+  });
+}
+
+const SEVERITY_ORDER: Record<HealthSeverity, number> = { error: 0, warning: 1 };
+
+/**
+ * What the Health panel lists (D42), errors first: the contrast below AA
+ * of the text the design draws in light and dark (each role's solid label
+ * on its fill, as compiled, a label the project sets itself included; each
+ * role's text, the muted and the dimmed text on the background, as the
+ * board draws them), why the design system does not load, and the spec's
+ * issues and warnings, which carry the sketches' vocabulary findings.
+ */
+export function designHealth(input: HealthInput): HealthFinding[] {
+  const { values, drawn } = input;
+  const contrast = DESIGN_SCHEMES.flatMap((scheme) => [
+    ...(values ? labelFindings(input, values, scheme) : []),
+    ...(drawn ? textFindings(drawn, scheme) : []),
+  ]);
+  const findings: HealthFinding[] = [
+    ...(input.designProblem === undefined
+      ? []
+      : [
+          {
+            kind: "design-problem",
+            severity: "error",
+            message: input.designProblem,
+          } satisfies DesignFinding,
+        ]),
+    ...input.issues.map((issue): SpecFinding => ({
+      kind: "spec-issue",
+      severity: "error",
+      ...issue,
+    })),
+    ...contrast,
+    ...input.warnings.map((warning): SpecFinding => ({
+      kind: "spec-warning",
+      severity: "warning",
+      ...warning,
+    })),
+  ];
+  return findings
+    .map((finding, index) => ({ finding, index }))
+    .sort(
+      (left, right) =>
+        SEVERITY_ORDER[left.finding.severity] -
+          SEVERITY_ORDER[right.finding.severity] || left.index - right.index,
+    )
+    .map(({ finding }) => finding);
+}
+
+const SPEC_PAGE = /^\/pages\/(\d+)(\/tree\/\d+(?:\/children\/\d+)*)?/;
+
+/** Where "Go to" leads for `finding`, or undefined when it names no place, as an issue of the whole spec. */
+export function healthPlace(finding: HealthFinding): HealthPlace | undefined {
+  if (finding.kind === "contrast") {
+    return { mode: "design", role: finding.role, scheme: finding.scheme };
+  }
+  if (finding.kind === "design-problem") return { mode: "design" };
+  const [matched, page, node] = SPEC_PAGE.exec(finding.path) ?? [];
+  if (matched === undefined) return undefined;
+  const index = Number(page);
+  return node === undefined
+    ? { mode: "pages", page: index }
+    : { mode: "pages", page: index, pointer: `/pages/${index}${node}` };
+}
+
+/** A stable key for `finding` among the others. */
+export function healthKey(finding: HealthFinding, index: number): string {
+  return finding.kind === "contrast"
+    ? `contrast:${finding.pair}:${finding.role}:${finding.scheme}`
+    : `${finding.kind}:${index}`;
+}
+
+/** The contrast findings that mark the card of `role` on a board drawn in `scheme`. */
+export function roleFindings(
+  findings: readonly HealthFinding[],
+  role: DesignRole,
+  scheme: DesignScheme,
+): ContrastFinding[] {
+  return findings.filter(
+    (finding): finding is ContrastFinding =>
+      finding.kind === "contrast" &&
+      finding.role === role &&
+      finding.scheme === scheme,
+  );
+}

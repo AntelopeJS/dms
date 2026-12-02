@@ -21,7 +21,13 @@ const group = z.record(z.string(), json);
 const writeBody = z.object({
   action: z.string().default(""),
   theme: group.optional(),
-  tokens: z.object({ base: group.optional() }).optional(),
+  tokens: z
+    .object({
+      base: group.optional(),
+      light: group.optional(),
+      dark: group.optional(),
+    })
+    .optional(),
   vision: z.string().nullable().optional(),
   expectedVersion: z.string().optional(),
   color: z.string().optional(),
@@ -124,7 +130,40 @@ function rolesOf(document: DesignDocument): Map<string, string> {
   ]);
 }
 
-/** The values a document compiles to here: each palette's steps all its 500, each role's steps its palette's, white ink on every fill. */
+const ownInk = z.object({
+  ui: z.record(z.string(), z.object({ $value: z.object({ hex: z.string() }) })),
+});
+
+/** The `--ui-on-<role>` colours a token file of the project sets. */
+function ownInks(tokens: DesignJsonObject): Map<string, string> {
+  const own = ownInk.safeParse(tokens);
+  if (!own.success) return new Map();
+  return new Map(
+    Object.entries(own.data.ui)
+      .filter(([name]) => name.startsWith("on-"))
+      .map(([name, token]) => [`--ui-${name}`, token.$value.hex]),
+  );
+}
+
+function luminance(hex: string): number {
+  const channel = (start: number) => {
+    const unit = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+/** Black or white, whichever reads better on `fill`, as the compiler falls back to. */
+function inkOn(fill: string): string {
+  const light = luminance(fill);
+  return (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) ? "#000000" : "#ffffff";
+}
+
+/**
+ * The values a document compiles to here: each palette's steps all its 500,
+ * each role's steps its palette's, on each fill black or white, whichever
+ * reads better, unless the project sets that ink in the scheme's tokens.
+ */
 export function fakeValues(document: DesignDocument): DesignValues {
   const palettes = palettesOf(document);
   const light = new Map([
@@ -143,14 +182,26 @@ export function fakeValues(document: DesignDocument): DesignValues {
     const hex = palettes.get(palette) ?? "#000000";
     for (const step of STEPS) light.set(`--ui-color-${role}-${step}`, hex);
     light.set(`--ui-${role}`, hex);
-    light.set(`--ui-on-${role}`, "#ffffff");
+    light.set(`--ui-on-${role}`, inkOn(hex));
   }
   light.set(
     "--dms-accent-fill",
     light.get("--ui-color-primary-400") ?? "#000000",
   );
+  const { base, light: lightTokens, dark: darkTokens } = document.tokens;
   const values = Object.fromEntries(light);
-  return { light: values, dark: { ...values } };
+  return {
+    light: {
+      ...values,
+      ...Object.fromEntries(ownInks(base)),
+      ...Object.fromEntries(ownInks(lightTokens)),
+    },
+    dark: {
+      ...values,
+      ...Object.fromEntries(ownInks(base)),
+      ...Object.fromEntries(ownInks(darkTokens)),
+    },
+  };
 }
 
 function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
@@ -158,8 +209,9 @@ function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
     ...document,
     theme: mergeGroup(document.theme, body.theme),
     tokens: {
-      ...document.tokens,
       base: mergeGroup(document.tokens.base, body.tokens?.base),
+      light: mergeGroup(document.tokens.light, body.tokens?.light),
+      dark: mergeGroup(document.tokens.dark, body.tokens?.dark),
     },
   };
 }
@@ -181,6 +233,9 @@ function snapshotAnswer(design: FakeDesign) {
       publicVariables: [
         { name: "--ui-radius", type: "dimension" },
         { name: "--dms-accent-fill" },
+        ...[...DEFAULT_ROLES.keys()]
+          .filter((role) => role !== "neutral")
+          .map((role) => ({ name: `--ui-on-${role}` })),
       ],
       hostedFonts: ["Inter"],
     },
@@ -213,6 +268,15 @@ export function fakeDesign(
         return {
           anchor: "500",
           tokens: Object.fromEntries(STEPS.map((step) => [step, token])),
+        };
+      }
+      if (url === `${DESIGN_API}/export`) {
+        return {
+          ok: true,
+          data: {
+            dtcg: `${JSON.stringify({ $extensions: { theme: design.document.theme } })}\n`,
+            markdown: "# Design system\n",
+          },
         };
       }
       if (url === `${DESIGN_API}/preview`) {

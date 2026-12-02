@@ -25,6 +25,7 @@ import {
   radiusChoice,
 } from "../../../utils/designSystemView";
 import DesignAdvanced from "./DesignAdvanced.vue";
+import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
@@ -36,7 +37,8 @@ import DesignSeedField from "./DesignSeedField.vue";
  * the canvas's scheme, the seed colour, the roles, the neutral, the fonts,
  * radius and density, and the brand vision; Advanced lists every public
  * variable. Each change is written to `design/` at once: there is no Save.
- * The footer says what was written last, or why a write failed.
+ * The footer says what was written last, or why a write failed, and
+ * exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -290,6 +292,7 @@ function commitVision(): void {
       >
         {{ statusText }}
       </p>
+      <DesignExportMenu :design="design" />
     </footer>
   </aside>
 </template>

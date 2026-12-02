@@ -4,12 +4,14 @@ import {
   changedValues,
   DESIGN_API,
   type DesignDocument,
+  type DesignExportFiles,
   type DesignRefusal,
   type DesignScheme,
   type DesignSnapshot,
   type DesignValues,
   isEmptyValues,
   parseDesignAnswer,
+  parseExport,
   parsePalette,
   parsePreview,
   parseWritten,
@@ -138,6 +140,19 @@ function inverseOf(
   };
 }
 
+/** The values `design/` with `patch` over it compiles to, nothing written; undefined when the dev server refuses it. */
+async function compile(
+  options: DesignSystemOptions,
+  patch: DesignPatch,
+): Promise<DesignValues | undefined> {
+  const answer = parsePreview(
+    await options
+      .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
+      .catch(() => undefined),
+  );
+  return answer?.ok ? answer.data.values : undefined;
+}
+
 /**
  * What a change being made draws, before it is written: `previewSeed` asks
  * the dev server for the palette and the compile, the latest drag step only,
@@ -162,12 +177,8 @@ function useDesignDraft(
 
   const previewOne = latestOnly(async (patch) => {
     const asked = generation;
-    const answer = parsePreview(
-      await options
-        .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
-        .catch(() => undefined),
-    );
-    if (answer?.ok && asked === generation) draft.value = answer.data.values;
+    const values = await compile(options, patch);
+    if (values && asked === generation) draft.value = values;
   });
 
   async function paletteOf(hex: string) {
@@ -323,6 +334,15 @@ export function useDesignSystem(options: DesignSystemOptions) {
     return writes;
   }
 
+  async function exported(): Promise<DesignExportFiles | undefined> {
+    const answer = parseExport(
+      await options.authFetch(`${DESIGN_API}/export`).catch(() => undefined),
+    );
+    if (answer?.ok) return answer.data;
+    fail(answer ? refusalText(answer.error) : "the export failed");
+    return undefined;
+  }
+
   async function record(change: DesignChange): Promise<void> {
     const entry = await write(change, patchOf(change), false);
     if (entry) history.done(entry);
@@ -340,6 +360,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
     canRedo: history.canRedo,
     load,
     previewSeed: draft.previewSeed,
+    /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
+    compile: (patch: DesignPatch) => compile(options, patch),
+    /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
+    exported,
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes a seed colour: the palette it makes, and the primary role on it. */

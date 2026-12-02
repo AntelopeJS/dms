@@ -146,6 +146,19 @@ const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
     : null;
 UModal.props = ["open", "title"];
 
+/** Stands in for Nuxt UI's slideover: drawn in place while open, its title and body, closed through `update:open`. */
+const USlideover: FunctionalComponent<
+  { open?: boolean; title?: string },
+  ["update:open"]
+> = (props, { slots, attrs }) =>
+  props.open
+    ? h("div", { ...attrs, role: "dialog", "aria-label": props.title }, [
+        slots.body?.(),
+      ])
+    : null;
+USlideover.props = ["open", "title"];
+USlideover.emits = ["update:open"];
+
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
 const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
   props,
@@ -495,6 +508,7 @@ export async function mountViewer(): Promise<MountedViewer> {
   app.component("USwitch", USwitch);
   app.component("USelect", USelect);
   app.component("UModal", UModal);
+  app.component("USlideover", USlideover);
   app.component("UIcon", UIcon);
   app.component("UTooltip", UTooltip);
   app.component("UKbd", UKbd);

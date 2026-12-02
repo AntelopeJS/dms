@@ -4,6 +4,7 @@ import { useMockupWorkbench } from "../../composables/block-preview/useMockupWor
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
+import MockupHealthPanel from "./MockupHealthPanel.vue";
 import MockupModules from "./MockupModules.vue";
 import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
@@ -33,7 +34,8 @@ import MockupTopBar from "./MockupTopBar.vue";
  * the Overview or a link, is a new entry of the browser's history. The
  * workbench draws the top bar and, under it, the view of the current mode:
  * Pages, described above, or Design system, the project's design system
- * drawn on a board and tuned from its inspector. A mode's view is drawn the
+ * drawn on a board and tuned from its inspector. The top bar counts the
+ * mockup's health, which its panel lists with "Go to". A mode's view is drawn the
  * first time it is opened and stays mounted, hidden, while another shows,
  * so the page previews of Pages never load again.
  */
@@ -52,6 +54,7 @@ const {
   modules,
   handoff,
   showsShortcuts,
+  health,
 } = workbench;
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
@@ -78,5 +81,6 @@ watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
     </template>
     <MockupPromptModal v-model:prompt="handoff.fallback.value" />
     <MockupShortcutsModal v-model:open="showsShortcuts" />
+    <MockupHealthPanel :health="health" />
   </div>
 </template>
