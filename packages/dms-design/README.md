@@ -116,7 +116,9 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 - `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
-- `resolved`: the CSS value of each token variable in `light` and in `dark`, at normal contrast.
+- `resolved`: the value of each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
+
+  Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
 
 `formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
