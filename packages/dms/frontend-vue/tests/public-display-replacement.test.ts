@@ -14,7 +14,7 @@ import {
   registerDisplayOnlyTypes,
   registerFileType,
   registerImageType,
-} from "../layers/dms-ui/app/build/composables/data-types/defaultMediaTypes";
+} from "../layers/dms-ui/app/entries/composables/data-types/defaultMediaTypes";
 import { registerMetricCellTypes } from "../layers/dms-ui/app/entries/composables/data-types/metricCells";
 import { defined } from "./helpers/defined";
 
