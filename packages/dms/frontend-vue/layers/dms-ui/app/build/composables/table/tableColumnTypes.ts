@@ -39,6 +39,8 @@ export interface LabeledColumn<T> {
 type StyleSlot = (options?: {
   rowSelected?: boolean;
   prominent?: boolean;
+  sortActive?: boolean;
+  alignEnd?: boolean;
 }) => string;
 
 export interface TableStyleSlots {
@@ -47,6 +49,11 @@ export interface TableStyleSlots {
   rowSelection: StyleSlot;
   colOptionsTrigger: StyleSlot;
   columnActiveSortIcon: StyleSlot;
+  headLabel: StyleSlot;
+  sortButton: StyleSlot;
+  sortIconBox: StyleSlot;
+  sortIdleIcon: StyleSlot;
+  sortDefaultIcon: StyleSlot;
   [key: string]: StyleSlot;
 }
 

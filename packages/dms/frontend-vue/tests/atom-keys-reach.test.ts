@@ -17,6 +17,7 @@ import { defu } from "defu";
 import dmsAppConfig from "../layers/dms-layout/app/app.config";
 import type { DataType } from "../layers/dms-core/app/composables/data-types/useDataType";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { childOf } from "../layers/dms-ui/app/entries/composables/data-types/cellHelpers";
 import StatusPill from "../layers/dms-ui/app/components/status-pill/StatusPill.vue";
 import InstantSaveBadge from "../layers/dms-ui/app/components/save-bar/InstantSaveBadge.vue";
 import CardPanel from "../layers/dms-ui/app/components/card/CardPanel.vue";
@@ -26,6 +27,11 @@ import RecordCard from "../layers/dms-ui/app/components/record-card/RecordCard.v
 import MasterDetail from "../layers/dms-ui/app/components/master-detail/MasterDetail.vue";
 import StatCell from "../layers/dms-ui/app/entries/components/stat/StatCell";
 import BlockStatus from "../layers/dms-ui/app/entries/components/blocks/BlockStatus";
+import SegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
+import CopyButton from "../layers/dms-ui/app/components/copy/CopyButton.vue";
+import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
+import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
+import FormSectionNav from "../layers/dms-ui/app/entries/components/form/FormSectionNav";
 import {
   DMS_ATOMS,
   type DmsAtomKey,
@@ -53,7 +59,7 @@ function cell(
 ) {
   const formatter = formatters.get(id)?.default;
   if (!formatter) throw new Error(`No formatter registered for ${id}`);
-  return formatter(value, "en", options, row);
+  return childOf(formatter(value, "en", options, row));
 }
 
 const firstChild = (host: HTMLElement) =>
@@ -126,7 +132,7 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
     renderings: [
       ...[
         {},
-        { variant: "elevated" },
+        { variant: "elevated" as const },
         { interactive: true },
         { selected: true },
       ].map((props) => ({
@@ -157,7 +163,8 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
       },
       {
         name: "DmsNavCard",
-        render: () => h(NavCard, { title: "Settings", to: "/settings" }),
+        render: () =>
+          h(NavCard, { title: "Settings", to: "/settings", icon: "i-ph-gear" }),
         roots: firstChild,
       },
       {
@@ -176,10 +183,93 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
       },
       {
         name: "a block's status in a card",
-        render: () => h(BlockStatus, { card: true, status: "error" }),
+        render: () => h(BlockStatus, { card: true, state: "error" }),
         roots: firstChild,
       },
     ],
+  },
+  {
+    key: "segmentedControl",
+    renderings: (["default", "mono"] as const).map((variant) => ({
+      name: `DmsSegmentedControl ${variant}`,
+      render: () =>
+        h(SegmentedControl, {
+          items: [
+            { value: "7d", label: "7D" },
+            { value: "30d", label: "30D", count: 3 },
+          ],
+          modelValue: "7d",
+          variant,
+        }),
+      roots: firstChild,
+    })),
+  },
+  {
+    key: "chipGroup",
+    renderings: [
+      {
+        name: "DmsChipGroup",
+        render: () =>
+          h(ChipGroup, {
+            items: [{ value: "all", label: "All", count: 4 }],
+            selected: ["all"],
+            label: "Category",
+          }),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "copyButton",
+    renderings: [
+      {
+        name: "DmsCopyButton",
+        render: () => h(CopyButton, { value: "key-1" }),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "masterDetail",
+    renderings: [
+      {
+        name: "DmsMasterDetail",
+        render: () =>
+          h(MasterDetail, {
+            items: [{ value: "a", label: "A" }],
+            modelValue: "a",
+          }),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "listRow",
+    renderings: [
+      {
+        name: "DmsListRow",
+        render: () =>
+          h(ListRow, { title: "Immediate upgrade", interactive: true }),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "formSectionNav",
+    renderings: (["list", "chips"] as const).map((variant) => ({
+      name: `a form's section nav as ${variant}`,
+      render: () =>
+        h(FormSectionNav, {
+          sections: [
+            { id: "sender", label: "Sender", entries: [], fieldIds: [] },
+          ],
+          states: {},
+          activeId: "sender",
+          variant,
+          anchorId: (id: string) => id,
+        }),
+      roots: firstChild,
+    })),
   },
 ];
 

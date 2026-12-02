@@ -13,7 +13,6 @@ function useLayers(...layers: object[]) {
     ),
   );
   vi.stubGlobal("useDmsAppConfig", () => merged);
-  return merged;
 }
 
 afterEach(() => {
@@ -74,7 +73,8 @@ describe("themeOverride", () => {
   });
 
   it("follows a development edit of the app config, made in place", () => {
-    const config = useLayers();
+    const config = reactive(structuredClone(dmsAppConfig));
+    vi.stubGlobal("useDmsAppConfig", () => config);
     expect(themeOverride("badge")).toBeUndefined();
 
     config.ui.badge.slots.base = "rounded-none";
