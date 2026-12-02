@@ -35,6 +35,7 @@ import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupConvertModal from "./MockupConvertModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 
@@ -90,6 +91,7 @@ const panels = useMockupPanels();
 
 const width = ref<MockupWidth>(props.initialWidth ?? "desktop");
 const replacing = ref<string>();
+const converting = ref<string>();
 const showsShortcuts = ref(false);
 
 const spec = editor.spec;
@@ -459,6 +461,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         @edit="editing.edit"
         @ask-ai="handOff"
         @replace="(pointer) => (replacing = pointer)"
+        @convert="(pointer) => (converting = pointer)"
         @sketch-state="
           (pointer, state) =>
             currentPage && sketchStates.pick(currentPage.id, pointer, state)
@@ -480,6 +483,14 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       v-model:pointer="replacing"
       :blocks="catalog.blocks.value"
       @pick="editing.replaceWith"
+    />
+    <MockupConvertModal
+      v-if="spec"
+      v-model:pointer="converting"
+      :spec="spec"
+      @converted="
+        (pointer, node) => editing.edit({ kind: 'replaceNode', pointer, node })
+      "
     />
   </div>
 </template>
