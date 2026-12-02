@@ -27,7 +27,13 @@ export interface DmsDesign {
   readonly brand: DmsDesignBrand;
 }
 
-/** The default export of `virtual:dms-design/resolved`: the value of each variable in light and in dark, at normal contrast, every color in sRGB, for targets that run no CSS variables, such as e-mails. */
+/**
+ * The default export of `virtual:dms-design/resolved`: the value of each
+ * variable in light and in dark, at normal contrast, for targets that run no
+ * CSS variables, such as e-mails. It holds the tokens, the palette steps of
+ * each role under their Nuxt UI names and the formulas no token replaces,
+ * every color in sRGB, `#rrggbb` or `rgba()`.
+ */
 export interface DmsDesignResolved {
   readonly light: Readonly<Record<string, string>>;
   readonly dark: Readonly<Record<string, string>>;

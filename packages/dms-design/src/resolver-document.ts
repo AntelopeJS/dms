@@ -61,12 +61,19 @@ const resolverSchema = z.strictObject({
 
 type Position = "source" | "resolutionOrder";
 
+const REFERENCE_DEPTH = 64;
+const SOURCE_COUNT = 10_000;
+
+interface Home {
+  readonly at: Pointer;
+  readonly followed: readonly string[];
+}
+
 interface Landing {
   readonly value: JsonValue;
   readonly file: string;
   readonly place: Pointer | undefined;
-  readonly overriddenKeys: ReadonlySet<string>;
-  readonly overridesAt: Pointer;
+  readonly overrides: ReadonlyMap<string, Home>;
   readonly followed: readonly string[];
 }
 
@@ -87,29 +94,34 @@ function own<T>(
     : undefined;
 }
 
-function declaredAt(
-  place: Pointer | undefined,
-): { readonly kind: "sets" | "modifiers"; readonly name: string } | undefined {
+function declaredAt(place: Pointer | undefined):
+  | {
+      readonly kind: "sets" | "modifiers";
+      readonly name: string;
+      readonly place: Pointer;
+    }
+  | undefined {
   if (place?.length !== 2) return undefined;
   const [kind, name] = place;
-  return kind === "sets" || kind === "modifiers" ? { kind, name } : undefined;
+  return kind === "sets" || kind === "modifiers"
+    ? { kind, name, place }
+    : undefined;
 }
 
-function entriesUnder(
-  landing: Landing,
-  key: string,
-): { readonly at: Pointer; readonly followed: readonly string[] } {
-  return landing.place !== undefined && !landing.overriddenKeys.has(key)
-    ? { at: [...landing.place, key], followed: landing.followed }
-    : {
-        at: [...landing.overridesAt, key],
-        followed: landing.followed.slice(0, -1),
-      };
+function homeOf(landing: Landing, place: Pointer, key: string): Home {
+  return (
+    landing.overrides.get(key) ?? {
+      at: [...place, key],
+      followed: landing.followed,
+    }
+  );
 }
 
 class ResolverReader {
   readonly #files = new Map<string, JsonValue | undefined>();
   readonly #inlineNames = new Map<string, Pointer>();
+  #depth = 0;
+  #sources = 0;
 
   constructor(
     private readonly source: SourceFiles,
@@ -120,15 +132,21 @@ class ResolverReader {
   orderLayers(entry: JsonValue, index: number): TokenLayer[] {
     const at = ["resolutionOrder", String(index)];
     if (!isReference(entry)) return this.inlineLayers(entry, at);
+    return this.deeper(at, [], () => this.referencedLayers(entry, at));
+  }
+
+  private referencedLayers(entry: JsonObject, at: Pointer): TokenLayer[] {
     const landing = this.follow(entry, at, "resolutionOrder", []);
     if (landing === undefined) return [];
     const declared = declaredAt(landing.place);
-    if (declared?.kind === "sets") return this.setLayers(landing);
+    if (declared?.kind === "sets")
+      return this.setLayers(landing, declared.place);
     if (declared?.kind === "modifiers") {
       return this.modifierLayers(
         declared.name,
-        ["modifiers", declared.name],
+        declared.place,
         landing,
+        declared.place,
       );
     }
     this.report(
@@ -136,6 +154,25 @@ class ResolverReader {
       `${landing.place === undefined ? landing.file : formatPointer(landing.place)} is neither a set, #/sets/<name>, nor a modifier, #/modifiers/<name>`,
     );
     return [];
+  }
+
+  checkDeclared(): void {
+    for (const kind of ["sets", "modifiers"] as const) {
+      const declared = valueAt(this.document, [kind]);
+      if (declared === undefined || !isJsonObject(declared)) continue;
+      for (const [name, value] of Object.entries(declared)) {
+        const place = [kind, name];
+        const landing: Landing = {
+          value,
+          file: this.file,
+          place,
+          overrides: new Map(),
+          followed: [formatPointer(place)],
+        };
+        if (kind === "sets") this.setTokens(landing, place);
+        else this.modifierLayers(name, place, landing, place);
+      }
+    }
   }
 
   private inlineLayers(entry: JsonValue, at: Pointer): TokenLayer[] {
@@ -166,13 +203,12 @@ class ResolverReader {
       ),
       file: this.file,
       place: at,
-      overriddenKeys: new Set(),
-      overridesAt: at,
+      overrides: new Map(),
       followed: [],
     };
     return type === "set"
-      ? this.setLayers(landing)
-      : this.modifierLayers(name, [...at, "name"], landing);
+      ? this.setLayers(landing, at)
+      : this.modifierLayers(name, [...at, "name"], landing, at);
   }
 
   private inlineName(
@@ -205,38 +241,85 @@ class ResolverReader {
     this.source.issues.push({ file: this.file, path: at.join("."), message });
   }
 
+  private deeper<T>(at: Pointer, refused: T, step: () => T): T {
+    if (this.#depth === REFERENCE_DEPTH) {
+      this.report(
+        at,
+        `is more than ${REFERENCE_DEPTH} references deep: a chain of references holds at most ${REFERENCE_DEPTH}`,
+      );
+      return refused;
+    }
+    this.#depth += 1;
+    const result = step();
+    this.#depth -= 1;
+    return result;
+  }
+
   private sourceTokens(
     entry: JsonValue,
     at: Pointer,
     followed: readonly string[],
   ): (readonly SourceToken[])[] {
-    if (!isReference(entry)) {
-      return [readTokens(entry, this.file, this.source.issues)];
+    this.#sources += 1;
+    if (this.#sources === SOURCE_COUNT + 1) {
+      this.report(
+        at,
+        `takes the resolver document past ${SOURCE_COUNT} sources, the most it may expand to`,
+      );
     }
+    if (this.#sources > SOURCE_COUNT) return [];
+    if (!isReference(entry)) {
+      return [
+        readTokens(entry, this.source.issues, {
+          file: this.file,
+          at,
+          overrides: { file: this.file, homes: new Map() },
+        }),
+      ];
+    }
+    return this.deeper(at, [], () =>
+      this.referencedTokens(entry, at, followed),
+    );
+  }
+
+  private referencedTokens(
+    entry: JsonObject,
+    at: Pointer,
+    followed: readonly string[],
+  ): (readonly SourceToken[])[] {
     const landing = this.follow(entry, at, "source", followed);
     if (landing === undefined) return [];
-    if (declaredAt(landing.place)?.kind === "sets") {
-      return this.setTokens(landing);
-    }
+    const declared = declaredAt(landing.place);
+    if (declared?.kind === "sets")
+      return this.setTokens(landing, declared.place);
     return [
-      readTokens(landing.value, landing.file, this.source.issues, {
-        file: this.file,
-        keys: landing.overriddenKeys,
+      readTokens(landing.value, this.source.issues, {
+        file: landing.file,
+        at: landing.place ?? [],
+        overrides: {
+          file: this.file,
+          homes: new Map(
+            [...landing.overrides].map(([key, home]) => [key, home.at]),
+          ),
+        },
       }),
     ];
   }
 
-  private setLayers(landing: Landing): TokenLayer[] {
-    return this.setTokens(landing).map((tokens) => ({
+  private setLayers(landing: Landing, place: Pointer): TokenLayer[] {
+    return this.setTokens(landing, place).map((tokens) => ({
       when: undefined,
       tokens,
     }));
   }
 
-  private setTokens(landing: Landing): (readonly SourceToken[])[] {
-    const set = this.parse(setSchema, landing);
+  private setTokens(
+    landing: Landing,
+    place: Pointer,
+  ): (readonly SourceToken[])[] {
+    const set = this.parse(setSchema, landing, place);
     if (set === undefined) return [];
-    const { at, followed } = entriesUnder(landing, "sources");
+    const { at, followed } = homeOf(landing, place, "sources");
     return set.sources.flatMap((entry, index) =>
       this.sourceTokens(entry, [...at, String(index)], followed),
     );
@@ -246,6 +329,7 @@ class ResolverReader {
     name: string,
     namedAt: Pointer,
     landing: Landing,
+    place: Pointer,
   ): TokenLayer[] {
     if (!isAxis(name)) {
       this.report(
@@ -254,11 +338,11 @@ class ResolverReader {
       );
       return [];
     }
-    const modifier = this.parse(modifierSchema, landing);
+    const modifier = this.parse(modifierSchema, landing, place);
     if (modifier === undefined) return [];
     const expected = CONDITIONS.filter((condition) => condition.axis === name);
     const declared = Object.keys(modifier.contexts);
-    const { at, followed } = entriesUnder(landing, "contexts");
+    const { at, followed } = homeOf(landing, place, "contexts");
     if (
       declared.length !== expected.length ||
       !expected.every(({ context }) => declared.includes(context))
@@ -272,7 +356,7 @@ class ResolverReader {
       !declared.includes(modifier.default)
     ) {
       this.report(
-        entriesUnder(landing, "default").at,
+        homeOf(landing, place, "default").at,
         "must name one of the contexts",
       );
     }
@@ -287,11 +371,19 @@ class ResolverReader {
     );
   }
 
-  private parse<T>(schema: z.ZodType<T>, landing: Landing): T | undefined {
+  private parse<T>(
+    schema: z.ZodType<T>,
+    landing: Landing,
+    place: Pointer,
+  ): T | undefined {
     const parsed = schema.safeParse(landing.value);
     if (parsed.success) return parsed.data;
     this.source.issues.push(
-      ...schemaIssues(this.file, parsed.error, landing.overridesAt),
+      ...schemaIssues(this.file, parsed.error, ([key, ...rest]) =>
+        key === undefined
+          ? place
+          : [...homeOf(landing, place, String(key)).at, ...rest],
+      ),
     );
     return undefined;
   }
@@ -320,15 +412,11 @@ class ResolverReader {
       );
       return undefined;
     }
-    return {
-      ...landing,
-      value: { ...landing.value, ...beside },
-      overriddenKeys: new Set([
-        ...landing.overriddenKeys,
-        ...Object.keys(beside),
-      ]),
-      overridesAt: at,
-    };
+    const overrides = new Map(landing.overrides);
+    for (const key of Object.keys(beside)) {
+      overrides.set(key, { at: [...at, key], followed });
+    }
+    return { ...landing, value: { ...landing.value, ...beside }, overrides };
   }
 
   private inDocument(
@@ -381,13 +469,14 @@ class ResolverReader {
       return undefined;
     }
     return isReference(value)
-      ? this.follow(value, place, position, [...followed, written])
+      ? this.deeper(place, undefined, () =>
+          this.follow(value, place, position, [...followed, written]),
+        )
       : {
           value,
           file: this.file,
           place,
-          overriddenKeys: new Set(),
-          overridesAt: at,
+          overrides: new Map(),
           followed: [...followed, written],
         };
   }
@@ -417,14 +506,7 @@ class ResolverReader {
     const value = this.#files.get(file);
     return value === undefined
       ? undefined
-      : {
-          value,
-          file,
-          place: undefined,
-          overriddenKeys: new Set(),
-          overridesAt: at,
-          followed,
-        };
+      : { value, file, place: undefined, overrides: new Map(), followed };
   }
 }
 
@@ -437,7 +519,9 @@ export function readResolver(source: SourceFiles, file: string): TokenLayer[] {
     return [];
   }
   const reader = new ResolverReader(source, file, json);
-  return parsed.data.resolutionOrder.flatMap((entry, index) =>
+  const layers = parsed.data.resolutionOrder.flatMap((entry, index) =>
     reader.orderLayers(entry, index),
   );
+  reader.checkDeclared();
+  return layers;
 }

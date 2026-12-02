@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { Tone } from "#dms-core/app/types/tone";
 
 /** A page's navigation badge: its label (`""` for none) and its tone. */
@@ -61,7 +62,9 @@ export const useNavBadges = () => {
 
   function navBadgeOf(entry: ServedNavBadge): NavBadge | undefined {
     const live =
-      entry.fullId === undefined ? undefined : badges.value[entry.fullId];
+      entry.fullId === undefined
+        ? undefined
+        : ownValue(badges.value, entry.fullId);
     const served: NavBadge | undefined =
       entry.badge === undefined
         ? undefined

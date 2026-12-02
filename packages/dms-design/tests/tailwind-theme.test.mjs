@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
+import { srgb, tokensDesign } from "./helpers/designs.mjs";
+import { tailwindBuild } from "./helpers/tailwind.mjs";
+
+/**
+ * @param {string} css
+ * @param {string} selector
+ * @returns {string}
+ */
+const ruleOf = (css, selector) => {
+  const start = css.indexOf(`${selector} {`);
+  return start === -1 ? "" : css.slice(start, css.indexOf("}", start) + 1);
+};
+
+await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs, text-2xs and text-md with their line heights, the dms and neutral palette classes and the font families, while Tailwind declares none of their values, which the compiled CSS gives; a theme Tailwind cannot read, or one that has it write the values a second time, fails it", async () => {
+  const dms = dmsDefaultDesign();
+  const { tailwindTheme } = compileDesign(dms.sources, dms);
+  const css = await tailwindBuild(tailwindTheme, [
+    "text-3xs",
+    "text-2xs",
+    "text-md",
+    "text-xs",
+    "bg-dms-500",
+    "bg-neutral-100",
+    "font-sans",
+    "font-mono",
+  ]);
+  for (const [step, size, leading] of [
+    ["3xs", "0.625rem", "1.4"],
+    ["2xs", "0.6875rem", "1.4545454545454546"],
+    ["md", "0.8125rem", "1.5384615384615385"],
+  ]) {
+    const rule = ruleOf(css, `.text-${step}`);
+    assert.ok(
+      rule.includes(`font-size: var(--text-${step}, ${size});`),
+      rule || `no .text-${step}`,
+    );
+    assert.ok(
+      rule.includes(
+        `line-height: var(--tw-leading, var(--text-${step}--line-height, ${leading}));`,
+      ),
+      rule,
+    );
+  }
+  assert.ok(ruleOf(css, ".text-xs").includes("font-size: var(--text-xs);"));
+  assert.ok(
+    ruleOf(css, ".bg-dms-500").includes(
+      "background-color: var(--color-dms-500, #2dc1cf);",
+    ),
+  );
+  assert.ok(
+    ruleOf(css, ".bg-neutral-100").includes(
+      "background-color: var(--color-neutral-100, #eef1f3);",
+    ),
+  );
+  assert.match(ruleOf(css, ".font-sans"), /font-family: var\(--font-sans, /u);
+  assert.match(ruleOf(css, ".font-mono"), /font-family: var\(--font-mono, /u);
+  const registered = [...tailwindTheme.matchAll(/^ {2}(--[\w-]+):/gmu)].map(
+    (match) => match[1] ?? "",
+  );
+  assert.equal(registered.length, 32);
+  for (const variable of registered) {
+    assert.ok(!css.includes(`${variable}:`), `Tailwind declares ${variable}`);
+  }
+});
+
+await test("the theme names, in Tailwind's color, font, text and default namespaces, what the CSS declares under the default input, and leaves to Tailwind a token it declares that a project changes in dark only; a theme that names that token, which would take Tailwind's light value away, or that names other namespaces, fails it", () => {
+  const mirror = tokensDesign({
+    base: {
+      $extensions: { "com.antelopejs.dms": { declaredBy: "tailwindcss" } },
+      color: {
+        violet: {
+          600: {
+            $type: "color",
+            $value: {
+              colorSpace: "oklch",
+              components: [0.541, 0.281, 293.009],
+            },
+          },
+        },
+      },
+    },
+    light: {},
+    dark: {},
+  });
+  const project = tokensDesign({
+    base: {
+      color: { cloud: { 500: { $type: "color", $value: srgb("#3b82f6") } } },
+      dur: { fast: { $type: "duration", $value: { value: 120, unit: "ms" } } },
+    },
+    light: {
+      text: {
+        lead: { $type: "dimension", $value: { value: 1.125, unit: "rem" } },
+      },
+    },
+    dark: {
+      color: { violet: { 600: { $type: "color", $value: srgb("#6d28d9") } } },
+    },
+  });
+  assert.equal(
+    compileDesign([mirror, project]).tailwindTheme,
+    "@theme reference {\n  --color-cloud-500: #3b82f6;\n  --text-lead: 1.125rem;\n}\n",
+  );
+});

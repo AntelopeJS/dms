@@ -288,6 +288,21 @@ await test("a token without a type, a group extension, a name a CSS variable can
   ]);
 });
 
+await test("a token that aliases through a JSON Pointer $ref, a property of the format this profile does not support, is refused as unsupported; a reader that calls $ref an unknown property fails it", () => {
+  const issues = tokenIssues({
+    size: { base: { $type: "number", $value: 4 } },
+    gap: { $ref: "#/size/base/$value", $type: "number" },
+  });
+  assert.deepEqual(issues, [
+    {
+      file: "base.tokens.json",
+      path: "gap.$ref",
+      message:
+        "JSON Pointer references are not supported: alias a whole token, such as {color.clay.800}",
+    },
+  ]);
+});
+
 await test("a value is checked against its type: units, color spaces, component ranges and a hex that disagrees with its components", () => {
   const issues = tokenIssues({
     size: { $type: "dimension", $value: { value: 1, unit: "em" } },

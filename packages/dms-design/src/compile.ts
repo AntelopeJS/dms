@@ -13,6 +13,7 @@ import type { DesignIssue } from "./design-error";
 import { type DmsLayer, prepareFormulas, resolveInputRoles } from "./formulas";
 import { throwIssues } from "./issues";
 import { compareNames } from "./natural-order";
+import { type PublicVariable, publicVariables } from "./public-variables";
 import type { DesignSource } from "./read-design";
 import { type ResolvedToken, resolveTokens } from "./resolve";
 import { resolvedValues } from "./resolved-values";
@@ -31,7 +32,9 @@ export interface CompiledDesign {
   /**
    * The CSS: the set tokens in `@layer theme`, and the light, dark and
    * increased-contrast blocks in `@layer dms` under the selectors the DMS
-   * toggles. The same sources give the same bytes.
+   * toggles. A token whose `declaredBy` names a package is left out, since
+   * that package's stylesheet already declares it. The same sources give the
+   * same bytes.
    */
   readonly css: string;
   /** The palette of each color role, for the Nuxt UI `ui.colors` app config. */
@@ -42,9 +45,11 @@ export interface CompiledDesign {
    * The value of each variable in light and in dark, at normal contrast, for
    * targets that cannot run CSS variables, such as e-mails: the tokens, the
    * palette steps of each role as Nuxt UI names them
-   * (`--ui-color-primary-400`), and the formulas that reduce to a value. Every
-   * color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`, since e-mail clients read
-   * no other color syntax reliably.
+   * (`--ui-color-primary-400`), and the formulas that reduce to a value. Dark
+   * holds what the CSS gives under `.dark`: a light token that `:root`
+   * carries into dark counts there, unless a DMS formula holds its variable
+   * in dark. Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`, since
+   * e-mail clients read no other color syntax reliably.
    */
   readonly resolved: {
     readonly light: Readonly<Record<string, string>>;
@@ -52,6 +57,23 @@ export interface CompiledDesign {
   };
   /** The design system as Markdown for an agent's design context. */
   readonly context: string;
+  /**
+   * The contract the DMS gives agents and sketches, sorted by name: each
+   * token a design system flags `public`, and each public DMS formula.
+   * Sketches receive these variables, skills and `DESIGN.md` present them,
+   * and the sketch validator accepts them; the dashboard keeps every
+   * variable.
+   */
+  readonly publicVariables: readonly PublicVariable[];
+  /**
+   * A Tailwind v4 `@theme reference` block naming the variables Tailwind
+   * turns into classes, as `css` declares them under the default input:
+   * colors, font families and weights, text sizes with their line heights,
+   * and the defaults Tailwind's base styles read. Included in the stylesheet
+   * Tailwind processes, after Tailwind and Nuxt UI, it makes `bg-dms-500` or
+   * `text-md` exist, while `css` alone gives their values.
+   */
+  readonly tailwindTheme: string;
 }
 
 type BlocksByPrecedence = readonly CssBlock[];
@@ -71,6 +93,14 @@ interface Block {
 
 const DARK_INPUT: DesignInput = { theme: "dark", contrast: "normal" };
 
+const DARK_BLOCK: Block = {
+  name: "dark",
+  input: DARK_INPUT,
+  layer: "dms",
+  selector: ".dark",
+  fallbacks: { classesOnRoot: ["light", "base"] },
+};
+
 const BLOCKS: readonly Block[] = [
   {
     name: "base",
@@ -85,13 +115,7 @@ const BLOCKS: readonly Block[] = [
     selector: ":root",
     fallbacks: { classesOnRoot: ["base"] },
   },
-  {
-    name: "dark",
-    input: DARK_INPUT,
-    layer: "dms",
-    selector: ".dark",
-    fallbacks: { classesOnRoot: ["light", "base"] },
-  },
+  DARK_BLOCK,
   {
     name: "light-increased-contrast",
     input: { theme: "light", contrast: "increased" },
@@ -176,36 +200,59 @@ function uiColors(
   return colors;
 }
 
+const TAILWIND_NAMESPACES = ["--color-", "--font-", "--text-", "--default-"];
+
+function formulasHeldBy(
+  block: Block,
+  formulas: ReadonlyMap<CssBlock, ReadonlyMap<string, string>>,
+): Map<string, string> {
+  const held = new Map<string, string>();
+  for (const name of [block.name, ...(block.fallbacks?.classesOnRoot ?? [])]) {
+    for (const [variable, formula] of formulas.get(name) ?? []) {
+      if (!held.has(variable)) held.set(variable, formula);
+    }
+  }
+  return held;
+}
+
 class Cascade {
   readonly #declared = new Map<CssBlock, Map<string, string>>();
 
   add(
     block: Block,
-    values: ReadonlyMap<string, string>,
-    declared: ReadonlySet<string>,
-    formulas: ReadonlyMap<string, string>,
+    held: ReadonlyMap<string, string>,
+    own: ReadonlySet<string>,
   ): void {
-    const declarations = new Map<string, string>();
-    for (const variable of declared) {
-      const value = values.get(variable);
-      if (value !== undefined) declarations.set(variable, value);
-    }
-    for (const [variable, formula] of formulas) {
-      declarations.set(variable, values.get(variable) ?? formula);
-    }
     const { classesOnRoot, darkOnDescendant } = block.fallbacks ?? {};
     const fallbackOrders = [classesOnRoot, darkOnDescendant].filter(
       (order) => order !== undefined,
     );
-    for (const [variable, value] of values) {
-      if (declarations.has(variable)) continue;
+    const declarations = new Map<string, string>();
+    for (const [variable, value] of held) {
       if (
+        own.has(variable) ||
         fallbackOrders.some((order) => this.fallback(order, variable) !== value)
       ) {
         declarations.set(variable, value);
       }
     }
     this.#declared.set(block.name, declarations);
+  }
+
+  tailwindTheme(): string {
+    const values = new Map([
+      ...(this.#declared.get("light") ?? []),
+      ...(this.#declared.get("base") ?? []),
+    ]);
+    const lines = [...values]
+      .filter(([variable]) =>
+        TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace)),
+      )
+      .sort(([left], [right]) => compareNames(left, right))
+      .map(([variable, value]) => `  ${variable}: ${value};`);
+    return lines.length === 0
+      ? ""
+      : `@theme reference {\n${lines.join("\n")}\n}\n`;
   }
 
   css(): string {
@@ -242,11 +289,12 @@ class Cascade {
 /**
  * Compiles design systems laid one over the other, the DMS default first and
  * a project's `design/` last, with what the DMS adds: its formulas and the
- * input roles they read. A token is written in the block of the resolver
- * source that declares it, and again in each later block where its value
- * differs from what the cascade would give, so light, dark and increased
- * contrast stay right also under a `.dark` set on a descendant. Throws a
- * {@link DesignError} listing every problem.
+ * input roles they read. Each block holds the tokens that apply to its
+ * context, else the formulas it has or inherits from the blocks before it. A
+ * token or a formula is written in its own block, and again in each later
+ * block where the cascade would give another value, so light, dark and
+ * increased contrast stay right also under a `.dark` set on a descendant.
+ * Throws a {@link DesignError} listing every problem.
  */
 export function compileDesign(
   sources: readonly DesignSource[],
@@ -261,22 +309,39 @@ export function compileDesign(
     if (tokens.has(input)) continue;
     tokens.set(input, [...resolveTokens(sources, input, issues).values()]);
   }
-  throwIssues(issues);
   const tokensOf = (input: DesignInput): ResolvedToken[] =>
     tokens.get(input) ?? [];
+  const contract = publicVariables(
+    sources,
+    [tokensOf(DEFAULT_INPUT), tokensOf(DARK_INPUT)],
+    formulas,
+    dms.publicFormulas ?? {},
+    issues,
+  );
+  throwIssues(issues);
   const valuesOf = (input: DesignInput): Map<string, string> =>
-    new Map(tokensOf(input).map((token) => [token.variable, token.css]));
+    new Map(
+      tokensOf(input)
+        .filter((token) => token.declaredBy === undefined)
+        .map((token) => [token.variable, token.css]),
+    );
   const formulasOf = (blocks: readonly CssBlock[]): Map<string, string> =>
     new Map(blocks.flatMap((block) => [...(formulas.get(block) ?? [])]));
   const cascade = new Cascade();
   for (const block of BLOCKS) {
     cascade.add(
       block,
-      valuesOf(block.input),
-      variablesDeclaredIn(sources, block.name),
-      formulas.get(block.name) ?? new Map<string, string>(),
+      new Map([...formulasHeldBy(block, formulas), ...valuesOf(block.input)]),
+      new Set([
+        ...variablesDeclaredIn(sources, block.name),
+        ...(formulas.get(block.name)?.keys() ?? []),
+      ]),
     );
   }
+  const darkFormulas = formulasHeldBy(DARK_BLOCK, formulas);
+  const carriedIntoDark = tokensOf(DEFAULT_INPUT).filter(
+    (token) => !darkFormulas.has(token.variable),
+  );
   const roles = uiColors(sources);
   return {
     css: cascade.css(),
@@ -289,8 +354,8 @@ export function compileDesign(
         roles,
       ),
       dark: resolvedValues(
-        tokensOf(DARK_INPUT),
-        formulasOf(["base", "light", "dark"]),
+        [...carriedIntoDark, ...tokensOf(DARK_INPUT)],
+        darkFormulas,
         roles,
       ),
     },
@@ -302,5 +367,7 @@ export function compileDesign(
       roles,
       inputRoles,
     }),
+    publicVariables: contract,
+    tailwindTheme: cascade.tailwindTheme(),
   };
 }

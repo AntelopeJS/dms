@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import {
   autocompletion,
   type Completion,
@@ -214,7 +215,7 @@ function baseExtensions(options: CodeEditorOptions): Extension[] {
     EditorView.lineWrapping,
     syntaxHighlighting(HIGHLIGHT),
     THEME,
-    LANGUAGES[options.language]?.() ?? [],
+    ownValue(LANGUAGES, options.language)?.() ?? [],
     options.placeholder ? placeholderText(options.placeholder) : [],
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];

@@ -23,6 +23,7 @@ import {
   stubPageAccessModels,
 } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { ownValue } from "../../../../utils/own-value";
 
 const GROUP_ID = "emg-group";
 const GROUP_FULL_ID = `pages.${GROUP_ID}`;
@@ -41,7 +42,9 @@ async function pagesLevelFor(permissions: string[]) {
     roleModel,
     TENANT,
   );
-  return payload.siteLayoutTree.children[pagesCategory.id]?.children ?? {};
+  return (
+    ownValue(payload.siteLayoutTree.children, pagesCategory.id)?.children ?? {}
+  );
 }
 
 async function previewHiddenEntries(permissions: string[]): Promise<string[]> {

@@ -18,6 +18,7 @@ export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
+export type { StylesheetPackage } from "./dms-extension";
 export {
   FONT_SUBSET_NAMES,
   FONT_SUBSETS,
@@ -32,6 +33,7 @@ export {
   parseDesign,
   readDesign,
 } from "./read-design";
+export type { PublicVariable } from "./public-variables";
 export { resolveDesign, type ResolvedToken } from "./resolve";
 export type { TokenLayer } from "./resolver-document";
 export type { AliasValue, LiteralValue, SourceToken } from "./token-documents";

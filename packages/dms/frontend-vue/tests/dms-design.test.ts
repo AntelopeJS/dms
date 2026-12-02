@@ -18,6 +18,7 @@ import {
 } from "vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
+import ui from "@nuxt/ui/vite";
 import { dmsDesign } from "../build/dms-design.ts";
 
 type Json =
@@ -135,7 +136,6 @@ function color(hex: string): Json {
   };
 }
 
-/** A project `design/` whose light context sets `light`, under the envelope fields of `theme`. */
 function design(light: JsonObject, theme: JsonObject = {}): void {
   writeJson("design/theme.json", {
     resolver: "tokens/design.resolver.json",
@@ -159,7 +159,15 @@ async function serve(): Promise<ViteDevServer> {
     root,
     logLevel: "silent",
     configFile: false,
-    plugins: [dmsDesign(project)],
+    plugins: [
+      ui({
+        router: "inertia",
+        dts: false,
+        autoImport: false,
+        components: false,
+      }),
+      dmsDesign(project),
+    ],
     server: { host: "127.0.0.1", port: 0, fs: { allow: [root, LAYER] } },
   });
   servers.push(server);
@@ -192,7 +200,6 @@ async function loadResolved(server: ViteDevServer) {
   return resolvedModule.parse(module).default;
 }
 
-/** What the development server sends a browser over its HMR socket, as it arrives. */
 async function hmrMessages(server: ViteDevServer): Promise<HmrMessage[]> {
   const url = origin(server);
   url.protocol = "ws:";
@@ -211,13 +218,32 @@ async function hmrMessages(server: ViteDevServer): Promise<HmrMessage[]> {
   return messages;
 }
 
-it("ends the layout's stylesheet with the token a project sets in design/; a plugin that leaves main.css as written fails it", async () => {
+it("puts the token a project sets in design/ into the layout's stylesheet, over the DMS default; a plugin that leaves main.css as written fails it", async () => {
   design({ ui: { bg: color("#123456") } });
   const css = await stylesheet(await serve());
   expect(css).toContain("--ui-bg: #123456;");
   expect(css.lastIndexOf("--ui-bg: #123456;")).toBeGreaterThan(
     css.lastIndexOf("--ui-bg: #ffffff;"),
   );
+});
+
+it("lets Tailwind, which runs before it in the dashboard, compile the design's palettes into classes; a plugin that fills main.css after Tailwind read it fails it", async () => {
+  design({ color: { terracotta: { 500: color("#d96233") } } });
+  writeFileSync(join(root, "page.html"), '<p class="bg-terracotta-500"></p>');
+  const css = await stylesheet(
+    await serve([
+      ui({
+        router: "inertia",
+        dts: false,
+        autoImport: false,
+        components: false,
+      }),
+    ]),
+  );
+  expect(css).toMatch(
+    /\.bg-terracotta-500 \{\s*background-color: var\(--color-terracotta-500, #d96233\);/u,
+  );
+  expect(css).not.toContain("@theme");
 });
 
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
@@ -355,6 +381,18 @@ it("escapes < in the compiled CSS, so a font name cannot close a <style> holding
   const css = await stylesheet(await serve());
   expect(css).toContain('"Evil\\3c /style>\\3c script>alert(1)\\3c /script>"');
   expect(css).not.toMatch(/<\/style/iu);
+});
+
+it("picks up a design/ created after the server started; a plugin that only watches a folder that exists at startup fails it", async () => {
+  const server = await serve();
+  expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
+  await vi.waitFor(
+    async () => {
+      design({ ui: { bg: color("#123456") } });
+      expect(await stylesheet(server)).toContain("--ui-bg: #123456;");
+    },
+    { timeout: 10_000, interval: 500 },
+  );
 });
 
 it("fails the stylesheet with every problem of design/, under its path; a plugin that falls back to the default in silence fails it", async () => {

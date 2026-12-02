@@ -8,8 +8,8 @@
 
 @import "./foundation.css";
 
-/* The design tokens end this stylesheet: build/dms-design.ts compiles the
-   DMS design system and the project's design/ into it. */
+/* @dms-design-tokens */
+
 @layer dms {
   :root {
     /* Phosphor warning-circle as a mask: the field error line draws it in

@@ -19,17 +19,25 @@ pnpm add @antelopejs/dms-design
 ## Quick start
 
 ```ts
-import { compileDesign, readDesign } from "@antelopejs/dms-design";
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  readDesign,
+} from "@antelopejs/dms-design";
 
+const dms = dmsDefaultDesign();
 const project = readDesign("design");
-const compiled = compileDesign(project === undefined ? [] : [project]);
+const compiled = compileDesign(
+  project === undefined ? dms.sources : [...dms.sources, project],
+  dms,
+);
 
 console.log(compiled.css);
 console.log(compiled.uiColors.primary);
 console.log(compiled.resolved.dark["--ui-bg"]);
 ```
 
-`readDesign` returns `undefined` for a folder without `theme.json`. It throws a `DesignError` whose `issues` list each problem with its `file`, `path` and `message`.
+A project's `design/` lies over the [DMS default](#the-dms-default) and holds only its differences. `readDesign` returns `undefined` for a folder without `theme.json`. It throws a `DesignError` whose `issues` list each problem with its `file`, `path` and `message`.
 
 ## The design folder
 
@@ -92,6 +100,10 @@ These references are refused where they stand:
 - a part of a file, `base.tokens.json#/color`;
 - a file outside the folder or on the network, or a file path with a percent-escape or a control character.
 
+Every set and modifier under `sets` and `modifiers` is checked with the references it holds, whether `resolutionOrder` lists it or not, and also where a reference that lists it overrides its sources or contexts.
+
+A design file nests at most 64 levels, a chain of references holds at most 64 references, a chain of token aliases at most 64 aliases, and reading a resolver document expands at most 10000 sources, each reference to a set counting the sources it takes. Past these bounds the reader reports a problem instead of running out of stack or time.
+
 ### Tokens
 
 Token files follow the DTCG 2025.10 format, with these limits, since every token must reach the CSS:
@@ -100,22 +112,83 @@ Token files follow the DTCG 2025.10 format, with these limits, since every token
 - An alias names a whole token, `{color.clay.800}`, as the `$value` or as a part of a composite value. A `$ref` inside a token (the format's JSON Pointer alias), `$extends` and `$root` are refused.
 - A name holds letters, digits, `-` and `_`. A token compiles to the CSS variable of its path, dots turned to dashes: `ui.bg-muted` becomes `--ui-bg-muted`, and `color.terracotta.500` becomes `--color-terracotta-500`, the variable Tailwind and Nuxt UI read for the `terracotta` palette.
 - An sRGB color with a `hex` must have components that round to that hex.
+- A token without a `$description` takes its nearest group's.
+
+### The DMS extension
+
+A token or a group may hold two keys under `$extensions` `com.antelopejs.dms`:
+
+- `public`: `true` puts the variable in the contract the DMS gives agents and sketches. A sketch receives these variables, the skills and `DESIGN.md` present them, and the sketch validator accepts them; the dashboard keeps every variable. Renaming or removing a public variable is a breaking change.
+- `declaredBy`: `tailwindcss` or `@nuxt/ui`, the package whose stylesheet already declares the variable with this value. The CSS leaves the token out, and the token still resolves, feeds aliases and gives `resolved` its value.
+
+A group's value applies to each token below it, unless a nearer group or the token sets its own, as `$type` does. Another key under `com.antelopejs.dms`, or a value of another kind, is refused. Other vendors' keys are kept and not read.
+
+```json
+{
+  "brand": {
+    "$extensions": { "com.antelopejs.dms": { "public": true } },
+    "ink": { "$type": "color", "$value": "{color.clay.800}" }
+  }
+}
+```
+
+A variable stays public when a later design system sets its value without the flag: a project changes a public value, not the contract. A project's own token joins the contract with `"public": true`.
 
 ## Outputs
 
-`compileDesign(sources, { formulas, inputRoles })` returns:
+`compileDesign(sources, { formulas, inputRoles, publicFormulas })` returns:
 
-- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, and again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values.
+- `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, a formula in its own block, and either again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
-- `resolved`: the value of each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
+- `resolved`: the value the CSS gives each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
 
   Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.
 - `context`: Markdown for an agent's design context, with the brand name, the vision in a fence and the roles.
+- `publicVariables`: the contract the DMS gives agents and sketches, sorted by name. Each entry is a variable `name`, the path and `type` of the `token` that sets it, or none for a DMS formula, and its `description`.
+- `tailwindTheme`: a Tailwind `@theme reference` block naming the variables `css` declares under the default input in Tailwind's color, font, text and default namespaces. Included in the stylesheet Tailwind processes, after Tailwind and Nuxt UI, it gives `bg-dms-500` or `text-md` a class, while `css` alone gives their values: Tailwind writes none of them. A token Tailwind declares itself, changed in dark only, stays Tailwind's, so its light value is kept.
 
-`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A token of the same variable replaces its formula in the blocks where the token applies. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`.
+`formulas` adds CSS declarations per block, such as `--ui-primary: var(--ui-color-primary-700)`. A formula holds in its block and in the blocks that inherit from it, as `.dark` inherits from `:root`. `inputRoles` declares the input roles the formulas read, each with its default role. A formula reads one where it reads a role, `var(--ui-color-assistant-600)`, and the compiler writes the role it follows, `var(--ui-color-secondary-600)`. `publicFormulas` names the formula variables in the contract, each with what it is for.
 
-`resolveDesign(sources, input)` returns the resolved tokens for one input, each with its type, value, CSS variable and CSS text.
+`resolveDesign(sources, input)` returns the tokens the resolver gives one input, each with its type, value, CSS variable and CSS text: a token set only in `light` is not among the dark ones.
+
+### What each context holds
+
+`:root` holds the light theme at normal contrast, and every other block inherits from it. In each context, a variable takes the first of:
+
+1. the token the resolver gives that context;
+2. the DMS formula of that context, its own or the one it inherits;
+3. the token that `:root` holds, from `light` or from `normal` contrast.
+
+So a token set only in `light` replaces a formula in light, also at increased contrast, and dark keeps the formula: the compiler writes the formula again in `.dark`. A token set only in `light` for a variable without a formula holds in dark too, as the durations of the DMS default do, and `resolved.dark` reports it. A token set only in `dark` or at `increased` contrast never reaches light or normal contrast.
+
+## The DMS default
+
+The package ships the design system of the DMS in `dms-default/`, a design folder like a project's `design/`:
+
+- the base set holds every Tailwind palette, the fonts, the text scale and weights, the `dms` and `neutral` palettes and the on-media scrims;
+- the `theme` contexts hold the surfaces, text, borders, shadows, motion and data palette of light and of dark;
+- the `increased` context of `contrast` points the text and border tokens at their `-hc` tokens, the values each theme takes under Increase contrast: a context applies under one axis only, so a value for dark with increased contrast lives in the dark context under its own name;
+- `theme.json` points the seven roles at the palettes the dashboard uses, `primary` at `dms` and `secondary` at `violet`.
+
+`dmsDefaultDesign()` reads it and returns what a reader compiles a project with:
+
+- `sources`: the DMS default, which a project's `design/` lies over;
+- `formulas`: the variables the DMS derives from the tokens, such as `--ui-primary` from the primary palette;
+- `inputRoles`: the input roles the formulas read, `assistant` following `secondary`;
+- `publicFormulas`: the formulas in the contract, such as `--ui-primary` and `--dms-accent-tint`.
+
+The result is the second argument of `compileDesign`, as in the [quick start](#quick-start).
+
+A project changes a value of the default with a token of the same path, such as `ui.bg` in its `light` context, and a derived variable with a token of its name, such as `ui.primary`, which replaces the formula. It points the assistant at another role in its `theme.json`, `{ "inputRoles": { "assistant": "primary" } }`, without copying a formula.
+
+Each Tailwind palette holds its eleven steps at Tailwind's OKLCH values, declared by `tailwindcss`, so a role, an alias or `resolved` can name any of them while the CSS writes none. Tailwind's `neutral` is `old-neutral`, the name Nuxt UI declares it under for the `neutral` role, since `color.neutral` is the DMS slate.
+
+The text scale has six steps, each a size in rem and a line height as a ratio, so both follow the interface scale: `3xs` 10/14 px, `2xs` 11/16, `xs` 12/16, `md` 13/20, `sm` 14/20 and `base` 16/24 at the default scale. `xs`, `sm` and `base` are Tailwind's, and the CSS declares only the three Tailwind lacks. The weights are `normal` 400, `medium` 500 and `semibold` 600. The radii are Nuxt UI's: `--radius-xs` to `--radius-xl` are 0.5, 1, 1.5, 2 and 3 times `--ui-radius`, declared as variables since Nuxt UI only inlines them into its classes.
+
+The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, since a picture is: `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`, and `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
+
+A few fixed values stay formulas, because no DTCG token holds them exactly: `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes, the fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 
 ## Hosted fonts
 
