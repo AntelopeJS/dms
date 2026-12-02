@@ -3,6 +3,7 @@ import path from "node:path";
 import type {
   MutationOpts,
   OpResult,
+  OpWarning,
   ThemeDraft,
   ThemeFiles,
   ThemeLayer,
@@ -12,36 +13,26 @@ import type {
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import { IndentationText, Project, type SourceFile } from "ts-morph";
-import {
-  DESIGN_DIRECTORY,
-  type DesignTheme,
-  designThemeText,
-  type DraftLogoSplit,
-  readDesignTheme,
-  shownLogos,
-  splitDraftLogos,
-  type StagedDesignLogos,
-  stageDesignLogos,
-  stageLegacyLogos,
-} from "./design-logos";
 import { FileBatch } from "./file-batch";
 import { unsupported } from "./ops";
 import { contentVersion } from "./page-structure";
+import { configuredIndentation, sampledIndentation } from "./project";
 import {
-  configuredIndentation,
-  resolveProjectRoot,
-  sampledIndentation,
-} from "./project";
-import {
-  brandingLogoKey,
   EMPTY_APP_CONFIG,
-  type LogoKey,
   readColors,
   readLogos,
   validateColors,
+  validateLogos,
   writeAppConfig,
 } from "./theme-app-config";
-import { PUBLIC_DIRECTORY } from "./theme-assets";
+import {
+  orphanedAssets,
+  PUBLIC_DIRECTORY,
+  type StagedLogo,
+  stageLogos,
+  withUploads,
+} from "./theme-assets";
+import { reachableStrings } from "./theme-config-imports";
 import { layerDeclaration } from "./theme-declaration";
 import { isString } from "./scalar-guards";
 import { themeDraftIssues } from "./theme-draft";
@@ -71,17 +62,14 @@ import {
 const VERSION_SEPARATOR = "\0";
 
 /**
- * A layer's theme files and the project's `design/theme.json` as read from
- * disk. A save edits `appConfig` and `entry` in memory.
+ * A layer's theme files as read from disk. A save edits `appConfig` and
+ * `entry` in memory.
  */
 interface ThemeSources {
   layer: ThemeLayer;
   files: ThemeFiles;
   /** Absolute path. */
   publicDirectory: string;
-  /** Absolute path of the project's design directory, which holds the logos. */
-  designDirectory: string;
-  design: DesignTheme;
   project: Project;
   stylesheetText: string;
   appConfig: SourceFile;
@@ -140,11 +128,6 @@ function readThemeSources(layer: ThemeLayer): ThemeSources | OpResult<never> {
   if (entryText === undefined) {
     return { ok: false, error: { code: "not_found", ref: entryPath } };
   }
-  const designDirectory = path.join(resolveProjectRoot(), DESIGN_DIRECTORY);
-  const design = readDesignTheme(designDirectory);
-  if (isString(design)) {
-    return unsupported<never>(design);
-  }
   const appConfigPath = layerFilePath(layer, files.appConfigPath);
   const appConfigText = readText(appConfigPath);
   const stylesheetText = readText(layerFilePath(layer, files.stylesheetPath));
@@ -162,8 +145,6 @@ function readThemeSources(layer: ThemeLayer): ThemeSources | OpResult<never> {
       layer,
       path.join(themeRoot, PUBLIC_DIRECTORY),
     ),
-    designDirectory,
-    design,
     project,
     stylesheetText: stylesheetText ?? "",
     appConfig: project.createSourceFile(
@@ -171,7 +152,7 @@ function readThemeSources(layer: ThemeLayer): ThemeSources | OpResult<never> {
       appConfigText ?? EMPTY_APP_CONFIG,
     ),
     entry: project.createSourceFile(entryPath, entryText),
-    version: versionOf([stylesheetText, appConfigText, entryText, design.text]),
+    version: versionOf([stylesheetText, appConfigText, entryText]),
   };
 }
 
@@ -228,7 +209,7 @@ export async function getTheme(): Promise<OpResult<ThemeStructure>> {
       declaration: layerDeclaration(sources.layer),
       variables,
       colors: readColors(sources.appConfig),
-      logos: shownLogos(sources.design.logo, readLogos(sources.appConfig)),
+      logos: readLogos(sources.appConfig),
       files: sources.files,
       stylesheetImported: importsStylesheet(
         sources.entry,
@@ -271,31 +252,25 @@ function syntaxErrors(sources: ThemeSources): TypecheckError[] {
     });
 }
 
-function logoRefusal(conflicts: LogoKey[]): string | undefined {
-  return conflicts.length > 0
-    ? `it sets ${conflicts.map(brandingLogoKey).join(", ")} with code the builder does not rewrite (an expression, a shorthand, a method or a spread), which hides the logo of the design: change it in the file itself`
-    : undefined;
-}
-
 /**
- * Edits the app config's palettes and, when the stylesheet is not empty, the
- * entry's stylesheet import, in memory. Returns the `unsupported` or
- * `typecheck_failed` error, if any: a palette, or a logo of a slot, the app
- * config holds in code that the draft changes.
+ * Edits the app config (palettes, logo paths) and, when the stylesheet is not
+ * empty, the entry's stylesheet import, in memory. Returns the `unsupported`
+ * or `typecheck_failed` error, if any.
  */
 function editSources(
   sources: ThemeSources,
   draft: ThemeDraft,
-  logoConflicts: LogoKey[],
+  stagedLogos: StagedLogo[],
   stylesheetText: string,
 ): OpResult<never> | undefined {
-  const refusals = [
-    writeAppConfig(sources.appConfig, draft.colors ?? {}),
-    logoRefusal(logoConflicts),
-  ].filter(isString);
-  if (refusals.length > 0) {
+  const refusal = writeAppConfig(
+    sources.appConfig,
+    draft.colors ?? {},
+    withUploads(draft.logos ?? {}, stagedLogos),
+  );
+  if (refusal) {
     return unsupported<never>(
-      `${sources.files.appConfigPath} cannot be rewritten: ${refusals.join("; ")}`,
+      `${sources.files.appConfigPath} cannot be rewritten: ${refusal}`,
     );
   }
   if (stylesheetText !== "") {
@@ -310,11 +285,11 @@ function editSources(
 /**
  * The stylesheet and the app config are written only when they hold
  * something or already exist, so a layer without one does not get an empty
- * one; `theme.json` only when its logo changes.
+ * one.
  */
 function stageFiles(
   sources: ThemeSources,
-  logos: StagedDesignLogos,
+  stagedLogos: StagedLogo[],
   fontFiles: DownloadedFontFile[],
   stylesheetText: string,
 ): FileBatch {
@@ -333,12 +308,8 @@ function stageFiles(
     layerFilePath(layer, files.entryPath),
     sources.entry.getFullText(),
   );
-  const designText = designThemeText(sources.design, logos.logo);
-  if (designText !== undefined) {
-    batch.stageWrite(sources.design.filePath, designText);
-  }
-  for (const write of logos.writes) {
-    batch.stageWrite(write.filePath, write.bytes);
+  for (const logo of stagedLogos) {
+    batch.stageWrite(logo.filePath, logo.bytes);
   }
   for (const file of fontFiles) {
     batch.stageWrite(file.filePath, file.bytes);
@@ -346,34 +317,44 @@ function stageFiles(
   return batch;
 }
 
-function draftIssues(draft: ThemeDraft): ValidationIssue[] {
+function draftIssues(
+  draft: ThemeDraft,
+  uploadIssues: ValidationIssue[],
+): ValidationIssue[] {
   return [
     ...validateVariables(draft.variables),
     ...validateColors(draft.colors ?? {}),
+    ...validateLogos(draft.logos ?? {}),
+    ...uploadIssues,
   ];
 }
 
-/** The logos of a draft, split between the design and the app config, and staged into the design directory. */
-function stageDraftLogos(sources: ThemeSources, draft: ThemeDraft) {
-  const uploads = draft.uploads ?? [];
-  const split = splitDraftLogos(sources.appConfig, draft.logos ?? {}, uploads);
-  return {
-    split,
-    logos: stageDesignLogos({
-      designDirectory: sources.designDirectory,
-      current: sources.design.logo,
-      logos: split.logos,
-      uploads,
-      alt: sources.design.logo?.alt,
-      publicDirectory: sources.publicDirectory,
-    }),
-  };
+/**
+ * One warning per SVG file that had active content, not one per slot: the
+ * same file can fill every slot. It names the mode of the file's
+ * first upload only.
+ */
+function sanitizedWarnings(stagedLogos: StagedLogo[]): OpWarning[] {
+  const logosByFile = new Map<string, StagedLogo[]>();
+  for (const logo of stagedLogos.filter((entry) => entry.hadActiveContent)) {
+    logosByFile.set(logo.filePath, [
+      ...(logosByFile.get(logo.filePath) ?? []),
+      logo,
+    ]);
+  }
+  return [...logosByFile.values()].map((logos) => {
+    const slots = logos.map((logo) => logo.upload.slot).join(", ");
+    const mode = logos[0]?.upload.mode ?? "";
+    return {
+      code: "svg_sanitized",
+      message: `The ${mode} logo (${slots}) held scripts, event handlers or references to other files: they were taken out of the saved SVG.`,
+    };
+  });
 }
 
-/** What a save writes beside the draft: the logos it stages, the fonts it hosts. */
+/** What a save writes beside the draft: the logos it uploads, the fonts it hosts. */
 interface ThemeAssets {
-  split: DraftLogoSplit;
-  logos: StagedDesignLogos;
+  stagedLogos: StagedLogo[];
   fonts: HostedFont[];
   fontFiles: DownloadedFontFile[];
 }
@@ -381,27 +362,21 @@ interface ThemeAssets {
 function writeTheme(
   sources: ThemeSources,
   draft: ThemeDraft,
-  { split, logos, fonts, fontFiles }: ThemeAssets,
+  { stagedLogos, fonts, fontFiles }: ThemeAssets,
 ): OpResult<{ version: string }> {
-  const legacy = stageLegacyLogos(
-    sources.appConfig,
-    sources.publicDirectory,
-    split.kept,
-  );
+  const previousLogos = readLogos(sources.appConfig);
   const stylesheetText = emitStylesheet(draft.variables, fontFaceRules(fonts));
-  const editError = editSources(
-    sources,
-    draft,
-    split.conflicts,
-    stylesheetText,
-  );
+  const editError = editSources(sources, draft, stagedLogos, stylesheetText);
   if (editError) {
     return editError;
   }
-  const batch = stageFiles(sources, logos, fontFiles, stylesheetText);
+  const batch = stageFiles(sources, stagedLogos, fontFiles, stylesheetText);
   for (const orphan of [
-    ...legacy.removals,
-    ...logos.removals,
+    ...orphanedAssets(
+      sources.publicDirectory,
+      previousLogos,
+      reachableStrings(sources.appConfig),
+    ),
     ...orphanedFontFiles(fonts, sources.publicDirectory),
   ]) {
     batch.stageRemoval(orphan);
@@ -414,8 +389,9 @@ function writeTheme(
     data: { version },
     changes,
   };
-  if (logos.warnings.length > 0) {
-    result.warnings = logos.warnings;
+  const warnings = sanitizedWarnings(stagedLogos);
+  if (warnings.length > 0) {
+    result.warnings = warnings;
   }
   return result;
 }
@@ -425,14 +401,11 @@ function invalidConfigError(issues: ValidationIssue[]): OpResult<never> {
 }
 
 /**
- * Writes the stylesheet, the app config's palettes, the logos into the
- * project's design directory (`theme.json` and `brand/`), the files of the
- * fonts the variables name and, when missing, the entry's stylesheet import.
- * The logo paths an earlier builder wrote into the app config leave it, and
- * the files of those the draft keeps are copied into `brand/`. Everything is
- * checked, and every font file the layer lacks downloaded, before any file is
- * written. Builder-named logo and font files the theme no longer uses are
- * deleted.
+ * Writes the stylesheet, the app config's palettes and logo paths, the
+ * uploaded logos, the files of the fonts the variables name and, when
+ * missing, the entry's stylesheet import. Everything is checked, and every
+ * font file the layer lacks downloaded, before any file is written.
+ * Builder-named logo and font files the theme no longer uses are deleted.
  */
 export async function setTheme(
   draft: ThemeDraft,
@@ -454,8 +427,11 @@ export async function setTheme(
   if ("ok" in currentVariables) {
     return currentVariables;
   }
-  const { split, logos } = stageDraftLogos(sources, draft);
-  const validationIssues = [...draftIssues(draft), ...logos.issues];
+  const { stagedLogos, issues: uploadIssues } = stageLogos(
+    sources.publicDirectory,
+    draft.uploads ?? [],
+  );
+  const validationIssues = draftIssues(draft, uploadIssues);
   if (validationIssues.length > 0) {
     return invalidConfigError(validationIssues);
   }
@@ -477,5 +453,5 @@ export async function setTheme(
   if (changedDuringDownload) {
     return changedDuringDownload;
   }
-  return writeTheme(settled, draft, { split, logos, fonts, fontFiles });
+  return writeTheme(settled, draft, { stagedLogos, fonts, fontFiles });
 }

@@ -4,7 +4,6 @@ import type {
   ThemeColorRole,
   ThemeColors,
   ThemeLogos,
-  ThemeMode,
   ValidationIssue,
 } from "@antelopejs/interface-dms-builder";
 import {
@@ -67,6 +66,12 @@ const UI_KEY = "ui";
 const COLORS_KEY = "colors";
 const BRANDING_KEY = "branding";
 const LOGO_KEY = "logo";
+
+/**
+ * A path the frontend serves from `public/`: rooted, never climbing out, and
+ * never `//host/…`, which a browser reads as a URL on another host.
+ */
+const PUBLIC_PATH = /^\/(?!\/)(?!.*\.\.)[A-Za-z0-9._/-]+$/;
 
 /**
  * A palette name as Nuxt UI resolves it to `--color-<name>-50…950`: a
@@ -424,99 +429,75 @@ function writeStrings(
 }
 
 /**
- * Writes the draft's palettes into the app config and leaves the rest of the
- * file as written. Returns why it cannot: the file does not default-export an
- * object literal, or the draft changes a palette held in non-literal code.
+ * Writes the draft's palettes and logo paths into the app config and leaves
+ * the rest of the file as written. Returns why it cannot: the file does not
+ * default-export an object literal, or the draft changes a key held in
+ * non-literal code.
  */
 export function writeAppConfig(
   sourceFile: SourceFile,
   colors: ThemeColors,
+  logos: ThemeLogos,
 ): string | undefined {
   const config = defaultExportObject(sourceFile);
   if (!config) {
     return "it does not default-export an object literal";
   }
-  const refusals = writeStrings(
-    config,
-    [UI_KEY, COLORS_KEY],
-    colors,
-    COLOR_ROLES,
-  );
+  const refusals = [
+    ...writeStrings(config, [UI_KEY, COLORS_KEY], colors, COLOR_ROLES),
+    ...LOGO_SLOTS.flatMap((slot) =>
+      writeStrings(
+        config,
+        [BRANDING_KEY, LOGO_KEY, slot],
+        logos[slot] ?? {},
+        THEME_MODES,
+      ),
+    ),
+  ];
   return refusals.length > 0
     ? `it sets ${refusals.join(", ")} with code the builder does not rewrite (an expression, a shorthand, a method or a spread): change it in the file itself`
     : undefined;
-}
-
-/**
- * Takes out of the app config each logo path `branding.logo` sets as a string
- * literal, as an earlier builder wrote them, but those `kept` names with the
- * same value, and the objects that leaves empty. A path set in code stays.
- */
-export function removeLogoLiterals(
-  sourceFile: SourceFile,
-  kept: ThemeLogos,
-): void {
-  const config = defaultExportObject(sourceFile);
-  if (!config) {
-    return;
-  }
-  const read = readLogos(sourceFile);
-  for (const slot of LOGO_SLOTS) {
-    const keep: LogoPathsByMode = {};
-    for (const mode of THEME_MODES) {
-      const value = kept[slot]?.[mode];
-      if (value !== undefined && read[slot]?.[mode] === value) {
-        keep[mode] = value;
-      }
-    }
-    writeStrings(config, [BRANDING_KEY, LOGO_KEY, slot], keep, THEME_MODES);
-  }
-}
-
-/** A slot and a mode of `branding.logo`. */
-export interface LogoKey {
-  slot: LogoSlot;
-  mode: ThemeMode;
-}
-
-/** Its key path in the app config, as `branding.logo.default.light`. */
-export function brandingLogoKey({ slot, mode }: LogoKey): string {
-  return `${BRANDING_KEY}.${LOGO_KEY}.${slot}.${mode}`;
-}
-
-const LOGO_KEYS: LogoKey[] = LOGO_SLOTS.flatMap((slot) =>
-  THEME_MODES.map((mode) => ({ slot, mode })),
-);
-
-/**
- * The logo slots and modes the app config may set with code the builder does
- * not rewrite: an expression, a shorthand, a method or a spread on the way to
- * `branding.logo.<slot>.<mode>`. The layer's app config is merged over the
- * DMS's, so such a value hides the design's logo for that slot and mode.
- */
-export function logoKeysHeldInCode(sourceFile: SourceFile): LogoKey[] {
-  const config = defaultExportObject(sourceFile);
-  const branding = config ? objectToEdit(config, BRANDING_KEY, false) : null;
-  const logo = branding ? objectToEdit(branding, LOGO_KEY, false) : branding;
-  if (logo === null) {
-    return config ? LOGO_KEYS : [];
-  }
-  if (logo === undefined) {
-    return [];
-  }
-  return LOGO_KEYS.filter(({ slot, mode }) => {
-    const slotObject = objectToEdit(logo, slot, false);
-    return (
-      slotObject === null ||
-      (slotObject !== undefined && !canWriteString(slotObject, mode))
-    );
-  });
 }
 
 export function logoPaths(logos: ThemeLogos): string[] {
   return LOGO_SLOTS.flatMap((slot) =>
     THEME_MODES.flatMap((mode) => logos[slot]?.[mode] ?? []),
   );
+}
+
+function logoPathProblem(
+  slot: LogoSlot,
+  mode: string,
+  logoPath: string,
+): string | undefined {
+  if (
+    !THEME_MODES.some((known) => known === mode) ||
+    !PUBLIC_PATH.test(logoPath)
+  ) {
+    return `${slot} ${mode} is not a public path such as /branding/logo.svg`;
+  }
+  return slotAccepts(slot, logoPath.split(".").pop() ?? "")
+    ? undefined
+    : `${slot} ${mode} must be a PNG or a JPEG, such as /branding/logo.png: mail clients show no other image`;
+}
+
+/**
+ * Issues for each unknown slot or mode, each value that is not a public path,
+ * and each file type its slot refuses.
+ */
+export function validateLogos(logos: ThemeLogos): ValidationIssue[] {
+  return Object.entries(logos).flatMap(([slot, pathsByMode]) => {
+    const knownSlot = LOGO_SLOTS.find((candidate) => candidate === slot);
+    if (!knownSlot) {
+      return [
+        { pointer: `/logos/${slot}`, message: `${slot} is not a logo slot` },
+      ];
+    }
+    return Object.entries(pathsByMode ?? {}).flatMap(([mode, value]) => {
+      const message = logoPathProblem(knownSlot, mode, value);
+      return message ? [{ pointer: `/logos/${slot}/${mode}`, message }] : [];
+    });
+  });
 }
 
 /** Issues for each unknown role and each value that is not a palette name. */

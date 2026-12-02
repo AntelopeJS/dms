@@ -17,14 +17,12 @@ import {
 } from "./helpers/file-text";
 import {
   createThemeFixture,
-  designPath,
   draft,
   ENTRY_SOURCE,
   LAYER,
   layerPath,
   OP_TIMEOUT,
   PNG_LOGO,
-  readDesignTheme,
   readLayerFile,
   SVG_LOGO,
   upload,
@@ -243,7 +241,7 @@ function writesStylesheetAndPalettes(): void {
 }
 
 function writesSanitizedLogos(): void {
-  it("writes a logo into the design directory and points theme.json at it, not the app config", async () => {
+  it("writes a logo under public/branding and points the app config at it", async () => {
     const result = await SetTheme(
       draft({
         uploads: [
@@ -258,30 +256,30 @@ function writesSanitizedLogos(): void {
     expect(theme.version).to.equal(saved.version);
     const light = theme.logos.default?.light ?? "";
     const dark = theme.logos.default?.dark ?? "";
-    expect(light).to.match(/^brand\/default-light-[0-9a-f]{8}\.svg$/);
-    expect(dark).to.match(/^brand\/default-dark-[0-9a-f]{8}\.png$/);
-    expect(readDesignTheme()).to.deep.equal({
-      brand: { logo: { default: { light, dark } } },
-    });
-    expect(fileText(designPath(light))).to.match(
+    expect(light).to.match(/^\/branding\/default-light-[0-9a-f]{8}\.svg$/);
+    expect(dark).to.match(/^\/branding\/default-dark-[0-9a-f]{8}\.png$/);
+    expect(fileText(path.join(app.root, LAYER, "public", light))).to.match(
       /^<svg[^>]*viewBox="0 0 8 8"><rect width="8" height="8">/,
     );
-    expect(fileBytes(designPath(dark))).to.deep.equal(PNG_LOGO);
-    expect(readLayerFile("app/app.config.ts")).not.to.contain("branding");
+    expect(fileBytes(path.join(app.root, LAYER, "public", dark))).to.deep.equal(
+      PNG_LOGO,
+    );
   });
 
   it("takes scripts and outside references out of an SVG, and says so", async () => {
     const unsafe =
       '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect onclick="alert(1)" width="8" height="8"/><use href="https://elsewhere.test/x.svg#a"/></svg>';
     const result = await SetTheme(
-      draft({ uploads: [upload("favicon", "light", unsafe, "image/svg+xml")] }),
+      draft({ uploads: [upload("favicon", "dark", unsafe, "image/svg+xml")] }),
     );
     expectOk(result, "SetTheme");
     expect(
       result.ok && result.warnings?.map((warning) => warning.code),
     ).to.deep.equal(["svg_sanitized"]);
     const theme = expectOk(await GetTheme(), "GetTheme");
-    const written = fileText(designPath(theme.logos.favicon?.light ?? ""));
+    const written = fileText(
+      path.join(app.root, LAYER, "public", theme.logos.favicon?.dark ?? ""),
+    );
     expect(written).not.to.match(/script|onclick|elsewhere/);
     expect(written).to.contain('<rect width="8" height="8">');
   });
@@ -320,10 +318,10 @@ function sharesAndCleansUpLogoFiles(): void {
     );
     const theme = expectOk(await GetTheme(), "GetTheme");
     const written = theme.logos.default?.light;
-    expect(written).to.match(/^brand\/default-light-[0-9a-f]{8}\.png$/);
+    expect(written).to.match(/^\/branding\/default-light-[0-9a-f]{8}\.png$/);
     expect(theme.logos.collapsed?.light).to.equal(written);
     expect(theme.logos.favicon?.light).to.equal(written);
-    expect(directoryNames(designPath("brand"))).to.have.length(1);
+    expect(directoryNames(layerPath("public/branding"))).to.have.length(1);
   });
 
   it("warns once about an SVG sent for several slots", async () => {
@@ -332,8 +330,8 @@ function sharesAndCleansUpLogoFiles(): void {
     const result = await SetTheme(
       draft({
         uploads: [
-          upload("default", "light", unsafe, "image/svg+xml"),
-          upload("favicon", "light", unsafe, "image/svg+xml"),
+          upload("default", "dark", unsafe, "image/svg+xml"),
+          upload("favicon", "dark", unsafe, "image/svg+xml"),
         ],
       }),
     );
@@ -341,7 +339,7 @@ function sharesAndCleansUpLogoFiles(): void {
     expect(
       result.ok && result.warnings?.map((warning) => warning.message),
     ).to.deep.equal([
-      "The light logo (default, favicon) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
+      "The dark logo (default, favicon) held scripts, event handlers or references to other files: they were taken out of the saved SVG.",
     ]);
   });
 
@@ -360,8 +358,9 @@ function sharesAndCleansUpLogoFiles(): void {
       await SetTheme(draft({ logos: {} }), { expectedVersion: first.version }),
       "SetTheme",
     );
-    expect(pathExists(designPath(written))).to.equal(false);
-    expect(readDesignTheme()).to.deep.equal({});
+    expect(pathExists(path.join(app.root, LAYER, "public", written))).to.equal(
+      false,
+    );
     expect(readLayerFile("app/app.config.ts")).not.to.contain("branding");
   });
 }

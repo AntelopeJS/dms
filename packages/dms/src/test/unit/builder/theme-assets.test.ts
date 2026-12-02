@@ -8,14 +8,11 @@ import {
   brandingFiles,
   configDraft,
   createThemeFixture,
-  designBrandFiles,
-  designPath,
   draft,
   JPEG_LOGO,
   layerPath,
   OP_TIMEOUT,
   PNG_LOGO,
-  seedLegacyLogo,
   SVG_LOGO,
   upload,
   writeLayerFile,
@@ -49,7 +46,7 @@ function checksUploadedFileTypes(): void {
     );
     const theme = expectOk(await GetTheme(), "GetTheme");
     expect(theme.logos.default?.light).to.match(
-      /^brand\/default-light-[0-9a-f]{8}\.jpg$/,
+      /^\/branding\/default-light-[0-9a-f]{8}\.jpg$/,
     );
     expect(theme.logos.email?.light).to.equal(theme.logos.default?.light);
   });
@@ -80,7 +77,7 @@ function checksUploadedFileTypes(): void {
       "/uploads/1",
       "/uploads/2",
     ]);
-    expect(designBrandFiles()).to.deep.equal([]);
+    expect(brandingFiles()).to.deep.equal([]);
   });
 }
 
@@ -103,8 +100,8 @@ function deletesUnusedEmailLogoFiles(): void {
       "SetTheme",
     );
     const theme = expectOk(await GetTheme(), "GetTheme");
-    expect(designBrandFiles()).to.deep.equal([
-      theme.logos.email?.light?.replace("brand/", ""),
+    expect(brandingFiles()).to.deep.equal([
+      theme.logos.email?.light?.replace("/branding/", ""),
     ]);
   });
 
@@ -123,15 +120,24 @@ function deletesUnusedEmailLogoFiles(): void {
       await SetTheme(configDraft({ logos: { email: { light: shared } } })),
       "SetTheme",
     );
-    expect(fs.existsSync(designPath(shared))).to.equal(true);
+    expect(fs.existsSync(layerPath(`public${shared}`))).to.equal(true);
     expectOk(await SetTheme(configDraft()), "SetTheme");
-    expect(designBrandFiles()).to.deep.equal([]);
+    expect(brandingFiles()).to.deep.equal([]);
   });
 }
 
 function keepsLogoFilesTheAppConfigReaches(): void {
   it("keeps a file a slot reaches through a constant of the app config", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     writeLayerFile(
       "app/app.config.ts",
       `const EMAIL_LOGO = "${shared}";\nexport default defineDmsAppConfig({\n  branding: { logo: { default: { light: "${shared}" }, email: { light: EMAIL_LOGO } } },\n});\n`,
@@ -141,7 +147,16 @@ function keepsLogoFilesTheAppConfigReaches(): void {
   });
 
   it("keeps a file a slot reaches through a constant another file exports", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     writeLayerFile("app/brand/paths.ts", `export * from "./logos";\n`);
     writeLayerFile(
       "app/brand/logos.ts",
@@ -156,7 +171,16 @@ function keepsLogoFilesTheAppConfigReaches(): void {
   });
 
   it("keeps a file a slot reaches through a template literal with a substitution", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const fileName = shared.slice(shared.lastIndexOf("/") + 1);
     writeLayerFile(
       "app/app.config.ts",
@@ -167,7 +191,16 @@ function keepsLogoFilesTheAppConfigReaches(): void {
   });
 
   it("keeps a file a slot reaches through a file name built only from substitutions, and deletes it once nothing builds it", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const hash = /-([0-9a-f]{8})\.png$/.exec(shared)?.[1] ?? "";
     const builtConfig = (extension: string): string =>
       `const SLOT = "default";\nconst HASH = "${hash}";\nexport default defineDmsAppConfig({\n  branding: { logo: { default: { light: "${shared}" }, email: { light: \`/branding/\${SLOT}-light-\${HASH}.${extension}\` } } },\n});\n`;
@@ -180,7 +213,16 @@ function keepsLogoFilesTheAppConfigReaches(): void {
   });
 
   it("keeps a file another file builds only from substitutions", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const hash = /-([0-9a-f]{8})\.png$/.exec(shared)?.[1] ?? "";
     writeLayerFile(
       "app/brand/logos.ts",
@@ -197,7 +239,16 @@ function keepsLogoFilesTheAppConfigReaches(): void {
 
 function keepsLogoFilesTheAppConfigJoins(): void {
   it("keeps a file a slot reaches through a name joined with +, and deletes it once nothing builds it", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const hash = /-([0-9a-f]{8})\.png$/.exec(shared)?.[1] ?? "";
     const joinedConfig = (extension: string): string =>
       `const SLOT = "default";\nconst HASH = "${hash}";\nexport default defineDmsAppConfig({\n  branding: { logo: { default: { light: "${shared}" }, email: { light: "/branding/" + SLOT + "-light-" + HASH + ".${extension}" } } },\n});\n`;
@@ -210,7 +261,16 @@ function keepsLogoFilesTheAppConfigJoins(): void {
   });
 
   it("keeps a file a slot reaches through a name joined from literals alone, and deletes it once nothing builds it", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const hash = /-([0-9a-f]{8})\.png$/.exec(shared)?.[1] ?? "";
     const joinedConfig = (extension: string): string =>
       `export default defineDmsAppConfig({\n  branding: { logo: { default: { light: "${shared}" }, email: { light: "/branding/default-light-" + "${hash}.${extension}" } } },\n});\n`;
@@ -223,8 +283,20 @@ function keepsLogoFilesTheAppConfigJoins(): void {
   });
 
   it("keeps a file a slot reaches through a name built with concat or join, and deletes it once nothing builds it", async () => {
-    const light = seedLegacyLogo("default", "light", PNG_LOGO);
-    const dark = seedLegacyLogo("default", "dark", OTHER_PNG);
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [
+            upload("default", "light", PNG_LOGO, "image/png"),
+            upload("default", "dark", OTHER_PNG, "image/png"),
+          ],
+        }),
+      ),
+      "SetTheme",
+    );
+    const logos = expectOk(await GetTheme(), "GetTheme").logos.default;
+    const light = logos?.light ?? "";
+    const dark = logos?.dark ?? "";
     const hashOf = (logo: string): string =>
       /-([0-9a-f]{8})\.png$/.exec(logo)?.[1] ?? "";
     const builtConfig = (extension: string): string =>
@@ -241,9 +313,22 @@ function keepsLogoFilesTheAppConfigJoins(): void {
   });
 
   it("keeps a file a slot reaches through a built path with a query string or a fragment, or named in its query, and deletes it once nothing builds it", async () => {
-    const light = seedLegacyLogo("default", "light", PNG_LOGO);
-    const dark = seedLegacyLogo("default", "dark", OTHER_PNG);
-    const collapsed = seedLegacyLogo("collapsed", "dark", THIRD_PNG);
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [
+            upload("default", "light", PNG_LOGO, "image/png"),
+            upload("default", "dark", OTHER_PNG, "image/png"),
+            upload("collapsed", "dark", THIRD_PNG, "image/png"),
+          ],
+        }),
+      ),
+      "SetTheme",
+    );
+    const logos = expectOk(await GetTheme(), "GetTheme").logos;
+    const light = logos.default?.light ?? "";
+    const dark = logos.default?.dark ?? "";
+    const collapsed = logos.collapsed?.dark ?? "";
     const hashOf = (logo: string): string =>
       /-([0-9a-f]{8})\.png$/.exec(logo)?.[1] ?? "";
     const builtConfig = (extension: string): string =>
@@ -261,7 +346,16 @@ function keepsLogoFilesTheAppConfigJoins(): void {
 
 function keepsLogoFilesTheAppConfigEncodes(): void {
   it("keeps a file a slot reaches through a percent-encoded optimizer URL, and deletes it once nothing builds it", async () => {
-    const shared = seedLegacyLogo();
+    expectOk(
+      await SetTheme(
+        configDraft({
+          uploads: [upload("default", "light", PNG_LOGO, "image/png")],
+        }),
+      ),
+      "SetTheme",
+    );
+    const shared =
+      expectOk(await GetTheme(), "GetTheme").logos.default?.light ?? "";
     const hash = /-([0-9a-f]{8})\.png$/.exec(shared)?.[1] ?? "";
     const encodedConfig = (extension: string): string =>
       `const HASH = "${hash}";\nexport default defineDmsAppConfig({\n  branding: { logo: { default: { light: "${shared}" }, email: { light: "/_vercel/image?url=%2Fbranding%2Fdefault-light-" + HASH + ".${extension}&w=64" } } },\n});\n`;
@@ -289,7 +383,7 @@ function writesOneFileOrNothing(): void {
     );
     const theme = expectOk(await GetTheme(), "GetTheme");
     expect(theme.logos.email?.light).to.equal(theme.logos.default?.light);
-    expect(designBrandFiles()).to.have.length(1);
+    expect(brandingFiles()).to.have.length(1);
   });
 
   it("writes only the last of two uploads for one slot and mode", async () => {
@@ -305,8 +399,8 @@ function writesOneFileOrNothing(): void {
       "SetTheme",
     );
     const theme = expectOk(await GetTheme(), "GetTheme");
-    expect(designBrandFiles()).to.deep.equal([
-      theme.logos.default?.light?.replace("brand/", ""),
+    expect(brandingFiles()).to.deep.equal([
+      theme.logos.default?.light?.replace("/branding/", ""),
     ]);
   });
 

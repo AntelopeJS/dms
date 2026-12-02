@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import type { LogoSlot, ThemeLogos } from "@antelopejs/interface-dms-builder";
+import type {
+  LogoUpload,
+  ThemeLogos,
+  ValidationIssue,
+} from "@antelopejs/interface-dms-builder";
 import { isPng, isWebp, startsWith } from "../../../utils/image-signatures";
 import { isString } from "./scalar-guards";
 import {
@@ -13,11 +17,7 @@ import type { ReachedStrings } from "./theme-config-imports";
 import { THEME_MODES } from "./theme-stylesheet";
 import { sanitizeSvg } from "./theme-svg";
 
-/**
- * The folder of the layer's `public/` that holds the fonts the builder hosts,
- * and the logos an earlier builder wrote there.
- */
-export const BRANDING_DIRECTORY = "branding";
+export const LOGO_UPLOAD_DIRECTORY = "branding";
 /** Served as static files by the frontend; relative to the theme root. */
 export const PUBLIC_DIRECTORY = "public";
 
@@ -61,68 +61,56 @@ const LOGO_FORMATS = new Map<string, LogoFormat>([
   ["image/vnd.microsoft.icon", { extension: "ico", matches: isIcon }],
 ]);
 
-/** The extensions the builder names its logo files with. */
-export const LOGO_EXTENSIONS = [
+const LOGO_EXTENSIONS = [
   ...new Set([...LOGO_FORMATS.values()].map((format) => format.extension)),
 ];
 
-/** A builder-named logo file: `<slot>-<mode>-<hash>.<extension>`. */
-export const OWNED_LOGO_NAME = `(?:${LOGO_SLOTS.join("|")})-(?:${THEME_MODES.join("|")})-[0-9a-f]{${HASH_LENGTH}}\\.(?:${LOGO_EXTENSIONS.join("|")})`;
-
 /**
- * Matches the public paths an earlier builder gave its uploads. Only matching
- * files are ever deleted: a file the author put in `public/` by hand is not
- * the builder's to remove.
+ * Matches the paths the builder gives its uploads. Only matching files are
+ * ever deleted: a file the author put in `public/` by hand is not the
+ * builder's to remove.
  */
-const OWNED_ASSET = new RegExp(`^/${BRANDING_DIRECTORY}/${OWNED_LOGO_NAME}$`);
+const OWNED_ASSET = new RegExp(
+  `^/${LOGO_UPLOAD_DIRECTORY}/(?:${LOGO_SLOTS.join("|")})-(?:${THEME_MODES.join("|")})-[0-9a-f]{${HASH_LENGTH}}\\.(?:${LOGO_EXTENSIONS.join("|")})$`,
+);
 
-/** The content type of a logo file read from disk, by its extension. */
-export function logoContentType(filePath: string): string | undefined {
-  const extension = path.extname(filePath).slice(1).toLowerCase();
-  const written = extension === "jpeg" ? "jpg" : extension;
-  return [...LOGO_FORMATS].find(
-    ([, format]) => format.extension === written,
-  )?.[0];
-}
-
-/** A logo file sent or read for one slot in one mode. */
-export interface LogoFile {
-  slot: string;
-  mode: string;
-  contentType: string;
-  bytes: Buffer;
-}
-
-/** A logo file checked and named after its content, ready to be written. */
-export interface CheckedLogo {
-  slot: LogoSlot;
-  /** `<slot>-<mode>-<hash>.<extension>`, the hash of the bytes written. */
-  fileName: string;
+/** A logo file checked and named, ready to be written. */
+export interface StagedLogo {
+  upload: LogoUpload;
+  publicPath: string;
+  filePath: string;
   bytes: Buffer;
   hadActiveContent: boolean;
 }
 
-function slotOf(name: string): LogoSlot | undefined {
-  return LOGO_SLOTS.find((slot) => slot === name);
+/** The uploads of a draft, each either staged or refused. */
+export interface StagedLogos {
+  stagedLogos: StagedLogo[];
+  issues: ValidationIssue[];
 }
 
-function formatProblem(
-  slot: LogoSlot,
-  { contentType, bytes }: LogoFile,
-): string | undefined {
-  const format = LOGO_FORMATS.get(contentType);
+function uploadProblem(upload: LogoUpload, bytes: Buffer): string | undefined {
+  const format = LOGO_FORMATS.get(upload.contentType);
   if (!format) {
-    return `${contentType} is not an accepted logo format (SVG, PNG, JPEG, WebP or ICO)`;
+    return `${upload.contentType} is not an accepted logo format (SVG, PNG, JPEG, WebP or ICO)`;
   }
   if (bytes.length === 0 || bytes.length > MAX_LOGO_BYTES) {
     return `a logo must hold between 1 byte and ${MAX_LOGO_BYTES / 1024} KiB`;
   }
-  if (!slotAccepts(slot, format.extension)) {
-    return `the ${slot} logo must be a PNG or a JPEG: mail clients show no other image`;
+  if (!slotAccepts(upload.slot, format.extension)) {
+    return `the ${upload.slot} logo must be a PNG or a JPEG: mail clients show no other image`;
   }
   return format.matches(bytes)
     ? undefined
     : `the file is not a ${format.extension.toUpperCase()} image`;
+}
+
+function slotAndModeProblem(upload: LogoUpload): string | undefined {
+  const knownSlot = LOGO_SLOTS.some((slot) => slot === upload.slot);
+  const knownMode = THEME_MODES.some((mode) => mode === upload.mode);
+  return knownSlot && knownMode
+    ? undefined
+    : `${upload.slot} ${upload.mode} is not a logo slot and mode`;
 }
 
 /**
@@ -143,31 +131,110 @@ function bytesToWrite(
   return invalidReason ?? { bytes: Buffer.from(svg, "utf8"), hadActiveContent };
 }
 
-/**
- * Checks a logo file and names it after its content, so a new logo gets a new
- * URL: no browser or CDN keeps serving the old one under the path the design
- * points at. Returns why it cannot be written otherwise.
- */
-export function checkLogo(file: LogoFile): CheckedLogo | string {
-  const slot = slotOf(file.slot);
-  if (!slot || !THEME_MODES.some((mode) => mode === file.mode)) {
-    return `${file.slot} ${file.mode} is not a logo slot and mode`;
-  }
-  const problem = formatProblem(slot, file);
-  if (problem) {
-    return problem;
-  }
-  const extension = LOGO_FORMATS.get(file.contentType)?.extension ?? "";
-  const content = bytesToWrite(file.bytes, extension);
+/** A checked upload named after its content, or why it cannot be written. */
+function stageLogo(
+  publicDirectory: string,
+  upload: LogoUpload,
+  received: Buffer,
+): StagedLogo | string {
+  const extension = LOGO_FORMATS.get(upload.contentType)?.extension ?? "";
+  const content = bytesToWrite(received, extension);
   if (isString(content)) {
     return content;
   }
   const hash = createHash("sha256").update(content.bytes).digest("hex");
+  const name = `${upload.slot}-${upload.mode}-${hash.slice(0, HASH_LENGTH)}.${extension}`;
+  const publicPath = `/${LOGO_UPLOAD_DIRECTORY}/${name}`;
   return {
-    slot,
-    fileName: `${file.slot}-${file.mode}-${hash.slice(0, HASH_LENGTH)}.${extension}`,
+    upload,
+    publicPath,
+    filePath: path.join(publicDirectory, publicPath),
     ...content,
   };
+}
+
+/**
+ * The first staged logo with the same bytes and extension, whose file a later
+ * upload reuses instead of writing a copy (one logo can fill every slot).
+ */
+function findIdenticalStagedLogo(
+  stagedLogos: StagedLogo[],
+  logo: StagedLogo,
+): StagedLogo | undefined {
+  return stagedLogos.find(
+    (other) =>
+      path.extname(other.filePath) === path.extname(logo.filePath) &&
+      other.bytes.equals(logo.bytes),
+  );
+}
+
+/**
+ * Drops each upload that a later one replaces for the same slot and mode:
+ * only the last reaches the app config, and an earlier one's file would never
+ * be cleaned up.
+ */
+function lastPerSlotAndMode(stagedLogos: StagedLogo[]): StagedLogo[] {
+  return stagedLogos.filter(
+    (logo, index) =>
+      !stagedLogos
+        .slice(index + 1)
+        .some(
+          (later) =>
+            later.upload.slot === logo.upload.slot &&
+            later.upload.mode === logo.upload.mode,
+        ),
+  );
+}
+
+/**
+ * Checks every upload and names its file after its content, so a new logo
+ * gets a new URL: no browser or CDN keeps serving the old one under the path
+ * the app config points at.
+ */
+export function stageLogos(
+  publicDirectory: string,
+  uploads: LogoUpload[],
+): StagedLogos {
+  const stagedLogos: StagedLogo[] = [];
+  const issues: ValidationIssue[] = [];
+  uploads.forEach((upload, index) => {
+    const received = Buffer.from(upload.base64Content, "base64");
+    const problem =
+      slotAndModeProblem(upload) ?? uploadProblem(upload, received);
+    const stagedOrProblem =
+      problem ?? stageLogo(publicDirectory, upload, received);
+    if (isString(stagedOrProblem)) {
+      issues.push({ pointer: `/uploads/${index}`, message: stagedOrProblem });
+      return;
+    }
+    const twin = findIdenticalStagedLogo(stagedLogos, stagedOrProblem);
+    stagedLogos.push(
+      twin
+        ? {
+            ...stagedOrProblem,
+            publicPath: twin.publicPath,
+            filePath: twin.filePath,
+          }
+        : stagedOrProblem,
+    );
+  });
+  return { stagedLogos: lastPerSlotAndMode(stagedLogos), issues };
+}
+
+/**
+ * The draft's logos, each staged upload's path replacing the draft's for its
+ * slot and mode.
+ */
+export function withUploads(
+  logos: ThemeLogos,
+  stagedLogos: StagedLogo[],
+): ThemeLogos {
+  const merged: ThemeLogos = structuredClone(logos);
+  for (const logo of stagedLogos) {
+    const { slot, mode } = logo.upload;
+    merged[slot] = { ...merged[slot], [mode]: logo.publicPath };
+  }
+  return merged;
 }
 
 /**

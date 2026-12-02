@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ThemeVariableSets } from "@antelopejs/interface-dms-builder";
 import { isString } from "./scalar-guards";
-import { BRANDING_DIRECTORY } from "./theme-assets";
+import { LOGO_UPLOAD_DIRECTORY } from "./theme-assets";
 import {
   FONT_PACKAGES_URL,
   FONT_SUBSET_NAMES,
@@ -26,7 +26,7 @@ type FontStyle = (typeof FONT_STYLES)[number];
 const OWNED_FONT_FILE =
   /^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+-(?:(?:latin|latin-ext)-wght-(?:normal|italic)\.woff2|OFL\.txt)$/;
 const HOSTED_FACE_SOURCE = new RegExp(
-  `^url\\("/${BRANDING_DIRECTORY}/${FONT_DIRECTORY}/([^"/]+\\.woff2)"\\) format\\("woff2"\\)$`,
+  `^url\\("/${LOGO_UPLOAD_DIRECTORY}/${FONT_DIRECTORY}/([^"/]+\\.woff2)"\\) format\\("woff2"\\)$`,
 );
 
 const WOFF2_SIGNATURE = Buffer.from("wOF2");
@@ -106,12 +106,12 @@ function facePublicPath(
   subset: FontSubset,
   style: FontStyle,
 ): string {
-  return `/${BRANDING_DIRECTORY}/${FONT_DIRECTORY}/${faceFileName(font, subset, style)}`;
+  return `/${LOGO_UPLOAD_DIRECTORY}/${FONT_DIRECTORY}/${faceFileName(font, subset, style)}`;
 }
 
 /** The theme's `public/branding/fonts`, absolute. */
 function fontDirectory(publicDirectory: string): string {
-  return path.join(publicDirectory, BRANDING_DIRECTORY, FONT_DIRECTORY);
+  return path.join(publicDirectory, LOGO_UPLOAD_DIRECTORY, FONT_DIRECTORY);
 }
 
 function faceProblem(bytes: Buffer): string | undefined {

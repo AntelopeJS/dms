@@ -17,7 +17,7 @@ const LOGO_PATHS = z
   .object({ light: z.string().optional(), dark: z.string().optional() })
   .optional()
   .describe(
-    "The file per mode, a path in the project's `design/` directory (`brand/logo.svg`), where the builder writes logos. A public path an earlier builder wrote into the app config (`/branding/logo.svg`) has its file copied into `design/brand/`. A slot left out keeps the DMS logo; a dark file left out follows the light one.",
+    "Public paths per mode, rooted in `public/` as the browser requests them (`/branding/logo.svg`), never `//host/…`. A mode left out keeps the DMS logo.",
   );
 
 const LOGO_UPLOAD = z.object({

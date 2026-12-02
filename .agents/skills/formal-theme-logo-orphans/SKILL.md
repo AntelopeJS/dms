@@ -1,11 +1,11 @@
 ---
 name: formal-theme-logo-orphans
-description: Property check of the orphan cleanup of the builder theme save (SetTheme, stageLegacyLogos, orphanedAssets, reachableStrings, builtFileNames), generated with fast-check over the ways an app config can spell a logo path. Use when a change touches a file in its coverage record, or when a change to how the builder reads or deletes logo files needs proof that a save never deletes a file the app config can still produce.
+description: Property check of the orphan cleanup of the builder theme save (SetTheme, orphanedAssets, reachableStrings, builtFileNames), generated with fast-check over the ways an app config can spell a logo path. Use when a change touches a file in its coverage record, or when a change to how the builder reads or deletes logo files needs proof that a save never deletes a file the app config can still produce.
 ---
 
 # Formal check: theme logo orphans
 
-An earlier builder wrote logos into the layer's `public/branding` and pointed `branding.logo` of the app config at them. `SetTheme` now writes logos into the project's `design/` and takes those literals out of the app config, deleting the builder-named files of `public/branding` that no slot reaches any more. A slot can reach a file through any string the app config spells, so a deletion that misses one spelling removes a logo that the dashboard, the email or the favicon still serves. Seven fixes (#985, #999, #1010, #1019, #1024, #1036, #1041) each added one spelling the cleanup had missed.
+`SetTheme` writes the logos a draft uploads into `public/branding` and deletes the builder-named logo files that no slot reaches any more. A slot can reach a file through any string the app config spells, so a deletion that misses one spelling removes a logo that the dashboard, the email or the favicon still serves. Seven fixes (#985, #999, #1010, #1019, #1024, #1036, #1041) each added one spelling the cleanup had missed.
 
 The promise it checks: for a generated app config that reaches a builder-named logo file through any composition of literals, constants, imports, templates, `+`, `.concat()`, `[...].join()` and URL encoding, a `SetTheme` that changes another slot never deletes that file.
 
@@ -33,7 +33,7 @@ The seed is fixed (`SEED`), so a run is repeatable. To search wider, raise `RUNS
 
 ## What the property covers
 
-Each generated config puts the path of a logo an earlier builder wrote (`seedLegacyLogo` in `helpers/theme-harness.ts`) in `default.light` and spells it in `email.light`: the path itself, with `?v=3` or `#/a/3`, inside `/_vercel/image?url=…&w=64` percent-encoded or not, or behind a host. Each spelling is built from:
+Each generated config puts the path of an uploaded logo in `default.light` and spells it in `email.light`: the path itself, with `?v=3` or `#/a/3`, inside `/_vercel/image?url=…&w=64` percent-encoded or not, or behind a host. Each spelling is built from:
 
 - literals in single, double or backtick quotes;
 - constants, declared in the app config or in a file it imports through `~/`, `@/`, a relative path, or a `export *` re-export;
@@ -75,8 +75,8 @@ A counterexample is a modeling error when the config cannot reach the file in th
 
 | Check part | Code |
 | --- | --- |
-| the deletion | `orphanedAssets` and `OWNED_ASSET` (`packages/dms/src/implementations/dms-builder/engine/theme-assets.ts`), called from `stageLegacyLogos` (`engine/design-logos.ts`) in `writeTheme` (`engine/theme.ts`) |
-| literals | `stringLiterals`, `readLogos`, `logoPaths`, `removeLogoLiterals` (`engine/theme-app-config.ts`) |
+| the deletion | `orphanedAssets` and `OWNED_ASSET` (`packages/dms/src/implementations/dms-builder/engine/theme-assets.ts`), called from `writeTheme` (`engine/theme.ts`) |
+| literals | `stringLiterals`, `readLogos`, `logoPaths` (`engine/theme-app-config.ts`) |
 | built names | `builtFileNames`, `builtSegments`, `pieces`, `buildsFileName` (`engine/theme-app-config.ts`) |
 | imports and constants | `reachableStrings`, `aliasedPath` (`engine/theme-config-imports.ts`) |
 | what a save rewrites | `writeAppConfig`, `canWriteString` (`engine/theme-app-config.ts`, `engine/theme-literals.ts`) |

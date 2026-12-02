@@ -2,8 +2,8 @@ import { expect } from "chai";
 import { GetTheme, SetTheme } from "../../../implementations/dms-builder";
 import { destroyFixture, expectOk } from "./harness";
 import {
+  brandingFiles,
   createThemeFixture,
-  designBrandFiles,
   draft,
   OP_TIMEOUT,
   PNG_LOGO,
@@ -45,7 +45,7 @@ describe("theme reset to the DMS default", function () {
       "SetTheme",
     );
     const customized = expectOk(await GetTheme(), "GetTheme");
-    expect(designBrandFiles()).to.have.length(1);
+    expect(brandingFiles()).to.have.length(1);
 
     expectOk(
       await SetTheme(
@@ -66,7 +66,7 @@ describe("theme reset to the DMS default", function () {
       expect(config).not.to.contain(gone);
     }
     expect(config).to.contain('button: { slots: { base: "font-bold" } }');
-    expect(designBrandFiles()).to.deep.equal([]);
+    expect(brandingFiles()).to.deep.equal([]);
     const entry = readLayerFile("dms.frontend.ts");
     expect(entry).to.contain('import "./app/assets/css/theme.css";');
     expect(entry).to.contain("sdk.registerComponent");
