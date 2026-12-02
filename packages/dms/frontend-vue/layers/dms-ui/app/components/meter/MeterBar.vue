@@ -2,6 +2,7 @@
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 /**
  * Fill colors of a meter segment. `primary` is the brand fill, `soft` its
@@ -31,7 +32,7 @@ interface MeterProps {
    * Root element. `span` keeps a bar-only meter valid inside phrasing
    * content (a button, a label).
    */
-  as?: string;
+  as?: SafeTag;
   /** Name of the measure, left of the value ("Seats"). */
   label?: string;
   /** Dimmed note after the label ("8 in use · 2 free"). */
@@ -207,7 +208,7 @@ const ui = computed(() => theme({ size: props.size, level: level.value }));
 
 <template>
   <component
-    :is="props.as"
+    :is="safeTag(props.as, 'div')"
     :class="ui.root()"
     role="meter"
     :aria-label="props.label"

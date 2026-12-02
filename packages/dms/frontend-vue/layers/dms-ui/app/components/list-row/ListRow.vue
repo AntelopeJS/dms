@@ -6,13 +6,14 @@ import DmsIconWell, {
   type IconWellSize,
   type IconWellTone,
 } from "../icon-well/IconWell.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
 
 interface ListRowProps {
   /** Root element when the row is not a link (`div`, `li`, `article`…). */
-  as?: string;
+  as?: SafeTag;
   /** Turns the whole row into a link (rendered through `DmsLink`). */
   to?: string;
   /** Leading icon well; the `leading` slot replaces it (avatar, initials). */
@@ -241,7 +242,9 @@ const ui = computed(() =>
 );
 
 const rootTag = computed(() =>
-  props.to && !props.bare ? resolveComponent("DmsLink") : props.as,
+  props.to && !props.bare
+    ? resolveComponent("DmsLink")
+    : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),

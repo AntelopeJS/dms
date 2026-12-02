@@ -4,9 +4,10 @@ import { CARD_PANEL } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
 import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 interface Props {
-  as?: string;
+  as?: SafeTag;
   padded?: boolean;
   variant?: "default" | "elevated";
   interactive?: boolean;
@@ -57,7 +58,7 @@ const ui = computed(() =>
 </script>
 
 <template>
-  <component :is="as" :class="ui.root()">
+  <component :is="safeTag(as, 'div')" :class="ui.root()">
     <template v-if="isSectioned">
       <div v-if="hasHead" :class="ui.header()">
         <slot name="header">

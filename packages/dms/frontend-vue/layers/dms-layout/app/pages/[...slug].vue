@@ -344,9 +344,7 @@ const components = computed(() =>
     return {
       id: field,
       options: componentInfo?.options,
-      component: componentInfo?.componentName
-        ? resolveDmsComponent(componentInfo.componentName) || "div"
-        : "div",
+      component: resolveDmsComponent(componentInfo?.componentName),
       componentName: componentInfo?.componentName,
       children: componentInfo?.children
         ? resolveComponentChildren(componentInfo.children)
