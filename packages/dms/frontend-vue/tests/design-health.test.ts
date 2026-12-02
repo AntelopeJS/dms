@@ -1,0 +1,254 @@
+import {
+  compileDesign,
+  type DesignSource,
+  dmsDefaultDesign,
+  parseDesign,
+} from "@antelopejs/dms-design";
+import { describe, expect, it } from "vitest";
+import {
+  designHealth,
+  type HealthFinding,
+  type HealthInput,
+  healthPlace,
+  resolvedColour,
+} from "../layers/dms-ui/app/entries/utils/designHealth";
+import type { CompiledValues } from "../layers/dms-ui/app/entries/utils/designSystem";
+
+const dmsDefault = dmsDefaultDesign();
+
+function compiled(project?: DesignSource): CompiledValues {
+  const { resolved, increasedContrast } = compileDesign(
+    project ? [...dmsDefault.sources, project] : dmsDefault.sources,
+    dmsDefault,
+  );
+  return { ...resolved, increasedContrast };
+}
+
+const COMPILED_DMS_DEFAULT = compiled();
+
+const color = (hex: string) => ({
+  $type: "color",
+  $value: {
+    colorSpace: "srgb",
+    components: [1, 3, 5].map(
+      (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
+    ),
+    hex,
+  },
+});
+
+/** Lime primary, its label set by the project, and an increased contrast that darkens the fill under it. */
+function limeWithDarkerFillAtIncreasedContrast(): DesignSource {
+  const files = new Map(
+    Object.entries({
+      "theme.json": {
+        resolver: "tokens/design.resolver.json",
+        roles: { primary: "lime" },
+      },
+      "tokens/design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+        modifiers: {
+          contrast: {
+            default: "normal",
+            contexts: {
+              normal: [],
+              increased: [{ $ref: "contrast-increased.tokens.json" }],
+            },
+          },
+        },
+        resolutionOrder: [
+          { $ref: "#/sets/base" },
+          { $ref: "#/modifiers/contrast" },
+        ],
+      },
+      "tokens/base.tokens.json": { ui: { "on-primary": color("#1a1a1a") } },
+      "tokens/contrast-increased.tokens.json": {
+        color: { lime: { "400": color("#35530e") } },
+      },
+    }).map(([file, json]) => [file, JSON.stringify(json)]),
+  );
+  const source = parseDesign((file) => files.get(file));
+  if (!source) throw new Error("the lime design does not parse");
+  return source;
+}
+
+/** Nuxt UI declares the secondary role from its palette, in each scheme. */
+const DECLARED = {
+  light: { "--ui-secondary": "var(--ui-color-secondary-500)" },
+  dark: { "--ui-secondary": "var(--ui-color-secondary-400)" },
+};
+
+function dms(
+  light: Record<string, string> = {},
+  dark: Record<string, string> = {},
+): CompiledValues {
+  return {
+    light: { ...COMPILED_DMS_DEFAULT.light, ...light },
+    dark: { ...COMPILED_DMS_DEFAULT.dark, ...dark },
+    increasedContrast: COMPILED_DMS_DEFAULT.increasedContrast,
+  };
+}
+
+function input(overrides: Partial<HealthInput> = {}): HealthInput {
+  const values = overrides.values ?? dms();
+  return {
+    values,
+    canvasValues: {
+      light: { ...DECLARED.light, ...values.light },
+      dark: { ...DECLARED.light, ...DECLARED.dark, ...values.dark },
+    },
+    ownInks: new Set(),
+    computedInks: undefined,
+    issues: [],
+    warnings: [],
+    designProblem: undefined,
+    ...overrides,
+  };
+}
+
+const summary = (findings: HealthFinding[]) =>
+  findings.map((finding) =>
+    finding.kind === "contrast"
+      ? `${finding.severity} ${finding.pair} ${finding.role} ${finding.scheme}${finding.contrast === "increased" ? " increased" : ""} ${finding.ratio}`
+      : `${finding.severity} ${finding.kind}`,
+  );
+
+describe("the design system's health", () => {
+  it("reports the one pair the DMS default draws below AA, the secondary text on white, and nothing else (fails when a pair at AA is reported or a compiled one skipped)", () => {
+    expect(summary(designHealth(input()))).toEqual([
+      "warning role-text secondary light 4.4",
+    ]);
+  });
+
+  it("reports white the project sets on a magenta fill, with what the compiler would choose (fails when a manual override goes unreported or loses its computed contrast)", () => {
+    const magenta = {
+      "--dms-accent-fill": "#ff00ff",
+      "--ui-on-primary": "#ffffff",
+    };
+    const computed = {
+      "--dms-accent-fill": "#ff00ff",
+      "--ui-on-primary": "#03171b",
+    };
+    const findings = designHealth(
+      input({
+        values: dms(magenta, magenta),
+        ownInks: new Set(["--ui-on-primary"]),
+        computedInks: dms(computed, computed),
+      }),
+    );
+
+    expect(summary(findings)).toEqual([
+      "warning on-fill primary light 3.14",
+      "warning role-text secondary light 4.4",
+      "warning on-fill primary dark 3.14",
+    ]);
+    expect(findings[0]).toMatchObject({
+      ownInk: true,
+      computedRatio: 5.86,
+      text: "#ffffff",
+      surface: "#ff00ff",
+    });
+  });
+
+  it("reports the project's label on a fill that increased contrast darkens, in each scheme at increased contrast (fails when only normal contrast is measured)", () => {
+    const findings = designHealth(
+      input({
+        values: compiled(limeWithDarkerFillAtIncreasedContrast()),
+        ownInks: new Set(["--ui-on-primary"]),
+      }),
+    );
+
+    expect(summary(findings)).toEqual([
+      "error on-fill primary light increased 1.98",
+      "error on-fill primary dark increased 1.98",
+      "warning role-text secondary light 4.4",
+    ]);
+  });
+
+  it("follows the var() a stylesheet declares a role's text with, in each scheme (fails when a declared role is skipped or read in the wrong scheme)", () => {
+    const findings = designHealth(
+      input({
+        values: dms({ "--ui-color-secondary-500": "#8c57fe" }),
+      }),
+    );
+
+    expect(summary(findings)).toEqual([
+      "warning role-text secondary light 4.28",
+    ]);
+  });
+
+  it("lists errors before warnings, a contrast under 3:1 as an error, and carries the spec's issues and warnings (fails when the order or a severity is wrong)", () => {
+    const findings = designHealth(
+      input({
+        values: dms({ "--ui-text-dimmed": "#d0d0d0" }),
+        issues: [
+          { path: "/pages/0/tree/0/options/title", message: "Required" },
+        ],
+        warnings: [
+          {
+            path: "/pages/1/tree/2/children/0",
+            message: "#ff0000 is a hard colour",
+          },
+        ],
+        designProblem: "design/theme.json: is not JSON",
+      }),
+    );
+
+    expect(summary(findings)).toEqual([
+      "error design-problem",
+      "error spec-issue",
+      "error dimmed-text neutral light 1.54",
+      "warning role-text secondary light 4.4",
+      "warning spec-warning",
+    ]);
+  });
+});
+
+describe("where Go to leads", () => {
+  it("opens the block a spec finding points into, its page alone, or nothing for the whole spec (fails when an option path is taken for a node)", () => {
+    const at = (path: string) =>
+      healthPlace({
+        kind: "spec-warning",
+        severity: "warning",
+        path,
+        message: "",
+      });
+
+    expect(at("/pages/1/tree/0/children/2/options/html")).toEqual({
+      mode: "pages",
+      page: 1,
+      pointer: "/pages/1/tree/0/children/2",
+    });
+    expect(at("/pages/3/title")).toEqual({ mode: "pages", page: 3 });
+    expect(at("")).toBeUndefined();
+  });
+
+  it("opens the role card in the scheme a contrast is measured in (fails when the scheme is dropped)", () => {
+    const [finding] = designHealth(
+      input({ values: dms({ "--ui-error": "#ff9999" }) }),
+    );
+
+    expect(finding && healthPlace(finding)).toEqual({
+      mode: "design",
+      role: "error",
+      scheme: "light",
+    });
+  });
+});
+
+describe("a variable's colour", () => {
+  it("is read through var() aliases, and not from anything else (fails on a loop or a color-mix taken as a colour)", () => {
+    const variables = {
+      "--a": "var(--b)",
+      "--b": "var(--c, #000000)",
+      "--c": "#AABBCC",
+      "--loop": "var(--loop)",
+      "--mix": "color-mix(in srgb, #fff 50%, #000)",
+    };
+
+    expect(resolvedColour(variables, "--a")).toBe("#aabbcc");
+    expect(resolvedColour(variables, "--loop")).toBeUndefined();
+    expect(resolvedColour(variables, "--mix")).toBeUndefined();
+  });
+});

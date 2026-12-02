@@ -1,15 +1,18 @@
 import { computed, onBeforeUnmount, ref, type Ref, shallowRef } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewVariables";
 import {
+  type CompiledValues,
   changedValues,
   DESIGN_API,
   type DesignDocument,
+  type DesignExportFiles,
   type DesignRefusal,
   type DesignScheme,
   type DesignSnapshot,
   type DesignValues,
   isEmptyValues,
   parseDesignAnswer,
+  parseExport,
   parsePalette,
   parsePreview,
   parseWritten,
@@ -141,6 +144,32 @@ function inverseOf(
   };
 }
 
+async function compile(
+  options: DesignSystemOptions,
+  patch: DesignPatch,
+): Promise<CompiledValues | undefined> {
+  const answer = parsePreview(
+    await options
+      .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
+      .catch(() => undefined),
+  );
+  if (!answer?.ok) return undefined;
+  const { values, increasedContrast } = answer.data;
+  return { ...values, increasedContrast };
+}
+
+async function exportedFiles(
+  options: DesignSystemOptions,
+  fail: (text: string) => void,
+): Promise<DesignExportFiles | undefined> {
+  const answer = parseExport(
+    await options.authFetch(`${DESIGN_API}/export`).catch(() => undefined),
+  );
+  if (answer?.ok) return answer.data;
+  fail(answer ? refusalText(answer.error) : "the export failed");
+  return undefined;
+}
+
 /**
  * What a change being made draws, before it is written: `previewSeed` asks
  * the dev server for the palette and the compile, the latest drag step only,
@@ -152,7 +181,7 @@ function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
-  const draft = shallowRef<DesignValues>();
+  const draft = shallowRef<CompiledValues>();
   const drawn = shallowRef<DesignValues>();
   let generation = 0;
 
@@ -165,12 +194,8 @@ function useDesignDraft(
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
     async ({ patch, asked }) => {
-      const answer = parsePreview(
-        await options
-          .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
-          .catch(() => undefined),
-      );
-      if (answer?.ok && asked === generation) draft.value = answer.data.values;
+      const values = await compile(options, patch);
+      if (values && asked === generation) draft.value = values;
     },
   );
 
@@ -387,6 +412,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
     previewSeed: draft.previewSeed,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
     showDraft: draft.show,
+    /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
+    compile: (patch: DesignPatch) => compile(options, patch),
+    /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
+    exported: () => exportedFiles(options, fail),
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */

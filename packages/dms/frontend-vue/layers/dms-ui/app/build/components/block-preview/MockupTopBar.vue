@@ -9,7 +9,7 @@ const MOCKUPS_PATH = "/mockups";
 
 /**
  * The editor's top bar, three zones on one line: where the editor is (back
- * to the mockups, the mockup's name, its issues), the mode switch in the
+ * to the mockups, the mockup's name, its health), the mode switch in the
  * middle, and what comes next (Preview, History, the panels, Build it). The
  * canvas's own tools float at the bottom of the canvas. Outside Pages, the
  * Pages controls stay in place, disabled, so the bar does not move.
@@ -21,7 +21,7 @@ const {
   mode,
   isPreviewing,
   title,
-  issues,
+  health,
   isConnected,
   isOverview,
   panels,
@@ -73,15 +73,20 @@ const hasPanels = computed(() => isPages.value && !isOverview.value);
         :title="title"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
       />
-      <UBadge
-        :color="issues.length ? 'warning' : 'success'"
-        variant="subtle"
-        size="sm"
-        class="shrink-0"
-        data-dms-mockup-issue-count
-      >
-        {{ t("dms.mockup.issues", { count: issues.length }) }}
-      </UBadge>
+      <MockupShortcutTip :label="t('dms.mockup.health.hint')">
+        <UButton
+          size="sm"
+          :color="health.count.value ? 'warning' : 'success'"
+          variant="subtle"
+          class="shrink-0"
+          :icon="health.count.value ? 'i-ph-warning' : 'i-ph-check-circle'"
+          :aria-pressed="health.isOpen.value"
+          data-dms-mockup-health
+          @click="health.isOpen.value = !health.isOpen.value"
+        >
+          {{ t("dms.mockup.health.count", { count: health.count.value }) }}
+        </UButton>
+      </MockupShortcutTip>
       <span
         v-if="!isConnected"
         class="text-muted truncate text-xs"

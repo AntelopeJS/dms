@@ -93,6 +93,7 @@ const answerSchema = z.object({
       compiled: z.object({
         colors: roleColors,
         values: schemeValues,
+        increasedContrast: schemeValues,
       }),
     }),
     publicVariables: z.array(publicVariable),
@@ -119,7 +120,11 @@ const writtenSchema = z.object({
 });
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({ values: schemeValues, colors: roleColors.optional() }),
+  data: z.object({
+    values: schemeValues,
+    increasedContrast: schemeValues,
+    colors: roleColors.optional(),
+  }),
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -129,6 +134,9 @@ const paletteSchema = z.object({
 /** The CSS value of every variable of a design in light and in dark, at normal contrast. */
 export type DesignValues = z.infer<typeof schemeValues>;
 
+/** What a design compiles to: its values at normal contrast, and the same at increased contrast. */
+export type CompiledValues = DesignValues & { increasedContrast: DesignValues };
+
 /** The project's design system as the editor holds it: the files, what they compile to, and the version to write against. */
 export interface DesignSnapshot {
   exists: boolean;
@@ -137,7 +145,7 @@ export interface DesignSnapshot {
   document: DesignDocument | undefined;
   reason: string | undefined;
   colors: Partial<Record<DesignRole, string>>;
-  values: DesignValues;
+  values: CompiledValues;
   publicVariables: readonly DesignPublicVariable[];
   hostedFonts: readonly string[];
 }
@@ -161,7 +169,10 @@ export function parseDesignAnswer(
       document: design.editable ? design.document : undefined,
       reason: design.reason,
       colors: design.compiled.colors,
-      values: design.compiled.values,
+      values: {
+        ...design.compiled.values,
+        increasedContrast: design.compiled.increasedContrast,
+      },
       publicVariables,
       hostedFonts,
     },
@@ -181,6 +192,7 @@ export function parseWritten(
 /** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */
 export interface DesignPreview {
   values: DesignValues;
+  increasedContrast: DesignValues;
   colors?: Partial<Record<DesignRole, string>>;
 }
 
@@ -235,4 +247,56 @@ export function isEmptyValues(values: DesignValues): boolean {
   return DESIGN_SCHEMES.every(
     (scheme) => Object.keys(values[scheme]).length === 0,
   );
+}
+
+const exportSchema = z.object({
+  ok: z.literal(true),
+  data: z.object({ dtcg: z.string().optional(), markdown: z.string() }),
+});
+
+/** What the editor exports: `design/` as one DTCG document, or the `DESIGN.md` an agent reads. */
+export const DESIGN_EXPORT_FORMATS = ["dtcg", "markdown"] as const;
+export type DesignExportFormat = (typeof DESIGN_EXPORT_FORMATS)[number];
+
+/** The exported files as the dev server answered them: the DTCG document, absent while `design/` has no `theme.json`, and `DESIGN.md`. */
+export type DesignExportFiles = z.infer<typeof exportSchema>["data"];
+
+/** What `GET /api/mockup-design/export` answered, or why it refused. */
+export function parseExport(
+  answer: unknown,
+): DesignAnswer<DesignExportFiles> | undefined {
+  const parsed = z.union([exportSchema, designRefusalSchema]).safeParse(answer);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** A file to save: its name, text and media type. */
+export interface DesignExportFile {
+  name: string;
+  text: string;
+  type: string;
+}
+
+const SLUG_GAPS = /[^a-z\d]+/g;
+
+/** The file `format` saves, named after the brand, or undefined when the export holds no such file. */
+export function exportFile(
+  files: DesignExportFiles,
+  format: DesignExportFormat,
+  brand: string | undefined,
+): DesignExportFile | undefined {
+  if (format === "markdown") {
+    return { name: "DESIGN.md", text: files.markdown, type: "text/markdown" };
+  }
+  if (files.dtcg === undefined) return undefined;
+  const slug =
+    (brand ?? "")
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(SLUG_GAPS, "-")
+      .replace(/^-|-$/g, "") || "design-system";
+  return {
+    name: `${slug}.tokens.json`,
+    text: files.dtcg,
+    type: "application/json",
+  };
 }

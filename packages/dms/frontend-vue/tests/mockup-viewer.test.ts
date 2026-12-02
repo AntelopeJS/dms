@@ -268,11 +268,11 @@ describe("issues", () => {
       "/ Unreadable JSON",
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
   });
 
-  it("lists each warning apart from the issues, and counts only the issues (fails when the viewer drops the warnings or counts them as issues)", async () => {
+  it("lists each warning apart from the issues, and Health counts both (fails when the viewer drops the warnings or Health leaves them out)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -297,8 +297,8 @@ describe("issues", () => {
       '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
-    ).toContain("1");
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
+    ).toContain("2");
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {

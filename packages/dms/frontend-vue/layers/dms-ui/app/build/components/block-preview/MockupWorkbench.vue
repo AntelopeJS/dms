@@ -4,6 +4,7 @@ import { useMockupWorkbench } from "../../composables/block-preview/useMockupWor
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
+import MockupHealthPanel from "./MockupHealthPanel.vue";
 import MockupModules from "./MockupModules.vue";
 import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
@@ -34,7 +35,8 @@ import DesignStartModal from "./design-system/start/DesignStartModal.vue";
  * the Overview or a link, is a new entry of the browser's history. The
  * workbench draws the top bar and, under it, the view of the current mode:
  * Pages, described above, or Design system, the project's design system
- * drawn on a board and tuned from its inspector. A mode's view is drawn the
+ * drawn on a board and tuned from its inspector. The top bar counts the
+ * mockup's health, which its panel lists with "Go to". A mode's view is drawn the
  * first time it is opened and stays mounted, hidden, while another shows,
  * so the page previews of Pages never load again. The mode and the
  * Components selection live in the URL, so a reload reopens them; a mode
@@ -58,6 +60,7 @@ const {
   design,
   designStart,
   canvasScheme,
+  health,
 } = workbench;
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
@@ -95,5 +98,6 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
       :design="design"
       :scheme="canvasScheme"
     />
+    <MockupHealthPanel :health="health" />
   </div>
 </template>

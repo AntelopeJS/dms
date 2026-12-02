@@ -36,6 +36,10 @@ import {
   designUpdateArgs,
 } from "../implementations/dms-builder/engine/design-input";
 import {
+  type DesignExport,
+  exportDesign,
+} from "../implementations/dms-builder/engine/design-export";
+import {
   type DesignPreview,
   previewDesign,
   previewDocument,
@@ -104,7 +108,7 @@ export interface MockupImportAnswer extends ImportedDesign {
   targets: Record<string, readonly string[]>;
 }
 
-/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, and the public atoms the project's Vue code uses. */
+/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, the public atoms the project's Vue code uses, and the export of what is written. */
 export interface DesignOperations {
   get(): Promise<OpResult<DesignStructure>>;
   update(
@@ -114,6 +118,7 @@ export interface DesignOperations {
   preview(update: DesignUpdate): Promise<OpResult<DesignPreview>>;
   usages(): Promise<CodeUsages>;
   compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
+  export(): Promise<OpResult<DesignExport>>;
 }
 
 /** The builder's design operations. */
@@ -123,6 +128,7 @@ export const BUILDER_DESIGN: DesignOperations = {
   preview: previewDesign,
   usages: projectCodeUsages,
   compile: previewDocument,
+  export: exportDesign,
 };
 
 const JSON_VALUE = z.json();
@@ -158,9 +164,10 @@ function parsed<T>(schema: z.ZodType<T>, body: Buffer): T {
 /**
  * The routes the mockup editor's Design system mode reads and writes
  * `design/` through: the same builder operations as the design_get and
- * design_update tools, with design_update's input, and a compile that writes
- * nothing, which draws a change while it is made. Development only, and
- * platform owners only, like the rest of the mockup API.
+ * design_update tools, with design_update's input, a compile that writes
+ * nothing, which draws a change while it is made, and the export of the
+ * design as DTCG and `DESIGN.md`. Development only, and platform owners
+ * only, like the rest of the mockup API.
  */
 export function registerDesignRoutes(
   design: DesignOperations = BUILDER_DESIGN,
@@ -210,6 +217,8 @@ export function registerDesignRoutes(
       await this.assertOwner();
       if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
       return design.usages();
+    }
+
     @Post("import")
     async import(): Promise<OpResult<MockupImportAnswer>> {
       await this.assertOwner();
@@ -243,6 +252,12 @@ export function registerDesignRoutes(
         },
         changes: [],
       };
+    }
+
+    @Get("export")
+    async export(): Promise<OpResult<DesignExport>> {
+      await this.assertOwner();
+      return design.export();
     }
 
     @Post("palette")
