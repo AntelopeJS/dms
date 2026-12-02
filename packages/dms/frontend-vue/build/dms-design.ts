@@ -250,7 +250,10 @@ function compileOutputs(
   const faces = root === undefined ? "" : fontFaces(root, issues);
   if (issues.length > 0) throw new DesignError(issues);
   return new Map<Output, string>([
-    [STYLESHEET, `${faces}${compiled.css.replaceAll("<", "\\3c ")}`],
+    [
+      STYLESHEET,
+      `${faces}${`${compiled.tailwindTheme}\n${compiled.css}`.replaceAll("<", "\\3c ")}`,
+    ],
     [DESIGN_MODULE, designModule(compiled, project?.envelope.brand, logos)],
     [RESOLVED_MODULE, `export default ${JSON.stringify(compiled.resolved)};\n`],
   ]);
@@ -267,8 +270,10 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * DMS default with the project's `design/` laid over it, read in place, with
  * nothing written into the project.
  *
- * - The compiled CSS ends the layout's `main.css`, as its token block, and the
- *   `@font-face` rules of the hosted fonts in `design/fonts/` come before it.
+ * - The compiled CSS ends the layout's `main.css`, as its token block, after
+ *   the `@font-face` rules of the hosted fonts in `design/fonts/` and the
+ *   Tailwind `@theme reference` block that gives the design's palettes,
+ *   fonts and text steps their utility classes.
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand }` by default,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.

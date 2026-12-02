@@ -220,6 +220,16 @@ it("ends the layout's stylesheet with the token a project sets in design/; a plu
   );
 });
 
+it("registers the design's palettes with Tailwind before the tokens, so a project palette gets its classes; a plugin that leaves the theme block out fails it", async () => {
+  design({ color: { terracotta: { 500: color("#d96233") } } });
+  const css = await stylesheet(await serve());
+  const theme = css.slice(css.lastIndexOf("@theme reference {"));
+  expect(theme).toMatch(
+    /^@theme reference \{[^}]*--color-terracotta-500: #d96233;/u,
+  );
+  expect(theme.indexOf("@layer theme")).toBeGreaterThan(0);
+});
+
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
