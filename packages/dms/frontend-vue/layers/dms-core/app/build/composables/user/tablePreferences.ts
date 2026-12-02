@@ -1,3 +1,4 @@
+import { ownValue } from "../../../utils/own-value";
 import type {
   PaginationState,
   SortingState,
@@ -284,7 +285,7 @@ export const decodeServerField = <V, D extends V | undefined>(
   entry: CompactTableEntry | undefined,
   defaultValue: D,
 ): V | D => {
-  const stored = entry?.[codec.key];
+  const stored = entry ? ownValue(entry, codec.key) : undefined;
   if (stored === undefined) return defaultValue;
   try {
     return codec.decode(stored, defaultValue);

@@ -596,7 +596,7 @@ export function assertTabsFrom(
       `TableView on ${controllerName} gives both tabs and tabsFrom: list the tabs or read them from a column, not both`,
     );
   }
-  if (!meta.columns[tabsFrom.column]?.filterable) {
+  if (!ownEntry(meta.columns, tabsFrom.column)?.filterable) {
     throw new Error(
       `TableView tabsFrom on ${controllerName} reads "${tabsFrom.column}", which is not a filterable column`,
     );

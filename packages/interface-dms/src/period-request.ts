@@ -62,8 +62,26 @@ const COOKIE_ASSIGNMENT = "=";
 const ISO_INSTANT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-function refuse(sentence: string): never {
-  throw new HTTPResult(HTTP_BAD_REQUEST, sentence);
+/** The params each `$dms.refusals.period` key fills its sentence with. */
+interface PeriodRefusalParams {
+  not_an_instant: { name: string; text: string };
+  bound_missing: { sent: string; missing: string };
+  bounds_reversed: { from: string; to: string };
+  unknown_preset: { preset: string; presets: string };
+  unknown_comparison: { comparison: string; comparisons: string };
+  none_with_window: undefined;
+  all_with_bounds: undefined;
+  preset_without_bounds: { preset: string };
+}
+
+function refuse<Key extends keyof PeriodRefusalParams>(
+  key: Key,
+  params: PeriodRefusalParams[Key],
+): never {
+  throw new HTTPResult(HTTP_BAD_REQUEST, {
+    message: `$dms.refusals.period.${key}`,
+    params,
+  });
 }
 
 function isOneOf<T extends string>(
@@ -78,9 +96,7 @@ function readInstant(query: URLSearchParams, key: string): Date | undefined {
   if (text === null) return undefined;
   const time = ISO_INSTANT.test(text) ? Date.parse(text) : Number.NaN;
   if (Number.isNaN(time)) {
-    refuse(
-      `The period's "${key}" must be an ISO instant such as 2026-10-01T00:00:00.000Z, not "${text}".`,
-    );
+    refuse("not_an_instant", { name: key, text });
   }
   return new Date(time);
 }
@@ -94,12 +110,13 @@ function readWindow(
   const to = readInstant(query, toKey);
   if (!from && !to) return undefined;
   if (!from || !to) {
-    refuse(
-      `The period sends "${from ? fromKey : toKey}" without "${from ? toKey : fromKey}": a window needs both.`,
-    );
+    refuse("bound_missing", {
+      sent: from ? fromKey : toKey,
+      missing: from ? toKey : fromKey,
+    });
   }
   if (from.getTime() > to.getTime()) {
-    refuse(`The period's "${fromKey}" falls after its "${toKey}".`);
+    refuse("bounds_reversed", { from: fromKey, to: toKey });
   }
   return { from, to };
 }
@@ -108,9 +125,10 @@ function readPreset(query: URLSearchParams): PeriodPreset | undefined {
   const text = query.get("preset");
   if (text === null) return undefined;
   if (!isOneOf(PERIOD_PRESETS, text)) {
-    refuse(
-      `The period names the preset "${text}", which is none of ${PERIOD_PRESETS.join(", ")}.`,
-    );
+    refuse("unknown_preset", {
+      preset: text,
+      presets: PERIOD_PRESETS.join(", "),
+    });
   }
   return text;
 }
@@ -121,15 +139,14 @@ function readComparison(
 ): PeriodComparison {
   const text = query.get("comparison");
   if (text !== null && !isOneOf(PERIOD_COMPARISONS, text)) {
-    refuse(
-      `The period names the comparison "${text}", which is none of ${PERIOD_COMPARISONS.join(", ")}.`,
-    );
+    refuse("unknown_comparison", {
+      comparison: text,
+      comparisons: PERIOD_COMPARISONS.join(", "),
+    });
   }
   if (!compare) return "none";
   if (text === "none") {
-    refuse(
-      `The period compares with nothing but sends "compareFrom" and "compareTo".`,
-    );
+    refuse("none_with_window", undefined);
   }
   return text ?? "custom";
 }
@@ -139,12 +156,10 @@ function checkPresetBounds(
   range: PeriodWindow | undefined,
 ): void {
   if (preset === "all" && range) {
-    refuse(`The period "all" has no bounds, but it sends "from" and "to".`);
+    refuse("all_with_bounds", undefined);
   }
   if (preset && preset !== "all" && !range) {
-    refuse(
-      `The period "${preset}" sends no "from" and "to": the selector sends the window it resolved.`,
-    );
+    refuse("preset_without_bounds", { preset });
   }
 }
 
@@ -188,10 +203,11 @@ function readTimeZone(cookie: string | undefined): string | undefined {
  *
  * @param context The request context (`@Context()` in a controller)
  * @returns The period, its windows as `Date`s
- * @throws HTTPResult 400, with a sentence naming the fault, when a bound is
- * not an ISO instant, a window lacks a bound or ends before it starts, a
- * preset or a comparison is unknown, or the parameters contradict each
- * other (`all` with bounds, a preset without them, `none` with a window)
+ * @throws HTTPResult 400, whose `$dms.refusals.period` key and params name
+ * the fault, when a bound is not an ISO instant, a window lacks a bound or
+ * ends before it starts, a preset or a comparison is unknown, or the
+ * parameters contradict each other (`all` with bounds, a preset without
+ * them, `none` with a window)
  */
 export function readPeriodRequest(
   context: Pick<RequestContext, "url" | "rawRequest">,

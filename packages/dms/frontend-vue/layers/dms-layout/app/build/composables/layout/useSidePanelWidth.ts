@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { Ref } from "vue";
 import {
   RESIZE_KEYBOARD_STEP_PX,
@@ -49,7 +50,8 @@ export function useSidePanelWidth(panel: SidePanel): SidePanelWidth {
       maxSize: bounds.maxWidth,
     },
     storage: {
-      read: () => readSidePanelPreferences(preferences.value).widths[panel.id],
+      read: () =>
+        ownValue(readSidePanelPreferences(preferences.value).widths, panel.id),
       write: (width) =>
         storeSidePanelWidth(
           preferences,

@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
-import recorded from "./test-weights.json" with { type: "json" };
 import { test } from "node:test";
-import { decode, isNumber, recordOf } from "../packages/dms/e2e/json.mjs";
+import { fileURLToPath } from "node:url";
+import { readJsonFile } from "./helpers/json-file.mjs";
+import { decode, isNumber, recordOf } from "./json.mjs";
 import WeightedShards from "./weighted-shards.mjs";
 
+const RECORDED = fileURLToPath(
+  new URL("../../../e2e/test-weights.json", import.meta.url),
+);
 const WEIGHTS = decode(
   recordOf(isNumber),
-  recorded,
+  readJsonFile(RECORDED),
   "e2e/test-weights.json",
   "seconds per test",
 );
@@ -24,25 +28,24 @@ function testCase(key) {
  *
  * @param {ReturnType<typeof testCase>[]} tests The suite's tests
  * @param {{ current: number, total: number } | null} shard The shard
+ * @param {string} [weights] The weights file, the recorded one by default
  * @returns {Promise<{ kept: ReturnType<typeof testCase>[], skippedSharding: boolean }>}
  */
-async function preprocess(tests, shard) {
+async function preprocess(tests, shard, weights = RECORDED) {
   const excluded = new Set();
   let skippedSharding = false;
-  await new WeightedShards().preprocess(
-    {
-      config: { shard, workers: 2 },
-      suite: { allTests: () => tests },
-      testRun: {
-        skipSharding: () => {
-          skippedSharding = true;
-        },
-        exclude: (/** @type {unknown} */ excludedTest) => {
-          excluded.add(excludedTest);
-        },
+  await new WeightedShards({ weights }).preprocess({
+    config: { shard, workers: 2 },
+    suite: { allTests: () => tests },
+    testRun: {
+      skipSharding: () => {
+        skippedSharding = true;
+      },
+      exclude: (/** @type {unknown} */ excludedTest) => {
+        excluded.add(excludedTest);
       },
     },
-  );
+  });
   return { kept: tests.filter((t) => !excluded.has(t)), skippedSharding };
 }
 
@@ -129,10 +132,36 @@ await test("gives shard 1 fewer journeys by the seconds it spends after the suit
 });
 
 await test("leaves shard 1 no journey when its extra seconds fill its share, and splits the suite over the others as it would over one shard fewer (catches a split whose second shard absorbs the overflow)", async () => {
-  const loads = await loadsWith(9, "100");
+  const loads = await loadsWith(9, "200");
   assert.deepEqual(loads, [0, ...(await loadsWith(8, "0"))]);
 });
 
 await test("refuses a DMS_E2E_FIRST_SHARD_EXTRA that is not seconds, rather than a NaN split that runs no journey on any shard", async () => {
   await assert.rejects(loadsWith(3, "a minute"), /not a count of seconds/);
+});
+
+await test("splits by count, contiguous and complete, when the weights file does not exist (catches a reporter that throws on a missing file or sends every test to one shard)", async () => {
+  const tests = Array.from({ length: 10 }, (_, index) =>
+    testCase(`a.spec.ts › feature › test ${index}`),
+  );
+  const missing = fileURLToPath(
+    new URL("./no-such-test-weights.json", import.meta.url),
+  );
+  const shards = await Promise.all(
+    [1, 2, 3].map((current) =>
+      preprocess(tests, { current, total: 3 }, missing),
+    ),
+  );
+  assert.deepEqual(
+    shards.flatMap(({ kept }) => kept),
+    tests,
+  );
+  assert.deepEqual(
+    shards.map(({ kept }) => kept.length).sort((left, right) => left - right),
+    [3, 3, 4],
+  );
+});
+
+await test("refuses reporter options without a weights path, rather than reading the recorded weights of another suite (catches a reporter that falls back to a default file)", () => {
+  assert.throws(() => new WeightedShards({}), /reporter options is malformed/);
 });

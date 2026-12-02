@@ -111,6 +111,8 @@ export interface PreviewRenderMessage {
   params?: Record<string, string>;
   /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
   query?: Record<string, string>;
+  /** Names this render: each `layout` the preview posts names the last render it laid out, so a parent can tell a layout of an earlier render from the one it waits for. */
+  renderId?: number;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -192,6 +194,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
+  renderId?: number;
 }
 
 /** Iframe → parent, while inspecting: a text of a block was double-clicked. */
@@ -335,7 +339,8 @@ function isRenderMessage(
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
-    [value.params, value.query].every(isOptionalStringRecord)
+    [value.params, value.query].every(isOptionalStringRecord) &&
+    (value.renderId === undefined || isNumber(value.renderId))
   );
 }
 
@@ -412,8 +417,14 @@ export function previewSelectMessage(path: string): PreviewSelectMessage {
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
+  renderId?: number,
 ): PreviewLayoutMessage {
-  return { channel: PREVIEW_CHANNEL, type: "layout", blocks };
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "layout",
+    blocks,
+    ...(renderId !== undefined && { renderId }),
+  };
 }
 
 export function previewTextMessage(
@@ -479,6 +490,7 @@ interface PostedFields {
   record?: JsonValue;
   button?: JsonValue;
   edit?: JsonValue;
+  renderId?: JsonValue;
 }
 
 const OUTBOUND_PARSERS: Record<
@@ -494,9 +506,12 @@ const OUTBOUND_PARSERS: Record<
     isString(message) ? previewErrorMessage(message) : undefined,
   select: ({ path }) =>
     isString(path) ? previewSelectMessage(path) : undefined,
-  layout: ({ blocks }) => {
+  layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
-    return parsed ? previewLayoutMessage(parsed) : undefined;
+    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+      return undefined;
+    }
+    return previewLayoutMessage(parsed, renderId);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);
