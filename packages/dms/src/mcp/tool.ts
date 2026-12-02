@@ -43,7 +43,8 @@ export interface McpTool {
   alwaysLoad?: boolean;
   /**
    * Whether the tool works on a design (a mockup, its build): the protocol
-   * then gives the session the project's design context with its answer.
+   * then adds the project's design context to a successful answer, when the
+   * session has not been given that version of it yet.
    */
   designContext?: boolean;
   inputSchema: McpInputSchema;

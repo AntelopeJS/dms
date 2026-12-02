@@ -13,8 +13,6 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
  * the spec, convert a live page into one and build it back into that page. They
  * read and write `mockups/` under the working directory at each call. None
  * changes the project past what the builder edits, so Safe mode serves them.
- * Each works on a design, so a session gets the project's design context
- * with its first answer.
  */
 export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupAnnotationsTool,

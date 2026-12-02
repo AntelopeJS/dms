@@ -2,14 +2,9 @@ import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
 import type { DefinitionRead } from "../utils/named-compositions";
 
-/**
- * What an agent is told to do when the registry cannot draw part of a
- * request: compose the rest and list what is missing, never sketch on its own.
- */
 export const COMPOSE_THEN_LIST =
   "Compose a custom part from the registry. When the registry cannot draw part of the request (an illustration, a background, a colour the tones lack), compose the rest and end your reply with the list of what is missing, each with the way to get it: a sketch limited to that part, a new registry component, or the data palette. Never add a sketch on your own.";
 
-/** What an agent reads before it says what the preview shows. */
 export const READ_THE_PREVIEW =
   "Read the preview before you describe it. The answer of each write lists, by path, every node the preview draws as an issue in its place; once a page is built from the mockup, page_verify with `mockup` reads the drawn preview block by block. Describe only what one of them showed, and never write that the preview updated, or how it looks, without having read it.";
 
@@ -49,7 +44,6 @@ function rangeOf({ minimum, maximum }: JsonSchema): string {
   return maximum === undefined ? "" : ` up to ${maximum}`;
 }
 
-/** What a value of `schema` is, in a few words: `default | elevated`, `text or number`. */
 function describeValue(schema: JsonSchema): string {
   if (schema.description !== undefined) return schema.description;
   if (schema.enum !== undefined) return schema.enum.map(String).join(" | ");
@@ -121,7 +115,7 @@ function definitionRow(
   return `| \`${name}\` | ${cell(description ?? "—")} | ${cell(listed.join("; ") || "none")} |`;
 }
 
-function namedCompositions(
+function namedCompositionRows(
   definitions: ReadonlyMap<string, DefinitionRead>,
 ): string[] {
   const rows = [...definitions]
@@ -140,25 +134,21 @@ function namedCompositions(
   ];
 }
 
-/** What the design context is made of. */
 export interface DesignContextInput {
   /** The project's `DESIGN.md`, or undefined when its `design/` does not compile. */
   designMarkdown: string | undefined;
-  /** The project's named compositions, as the mockup validator reads them. */
-  definitions: ReadonlyMap<string, DefinitionRead>;
+  /** As the mockup validator reads them: one it refuses is left out. */
+  namedCompositions: ReadonlyMap<string, DefinitionRead>;
 }
 
 /**
- * The design context an agent gets in a design context (a mockup, its build,
- * a component): the project's `DESIGN.md` (brand, vision, color roles,
- * public variables), the component registry a Composition block draws from,
- * generated from the contract the mockup validator checks, the project's
- * named compositions, and the rules: compose, then list what is missing, and
- * read the preview before describing it.
+ * Markdown for an agent that designs for the project: its `DESIGN.md`, or a
+ * note that `design/` does not compile, the component registry generated from
+ * `COMPOSITION_ATOMS`, the project's named compositions, and the rules.
  */
 export function renderDesignContext({
   designMarkdown,
-  definitions,
+  namedCompositions,
 }: DesignContextInput): string {
   const design =
     designMarkdown ??
@@ -174,7 +164,7 @@ export function renderDesignContext({
     ...Object.entries(COMPOSITION_ATOMS).map(([name, contract]) =>
       atomRow(name, contract),
     ),
-    ...namedCompositions(definitions),
+    ...namedCompositionRows(namedCompositions),
     "",
     "## Rules",
     "",
