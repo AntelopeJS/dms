@@ -35,6 +35,7 @@ for (const name of [
 process.env.DMS_CLIENT_BASE_URL ??= previewUrl;
 process.env.DMS_API_BASE_URL = apiUrl;
 process.env.DMS_DOCS_PREVIEW = "1";
+process.env.DMS_PREVIEW_FRAME_ANCESTORS ??= "https://dms.antelopejs.com";
 process.env.PORT = "5010";
 
 /**

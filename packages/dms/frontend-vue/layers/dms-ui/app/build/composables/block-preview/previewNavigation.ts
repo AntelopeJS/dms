@@ -8,6 +8,7 @@ import {
 import type { PreviewHeader } from "../../utils/previewHeader";
 import type { PreviewPageLayout } from "../../utils/previewPageLayout";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
+import { postToParent } from "./previewParent";
 
 /**
  * The sidebar the last `render` asked the preview to draw, read by the
@@ -45,12 +46,10 @@ export const PREVIEW_FRAME_ATTRIBUTE = "data-dms-preview-frame";
 
 /** Tells the embedding page the sidebar entry `id` was picked. */
 export function requestPreviewPage(id: string): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewNavigateMessage(id), "*");
+  postToParent(previewNavigateMessage(id));
 }
 
 /** Hands the embedding page a change of the sidebar's sections, which it writes to the spec. */
 export function requestSectionEdit(edit: MockupSectionEdit): void {
-  if (window.parent === window) return;
-  window.parent.postMessage(previewSectionEditMessage(edit), "*");
+  postToParent(previewSectionEditMessage(edit));
 }
