@@ -5,7 +5,9 @@ import {
   type JsonObject,
   mockupNameSchema,
   parseSpec,
+  sketchFor,
 } from "../../../mockup";
+import { readExampleSpec } from "../../../mockup/example";
 
 const DEMO = mockupNameSchema.parse("demo");
 const AT = "/pages/0/tree/0/options";
@@ -132,6 +134,24 @@ describe("[unit] mockup sketch vocabulary", () => {
     expect(compiled.issues.map(({ path }) => path)).to.deep.equal([
       "/pages/0/tree/1/options/html",
     ]);
+  });
+});
+
+describe("[unit] mockup sketches the DMS writes and sample values", () => {
+  it("finds only public variables in the example the DMS ships and in the sketch Edit as mockup writes (fails when either keeps a --sketch-* name)", async () => {
+    const example = await readExampleSpec();
+    if (example === undefined) throw new Error("the example spec is missing");
+    const fallback = sketchFor(
+      { name: "Banner", type: null, children: ["Title", "Body"] },
+      "custom-component",
+    ).options;
+    if (fallback === undefined) throw new Error("the fallback has no options");
+    expect(
+      compileWith(example).warnings.filter(({ path }) =>
+        /\/options\/(?:html|css)$/.test(path),
+      ),
+    ).to.deep.equal([]);
+    expect(warnings(fallback)).to.deep.equal([]);
   });
 
   it("keeps a value the sketch marks data-fixture marked in the compiled mockup, with no issue nor warning (fails when the check strips the flag)", () => {
