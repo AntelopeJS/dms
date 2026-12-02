@@ -8,6 +8,7 @@ import {
   type ImportRow,
   leftoverGroups,
   paletteGroups,
+  rowConfidence,
   rowValue,
 } from "../../../../utils/designImport";
 
@@ -101,7 +102,9 @@ function items(row: ImportRow, choice: string) {
 }
 
 function confidence(row: ImportRow) {
-  return props.placed.has(row.id) ? "yours" : confidenceLevel(row.confidence);
+  return props.placed.has(row.id)
+    ? "yours"
+    : confidenceLevel(rowConfidence(row, props.analysis.proposal.roles));
 }
 
 function swatch(row: ImportRow): string | undefined {

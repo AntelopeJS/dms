@@ -80,8 +80,16 @@ const row = z.object({
   confidence: z.number(),
 });
 const roleSource = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("palette"), palette: z.string() }),
-  z.object({ kind: z.literal("color"), row: z.string() }),
+  z.object({
+    kind: z.literal("palette"),
+    palette: z.string(),
+    confidence: z.number(),
+  }),
+  z.object({
+    kind: z.literal("color"),
+    row: z.string(),
+    confidence: z.number(),
+  }),
 ]);
 const leftover = z.object({
   source: z.string(),
@@ -170,6 +178,17 @@ export function choicesOf(
   return [...new Set(choices)];
 }
 
+/** How sure the import is of a row's place: the confidence of the role it makes, or of its own place. */
+export function rowConfidence(
+  imported: ImportRow,
+  roles: ImportAnalysis["proposal"]["roles"],
+): number {
+  const role = Object.values(roles).find(
+    (source) => source.kind === "color" && source.row === imported.id,
+  );
+  return role?.confidence ?? imported.confidence;
+}
+
 export type ConfidenceLevel = "high" | "medium" | "low";
 
 /** How sure the import is of a row's place, in three words: a name a table or the format gives, a guess, or nothing found. */
@@ -215,7 +234,6 @@ export function leftoverGroups(
   return [...groups].map(([kind, items]) => ({ kind, items }));
 }
 
-/** The characters `files` hold together, as an import counts them. */
 export function sourceLength(files: readonly { text: string }[]): number {
   return files.reduce((sum, file) => sum + file.text.length, 0);
 }

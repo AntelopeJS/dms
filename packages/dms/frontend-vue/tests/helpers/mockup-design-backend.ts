@@ -175,7 +175,7 @@ function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
 }
 
 const IMPORTED_ROWS = [
-  { id: "--primary", value: "#8e51ff", confidence: 1 },
+  { id: "--primary", value: "#8e51ff", confidence: 0 },
   { id: "--background", value: "#ffffff", path: "ui.bg", confidence: 1 },
   { id: "--card", value: "#fafafa", path: "ui.bg-elevated", confidence: 0.7 },
   { id: "--chart-1", value: "#f54900", confidence: 0 },
@@ -243,7 +243,6 @@ function importAnswer(current: DesignDocument, read: ImportRead) {
         ],
       },
       warnings: hasPrimary ? [{ kind: "no-dark" }] : [{ kind: "no-primary" }],
-      summary: { values: 6 },
       document: imported,
       unwritten: ["ui.text"],
       compiled: {

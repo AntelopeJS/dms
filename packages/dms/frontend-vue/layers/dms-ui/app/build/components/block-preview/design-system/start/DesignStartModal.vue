@@ -5,7 +5,11 @@ import type { DesignStartFlow } from "../../../../composables/block-preview/useD
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
 import { useProjectLogos } from "../../../../composables/block-preview/useProjectLogos";
 import { useSchemeDeclarations } from "../../../../composables/block-preview/useSchemeDeclarations";
-import { type ImportWarning, startId } from "../../../../utils/designImport";
+import {
+  choiceOf,
+  type ImportWarning,
+  startId,
+} from "../../../../utils/designImport";
 import {
   DESIGN_SCHEMES,
   type DesignScheme,
@@ -78,7 +82,6 @@ const schemeModel = computed({
     (boardScheme.value = value === "dark" ? "dark" : "light"),
 });
 
-/** The board of the side shown: the design now, or what Apply would write. */
 const board = computed(() => {
   const now = snapshot.value;
   if (side.value === "before" && now) {
@@ -113,18 +116,17 @@ const warnings = computed(() => {
 const summary = computed(() => {
   const found = analysis.value;
   if (!found) return "";
-  const placed = found.proposal.rows.filter(
-    (row) =>
-      row.target ||
-      Object.values(found.proposal.roles).some(
-        (source) => source.kind === "color" && source.row === row.id,
-      ),
-  ).length;
-  return t(`${K}.import_summary`, {
+  const { rows, roles, leftovers } = found.proposal;
+  const placed = rows.filter((row) => choiceOf(row, roles) !== "none").length;
+  const counts = t(`${K}.import_summary`, {
     placed: String(placed),
-    unplaced: String(found.proposal.rows.length - placed),
-    leftovers: String(found.proposal.leftovers.length),
+    unplaced: String(rows.length - placed),
+    leftovers: String(leftovers.length),
   });
+  const vocabulary = found.proposal.vocabulary;
+  return vocabulary
+    ? `${t(`${K}.import_vocabulary`, { vocabulary })} · ${counts}`
+    : counts;
 });
 </script>
 
@@ -137,10 +139,13 @@ const summary = computed(() => {
   >
     <template #body>
       <div
-        class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5"
+        class="grid h-[min(40rem,calc(100dvh-13rem))] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5"
         :data-dms-design-start-modal="start ? startId(start) : ''"
       >
-        <div class="flex min-w-0 flex-col gap-3">
+        <div
+          class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto pe-1"
+          data-dms-design-start-source
+        >
           <p class="text-muted text-xs">{{ t(`${K}.start_keeps`) }}</p>
           <DesignImportSource
             v-if="start?.kind === 'import'"
@@ -162,14 +167,6 @@ const summary = computed(() => {
           </p>
           <template v-if="analysis">
             <p class="text-muted text-xs" data-dms-design-import-summary>
-              <template v-if="analysis.proposal.vocabulary">
-                {{
-                  t(`${K}.import_vocabulary`, {
-                    vocabulary: analysis.proposal.vocabulary,
-                  })
-                }}
-                ·
-              </template>
               {{ summary }}
             </p>
             <ul
@@ -198,7 +195,7 @@ const summary = computed(() => {
             />
           </template>
         </div>
-        <div class="flex min-w-0 flex-col gap-2">
+        <div class="flex min-h-0 min-w-0 flex-col gap-2">
           <div class="flex items-center gap-2">
             <DmsSegmentedControl
               v-model="sideModel"
@@ -217,7 +214,7 @@ const summary = computed(() => {
             />
           </div>
           <div
-            class="bg-muted ring-default h-[34rem] overflow-hidden rounded-lg p-3 ring-1"
+            class="bg-muted ring-default min-h-0 flex-1 overflow-hidden rounded-lg p-3 ring-1"
             data-dms-design-start-preview
           >
             <div class="w-[60rem] origin-top-left" :style="{ zoom: 0.55 }">

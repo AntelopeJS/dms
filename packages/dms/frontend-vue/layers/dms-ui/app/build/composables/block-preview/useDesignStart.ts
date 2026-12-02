@@ -21,7 +21,6 @@ import type { DesignSystem } from "./useDesignSystem";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
-/** A file the import reads: its name and its text. */
 export interface SourceFile {
   name: string;
   text: string;
@@ -58,7 +57,6 @@ const thrownMessage = z
   ])
   .catch("the request failed");
 
-/** A refused request as the design routes answer one. */
 function refused(message: string) {
   return { ok: false, error: { code: "refused", message } };
 }

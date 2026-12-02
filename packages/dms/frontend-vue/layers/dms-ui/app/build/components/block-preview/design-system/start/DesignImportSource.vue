@@ -37,7 +37,7 @@ async function pick(event: Event): Promise<void> {
   if (!(target instanceof HTMLInputElement) || !target.files) return;
   const files = await Promise.all(
     [...target.files].map(async (file) => ({
-      name: file.webkitRelativePath || file.name,
+      name: file.name,
       text: await file.text(),
     })),
   );
