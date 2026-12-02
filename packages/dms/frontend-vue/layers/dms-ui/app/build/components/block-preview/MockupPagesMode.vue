@@ -53,6 +53,7 @@ const {
   showsLeft,
   showsInspector,
   gridClass,
+  previewVariables,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
@@ -169,6 +170,7 @@ const {
         :categories="categories"
         :navigation-title="title"
         :data-mode="choice"
+        :variables="previewVariables"
         @open="openPage"
       />
       <div

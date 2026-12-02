@@ -13,6 +13,8 @@ import { usePreviewFrame } from "../../composables/block-preview/usePreviewFrame
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type { MockupCategory, MockupPageState } from "../../utils/mockup";
 import { mockupNavigation, mockupPageRender } from "../../utils/mockupFrame";
@@ -63,6 +65,8 @@ const props = defineProps<{
   wantsCapture: boolean;
   /** Whether the camera is moving: a capture waits for it to rest. */
   isMoving: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's; a change is posted without drawing the page again. */
+  variables: PreviewVariables;
 }>();
 
 const emit = defineEmits<{
@@ -127,6 +131,7 @@ function sync(): void {
   renders += 1;
   asked = { page: props.page.id, key: props.captureKey, render: renders };
   drawTimeout.start();
+  bridge.post(previewVariablesMessage(props.variables));
   bridge.post({
     ...mockupPageRender(
       props.page,
@@ -193,6 +198,10 @@ function askCapture(): void {
 }
 
 watch([() => props.page, () => props.realData, navigation], sync);
+watch(
+  () => props.variables,
+  (variables) => bridge.post(previewVariablesMessage(variables)),
+);
 watch(
   [
     drawn,

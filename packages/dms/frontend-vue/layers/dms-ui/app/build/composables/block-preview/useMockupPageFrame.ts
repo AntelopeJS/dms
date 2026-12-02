@@ -2,7 +2,9 @@ import { shallowRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
   type PreviewNavigation,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type {
   MockupPageState,
@@ -33,6 +35,8 @@ interface PageFrameOptions {
   realData: Readonly<Ref<boolean>>;
   navigation: Readonly<Ref<PreviewNavigation>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's. */
+  variables: Readonly<Ref<PreviewVariables>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   onSectionEdit: (edit: MockupSectionEdit) => void;
@@ -46,6 +50,7 @@ interface PageFrameOptions {
  * whenever what it draws changes, and what the frame reports back, a block
  * picked, a link followed, the sections of its sidebar edited. The sketch
  * states picked in the inspector are drawn through it too, so a pick redraws.
+ * A change of the CSS variables is posted alone: the page is not drawn again.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
   const { editing } = options;
@@ -57,6 +62,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   function sync(): void {
     const page = options.currentPage.value;
     if (!page) return;
+    bridge.post(previewVariablesMessage(options.variables.value));
     bridge.post(
       mockupPageRender(
         page,
@@ -118,6 +124,9 @@ export function useMockupPageFrame(options: PageFrameOptions) {
       options.query,
     ],
     sync,
+  );
+  watch(options.variables, (variables) =>
+    bridge.post(previewVariablesMessage(variables)),
   );
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),

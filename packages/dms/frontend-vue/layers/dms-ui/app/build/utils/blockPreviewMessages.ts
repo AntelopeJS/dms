@@ -28,9 +28,14 @@ import {
   type PreviewCaptureAnswer,
   type PreviewCaptureRequestMessage,
 } from "./blockPreviewCapture";
+import {
+  isVariablesMessage,
+  type PreviewVariablesMessage,
+} from "./blockPreviewVariables";
 
 export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
+export * from "./blockPreviewVariables";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -159,7 +164,8 @@ export type PreviewInboundMessage =
   | PreviewInspectMessage
   | PreviewMinHeightMessage
   | PreviewCaptureRequestMessage
-  | PreviewHelloMessage;
+  | PreviewHelloMessage
+  | PreviewVariablesMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -412,7 +418,8 @@ export function parsePreviewMessage(
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
     isCaptureRequestMessage(data) ||
-    isHelloMessage(data)
+    isHelloMessage(data) ||
+    isVariablesMessage(data)
     ? data
     : undefined;
 }

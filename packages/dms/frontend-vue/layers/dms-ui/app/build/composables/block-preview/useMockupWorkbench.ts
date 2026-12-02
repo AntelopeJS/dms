@@ -1,4 +1,5 @@
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import type { MockupMode } from "../../utils/mockupModes";
@@ -225,6 +226,7 @@ function useWorkbenchCanvas(
     closePage: mockup.closePage,
   });
 
+  const previewVariables = shallowRef<PreviewVariables>({});
   const frame = useMockupPageFrame({
     editing,
     width: mockup.width,
@@ -236,6 +238,7 @@ function useWorkbenchCanvas(
     realData: mockup.realData,
     navigation,
     isPreviewing,
+    variables: previewVariables,
     openPage: mockup.openPage,
     onSectionEdit: (edit) => sections.write(edit),
     onEscape: () =>
@@ -257,6 +260,8 @@ function useWorkbenchCanvas(
     sections,
     shortcuts,
     frame,
+    /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
+    previewVariables,
     showsLeft,
     showsInspector,
     gridClass,
