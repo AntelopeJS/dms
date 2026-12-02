@@ -7,8 +7,10 @@ import {
   type CompositionIssue,
   compositionIssueOf,
   compositionNodeSchema,
+  MAX_COMPOSITION_DEPTH,
   MAX_COMPOSITION_NODES,
   MAX_COMPOSITION_TEXT,
+  nestsTooDeep,
 } from "./compositionAtoms.generated";
 
 type ComponentLookup = (name: string) => Component | undefined;
@@ -80,10 +82,16 @@ function countAtoms(tree: Json): number {
  * The composition `tree` as the page draws it: each atom found by `lookup`
  * under its registered name, as every component page data names, so a
  * project's replacement draws in its place, and an issue in place of each
- * node out of its atom's contract, or of the whole composition when it draws
- * too many atoms.
+ * node out of its atom's contract, or of the whole composition when it nests
+ * its atoms too deep or draws too many.
  */
 export function drawComposition(tree: Json, lookup: ComponentLookup): VNode {
+  if (nestsTooDeep(tree))
+    return drawIssue({
+      key: "too_deep",
+      name: "composition",
+      value: String(MAX_COMPOSITION_DEPTH),
+    });
   return countAtoms(tree) > MAX_COMPOSITION_NODES
     ? drawIssue({
         key: "too_many_nodes",

@@ -8454,7 +8454,13 @@
           "ui": {
             "label": "Tree",
             "group": "content",
-            "widget": "json"
+            "widget": "json",
+            "initial": {
+              "component": "DmsCardPanel",
+              "props": {
+                "title": "Composition"
+              }
+            }
           }
         },
         "uses": {

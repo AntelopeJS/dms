@@ -4,7 +4,8 @@
  * composition is data a page or a mockup carries, so this contract is closed:
  * a name outside it, a prop it does not list, a value outside a prop's rule or
  * a slot it does not declare is refused, node by node, and a composition of
- * more than {@link MAX_COMPOSITION_NODES} atoms is refused whole.
+ * more than {@link MAX_COMPOSITION_NODES} atoms, or nested more than
+ * {@link MAX_COMPOSITION_DEPTH} levels deep, is refused whole.
  *
  * No prop names a tag, a URL, a style or a handler: spacing is a step of a
  * scale, colours are tones, icons are icon names.
@@ -18,6 +19,9 @@ import { z } from "zod";
 
 /** How many atoms one composition draws at most. */
 export const MAX_COMPOSITION_NODES = 500;
+
+/** How many levels deep one composition nests its atoms at most. */
+export const MAX_COMPOSITION_DEPTH = 100;
 
 /** How many characters a text prop or a text child holds at most. */
 export const MAX_COMPOSITION_TEXT = 500;
@@ -214,7 +218,8 @@ export type CompositionIssueKey =
   | "unknown_component"
   | "invalid_prop"
   | "invalid_slot"
-  | "too_many_nodes";
+  | "too_many_nodes"
+  | "too_deep";
 
 const REFUSAL_PARAM = "composition";
 
@@ -344,6 +349,35 @@ function isNode(child: CompositionChild): child is CompositionNode {
   return !text.safeParse(child).success;
 }
 
+const nestingNode = z.looseObject({
+  children: z.array(z.unknown()).optional(),
+  slots: z.record(z.string(), z.array(z.unknown())).optional(),
+});
+
+function nodesUnder(value: unknown): unknown[] {
+  const node = nestingNode.safeParse(value);
+  if (!node.success) return [];
+  const { children = [], slots = {} } = node.data;
+  return [...children, ...Object.values(slots).flat()].filter(
+    (child) => nestingNode.safeParse(child).success,
+  );
+}
+
+/**
+ * Whether `tree` nests its atoms more than {@link MAX_COMPOSITION_DEPTH}
+ * levels deep, read level by level so that no depth overflows the stack.
+ */
+export function nestsTooDeep(
+  tree: CompositionChild | z.core.util.JSONType,
+): boolean {
+  let level: unknown[] = [tree];
+  for (let depth = 1; level.length > 0; depth += 1) {
+    if (depth > MAX_COMPOSITION_DEPTH) return true;
+    level = level.flatMap(nodesUnder);
+  }
+  return false;
+}
+
 function countNodes(node: CompositionNode): number {
   return [...(node.children ?? []), ...Object.values(node.slots ?? {}).flat()]
     .filter(isNode)
@@ -352,10 +386,22 @@ function countNodes(node: CompositionNode): number {
 
 /**
  * A whole composition: each node within its atom's contract, at most
- * {@link MAX_COMPOSITION_NODES} atoms.
+ * {@link MAX_COMPOSITION_NODES} atoms nested at most
+ * {@link MAX_COMPOSITION_DEPTH} levels deep. The depth is checked before any
+ * node is read.
  */
-export const compositionTreeSchema = compositionDeepSchema.superRefine(
-  (tree, context) => {
+export const compositionTreeSchema = z.preprocess(
+  (tree: CompositionNode, context) => {
+    if (nestsTooDeep(tree))
+      refuse(
+        context,
+        "too_deep",
+        [],
+        `a composition nests its atoms ${MAX_COMPOSITION_DEPTH} levels deep at most: flatten it, or draw the rest with a sketch`,
+      );
+    return tree;
+  },
+  compositionDeepSchema.superRefine((tree, context) => {
     if (countNodes(tree) <= MAX_COMPOSITION_NODES) return;
     refuse(
       context,
@@ -363,7 +409,7 @@ export const compositionTreeSchema = compositionDeepSchema.superRefine(
       [],
       `a composition draws ${MAX_COMPOSITION_NODES} atoms at most: split it, or draw the rest with a sketch`,
     );
-  },
+  }),
 );
 
 /** A refused composition node, as the renderer names it. */
@@ -371,7 +417,10 @@ export interface CompositionIssue {
   key: CompositionIssueKey;
   /** The atom refused, or the atom whose prop or slot is refused. */
   name: string;
-  /** The prop or the slot refused, or the most atoms a composition draws. */
+  /**
+   * The prop or the slot refused, the most atoms a composition draws, or the
+   * deepest it nests them.
+   */
   value?: string;
 }
 
@@ -381,6 +430,7 @@ const REFUSALS: ReadonlySet<string> = new Set<CompositionIssueKey>([
   "invalid_prop",
   "invalid_slot",
   "too_many_nodes",
+  "too_deep",
 ]);
 
 function isRefusal(key: unknown): key is CompositionIssueKey {

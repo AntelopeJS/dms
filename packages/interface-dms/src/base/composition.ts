@@ -54,7 +54,12 @@ export const CompositionSchema = z
         .describe(
           "The atom the composition draws: { component, props, children, slots }, each child a node or a text.",
         ),
-      { label: "Tree", group: "content", widget: "json" },
+      {
+        label: "Tree",
+        group: "content",
+        widget: "json",
+        initial: { component: "DmsCardPanel", props: { title: "Composition" } },
+      },
     ),
     uses: ui(
       compositionNameSchema

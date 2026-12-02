@@ -805,6 +805,7 @@
       "invalid_prop": "{name} was not drawn: its “{value}” prop is outside what a composition may pass it.",
       "invalid_node": "A composition node was not drawn: it is neither an atom nor a text.",
       "too_many_nodes": "The composition was not drawn: it draws more than {value} atoms.",
+      "too_deep": "The composition was not drawn: it nests its atoms more than {value} levels deep.",
       "invalid_use": "{name} was not drawn: design/components/{name}.json is missing, or what it draws here is outside the atoms’ contract.",
       "sketch_label": "Custom"
     },

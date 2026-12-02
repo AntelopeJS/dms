@@ -88,6 +88,7 @@ export type PreviewIssueKey =
   | "invalid_prop"
   | "invalid_node"
   | "too_many_nodes"
+  | "too_deep"
   | "invalid_use";
 
 /** Node type of a sketch: static HTML of a part that is not a DMS block. */
