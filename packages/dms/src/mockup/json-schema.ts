@@ -36,10 +36,10 @@ import {
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { COMPOSITION_TYPE } from "./compositions";
 import {
   COMPOSITION_NODE,
   COMPOSITION_OPTIONS,
-  COMPOSITION_TYPE,
 } from "./json-schema-composition";
 import { HEADER_ACTION } from "./json-schema-header";
 import { PAGE_LAYOUT } from "./json-schema-layout";

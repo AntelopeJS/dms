@@ -67,7 +67,7 @@ function read(text: string) {
 }
 
 function rowsOf(text: string, name = DEMO, now?: number) {
-  const fixtures = compileSpec(name, read(text), now).fixtures.get("home");
+  const fixtures = compileSpec(name, read(text), { now }).fixtures.get("home");
   return z.array(z.record(z.string(), z.unknown())).parse(fixtures?.people);
 }
 
@@ -221,7 +221,7 @@ describe("[unit] mockup $generate fixtures: dates", () => {
     const fixtures = compileSpec(
       DEMO,
       read(specOf({ people: [{ _id: "a", at: written }] })),
-      NOON,
+      { now: NOON },
     ).fixtures.get("home");
 
     expect(fixtures).to.deep.equal({ people: [{ _id: "a", at: written }] });

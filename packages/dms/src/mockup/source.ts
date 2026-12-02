@@ -2,19 +2,27 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IdStamp } from "./anchor";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
+import { keepDefinitions } from "./composition-history";
+import {
+  type CompositionDefinitions,
+  type DefinitionRead,
+  readDefinitions,
+} from "./compositions";
 import {
   MISSING_FILE,
   mockupDirectory,
   parseFsError,
+  projectRootOf,
   SPEC_FILE,
   writeAtomically,
 } from "./files";
 import {
   amendNewest,
   keepingHistory,
+  type MockupVersion,
   type RecordOptions,
-  recordDiskText,
   recordVersion,
 } from "./history";
 import type {
@@ -221,12 +229,79 @@ function laidOutAs(text: string, spec: Json): string {
   return text.endsWith(LF) ? `${json}${eol}` : json;
 }
 
+/** The named compositions of the project `mockupsDir` belongs to, as they are now. */
+export function projectDefinitions(
+  mockupsDir: string,
+): Promise<Map<string, DefinitionRead>> {
+  return readDefinitions(projectRootOf(mockupsDir));
+}
+
+/** The named compositions a spec was compiled against, and those it uses. */
+interface CompiledUses {
+  definitions: CompositionDefinitions;
+  used: readonly string[];
+}
+
+/**
+ * Records `spec` as {@link recordVersion} does, with a copy of each named
+ * composition of `used` as `definitions` hold it, each kept in its own
+ * history.
+ */
+async function recordWithUses(
+  mockupsDir: string,
+  name: MockupName,
+  spec: JsonObject,
+  options: RecordOptions,
+  { definitions, used }: CompiledUses,
+): Promise<MockupVersion | undefined> {
+  const uses = await keepDefinitions(
+    projectRootOf(mockupsDir),
+    used,
+    definitions,
+  );
+  return recordVersion(mockupsDir, name, spec, {
+    ...options,
+    ...(Object.keys(uses).length > 0 && { uses }),
+  });
+}
+
+/**
+ * Records the text of `spec.json` as a version by `disk` when it is a valid
+ * spec that differs from the newest version: a change made outside the
+ * viewer and the AI tools. A file that is not valid is left out, as a write
+ * of it would be refused.
+ */
+export async function recordDiskText(
+  mockupsDir: string,
+  name: MockupName,
+  text: string,
+  at?: Date,
+): Promise<MockupVersion | undefined> {
+  const read = parseSpec(text);
+  if (!read.ok) return undefined;
+  const definitions = await projectDefinitions(mockupsDir);
+  const { issues, uses } = compileSpec(name, read.spec, { definitions });
+  if (issues.length) return undefined;
+  const spec = jsonObjectSchema.parse(JSON.parse(text));
+  return recordWithUses(
+    mockupsDir,
+    name,
+    spec,
+    { by: "disk", at },
+    {
+      definitions,
+      used: uses,
+    },
+  );
+}
+
 function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
   return async (spec, meta) => {
     const read = parseSpec(JSON.stringify(spec));
-    const { issues, warnings } = read.ok
-      ? compileSpec(name, read.spec)
-      : { issues: read.issues, warnings: [] };
+    const definitions = await projectDefinitions(mockupsDir);
+    const { issues, warnings, uses } = read.ok
+      ? compileSpec(name, read.spec, { definitions })
+      : { issues: read.issues, warnings: [], uses: [] };
     if (issues.length) {
       return {
         ok: false,
@@ -243,11 +318,12 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     }
     const digest = await persist(mockupsDir, name, text);
     await keepingHistory(name, () =>
-      recordVersion(
+      recordWithUses(
         mockupsDir,
         name,
         jsonObjectSchema.parse(JSON.parse(text)),
         meta,
+        { definitions, used: uses },
       ),
     );
     return { ok: true, digest, warnings };

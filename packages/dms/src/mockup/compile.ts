@@ -1,6 +1,13 @@
-import { allowedKeysError } from "../validation";
+import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import { stampedIdIssues } from "./anchor";
 import { type Catalog, descriptorOf, readCatalog } from "./block-catalog";
+import {
+  COMPOSITION_TYPE,
+  type CompositionDefinitions,
+  compositionUseOf,
+  drawnUse,
+  NO_DEFINITIONS,
+} from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { readOnlyConnectionIssues } from "./data-access";
 import { DMS_VERSION } from "./dms-version";
@@ -28,7 +35,7 @@ import type {
   MockupSpecPage,
   MockupState,
 } from "./model";
-import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
+import { CUSTOM_PAGE_FIELDS } from "./model";
 import { compileModules } from "./modules";
 import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
@@ -44,6 +51,10 @@ import {
 /** The page a node is compiled on. */
 interface PageScope extends FixtureScope {
   catalog: Catalog;
+  /** The named compositions its Composition blocks may use. */
+  definitions: CompositionDefinitions;
+  /** The named compositions its Composition blocks use, filled as they compile. */
+  used: Set<string>;
   paths: Record<string, string>;
   answers: FixtureAnswers;
 }
@@ -122,39 +133,68 @@ const controllerKind: NodeKind = {
   },
 };
 
-const blockKind: NodeKind = {
+function compileBlock(
+  descriptor: BlockTypeDescriptor,
+  node: MockupNode,
+  pointer: string,
+  layoutPath: string,
+  scope: PageScope,
+): MockupNode {
+  const compiled = withOptions(node, pointer, scope);
+  const at = `${pointer}/options`;
+  validateBlockOptions(descriptor, node, compiled.options, at, scope);
+  validateBlockChildren(
+    descriptor,
+    node,
+    pointer,
+    scope.issues,
+    (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
+  );
+  const options = withFieldInputs(
+    descriptor,
+    compiled.options,
+    at,
+    scope.issues,
+  );
+  return compileChildren(
+    { ...compiled, options: componentOptionsOf(descriptor, options) },
+    pointer,
+    layoutPath,
+    scope,
+  );
+}
+
+/** A Composition that uses a named composition, drawn with its definition's tree. */
+const usesKind: NodeKind = {
   resolve(node, scope) {
     const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor) return undefined;
+    const use =
+      descriptor?.type === COMPOSITION_TYPE
+        ? compositionUseOf(node.options)
+        : undefined;
+    if (!descriptor || !use) return undefined;
     return (pointer, layoutPath) => {
-      const compiled = withOptions(node, pointer, scope);
-      validateBlockOptions(
+      scope.used.add(use.uses);
+      const drawn = drawnUse(use, `${pointer}/options`, scope.definitions);
+      scope.issues.push(...drawn.issues);
+      const compiled = compileBlock(
         descriptor,
         node,
-        compiled.options,
-        `${pointer}/options`,
-        scope,
-      );
-      validateBlockChildren(
-        descriptor,
-        node,
-        pointer,
-        scope.issues,
-        (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
-      );
-      const options = withFieldInputs(
-        descriptor,
-        compiled.options,
-        `${pointer}/options`,
-        scope.issues,
-      );
-      return compileChildren(
-        { ...compiled, options: componentOptionsOf(descriptor, options) },
         pointer,
         layoutPath,
         scope,
       );
+      return { ...compiled, options: drawn.options };
     };
+  },
+};
+
+const blockKind: NodeKind = {
+  resolve(node, scope) {
+    const descriptor = descriptorOf(node, scope.catalog);
+    if (!descriptor) return undefined;
+    return (pointer, layoutPath) =>
+      compileBlock(descriptor, node, pointer, layoutPath, scope);
   },
 };
 
@@ -190,6 +230,7 @@ const unknownKind: NodeKind = {
 const NODE_KINDS: readonly NodeKind[] = [
   sketchKind,
   controllerKind,
+  usesKind,
   blockKind,
   unknownKind,
 ];
@@ -220,36 +261,6 @@ function compileNode(
 }
 
 const ROOT_LAYOUT_PREFIX = "block-";
-
-/**
- * How deep a spec's JSON may nest, objects and arrays counted alike: a node
- * nests two levels under its parent, so a tree of about forty levels fits,
- * and the compiler's recursion stays far from the stack's limit.
- */
-export const MAX_JSON_DEPTH = 100;
-
-const OPENERS = new Set(["{", "["]);
-const CLOSERS = new Set(["}", "]"]);
-
-/** How deep the valid JSON `text` nests: its brackets outside strings, counted in one pass. */
-function jsonDepth(text: string): number {
-  let depth = 0;
-  let deepest = 0;
-  let inString = false;
-  let escaped = false;
-  for (const char of text) {
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
-      continue;
-    }
-    if (char === '"') inString = true;
-    else if (OPENERS.has(char)) deepest = Math.max(deepest, ++depth);
-    else if (CLOSERS.has(char)) depth -= 1;
-  }
-  return deepest;
-}
 
 function compileTree(
   page: MockupSpecPage,
@@ -309,7 +320,7 @@ function ancestorsOf(id: string, graph: PageGraph): string[] {
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
 interface SpecScope extends Pick<
   PageScope,
-  "catalog" | "issues" | "warnings" | "answers"
+  "catalog" | "definitions" | "used" | "issues" | "warnings" | "answers"
 > {
   name: MockupName;
   graph: PageGraph;
@@ -330,6 +341,8 @@ function scopeOf(
   const param = spec.graph.get(page.id)?.param;
   return {
     catalog: spec.catalog,
+    definitions: spec.definitions,
+    used: spec.used,
     issues,
     warnings,
     name: spec.name,
@@ -438,7 +451,11 @@ export interface NodeOracle {
   sampleOf(type: string): Json;
 }
 
-export function openOracle(name: MockupName, pageId: string): NodeOracle {
+export function openOracle(
+  name: MockupName,
+  pageId: string,
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
+): NodeOracle {
   const catalog = readCatalog();
   return {
     kindOf(type) {
@@ -455,6 +472,8 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
     issuesOf(node, fixtures) {
       const scope: PageScope = {
         catalog,
+        definitions,
+        used: new Set(),
         issues: [],
         warnings: [],
         name,
@@ -490,18 +509,27 @@ export interface CompiledSpec {
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; the viewer draws it anyway. */
   warnings: MockupIssue[];
+  /** The named compositions its Composition blocks use, each once. */
+  uses: string[];
+}
+
+/** What a spec is compiled against, besides the block types registered now. */
+export interface CompileContext {
+  /** Anchors the dates a `$generate` fixture makes up: the last 30 days before it. Now by default. */
+  now?: number;
+  /** The named compositions its Composition blocks may use. None by default. */
+  definitions?: CompositionDefinitions;
 }
 
 /**
  * Compiles a parsed spec against the block types registered now. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
- * emitted, and its issues are listed. `now` anchors the dates a `$generate`
- * fixture makes up: the last 30 days before it.
+ * emitted, and its issues are listed.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
-  now: number = Date.now(),
+  { now = Date.now(), definitions = NO_DEFINITIONS }: CompileContext = {},
 ): CompiledSpec {
   const fixtures = new Map(
     spec.pages.map((page) => [
@@ -512,6 +540,8 @@ export function compileSpec(
   const catalog = readCatalog();
   const scope: SpecScope = {
     catalog,
+    definitions,
+    used: new Set(),
     issues: [],
     warnings: [],
     name,
@@ -546,39 +576,6 @@ export function compileSpec(
       ...stampedIdIssues(spec),
     ],
     warnings: [...scope.warnings, ...scope.answers.warnings],
+    uses: [...scope.used].sort(),
   };
-}
-
-/** What reading `spec.json` gives: its spec, or why it has none. */
-export type SpecRead =
-  | { ok: true; spec: MockupSpec }
-  | { ok: false; issues: MockupIssue[] };
-
-/** Parses the text of `spec.json` at its boundary. */
-export function parseSpec(text: string): SpecRead {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      ok: false,
-      issues: [{ path: "", message: `invalid JSON: ${message}` }],
-    };
-  }
-  if (jsonDepth(text) > MAX_JSON_DEPTH) {
-    return {
-      ok: false,
-      issues: [
-        {
-          path: "",
-          message: `the spec nests deeper than ${MAX_JSON_DEPTH} levels`,
-        },
-      ],
-    };
-  }
-  const parsed = specSchema.safeParse(raw, { error: allowedKeysError });
-  return parsed.success
-    ? { ok: true, spec: parsed.data }
-    : { ok: false, issues: zodIssues("", parsed.error) };
 }

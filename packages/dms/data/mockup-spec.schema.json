@@ -6875,17 +6875,40 @@
               "const": "Composition"
             },
             "options": {
-              "type": "object",
-              "required": [
-                "tree"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "tree": {
-                  "$ref": "#/$defs/composition",
-                  "description": "The atom the composition draws, with its children: at most 500 atoms. A node out of its atom's contract is drawn as an issue in its place."
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "tree"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tree": {
+                      "$ref": "#/$defs/composition",
+                      "description": "The atom the composition draws, with its children: at most 500 atoms. A node out of its atom's contract is drawn as an issue in its place."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "uses"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "uses": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                      "description": "The named composition it draws: design/components/<uses>.json. Every instance follows an edit of it."
+                    },
+                    "props": {
+                      "type": "object",
+                      "description": "The values this instance gives the props the named composition declares."
+                    }
+                  }
                 }
-              }
+              ]
             },
             "children": {
               "type": "array",
