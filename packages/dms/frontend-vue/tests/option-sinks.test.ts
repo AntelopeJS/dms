@@ -22,6 +22,7 @@ import EmptyState from "../layers/dms-ui/app/components/empty-state/EmptyState.v
 import DisplayValue from "../layers/dms-ui/app/components/form/components/DisplayValue.vue";
 import ExpandedRowDetail from "../layers/dms-ui/app/entries/components/table-view/ExpandedRowDetail";
 import { buttonLinkProps } from "../layers/dms-ui/app/entries/utils/link";
+import { cssLength } from "../layers/dms-ui/app/entries/utils/renderSafety";
 import type { ComponentInfo } from "../layers/dms-core/app/types/page";
 
 const XSS = '<img src="x" onerror="window.__pwn = 1"><b id="injected">pwn</b>';
@@ -199,6 +200,53 @@ describe("a CSS length page data hands a block", () => {
     });
     expect(markup).not.toContain("url(");
     expect(markup).toContain("gap:1rem;");
+  });
+});
+
+describe("a CSS length written as a math function", () => {
+  it("keeps calc, min, max and clamp over lengths, percentages and numbers, nested (fails when a math function is refused)", () => {
+    const lengths = [
+      "calc(100vh - 2rem)",
+      "calc(100dvh - 8rem)",
+      "calc((100% - 2 * 1rem) / 3)",
+      "min(50vw, 30rem)",
+      "max(1rem, min(2rem, 3vw))",
+      "clamp(12rem, 50%, 40rem)",
+      "CALC(100% + 1PX)",
+    ];
+    expect(lengths.map(cssLength)).toEqual(lengths);
+  });
+
+  it("refuses a math function holding anything but lengths, numbers and arithmetic (fails when a function's content is not read)", () => {
+    const refused = [
+      `calc(1px);${SECOND_DECLARATION_LOADING_URL}`,
+      "calc(url(https://example.invalid/leak))",
+      "calc(1px + var(--gap))",
+      "calc(expression(alert(1)))",
+      "calc(1px \\3b background:red)",
+      "calc(1px)}",
+      "calc(1px)</style>",
+      "calc(1px /**/ + 2px)",
+      "calc(1px+2px)",
+      "calc(1px, 2px)",
+      "clamp(1px, 2px)",
+      "calc(1px * 2px)",
+      "calc(1px / 1px * 2px * 2px)",
+      "calc(0 + 1px)",
+      "calc(2)",
+      "calc((1px)",
+      "calc(1px))",
+      "calc()",
+      "translate(1px)",
+      "(1px)",
+    ];
+    expect(refused.map(cssLength)).toEqual(refused.map(() => undefined));
+  });
+
+  it("refuses a math function past 256 characters, however deep it nests, without throwing (fails when its length is not bounded)", () => {
+    const nested = `${"calc(".repeat(5000)}1px${")".repeat(5000)}`;
+    expect(cssLength(nested)).toBeUndefined();
+    expect(cssLength(`calc(${"1px + ".repeat(50)}1px)`)).toBeUndefined();
   });
 });
 

@@ -304,7 +304,7 @@ describe("stack values written into style", () => {
       "50%",
     ]);
     expect(
-      [LEAK, "12", "-4px", "12 px", "calc(1px)", "var(--gap)", ""].map(
+      [LEAK, "12", "-4px", "12 px", "url(x)", "var(--gap)", ""].map(
         cssLength,
       ),
     ).toEqual(Array(7).fill(undefined));

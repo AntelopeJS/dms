@@ -67,3 +67,18 @@ describe("a display page data hands a table view", () => {
     expect(issueOf(host)).toBe("dms.block_preview.unknown_component");
   });
 });
+
+describe("a max height page data hands a table view", () => {
+  it("keeps a height written as a math function on the scroll area (fails when calc() is refused)", async () => {
+    const html = await serverHtml({ maxHeight: "calc(100vh - 2rem)" });
+    expect(html).toContain("max-height:calc(100vh - 2rem);");
+  });
+
+  it("writes no second declaration from it (fails when a math function's content is not read)", async () => {
+    const html = await serverHtml({
+      maxHeight: "calc(1px);background:url(https://example.invalid/leak)",
+    });
+    expect(html).not.toContain("example.invalid");
+    expect(html).not.toContain("max-height:");
+  });
+});
