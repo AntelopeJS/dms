@@ -140,7 +140,6 @@ export const journeys = [
 
         mkdirSync(design, { recursive: true });
         writeFileSync(join(design, "theme.json"), `${JSON.stringify({ roles: { primary: DMS_SECONDARY_PALETTE } }, null, 2)}\n`);
-        await tab.goto(BUTTONS);
         await ctx.verify("the open dashboard takes the primary palette design/ sets", [
           check(`primary paints the ${DMS_SECONDARY_PALETTE} palette`, await primaryRepainted(tab), DMS_SECONDARY_PALETTE),
         ]);
