@@ -17,6 +17,7 @@ const REQUEST = "Rounder corners";
 const PROBE = "E2eUsageProbe.vue";
 const AA = 4.5;
 const POLL_MS = 500;
+const SETTLE_MS = 150;
 /** How long the journey waits for the dev server to reload the editor after a component is added. */
 const RELOAD_WAIT_MS = 10_000;
 
@@ -144,6 +145,57 @@ const contrastOf = (page, selector) =>
     return (Math.max(fore, behind) + 0.05) / (Math.min(fore, behind) + 0.05);
   }, selector);
 
+/**
+ * Whether the first `selector` comes to lie inside the window, once the canvas's camera has eased onto it.
+ *
+ * @param {Page} page
+ * @param {string} selector
+ */
+const onScreen = (page, selector) =>
+  page
+    .waitForFunction(
+      (target) => {
+        const box = document.querySelector(target)?.getBoundingClientRect();
+        return !!box && box.width > 0 && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+      },
+      selector,
+      { timeout: MODE_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+
+/**
+ * Selects what `selector` names on the Components canvas, wherever the camera is: the click is dispatched on the
+ * element, as a card or a cell off screen takes no click at a point, then the camera eases onto the selection.
+ *
+ * @param {Page} page
+ * @param {string} selector
+ */
+async function selectOnCanvas(page, selector) {
+  await page.locator(selector).dispatchEvent("click", undefined, { timeout: MODE_TIMEOUT_MS });
+  await onScreen(page, selector);
+}
+
+/**
+ * The contrast of `selector` once its colours have settled: the card eases its colours on a change of scheme, so
+ * two readings in a row must agree.
+ *
+ * @param {Page} page
+ * @param {string} selector
+ */
+async function settledContrast(page, selector) {
+  const deadline = Date.now() + MODE_TIMEOUT_MS;
+  let last = await contrastOf(page, selector);
+  for (;;) {
+    await page.waitForTimeout(SETTLE_MS);
+    const next = await contrastOf(page, selector);
+    if (Math.abs(next - last) < 0.01 || Date.now() > deadline) return next;
+    last = next;
+  }
+}
+
 /** Tune from a page, where an atom is used in the mockup and in the project's code, and the way back to each place. */
 export const journeys = [
   {
@@ -188,9 +240,11 @@ export const journeys = [
         await ctx.verify("Go to opens the block in Pages, selected", [ctx.holds("the block is selected", await shows(tab.page, "[data-dms-mockup-selection]"), "selection")]);
 
         await switchMode(tab.page, "Components");
+        await selectOnCanvas(tab.page, '[data-dms-component-card="to_create"]');
+        const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
         const sketchShown = await shows(tab.page, "[data-dms-design-to-create]");
         const sketchText = sketchShown ? ((await tab.page.locator("[data-dms-design-to-create]").first().textContent({ timeout: PICK_TIMEOUT_MS })) ?? "") : "";
-        const light = await contrastOf(tab.page, "[data-dms-design-to-create] p");
+        const light = await settledContrast(tab.page, "[data-dms-design-to-create] p");
         await tab.page.keyboard.press("Shift+D");
         const darkened = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=components] [data-dms-design-surface]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
@@ -199,20 +253,22 @@ export const journeys = [
             () => false,
           );
         const stillListed = await shows(tab.page, "[data-dms-design-to-create]");
-        const dark = await contrastOf(tab.page, "[data-dms-design-to-create] p");
+        const dark = await settledContrast(tab.page, "[data-dms-design-to-create] p");
         await ctx.verify("To create lists the mockup's sketch, readable on a light and a dark canvas", [
+          ctx.holds("selecting the card brings it on screen", inView, "camera"),
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
           ctx.holds("AA on the light canvas", light >= AA, light.toFixed(2)),
           ctx.holds("the canvas turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
           ctx.holds("AA on the dark canvas", dark >= AA, dark.toFixed(2)),
         ]);
         await tab.page.keyboard.press("Shift+D");
+        await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
         await tab.page.locator("[data-dms-design-to-create-go-to]").click({ timeout: MODE_TIMEOUT_MS });
         const onSketch = await shows(tab.page, "[data-dms-mockup-selection]");
         await ctx.verify("its Go to selects the sketch on its page", [ctx.holds("the sketch is selected", onSketch && new URL(tab.page.url()).searchParams.get("page") === "home", tab.page.url())]);
 
         await switchMode(tab.page, "Components");
-        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click({ timeout: MODE_TIMEOUT_MS });
+        await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
         await tab.page.locator("[data-dms-composer-input]").fill(REQUEST, { timeout: MODE_TIMEOUT_MS });
         await tab.page.locator("[data-dms-composer-input]").press("Enter", { timeout: MODE_TIMEOUT_MS });
         const pinned = await tab.page
@@ -245,7 +301,7 @@ export const journeys = [
         const didReload = await reloaded;
         await tab.goto(`/mockup?name=${name}&page=orders`);
         await switchMode(tab.page, "Components");
-        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click({ timeout: MODE_TIMEOUT_MS });
+        await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
         await tab.page.locator("[data-dms-tuner-rung=atom]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.locator("[data-dms-component-places-summary]").click({ timeout: MODE_TIMEOUT_MS });
         await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
