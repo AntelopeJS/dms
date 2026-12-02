@@ -39,6 +39,17 @@ export interface DmsDesignResolved {
   readonly dark: Readonly<Record<string, string>>;
 }
 
+/**
+ * The default export of `virtual:dms-design/public`: what a sketch's frame
+ * receives from the dashboard.
+ */
+export interface DmsDesignPublic {
+  /** The names of the public variables, such as `--ui-primary`, sorted. */
+  readonly variables: readonly string[];
+  /** Each `--sketch-*` variable of older sketches, with the public variable it stands for. */
+  readonly aliases: Readonly<Record<string, string>>;
+}
+
 /** What the development server sends with `dms:design-changed`, after a file of the project's `design/` changed. */
 export interface DmsDesignChange {
   /** The file, relative to `design/`, with `/` separators. */

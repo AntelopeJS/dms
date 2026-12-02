@@ -35,6 +35,7 @@ export {
 } from "./read-design";
 export type { PublicVariable } from "./public-variables";
 export { resolveDesign, type ResolvedToken } from "./resolve";
+export { SKETCH_ALIASES } from "./sketch-aliases";
 export type { TokenLayer } from "./resolver-document";
 export type { AliasValue, LiteralValue, SourceToken } from "./token-documents";
 export {

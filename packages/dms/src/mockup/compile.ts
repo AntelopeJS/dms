@@ -29,10 +29,21 @@ import type {
 } from "./model";
 import { CUSTOM_PAGE_FIELDS, specSchema, zodIssues } from "./model";
 import { compileModules } from "./modules";
-import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
+import {
+  ancestorsOf,
+  headerActionLinks,
+  type PageGraph,
+  pageGraph,
+  sketchLinks,
+} from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { compileSidebar } from "./sidebar";
 import { compileSketch, compileSketchPage, SKETCH_TYPE } from "./sketch";
+import {
+  type SketchVocabulary,
+  sketchVocabulary,
+  vocabularyReader,
+} from "./sketch-vocabulary";
 import { tableCaptionIssues } from "./table-title";
 import {
   componentOptionsOf,
@@ -43,6 +54,7 @@ import {
 /** The page a node is compiled on. */
 interface PageScope extends FixtureScope {
   catalog: Catalog;
+  vocabulary: SketchVocabulary;
   paths: Record<string, string>;
   answers: FixtureAnswers;
 }
@@ -89,11 +101,15 @@ function withOptions(
   };
 }
 
+function sketchScope(scope: PageScope) {
+  const { issues } = scope;
+  return { issues, links: sketchLinks(scope), drawn: vocabularyReader(scope) };
+}
+
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
+      ? (pointer) => compileSketch(node, pointer, sketchScope(scope))
       : undefined,
 };
 
@@ -276,39 +292,13 @@ function compileCustomPage(
     const value = page[field];
     if (value !== undefined) fields[field] = value;
   }
-  return [compileSketchPage(fields, pointer, scope.issues, sketchLinks(scope))];
-}
-
-/** The spec's pages as links and sub-pages see them: each one's parent and route parameter. */
-type PageGraph = ReadonlyMap<string, LinkedPage>;
-
-function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
-  return new Map(
-    pages.map((page) => [
-      page.id,
-      {
-        ...(page.parent !== undefined && { parent: page.parent }),
-        ...(page.route !== undefined && { param: page.route.slice(1) }),
-      },
-    ]),
-  );
-}
-
-/** The pages above `id`, nearest first, each once: a loop of parents, which the spec reports, ends the walk. */
-function ancestorsOf(id: string, graph: PageGraph): string[] {
-  const found: string[] = [];
-  for (let at = graph.get(id)?.parent; at !== undefined;) {
-    if (at === id || found.includes(at) || !graph.has(at)) break;
-    found.push(at);
-    at = graph.get(at)?.parent;
-  }
-  return found;
+  return [compileSketchPage(fields, pointer, sketchScope(scope))];
 }
 
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
 interface SpecScope extends Pick<
   PageScope,
-  "catalog" | "issues" | "warnings" | "answers"
+  "catalog" | "issues" | "warnings" | "answers" | "vocabulary"
 > {
   name: MockupName;
   graph: PageGraph;
@@ -329,6 +319,7 @@ function scopeOf(
   const param = spec.graph.get(page.id)?.param;
   return {
     catalog: spec.catalog,
+    vocabulary: spec.vocabulary,
     issues,
     warnings,
     name: spec.name,
@@ -439,6 +430,7 @@ export interface NodeOracle {
 
 export function openOracle(name: MockupName, pageId: string): NodeOracle {
   const catalog = readCatalog();
+  const vocabulary = sketchVocabulary();
   return {
     kindOf(type) {
       const descriptor = catalog.byType.get(type);
@@ -454,6 +446,7 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
     issuesOf(node, fixtures) {
       const scope: PageScope = {
         catalog,
+        vocabulary,
         issues: [],
         warnings: [],
         name,
@@ -494,7 +487,9 @@ export interface CompiledSpec {
 /**
  * Compiles a parsed spec against the block types registered now. Lenient: a
  * node whose options break its schema, or whose type is unknown, is still
- * emitted, and its issues are listed. `now` anchors the dates a `$generate`
+ * emitted, and its issues are listed. A sketch that reads a variable outside
+ * the public variables of the project's design system, or writes a literal
+ * colour, is drawn with a warning. `now` anchors the dates a `$generate`
  * fixture makes up: the last 30 days before it.
  */
 export function compileSpec(
@@ -511,6 +506,7 @@ export function compileSpec(
   const catalog = readCatalog();
   const scope: SpecScope = {
     catalog,
+    vocabulary: sketchVocabulary(),
     issues: [],
     warnings: [],
     name,
@@ -531,7 +527,11 @@ export function compileSpec(
     categories: spec.categories,
     ...(spec.sidebar &&
       spec.sidebar.widgets.length > 0 && {
-        sidebar: compileSidebar(spec.sidebar, scope.issues),
+        sidebar: compileSidebar(
+          spec.sidebar,
+          scope.issues,
+          vocabularyReader(scope),
+        ),
       }),
     ...(spec.modules &&
       spec.modules.length > 0 && { modules: compileModules(spec.modules) }),

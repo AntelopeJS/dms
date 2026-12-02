@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
+import vocabulary from "virtual:dms-design/public";
 import type { PreviewSketch } from "../../utils/blockPreview";
+import { designRevision } from "../../utils/designRevision";
 import {
   buildSketchDocument,
   computedStyleReader,
@@ -15,7 +24,9 @@ defineOptions({ inheritAttrs: false });
  * Draws a sketch node: static HTML and CSS of a part that is not a DMS block,
  * in a sandboxed frame, marked as custom so it is never mistaken for a block.
  * A link of the sketch to a page of the mockup opens it in the window holding
- * the dashboard, on the row `routeParams` names when it passes one.
+ * the dashboard, on the row `routeParams` names when it passes one. The frame
+ * is drawn again when the dashboard's theme switches, and in development when
+ * a change to the project's `design/` is applied.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -40,6 +51,9 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => observer?.disconnect());
+watch(designRevision, () => {
+  themeRevision.value += 1;
+});
 
 const label = computed(() => t("dms.block_preview.sketch_label"));
 const srcdoc = computed(() => {
@@ -47,6 +61,7 @@ const srcdoc = computed(() => {
   const tokens = sketchTokensCss(
     currentSketchScheme(),
     computedStyleReader(host.value),
+    vocabulary,
   );
   return buildSketchDocument(props.sketch, tokens, {
     origin: window.location.origin,

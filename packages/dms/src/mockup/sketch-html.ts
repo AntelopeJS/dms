@@ -447,3 +447,49 @@ export function staysInStyle(css: string): boolean {
     textOf(styles[0]) === css
   );
 }
+
+/** The presentation attributes of SVG and MathML that hold a colour. */
+const COLOR_ATTRIBUTES: ReadonlySet<string> = new Set([
+  "color",
+  "fill",
+  "flood-color",
+  "lighting-color",
+  "stop-color",
+  "stroke",
+]);
+
+/** A CSS text a sketch's markup holds: a sheet, a declaration list or one value. */
+export interface CssText {
+  readonly kind: "sheet" | "declarations" | "value";
+  readonly css: string;
+}
+
+/**
+ * The CSS of markup the check answered, as the frame reads it: each
+ * `<style>` element's sheet, each `style` attribute's declarations, and the
+ * value of each SVG or MathML attribute that holds a colour.
+ */
+export function markupCss(markup: string): CssText[] {
+  const parsed = frameDocument("", markup);
+  if (!parsed.ok) return [];
+  const found: CssText[] = [];
+  const visit = (element: Element): void => {
+    for (const attribute of element.attrs) {
+      const name = attributeName(attribute);
+      if (name === "style") {
+        found.push({ kind: "declarations", css: attribute.value });
+      } else if (
+        element.namespaceURI !== html.NS.HTML &&
+        COLOR_ATTRIBUTES.has(name)
+      ) {
+        found.push({ kind: "value", css: attribute.value });
+      }
+    }
+    if (element.tagName === "style") {
+      found.push({ kind: "sheet", css: textOf(element) });
+    }
+    for (const childElement of elementChildren(element)) visit(childElement);
+  };
+  for (const element of elementChildren(parsed.document)) visit(element);
+  return found;
+}

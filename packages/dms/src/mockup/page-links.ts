@@ -5,6 +5,7 @@ import type {
   MockupHeaderAction,
   MockupIssue,
   MockupName,
+  MockupSpecPage,
 } from "./model";
 import { jsonObjectSchema, PAGE_LINK_PREFIX, pageIdSchema } from "./model";
 import type { SketchLinks } from "./sketch";
@@ -42,6 +43,32 @@ export function pageLinkUrl(
 export interface LinkedPage {
   parent?: string;
   param?: string;
+}
+
+/** The spec's pages as links and sub-pages see them: each one's parent and route parameter. */
+export type PageGraph = ReadonlyMap<string, LinkedPage>;
+
+export function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
+  return new Map(
+    pages.map((page) => [
+      page.id,
+      {
+        ...(page.parent !== undefined && { parent: page.parent }),
+        ...(page.route !== undefined && { param: page.route.slice(1) }),
+      },
+    ]),
+  );
+}
+
+/** The pages above `id`, nearest first, each once: a loop of parents, which the spec reports, ends the walk. */
+export function ancestorsOf(id: string, graph: PageGraph): string[] {
+  const found: string[] = [];
+  for (let at = graph.get(id)?.parent; at !== undefined;) {
+    if (at === id || found.includes(at) || !graph.has(at)) break;
+    found.push(at);
+    at = graph.get(at)?.parent;
+  }
+  return found;
 }
 
 /** The page a node is compiled on, as far as its links go. */

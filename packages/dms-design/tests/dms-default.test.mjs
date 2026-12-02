@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  SKETCH_ALIASES,
+} from "../dist/index.js";
 import { blockOf, tokensDesign } from "./helpers/designs.mjs";
 import {
   appConfigColors,
@@ -87,4 +91,15 @@ await test("a project points the assistant at another role and the assistant for
 await test("the DMS default points each role at the palette app.config gives the dashboard today; roles that drift from the dashboard fail it", () => {
   const dms = dmsDefaultDesign();
   assert.deepEqual(compileDesign(dms.sources, dms).uiColors, appConfigColors());
+});
+
+await test("each --sketch-* alias stands for a public variable of the DMS default; an alias whose variable is internal or renamed fails it", () => {
+  const dms = dmsDefaultDesign();
+  const names = new Set(
+    compileDesign(dms.sources, dms).publicVariables.map(({ name }) => name),
+  );
+  assert.deepEqual(
+    [...SKETCH_ALIASES].filter(([, name]) => !names.has(name)),
+    [],
+  );
 });
