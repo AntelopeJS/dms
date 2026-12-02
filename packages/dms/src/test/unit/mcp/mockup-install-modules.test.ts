@@ -1,11 +1,22 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import { z } from "zod";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { isToolAllowed } from "../../../mcp/access";
 import {
   createInstallModulesTool,
   createModuleInstaller,
 } from "../../../mcp/tools";
+import type { ModuleInstaller } from "../../../mcp/tools/mockup-install-modules";
+import {
+  type InstallStep,
+  installStep,
+  type ProjectKind,
+  readInstalledModules,
+  readProjectKind,
+} from "../../../mockup";
 import {
   currentOperation,
   isStoreOperationRunning,
@@ -25,6 +36,7 @@ const answerSchema = z.object({
       package: z.string(),
       outcome: z.enum(["installed", "failed", "skipped", "running"]),
       command: z.string().optional(),
+      afterward: z.string().optional(),
       detail: z.string().optional(),
     }),
   ),
@@ -42,20 +54,33 @@ async function mockupListing(modules: string[]): Promise<void> {
   });
 }
 
-/** An installer that records what it was asked to add and fails for `failing`. */
+/** An installer that records the commands it was asked to run and fails for `failing`. */
 function recorder(failing: string[] = []) {
   const ran: string[] = [];
   return {
     ran,
-    install: async (packageName: string) => {
-      ran.push(packageName);
-      if (failing.includes(packageName)) {
+    install: async ({ command }: InstallStep) => {
+      ran.push(command);
+      if (failing.includes(command)) {
         throw Object.assign(new Error("exit 1"), {
-          stderr: `cannot add ${packageName}`,
+          stderr: `cannot run ${command}`,
         });
       }
     },
   };
+}
+
+/** Reads the project's modules as the tool does, in a project of kind `kind`. */
+function readAs(kind: ProjectKind): typeof readInstalledModules {
+  return async (catalog) => ({
+    ...(await readInstalledModules(catalog)),
+    projectKind: kind,
+  });
+}
+
+/** `mockup_install_modules` in a standalone project, over `install`. */
+function standaloneTool(install: ModuleInstaller) {
+  return createInstallModulesTool(install, readAs("standalone"));
 }
 
 describe("[unit] mockup_install_modules", () => {
@@ -70,7 +95,7 @@ describe("[unit] mockup_install_modules", () => {
   it("refuses without approved: true and runs no command, for approved false, absent or not a boolean (fails when an unapproved call installs)", async () => {
     await mockupListing(["mailing", "media"]);
     const { ran, install } = recorder();
-    const tool = createInstallModulesTool(install);
+    const tool = standaloneTool(install);
 
     const unapproved: JsonValue[] = [
       { mockup: NAME, approved: false },
@@ -87,7 +112,7 @@ describe("[unit] mockup_install_modules", () => {
 
   it("says in the refusal that the user must be asked (fails when the refusal gives the agent no way forward)", async () => {
     const { install } = recorder();
-    const refused = await run(createInstallModulesTool(install), {
+    const refused = await run(standaloneTool(install), {
       mockup: NAME,
       approved: false,
     });
@@ -99,15 +124,15 @@ describe("[unit] mockup_install_modules", () => {
   it("installs each catalog module the spec lists that the project lacks, once approved, and leaves a custom module alone (fails when a module is skipped, installed twice, or a custom module is passed to ajs)", async () => {
     await mockupListing(["mailing", "media"]);
     const { ran, install } = recorder();
-    const result = await run(createInstallModulesTool(install), {
+    const result = await run(standaloneTool(install), {
       mockup: NAME,
       approved: true,
     });
 
     expect(result.isError, result.text).to.equal(false);
     expect(ran).to.deep.equal([
-      "@antelopejs/dms-mailing",
-      "@antelopejs/dms-media",
+      "ajs project modules add @antelopejs/dms-mailing",
+      "ajs project modules add @antelopejs/dms-media",
     ]);
     const parsed = answerSchema.parse(JSON.parse(result.text));
     expect(parsed.ok).to.equal(true);
@@ -117,21 +142,46 @@ describe("[unit] mockup_install_modules", () => {
         package: "@antelopejs/dms-mailing",
         outcome: "installed",
         command: "ajs project modules add @antelopejs/dms-mailing",
+        afterward: "restart the backend",
       },
       {
         id: "media",
         package: "@antelopejs/dms-media",
         outcome: "installed",
         command: "ajs project modules add @antelopejs/dms-media",
+        afterward: "restart the backend",
       },
     ]);
-    expect(parsed.next).to.contain("Restart the backend");
+    expect(parsed.next).to.contain("`afterward`");
+  });
+
+  it("runs `pnpm add` in an embedded project and says to add the package to the `createRuntime` modules map (fails when an embedded project is sent `ajs project modules add`, which does not apply to it)", async () => {
+    await mockupListing(["mailing"]);
+    const { ran, install } = recorder();
+    const result = await run(
+      createInstallModulesTool(install, readAs("embedded")),
+      {
+        mockup: NAME,
+        approved: true,
+      },
+    );
+
+    expect(result.isError, result.text).to.equal(false);
+    expect(ran).to.deep.equal(["pnpm add @antelopejs/dms-mailing"]);
+    const [mailing] = answerSchema.parse(JSON.parse(result.text)).modules;
+    expect(mailing?.command).to.equal("pnpm add @antelopejs/dms-mailing");
+    expect(mailing?.afterward).to.contain(
+      "`'@antelopejs/dms-mailing': {}` to the `modules` map the host passes to `createRuntime`",
+    );
+    expect(result.text).not.to.contain("ajs project");
   });
 
   it("reports a module whose install fails with the command's output, and still tries the others (fails when one failure hides the rest or the answer reports ok)", async () => {
     await mockupListing(["mailing", "media"]);
-    const { ran, install } = recorder(["@antelopejs/dms-mailing"]);
-    const result = await run(createInstallModulesTool(install), {
+    const { ran, install } = recorder([
+      "ajs project modules add @antelopejs/dms-mailing",
+    ]);
+    const result = await run(standaloneTool(install), {
       mockup: NAME,
       approved: true,
     });
@@ -145,13 +195,13 @@ describe("[unit] mockup_install_modules", () => {
       "installed",
     ]);
     expect(parsed.modules[0]?.detail).to.contain(
-      "cannot add @antelopejs/dms-mailing",
+      "cannot run ajs project modules add @antelopejs/dms-mailing",
     );
   });
 
   it("runs nothing for a mockup that lists no catalog module, and refuses an unknown mockup (fails when it installs without a spec)", async () => {
     const { ran, install } = recorder();
-    const tool = createInstallModulesTool(install);
+    const tool = standaloneTool(install);
     await mockupListing([]);
 
     const none = await run(tool, { mockup: NAME, approved: true });
@@ -183,8 +233,8 @@ describe("[unit] mockup_install_modules and the module store's operations", () =
     const blocked = deferred();
     const entered = deferred();
     const started = modulesVersion();
-    const tool = createInstallModulesTool(async (packageName) => {
-      if (packageName === "@antelopejs/dms-media") {
+    const tool = standaloneTool(async (step) => {
+      if (step.command.endsWith("@antelopejs/dms-media")) {
         entered.release();
         await blocked.released;
       }
@@ -214,7 +264,7 @@ describe("[unit] mockup_install_modules and the module store's operations", () =
     const blocked = deferred();
     const entered = deferred();
     const { ran, install } = recorder();
-    const tool = createInstallModulesTool(install);
+    const tool = standaloneTool(install);
 
     const storeWork = runStoreWork("update", "media", async () => {
       entered.release();
@@ -229,13 +279,15 @@ describe("[unit] mockup_install_modules and the module store's operations", () =
     expect(refused.isError).to.equal(true);
     expect(refused.text).to.contain("busy");
     expect(refused.text).to.contain("update on media");
-    expect(ran).to.deep.equal(["@antelopejs/dms-mailing"]);
+    expect(ran).to.deep.equal([
+      "ajs project modules add @antelopejs/dms-mailing",
+    ]);
     expect(after.isError, after.text).to.equal(false);
   });
 
   it("frees the store when an install throws, and a second store operation then runs (fails when a failed install leaves the store busy for good)", async () => {
     await mockupListing(["mailing"]);
-    const tool = createInstallModulesTool(() => {
+    const tool = standaloneTool(() => {
       throw new Error("exit 1");
     });
 
@@ -250,16 +302,50 @@ describe("[unit] mockup_install_modules and the module store's operations", () =
   });
 });
 
-describe("[unit] mockup_install_modules runs a fixed command", () => {
-  it("passes the package as one argument of `ajs project modules add`, whatever it holds, and never splits it on spaces (fails when a package name adds arguments to the command)", async () => {
+describe("[unit] mockup_install_modules runs a fixed command per project kind", () => {
+  it("reads a project with an antelope.config.ts as standalone and one without as embedded (fails when an embedded project is taken for one the `ajs` CLI runs)", async () => {
+    const standalone = await mkdtemp(join(tmpdir(), "dms-standalone-"));
+    const embedded = await mkdtemp(join(tmpdir(), "dms-embedded-"));
+    await writeFile(
+      join(standalone, "antelope.config.ts"),
+      "export default {};",
+    );
+    await writeFile(join(embedded, "package.json"), "{}");
+
+    expect(await readProjectKind(standalone)).to.equal("standalone");
+    expect(await readProjectKind(embedded)).to.equal("embedded");
+  });
+
+  it("runs `pnpm add <package>` in an embedded project, the package one argument (fails when an embedded project runs `ajs`, or a package name adds arguments)", async () => {
+    const calls: Array<readonly string[]> = [];
+    const install = createModuleInstaller((_manager, args) => {
+      calls.push(args);
+      return Promise.resolve({ stdout: "", stderr: "" });
+    });
+
+    await install(installStep("@antelopejs/dms-lang", "embedded"));
+    await install(installStep("@antelopejs/dms-lang --save-dev", "embedded"));
+
+    expect(calls).to.deep.equal([
+      ["add", "@antelopejs/dms-lang"],
+      ["add", "@antelopejs/dms-lang --save-dev"],
+    ]);
+  });
+
+  it("passes the package as one argument of `ajs project modules add` in a standalone project, whatever it holds, and never splits it on spaces (fails when a package name adds arguments to the command)", async () => {
     const calls: Array<{ manager: string; args: readonly string[] }> = [];
     const install = createModuleInstaller((manager, args) => {
       calls.push({ manager, args });
       return Promise.resolve({ stdout: "", stderr: "" });
     });
 
-    await install("@antelopejs/dms-lang");
-    await install("@antelopejs/dms-lang --registry=https://example.invalid");
+    await install(installStep("@antelopejs/dms-lang", "standalone"));
+    await install(
+      installStep(
+        "@antelopejs/dms-lang --registry=https://example.invalid",
+        "standalone",
+      ),
+    );
 
     expect(calls).to.deep.equal([
       {

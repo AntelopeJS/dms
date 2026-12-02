@@ -4,16 +4,11 @@ import {
   listedCatalogModules,
   mockupNameSchema,
   parseSpecObject,
+  readInstalledModules,
   readSpecText,
   uninstalledModuleFailures,
 } from "../../mockup";
-import {
-  listCatalogDeclarations,
-  listRuntimeModules,
-  loadStoreCatalog,
-  type StoreCatalogEntry,
-  type StoreDeclaration,
-} from "../../store";
+import { loadStoreCatalog, type StoreCatalogEntry } from "../../store";
 
 /** The catalog modules mockup `name` lists; none when it has no readable spec. */
 async function mockupCatalogModules(
@@ -36,14 +31,8 @@ export async function mockupModuleFailures(name: string): Promise<string[]> {
   const catalog = await loadStoreCatalog();
   const modules = await mockupCatalogModules(name, catalog);
   if (modules.length === 0) return [];
-  const [declarations, runtime] = await Promise.all([
-    listCatalogDeclarations(catalog).catch(
-      () => new Map<string, StoreDeclaration>(),
-    ),
-    listRuntimeModules(),
-  ]);
-  return uninstalledModuleFailures(modules, {
-    declarations,
-    runtime: [...runtime.values()],
-  });
+  return uninstalledModuleFailures(
+    modules,
+    await readInstalledModules(catalog),
+  );
 }
