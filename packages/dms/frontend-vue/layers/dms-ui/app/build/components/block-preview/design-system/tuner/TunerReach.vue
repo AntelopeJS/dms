@@ -40,7 +40,6 @@ function preview(index: number | undefined): void {
 
 const root = useTemplateRef<HTMLElement>("root");
 
-/** Fits the canvas, the focus back on the choice previewed: the chip goes once nothing is off screen, and the tint stays. */
 function fit(): void {
   const index = previewed.value;
   emit("fit");

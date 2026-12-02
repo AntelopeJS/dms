@@ -17,7 +17,6 @@ const K = "dms.mockup.design_system";
 <template>
   <header
     class="border-default flex items-start gap-2 border-b px-4 pt-3 pb-2.5"
-    data-dms-chrome
     data-dms-components-subject
   >
     <div class="flex min-w-0 flex-1 flex-col">

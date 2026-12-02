@@ -131,6 +131,7 @@ const groups = computed(() => [historyTools(), ...pageTools(), [schemeTool()]]);
       role="toolbar"
       :aria-label="t('dms.mockup.canvas_tools')"
       data-dms-canvas-toolbar
+      data-dms-canvas-cover
     >
       <template v-for="(group, index) in groups" :key="index">
         <span

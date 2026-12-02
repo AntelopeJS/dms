@@ -30,9 +30,7 @@ const { t, te } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
 
-/** How many variants show as tiles before the rest go behind a "+N" tile. */
 const MAX_TILES = 6;
-/** Atoms drawn at a cell's width: their sample is drawn at a set width, scaled down. */
 const FILLS_TILE: ReadonlySet<AtomName> = new Set([
   "input",
   "card",
@@ -93,7 +91,6 @@ function pick(sample: RegistryVariant): void {
   <div class="relative isolate px-4 pt-3 pb-4" data-dms-components-variants>
     <div
       class="border-default absolute inset-0 -z-10 border-b"
-      data-dms-chrome
       aria-hidden="true"
     />
     <div
@@ -122,7 +119,6 @@ function pick(sample: RegistryVariant): void {
         >
           <span
             class="pointer-events-none absolute inset-0 rounded-lg transition-shadow"
-            data-dms-chrome
             :class="[
               isCurrent(sample)
                 ? 'ring-primary ring-2'
@@ -134,6 +130,7 @@ function pick(sample: RegistryVariant): void {
             class="bg-default m-px flex h-[30px] items-center justify-center overflow-hidden rounded-t-[7px] px-1"
             :class="surface.binding.value.class"
             :style="surface.binding.value.style"
+            data-dms-design-surface
             aria-hidden="true"
             inert
           >
@@ -146,7 +143,6 @@ function pick(sample: RegistryVariant): void {
           </span>
           <span
             class="truncate px-2 pb-0.5 text-[11px] leading-4 first-letter:uppercase"
-            data-dms-chrome
             :class="[
               countOf(sample) ? 'text-toned' : 'text-dimmed',
               { 'text-highlighted font-medium': isCurrent(sample) },
@@ -165,7 +161,6 @@ function pick(sample: RegistryVariant): void {
         <button
           type="button"
           class="ring-default hover:ring-accented focus-visible:ring-primary flex min-w-0 flex-col items-center justify-center rounded-lg ring-1 outline-none focus-visible:ring-2"
-          data-dms-chrome
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-label="t(`${K}.variants_more`, { count: tiles.hidden })"
@@ -179,13 +174,16 @@ function pick(sample: RegistryVariant): void {
           </span>
         </button>
         <template #content>
-          <div class="relative isolate w-72" data-dms-components-variant-list>
+          <div
+            class="relative isolate w-72"
+            data-dms-components-variant-list
+            data-dms-canvas-cover
+          >
             <div
               class="bg-default ring-default absolute inset-0 -z-10 rounded-lg shadow-xl ring-1"
-              data-dms-chrome
               aria-hidden="true"
             />
-            <div class="p-1.5" data-dms-chrome>
+            <div class="p-1.5">
               <UInput
                 v-model="query"
                 size="sm"
@@ -215,13 +213,13 @@ function pick(sample: RegistryVariant): void {
               >
                 <span
                   class="group-hover:bg-elevated group-focus-visible:bg-elevated absolute inset-0 -z-10 rounded-md"
-                  data-dms-chrome
                   aria-hidden="true"
                 />
                 <span
                   class="bg-default ring-default flex h-[28px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded ring-1"
                   :class="surface.binding.value.class"
                   :style="surface.binding.value.style"
+                  data-dms-design-surface
                   aria-hidden="true"
                   inert
                 >
@@ -234,7 +232,6 @@ function pick(sample: RegistryVariant): void {
                 </span>
                 <span
                   class="flex min-w-0 flex-1 items-center gap-2 pe-1 text-xs"
-                  data-dms-chrome
                 >
                   <span
                     class="min-w-0 flex-1 truncate first-letter:uppercase"
@@ -259,7 +256,6 @@ function pick(sample: RegistryVariant): void {
               <li
                 v-if="!found.length"
                 class="text-muted px-2 py-3 text-center text-xs"
-                data-dms-chrome
               >
                 {{ t(`${K}.variants_none`) }}
               </li>

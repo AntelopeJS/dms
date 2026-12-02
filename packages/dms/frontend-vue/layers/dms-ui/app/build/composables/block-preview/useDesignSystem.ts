@@ -36,7 +36,6 @@ interface DesignEntry {
   change: DesignChange;
   forward: DesignPatch;
   inverse: DesignPatch;
-  /** The gesture the write belongs to: the writes of one drag make one entry. */
   gesture?: string;
 }
 
@@ -215,10 +214,6 @@ function useDesignDraft(
   };
 }
 
-/**
- * One entry for two writes of a gesture: what both made, and what takes
- * back both, the state before the first winning where both touched a key.
- */
 function joinedEntry(first: DesignEntry, next: DesignEntry): DesignEntry {
   return {
     ...next,

@@ -25,7 +25,6 @@ const K = "dms.mockup.design_system.tuner";
 
 const pad = useTemplateRef<HTMLElement>("pad");
 const isDragging = ref(false);
-/** The handle keeps clear of the edges: steps span the middle 84 % of each axis. */
 const EDGE = 0.08;
 const at = (fraction: number): string =>
   `${(EDGE + fraction * (1 - 2 * EDGE)) * 100}%`;

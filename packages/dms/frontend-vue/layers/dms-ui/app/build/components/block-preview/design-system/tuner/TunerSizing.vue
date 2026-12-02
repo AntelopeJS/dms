@@ -71,9 +71,7 @@ const scales = ref<Record<MetricKey, number[]>>({
   text: [],
   radius: [],
 });
-/** Whether the instance has no label: an icon-only button keeps its square size, only its corner follows. */
 const isIconOnly = ref(false);
-/** A value the user just picked, shown before the dev server answers. */
 const picked = ref<Partial<Record<MetricKey, number>>>({});
 
 function own(key: TunerKey): string | undefined {
@@ -89,7 +87,6 @@ function index(key: MetricKey): number {
   return nearestIndex(scales.value[key], measured.value[key]);
 }
 
-/** The part of the instance the settings style: the Tuner reads what it draws. */
 function part(): HTMLElement | undefined {
   const instance = props.element();
   return instance?.isConnected ? tunedPart(instance) : undefined;
@@ -131,7 +128,6 @@ const isSet = (key: MetricKey): boolean =>
   ] !== undefined;
 const hasOwn = computed(() => METRIC_KEYS.some(isSet));
 
-/** The wider reach a control's value is set at, the first of its keys that has one. */
 function inheritedFrom(keys: readonly MetricKey[]): TunerRung | undefined {
   const { level, rungs = [] } = props;
   const components = props.tuning.settings.value ?? {};

@@ -6,7 +6,6 @@ import {
   tunedPart,
 } from "../layers/dms-ui/app/build/utils/tunerMeasure";
 
-/** Builds markup as Nuxt UI draws it, attached so styles compute. */
 function draw(html: string): HTMLElement {
   const host = document.createElement("div");
   host.innerHTML = html;

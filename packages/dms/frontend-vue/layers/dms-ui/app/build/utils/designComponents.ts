@@ -1,14 +1,11 @@
-import {
-  type AtomSettings,
-  COMPONENT_ATOM_NAMES,
-  COMPONENT_ATOMS,
-  ROLES,
-  type ComponentAtomName,
-  type ComponentSettings,
-  SETTING_STEPS,
+import type {
+  AtomSettings,
+  ComponentAtomName,
+  ComponentSettings,
 } from "@antelopejs/dms-design";
+import design from "virtual:dms-design";
 import { z } from "zod";
-import type { DesignDocument } from "./designSystem";
+import { DESIGN_ROLES, type DesignDocument } from "./designSystem";
 
 /** An atom the Components canvas draws: the closed list a design system tunes, and the public atoms the blocks render. */
 export type AtomName =
@@ -32,7 +29,6 @@ export interface AtomCatalogEntry {
   readonly defaultFill: string | null;
 }
 
-/** The fill each atom's Nuxt UI component draws when an instance names none, before a design system sets one. */
 const THEME_DEFAULT_FILL: Readonly<Partial<Record<AtomName, string>>> = {
   button: "solid",
   badge: "soft",
@@ -45,14 +41,18 @@ const NOT_TUNED: AtomCatalogEntry = {
   defaultFill: null,
 };
 
+function isTunedName(name: string): name is ComponentAtomName {
+  return Object.hasOwn(design.atoms, name);
+}
+
 function tunedEntry(name: ComponentAtomName): AtomCatalogEntry {
-  const atom = COMPONENT_ATOMS.get(name);
+  const atom = design.atoms[name];
   if (atom === undefined) return NOT_TUNED;
   const settings = Object.fromEntries(
     atom.keys.map((key) => {
       if (key === "fill") return [key, atom.fills];
-      if (key === "color") return [key, ROLES];
-      return [key, SETTING_STEPS[key]];
+      if (key === "color") return [key, DESIGN_ROLES];
+      return [key, design.settingSteps[key]];
     }),
   );
   return {
@@ -75,11 +75,9 @@ export const ATOM_CATALOG: Readonly<Record<AtomName, AtomCatalogEntry>> = {
   segmented: NOT_TUNED,
 };
 
-const TUNED_ATOMS: ReadonlySet<string> = new Set(COMPONENT_ATOM_NAMES);
-
 /** Whether the design system tunes `atom`, so a setting of it can be written. */
 export function isTunedAtom(atom: AtomName): atom is ComponentAtomName {
-  return TUNED_ATOMS.has(atom);
+  return isTunedName(atom);
 }
 
 const settingsSchema = z.record(
@@ -96,9 +94,8 @@ export function componentSettings(
   const settings: Partial<
     Record<ComponentAtomName, Record<string, AtomSettings>>
   > = {};
-  for (const name of COMPONENT_ATOM_NAMES) {
-    const scopes = parsed.data[name];
-    if (scopes !== undefined) settings[name] = scopes;
+  for (const [name, scopes] of Object.entries(parsed.data)) {
+    if (isTunedName(name)) settings[name] = scopes;
   }
   return settings;
 }

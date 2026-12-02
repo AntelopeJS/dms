@@ -78,4 +78,22 @@ describe("what a change reaches in an atom card", () => {
       bands: [{ x: 12, y: 12, width: 120, height: 144 }],
     });
   });
+
+  it("closes the grid's gap between a run's two lines when a series wraps, with no overlap (fails when the wrapped series shows a seam between its bands)", () => {
+    expect(
+      unitReach([
+        figure(0, 0, false),
+        figure(124, 0, true),
+        figure(248, 0, true),
+        figure(0, 74, true),
+        figure(124, 74, false),
+      ]),
+    ).toEqual({
+      kind: "bands",
+      bands: [
+        { x: 124, y: 0, width: 244, height: 74 },
+        { x: 0, y: 74, width: 120, height: 70 },
+      ],
+    });
+  });
 });

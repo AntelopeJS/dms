@@ -4,7 +4,8 @@ import type { CardReach } from "../../../../utils/canvasReach";
 
 /**
  * What a hovered "Apply to" choice would change in a card, drawn in its body
- * as a soft tint of the editor's accent and never a ring, so it cannot stack
+ * as a soft tint of the accent, 20% on a light canvas and 16% on a dark
+ * one, and never a ring, so it cannot stack
  * on the card's selection ring or on a row's. The whole body, or one band
  * behind each run of rows or figures, sits under their samples, which keep
  * their colours. Around each instance in a molecule or an organism, a pad is
@@ -25,7 +26,6 @@ const box = (rect: PreviewRect) => ({
   <span
     v-if="props.reach.kind === 'card'"
     class="dms-reach-tint pointer-events-none absolute inset-0 -z-10"
-    data-dms-chrome
     aria-hidden="true"
     data-dms-canvas-mark="reach"
     data-dms-canvas-mark-for="card"
@@ -35,7 +35,6 @@ const box = (rect: PreviewRect) => ({
       v-for="(band, index) in props.reach.bands"
       :key="index"
       class="dms-reach-tint pointer-events-none absolute -z-10 rounded-xl"
-      data-dms-chrome
       :style="box(band)"
       aria-hidden="true"
       data-dms-canvas-mark="reach"
@@ -45,7 +44,6 @@ const box = (rect: PreviewRect) => ({
   <div
     v-else
     class="dms-reach-pads pointer-events-none absolute inset-0 z-10"
-    data-dms-chrome
     aria-hidden="true"
   >
     <span
@@ -61,7 +59,11 @@ const box = (rect: PreviewRect) => ({
 
 <style scoped>
 .dms-reach-tint {
-  background: color-mix(in oklab, var(--ui-primary) 16%, transparent);
+  background: color-mix(
+    in oklab,
+    var(--ui-primary) var(--dms-reach-tint, 20%),
+    transparent
+  );
 }
 
 .dms-reach-pads {

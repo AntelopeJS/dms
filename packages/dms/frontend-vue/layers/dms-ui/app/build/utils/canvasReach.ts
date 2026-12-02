@@ -23,30 +23,31 @@ export type CardReach =
   | { kind: "bands"; bands: readonly PreviewRect[] }
   | { kind: "pads"; pads: readonly ReachPad[] };
 
-/** How far apart two edges may be and still be one: a layout of rem at a density rounds. */
-const SAME_PX = 1;
+const EDGE_TOLERANCE_PX = 1;
 
-/** The most room between two lines of figures one band bridges: a grid's gap. */
 const LINE_GAP_PX = 8;
 
-const isSame = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_PX;
+const isSame = (a: number, b: number): boolean => Math.abs(a - b) <= EDGE_TOLERANCE_PX;
 
-/** Whether `next` continues `band` on its line: the same top and height, to its right. */
 const continuesLine = (band: PreviewRect, next: PreviewRect): boolean =>
   isSame(band.y, next.y) &&
   isSame(band.height, next.height) &&
-  next.x >= band.x + band.width - SAME_PX;
+  next.x >= band.x + band.width - EDGE_TOLERANCE_PX;
 
-/** Whether `next` continues `band` downwards: the same span, under it across at most a grid's gap. */
 const continuesColumn = (band: PreviewRect, next: PreviewRect): boolean => {
   const gap = next.y - (band.y + band.height);
   return (
     isSame(band.x, next.x) &&
     isSame(band.width, next.width) &&
-    gap >= -SAME_PX &&
+    gap >= -EDGE_TOLERANCE_PX &&
     gap <= LINE_GAP_PX
   );
 };
+
+function closeLineGap(band: PreviewRect, next: PreviewRect): void {
+  const gap = next.y - (band.y + band.height);
+  if (gap > 0 && gap <= LINE_GAP_PX) band.height = next.y - band.y;
+}
 
 /**
  * What a change reaches in an atom card, from its rows or figures in their
@@ -71,6 +72,7 @@ export function unitReach(units: readonly ReachUnit[]): CardReach | undefined {
     } else if (isRunning && band && continuesColumn(band, rect)) {
       band.height = rect.y + rect.height - band.y;
     } else {
+      if (isRunning && band) closeLineGap(band, rect);
       bands.push({ ...rect });
     }
     isRunning = true;

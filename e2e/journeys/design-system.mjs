@@ -124,6 +124,36 @@ const status = (page, prefix) =>
       () => false,
     );
 
+/**
+ * @param {string} root
+ */
+function neutralRadiusOnDisk(root) {
+  return fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "theme.json", "components"), "button"), "neutral"), "radius") ?? null;
+}
+
+/**
+ * @param {import("@playwright/test").Page} page
+ */
+const reachMarks = (page) =>
+  page.evaluate(() => {
+    /** @type {Record<string, Record<string, number>>} */
+    const byCard = {};
+    for (const mark of document.querySelectorAll("[data-dms-canvas-mark=reach]")) {
+      const card = mark.closest("[data-dms-component-card]")?.getAttribute("data-dms-component-card") ?? "";
+      const kind = mark.getAttribute("data-dms-canvas-mark-for") ?? "";
+      byCard[card] = { ...byCard[card], [kind]: (byCard[card]?.[kind] ?? 0) + 1 };
+    }
+    return byCard;
+  });
+
+/**
+ * @param {import("@playwright/test").Page} page
+ */
+async function openComponentsMode(page) {
+  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Components" }).click();
+  await page.waitForSelector("[data-dms-component-card]", { timeout: MODE_TIMEOUT_MS });
+}
+
 /** The project's design system in `design/`, which the dashboard compiles over the DMS default. */
 export const journeys = [
   {
@@ -227,6 +257,62 @@ export const journeys = [
         await dragSeed(tab.page, [SEED], true);
         const seeded = await status(tab.page, "Written to design/: seed colour");
         await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
+      } finally {
+        rmSync(join(root, "design"), { recursive: true, force: true });
+        rmSync(join(root, "mockups", name), { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    id: "components-mode-tunes-a-role-with-reach-and-undo",
+    frontend: "dev",
+    backend: "dev",
+    title: "the mockup editor's Components mode previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
+    entryPoint: "/mockup?name=<mockup>, Components mode",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const name = "components-mode";
+      writeSpec(ctx, name, { title: "Components mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      try {
+        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        await tab.goto(`/mockup?name=${name}&page=home`);
+        await openComponentsMode(tab.page);
+        const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
+        await ctx.verify("the Components mode draws its lanes", [ctx.equal("lanes", lanes.join(), "atom,molecule,organism,project")], { critical: true });
+
+        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click();
+        await tab.page.locator("[data-dms-tuner-rung=role]").hover();
+        await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
+        const marks = await reachMarks(tab.page);
+        await ctx.verify("hovering the role choice tints the neutral rows and halos the neutral buttons of the molecules", [
+          ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 1),
+          ctx.holds("a halo in the search toolbar", (marks.search_toolbar?.pad ?? 0) > 0, JSON.stringify(marks)),
+        ]);
+
+        await tab.page.locator("[data-dms-tuner-rung=role]").click();
+        await tab.page.locator("[data-dms-tuner-radius] input[type=range]").evaluate((input) => {
+          if (!(input instanceof HTMLInputElement)) throw new Error("no radius control");
+          input.value = input.max;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        const written = await tab.page
+          .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
+        await ctx.verify("the corner of every neutral button is written to design/theme.json", [ctx.holds("the radius control is marked as set", written, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), "full")]);
+
+        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        const undone = await tab.page
+          .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") === null, undefined, { timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
+        await ctx.verify("undo takes the corner back", [ctx.holds("the radius control is no longer set", undone, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), null)]);
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });

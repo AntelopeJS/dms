@@ -10,7 +10,6 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 
-/** The KPI card reads a page's period and fetches its value: the canvas only places it. */
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
 let viewer: MountedViewer;

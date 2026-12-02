@@ -56,7 +56,6 @@ export function scopeOf(target: TunerTarget, level: TunerLevel): string {
   return `${target.role}-${target.fill}`;
 }
 
-/** The scopes a value of `target` can come from, the most specific first. */
 function scopesOf(target: TunerTarget): string[] {
   const variant = scopeOf(target, "variant");
   const role = scopeOf(target, "role");
@@ -79,7 +78,6 @@ export function effectiveSetting(
   return undefined;
 }
 
-/** The reaches of "Apply to", narrowest first. */
 const LEVELS: readonly TunerLevel[] = ["variant", "role", "atom"];
 
 /**

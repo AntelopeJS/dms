@@ -72,7 +72,6 @@ const isAtom = computed(
   >
     <div
       class="dms-component-card-label absolute bottom-full left-0 origin-bottom-left"
-      data-dms-chrome
     >
       <div class="flex items-center gap-1.5 pb-2 text-xs">
         <UIcon :name="card.icon" class="text-muted size-3.5 shrink-0" />
@@ -98,7 +97,6 @@ const isAtom = computed(
     </div>
     <span
       class="dms-component-card-ring pointer-events-none absolute"
-      data-dms-chrome
       aria-hidden="true"
     />
     <div

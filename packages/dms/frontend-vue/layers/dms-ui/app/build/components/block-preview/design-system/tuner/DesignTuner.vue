@@ -54,7 +54,6 @@ const via = computed(() => props.tuning.catalog(props.target.atom).via);
 const scope = computed(() =>
   level.value ? scopeOf(props.target, level.value) : "*",
 );
-/** The project's colour of the target's role, for its choice in "Apply to". */
 const roleColour = computed(() =>
   props.target.role ? props.tuning.swatch(props.target.role) : undefined,
 );

@@ -24,7 +24,7 @@ await test("a radius set on every button reaches every instance by a slot class 
   });
   assert.equal(
     ruleOf(css, ".dms-tune-button--all:"),
-    "  .dms-tune-button--all:not([data-dms-chrome] *) { border-radius: calc(infinity * 1px); }",
+    "  .dms-tune-button--all:not([data-dms-chrome] *), [data-dms-design-surface] .dms-tune-button--all { border-radius: calc(infinity * 1px); }",
   );
   assert.match(css, /@layer utilities \{/u);
 });
@@ -72,7 +72,7 @@ await test("padding and text reach labelled buttons only, so an icon-only button
   ]);
   assert.match(
     css,
-    /dms-tune-button--neutral-ghost-box(?:\.dms-tune-button--neutral-ghost-box){2}:not\(\[data-dms-chrome\] \*\) \{ padding-inline: calc\(var\(--spacing\) \* 3\); font-size: var\(--text-sm\); line-height: var\(--text-sm--line-height\); \}/u,
+    /\[data-dms-design-surface\] \.dms-tune-button--neutral-ghost-box(?:\.dms-tune-button--neutral-ghost-box){2} \{ padding-inline: calc\(var\(--spacing\) \* 3\); font-size: var\(--text-sm\); line-height: var\(--text-sm--line-height\); \}/u,
   );
 });
 
@@ -84,8 +84,8 @@ await test("a field's inline padding keeps the start that holds a leading icon (
       { leading: false, class: { base: "dms-tune-input--all-start" } },
     ],
   });
-  assert.match(css, /--all-box:not\([^)]*\) \{ padding-inline-end: /u);
-  assert.match(css, /--all-start:not\([^)]*\) \{ padding-inline-start: /u);
+  assert.match(css, /--all-box \{ padding-inline-end: /u);
+  assert.match(css, /--all-start \{ padding-inline-start: /u);
   assert.doesNotMatch(css, /padding-inline: /u);
 });
 

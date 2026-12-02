@@ -56,8 +56,7 @@ export function useComponentsDesign(design: DesignSystem) {
 
 export type ComponentsDesign = ReturnType<typeof useComponentsDesign>;
 
-/** How long a control rests before its value is written: a drag sends a few writes, not one per pixel. */
-const REST_MS = 60;
+const WRITE_DEBOUNCE_MS = 60;
 
 /** The Tuner's writes to `design/`. */
 export interface TunerWriter {
@@ -107,7 +106,7 @@ export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
         gesture,
       });
       clearTimeout(timer);
-      timer = setTimeout(flush, REST_MS);
+      timer = setTimeout(flush, WRITE_DEBOUNCE_MS);
     },
   };
 }

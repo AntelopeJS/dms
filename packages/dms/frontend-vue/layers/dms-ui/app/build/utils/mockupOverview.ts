@@ -302,7 +302,6 @@ export function fitCamera(
   };
 }
 
-/** The pan, along one axis, that brings a span into the room between `from + padding` and `from + size - padding`. */
 function panToShow(
   span: { start: number; length: number },
   room: { from: number; size: number },

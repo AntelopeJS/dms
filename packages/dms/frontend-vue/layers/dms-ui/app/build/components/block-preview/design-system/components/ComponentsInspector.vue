@@ -109,7 +109,6 @@ const lanes = computed(() =>
   })),
 );
 
-/** The instance the Tuner measures: the variant's resting sample on the canvas. */
 function element(): HTMLElement | undefined {
   const current = variant.value;
   if (!current) return undefined;
@@ -160,7 +159,6 @@ function titleOf(entry: ComponentCard): string {
   >
     <div
       class="bg-default border-default absolute inset-0 -z-10 border-s"
-      data-dms-chrome
       aria-hidden="true"
     />
     <ComponentsSubject
@@ -172,7 +170,6 @@ function titleOf(entry: ComponentCard): string {
     <header
       v-else
       class="border-default flex items-center gap-2.5 border-b px-4 py-3"
-      data-dms-chrome
     >
       <span
         class="bg-elevated text-toned flex size-8 shrink-0 items-center justify-center rounded-lg"
@@ -214,7 +211,7 @@ function titleOf(entry: ComponentCard): string {
         :usages="usages"
         @pick="pick"
       />
-      <div data-dms-chrome>
+      <div>
         <ComponentsEmpty v-if="!card" class="px-4 py-4" :lanes="lanes" />
         <DesignTuner
           v-else-if="isAtom && target"

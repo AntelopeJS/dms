@@ -67,7 +67,6 @@ export function useDesignSurface(
   return surface;
 }
 
-/** Outside a mode, a surface draws the page's own design, in the page's scheme. */
 const PAGE_SURFACE: Pick<DesignSurface, "binding"> = {
   binding: computed(() => ({ class: { dark: false }, style: {} })),
 };

@@ -143,7 +143,6 @@ function settingValues(
 
 const isRole = (name: string): boolean => ROLES.some((role) => role === name);
 
-/** Whether `scope` names the whole atom, a role or a role and a fill of `atom`. */
 function isScopeOf(atom: ComponentAtom, scope: string): boolean {
   if (scope === EVERY_INSTANCE) return true;
   if (!atom.scoped) return false;
@@ -248,7 +247,6 @@ export type AtomUi = {
 /** The `ui` app config the settings compile to, by Nuxt UI key. */
 export type ComponentUi = Readonly<Record<string, AtomUi>>;
 
-/** The variants a scope matches: none for the whole atom, the color, or the color and the fill. */
 interface ScopeMatch {
   readonly color?: string;
   readonly variant?: string;
@@ -260,13 +258,9 @@ function scopeMatch(scope: string): ScopeMatch {
   return variant === undefined ? { color } : { color, variant };
 }
 
-/** The classes of one scope, by the instances they reach. */
 interface ScopeClasses {
-  /** On every instance: the corner. */
   readonly always: readonly string[];
-  /** On labelled instances: the padding and the text, when the atom keeps icon-only ones square. */
   readonly labelled: readonly string[];
-  /** On instances without a leading icon: the start padding, when an icon holds its room there. */
   readonly noLeading: readonly string[];
 }
 
@@ -351,6 +345,9 @@ export function componentUi(components: ComponentSettings): ComponentUi {
 /** The attribute that keeps an element and its descendants out of the settings: the mockup editor's chrome. */
 export const CHROME_ATTRIBUTE = "data-dms-chrome";
 
+/** The attribute that brings the settings back inside the chrome: where the editor draws the project's design. */
+export const SURFACE_ATTRIBUTE = "data-dms-design-surface";
+
 function radiusValue(step: string): string {
   if (step === "none") return "0";
   if (step === "full") return "calc(infinity * 1px)";
@@ -388,8 +385,11 @@ function startDeclarations(own: AtomSettings): string[] {
     : [`padding-inline-start: calc(var(--spacing) * ${own.padX})`];
 }
 
-/** How many times a scope repeats its class: a variant beats its role, which beats the whole atom. */
-function weight(scope: string): number {
+function selectorOf(classes: string): string {
+  return `${classes}:not([${CHROME_ATTRIBUTE}] *), [${SURFACE_ATTRIBUTE}] ${classes}`;
+}
+
+function classRepeats(scope: string): number {
   if (scope === EVERY_INSTANCE) return 1;
   return scope.includes("-") ? 3 : 2;
 }
@@ -410,7 +410,7 @@ function scopeRules(
     declarations.length === 0
       ? []
       : [
-          `  ${`.${base}${suffix}`.repeat(weight(scope))}:not([${CHROME_ATTRIBUTE}] *) { ${declarations.join("; ")}; }`,
+          `  ${selectorOf(`.${base}${suffix}`.repeat(classRepeats(scope)))} { ${declarations.join("; ")}; }`,
         ],
   );
 }

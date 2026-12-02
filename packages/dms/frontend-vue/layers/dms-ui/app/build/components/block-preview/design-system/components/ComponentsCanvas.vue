@@ -53,11 +53,13 @@ const offscreen = defineModel<number>("offscreen", { default: 0 });
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
+const worldStyle = computed(() => ({
+  ...surface.binding.value.style,
+  "--dms-reach-tint": surface.binding.value.class.dark ? "16%" : "20%",
+}));
 
-/** The space between two columns, which holds the links. */
 const COLUMN_GAP = 200;
 const COLUMN_WIDTH = [40 * 16, 27 * 16, 40 * 16];
-/** The columns of lanes: atoms, molecules, then organisms with the project's own under them, which keeps the canvas closer to a screen's shape. */
 const COLUMNS: readonly (readonly Card["lane"][])[] = [
   ["atom"],
   ["molecule"],
@@ -154,7 +156,7 @@ function isDimmed(card: Card): boolean {
     ref="viewport"
     tabindex="0"
     role="region"
-    class="bg-muted relative min-h-0 touch-none overflow-clip outline-none select-none"
+    class="bg-muted absolute inset-0 touch-none overflow-clip outline-none select-none"
     :aria-label="t(`${K}.canvas_label`)"
     data-dms-components-viewport
     data-dms-design-components
@@ -168,8 +170,9 @@ function isDimmed(card: Card): boolean {
       ref="world"
       class="dms-components-world absolute top-0 left-0 origin-top-left"
       :class="surface.binding.value.class"
-      :style="surface.binding.value.style"
+      :style="worldStyle"
       data-dms-components-world
+      data-dms-design-surface
     >
       <CompositionLinks
         :frames="canvas.frames.value"
@@ -210,7 +213,6 @@ function isDimmed(card: Card): boolean {
           />
           <h2
             class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 text-sm font-semibold"
-            data-dms-chrome
             :data-dms-components-lane-title="entry.lane"
           >
             {{ t(`${K}.lane_${entry.lane}`) }}

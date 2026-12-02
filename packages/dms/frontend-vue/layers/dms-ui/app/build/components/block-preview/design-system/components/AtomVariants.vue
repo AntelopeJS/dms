@@ -44,7 +44,6 @@ const isSelected = (sample: RegistryVariant): boolean =>
   props.selected === atomKey(sample.atom, sample.variant);
 const label = (sample: RegistryVariant): string =>
   variantLabel(sample.atom, sample.variant, t, te);
-/** Atoms drawn at their cell's width; the others hug their sample. */
 const FILLS_CELL: ReadonlySet<AtomName> = new Set([
   "input",
   "card",
@@ -82,7 +81,7 @@ const forced = (state: SampleState): Record<string, string> =>
     class="grid grid-cols-[minmax(0,6.5rem)_repeat(var(--states),minmax(0,1fr))] gap-x-2"
     :style="{ '--states': family.states.length }"
   >
-    <div class="col-span-full grid grid-cols-subgrid px-2 pb-1" data-dms-chrome>
+    <div class="col-span-full grid grid-cols-subgrid px-2 pb-1">
       <span />
       <span
         v-for="state in family.states"
@@ -107,7 +106,6 @@ const forced = (state: SampleState): Record<string, string> =>
     >
       <span
         class="text-toned block min-w-0 truncate text-xs first-letter:uppercase"
-        data-dms-chrome
         data-dms-workshop-label
       >
         {{ label(sample) }}
@@ -125,7 +123,6 @@ const forced = (state: SampleState): Record<string, string> =>
         <span
           v-if="focused === cellKey(sample, state) && !isReached"
           class="dms-cell-focus pointer-events-none absolute -z-10"
-          data-dms-chrome
           data-dms-canvas-mark="focus"
           :data-dms-canvas-mark-for="cellKey(sample, state)"
         />
@@ -162,7 +159,6 @@ const forced = (state: SampleState): Record<string, string> =>
       </div>
       <figcaption
         class="text-toned min-w-0 truncate text-xs first-letter:uppercase"
-        data-dms-chrome
         data-dms-workshop-label
       >
         {{ label(sample) }}

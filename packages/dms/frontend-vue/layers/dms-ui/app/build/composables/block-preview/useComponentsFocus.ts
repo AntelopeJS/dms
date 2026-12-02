@@ -31,11 +31,6 @@ const cellOf = (selection: ComponentsSelection | undefined) =>
     ? `${atomKey(selection.variant.atom, selection.variant.variant)}:${selection.state}`
     : undefined;
 
-/**
- * What a selection's fit shows in the world: its card, else the row of its
- * variant, or the line of a figure across its card, so a figure the size of
- * a badge never zooms its card past the canvas.
- */
 function fitTarget(
   selection: ComponentsSelection,
   world: HTMLElement,
@@ -167,11 +162,6 @@ export function useComponentsFocus(options: {
   };
 }
 
-/**
- * The canvas's keys, and whether the keyboard made the selection: a click,
- * a tile or a landing selects the row alone, so only the keyboard shows the
- * cell it is on.
- */
 function keyboardSelection(
   canvas: ComponentsCanvas,
   keys: (event: KeyboardEvent) => boolean,
@@ -196,12 +186,6 @@ function keyboardSelection(
   };
 }
 
-/**
- * The canvas's own keys, as one handler that says whether it took the key:
- * the arrows walk the cells of an atom card and the cards, Enter goes into a
- * card on the variant it tunes, Escape or Shift+Enter climbs to the card,
- * then lets it go and fits the whole canvas.
- */
 function canvasKeys(
   canvas: ComponentsCanvas,
   cellsOf: (card: string) => CardFrame[],

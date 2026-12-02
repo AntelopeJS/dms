@@ -38,12 +38,6 @@ function badgeTones(columns: JsonValue | undefined): Found[] {
   });
 }
 
-/**
- * The atoms a block renders, as far as its spec says: a table renders its
- * table, its search field, its tabs and one status per badge value; a KPI
- * block its KPI card; a chart its card; row actions a discreet button. A
- * custom component or a sketch renders no public atom.
- */
 function atomsOf(node: MockupSpecNode): Found[] {
   const options = node.options ?? {};
   switch (node.type) {

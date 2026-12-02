@@ -13,7 +13,6 @@ type RuleParent = CSSStyleSheet | CSSGroupingRule | CSSStyleRule;
 const hasRules = (rule: CSSRule): rule is CSSGroupingRule | CSSStyleRule =>
   "cssRules" in rule && "insertRule" in rule;
 
-/** The selector that matches what `selector` matches under a pseudo-class, inside a forced wrapper instead. */
 function forcedSelector(selector: string): string | undefined {
   let out = selector;
   for (const [pattern, state] of FORCED) {

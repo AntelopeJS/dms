@@ -24,7 +24,6 @@ const centre = (rect: PreviewRect) => ({
   y: rect.y + rect.height / 2,
 });
 
-/** Whether two rects share some of their width: cards of one lane, cells of one column, do. */
 const sameColumn = (a: PreviewRect, b: PreviewRect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width;
 
@@ -56,7 +55,6 @@ export function nextFrame(
   return scored.sort((a, b) => a.score - b.score)[0]?.id;
 }
 
-/** The frame whose centre is nearest `rect`'s: where a walk enters the next card. */
 function nearest(
   frames: readonly CardFrame[],
   rect: PreviewRect,

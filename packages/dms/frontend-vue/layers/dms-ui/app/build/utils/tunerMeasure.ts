@@ -7,7 +7,6 @@ export interface TunerMetrics {
   radius: number;
 }
 
-/** The CSS each shape setting's steps resolve through, as the dev server compiles them. */
 const STEP_STYLE: Record<keyof TunerMetrics, (step: string) => string> = {
   padX: (step) => `padding-left: calc(var(--spacing) * ${step})`,
   padY: (step) => `padding-left: calc(var(--spacing) * ${step})`,

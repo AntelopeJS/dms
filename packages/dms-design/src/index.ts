@@ -30,6 +30,7 @@ export {
   EVERY_INSTANCE,
   SETTING_STEPS,
   type SteppedKey,
+  SURFACE_ATTRIBUTE,
   tuneClass,
 } from "./components";
 export { parseCssColor } from "./css-color";

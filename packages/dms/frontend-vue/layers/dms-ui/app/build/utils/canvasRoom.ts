@@ -12,7 +12,6 @@ export interface ViewportRoom {
   height: number;
 }
 
-/** The edges a cover can take a strip along. */
 const SIDES = ["top", "right", "bottom", "left"] as const;
 type Side = (typeof SIDES)[number];
 

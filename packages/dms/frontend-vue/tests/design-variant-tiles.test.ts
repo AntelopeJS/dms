@@ -11,7 +11,6 @@ import VariantTiles from "../layers/dms-ui/app/build/components/block-preview/de
 import type { RegistryVariant } from "../layers/dms-ui/app/build/utils/designRegistry";
 import { UButton, UIcon, UInput } from "./helpers/mockup-runtime";
 
-/** Stands in for Nuxt UI's popover: its trigger toggles it, and its content shows while it is open. */
 const UPopover: FunctionalComponent<{ open?: boolean }, ["update:open"]> = (
   props,
   { slots, emit },

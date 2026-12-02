@@ -59,7 +59,11 @@ watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
 </script>
 
 <template>
-  <div class="bg-default flex h-dvh flex-col" data-dms-mockup-viewer>
+  <div
+    class="bg-default flex h-dvh flex-col"
+    data-dms-mockup-viewer
+    data-dms-chrome
+  >
     <MockupTopBar :workbench="workbench" />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"

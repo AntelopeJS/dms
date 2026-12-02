@@ -46,20 +46,16 @@ const fill = computed({
     }),
 });
 const role = computed(() => wide.value.color ?? "primary");
-/** The project's colour of a role, read from the design: the Tuner's chrome may draw another one. */
-const swatch = (value: string): string =>
+const projectRoleColour = (value: string): string =>
   props.tuning.swatch(value) ?? "transparent";
 
-/** The label a solid fill of the role draws, as the design computes it; white when it has none. */
 const ink = computed(() => props.tuning.ink(role.value) ?? "#ffffff");
 const mix = (colour: string, percent: number): string =>
   `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
-/** The role's ink pulled toward the Tuner's own text, so a dark role still reads on a dark Tuner. */
 const readable = (colour: string): string =>
   `color-mix(in oklab, ${colour} 65%, var(--ui-text-highlighted))`;
-/** A fill's swatch in the chosen role: what an atom with that fill draws, in small. */
 function fillStyle(value: string): CSSProperties {
-  const colour = swatch(role.value);
+  const colour = projectRoleColour(role.value);
   const text = readable(colour);
   switch (value) {
     case "solid":
@@ -199,7 +195,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             role="radio"
             class="focus-visible:ring-primary size-6 rounded-full ring-offset-2 ring-offset-(--ui-bg) outline-none focus-visible:ring-2"
             :class="value === role ? 'ring-2 ring-(--ui-text-highlighted)' : ''"
-            :style="{ background: swatch(value) }"
+            :style="{ background: projectRoleColour(value) }"
             :aria-checked="value === role"
             :aria-label="t(`${K}.value_${value}`)"
             :data-dms-tuner-role-value="value"

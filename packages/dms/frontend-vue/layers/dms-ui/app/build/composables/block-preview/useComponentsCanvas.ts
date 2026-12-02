@@ -11,10 +11,8 @@ import type { MockupMode } from "../../utils/mockupModes";
 import type { ViewportRoom } from "../../utils/canvasRoom";
 import { useCanvasCamera, type CanvasCamera } from "./useCanvasCamera";
 
-/** The room kept around the cards a fit shows, lane titles included. */
 const FIT_PADDING_PX = 72;
 
-/** The room kept around a card or a row the camera reveals or focuses. */
 const FOCUS_PADDING_PX = 48;
 
 /**

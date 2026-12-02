@@ -12,7 +12,6 @@ const cards: CardFrame[] = [
   { id: "m2", rect: { x: 800, y: 280, width: 400, height: 260 } },
 ];
 
-/** A card's grid of cells, `variant:state`, rows 40 px apart and states 100 px apart from its top left. */
 function grid(
   at: { x: number; y: number },
   variants: readonly string[],

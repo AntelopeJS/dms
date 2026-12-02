@@ -26,13 +26,10 @@ import type { ClientPoint } from "./useMockupPins";
 /** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. */
 export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
 
-/** How much one step of the zoom buttons zooms. */
 const ZOOM_STEP = 1.5;
 
-/** How long the camera eases to where a control sent it. */
 const EASE_MS = 220;
 
-/** How long the camera stays still before what follows it (live frames) does: longer than an ease, shorter than a pause to look. */
 const REST_MS = 250;
 
 /** What the floating toolbar's zoom reads and drives, on any canvas. */
@@ -75,7 +72,6 @@ interface CanvasCameraOptions {
   revealPadding: number;
 }
 
-/** The camera between `from` and `to`, `progress` of the way. */
 function between(
   from: OverviewCamera,
   to: OverviewCamera,
@@ -89,7 +85,6 @@ function between(
   };
 }
 
-/** The camera, and its easing to where a control sends it, which reduced motion skips. */
 function useCamera(camera: Ref<OverviewCamera>) {
   let easing: number | undefined;
 
