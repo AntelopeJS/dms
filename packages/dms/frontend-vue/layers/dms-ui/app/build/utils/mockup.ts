@@ -106,6 +106,10 @@ export interface MockupState {
   title?: string;
   /** Moves on every successful read of the spec file. */
   revision: number;
+  /** Names what draws the first page as the spec holds it: the image of that page is uploaded with it, and refused once the spec changed. Absent when the spec has no first page. */
+  firstPageDrawing?: string;
+  /** True while the backend reports `spec.json` gone, as for a mockup deleted or renamed outside the dashboard; absent otherwise. */
+  specMissing?: true;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
@@ -405,6 +409,13 @@ function isModule(
   );
 }
 
+function isOptionalList(
+  value: Parameters<typeof isObject>[0],
+  isItem: (item: Parameters<typeof isObject>[0]) => boolean,
+): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isItem));
+}
+
 function isMockupState(
   value: Parameters<typeof isObject>[0],
 ): value is MockupState {
@@ -413,18 +424,15 @@ function isMockupState(
     isString(value.name) &&
     isOptionalString(value.title) &&
     isNumber(value.revision) &&
-    (value.categories === undefined ||
-      (Array.isArray(value.categories) &&
-        value.categories.every(isMockupCategory))) &&
+    (value.specMissing === undefined || value.specMissing === true) &&
+    isOptionalList(value.categories, isMockupCategory) &&
     (value.sidebar === undefined || isSidebar(value.sidebar)) &&
-    (value.modules === undefined ||
-      (Array.isArray(value.modules) && value.modules.every(isModule))) &&
+    isOptionalList(value.modules, isModule) &&
     Array.isArray(value.pages) &&
     value.pages.every(isPageState) &&
     Array.isArray(value.issues) &&
     value.issues.every(isIssue) &&
-    (value.warnings === undefined ||
-      (Array.isArray(value.warnings) && value.warnings.every(isIssue)))
+    isOptionalList(value.warnings, isIssue)
   );
 }
 

@@ -57,7 +57,7 @@ server.listen(Number(process.env.PORT), "127.0.0.1", () => {
 });
 `;
 
-/** A MongoDB driver that records the databases dropped through it. */
+/** A MongoDB driver that records the databases dropped through it and holds a provisioned `default` tenant in every database. */
 const FAKE_DRIVER = `
 const dropped = [];
 Object.defineProperty(globalThis, "fakeMongoDropped", { value: dropped, configurable: true });
@@ -65,7 +65,11 @@ class MongoClient {
   async connect() {}
   async close() {}
   db(name) {
-    return { admin: () => ({}), dropDatabase: async () => { dropped.push(name); } };
+    return {
+      admin: () => ({}),
+      collection: () => ({ findOne: async () => ({ _id: "default", provisioningPending: false }) }),
+      dropDatabase: async () => { dropped.push(name); },
+    };
   }
 }
 module.exports = { MongoClient };
