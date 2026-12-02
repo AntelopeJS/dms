@@ -31,12 +31,7 @@ function drawIssue(issue: CompositionIssue): VNode {
 
 const textChild = z.string().max(MAX_COMPOSITION_TEXT);
 
-function drawChild(child: Json, lookup: ComponentLookup): VNodeChild {
-  const text = textChild.safeParse(child);
-  return text.success ? text.data : drawNode(child, lookup);
-}
-
-function drawNode(value: Json, lookup: ComponentLookup): VNode {
+function drawNode(value: unknown, lookup: ComponentLookup): VNode {
   const read = compositionNodeSchema.safeParse(value);
   if (!read.success) {
     const name = namedNode.safeParse(value).data?.component ?? "node";
@@ -51,7 +46,11 @@ function drawNode(value: Json, lookup: ComponentLookup): VNode {
     ...(children && { default: children }),
   }).map(([slot, list]): [string, () => VNodeChild[]] => [
     slot,
-    () => list.map((child) => drawChild(child, lookup)),
+    () =>
+      list.map((child): VNodeChild => {
+        const text = textChild.safeParse(child);
+        return text.success ? text.data : drawNode(child, lookup);
+      }),
   ]);
   return h(
     resolveDataComponent({ componentName: component, options: props }, lookup),
@@ -61,13 +60,13 @@ function drawNode(value: Json, lookup: ComponentLookup): VNode {
 }
 
 const countedNode = z.looseObject({
-  children: z.array(z.json()).optional(),
-  slots: z.record(z.string(), z.array(z.json())).optional(),
+  children: z.array(z.unknown()).optional(),
+  slots: z.record(z.string(), z.array(z.unknown())).optional(),
 });
 
 function countAtoms(tree: Json): number {
   let count = 0;
-  const pending: Json[] = [tree];
+  const pending: unknown[] = [tree];
   while (pending.length > 0 && count <= MAX_COMPOSITION_NODES) {
     const node = countedNode.safeParse(pending.pop() ?? null);
     if (!node.success) continue;

@@ -258,11 +258,32 @@ describe("how large a composition draws", () => {
     const atLimit = await renderPage(nestedOf(MAX_COMPOSITION_DEPTH));
     expect(issues(atLimit)).toEqual([]);
     expect(atLimit.textContent).toContain("Gold");
-    for (const depth of [MAX_COMPOSITION_DEPTH + 1, MAX_COMPOSITION_NODES]) {
+    for (const depth of [
+      MAX_COMPOSITION_DEPTH + 1,
+      MAX_COMPOSITION_NODES,
+      1500,
+    ]) {
       const over = await renderPage(nestedOf(depth));
       expect(issues(over)).toEqual(["dms.block_preview.too_deep"]);
       expect(over.textContent).not.toContain("Gold");
     }
+    const host = document.createElement("div");
+    host.innerHTML = await renderToString(
+      appOf(() => h(Composition, { tree: nestedOf(5000) })),
+    );
+    expect(issues(host)).toEqual(["dms.block_preview.too_deep"]);
+  });
+
+  it("draws an issue in place of an atom whose prop nests thousands of levels deep, and the rest of the tree (fails when a prop's depth overflows the stack)", async () => {
+    const deepLabel = Array.from({ length: 3000 }).reduce<Json>(
+      (value) => [value],
+      "Gold",
+    );
+    const host = await renderPage(
+      card(pill, { component: "DmsStatusPill", props: { label: deepLabel } }),
+    );
+    expect(issues(host)).toEqual(["dms.block_preview.invalid_prop"]);
+    expect(host.textContent).toContain("Gold");
   });
 });
 
