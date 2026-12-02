@@ -56,10 +56,8 @@ const REC2020_ALPHA = 1.09929682680944;
 const REC2020_BETA = 0.018053968510807;
 
 function multiply(matrix: Matrix, [x, y, z]: Vector): Vector {
-  const [first, second, third] = matrix.map(
-    ([a, b, c]) => a * x + b * y + c * z,
-  );
-  return [first ?? 0, second ?? 0, third ?? 0];
+  const row = ([a, b, c]: Vector): number => a * x + b * y + c * z;
+  return [row(matrix[0]), row(matrix[1]), row(matrix[2])];
 }
 
 function each(vector: Vector, transfer: (value: number) => number): Vector {
@@ -149,15 +147,13 @@ function fromXyz(xyz: Vector): Vector {
   return each(multiply(XYZ_TO_LINEAR_SRGB, xyz), linearToSrgb);
 }
 
+function present(component: ColorComponent): number {
+  return component === "none" ? 0 : component;
+}
+
 function gammaSrgb(color: ColorValue): Vector {
-  const components = color.components.map((component: ColorComponent) =>
-    component === "none" ? 0 : component,
-  );
-  const vector: Vector = [
-    components[0] ?? 0,
-    components[1] ?? 0,
-    components[2] ?? 0,
-  ];
+  const [first, second, third] = color.components;
+  const vector: Vector = [present(first), present(second), present(third)];
   switch (color.colorSpace) {
     case "srgb":
       return vector;
@@ -198,10 +194,9 @@ function gammaSrgb(color: ColorValue): Vector {
 }
 
 function fromHex(hex: string): Vector {
-  const [red, green, blue] = [1, 3, 5].map(
-    (index) => parseInt(hex.slice(index, index + 2), 16) / 255,
-  );
-  return [red ?? 0, green ?? 0, blue ?? 0];
+  const channel = (index: number): number =>
+    Number.parseInt(hex.slice(index, index + 2), 16) / 255;
+  return [channel(1), channel(3), channel(5)];
 }
 
 /**

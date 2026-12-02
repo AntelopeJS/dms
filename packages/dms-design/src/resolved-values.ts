@@ -62,12 +62,8 @@ function topLevelArguments(text: string): string[] {
 function mixPart(text: string): MixPart | undefined {
   const trailing = TRAILING_PERCENT.exec(text);
   const leading = LEADING_PERCENT.exec(text);
-  const [colorText, percent] = trailing
-    ? [trailing[1], trailing[2]]
-    : leading
-      ? [leading[2], leading[1]]
-      : [text, undefined];
-  const color = parseSrgb(colorText ?? "");
+  const color = parseSrgb(trailing?.[1] ?? leading?.[2] ?? text);
+  const percent = trailing?.[2] ?? leading?.[1];
   if (color === undefined) return undefined;
   return percent === undefined
     ? { color }
@@ -84,14 +80,10 @@ function withColorMixes(text: string): string | undefined {
     const open = start + COLOR_MIX.length;
     const close = closingParenthesis(result, open);
     if (close === undefined) return undefined;
-    const [space, first, second, ...rest] = topLevelArguments(
-      result.slice(open, close),
-    );
-    if (space === undefined || !IN_SRGB.test(space) || rest.length > 0) {
-      return undefined;
-    }
-    const firstPart = mixPart(first ?? "");
-    const secondPart = mixPart(second ?? "");
+    const parts = topLevelArguments(result.slice(open, close));
+    if (parts.length !== 3 || !IN_SRGB.test(parts[0])) return undefined;
+    const firstPart = mixPart(parts[1]);
+    const secondPart = mixPart(parts[2]);
     const mixed =
       firstPart && secondPart ? mixSrgb(firstPart, secondPart) : undefined;
     if (mixed === undefined) return undefined;
