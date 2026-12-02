@@ -1,4 +1,4 @@
-import { defineAsyncComponent, type Component } from "vue";
+import type { Component } from "vue";
 import { buildComponents as authBuildComponents } from "./layers/dms-auth/app/entries/component-registry";
 import { buildComponents as layoutBuildComponents } from "./layers/dms-layout/app/entries/component-registry";
 import { buildComponents as onboardingBuildComponents } from "./layers/dms-onboarding/app/entries/component-registry";
@@ -9,6 +9,7 @@ import {
   useDmsRuntimeConfig,
 } from "#dms/frontend-module";
 import { lazyPlugin } from "./lazy-plugin";
+import { lazyComponent } from "./lazy-component";
 import authMiddleware from "./layers/dms-auth/app/middleware/auth";
 import permissionsPreloadPlugin from "./layers/dms-auth/app/plugins/permissions-preload";
 import asyncDataScopePlugin from "./layers/dms-core/app/plugins/async-data-scope";
@@ -93,10 +94,6 @@ function sortedEntries(
   return Object.entries(loaders).sort(([left], [right]) =>
     left.localeCompare(right),
   );
-}
-
-function lazyComponent(loader: VueLoader): Component {
-  return defineAsyncComponent(async () => (await loader()).default);
 }
 
 const COMPONENT_ALIASES: Record<
