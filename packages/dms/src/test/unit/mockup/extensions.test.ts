@@ -1,15 +1,12 @@
 import { expect } from "chai";
-import { z } from "zod";
 import {
-  extensionLayout,
+  type ExtensionSlot,
   extensionMenu,
   extensionOrder,
   menuModule,
-  targetPlaceholder,
+  planExtensions,
 } from "../../../mockup";
-import { sketchRefusals } from "../../../mockup/sketch";
-
-const sketchOptions = z.object({ html: z.string(), css: z.string() });
+import { liveBlock } from "../../helpers/mockup-modules";
 
 interface Extension {
   id: string;
@@ -73,18 +70,122 @@ describe("[unit] mockup page extension ordering", () => {
     expect(ids(groups.before)).to.deep.equal(["both"]);
     expect(groups.after).to.deep.equal([]);
   });
+});
 
-  it("lays the groups out around the target's own blocks, before first, after and end following (fails when the target's slot is not between the before and after groups)", () => {
-    const layout = extensionLayout(
-      extensionOrder([
-        { id: "end" },
-        { id: "after", after: "t" },
-        { id: "before", before: "t" },
+/** The slots as readable text: `page:<id>` for an extending page, the block's key, and a block's children in brackets. */
+function drawnOrder(slots: ExtensionSlot<Extension>[]): string[] {
+  return slots.map((slot) =>
+    slot.kind === "page"
+      ? `page:${slot.page.id}`
+      : slot.slots.length > 0
+        ? `${slot.block.id}[${drawnOrder(slot.slots).join(",")}]`
+        : slot.block.id,
+  );
+}
+
+describe("[unit] mockup page extension plan", () => {
+  const target = {
+    components: [
+      liveBlock("header"),
+      liveBlock("content", [liveBlock("tasks"), liveBlock("notes")]),
+      liveBlock("footer"),
+    ],
+  };
+
+  it("puts each page before or after the own block it anchors on, and the unanchored last (fails when the anchor is read as an index, or a group lands after the wrong block)", () => {
+    const plan = planExtensions(target, [
+      { id: "tail" },
+      { id: "after-header", after: "header" },
+      { id: "before-footer", before: "footer" },
+      { id: "before-header", before: "header" },
+    ]);
+
+    expect(drawnOrder(plan.slots)).to.deep.equal([
+      "page:before-header",
+      "header",
+      "page:after-header",
+      "content[tasks,notes]",
+      "page:before-footer",
+      "footer",
+      "page:tail",
+    ]);
+    expect(plan.unknown).to.deep.equal([]);
+  });
+
+  it("orders pages on one anchor by order, then id, then spec order, whichever side they are on (fails when the sort looks at the side or the spec order)", () => {
+    const plan = planExtensions(target, [
+      { id: "z", before: "footer", order: 1 },
+      { id: "a", before: "footer", order: 1 },
+      { id: "m", before: "footer" },
+      { id: "x-after", after: "footer", order: 2 },
+      { id: "y-after", after: "footer", order: -2 },
+    ]);
+
+    expect(drawnOrder(plan.slots).slice(-6)).to.deep.equal([
+      "page:m",
+      "page:a",
+      "page:z",
+      "footer",
+      "page:y-after",
+      "page:x-after",
+    ]);
+  });
+
+  it("places a dotted anchor around that child inside its block, as the runtime nests it (fails when a nested page leaves its parent block or lands after the wrong sibling)", () => {
+    const plan = planExtensions(target, [
+      { id: "above", before: "content.tasks" },
+      { id: "below", after: "content.tasks" },
+      { id: "last", after: "content.notes" },
+    ]);
+
+    expect(drawnOrder(plan.slots)).to.deep.equal([
+      "header",
+      "content[page:above,tasks,page:below,notes,page:last]",
+      "footer",
+    ]);
+  });
+
+  it("appends a page whose anchor the target lacks, naming the anchors offered where the walk stopped (fails when the page is dropped, or the known anchors are the whole page's)", () => {
+    const plan = planExtensions(target, [
+      { id: "typo", before: "heder" },
+      { id: "deep", after: "content.nope" },
+      { id: "ok", after: "header" },
+    ]);
+
+    expect(drawnOrder(plan.slots)).to.deep.equal([
+      "header",
+      "page:ok",
+      "content[tasks,notes]",
+      "footer",
+      "page:deep",
+      "page:typo",
+    ]);
+    expect(
+      plan.unknown.map(({ page, side, anchor, known }) => [
+        page.id,
+        side,
+        anchor,
+        known,
       ]),
-    );
+    ).to.deep.equal([
+      ["deep", "after", "content.nope", ["content.tasks", "content.notes"]],
+      ["typo", "before", "heder", ["header", "content", "footer"]],
+    ]);
+  });
 
-    expect(ids(layout.pages)).to.deep.equal(["before", "after", "end"]);
-    expect(layout.own).to.equal(1);
+  it("lists the extending pages alone, before group, after group, then the rest, when the project registers no target (fails when the pages are dropped or lose the group order)", () => {
+    const plan = planExtensions(undefined, [
+      { id: "rest" },
+      { id: "after", after: "t" },
+      { id: "before", before: "t" },
+    ]);
+
+    expect(drawnOrder(plan.slots)).to.deep.equal([
+      "page:before",
+      "page:after",
+      "page:rest",
+    ]);
+    expect(plan.unknown).to.deep.equal([]);
   });
 });
 
@@ -115,27 +216,5 @@ describe("[unit] mockup page extension menu", () => {
     expect(extensionMenu("orders.saas", modules)).to.equal("app");
     expect(menuModule("app")).to.equal(undefined);
     expect(menuModule("settings")).to.equal(undefined);
-  });
-});
-
-describe("[unit] mockup extension placeholder", () => {
-  it("is a sketch the frame draws, naming the target (fails when the placeholder holds markup the sketch rules refuse)", () => {
-    const placeholder = targetPlaceholder("settings.workspace.members");
-    const options = sketchOptions.parse(placeholder.options);
-
-    expect(placeholder.type).to.equal("sketch");
-    expect(options.html).to.contain("settings.workspace.members");
-    expect(sketchRefusals(options)).to.deep.equal([]);
-  });
-
-  it("reads as one phrase with the target id as code and no possessive glued to it (fails when the id is followed by a separate 's own blocks' run)", () => {
-    const { html } = sketchOptions.parse(
-      targetPlaceholder("settings.workspace.members").options,
-    );
-
-    expect(html).to.equal(
-      '<div class="own"><span>Blocks of</span><code>settings.workspace.members</code></div>',
-    );
-    expect(html).to.not.contain("'s own");
   });
 });

@@ -5,7 +5,7 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
-import { compileSpecWithModules } from "./compile-modules";
+import { compileSpecWithModules, readsRegistries } from "./compile-modules";
 import {
   CreatedWatcher,
   type MockupCreated,
@@ -41,7 +41,6 @@ import type {
   MockupTenant,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
-import { isCatalogModule } from "./modules";
 import {
   describeWithinBudget,
   type ModuleLoader,
@@ -182,8 +181,8 @@ export class MockupStore {
     readonly mockupsDir: string,
     private readonly livePages?: PageReader,
     private readonly clock: Clock = Date.now,
-    private readonly loadModules: ModuleLoader = (modules) =>
-      loadModuleContext(modules, { describe: describeWithinBudget }),
+    private readonly loadModules: ModuleLoader = (modules, targets) =>
+      loadModuleContext(modules, { describe: describeWithinBudget, targets }),
   ) {
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
@@ -346,9 +345,7 @@ export class MockupStore {
           revision,
           textHash,
           day,
-          ...(read.spec.modules?.some(isCatalogModule) && {
-            registryVersion: version,
-          }),
+          ...(readsRegistries(read.spec) && { registryVersion: version }),
           ...(await compileSpecWithModules(
             name,
             read.spec,

@@ -1,6 +1,8 @@
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import {
+  type RegisteredPage,
   type RegistrySnapshot,
+  readRegisteredPage,
   readRegistrySnapshot,
 } from "../implementations/dms/services";
 import {
@@ -30,11 +32,17 @@ export interface ModuleContext {
   /** The entries of antelope.config.ts that install a catalog module from npm, by catalog id. */
   declarations: ReadonlyMap<string, StoreDeclaration>;
   registry: RegistrySnapshot;
+  /** The pages the project registers that the spec extends, as the real dashboard serves them, by full id. A page no module registers is absent. */
+  live: ReadonlyMap<string, RegisteredPage>;
 }
 
-/** Reads the {@link ModuleContext} a spec's `modules` need. */
+/**
+ * Reads the {@link ModuleContext} a spec's `modules` need, with the pages
+ * `targets` names, the full ids its pages extend, as `live`.
+ */
 export type ModuleLoader = (
   modules: readonly MockupSpecModule[],
+  targets?: readonly string[],
 ) => Promise<ModuleContext>;
 
 const EMPTY_REGISTRY: RegistrySnapshot = {
@@ -51,10 +59,13 @@ export const NO_MODULES: ModuleContext = {
   runtime: [],
   declarations: new Map(),
   registry: EMPTY_REGISTRY,
+  live: new Map(),
 };
 
 /** What a loader does besides reading what the project holds. */
 export interface ModuleLoadOptions {
+  /** The full ids of the pages the spec extends, read from the registries as `live`. */
+  targets?: readonly string[];
   /** Reads the npm description of the catalog modules the spec lists; without it none is read. */
   describe?: (
     entries: readonly StoreCatalogEntry[],
@@ -89,20 +100,31 @@ export async function describeWithinBudget(
   return [...entries];
 }
 
+/** The pages of `targets` the registries hold, by full id. */
+async function readLivePages(
+  targets: readonly string[],
+): Promise<ReadonlyMap<string, RegisteredPage>> {
+  const pages = await Promise.all(
+    [...new Set(targets)].map(readRegisteredPage),
+  );
+  return new Map(pages.flatMap((page) => (page ? [[page.id, page]] : [])));
+}
+
 /**
  * Loads what `modules` are read against. The catalog comes from the store's
  * one loader, the remote `store.catalogUrl` one when it answers. A spec with
- * no module reads nothing, and one with custom modules only reads the
- * catalog alone.
+ * no module reads no catalog, and one with custom modules only reads the
+ * catalog alone. The pages of `targets` are read in every case.
  */
 export async function loadModuleContext(
   modules: readonly MockupSpecModule[],
-  { describe }: ModuleLoadOptions = {},
+  { describe, targets = [] }: ModuleLoadOptions = {},
 ): Promise<ModuleContext> {
-  if (modules.length === 0) return NO_MODULES;
+  const live = await readLivePages(targets);
+  if (modules.length === 0) return { ...NO_MODULES, live };
   const catalog = await loadStoreCatalog();
   const listed = new Set(modules.filter(isCatalogModule));
-  if (listed.size === 0) return { ...NO_MODULES, catalog };
+  if (listed.size === 0) return { ...NO_MODULES, catalog, live };
   const { projectPath } = await GetRuntimeInfo();
   const [described, runtime, declarations] = await Promise.all([
     describe
@@ -122,5 +144,6 @@ export async function loadModuleContext(
     runtime: [...runtime.values()],
     declarations,
     registry: readRegistrySnapshot(),
+    live,
   };
 }

@@ -1,5 +1,5 @@
-import type { MockupExtensionMenu, MockupNode, MockupSpecPage } from "./model";
-import { SKETCH_TYPE } from "./sketch";
+import type { LiveChild } from "../implementations/dms/services";
+import type { MockupExtensionMenu, MockupSpecPage } from "./model";
 
 /** The first segment of a page id that is a module's: where `module.page` ids start. */
 function firstSegment(id: string): string {
@@ -75,47 +75,148 @@ export function extensionOrder<Page extends ExtensionOrdered>(
   };
 }
 
-/** The pages in the order their blocks are drawn: the `before` group, the target's own blocks at `own`, the `after` group, then the `end` group. */
-export interface ExtensionLayout<Page extends ExtensionOrdered> {
-  pages: Page[];
-  /** How many of `pages` come before the target's own blocks. */
-  own: number;
-}
-
-/** `groups` as one run of pages around the target's own blocks. */
-export function extensionLayout<Page extends ExtensionOrdered>(
-  groups: ExtensionGroups<Page>,
-): ExtensionLayout<Page> {
-  return {
-    pages: [...groups.before, ...groups.after, ...groups.end],
-    own: groups.before.length,
-  };
-}
-
-const PLACEHOLDER_CSS =
-  ".own{display:flex;align-items:center;gap:8px;padding:14px 16px;border:1px dashed var(--sketch-border);border-radius:var(--sketch-radius);background:var(--sketch-surface-muted);color:var(--sketch-text-muted)}.own code{font-family:ui-monospace,monospace;font-size:12px;color:var(--sketch-text-strong)}";
-const PLACEHOLDER_HEIGHT = 80;
-const PLACEHOLDER_OPENING = '<div class="own">';
-
-/** Whether a sketch's `html` is the one {@link targetPlaceholder} draws. */
-export function isTargetPlaceholderHtml(html: string | undefined): boolean {
-  return (
-    html?.startsWith(`${PLACEHOLDER_OPENING}<span>Blocks of</span>`) === true
-  );
+/** What a target page's blocks are drawn from: the keys of its own blocks, in order, and the children of each. */
+export interface ExtensionTarget {
+  components: readonly LiveChild[];
 }
 
 /**
- * The node that stands for the target page's own blocks among the extending
- * pages' blocks: a sketch the viewer draws and nothing in the spec holds, so
- * it is never selected, edited or commented.
+ * One place of a target's drawing: an extending page's blocks, or a real
+ * block with what is drawn among its own children.
  */
-export function targetPlaceholder(target: string): MockupNode {
+export type ExtensionSlot<Page extends ExtensionOrdered> =
+  | { kind: "page"; page: Page }
+  | { kind: "block"; block: LiveChild; slots: ExtensionSlot<Page>[] };
+
+/** An anchor the target has no block for, and the anchors it does have in that place. */
+export interface UnknownAnchor<Page extends ExtensionOrdered> {
+  page: Page;
+  side: "before" | "after";
+  anchor: string;
+  /** The anchors the target offers where the walk of `anchor` stopped, dotted: its own block keys, or the children of the block `anchor` reached. */
+  known: string[];
+}
+
+/** What the target page draws with its extensions in: its slots, in the order the real page serves them. */
+export interface ExtensionPlan<Page extends ExtensionOrdered> {
+  slots: ExtensionSlot<Page>[];
+  /** The pages whose anchor the target lacks: they sit at the end of `slots`. */
+  unknown: UnknownAnchor<Page>[];
+}
+
+function sideOf(page: ExtensionOrdered): "before" | "after" | undefined {
+  if (page.before !== undefined) return "before";
+  return page.after === undefined ? undefined : "after";
+}
+
+function anchorOf(page: ExtensionOrdered): string | undefined {
+  return page.before ?? page.after;
+}
+
+function findBlock(
+  blocks: readonly LiveChild[],
+  id: string,
+): LiveChild | undefined {
+  return blocks.find((block) => block.id === id);
+}
+
+/** The block `path` names in `blocks`, the dotted ids of a block and its descendants, or the siblings the walk stopped at. */
+function walkAnchor(
+  blocks: readonly LiveChild[],
+  path: readonly string[],
+): { found: true } | { found: false; known: string[] } {
+  let level = blocks;
+  const reached: string[] = [];
+  for (const id of path) {
+    const block = findBlock(level, id);
+    if (!block) {
+      return {
+        found: false,
+        known: level.map((sibling) => [...reached, sibling.id].join(".")),
+      };
+    }
+    reached.push(id);
+    level = block.children ?? [];
+  }
+  return { found: true };
+}
+
+interface Spot<Page extends ExtensionOrdered> {
+  before: Page[];
+  after: Page[];
+}
+
+/**
+ * How the target page draws once the pages that extend it are installed,
+ * mirroring `assembleLayoutComponents` of the runtime: around each of its
+ * own blocks, the pages anchored `before` it, the block, the pages anchored
+ * `after` it; a dotted anchor lands around that child inside its block; a page
+ * with no anchor goes after the last block. A page whose anchor the target
+ * has no block for goes there too, and is listed in `unknown`. Within one
+ * place, the pages go by {@link extensionOrder}'s tie-break. A target the
+ * project does not register draws the extending pages alone, before group,
+ * after group, then the rest.
+ */
+export function planExtensions<Page extends ExtensionOrdered>(
+  target: ExtensionTarget | undefined,
+  pages: readonly Page[],
+): ExtensionPlan<Page> {
+  if (!target) {
+    const { before, after, end } = extensionOrder(pages);
+    return {
+      slots: [...before, ...after, ...end].map((page) => ({
+        kind: "page",
+        page,
+      })),
+      unknown: [],
+    };
+  }
+  const spots = new Map<string, Spot<Page>>();
+  const end: Page[] = [];
+  const unknown: UnknownAnchor<Page>[] = [];
+  for (const page of pages.toSorted(byPlacement)) {
+    const side = sideOf(page);
+    const anchor = anchorOf(page);
+    if (side === undefined || anchor === undefined) {
+      end.push(page);
+      continue;
+    }
+    const walked = walkAnchor(target.components, anchor.split("."));
+    if (!walked.found) {
+      end.push(page);
+      unknown.push({ page, side, anchor, known: walked.known });
+      continue;
+    }
+    const spot = spots.get(anchor) ?? { before: [], after: [] };
+    spot[side].push(page);
+    spots.set(anchor, spot);
+  }
+  const pageSlot = (page: Page): ExtensionSlot<Page> => ({
+    kind: "page",
+    page,
+  });
+  const around = (
+    block: LiveChild,
+    path: readonly string[],
+  ): ExtensionSlot<Page>[] => {
+    const spot = spots.get(path.join("."));
+    return [
+      ...(spot?.before ?? []).map(pageSlot),
+      {
+        kind: "block",
+        block,
+        slots: (block.children ?? []).flatMap((child) =>
+          around(child, [...path, child.id]),
+        ),
+      },
+      ...(spot?.after ?? []).map(pageSlot),
+    ];
+  };
   return {
-    type: SKETCH_TYPE,
-    options: {
-      html: `${PLACEHOLDER_OPENING}<span>Blocks of</span><code>${target}</code></div>`,
-      css: PLACEHOLDER_CSS,
-      height: PLACEHOLDER_HEIGHT,
-    },
+    slots: [
+      ...target.components.flatMap((block) => around(block, [block.id])),
+      ...end.map(pageSlot),
+    ],
+    unknown,
   };
 }
