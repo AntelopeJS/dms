@@ -9,6 +9,7 @@ import {
   GetDesign,
   UpdateDesign,
 } from "../../../implementations/dms-builder";
+import { designDirectoryFor } from "../../../implementations/dms-builder/engine/design-draft";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
@@ -22,6 +23,7 @@ import {
 import {
   blockUndo,
   createMockup,
+  draftPath,
   folderNames,
   hasDraft,
   linkDraftTo,
@@ -202,5 +204,33 @@ describe("applying a mockup's design draft safely", function () {
     expect(failed).to.equal(true);
     expect(readDesignFile("theme.json")).to.equal(before);
     expect(hasDraft()).to.equal(true);
+  });
+});
+
+describe("the design directory a mockup's compile reads", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(async () => {
+    createDesignFixture();
+    createMockup("shop");
+    expectOk(await UpdateDesign(role("primary", "emerald")), "UpdateDesign");
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("is the mockup's draft while it holds one, and design/ without one, for another name or none (fails when a draft is not read, or a name leads anywhere else)", async () => {
+    const project = designPath("").replace(/\/$/u, "");
+    expect(designDirectoryFor("shop")).to.equal(project);
+    expectOk(
+      await UpdateDesign(role("primary", "violet"), SHOP),
+      "UpdateDesign",
+    );
+
+    expect(designDirectoryFor("shop")).to.equal(draftPath());
+    expect(designDirectoryFor(undefined)).to.equal(project);
+    expect(designDirectoryFor("ghost")).to.equal(project);
+    expect(designDirectoryFor("../design")).to.equal(project);
   });
 });
