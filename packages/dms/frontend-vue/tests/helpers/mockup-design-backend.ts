@@ -52,6 +52,8 @@ export interface FakeDesign {
   writes: DesignWrite[];
   previews: DesignWrite[];
   imports: ImportRead[];
+  /** What the next writes answer instead of merging, as the builder refuses a change. */
+  refusal?: { code: string; detail: string };
   answer: (url: string, init?: { method?: string; body?: unknown }) => object;
 }
 
@@ -170,6 +172,17 @@ function rolesOf(document: DesignDocument): Map<string, string> {
   ]);
 }
 
+const fontToken = z.object({
+  font: z.object({ heading: z.object({ $value: z.array(z.string()) }) }),
+});
+
+function headingFont(document: DesignDocument): string | undefined {
+  const token = fontToken.safeParse(document.tokens.base);
+  return token.success
+    ? token.data.font.heading.$value.map((name) => `"${name}"`).join(", ")
+    : undefined;
+}
+
 const ownInk = z.object({
   ui: z.record(z.string(), z.object({ $value: z.object({ hex: z.string() }) })),
 });
@@ -229,6 +242,10 @@ export function fakeValues(document: DesignDocument): DesignValues {
   light.set(
     "--dms-accent-fill",
     light.get("--ui-color-primary-400") ?? "#000000",
+  );
+  light.set(
+    "--font-heading",
+    headingFont(document) ?? light.get("--font-sans") ?? "",
   );
   const { base, light: lightTokens, dark: darkTokens } = document.tokens;
   const values = Object.fromEntries(light);
@@ -421,6 +438,9 @@ export function fakeDesign(
       if (url !== DESIGN_API || init?.method !== "PATCH")
         return snapshotAnswer(design);
       design.writes.push(body);
+      if (design.refusal !== undefined) {
+        return { ok: false, error: design.refusal };
+      }
       if (body.expectedVersion !== `v${design.version}`) {
         return { ok: false, error: { code: "stale" } };
       }

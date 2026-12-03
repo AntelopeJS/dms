@@ -107,6 +107,7 @@ export const designRefusalSchema = z.object({
   error: z.object({
     code: z.string(),
     message: z.string().optional(),
+    detail: z.string().optional(),
     issues: z
       .array(z.object({ pointer: z.string(), message: z.string() }))
       .optional(),
