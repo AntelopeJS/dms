@@ -3,6 +3,7 @@ import {
   InterfaceFunction,
   RegisteringProxy,
 } from "@antelopejs/interface-core";
+import { registrationOwners } from "./internal/registration-owner";
 
 const HTTP_FORBIDDEN_STATUS = 403;
 
@@ -57,6 +58,7 @@ export namespace internal {
  * table-view data routes.
  */
 export function RegisterTenantAccessGate(info: TenantAccessGateInfo): void {
+  registrationOwners.stamp(info);
   internal.RegisterTenantAccessGate.register(info);
 }
 

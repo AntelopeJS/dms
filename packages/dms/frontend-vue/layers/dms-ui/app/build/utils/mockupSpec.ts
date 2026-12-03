@@ -216,6 +216,26 @@ export function parseNodePointer(
   return { page: Number(page), steps: [Number(root), ...deeper] };
 }
 
+const WARNED_PATTERN =
+  /^\/pages\/(\d+)(\/tree\/\d+(?:\/children\/\d+)*)?(?=\/|$)/;
+
+/**
+ * The page a warning's pointer is on, by index, and the pointer of the node
+ * it is in, when it is in one: `/pages/0/tree/2/options/to` is in the node
+ * `/pages/0/tree/2`, `/pages/0` is on the page alone. Undefined when it is on
+ * no page.
+ */
+export function warnedNode(
+  pointer: string,
+): { page: number; node?: string } | undefined {
+  const match = WARNED_PATTERN.exec(pointer);
+  if (!match) return undefined;
+  const [, page, steps] = match;
+  return steps === undefined
+    ? { page: Number(page) }
+    : { page: Number(page), node: `/pages/${page}${steps}` };
+}
+
 /** The spec pointer of the node at `address`. */
 export function nodePointer(address: MockupNodeAddress): string {
   const [root, ...deeper] = address.steps;

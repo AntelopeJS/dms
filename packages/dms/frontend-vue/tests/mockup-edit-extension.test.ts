@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
+import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
+import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import {
+  flush,
+  mockupPage,
+  mockupState,
+  mountViewer,
+  stubMockupRuntime,
+  type MockupRuntime,
+  type MountedViewer,
+} from "./helpers/mockup-runtime";
+
+const KPI: MockupBlockType = {
+  type: "KpiCard",
+  componentName: "dms-kpi-card",
+  meta: { name: "KPI card", group: "visualization" },
+  config: {
+    title: { type: "string", ui: { label: "Title", group: "content" } },
+  },
+  defaults: {},
+};
+
+const TARGET = "settings.workspace.members";
+
+function spec(): MockupSpecDocument {
+  return {
+    version: 1,
+    pages: [
+      {
+        id: "a",
+        title: "Lead",
+        extends: TARGET,
+        tree: [{ id: "lead-kpi", type: "KpiCard", options: { title: "Lead" } }],
+      },
+      {
+        id: "b",
+        title: "Second",
+        extends: TARGET,
+        tree: [
+          { id: "second-kpi", type: "KpiCard", options: { title: "Second" } },
+        ],
+      },
+    ],
+  };
+}
+
+/** The target drawn once: the lead's block, the placeholder, the second page's block. */
+const STATE = mockupState({
+  pages: [
+    mockupPage({
+      id: "a",
+      title: "Lead",
+      place: { kind: "extension", target: TARGET, menu: "settings" },
+      options: {},
+      tree: [],
+      paths: { "block-0": "/pages/0/tree/0", "block-2": "/pages/1/tree/0" },
+    }),
+  ],
+});
+const RECTS = [
+  { path: "block-0", rect: { x: 0, y: 40, width: 400, height: 100 } },
+  { path: "block-2", rect: { x: 0, y: 260, width: 400, height: 100 } },
+];
+
+let runtime: MockupRuntime;
+let viewer: MountedViewer;
+
+beforeEach(async () => {
+  runtime = stubMockupRuntime({
+    spec: spec(),
+    blocks: [KPI],
+    query: { name: "demo", page: "a" },
+  });
+  viewer = await mountViewer();
+  await viewer.publish("state", STATE);
+  await viewer.say({ type: "ready" });
+});
+
+afterEach(() => {
+  viewer.unmount();
+  vi.unstubAllGlobals();
+});
+
+describe("edit mode on a page that merges several extensions", () => {
+  it("keeps the inspector on a block of a page that does not lead the target after an edit (fails when a selection outside the lead's spec index is dropped)", async () => {
+    await viewer.say({ type: "select", path: "block-2" });
+    await viewer.say({ type: "layout", blocks: RECTS });
+    const field = () =>
+      viewer.host.querySelector<HTMLInputElement>(
+        "[data-dms-mockup-field=title] input",
+      );
+    const input = field();
+    if (!input) throw new Error("no title field");
+    expect(input.value).toBe("Second");
+    input.value = "Renamed";
+    input.dispatchEvent(new Event("input"));
+    await new Promise((resolve) =>
+      setTimeout(resolve, MOCKUP_WRITE_DELAY_MS + 50),
+    );
+    await flush();
+    expect(runtime.file.spec.pages[1]?.tree[0]?.options?.title).toBe("Renamed");
+    expect(field()?.value).toBe("Renamed");
+  });
+});

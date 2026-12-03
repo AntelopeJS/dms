@@ -23,6 +23,7 @@ function page(data: JsonValue): JsonValue {
       {
         id: "home",
         title: "Home",
+        description: "The home page.",
         fixtures: { data },
         tree: [sketch("<p>a</p>")],
       },
@@ -48,7 +49,12 @@ async function patchedData(
     { mockup: NAME, patch: operations },
     writeAnswerSchema,
   );
-  expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+  expect(result).to.deep.equal({
+    ok: true,
+    done: true,
+    errors: [],
+    warnings: [],
+  });
   return dataSchema.parse(JSON.parse(await workspace.specBytes())).pages[0]
     .fixtures.data;
 }
@@ -266,7 +272,12 @@ function writesPatchedSpec(): void {
         ),
       })
       .parse(JSON.parse(text));
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
     expect(written.title).to.equal("Desk");
     expect(written.pages[0].tree.map((node) => node.options)).to.deep.equal([
       { html: "<p>two</p>", height: 120 },

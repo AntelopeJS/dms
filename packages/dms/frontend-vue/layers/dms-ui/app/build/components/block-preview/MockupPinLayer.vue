@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
-import type { MockupAnnotationStatus } from "../../utils/mockup";
+import type { MockupAnnotationStatus } from "../../utils/mockupAnnotations";
 import type { FramePoint } from "../../utils/mockupPins";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import MockupPinCard from "./MockupPinCard.vue";

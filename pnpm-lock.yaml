@@ -484,8 +484,8 @@ importers:
         specifier: ~1.25.0
         version: 1.25.2(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: '>=0.11.17 <0.12.0'
-        version: 0.11.17(@antelopejs/core@1.25.2(mocha@12.0.3))
+        specifier: 0.11.17-next.361.g259e039
+        version: 0.11.17-next.361.g259e039(@antelopejs/core@1.25.2(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: '>=0.10.15 <0.11.0'
         version: 0.10.18(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(mongodb-memory-server@11.4.0)(oxfmt@0.80.0)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@26.6.11))
@@ -575,8 +575,8 @@ importers:
         specifier: ~1.25.0
         version: 1.25.2(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: '>=0.11.17 <0.12.0'
-        version: 0.11.17(@antelopejs/core@1.25.2(mocha@12.0.3))
+        specifier: 0.11.17-next.361.g259e039
+        version: 0.11.17-next.361.g259e039(@antelopejs/core@1.25.2(mocha@12.0.3))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
@@ -708,8 +708,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-frontend@0.11.17':
-    resolution: {integrity: sha512-JEQwvgq78+Nj7DVI5H3E3seybziZV8EK08ifNYrsX9RuJh3pvH6c1ejF+Oq2DeDHEd6OH9bN7yYy7CBTwb/Mcg==}
+  '@antelopejs/dms-frontend@0.11.17-next.361.g259e039':
+    resolution: {integrity: sha512-bb7/U6d6WMG35YaTuYcySqcGd6gv8qod9OQ1SqDQ868j7ErYgnxKDRo3uys6TdmisfB7Xw2JwL6diSzrwlaRPA==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -7548,7 +7548,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-frontend@0.11.17(@antelopejs/core@1.25.2(mocha@12.0.3))':
+  '@antelopejs/dms-frontend@0.11.17-next.361.g259e039(@antelopejs/core@1.25.2(mocha@12.0.3))':
     dependencies:
       '@antelopejs/core': 1.25.2(mocha@12.0.3)
       '@intlify/message-compiler': 11.4.24

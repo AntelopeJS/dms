@@ -8,21 +8,26 @@ import { parseMockupSummary, type MockupSummary } from "../utils/mockup";
 import { dispatchMockupAssistantPrompt } from "../utils/mockupHandoff";
 import MockupCard from "./MockupCard.vue";
 import {
+  createMockup,
   deleteMockup,
   duplicateMockup,
+  type MockupCreateRequest,
   type MockupRenameRequest,
   releaseVanishedMockupCaptures,
   renameMockup,
 } from "./manage";
+import MockupCreateModal from "./MockupCreateModal.vue";
 import MockupRenameModal from "./MockupRenameModal.vue";
 import { resyncFromPage } from "./resync";
 
 /**
  * The display of the Mockups page: a "New mockup" card first, then one card
  * per mockup. A card opens the mockup's viewer and has a menu to rename, copy
- * or delete it. The new mockup card hands the AI assistant a starter request,
- * and shows it to copy when no assistant takes it. Once mounted, it releases
- * the Overview's captures of every mockup the full list no longer names.
+ * or delete it. The new mockup card opens a form that creates the mockup and
+ * opens its viewer; the form's assistant button hands the AI assistant a
+ * starter request instead, and shows it to copy when no assistant takes it.
+ * Once mounted, it releases the Overview's captures of every mockup the full
+ * list no longer names.
  */
 const props = defineProps<{ context: TableViewDisplayContext }>();
 
@@ -41,6 +46,8 @@ const router = useDmsRouter();
 const resyncing = ref<string>();
 const renaming = shallowRef<MockupSummary>();
 const isRenaming = ref(false);
+const isNewOpen = ref(false);
+const isCreating = ref(false);
 /** The request no assistant claimed, shown for the developer to copy. */
 const unclaimed = shallowRef<string>();
 
@@ -55,6 +62,11 @@ function labelOf(mockup: MockupSummary): string {
 }
 
 function newMockup(): void {
+  isNewOpen.value = true;
+}
+
+function askAssistant(): void {
+  isNewOpen.value = false;
   const prompt = t("dms.mockup.new_prompt");
   const isClaimed = dispatchMockupAssistantPrompt({
     prompt,
@@ -63,8 +75,25 @@ function newMockup(): void {
   if (!isClaimed) unclaimed.value = `${prompt.trimEnd()}${STARTER_ELLIPSIS}`;
 }
 
+function viewerOf(name: string): string {
+  return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
+}
+
 function open(mockup: MockupSummary): void {
-  void router.push(`${VIEWER_PATH}?name=${encodeURIComponent(mockup.name)}`);
+  void router.push(viewerOf(mockup.name));
+}
+
+async function create(request: MockupCreateRequest): Promise<void> {
+  isCreating.value = true;
+  try {
+    const name = await createMockup($authFetch, request);
+    isNewOpen.value = false;
+    await router.push(viewerOf(name));
+  } catch (error) {
+    presentError(error, { fallbackKey: "dms.mockup.new_failed" });
+  } finally {
+    isCreating.value = false;
+  }
 }
 
 async function resync(mockup: string, path: string): Promise<void> {
@@ -209,6 +238,12 @@ async function remove(mockup: MockupSummary): Promise<void> {
       v-model:mockup="renaming"
       :saving="isRenaming"
       @submit="rename"
+    />
+    <MockupCreateModal
+      v-model:open="isNewOpen"
+      :saving="isCreating"
+      @submit="create"
+      @assistant="askAssistant"
     />
     <MockupPromptModal v-model:prompt="unclaimed" />
   </div>

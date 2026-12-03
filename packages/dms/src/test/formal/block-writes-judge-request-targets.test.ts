@@ -59,6 +59,8 @@ const NO_BLOCK_OPTIONS = [
   "mockup_write_spec",
   "mockup_patch_spec",
   "mockup_from_page",
+  "mockup_export_pdf",
+  "mockup_install_modules",
 ] as const;
 
 type BlockWriter = (typeof BLOCK_WRITERS)[number];
