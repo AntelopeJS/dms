@@ -25,8 +25,8 @@ interface CanvasTool {
  * its level and in, and fit, of the Overview's camera while it shows and of
  * the page's zoom otherwise, and the design system chip. The page's width
  * and Real data are in the top bar's menu. It shows in Preview too, where
- * the comment tool still drops a pin, and hides while the DB explorer covers
- * the canvas.
+ * the comment tool still drops a pin, and hides in Pages over the empty state
+ * and while the DB explorer covers the canvas.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
@@ -40,12 +40,15 @@ const {
   isOverview,
   database,
   overview,
+  isEmpty,
 } = props.workbench;
 const { isPlacing } = props.workbench.pins;
 const { pageZoom, scale } = props.workbench.frame;
 
 const isPages = computed(() => mode.value === "pages");
-const isShown = computed(() => !isPages.value || !database.isOpen.value);
+const isShown = computed(
+  () => !isPages.value || (!isEmpty.value && !database.isOpen.value),
+);
 
 function historyTools(): CanvasTool[] {
   const canUndo = isPages.value
