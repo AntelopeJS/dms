@@ -179,6 +179,19 @@ function openMockup(
   return { project, open: followProject(mockup, project) };
 }
 
+/**
+ * The design directory a compile for `mockup` reads: its draft, following
+ * `design/`, or `design/` when the mockup holds none, when the name is not
+ * a mockup's, or with no mockup.
+ */
+export function designDirectoryFor(mockup: string | undefined): string {
+  if (mockup === undefined) return designDirectory();
+  const opened = openMockup(mockup);
+  return "ok" in opened || opened.open === undefined
+    ? designDirectory()
+    : draftDirectory(mockup);
+}
+
 export async function getDesignDraft(
   mockup: string,
 ): Promise<OpResult<DesignStructure>> {
