@@ -14,7 +14,6 @@ export {
   type ColorSpace,
   type ColorValue,
 } from "./color";
-export { chromeCss } from "./chrome";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export {
   type AtomCompound,

@@ -177,8 +177,6 @@ Each setting takes a step: `padX` and `padY` a Tailwind spacing step (`3` is `ca
 
 `onColours` declares the variables that hold text on a fill, each with its `fill` and the `inks` to try, such as `--ui-on-success` on `var(--ui-color-success-500)` with `var(--ui-color-success-950)`, then `var(--ui-color-success-50)`. In light and in dark, at normal and at increased contrast, the compiler writes the first ink that reads at 4.5:1 or more on the fill, else `#000000` or `#ffffff`, whichever reads better, which always reaches 4.5:1. The ink is written in `:root`, and again in the dark or increased-contrast block that chooses another one. A token of the variable is a design system's own ink and wins, also one below 4.5:1. A fill with no opaque value is an issue, since no ink can be checked on it.
 
-`chromeCss(dms)` returns the rule that keeps the mockup editor's chrome on the DMS default corners: `--ui-radius`, `--radius-xs` to `--radius-xl` and the `--dms-radius-*` variables, resolved from the default, on each element marked `data-dms-chrome`. The dashboard's stylesheet ends with it, so a project's radius stops at the chrome, while a design surface inside it declares the project's own.
-
 `resolveDesign(sources, input)` returns the tokens the resolver gives one input, each with its type, value, CSS variable and CSS text: a token set only in `light` is not among the dark ones.
 
 ### What each context holds
