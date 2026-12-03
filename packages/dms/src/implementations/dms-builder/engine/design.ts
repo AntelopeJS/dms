@@ -33,6 +33,11 @@ import {
   orphanedFontFiles,
 } from "./design-fonts";
 import {
+  downloadGoogleFonts,
+  orphanedGoogleFontFiles,
+  requestedGoogleFamilies,
+} from "./design-google-fonts";
+import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
   DESIGN_DIRECTORY,
@@ -304,6 +309,7 @@ interface PlannedUpdate {
   texts: ReadonlyMap<string, string | null>;
   logos: StagedDesignLogos | undefined;
   source: DesignSource | undefined;
+  googleFamilies: string[];
   before: CompiledDesign | readonly DesignIssue[];
   after: CompiledDesign;
 }
@@ -330,9 +336,24 @@ function planUpdate(
     texts,
     logos: brand?.logos,
     source,
+    googleFamilies: requestedGoogleFamilies(
+      priorSource(document),
+      source,
+      dms.sources,
+      files.directory,
+    ),
     before: compileOver(dms, () => parseTexts(files.texts)),
     after,
   };
+}
+
+function priorSource(document: DesignDocument): DesignSource | undefined {
+  try {
+    return parseTexts(documentTexts(document));
+  } catch (error) {
+    if (error instanceof DesignError) return undefined;
+    throw error;
+  }
 }
 
 function writeUpdate(
@@ -351,6 +372,7 @@ function writeUpdate(
   for (const orphan of [
     ...(plan.logos?.removals ?? []),
     ...orphanedFontFiles(fonts, files.directory),
+    ...orphanedGoogleFontFiles(plan.source, files.directory),
   ]) {
     batch.stageRemoval(orphan);
   }
@@ -427,11 +449,22 @@ export async function updateDesign(
     providedFonts(migration),
   );
   if (isString(fontFiles)) return unsupported(fontFiles);
+  const googleFiles = await downloadGoogleFonts(
+    plan.googleFamilies,
+    open.files.directory,
+  );
+  if (isString(googleFiles)) return unsupported(googleFiles);
   const settled = readDesignFiles();
   if (settled.version !== open.files.version) return staleError(settled);
   const layerStale = layerStaleError(migration, settled.version);
   if (layerStale !== undefined) return layerStale;
-  const changes = writeUpdate(open.files, plan, fonts, fontFiles, migration);
+  const changes = writeUpdate(
+    open.files,
+    plan,
+    fonts,
+    [...fontFiles, ...googleFiles],
+    migration,
+  );
   Logging.Info(
     `[DMS] design/ updated (${changes.length} files): ${update.action}`,
   );

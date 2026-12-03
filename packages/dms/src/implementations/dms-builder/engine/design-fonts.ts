@@ -82,7 +82,7 @@ function fontDirectory(designDirectory: string): string {
   return path.join(designDirectory, FONT_DIRECTORY);
 }
 
-function faceProblem(bytes: Buffer): string | undefined {
+export function faceProblem(bytes: Buffer): string | undefined {
   if (bytes.length === 0 || bytes.length > MAX_FACE_BYTES) {
     return `holds ${bytes.length} bytes, not between 1 byte and ${MAX_FACE_BYTES / 1024 / 1024} MiB`;
   }
@@ -91,7 +91,7 @@ function faceProblem(bytes: Buffer): string | undefined {
     : "is not a WOFF2 font";
 }
 
-function licenseProblem(bytes: Buffer): string | undefined {
+export function licenseProblem(bytes: Buffer): string | undefined {
   return bytes.length <= MAX_LICENSE_BYTES &&
     bytes.toString("utf8").includes(OFL_NAME)
     ? undefined
@@ -125,14 +125,41 @@ function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
   ]);
 }
 
-async function download(url: string): Promise<Buffer | string> {
+export function httpFailure(status: number): string {
+  return `HTTP ${status}`;
+}
+
+async function boundedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<Buffer | string> {
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.byteLength;
+    if (length > maxBytes) return `more than ${maxBytes} bytes`;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** Downloads a file of at most `maxBytes`, following no redirect; answers its bytes, or why it could not. */
+export async function download(
+  url: string,
+  {
+    headers,
+    maxBytes = MAX_FACE_BYTES,
+  }: { headers?: Record<string, string>; maxBytes?: number } = {},
+): Promise<Buffer | string> {
   try {
     const response = await fetch(url, {
+      headers,
+      redirect: "error",
       signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     });
     return response.ok
-      ? Buffer.from(await response.arrayBuffer())
-      : `HTTP ${response.status}`;
+      ? await boundedBody(response, maxBytes)
+      : httpFailure(response.status);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

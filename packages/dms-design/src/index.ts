@@ -26,6 +26,16 @@ export {
   HOSTED_FONTS,
   type HostedFont,
 } from "./hosted-fonts";
+export {
+  type FaceWeights,
+  type GoogleFontFace,
+  googleFontFace,
+  googleFontFileName,
+  googleFontLicenseName,
+  isGoogleFontFamilyName,
+  type LeadingFontFamily,
+  leadingFontFamilies,
+} from "./google-fonts";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
 export {
   type DesignReader,
