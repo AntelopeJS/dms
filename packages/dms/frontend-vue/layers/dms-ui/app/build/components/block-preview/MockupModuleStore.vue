@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DMS_CARD } from "../../atoms/card";
+import { atomTheme } from "../../atoms/themeOverride";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestPreviewPage,
@@ -26,6 +28,7 @@ const props = defineProps<{ modules: readonly PreviewStoreModule[] }>();
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const sidebarWidgets = useRegisteredSidebarWidgets();
+const cardUi = atomTheme("card", DMS_CARD);
 const installer = useStoreModuleInstaller();
 
 const MODULES_ROOT = "/modules";
@@ -68,8 +71,11 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         v-for="module in props.modules"
         :key="module.id"
         role="listitem"
-        class="dms-card relative flex min-h-[228px] flex-col gap-3 p-4 text-start"
-        :class="canOpen(module) ? 'dms-card--interactive' : ''"
+        :class="
+          cardUi({ interactive: canOpen(module) }).root({
+            class: 'relative flex min-h-[228px] flex-col gap-3 p-4 text-start',
+          })
+        "
         :data-dms-mockup-store-module="module.id"
         :data-dms-mockup-store-installed="module.installed ? 'true' : 'false'"
       >
