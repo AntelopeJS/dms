@@ -1,11 +1,34 @@
-import { computed, nextTick, ref, watch, type Ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch, type Ref } from "vue";
 import { detach } from "../detach";
 import { previewInspectMessage } from "../../utils/blockPreviewMessages";
 import type { MockupEditing } from "./useMockupEditing";
 import type { MockupPins } from "./useMockupPins";
 import type { PreviewFrame } from "./usePreviewFrame";
 
+/** `sessionStorage` key of whether the viewer of mockup `name` is in Preview. */
+export const mockupPreviewingStorageKey = (name: string): string =>
+  `dms-mockup-previewing:${name}`;
+
+function readPreviewing(name: string): boolean {
+  try {
+    return sessionStorage.getItem(mockupPreviewingStorageKey(name)) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function storePreviewing(name: string, isOn: boolean): void {
+  try {
+    if (isOn) sessionStorage.setItem(mockupPreviewingStorageKey(name), "true");
+    else sessionStorage.removeItem(mockupPreviewingStorageKey(name));
+  } catch {
+    return;
+  }
+}
+
 interface ToolModesOptions {
+  /** The mockup's name, which the tab keeps its Preview under. */
+  name: string;
   editing: MockupEditing;
   pins: MockupPins;
   isOverview: Readonly<Ref<boolean>>;
@@ -15,22 +38,28 @@ interface ToolModesOptions {
 }
 
 /**
- * The modes the canvas is in, which exclude one another: Preview hands every
- * click to the page, so no block stays selected and no tool stays armed; a
- * block armed and the comment tool never are both; the Overview places no
- * block and leaves Preview, to comment on every page, and gives the focus
- * back to the page once it shows again.
+ * The modes the canvas is in: Preview hands every click to the page, so no
+ * block stays selected or armed, while the comment tool works in it and its
+ * click, once armed, is what a pin takes; a block armed and the comment tool
+ * never are both; the Overview places no block and leaves Preview, to comment
+ * on every page, and gives the focus back to the page once it shows again.
+ * The tab keeps Preview, read once mounted, so a reload, such as the one the
+ * dev server makes once an install adds a module's frontend, leaves the
+ * viewer in the mode it was in.
  */
 export function useMockupToolModes(options: ToolModesOptions) {
   const { editing, pins, post } = options;
   const isPreviewing = ref(false);
+  onMounted(() => {
+    isPreviewing.value =
+      !options.isOverview.value && readPreviewing(options.name);
+  });
 
   watch(isPreviewing, (isOn) => {
+    storePreviewing(options.name, isOn);
     if (isOn) {
       editing.selection.value = undefined;
       editing.cancelPlacing();
-      pins.cancel();
-      pins.isPlacing.value = false;
     }
     post(previewInspectMessage(!isOn));
   });

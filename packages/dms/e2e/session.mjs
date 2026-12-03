@@ -31,8 +31,8 @@ export function adminCredentials(state) {
 }
 
 /**
- * A password the DMS policy accepts: an uppercase letter, a digit and one of
- * `@$!%*?&`, at least eight characters.
+ * A password the DMS policy accepts: an uppercase letter, a digit and a
+ * special character, at least eight characters.
  *
  * @returns {string} The password
  */
