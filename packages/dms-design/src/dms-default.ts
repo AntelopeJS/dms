@@ -28,6 +28,7 @@ const FORMULAS: Formulas = {
   base: {
     "--default-font-family": "var(--font-sans)",
     "--default-mono-font-family": "var(--font-mono)",
+    "--font-heading": "var(--font-sans)",
   },
   light: {
     "--dms-success-tint":
@@ -188,6 +189,8 @@ const FORMULAS: Formulas = {
 };
 
 const PUBLIC_FORMULAS = {
+  "--font-heading":
+    "The font of page titles and headings, h1 to h3: the body font until a font.heading token sets one.",
   "--ui-primary":
     "Text, icons and rings in the primary color on the default surfaces.",
   "--ui-success": "Text and icons that say success.",

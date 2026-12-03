@@ -83,6 +83,7 @@ const PUBLIC_CONTRACT = [
   "--dms-surface-card",
   "--dms-warning-line",
   "--dms-warning-tint",
+  "--font-heading",
   "--font-mono",
   "--font-sans",
   "--font-weight-medium",
