@@ -1,3 +1,10 @@
+import { z } from "zod";
+import {
+  defaultMockupsDir,
+  mockupNameSchema,
+  parseSpecObject,
+  readSpecText,
+} from "../../mockup";
 import type { BrowserContext, Frame, Page } from "./playwright";
 import { type ProbedBlock, probePage } from "./page-probe";
 import type {
@@ -17,8 +24,31 @@ const HTTP_NOT_FOUND = 404;
 /** The mockup page a run compares the page with. */
 export interface MockupTarget {
   name: string;
-  /** The mockup page id; the viewer's first page when absent. */
+  /** The mockup page id; the mockup's first page when absent. */
   page?: string;
+}
+
+const firstPageSchema = z.object({
+  pages: z.array(z.object({ id: z.string() })).min(1),
+});
+
+/**
+ * `target` with its page named: the first page of the mockup's spec in
+ * `mockupsDir` when the caller named none, since the viewer opens its
+ * Overview, not a page, when its URL names none. Unchanged when the spec
+ * cannot be read.
+ */
+export async function namedPageTarget(
+  mockupsDir: string,
+  target: MockupTarget,
+): Promise<MockupTarget> {
+  if (target.page !== undefined) return target;
+  const name = mockupNameSchema.safeParse(target.name);
+  if (!name.success) return target;
+  const text = await readSpecText(mockupsDir, name.data);
+  const spec = text === undefined ? undefined : parseSpecObject(text);
+  const first = firstPageSchema.safeParse(spec).data?.pages[0];
+  return first ? { ...target, page: first.id } : target;
 }
 
 function viewerUrl(origin: string, target: MockupTarget): string {
@@ -153,10 +183,11 @@ export function compareDrawn(
 export async function compareWithMockup(
   context: BrowserContext,
   origin: string,
-  target: MockupTarget,
+  asked: MockupTarget,
   pageBlocks: RenderedBlock[],
   viewport: Viewport,
 ): Promise<MockupComparison> {
+  const target = await namedPageTarget(defaultMockupsDir(), asked);
   const page = await context.newPage();
   try {
     await page.setViewportSize({
