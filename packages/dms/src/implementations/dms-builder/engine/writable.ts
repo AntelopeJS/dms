@@ -380,15 +380,17 @@ export class Transaction {
     this.project.removeSourceFile(sourceFile);
   }
 
+  /**
+   * The project's diagnostics and each written file's imports of another module's sources. The
+   * typecheck runs first: it builds the program that resolving the imports then reuses.
+   */
   public typecheckErrors(): TypecheckError[] {
     typechecks += 1;
     const written = [...this.touched.values()]
       .filter((entry) => entry.kind !== "delete")
       .flatMap((entry) => this.project.getSourceFile(entry.path) ?? []);
-    return [
-      ...written.flatMap(foreignImports),
-      ...relevantDiagnostics(this.project),
-    ];
+    const diagnostics = relevantDiagnostics(this.project);
+    return [...written.flatMap(foreignImports), ...diagnostics];
   }
 
   /**
