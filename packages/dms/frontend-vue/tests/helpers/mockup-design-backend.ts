@@ -21,7 +21,13 @@ const group = z.record(z.string(), json);
 const writeBody = z.object({
   action: z.string().default(""),
   theme: group.optional(),
-  tokens: z.object({ base: group.optional() }).optional(),
+  tokens: z
+    .object({
+      base: group.optional(),
+      light: group.optional(),
+      dark: group.optional(),
+    })
+    .optional(),
   vision: z.string().nullable().optional(),
   expectedVersion: z.string().optional(),
   color: z.string().optional(),
@@ -164,7 +170,39 @@ function rolesOf(document: DesignDocument): Map<string, string> {
   ]);
 }
 
-/** The values a document compiles to here: each palette's steps as its tokens hold them, each role's steps its palette's, white ink on every fill. */
+const ownInk = z.object({
+  ui: z.record(z.string(), z.object({ $value: z.object({ hex: z.string() }) })),
+});
+
+function ownInks(tokens: DesignJsonObject): Map<string, string> {
+  const own = ownInk.safeParse(tokens);
+  if (!own.success) return new Map();
+  return new Map(
+    Object.entries(own.data.ui)
+      .filter(([name]) => name.startsWith("on-"))
+      .map(([name, token]) => [`--ui-${name}`, token.$value.hex]),
+  );
+}
+
+function luminance(hex: string): number {
+  const channel = (start: number) => {
+    const unit = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+function inkOn(fill: string): string {
+  const light = luminance(fill);
+  return (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) ? "#000000" : "#ffffff";
+}
+
+/**
+ * The values a document compiles to here, at either contrast: each
+ * palette's steps as its tokens hold them, each role's steps its palette's,
+ * on each fill black or white, whichever reads better on its 500, unless the
+ * project sets that ink in the scheme's tokens.
+ */
 export function fakeValues(document: DesignDocument): DesignValues {
   const palettes = palettesOf(document);
   const light = new Map([
@@ -184,15 +222,28 @@ export function fakeValues(document: DesignDocument): DesignValues {
     const steps = palettes.get(palette) ?? allSteps("#000000");
     for (const [step, hex] of steps)
       light.set(`--ui-color-${role}-${step}`, hex);
-    light.set(`--ui-${role}`, steps.get("500") ?? "#000000");
-    light.set(`--ui-on-${role}`, "#ffffff");
+    const fill = steps.get("500") ?? "#000000";
+    light.set(`--ui-${role}`, fill);
+    light.set(`--ui-on-${role}`, inkOn(fill));
   }
   light.set(
     "--dms-accent-fill",
     light.get("--ui-color-primary-400") ?? "#000000",
   );
+  const { base, light: lightTokens, dark: darkTokens } = document.tokens;
   const values = Object.fromEntries(light);
-  return { light: values, dark: { ...values } };
+  return {
+    light: {
+      ...values,
+      ...Object.fromEntries(ownInks(base)),
+      ...Object.fromEntries(ownInks(lightTokens)),
+    },
+    dark: {
+      ...values,
+      ...Object.fromEntries(ownInks(base)),
+      ...Object.fromEntries(ownInks(darkTokens)),
+    },
+  };
 }
 
 function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
@@ -203,8 +254,9 @@ function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
     ...(written !== null && written !== undefined && { vision: written }),
     theme: mergeGroup(document.theme, body.theme),
     tokens: {
-      ...document.tokens,
       base: mergeGroup(document.tokens.base, body.tokens?.base),
+      light: mergeGroup(document.tokens.light, body.tokens?.light),
+      dark: mergeGroup(document.tokens.dark, body.tokens?.dark),
     },
   };
 }
@@ -301,11 +353,15 @@ function snapshotAnswer(design: FakeDesign) {
         compiled: {
           colors: Object.fromEntries(rolesOf(design.document)),
           values: fakeValues(design.document),
+          increasedContrast: fakeValues(design.document),
         },
       },
       publicVariables: [
         { name: "--ui-radius", type: "dimension" },
         { name: "--dms-accent-fill" },
+        ...[...DEFAULT_ROLES.keys()]
+          .filter((role) => role !== "neutral")
+          .map((role) => ({ name: `--ui-on-${role}` })),
       ],
       hostedFonts: ["Inter"],
     },
@@ -348,12 +404,19 @@ export function fakeDesign(
           ),
         };
       }
-      if (url === `${DESIGN_API}/preview`) {
-        design.previews.push(body);
+      if (url === `${DESIGN_API}/export`) {
         return {
           ok: true,
-          data: { values: fakeValues(merged(design.document, body)) },
+          data: {
+            dtcg: `${JSON.stringify({ $extensions: { theme: design.document.theme } })}\n`,
+            markdown: "# Design system\n",
+          },
         };
+      }
+      if (url === `${DESIGN_API}/preview`) {
+        design.previews.push(body);
+        const values = fakeValues(merged(design.document, body));
+        return { ok: true, data: { values, increasedContrast: values } };
       }
       if (url !== DESIGN_API || init?.method !== "PATCH")
         return snapshotAnswer(design);

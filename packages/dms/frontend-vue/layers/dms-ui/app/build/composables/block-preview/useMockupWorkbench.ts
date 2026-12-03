@@ -1,12 +1,25 @@
 import { watchDebounced } from "@vueuse/core";
-import { computed, onMounted, ref, shallowRef, type Ref } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+  type Ref,
+} from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
-import type { DesignScheme } from "../../utils/designSystem";
+import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
+import {
+  schemeDeclarations,
+  selfContained,
+} from "../../utils/schemeDeclarations";
 import { currentSketchScheme } from "../../utils/sketch";
 import { useDesignStart } from "./useDesignStart";
+import { useDesignHealth } from "./useDesignHealth";
 import { useDesignSystem } from "./useDesignSystem";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupDatabase } from "./useMockupDatabase";
@@ -156,14 +169,24 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
     logoUrl: (scheme) => appConfig.branding?.logo?.default[scheme],
   });
   const canvasScheme = ref<DesignScheme>("light");
+  const declarations = shallowRef<DesignValues>({ light: {}, dark: {} });
+  const scanStylesheets = () =>
+    (declarations.value = schemeDeclarations(globalThis.document.styleSheets));
   onMounted(() => {
     canvasScheme.value = currentSketchScheme();
+    scanStylesheets();
     design.load().catch(() => undefined);
   });
+  watch(design.snapshot, () => nextTick(scanStylesheets));
+  const canvasValues = computed(
+    () =>
+      design.shown.value &&
+      selfContained(declarations.value, design.shown.value),
+  );
   const { mode, component } = route;
   const components = useComponentsCanvas({ name, mode, component });
   const designStart = useDesignStart(design, $authFetch);
-  return { mode, canvasScheme, design, components, designStart };
+  return { mode, canvasScheme, design, components, designStart, canvasValues };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
@@ -399,7 +422,7 @@ function useWorkbenchCanvas(
   };
 }
 
-/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system, and what the Pages mode edits and draws. */
+/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system and its health, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
   const route = useMockupRoutePage();
   const studio = useWorkbenchDesign(options.name, route);
@@ -407,10 +430,23 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     edits.editing.settle(),
   );
   const edits = useWorkbenchEditing(options, mockup, studio);
+  const health = useDesignHealth({
+    design: studio.design,
+    canvasValues: studio.canvasValues,
+    issues: mockup.issues,
+    warnings: mockup.warnings,
+    mode: studio.mode,
+    canvasScheme: studio.canvasScheme,
+    spec: mockup.spec,
+    requestedPage: mockup.requestedPage,
+    openPage: mockup.openPage,
+    selection: edits.editing.selection,
+  });
   return {
     ...studio,
     ...mockup,
     ...edits,
+    health,
     ...useWorkbenchCanvas(mockup, edits, studio),
   };
 }

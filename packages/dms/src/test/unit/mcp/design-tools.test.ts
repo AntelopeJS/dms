@@ -32,6 +32,7 @@ const DesignAnswerSchema = z.object({
     compiled: z.object({
       colors: z.record(z.string(), z.string()),
       values: z.object({ light: ValuesSchema, dark: ValuesSchema }),
+      increasedContrast: z.object({ light: ValuesSchema, dark: ValuesSchema }),
     }),
     version: z.string(),
   }),
@@ -84,19 +85,25 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     destroyDesignFixture();
   });
 
-  it("design_get reads a project without design/ as the DMS default, and answers the values it is asked for alone", async () => {
+  it("design_get reads a project without design/ as the DMS default, and answers the values it is asked for alone, at either contrast", async () => {
     const bare = await callTool("design_get", {});
     expect(bare.isError, bare.text).to.equal(false);
     const design = DesignAnswerSchema.parse(JSON.parse(bare.text)).data;
     expect(design.exists).to.equal(false);
     expect(design.compiled.colors.primary).to.equal("dms");
     expect(design.compiled.values).to.deep.equal({ light: {}, dark: {} });
+    expect(design.compiled.increasedContrast).to.deep.equal({
+      light: {},
+      dark: {},
+    });
     const asked = await callTool("design_get", {
       variables: ["--ui-bg", "--ui-text-*"],
     });
-    const { values } = DesignAnswerSchema.parse(JSON.parse(asked.text)).data
-      .compiled;
+    const { values, increasedContrast } = DesignAnswerSchema.parse(
+      JSON.parse(asked.text),
+    ).data.compiled;
     expect(values.light["--ui-bg"]).to.equal("#ffffff");
+    expect(Object.keys(increasedContrast.dark)).to.include("--ui-bg");
     expect(values.dark["--ui-bg"]).to.equal("#10151a");
     expect(
       Object.keys(values.light).every(

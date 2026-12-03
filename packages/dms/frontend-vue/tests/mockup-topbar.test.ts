@@ -44,7 +44,7 @@ describe("the top bar", () => {
 
     expect(left?.querySelector("[data-dms-mockup-back]")).not.toBeNull();
     expect(left?.querySelector("[data-dms-mockup-title-menu]")).not.toBeNull();
-    expect(left?.querySelector("[data-dms-mockup-issue-count]")).not.toBeNull();
+    expect(left?.querySelector("[data-dms-mockup-health]")).not.toBeNull();
     expect(middle?.hasAttribute("data-dms-mockup-view")).toBe(true);
     expect(
       [...(middle?.querySelectorAll('[role="radio"]') ?? [])].map((segment) =>

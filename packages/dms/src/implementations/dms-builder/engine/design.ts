@@ -7,10 +7,12 @@ import {
   type DesignSource,
   type DmsDefaultDesign,
   dmsDefaultDesign,
+  exportDtcg,
   type HostedFont,
   parseDesign,
   type PublicVariable,
   readDesign,
+  renderDesignMarkdown,
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { Logging } from "@antelopejs/interface-core/logging";
@@ -47,6 +49,7 @@ import {
   designVersion,
   documentTexts,
   type FileProblem,
+  readDesignFile,
   readDesignFiles,
   readDocument,
   TOKEN_DIRECTORY,
@@ -130,6 +133,10 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
     values: {
       light: { ...compiled.resolved.light },
       dark: { ...compiled.resolved.dark },
+    },
+    increasedContrast: {
+      light: { ...compiled.increasedContrast.light },
+      dark: { ...compiled.increasedContrast.dark },
     },
   };
 }
@@ -456,12 +463,11 @@ function updatedResult(
   return result;
 }
 
-/** What a design would compile to, nothing written: the palette of each role, the light and dark values, and the public variables. */
-export interface DesignPreview {
-  colors: CompiledDesignValues["colors"];
-  values: CompiledDesignValues["values"];
-  publicVariables: readonly PublicVariable[];
-}
+/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, and the public variables. */
+export type DesignPreview = Pick<
+  CompiledDesignValues,
+  "colors" | "values" | "increasedContrast"
+> & { publicVariables: readonly PublicVariable[] };
 
 /** What `document` compiles to over the DMS default, nothing written. */
 export function previewDocument(
@@ -471,10 +477,15 @@ export function previewDocument(
     parseTexts(documentTexts(document)),
   );
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  const { colors, values } = compiledValues(compiled);
+  const { colors, values, increasedContrast } = compiledValues(compiled);
   return {
     ok: true,
-    data: { colors, values, publicVariables: compiled.publicVariables },
+    data: {
+      colors,
+      values,
+      increasedContrast,
+      publicVariables: compiled.publicVariables,
+    },
     changes: [],
   };
 }
@@ -497,6 +508,43 @@ export function previewDesign(
   const open = openForUpdate(directory, update, undefined);
   if ("ok" in open) return open;
   return previewDocument(updatedDocument(open.document, update));
+}
+
+/** The project's design system as files to take elsewhere: the DTCG resolver document, absent while `design/` has no `theme.json`, and the `DESIGN.md` an agent reads. */
+export interface DesignExport {
+  dtcg?: string;
+  markdown: string;
+}
+
+/**
+ * The design system the dashboard draws, exported: `design/` as one DTCG
+ * resolver document ({@link exportDtcg}) holding every file its resolver
+ * references, and the `DESIGN.md` of the DMS default with `design/` over it
+ * ({@link renderDesignMarkdown}). Refused, like design_get, while `design/`
+ * does not compile or a file it references cannot be read inside it.
+ */
+export function exportDesign(): OpResult<DesignExport> {
+  const files = readDesignFiles();
+  if (files.refused) return fileProblem(files.refused);
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(files.directory),
+  );
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  let dtcg: string | undefined;
+  try {
+    dtcg = exportDtcg((file) => readDesignFile(files, file));
+  } catch (error) {
+    if (error instanceof DesignError) {
+      return invalidConfig(designIssues(error.issues));
+    }
+    throw error;
+  }
+  const markdown = renderDesignMarkdown(compiled);
+  return {
+    ok: true,
+    data: dtcg === undefined ? { markdown } : { dtcg, markdown },
+    changes: [],
+  };
 }
 
 /** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */
