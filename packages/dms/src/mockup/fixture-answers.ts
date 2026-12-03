@@ -16,7 +16,7 @@ import {
   fixtureSource,
   rowsReadOneByOne,
 } from "./fixtures";
-import type { Json, JsonObject, MockupIssue, MockupNode } from "./model";
+import type { Json, JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, jsonPointer, specValueAt } from "./model";
 
 /** One key of the answer a block reads from its `fetchUrl`. */
@@ -397,7 +397,7 @@ export function sampleAnswer(descriptor: BlockTypeDescriptor): Json {
 
 /** The warnings of a spec's fixtures, filled as its pages compile. */
 export interface FixtureAnswers {
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
   /** The pointer of each page of the spec, keyed by id. */
   pagePointers: ReadonlyMap<string, string>;
   /** The ids of the pages whose tree holds a `PeriodSelector`. */
@@ -416,14 +416,17 @@ function holdsNode(
  * `PeriodSelector` nodes of their trees, at any depth.
  */
 export function fixtureAnswers(
-  pages: readonly { id: string; tree: readonly MockupNode[] }[],
+  pages: readonly {
+    id: string;
+    tree: readonly MockupNode[];
+    /** Where the page is in the spec: `/pages/<index>`, or the module that brings it. */
+    pointer: string;
+  }[],
   isPeriodSelector: (node: MockupNode) => boolean,
 ): FixtureAnswers {
   return {
     warnings: [],
-    pagePointers: new Map(
-      pages.map((page, index) => [page.id, `/pages/${index}`]),
-    ),
+    pagePointers: new Map(pages.map((page) => [page.id, page.pointer])),
     periodPages: new Set(
       pages.flatMap((page) =>
         holdsNode(page.tree, isPeriodSelector) ? [page.id] : [],
@@ -441,7 +444,7 @@ function periodProblems(
   reader: BlockAnswer,
   answer: Json,
   hasPeriod: boolean,
-): string[] {
+): FixtureProblem[] {
   const object = jsonObjectSchema.safeParse(answer);
   if (hasPeriod || !reader.periodKeys || !object.success) return [];
   const present = reader.periodKeys.filter((key) =>
@@ -449,9 +452,19 @@ function periodProblems(
   );
   if (present.length === 0) return [];
   const needs = present.length === 1 ? "needs" : "need";
+  const keys = present.join(" and ");
   return [
-    `${present.join(" and ")} ${needs} a PeriodSelector on the page; the built page shows no change figure without one`,
+    {
+      problem: `${keys} ${needs} a PeriodSelector on the page; the built page shows no change figure without one`,
+      fix: `add a PeriodSelector block to the page, or remove ${keys} from the fixture`,
+    },
   ];
+}
+
+/** One way a block cannot read a fixture, and the change that clears it. */
+interface FixtureProblem {
+  problem: string;
+  fix: string;
 }
 
 /**
@@ -481,7 +494,10 @@ export function checkFixtureAnswer(
       ? `${pointer}/options/fetchUrl`
       : `${page}${jsonPointer(["fixtures", key])}`;
   const problems = [
-    ...reader.problems(answer),
+    ...reader.problems(answer).map((problem) => ({
+      problem,
+      fix: `rewrite the fixture at ${path} as ${descriptor.type} reads it: ${reader.expects}`,
+    })),
     ...periodProblems(
       reader,
       answer,
@@ -489,9 +505,11 @@ export function checkFixtureAnswer(
     ),
   ];
   scope.answers.warnings.push(
-    ...problems.map((problem) => ({
+    ...problems.map(({ problem, fix }) => ({
       path,
       message: `fixture "${key}" read by ${descriptor.type} at ${pointer}: ${problem}`,
+      fix,
+      block: pointer,
     })),
   );
 }

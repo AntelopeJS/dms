@@ -140,6 +140,7 @@ describe("[unit] mockup MCP writes while another viewer holds a block", () => {
 
     expect(refused).to.deep.equal({
       ok: false,
+      done: false,
       errors: [{ path: HELD, message: MESSAGE }],
       warnings: [],
     });
@@ -182,6 +183,7 @@ describe("[unit] mockup MCP writes while another viewer holds a block", () => {
 
     expect(refused).to.deep.equal({
       ok: false,
+      done: false,
       errors: [{ path: HELD, message: MESSAGE }],
       warnings: [],
     });
