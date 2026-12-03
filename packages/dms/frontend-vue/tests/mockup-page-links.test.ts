@@ -64,9 +64,21 @@ describe("mockup links", () => {
       title: "Shop",
       categories: [],
       pages: [
-        { id: "orders", title: "Orders" },
-        { id: "order", title: "Order", menu: false, parent: "orders" },
-        { id: "edit", title: "Edit", menu: false, parent: "order" },
+        { id: "orders", title: "Orders", place: { kind: "app" } },
+        {
+          id: "order",
+          title: "Order",
+          menu: false,
+          parent: "orders",
+          place: { kind: "app" },
+        },
+        {
+          id: "edit",
+          title: "Edit",
+          menu: false,
+          parent: "order",
+          place: { kind: "app" },
+        },
       ],
       active: "edit",
     });

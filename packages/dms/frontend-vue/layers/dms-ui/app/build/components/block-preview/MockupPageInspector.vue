@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
+import type { MockupPageState } from "../../utils/mockup";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import {
   headerActionJson,
@@ -16,8 +17,15 @@ import MockupIconInput from "./MockupIconInput.vue";
 /**
  * The open page's settings: its title, its URL (which is its id), and what its
  * header shows besides the title: its icon, its description and its buttons.
+ * A page that extends an existing page is drawn with that page's icon, which
+ * the inspector shows and the spec cannot change.
  */
-const props = defineProps<{ spec: MockupSpecDocument; page: number }>();
+const props = defineProps<{
+  spec: MockupSpecDocument;
+  page: number;
+  /** The page as the viewer draws it. */
+  drawn?: Pick<MockupPageState, "icon" | "place">;
+}>();
 const emit = defineEmits<{ edit: [edit: MockupEdit, coalesceKey?: string] }>();
 
 const { t } = useI18n();
@@ -27,7 +35,11 @@ const iconId = useId();
 const descriptionId = useId();
 
 const entry = computed(() => props.spec.pages[props.page]);
-const icon = computed(() => (entry.value ? pageText(entry.value, "icon") : ""));
+const isExtension = computed(() => props.drawn?.place.kind === "extension");
+const icon = computed(() => {
+  if (isExtension.value) return props.drawn?.icon ?? "";
+  return entry.value ? pageText(entry.value, "icon") : "";
+});
 const description = computed(() =>
   entry.value ? pageText(entry.value, "description") : "",
 );
@@ -140,6 +152,7 @@ function commitUrl(): void {
       <MockupIconInput
         :id="iconId"
         :model-value="icon"
+        :disabled="isExtension"
         data-dms-mockup-page-icon
         @update:model-value="setHeaderText('icon', $event)"
       />

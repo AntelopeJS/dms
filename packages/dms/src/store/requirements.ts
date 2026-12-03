@@ -1,7 +1,7 @@
 import { assert } from "@antelopejs/interface-api-util";
 import {
   hasDeclaration,
-  packageDeclarationSource,
+  packageDeclaration,
   saveDeclaration,
 } from "./declarations";
 import {
@@ -136,9 +136,8 @@ export async function installDependency(
   await loadStoreModule(key, { package: key, range, config: choice.config });
   await assertImplements(key, interfacePackage);
   await saveDeclaration(key, {
-    source: packageDeclarationSource(key, range),
+    ...packageDeclaration(key, range),
     config: choice.config ?? {},
-    optional: true,
   });
 }
 

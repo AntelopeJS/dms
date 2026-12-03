@@ -13,6 +13,7 @@ function rangeEnd(period: ReturnType<typeof usePeriod>): number {
 describe("relative preset refresh", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
     vi.stubGlobal("window", globalThis);
   });
 

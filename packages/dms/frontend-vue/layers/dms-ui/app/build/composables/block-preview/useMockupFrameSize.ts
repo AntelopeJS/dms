@@ -14,10 +14,11 @@ interface FrameSizeOptions {
 }
 
 /**
- * The size the page view draws the preview frame at: its true width, shrunk
- * to fit the canvas, so the page lays out as on that screen, and at least as
- * tall as the canvas shows, so a short page fills the window and a long one
- * scrolls.
+ * The size the page view draws the preview frame at: its true width, scaled
+ * by the zoom, so the page lays out as on that screen, and at least as tall
+ * as the canvas shows, so a short page fills the window and a long one
+ * scrolls. Until a zoom is chosen the frame is fitted: shrunk to the canvas's
+ * width, never enlarged, and following the canvas as it resizes.
  */
 export function useMockupFrameSize(options: FrameSizeOptions) {
   const canvasWidth = ref(0);
@@ -27,11 +28,13 @@ export function useMockupFrameSize(options: FrameSizeOptions) {
     canvasHeight.value = entry?.contentRect.height ?? 0;
   });
   const frameWidth = computed(() => MOCKUP_WIDTHS[options.width.value]);
-  const scale = computed(() =>
+  const zoom = ref<number>();
+  const fitScale = computed(() =>
     canvasWidth.value > 0
       ? Math.min(1, canvasWidth.value / frameWidth.value)
       : 1,
   );
+  const scale = computed(() => zoom.value ?? fitScale.value);
   const fillHeight = computed(() =>
     fillingHeight(canvasHeight.value, scale.value),
   );
@@ -49,6 +52,8 @@ export function useMockupFrameSize(options: FrameSizeOptions) {
   return {
     frameWidth,
     frameHeight,
+    zoom,
+    fitScale,
     scale,
     fillHeight,
     previewStyle,
