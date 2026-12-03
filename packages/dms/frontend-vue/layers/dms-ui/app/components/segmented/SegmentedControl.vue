@@ -43,8 +43,8 @@ interface Props {
 
 const theme = tv({
   slots: {
-    root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset",
-    item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+    root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-[3px] ring ring-inset",
+    item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
     icon: "size-3.5",
     count: "text-[10px] font-semibold",
   },
@@ -71,7 +71,7 @@ const theme = tv({
     disabled: { true: { root: "opacity-50" } },
     active: {
       true: {
-        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented",
+        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented ring-inset",
         count: "text-primary bg-(--dms-accent-tint)",
       },
       false: {
