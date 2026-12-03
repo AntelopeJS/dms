@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "vue-i18n";
-import type { AtomUsage } from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
+import type { AtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import {
   designRungs,
   effectiveSetting,
@@ -8,7 +8,7 @@ import {
   usagesAt,
   widerSource,
   type TunerTarget,
-} from "../layers/dms-ui/app/build/utils/designTuner";
+} from "../layers/dms-ui/app/entries/utils/designTuner";
 import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 

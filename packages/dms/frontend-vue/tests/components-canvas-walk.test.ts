@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   nextFrame,
   walk,
-} from "../layers/dms-ui/app/build/utils/componentsCanvasWalk";
-import type { CardFrame } from "../layers/dms-ui/app/build/utils/designComposition";
+} from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
+import type { CardFrame } from "../layers/dms-ui/app/entries/utils/designComposition";
 
 const cards: CardFrame[] = [
   { id: "a1", rect: { x: 0, y: 0, width: 600, height: 200 } },

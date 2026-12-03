@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
-import ComponentCard from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentCard.vue";
-import type { CardReach } from "../layers/dms-ui/app/build/utils/canvasReach";
+import ComponentCard from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentCard";
+import type { CardReach } from "../layers/dms-ui/app/entries/utils/canvasReach";
 import {
   cardById,
   type ComponentCard as Card,
-} from "../layers/dms-ui/app/build/utils/designComposition";
+} from "../layers/dms-ui/app/entries/utils/designComposition";
 import { defined } from "./helpers/defined";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
