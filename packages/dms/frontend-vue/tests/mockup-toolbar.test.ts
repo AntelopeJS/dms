@@ -163,6 +163,25 @@ describe("the toolbar of a page in builder mode", () => {
   });
 });
 
+describe("the toolbar of a mockup with no pages", () => {
+  it("stays hidden over the empty state in Pages, and shows in the Design system (fails when zoom and fit float over a canvas with nothing on it)", async () => {
+    runtime = stubMockupRuntime({ spec: { ...mockupSpec(), pages: [] } });
+    viewer = await mountViewer();
+    await viewer.publish("state", mockupState({ pages: [] }));
+    await viewer.say({ type: "ready" });
+    await flush();
+
+    expect(find("[data-dms-canvas-tools]")).toBeNull();
+
+    await click(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    );
+    expect(
+      find('[data-dms-mockup-mode-view="design"] [data-dms-canvas-tools]'),
+    ).not.toBeNull();
+  });
+});
+
 describe("the toolbar of the explorer", () => {
   const HOME = { name: "demo" };
 
