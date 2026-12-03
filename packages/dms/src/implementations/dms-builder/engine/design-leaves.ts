@@ -123,41 +123,105 @@ export function changedPointers(
     .sort();
 }
 
-/** A pointer's value, `null` where the leaves do not set it. */
-export function leafValue(leaves: DesignLeaves, pointer: string): DesignJson {
-  return leaves.get(pointer) ?? null;
+/** Whether `pointer` is `root` or lies under it. */
+export function isWithin(pointer: string, root: string): boolean {
+  return pointer === root || pointer.startsWith(`${root}/`);
+}
+
+/**
+ * The value at `pointer`: the leaf there, or the object its leaves below
+ * make up, or `null` where the leaves set nothing there.
+ */
+export function subtreeValue(
+  leaves: DesignLeaves,
+  pointer: string,
+): DesignJson {
+  const exact = leaves.get(pointer);
+  if (exact !== undefined) return exact;
+  const below = [...leaves].filter(([key]) => key.startsWith(`${pointer}/`));
+  if (below.length === 0) return null;
+  const tree: DesignJsonObject = {};
+  for (const [key, value] of below) {
+    setAt(
+      tree,
+      key
+        .slice(pointer.length + 1)
+        .split("/")
+        .map(unescaped),
+      value,
+    );
+  }
+  return tree;
+}
+
+/** `into` with every leaf at or under `root` taken from `from` instead. */
+export function withSubtree(
+  into: DesignLeaves,
+  from: DesignLeaves,
+  root: string,
+): Map<string, DesignJson> {
+  const leaves = new Map(
+    [...into].filter(([pointer]) => !isWithin(pointer, root)),
+  );
+  for (const [pointer, value] of from) {
+    if (isWithin(pointer, root)) leaves.set(pointer, value);
+  }
+  return leaves;
 }
 
 export interface Rebased {
   leaves: DesignLeaves;
-  /** The pointers both sides changed, differently: the draft's value is kept. */
+  /** Where both sides changed, differently, the outer pointer of each: the draft's side is kept under it. */
   overlaps: string[];
+}
+
+/** The outer pointer of each pair of related changes, `draft`'s and `project`'s, with no pointer under another kept. */
+function overlapRoots(
+  draftChanges: readonly string[],
+  projectChanges: readonly string[],
+): string[] {
+  const roots = new Set<string>();
+  for (const changed of draftChanges) {
+    for (const moved of projectChanges) {
+      if (isWithin(changed, moved)) roots.add(moved);
+      else if (isWithin(moved, changed)) roots.add(changed);
+    }
+  }
+  return [...roots].filter(
+    (root) =>
+      ![...roots].some((other) => other !== root && isWithin(root, other)),
+  );
 }
 
 /**
  * The draft's changes since `base` laid over `project`: a value the draft
  * left as it was at `base` follows `project`, and one the draft changed keeps
- * the draft's, an overlap when `project` changed it too, to something else.
+ * the draft's. Where `project` changed the same value, one above it or one
+ * under it, to something else, the overlap is named at the outer pointer and
+ * the draft keeps its whole side under it.
  */
 export function rebase(
   base: DesignLeaves,
   project: DesignLeaves,
   draft: DesignLeaves,
 ): Rebased {
-  const leaves = new Map(project);
-  const overlaps: string[] = [];
-  for (const pointer of changedPointers(base, draft)) {
+  const draftChanges = changedPointers(base, draft);
+  const roots = overlapRoots(draftChanges, changedPointers(base, project));
+  let leaves = new Map(project);
+  for (const pointer of draftChanges) {
+    if (roots.some((root) => isWithin(pointer, root))) continue;
     const value = draft.get(pointer);
     if (value === undefined) leaves.delete(pointer);
     else leaves.set(pointer, value);
-    const projectChanged = !isDeepStrictEqual(
-      base.get(pointer),
-      project.get(pointer),
-    );
-    if (projectChanged && !isDeepStrictEqual(project.get(pointer), value)) {
-      overlaps.push(pointer);
-    }
   }
+  for (const root of roots) leaves = withSubtree(leaves, draft, root);
+  const overlaps = roots.filter(
+    (root) =>
+      !isDeepStrictEqual(
+        subtreeValue(project, root),
+        subtreeValue(draft, root),
+      ),
+  );
   return { leaves, overlaps };
 }
 
@@ -170,7 +234,7 @@ export function overlapOf(
   return {
     pointer,
     base,
-    project: leafValue(project, pointer),
-    draft: leafValue(draft, pointer),
+    project: subtreeValue(project, pointer),
+    draft: subtreeValue(draft, pointer),
   };
 }
