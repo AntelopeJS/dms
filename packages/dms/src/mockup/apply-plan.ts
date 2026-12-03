@@ -32,6 +32,7 @@ import type { WiringNote, WiringReason } from "./apply-notes";
 import { liveOptionsOf, metaOf } from "./apply-options";
 import type { NodeOracle } from "./compile";
 import type { MockupNode, MockupSpecPage } from "./model";
+import { builtByOf } from "./built-by";
 import { builtNode } from "./sketch-link";
 import type { CompositionDefinitions } from "../utils/named-compositions";
 
@@ -88,6 +89,7 @@ type Fresh =
 
 function newBlockOf(p: Planner, node: MockupNode): Fresh {
   if (isSketch(node)) return { ok: false, reason: "custom-component" };
+  if (builtByOf(node)) return { ok: false, reason: "built-by" };
   const kind = node.type === undefined ? "unknown" : p.oracle.kindOf(node.type);
   if (node.type === undefined || kind === "unknown") {
     return { ok: false, reason: "type" };

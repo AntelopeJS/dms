@@ -25,6 +25,7 @@ export * from "./annotations";
 export * from "./apply-notes";
 export * from "./apply-plan";
 export * from "./apply-to-page";
+export * from "./built-by";
 export * from "./compile";
 export * from "./composition-history";
 export * from "./composition-routes";

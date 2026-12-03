@@ -15,7 +15,12 @@ interface VueVNode {
       pageId?: string;
       component?: {
         componentName?: string;
-        options?: { issue?: { key?: string } };
+        /** The Vue component the block resolved to; none when no component has its name. */
+        component?: object | null;
+        options?: {
+          issue?: { key?: string };
+          builtBy?: { component?: string };
+        };
       };
     };
     subTree?: VueVNode;
@@ -50,6 +55,8 @@ const ProbedBlockSchema = z.object({
   componentName: z.string().optional(),
   /** The preview notice drawn in place of the block, such as `needs_backend`. */
   issue: z.string().optional(),
+  /** The custom component a mockup block is built by on the real page (`options.builtBy`). */
+  builtBy: z.string().optional().catch(undefined),
   rect: RectSchema.nullable(),
 });
 
@@ -73,7 +80,8 @@ export type PageProbe = z.infer<typeof ProbeSchema>;
  * this module. Walks every mounted Vue app for the `RecursiveComponent`
  * instances, measures the first element each draws (as the dashboard's
  * block anchors do) and marks it with the block's layout path for
- * {@link blockSelector}.
+ * {@link blockSelector}. A block whose name resolved to no component is
+ * drawn as an `unknown_component` notice, which is its issue.
  */
 function probeInPage(): PageProbe {
   const MARK = "data-page-verify-path";
@@ -119,7 +127,10 @@ function probeInPage(): PageProbe {
         blocks.push({
           path: layoutPath,
           componentName: component?.componentName,
-          issue: component?.options?.issue?.key,
+          issue:
+            component?.options?.issue?.key ??
+            (component?.component ? undefined : "unknown_component"),
+          builtBy: component?.options?.builtBy?.component,
           rect: toPage(element),
         });
       }

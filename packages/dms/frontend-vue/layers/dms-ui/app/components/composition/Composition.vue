@@ -9,6 +9,8 @@ export default defineComponent({
   props: {
     tree: { type: null, default: undefined },
     uses: { type: String, default: undefined },
+    /** The custom component a mockup's Composition is built by on the real page: read by page_verify, never drawn. */
+    builtBy: { type: Object, default: undefined },
   },
   setup(props) {
     return () =>

@@ -7,6 +7,7 @@ import {
   type MockupInspectorTab,
 } from "../../utils/mockupInspector";
 import {
+  builtByOf,
   customSectionOf,
   linkedComponentOf,
 } from "../../utils/mockupComponents";
@@ -22,6 +23,7 @@ import {
 } from "../../utils/mockupSpec";
 import type { MockupIssue } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
+import MockupBuiltBy from "./MockupBuiltBy.vue";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
 import MockupPageInspector from "./MockupPageInspector.vue";
@@ -33,7 +35,8 @@ import MockupSketchStatePicker from "./MockupSketchStatePicker.vue";
  * DMS block in its place, and picks the state it is drawn in when it has
  * named states; a custom section, a custom zone or a Composition drawing its
  * own tree, converts into a reusable component, and a custom zone that became
- * one names it; with nothing selected, the page's own settings, and the
+ * one names it; a Composition names the custom component that builds it on
+ * the real page, and sets that link; with nothing selected, the page's own settings, and the
  * state a custom page is drawn in. A block another viewer is editing says
  * who, and changes nothing.
  */
@@ -70,6 +73,7 @@ const block = computed(() => props.catalog.get(node.value?.type ?? ""));
 const isSketch = computed(() => node.value?.type === MOCKUP_SKETCH_TYPE);
 const section = computed(() => customSectionOf(node.value));
 const component = computed(() => linkedComponentOf(node.value));
+const isComposition = computed(() => node.value?.type === "Composition");
 const stateNames = computed(() =>
   isSketch.value ? sketchStateNames(node.value?.options?.states) : [],
 );
@@ -229,6 +233,13 @@ function setOption(key: string, value: JsonValue | undefined): void {
         <p v-if="hasData" class="text-muted text-xs" data-dms-mockup-data-hint>
           {{ t("dms.mockup.data_hint") }}
         </p>
+        <MockupBuiltBy
+          v-if="isComposition"
+          :key="selection"
+          :component="builtByOf(node)"
+          :disabled="!!lockedBy"
+          @update="setOption"
+        />
         <UButton
           v-if="section"
           color="neutral"
