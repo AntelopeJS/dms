@@ -53,6 +53,7 @@ export const mockupConvertToComponentTool = defineTool({
   description:
     'Makes the custom section at `path` of mockups/<mockup>/spec.json a reusable component named `name`, as the /mockup editor\'s "Convert to reusable component" does. A Composition drawing its own tree gives its tree to a new design/components/<name>.json, and the node becomes { "type": "Composition", "options": { "uses": "<name>" } }, so every block that uses the name follows an edit of it: place it on another page with that same node, with `props` the definition declares. A sketch stays as drawn and is linked to the component with a fingerprint of what it draws; compose design/components/<name>.json from the registry after it, and mockup_apply_to_page writes it as the Composition using it. An edit of the sketch afterwards is a warning until it is converted again under the same name. Refused, with nothing written: a node that is neither, a name another component has (lowercase words joined by "-", such as loyalty-banner), and a definition outside the atoms\' contract. The spec is written as mockup_patch_spec writes it, under the viewers\' locks. Answers { ok, errors, warnings, component, file?, node }, file being the definition written; on ok: false nothing is written.',
   effect: "builder",
+  designContext: true,
   input: z.object({
     mockup: mockupArgument,
     path: nodePathArgument.describe(

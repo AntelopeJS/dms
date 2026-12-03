@@ -123,7 +123,7 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     expect(updated.changed.light).to.include({
       "--ui-radius": "0.5rem",
       "--ui-color-primary-500": "#8e51ff",
-      "--ui-primary": "#7008e7",
+      "--ui-primary": "#5d0ec0",
     });
     expect(updated.changed.light).to.not.have.property("--ui-bg");
     expect(designFileNames()).to.deep.equal(["theme.json", "tokens"]);

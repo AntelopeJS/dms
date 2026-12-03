@@ -37,6 +37,7 @@ export const mockupLinkComponentTool = defineTool({
   description:
     "Links the Composition at `path` of mockups/<mockup>/spec.json to the custom component that builds it on the real page, writing its options.builtBy: { component }. Use it once you have written a Code-mode component for a section a Composition cannot build, such as one that loads data: page_verify then pairs the page block drawing that component with the Composition instead of reporting it missing, reports the link broken when the page no longer draws it, and mockup_apply_to_page keeps the live block. `component` is the name the frontend layer registers it under, as CustomComponent(name) places it (PascalCase or kebab-case); null removes the link. The Composition keeps its tree or uses and draws the same in the mockup. Refused, with nothing written: a node that is no Composition and a name no component could have. The spec is written as mockup_patch_spec writes it, under the viewers' locks. Answers { ok, errors, warnings }.",
   effect: "builder",
+  designContext: true,
   input: z.object({
     mockup: mockupArgument,
     path: nodePathArgument.describe(

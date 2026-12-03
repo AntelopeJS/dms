@@ -153,7 +153,9 @@ async function compile(
       .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
       .catch(() => undefined),
   );
-  return answer?.ok ? answer.data : undefined;
+  if (!answer?.ok) return undefined;
+  const { values, increasedContrast = values } = answer.data;
+  return { ...values, increasedContrast };
 }
 
 async function exportedFiles(
@@ -238,9 +240,14 @@ function useDesignDraft(
       draft.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
-    show: (values: DesignValues | undefined) => {
+    show: (
+      values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
+    ) => {
       generation += 1;
-      draft.value = values;
+      draft.value = values && {
+        ...values,
+        increasedContrast: values.increasedContrast ?? values,
+      };
     },
     /** The first values read are what the stylesheets hold. */
     loaded: (values: DesignValues) => (drawn.value ??= values),

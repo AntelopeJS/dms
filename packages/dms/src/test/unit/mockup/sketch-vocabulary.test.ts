@@ -69,10 +69,10 @@ describe("[unit] mockup sketch vocabulary", () => {
     expect(
       warnings({
         html: "<p>x</p>",
-        css: "p{color:var(--ui-color-primary-700)}",
+        css: "p{color:var(--ui-color-primary-800)}",
       }),
     ).to.deep.equal([
-      `${AT}/css: var(--ui-color-primary-700) is not a public variable, so the sketch's frame does not receive it: write var(--ui-primary), the public colour nearest to its value`,
+      `${AT}/css: var(--ui-color-primary-800) is not a public variable, so the sketch's frame does not receive it: write var(--ui-primary), the public colour nearest to its value`,
     ]);
   });
 
@@ -88,24 +88,24 @@ describe("[unit] mockup sketch vocabulary", () => {
     expect(
       warnings({
         html: "<p>x</p>",
-        css: "#abc{color:var(--ui-text,#167f8a)}.b{background:rgb(193 0 7)}.c{border-color:hsl(184deg 72% 31%)}",
+        css: "#abc{color:var(--ui-text,#136470)}.b{background:rgb(193 0 7)}.c{border-color:hsl(188deg 71% 26%)}",
       }),
     ).to.deep.equal([
-      `${AT}/css: #167f8a is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
+      `${AT}/css: #136470 is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
       `${AT}/css: rgb(193 0 7) is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-error), the public colour nearest to it`,
-      `${AT}/css: hsl(184deg 72% 31%) is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
+      `${AT}/css: hsl(188deg 71% 26%) is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
     ]);
   });
 
   it("reads the colours a sketch's markup writes, in a style attribute, a <style> element or an SVG fill, at the markup's pointer; a white names --ui-bg (fails when the markup goes unread)", () => {
     expect(
       warnings({
-        html: '<style>.x{color:#c10007}</style><p style="background:#fff">x</p><svg viewBox="0 0 1 1"><rect fill="#167f8a" width="1" height="1"/></svg>',
+        html: '<style>.x{color:#c10007}</style><p style="background:#fff">x</p><svg viewBox="0 0 1 1"><rect fill="#136470" width="1" height="1"/></svg>',
       }),
     ).to.deep.equal([
       `${AT}/html: #c10007 is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-error), the public colour nearest to it`,
       `${AT}/html: #fff is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-bg), the public colour nearest to it`,
-      `${AT}/html: #167f8a is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
+      `${AT}/html: #136470 is a literal colour, so it follows neither dark mode nor the project's design system: write var(--ui-primary), the public colour nearest to it`,
     ]);
   });
 

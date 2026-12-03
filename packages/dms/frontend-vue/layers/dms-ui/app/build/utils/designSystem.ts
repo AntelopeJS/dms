@@ -267,7 +267,7 @@ export type DesignExportFiles = z.infer<typeof exportSchema>["data"];
 export function parseExport(
   answer: unknown,
 ): DesignAnswer<DesignExportFiles> | undefined {
-  const parsed = z.union([exportSchema, refusalSchema]).safeParse(answer);
+  const parsed = z.union([exportSchema, designRefusalSchema]).safeParse(answer);
   return parsed.success ? parsed.data : undefined;
 }
 
