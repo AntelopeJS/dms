@@ -14,7 +14,7 @@ import {
   type MockupAssistantPromptSource,
 } from "../layers/dms-ui/app/utils/mockupAssistant";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
-import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
   annotation,
   flush,
@@ -167,6 +167,18 @@ describe("Build it", () => {
     expect(modal()?.textContent?.trim()).toBe(
       "dms.mockup.prompt_build_page demo,/orders",
     );
+  });
+
+  it("targets no live page while the module store is open, which shows no page (fails when Build it names the first page the store falls back to)", async () => {
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [{ ...STATE.pages[0], livePage: { ref: "/orders" } }],
+      }),
+    );
+    await viewer.say({ type: "modules" });
+    await click("[data-dms-mockup-build]");
+    expect(received).toEqual([{ prompt: "demo", source: "build" }]);
   });
 
   it("names every page a mockup of an existing app builds, converted and new, and targets no single live page (fails when Build it builds only the page on screen)", async () => {

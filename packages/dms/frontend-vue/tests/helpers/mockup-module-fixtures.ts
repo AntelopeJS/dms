@@ -1,0 +1,41 @@
+import type {
+  MockupCustomModule,
+  MockupInstalledModule,
+  MockupMissingModule,
+} from "../../layers/dms-ui/app/entries/utils/mockup";
+
+/** A module the spec defines. */
+export function customModule(
+  fields: Pick<MockupCustomModule, "id" | "title" | "icon"> &
+    Partial<MockupCustomModule>,
+): MockupCustomModule {
+  return { kind: "custom", ...fields };
+}
+
+/** A catalog module the project runs, registering nothing unless `fields` says so. */
+export function installedModule(
+  fields: Pick<MockupInstalledModule, "id" | "title" | "icon" | "package"> &
+    Partial<MockupInstalledModule>,
+): MockupInstalledModule {
+  return {
+    kind: "catalog",
+    installed: true,
+    pages: [],
+    extensions: [],
+    settings: [],
+    ...fields,
+  };
+}
+
+/** A catalog module the project does not run. */
+export function missingModule(
+  fields: Pick<MockupMissingModule, "id" | "title" | "icon" | "package"> &
+    Partial<MockupMissingModule>,
+): MockupMissingModule {
+  return {
+    kind: "catalog",
+    installed: false,
+    command: `ajs project modules add ${fields.package}`,
+    ...fields,
+  };
+}

@@ -254,7 +254,7 @@ export class PresenceBoard {
   /** Finds the locks again after each change of the spec, whoever made it. */
   private async follow(name: MockupName, entry: Entry): Promise<void> {
     const unfollow = await this.store.subscribe(name, (event) => {
-      if (event.event === "state") {
+      if (event.event === "state" || event.event === "patch") {
         this.relocate(name, entry).catch((error: unknown) => {
           if (this.entries.get(name) === entry) {
             Logging.Warn(

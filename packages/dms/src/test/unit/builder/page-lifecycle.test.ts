@@ -157,6 +157,40 @@ function managesABuilderCreatedPage(): void {
   });
 }
 
+async function createdWarnings(
+  name: string,
+  description: string | undefined,
+): Promise<string[]> {
+  const created = await CreatePage({
+    name,
+    displayName: name,
+    category: "pages.shop",
+    description,
+  });
+  expectOk(created, "CreatePage");
+  expectOk(await DeletePage(`/shop/${name}`), "DeletePage");
+  return created.ok ? (created.warnings ?? []).map(({ code }) => code) : [];
+}
+
+function warnsOfAMissingDescription(): void {
+  it("warns that a page created without a description shows none", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(await createdWarnings("bare", undefined)).to.deep.equal([
+      "page_description_missing",
+    ]);
+    expect(await createdWarnings("blank", "  ")).to.deep.equal([
+      "page_description_missing",
+    ]);
+  });
+
+  it("does not warn when the page is created with a description", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(
+      await createdWarnings("described", "Every order placed"),
+    ).to.deep.equal([]);
+  });
+}
+
 function managesAPageSharingItsCategoryFile(): void {
   before(async function () {
     this.timeout(OP_TIMEOUT);
@@ -281,6 +315,10 @@ describe("the page lifecycle the builder's pages panel relies on: a page it crea
 
   describe("a page the builder created", () => {
     managesABuilderCreatedPage();
+  });
+
+  describe("a page created without a description", () => {
+    warnsOfAMissingDescription();
   });
 
   describe("a page that shares its file with its category", () => {
