@@ -418,6 +418,7 @@ describe("the shortcuts sheet", () => {
         (section) => section.getAttribute("data-dms-mockup-shortcut-group"),
       ),
     ).toEqual([
+      "tools",
       "panels",
       "editing",
       "comments",
