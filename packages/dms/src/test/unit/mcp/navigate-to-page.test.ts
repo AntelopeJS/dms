@@ -40,6 +40,23 @@ describe("navigate_to_page", () => {
     expect(JSON.stringify(result)).to.include("Moved the dashboard tab");
   });
 
+  it("keeps the query of the path it sends", async () => {
+    const sent: { eventName: string; data: unknown }[] = [];
+    registerConnection(CONNECTION_ID, {
+      userId: "user",
+      send: (eventName, data) => sent.push({ eventName, data }),
+      close: async () => {},
+    });
+
+    const route = registeredRoute();
+    const result = await navigateToPage.call({ path: `${route}?name=x` });
+
+    expect(defined(sent[0]).data).to.deep.include({
+      payload: { path: `${route}?name=x` },
+    });
+    expect(JSON.stringify(result)).to.include(`${route}?name=x`);
+  });
+
   it("says no tab moved when no dashboard is open", async () => {
     const result = await navigateToPage.call({ path: registeredRoute() });
 

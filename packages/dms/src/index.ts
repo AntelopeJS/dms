@@ -70,6 +70,7 @@ import {
 import { registerDocsPreviewPage } from "./pages/public/preview";
 import {
   BUILDER_PAGES,
+  defaultMockupsDir,
   endMockupEngine,
   startMockupEngine,
   stopMockupEngine,
@@ -125,6 +126,7 @@ export async function construct(config: Config): Promise<void> {
       undefined,
       isBuilderEnabled(dev) ? BUILDER_PAGES : undefined,
     );
+    await (await import("./mcp")).startMockupExport(defaultMockupsDir());
   }
 
   await (await import("./mcp")).startMcp(dev);
@@ -345,5 +347,6 @@ export async function stop(): Promise<void> {
     cancelDeferredNotifications();
     closeDevReloadStreams();
     stopMockupEngine();
+    await (await import("./mcp")).stopMockupExport();
   }
 }

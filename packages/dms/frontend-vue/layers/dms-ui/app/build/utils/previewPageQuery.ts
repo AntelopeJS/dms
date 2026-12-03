@@ -1,4 +1,7 @@
-import { FIXTURES_ONLY_QUERY } from "./previewFixturesOnly";
+import {
+  FIXTURES_ONLY_QUERY,
+  MOCKUP_PAGE_FRAME_QUERY,
+} from "./previewFixturesOnly";
 
 /** The query `/dms-preview` reads its first state from. */
 export const STATE_QUERY = "state";
@@ -7,6 +10,7 @@ export const STATE_QUERY = "state";
 const PREVIEW_QUERY_KEYS: ReadonlySet<string> = new Set([
   STATE_QUERY,
   FIXTURES_ONLY_QUERY,
+  MOCKUP_PAGE_FRAME_QUERY,
 ]);
 
 type QueryValue = string | null | readonly (string | null)[];

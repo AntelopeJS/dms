@@ -22,7 +22,12 @@ describe("[unit] mockup MCP tools: a mockup with no page", () => {
       writeAnswerSchema,
     );
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
     expect(JSON.parse(await workspace.specBytes())).to.deep.equal({
       version: 1,
       title: "Soon",
@@ -41,14 +46,24 @@ describe("[unit] mockup MCP tools: a mockup with no page", () => {
           {
             op: "add",
             path: "/pages/-",
-            value: { id: "home", title: "Home", tree: [sketch("<p>a</p>")] },
+            value: {
+              id: "home",
+              title: "Home",
+              description: "The home page.",
+              tree: [sketch("<p>a</p>")],
+            },
           },
         ],
       },
       writeAnswerSchema,
     );
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
     expect(JSON.parse(await workspace.specBytes())).to.have.nested.property(
       "pages[0].id",
       "home",

@@ -76,10 +76,7 @@ function issuesOf(fixture: Json) {
   return parsed.ok ? [] : parsed.issues;
 }
 
-const rowsSchema = z.object({
-  results: z.array(z.object({ _id: z.string() }).passthrough()),
-  total: z.number(),
-});
+const fixtureRowsSchema = z.array(z.object({ _id: z.string() }).passthrough());
 
 describe("[unit] mockup $generate fixtures: rows", () => {
   it("makes every kind of value, in the order the fields are written", () => {
@@ -374,32 +371,13 @@ describe("[unit] mockup $generate fixtures: where a fixture is read", () => {
     ).to.have.length(12);
   });
 
-  it("lists, sorts, filters and pages them on the rows route", async () => {
-    const all = rowsSchema.parse(
-      (await owner.get(`${BASE}/desk/pages/home/fixtures/people/rows?limit=5`))
-        .data,
-    );
-    const tab = rowsSchema.parse(
-      (
-        await owner.get(
-          `${BASE}/desk/pages/home/fixtures/people/rows?filter_status=is:a`,
-        )
-      ).data,
-    );
-    const sorted = rowsSchema.parse(
-      (
-        await owner.get(
-          `${BASE}/desk/pages/home/fixtures/people/rows?sortKey=qty&sortDirection=desc`,
-        )
-      ).data,
-    );
+  it("holds the generated rows in the page's batch, the same rows the fixture route serves, for the frame to list, sort and filter (fails when the batch holds a page of them, or other rows)", async () => {
+    const route = `${BASE}/desk/pages/home/fixtures`;
+    const fixture: { data: unknown } = await owner.get(`${route}/people`);
+    const batch: { data: unknown } = await owner.get(route);
 
-    expect(all.total).to.equal(12);
-    expect(all.results).to.have.length(5);
-    expect(tab.total).to.be.greaterThan(0).and.lessThan(12);
-    expect(tab.results.every((row) => row.status === "a")).to.equal(true);
-    const quantities = sorted.results.map((row) => Number(row.qty));
-    expect(quantities).to.deep.equal([...quantities].sort((a, b) => b - a));
+    expect(batch.data).to.deep.equal({ [`${route}/people`]: fixture.data });
+    expect(fixtureRowsSchema.parse(fixture.data)).to.have.length(12);
   });
 
   it("builds a table over them with no issue and a live route beside them", async () => {

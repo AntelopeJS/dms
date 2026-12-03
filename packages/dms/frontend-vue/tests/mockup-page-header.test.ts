@@ -124,6 +124,25 @@ describe("the page header of a mockup page", () => {
     expect(find("[data-dms-mockup-selection]")).toBeNull();
     expect(find("[data-dms-mockup-page-inspector]")).not.toBeNull();
   });
+
+  it("shows, read-only, the icon of the page an extending page is drawn with, the target's (fails when the inspector shows the spec page's empty icon, or lets an edit the drawing ignores through)", async () => {
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [
+          mockupPage({
+            icon: "i-ph-storefront",
+            place: { kind: "extension", target: "shop:orders", menu: "app" },
+          }),
+        ],
+      }),
+    );
+
+    const field = find("[data-dms-mockup-page-icon]");
+    if (!(field instanceof HTMLInputElement)) throw new TypeError("no icon");
+    expect(field.value).toBe("i-ph-storefront");
+    expect(field.disabled).toBe(true);
+  });
 });
 
 describe("editing the header through the history", () => {

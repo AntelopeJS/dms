@@ -59,3 +59,25 @@ export function parseBlockRects(
   const blocks = value.map(parseBlockRect);
   return blocks.every((block) => block !== undefined) ? blocks : undefined;
 }
+
+/** Whether two layouts place the same blocks, in the same order, in the same boxes. */
+export function sameBlockRects(
+  left: readonly PreviewBlockRect[] | undefined,
+  right: readonly PreviewBlockRect[],
+): boolean {
+  return (
+    left !== undefined &&
+    left.length === right.length &&
+    left.every((block, index) => {
+      const other = right[index];
+      return (
+        other !== undefined &&
+        block.path === other.path &&
+        block.rect.x === other.rect.x &&
+        block.rect.y === other.rect.y &&
+        block.rect.width === other.rect.width &&
+        block.rect.height === other.rect.height
+      );
+    })
+  );
+}
