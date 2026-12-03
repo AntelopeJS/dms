@@ -37,7 +37,7 @@ import {
   type DesignPreview,
   previewDesign,
 } from "../implementations/dms-builder/engine/design-preview";
-import { jsonDepth, MAX_JSON_DEPTH } from "./compile";
+import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
 import { MockupOwnerController } from "./owner-controller";
 
 const HTTP_BAD_REQUEST = 400;

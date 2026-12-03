@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { defined } from "./helpers/defined";
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import {
@@ -77,7 +79,7 @@ describe("live render", () => {
     expect(rendered(posted)).toHaveLength(2);
     expect(viewer.host.querySelector("iframe")).toBe(iframe);
     expect(iframe.getAttribute("src")).toBe(src);
-    expect(src).toBe("/dms-preview?fixtures=only");
+    expect(src).toBe("/dms-preview?fixtures=only&frame=page");
   });
 
   it("sends each page's padding, padded when the page says nothing", async () => {
@@ -228,10 +230,7 @@ describe("pages, width and size", () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish("state", TWO_PAGES);
-    const [, mobile] = viewer.host.querySelectorAll<HTMLElement>(
-      "[data-dms-mockup-width]",
-    );
-    mobile.click();
+    defined(menuItem(viewer.host, MENU_ITEM.mobile)).click();
     await flush();
     expect(viewer.iframe.style.width).toBe("390px");
   });
@@ -299,6 +298,49 @@ describe("issues", () => {
     expect(
       viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
+    expect(
+      viewer.host.querySelector("[data-dms-mockup-warning-count]")?.textContent,
+    ).toContain("1");
+  });
+
+  it("counts the warnings in their badge, only while there are warnings, and colours Health by the worst it holds (fails when the top bar ignores the warnings, or Health stays green over an issue)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    const count = (kind: "health" | "warning-count") =>
+      viewer?.host
+        .querySelector(`[data-dms-mockup-${kind}]`)
+        ?.textContent?.trim();
+    const warning = {
+      path: "/pages/0/tree/0/options/to",
+      message: 'KpiCard does not know the key "to"',
+    };
+
+    const color = () =>
+      viewer?.host
+        .querySelector("[data-dms-mockup-health]")
+        ?.getAttribute("color");
+
+    await viewer.publish(
+      "state",
+      mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
+    );
+    expect(count("health")).toContain("2");
+    expect(count("warning-count")).toContain("2");
+    expect(color()).toBe("warning");
+
+    await viewer.publish(
+      "state",
+      mockupState({
+        revision: 2,
+        issues: [{ path: "", message: "Unreadable JSON" }],
+      }),
+    );
+    expect(color()).toBe("error");
+
+    await viewer.publish("state", mockupState({ revision: 3 }));
+    expect(count("health")).toContain("0");
+    expect(count("warning-count")).toBeUndefined();
+    expect(color()).toBe("success");
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {
@@ -441,9 +483,7 @@ describe("side panels of the viewer", () => {
     viewer = await mountViewer();
     expect(shown()).toEqual({ left: true, right: true });
 
-    viewer.host
-      .querySelector<HTMLElement>('[data-dms-mockup-panel-toggle="left"]')
-      ?.click();
+    menuItem(viewer.host, MENU_ITEM.editPanel)?.click();
     await press("]");
     expect(shown()).toEqual({ left: false, right: false });
 
@@ -473,5 +513,18 @@ describe("side panels of the viewer", () => {
       "[data-dms-docks-side-panel]",
     );
     expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
+  });
+});
+
+describe("switching mockup", () => {
+  it("opens the event stream of the mockup the URL's name moves to", async () => {
+    const { route } = stubMockupRuntime();
+    viewer = await mountViewer();
+    const { stream } = viewer;
+    route.query = { name: "other" };
+    await flush();
+    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
+    const urls = FakeEventSource.instances.map((source) => source.url);
+    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events/);
   });
 });

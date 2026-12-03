@@ -79,7 +79,7 @@ describe("[unit] mockup sections", () => {
   });
 
   it("describes categories and a page's category in the JSON Schema", () => {
-    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes()));
+    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
 
     expect(schema.properties.categories.items.required).to.deep.equal([
       "id",

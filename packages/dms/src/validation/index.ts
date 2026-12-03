@@ -6,6 +6,7 @@ export * from "./issue-message";
 export * from "./member-invite.schema";
 export * from "./member-ownership.schema";
 export * from "./onboarding/register-admin.schema";
+export * from "./password";
 export * from "./regional-preferences.schema";
 export * from "./role-editor.schema";
 export * from "./security.schema";

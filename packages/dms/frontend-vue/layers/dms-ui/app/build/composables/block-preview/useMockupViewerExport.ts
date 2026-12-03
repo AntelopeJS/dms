@@ -1,0 +1,46 @@
+import type { Ref } from "vue";
+import { saveDownload } from "../../utils/fileDownload";
+import {
+  type PdfJobView,
+  type PdfStartAnswer,
+  useMockupPdfExport,
+} from "./useMockupPdfExport";
+
+/**
+ * The viewer's Export PDF: the mockup printed as `mockup_export_pdf` prints
+ * it, through the user's session. A refusal of the export raises a warning,
+ * and a failure of its requests is presented as an API error, both under the
+ * export's own title.
+ */
+export function useMockupViewerExport(
+  name: string,
+  tenant: Readonly<Ref<string | undefined>>,
+) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const { $authFetch } = useAuthFetch();
+  const presenter = useApiErrorPresenter();
+  return useMockupPdfExport({
+    name,
+    tenant,
+    fetch: {
+      start: (url, body) =>
+        $authFetch<PdfStartAnswer>(url, { method: "POST", body }),
+      status: (url) => $authFetch<PdfJobView>(url),
+      download: (url, filename) =>
+        saveDownload({ url, filename }, (raw, init) =>
+          $authFetch.raw(raw, init),
+        ),
+    },
+    onRefused: (message) =>
+      toast.add({
+        color: "warning",
+        title: t("dms.mockup.export_pdf_failed"),
+        description: message,
+      }),
+    onFailure: (error) =>
+      presenter.presentError(error, {
+        fallbackKey: "dms.mockup.export_pdf_failed",
+      }),
+  });
+}
