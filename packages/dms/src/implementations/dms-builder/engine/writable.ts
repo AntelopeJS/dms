@@ -20,6 +20,7 @@ import { getCalleeName, getExtendsCall, stringLiteralValue } from "./literals";
 import {
   addModuleSources,
   createModulesProject,
+  foreignImports,
   targetModule,
 } from "./modules";
 import {
@@ -381,7 +382,13 @@ export class Transaction {
 
   public typecheckErrors(): TypecheckError[] {
     typechecks += 1;
-    return relevantDiagnostics(this.project);
+    const written = [...this.touched.values()]
+      .filter((entry) => entry.kind !== "delete")
+      .flatMap((entry) => this.project.getSourceFile(entry.path) ?? []);
+    return [
+      ...written.flatMap(foreignImports),
+      ...relevantDiagnostics(this.project),
+    ];
   }
 
   /**
