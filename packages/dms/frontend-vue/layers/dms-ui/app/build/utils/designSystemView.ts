@@ -286,7 +286,7 @@ function luminance(hex: string): number | undefined {
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
 }
 
-/** The WCAG 2 contrast of two `#rrggbb` colours, to two decimals, or undefined for another syntax. */
+/** The WCAG 2 contrast of two `#rrggbb` colours, rounded down to two decimals so a pair under a threshold never reads as reaching it, or undefined for another syntax. */
 export function contrastRatio(
   first: string,
   second: string,
@@ -294,7 +294,7 @@ export function contrastRatio(
   const [one, two] = [luminance(first), luminance(second)];
   if (one === undefined || two === undefined) return undefined;
   const ratio = (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
-  return Math.round(ratio * 100) / 100;
+  return Math.floor(ratio * 100) / 100;
 }
 
 /** The label a solid fill of `role` draws in `scheme`, or undefined for the neutral or values that are not `#rrggbb`. */

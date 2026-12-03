@@ -26,6 +26,7 @@ import {
 } from "../../../utils/designSystemView";
 import DesignWriteStatus from "./DesignWriteStatus.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
+import DesignExportMenu from "./DesignExportMenu.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
@@ -40,7 +41,7 @@ import type { DesignStart } from "../../../utils/designImport";
  * radius and density, and the brand vision; Advanced lists every public
  * variable. Each change is written to `design/` at once: there is no Save.
  * The header offers the starting points. The footer says what was written
- * last, or why a write failed.
+ * last, or why a write failed, and exports the design system.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -305,6 +306,7 @@ function commitVision(): void {
     </div>
     <footer class="border-default flex items-center gap-2 border-t px-4 py-2.5">
       <DesignWriteStatus :design="design" />
+      <DesignExportMenu :design="design" />
     </footer>
   </aside>
 </template>
