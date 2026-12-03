@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { designPath } from "./design-harness";
@@ -39,4 +40,27 @@ export function readMockupsSettings(): z.infer<typeof settingsSchema> {
       fs.readFileSync(projectPath("mockups", "settings.json"), "utf8"),
     ),
   );
+}
+
+/** Makes mockup `shop`'s draft a link to `target`. */
+export function linkDraftTo(target: string): void {
+  fs.symlinkSync(target, draftPath());
+}
+
+/** Makes mockup `name` a link to a mockup folder outside the project, and answers that folder. */
+export function linkMockupOutside(name: string): string {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "dms-outside-mockup-"));
+  fs.writeFileSync(path.join(outside, "spec.json"), "{}\n");
+  fs.symlinkSync(outside, projectPath("mockups", name));
+  return outside;
+}
+
+export function folderNames(directory: string): string[] {
+  return fs.existsSync(directory) ? fs.readdirSync(directory).sort() : [];
+}
+
+/** Puts a file where the undo of an apply would go, so writing it fails. */
+export function blockUndo(): void {
+  fs.mkdirSync(projectPath(".antelope"), { recursive: true });
+  fs.writeFileSync(projectPath(".antelope", "design-drafts"), "");
 }

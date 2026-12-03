@@ -220,6 +220,16 @@ describe("[unit] the design tools on a mockup's draft", function () {
     expect(mixed.isError, mixed.text).to.equal(true);
     expect(designFileNames()).to.deep.equal([]);
 
+    const both = await callTool("design_update", {
+      action: "Build the shop mockup",
+      mockup: "shop",
+      applyDraft: true,
+      discardDraft: true,
+    });
+    expect(both.isError, both.text).to.equal(true);
+    expect(both.text).to.contain("invalid_config");
+    expect(designFileNames()).to.deep.equal([]);
+
     const applied = await callTool("design_update", {
       action: "Build the shop mockup",
       mockup: "shop",
