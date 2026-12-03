@@ -1,10 +1,22 @@
-import { Controller, Get, Parameter, Post } from "@antelopejs/interface-api";
+import {
+  Controller,
+  Get,
+  HTTPResult,
+  JSONBody,
+  Parameter,
+  Post,
+} from "@antelopejs/interface-api";
 import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition";
 import {
   listDefinitionVersions,
   readDefinitionVersion,
   restoreDefinition,
 } from "./composition-history";
+import {
+  type ConvertAnswer,
+  type ConvertRefusal,
+  convertSection,
+} from "./convert-component";
 import { MOCKUP_API } from "./fixtures";
 import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
@@ -27,6 +39,19 @@ export interface DefinitionVersionAnswer extends MockupVersionSummary {
   definition: JsonObject;
 }
 
+const HTTP_BAD_REQUEST = 400;
+const HTTP_CONFLICT = 409;
+
+function refusalOf(refusal: ConvertRefusal): HTTPResult {
+  if (refusal.refused === "invalid") {
+    return new HTTPResult(HTTP_BAD_REQUEST, { message: refusal.reason });
+  }
+  return new HTTPResult(
+    refusal.refused === "component_exists" ? HTTP_CONFLICT : HTTP_BAD_REQUEST,
+    { message: `$dms.refusals.mockup.${refusal.refused}` },
+  );
+}
+
 function nameOf(raw: string): string {
   const name = compositionNameSchema.safeParse(raw);
   if (!name.success) throw notFound("composition");
@@ -39,11 +64,12 @@ function seqOf(raw: string): number {
 }
 
 /**
- * The routes of a named composition's own history, apart from any mockup's:
- * its versions, one version, and a restore that writes it back to
- * `design/components/<name>.json`, which undoes or redoes a change for every
- * mockup that uses it. Development only, and platform owners only, like the
- * rest of the mockup API.
+ * The routes of the named compositions: the conversion of a custom section
+ * into one (see {@link convertSection}), and a composition's own history,
+ * apart from any mockup's: its versions, one version, and a restore that
+ * writes it back to `design/components/<name>.json`, which undoes or redoes
+ * a change for every mockup that uses it. Development only, and platform
+ * owners only, like the rest of the mockup API.
  */
 export function registerCompositionRoutes(mockupsDir: string) {
   const projectRoot = projectRootOf(mockupsDir);
@@ -52,6 +78,14 @@ export function registerCompositionRoutes(mockupsDir: string) {
     COMPOSITION_API,
     MockupOwnerController,
   ) {
+    @Post("/")
+    async convert(@JSONBody() body: unknown): Promise<ConvertAnswer> {
+      await this.assertOwner();
+      const outcome = await convertSection(projectRoot, body);
+      if (outcome.ok) return { node: outcome.node, file: outcome.file };
+      throw refusalOf(outcome);
+    }
+
     @Get(":name/history")
     async versions(
       @Parameter("name") rawName: string,

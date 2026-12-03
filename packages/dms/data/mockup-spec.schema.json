@@ -7267,6 +7267,21 @@
                   ],
                   "additionalProperties": false,
                   "properties": {
+                    "builtBy": {
+                      "type": "object",
+                      "properties": {
+                        "component": {
+                          "type": "string",
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z\\d]*(?:-[A-Za-z\\d]+)*$"
+                        }
+                      },
+                      "required": [
+                        "component"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The custom component that builds this Composition on the real page, where it reads the data a composition cannot: the name its frontend layer registers it under. page_verify pairs the page block drawing it with this one."
+                    },
                     "tree": {
                       "$ref": "#/$defs/composition",
                       "description": "The atom the composition draws, with its children: at most 500 atoms. A node out of its atom's contract is drawn as an issue in its place."
@@ -7289,6 +7304,21 @@
                     "props": {
                       "type": "object",
                       "description": "The values this instance gives the props the named composition declares."
+                    },
+                    "builtBy": {
+                      "type": "object",
+                      "properties": {
+                        "component": {
+                          "type": "string",
+                          "maxLength": 100,
+                          "pattern": "^[A-Za-z][A-Za-z\\d]*(?:-[A-Za-z\\d]+)*$"
+                        }
+                      },
+                      "required": [
+                        "component"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The custom component that builds this Composition on the real page, where it reads the data a composition cannot: the name its frontend layer registers it under. page_verify pairs the page block drawing it with this one."
                     }
                   }
                 }
@@ -12693,6 +12723,27 @@
                     "maxLength": 524288
                   },
                   "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
+                },
+                "component": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "sketch"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                      "description": "The named composition the sketch became, design/components/<name>.json. A build writes the sketch as a Composition that uses it."
+                    },
+                    "sketch": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "The SHA-256 fingerprint of html, css and states when the sketch became the component: an edit since then is reported as a drift. Never write it by hand."
+                    }
+                  }
                 }
               }
             },

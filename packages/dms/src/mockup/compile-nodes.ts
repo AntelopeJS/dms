@@ -1,7 +1,8 @@
 import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import { type Catalog, descriptorOf } from "./block-catalog";
 import type { CompositionDefinitions } from "../utils/named-compositions";
-import { COMPOSITION_TYPE, compositionUseOf, drawnUse } from "./compositions";
+import { drawnComposition } from "./built-by";
+import { COMPOSITION_TYPE } from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
 import { DMS_VERSION } from "./dms-version";
 import type { FixtureScope } from "./fixtures";
@@ -9,9 +10,9 @@ import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
-import { sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
-import { compileSketch, SKETCH_TYPE } from "./sketch";
+import { SKETCH_TYPE } from "./sketch";
+import { compileSketchNode } from "./sketch-link";
 import {
   componentOptionsOf,
   validateBlockChildren,
@@ -74,8 +75,7 @@ function withOptions(
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
+      ? (pointer) => compileSketchNode(node, pointer, scope)
       : undefined,
 };
 
@@ -134,27 +134,31 @@ function compileBlock(
   );
 }
 
-/** A Composition that uses a named composition, drawn with its definition's tree. */
-const usesKind: NodeKind = {
+/**
+ * A Composition, drawn with its named composition's tree when it uses one,
+ * its link to the custom component that builds it kept (see
+ * {@link drawnComposition}).
+ */
+const compositionKind: NodeKind = {
   resolve(node, scope) {
     const descriptor = descriptorOf(node, scope.catalog);
-    const use =
-      descriptor?.type === COMPOSITION_TYPE
-        ? compositionUseOf(node.options)
-        : undefined;
-    if (!descriptor || !use) return undefined;
+    if (descriptor?.type !== COMPOSITION_TYPE) return undefined;
     return (pointer, layoutPath) => {
-      scope.used.add(use.uses);
-      const drawn = drawnUse(use, `${pointer}/options`, scope.definitions);
+      const drawn = drawnComposition(
+        node.options ?? {},
+        `${pointer}/options`,
+        scope.definitions,
+      );
+      if (drawn.uses !== undefined) scope.used.add(drawn.uses);
       scope.issues.push(...drawn.issues);
       const compiled = compileBlock(
         descriptor,
-        node,
+        { ...node, options: drawn.checked },
         pointer,
         layoutPath,
         scope,
       );
-      return { ...compiled, options: drawn.options };
+      return { ...compiled, options: drawn.draw(compiled.options ?? {}) };
     };
   },
 };
@@ -200,7 +204,7 @@ const unknownKind: NodeKind = {
 const NODE_KINDS: readonly NodeKind[] = [
   sketchKind,
   controllerKind,
-  usesKind,
+  compositionKind,
   blockKind,
   unknownKind,
 ];

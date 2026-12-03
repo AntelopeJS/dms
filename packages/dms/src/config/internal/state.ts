@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { HtmlRenderConfig } from "@antelopejs/interface-dms/html-render";
 import { defu } from "defu";
 import type { RealtimeConfig } from "../../types";
@@ -387,6 +388,17 @@ export function isDocsPreviewEnabled(dev = false): boolean {
 
 export function getBuilderConfig(): BuilderConfig {
   return globalConfig.builder ?? {};
+}
+
+/** The root of the project the builder reads and writes: `builder.projectRoot`, against the working directory, or the working directory. */
+export function resolveProjectRoot(): string {
+  const configured = getBuilderConfig().projectRoot;
+  if (configured) {
+    return path.isAbsolute(configured)
+      ? configured
+      : path.resolve(process.cwd(), configured);
+  }
+  return process.cwd();
 }
 
 /** Replaces the whole `builder` configuration; `undefined` clears it. */

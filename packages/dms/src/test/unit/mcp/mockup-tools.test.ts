@@ -500,6 +500,8 @@ function describesSafeMode(): void {
         mockup_install_modules: "project",
         mockup_write_spec: "builder",
         mockup_patch_spec: "builder",
+        mockup_convert_to_component: "builder",
+        mockup_link_component: "builder",
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
         mockup_export_pdf: "builder",
