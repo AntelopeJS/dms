@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  HTTPResult,
   JSONBody,
   Parameter,
   Post,
@@ -11,7 +12,11 @@ import {
   readDefinitionVersion,
   restoreDefinition,
 } from "./composition-history";
-import { type ConvertAnswer, convertSection } from "./convert-component";
+import {
+  type ConvertAnswer,
+  type ConvertRefusal,
+  convertSection,
+} from "./convert-component";
 import { MOCKUP_API } from "./fixtures";
 import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
@@ -32,6 +37,19 @@ export interface DefinitionVersionList {
 /** What `GET /api/mockup-components/:name/history/:seq` answers. */
 export interface DefinitionVersionAnswer extends MockupVersionSummary {
   definition: JsonObject;
+}
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_CONFLICT = 409;
+
+function refusalOf(refusal: ConvertRefusal): HTTPResult {
+  if (refusal.refused === "invalid") {
+    return new HTTPResult(HTTP_BAD_REQUEST, { message: refusal.reason });
+  }
+  return new HTTPResult(
+    refusal.refused === "component_exists" ? HTTP_CONFLICT : HTTP_BAD_REQUEST,
+    { message: `$dms.refusals.mockup.${refusal.refused}` },
+  );
 }
 
 function nameOf(raw: string): string {
@@ -63,7 +81,9 @@ export function registerCompositionRoutes(mockupsDir: string) {
     @Post("/")
     async convert(@JSONBody() body: unknown): Promise<ConvertAnswer> {
       await this.assertOwner();
-      return convertSection(projectRoot, body);
+      const outcome = await convertSection(projectRoot, body);
+      if (outcome.ok) return { node: outcome.node, file: outcome.file };
+      throw refusalOf(outcome);
     }
 
     @Get(":name/history")

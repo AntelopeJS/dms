@@ -492,6 +492,7 @@ function describesSafeMode(): void {
         mockup_read_spec: "read",
         mockup_write_spec: "builder",
         mockup_patch_spec: "builder",
+        mockup_convert_to_component: "builder",
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
       });
