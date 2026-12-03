@@ -33,7 +33,7 @@ export const WIRING_REASONS: Readonly<Record<WiringReason, string>> = {
   "header-actions":
     "the page's headerActions, the buttons right of its title: the builder cannot write a page's layout. Declare them in the page's DefaultLayout({ headerActions }), each with the target its button needs and the confirm the spec writes: a 'page:<id>' target opens the live page that spec page is built into.",
   layout:
-    "the page's layout, the frame it is drawn in: the builder cannot write a page's layout. Declare it as the page's layout argument, the factory the layout names (DefaultLayout, FormPageLayout, SettingsLayout or EmptyLayout) called with its options.",
+    "the page's layout, the frame it is drawn in: the builder cannot write a page's layout. Declare it as the page's layout argument, the factory the layout names (DefaultLayout, FormPageLayout, SettingsLayout or EmptyLayout) called with its options. A custom layout, { type: 'custom', id }, is a layout of the project: write it as a Vue layout component and the factory returning its ComponentInfo, from the sketch regions the spec's layouts entry of that id draws (header, aside, footer), never in interface-dms, and declare the page with that factory.",
 };
 
 /**

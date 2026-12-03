@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
 import { passwordSchema } from "./password";
 
@@ -10,7 +11,8 @@ const EMAIL_CHANGE_CODE_PATTERN = /^\d{6}$/;
 const currentPasswordSchema = z
   .string()
   .min(1)
-  .max(MAX_CURRENT_PASSWORD_LENGTH);
+  .max(MAX_CURRENT_PASSWORD_LENGTH)
+  .transform(normalizePassword);
 
 /**
  * Bodies of the account security routes. Changing a credential always asks

@@ -91,7 +91,7 @@ describe("[unit] mockup_read_spec", () => {
     expect(isError).to.equal(true);
     expect(text).to.contain('no member "treee"');
     expect(text).to.contain('"/pages/0"');
-    expect(text).to.contain("id, title, tree");
+    expect(text).to.contain("id, title, description, tree");
   });
 
   it("answers an index past the end of an array with the indexes it has", async () => {

@@ -82,6 +82,9 @@ type FieldFlagSetCode = "field_flag_set";
 /** A relation's label was changed to one the generated code can read, or dropped when no column offers it. */
 type LabelChangedCode = "label_changed";
 
+/** A page was created without a description, so its menu entry and header show none. */
+type PageDescriptionMissingCode = "page_description_missing";
+
 /** A non-fatal advisory attached to an otherwise successful operation. */
 export interface OpWarning {
   code:
@@ -104,7 +107,8 @@ export interface OpWarning {
     | RelationReadOnlyCode
     | DisplayDroppedCode
     | FieldFlagSetCode
-    | LabelChangedCode;
+    | LabelChangedCode
+    | PageDescriptionMissingCode;
   message: string;
 }
 

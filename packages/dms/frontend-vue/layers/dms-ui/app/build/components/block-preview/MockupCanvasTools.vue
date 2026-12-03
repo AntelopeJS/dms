@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
-import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import { zoomPercent } from "../../utils/mockupOverview";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import DesignThemeChip from "./design-system/DesignThemeChip.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
@@ -18,17 +18,15 @@ interface CanvasTool {
   run: () => void;
 }
 
-const WIDTH_ICONS: Record<MockupWidth, string> = {
-  desktop: "i-ph-desktop",
-  mobile: "i-ph-device-mobile",
-};
-
 /**
  * The canvas's tools, in a toolbar floating at the bottom of the canvas it
  * belongs to: undo and redo of the mode's history, then, in Pages, the
- * comment tool, the page width and Real data, then light or dark for the
- * canvas alone (Shift+D), and, in Pages, the design system chip. It hides in
- * Preview, where a click belongs to the page.
+ * comment tool, light or dark for the canvas alone (Shift+D), the zoom out,
+ * its level and in, and fit, of the Overview's camera while it shows and of
+ * the page's zoom otherwise, and the design system chip. The page's width
+ * and Real data are in the top bar's menu. It shows in Preview too, where
+ * the comment tool still drops a pin, and hides while the DB explorer covers
+ * the canvas.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
@@ -40,14 +38,14 @@ const {
   canEdit,
   shortcuts,
   isOverview,
-  isPreviewing,
-  hasRealData,
-  realData,
-  width,
+  database,
+  overview,
 } = props.workbench;
 const { isPlacing } = props.workbench.pins;
+const { pageZoom, scale } = props.workbench.frame;
 
 const isPages = computed(() => mode.value === "pages");
+const isShown = computed(() => !isPages.value || !database.isOpen.value);
 
 function historyTools(): CanvasTool[] {
   const canUndo = isPages.value
@@ -78,28 +76,21 @@ function historyTools(): CanvasTool[] {
   ];
 }
 
-function pageTools(): CanvasTool[][] {
+function commentTools(): CanvasTool[][] {
   if (!isPages.value) return [];
-  const comment: CanvasTool = {
-    id: "comment",
-    icon: "i-ph-chat-circle-dots",
-    label: t("dms.mockup.comment_hint"),
-    shortcut: "comment",
-    isPressed: isPlacing.value,
-    isDisabled: isPreviewing.value,
-    marker: { "data-dms-mockup-comment": "" },
-    run: () => (isPlacing.value = !isPlacing.value),
-  };
-  if (isOverview.value) return [[comment]];
-  const widths = MOCKUP_WIDTH_OPTIONS.map((option): CanvasTool => ({
-    id: `width-${option}`,
-    icon: WIDTH_ICONS[option],
-    label: t(`dms.mockup.width_${option}`),
-    isPressed: option === width.value,
-    marker: { "data-dms-mockup-width": option },
-    run: () => (width.value = option),
-  }));
-  return [[comment], widths];
+  return [
+    [
+      {
+        id: "comment",
+        icon: "i-ph-chat-circle-dots",
+        label: t("dms.mockup.comment_hint"),
+        shortcut: "comment",
+        isPressed: isPlacing.value,
+        marker: { "data-dms-mockup-comment": "" },
+        run: () => (isPlacing.value = !isPlacing.value),
+      },
+    ],
+  ];
 }
 
 function schemeTool(): CanvasTool {
@@ -117,20 +108,45 @@ function schemeTool(): CanvasTool {
   };
 }
 
-const groups = computed(() => [historyTools(), ...pageTools(), [schemeTool()]]);
+const groups = computed(() => [
+  historyTools(),
+  ...commentTools(),
+  [schemeTool()],
+]);
+
+const percent = computed(() =>
+  zoomPercent(isOverview.value ? overview.camera.value.zoom : scale.value),
+);
+const fitLabel = computed(() =>
+  t(isOverview.value ? "dms.mockup.overview_fit" : "dms.mockup.page_fit"),
+);
+
+function step(direction: 1 | -1): void {
+  if (isOverview.value) overview.step(direction);
+  else pageZoom.step(direction);
+}
+
+function fit(): void {
+  if (isOverview.value) overview.fitAll();
+  else pageZoom.fit();
+}
 </script>
 
 <template>
   <div
-    v-if="!isPreviewing"
-    class="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center"
+    v-if="isShown"
+    class="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center"
     data-dms-canvas-tools
   >
     <div
       class="border-default bg-default pointer-events-auto flex items-center gap-1 rounded-xl border p-1 shadow-lg"
       role="toolbar"
       :aria-label="t('dms.mockup.canvas_tools')"
+      :data-dms-mockup-zoom-scope="
+        isPages ? (isOverview ? 'overview' : 'page') : undefined
+      "
       data-dms-canvas-toolbar
+      data-dms-mockup-viewer-toolbar
     >
       <template v-for="(group, index) in groups" :key="index">
         <span
@@ -158,18 +174,58 @@ const groups = computed(() => [historyTools(), ...pageTools(), [schemeTool()]]);
           />
         </MockupShortcutTip>
       </template>
-      <template v-if="isPages && hasRealData">
+      <template v-if="isPages">
         <span
           class="mx-0.5 h-5 w-px shrink-0 bg-(--ui-border)"
           aria-hidden="true"
         />
-        <MockupShortcutTip :label="t('dms.mockup.real_data_hint')">
-          <USwitch
-            v-model="realData"
-            size="sm"
-            class="px-1.5"
-            :label="t('dms.mockup.real_data')"
-            data-dms-mockup-real-data
+        <div
+          class="flex items-center gap-0.5"
+          role="group"
+          :aria-label="t('dms.mockup.overview_zoom')"
+          data-dms-mockup-overview-zoom
+        >
+          <MockupShortcutTip :label="t('dms.mockup.overview_zoom_out')">
+            <UButton
+              size="md"
+              color="neutral"
+              variant="ghost"
+              icon="i-ph-minus"
+              class="size-8 justify-center"
+              :aria-label="t('dms.mockup.overview_zoom_out')"
+              data-dms-mockup-overview-zoom-out
+              @click="step(-1)"
+            />
+          </MockupShortcutTip>
+          <span
+            class="text-muted w-11 text-center text-xs tabular-nums"
+            data-dms-mockup-overview-zoom-level
+          >
+            {{ percent }}%
+          </span>
+          <MockupShortcutTip :label="t('dms.mockup.overview_zoom_in')">
+            <UButton
+              size="md"
+              color="neutral"
+              variant="ghost"
+              icon="i-ph-plus"
+              class="size-8 justify-center"
+              :aria-label="t('dms.mockup.overview_zoom_in')"
+              data-dms-mockup-overview-zoom-in
+              @click="step(1)"
+            />
+          </MockupShortcutTip>
+        </div>
+        <MockupShortcutTip :label="fitLabel" shortcut="fit_all">
+          <UButton
+            size="md"
+            color="neutral"
+            variant="ghost"
+            icon="i-ph-arrows-out"
+            class="size-8 justify-center"
+            :aria-label="fitLabel"
+            data-dms-mockup-overview-fit
+            @click="fit"
           />
         </MockupShortcutTip>
       </template>
