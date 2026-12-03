@@ -44,6 +44,10 @@ function jumpTo(key: string): void {
   toast.add({ title: `No block "${key}" on screen`, color: "warning" });
 }
 
+function refreshBlocks(): void {
+  void refreshPageBlocks();
+}
+
 onMounted(() =>
   window.addEventListener(FormEvents.FIELD_CHANGE, onFieldChange),
 );
@@ -101,7 +105,7 @@ const wiringItems = computed(() => [
           color="neutral"
           variant="outline"
           size="sm"
-          @click="refreshPageBlocks()"
+          @click="refreshBlocks()"
         />
         <UButton
           label="Jump to the figures"

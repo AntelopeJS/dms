@@ -5,6 +5,10 @@ name: formal-generated
 on:
   workflow_call:
     inputs:
+      runner:
+        description: The runner label, computed once by ci.yml's select job
+        required: true
+        type: string
       checks:
         description: The check names, as a JSON array
         required: true
@@ -12,7 +16,7 @@ on:
 
 jobs:
   formal-generated:
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false

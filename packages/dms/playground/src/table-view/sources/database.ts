@@ -23,7 +23,7 @@ const FEATURES = [
   {
     name: "Code field",
     area: "Forms",
-    owner: "@antelopejs/dms-database",
+    owner: "@antelopejs/dms",
     votes: 17,
   },
   {

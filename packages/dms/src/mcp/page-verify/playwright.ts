@@ -11,11 +11,15 @@ export interface Chromium {
   launch(options: { headless: boolean }): Promise<Browser>;
 }
 
+/** How a browser context draws: its locale, its color scheme and, for a capture, its pixel density. */
+export interface ContextOptions {
+  locale: string;
+  colorScheme: "light";
+  deviceScaleFactor?: number;
+}
+
 export interface Browser {
-  newContext(options: {
-    locale: string;
-    colorScheme: "light";
-  }): Promise<BrowserContext>;
+  newContext(options: ContextOptions): Promise<BrowserContext>;
   close(): Promise<void>;
 }
 
@@ -77,6 +81,8 @@ export interface Locator {
   isVisible(): Promise<boolean>;
   isEnabled(): Promise<boolean>;
   evaluateAll<R>(fn: (elements: Element[]) => R): Promise<R>;
+  /** A PNG of the element; `style` is a stylesheet applied while it is taken. */
+  screenshot(options: { type: "png"; style?: string }): Promise<Buffer>;
   page(): Page;
 }
 
@@ -97,8 +103,20 @@ export interface Frame {
   url(): string;
 }
 
+/** What `Page.pdf` takes of Chromium's print options. */
+export interface PdfOptions {
+  format: "A4";
+  printBackground: boolean;
+  displayHeaderFooter: boolean;
+  headerTemplate: string;
+  footerTemplate: string;
+  preferCSSPageSize: boolean;
+}
+
 export interface Page extends Frame {
   setViewportSize(size: { width: number; height: number }): Promise<void>;
+  setContent(html: string, options: { waitUntil: "load" }): Promise<void>;
+  pdf(options: PdfOptions): Promise<Buffer>;
   frames(): Frame[];
   context(): BrowserContext;
   getByRole(role: string): Locator;

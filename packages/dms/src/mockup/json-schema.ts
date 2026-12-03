@@ -11,8 +11,15 @@ import {
   MAX_GENERATED_ROWS,
 } from "./generate";
 import type { Json, JsonObject } from "./model";
-import { knownModuleIds } from "./modules";
 import {
+  ENTITIES_SCHEMA,
+  entityFixtureDefinition,
+  FIXTURES_SCHEMA,
+  SPEC_FIXTURES_SCHEMA,
+} from "./json-schema-entities";
+import { modulesSchema } from "./modules-schema";
+import {
+  DOTTED_ID_PATTERN,
   jsonSchema,
   KEY_PATTERN,
   LIVE_ROUTE_PATTERN,
@@ -33,6 +40,7 @@ import {
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
+  SKETCH_HEIGHT_DESCRIPTION,
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
@@ -42,7 +50,7 @@ import {
   COMPOSITION_TYPE,
 } from "./json-schema-composition";
 import { HEADER_ACTION } from "./json-schema-header";
-import { PAGE_LAYOUT } from "./json-schema-layout";
+import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
 
 const DRAFT = "https://json-schema.org/draft/2020-12/schema";
@@ -172,6 +180,7 @@ const SKETCH_NODE: JsonObject = {
           minimum: SKETCH_MIN_HEIGHT,
           maximum: SKETCH_MAX_HEIGHT,
           default: SKETCH_DEFAULT_HEIGHT,
+          description: SKETCH_HEIGHT_DESCRIPTION,
         },
         caption: { type: "string", maxLength: SKETCH_MAX_CAPTION },
         states: SKETCH_STATES,
@@ -264,6 +273,44 @@ function generateDefinition(): JsonObject {
   };
 }
 
+/** The properties of a page that place it in a module, under the settings or on an existing page. */
+const PAGE_PLACEMENT_PROPERTIES: JsonObject = {
+  settings: {
+    const: true,
+    description:
+      "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`.",
+  },
+  module: {
+    type: "string",
+    pattern: SLUG_PATTERN.source,
+    description:
+      "The id of a module the spec's modules list, a catalog id or a custom one: the page is added to that module's owner-only root, /modules/<id>, as a page declared with `module` under RegisterModule. Not with `extends`.",
+  },
+  extends: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup draws them among the page's real blocks, read from the project's registries. Several pages may extend one target. Not with `module`, and not a page of this spec.",
+  },
+  before: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "Needs `extends`. The anchor on the target page the blocks go before, a static field name or a dotted path such as table or content.tasks, as .before(anchor). Not with `after`.",
+  },
+  after: {
+    type: "string",
+    pattern: DOTTED_ID_PATTERN.source,
+    description:
+      "Needs `extends`. The anchor on the target page the blocks go after, as .after(anchor). Not with `before`. With neither, the blocks are appended after the target's own.",
+  },
+  order: {
+    type: "number",
+    description:
+      "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order.",
+  },
+};
+
 function pageDefinition(): JsonObject {
   return {
     type: "object",
@@ -281,8 +328,9 @@ function pageDefinition(): JsonObject {
       category: {
         type: "string",
         description:
-          'The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default "Pages" section.',
+          'The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default "Pages" section. A page with a module sits at its module\'s root: it sets no category.',
       },
+      ...PAGE_PLACEMENT_PROPERTIES,
       menu: {
         type: "boolean",
         default: true,
@@ -356,18 +404,7 @@ function pageDefinition(): JsonObject {
         description:
           'The live route a fixture key stands for: with Real data on, an option "fixture:<key>" reads it instead of the fixture.',
       },
-      fixtures: {
-        type: "object",
-        propertyNames: { pattern: KEY_PATTERN.source },
-        additionalProperties: {
-          anyOf: [
-            { $ref: "#/$defs/generate" },
-            { not: { type: "object", required: [GENERATE_KEY] } },
-          ],
-        },
-        description:
-          'Data a block reads: an option "fixture:<key>" is served from here. A value { "$generate": { "rows", "fields" } } is replaced by generated rows.',
-      },
+      fixtures: FIXTURES_SCHEMA,
       tree: {
         type: "array",
         items: NODE_REF,
@@ -421,10 +458,13 @@ function builtDefinition(): JsonObject {
 
 /**
  * The JSON Schema of `spec.json`, with one node branch per block type of
- * `descriptors`, keyed on `type`, plus the sketch and `componentName` nodes.
+ * `descriptors`, keyed on `type`, plus the sketch and `componentName` nodes,
+ * and `moduleIds`, the ids of the module store's catalog, as the modules a
+ * spec may list.
  */
 export function buildMockupSchema(
   descriptors: readonly BlockTypeDescriptor[],
+  moduleIds: readonly string[],
 ): JsonObject {
   const sorted = [...descriptors].sort((left, right) =>
     left.type < right.type ? -1 : 1,
@@ -450,6 +490,8 @@ export function buildMockupSchema(
       },
       built: builtDefinition(),
       data: DATA_SCHEMA,
+      entities: ENTITIES_SCHEMA,
+      fixtures: SPEC_FIXTURES_SCHEMA,
       categories: {
         type: "array",
         description:
@@ -469,13 +511,8 @@ export function buildMockupSchema(
         },
       },
       sidebar: SIDEBAR_SCHEMA,
-      modules: {
-        type: "array",
-        uniqueItems: true,
-        description:
-          "The DMS modules the app needs, by their ids in the module store catalog. Building the mockup installs each one (`ajs project modules add <package>`), and the viewer lists them.",
-        items: { enum: knownModuleIds() },
-      },
+      layouts: LAYOUTS_SCHEMA,
+      modules: modulesSchema(moduleIds),
       pages: {
         type: "array",
         description:
@@ -486,6 +523,7 @@ export function buildMockupSchema(
     $defs: {
       page: pageDefinition(),
       generate: generateDefinition(),
+      entityFixture: entityFixtureDefinition(),
       node: { oneOf: [...branches, SKETCH_NODE, COMPONENT_NODE] },
       composition: COMPOSITION_NODE,
     },

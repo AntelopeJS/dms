@@ -14,6 +14,12 @@ export function normalizeRoute(path: string): string {
   return `/${pathOnly.replace(/^\/+|\/+$/g, "")}`;
 }
 
+/** The query and hash of `path` (`?name=x#top`), as written: empty when it has neither. */
+export function routeSuffix(path: string): string {
+  const start = path.search(/[?#]/);
+  return start === -1 ? "" : path.slice(start);
+}
+
 /** Whether a page registered at `slug` (`:name` segments included) serves `path`. */
 export function servesRoute(slug: string, path: string): boolean {
   const slugSegments = normalizeRoute(slug).split("/");
@@ -73,17 +79,18 @@ const navigateToPage = defineTool({
       /\/+$/,
       "",
     );
-    const url = `${origin}${route}`;
+    const target = `${route}${routeSuffix(path)}`;
+    const url = `${origin}${target}`;
     const tabs = sendToLeaderTabs({
       topic: "dms:navigate",
       type: "navigate",
-      payload: { path: route },
+      payload: { path: target },
       ts: Date.now(),
     });
     return textResult(
       JSON.stringify({
         ok: true,
-        data: { path: route, url, tabs },
+        data: { path: target, url, tabs },
         message:
           tabs > 0
             ? `Moved the dashboard tab of ${tabs} browser(s) to ${url}.`
