@@ -169,10 +169,24 @@ export function withSubtree(
   return leaves;
 }
 
+/** `leaves` with `project`'s side at each of `pointers`, everything under each included. */
+export function withProjectSides(
+  leaves: DesignLeaves,
+  project: DesignLeaves,
+  pointers: readonly string[],
+): DesignLeaves {
+  return pointers.reduce<DesignLeaves>(
+    (sides, pointer) => withSubtree(sides, project, pointer),
+    leaves,
+  );
+}
+
 export interface Rebased {
   leaves: DesignLeaves;
   /** Where both sides changed, differently, the outer pointer of each: the draft's side is kept under it. */
   overlaps: string[];
+  /** Every outer pointer where both sides changed, the same way or not: the draft's whole side stands under each. */
+  roots: string[];
 }
 
 /** The outer pointer of each pair of related changes, `draft`'s and `project`'s, with no pointer under another kept. */
@@ -222,7 +236,25 @@ export function rebase(
         subtreeValue(draft, root),
       ),
   );
-  return { leaves, overlaps };
+  return { leaves, overlaps, roots };
+}
+
+/**
+ * Each value of `rebased` an apply needs a side for, so that `design/`'s
+ * side on all of them gives back every change `design/` made: the overlaps,
+ * and when the merge does not compile, every other change of the draft too.
+ */
+export function namedOverlaps(
+  base: DesignLeaves,
+  draft: DesignLeaves,
+  rebased: Rebased,
+  compiles: boolean,
+): string[] {
+  if (compiles) return rebased.overlaps;
+  const outside = changedPointers(base, draft).filter(
+    (pointer) => !rebased.roots.some((root) => isWithin(pointer, root)),
+  );
+  return [...rebased.overlaps, ...outside];
 }
 
 export function overlapOf(
