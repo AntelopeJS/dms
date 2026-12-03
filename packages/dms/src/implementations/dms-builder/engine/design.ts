@@ -42,6 +42,7 @@ import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
   DESIGN_DIRECTORY,
+  designDirectory,
   designVersion,
   documentTexts,
   type FileProblem,
@@ -132,8 +133,14 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   };
 }
 
-export async function getDesign(): Promise<OpResult<DesignStructure>> {
-  const files = readDesignFiles();
+/** What a read adds to the design it reads: where the editor writes, and the mockup's draft. */
+export type DesignReadContext = Pick<DesignStructure, "edits" | "draft">;
+
+export async function getDesign(
+  directory: string,
+  context: DesignReadContext,
+): Promise<OpResult<DesignStructure>> {
+  const files = readDesignFiles(directory);
   let source: DesignSource | undefined;
   const compiled = compileOver(dmsDefaultDesign(), () => {
     source = readDesign(files.directory);
@@ -147,8 +154,12 @@ export async function getDesign(): Promise<OpResult<DesignStructure>> {
     exists: files.texts.has(THEME_FILE),
     compiled: compiledValues(compiled),
     version: files.version,
+    ...context,
   };
-  const themeLayer = await pendingThemeLayer(files.directory, source);
+  const themeLayer =
+    directory === designDirectory()
+      ? await pendingThemeLayer(files.directory, source)
+      : undefined;
   if (themeLayer !== undefined) structure.themeLayer = themeLayer;
   return {
     ok: true,
@@ -286,12 +297,13 @@ interface OpenDesign {
 }
 
 function openForUpdate(
+  directory: string,
   update: DesignUpdate,
   opts: MutationOpts | undefined,
 ): OpenDesign | OpResult<never> {
   const issues = updateIssues(update);
   if (issues.length > 0) return invalidConfig(issues);
-  const files = readDesignFiles();
+  const files = readDesignFiles(directory);
   const expected = opts?.expectedVersion;
   if (expected !== undefined && expected !== files.version) {
     return staleError(files);
@@ -385,26 +397,51 @@ function writeUpdate(
   return changes;
 }
 
+function designUpdated(
+  texts: ReadonlyMap<string, string | null>,
+  before: CompiledDesign | readonly DesignIssue[],
+  after: CompiledDesign,
+): DesignUpdated {
+  const written = new Map<string, string>();
+  for (const [file, text] of texts) if (text !== null) written.set(file, text);
+  return {
+    version: designVersion(written),
+    colors: dashboardColors(after),
+    changed: isCompiled(before)
+      ? changedValues(before, after)
+      : {
+          light: Object.fromEntries(dashboardValues(after, "light")),
+          dark: Object.fromEntries(dashboardValues(after, "dark")),
+        },
+  };
+}
+
+/**
+ * What writing `texts` over `files` changes, compiled over the DMS default,
+ * or the issues of a design that does not compile.
+ */
+export function designChange(
+  files: DesignFiles,
+  texts: ReadonlyMap<string, string | null>,
+): DesignUpdated | OpResult<never> {
+  const dms = dmsDefaultDesign();
+  const after = compileOver(dms, () => parseTexts(texts));
+  if (!isCompiled(after)) return invalidConfig(designIssues(after));
+  return designUpdated(
+    texts,
+    compileOver(dms, () => parseTexts(files.texts)),
+    after,
+  );
+}
+
 function updatedResult(
   plan: PlannedUpdate,
   changes: FileChange[],
   migration: ThemeMigrationPlan | undefined,
 ): OpResult<DesignUpdated> {
-  const { texts, before, after } = plan;
-  const written = new Map<string, string>();
-  for (const [file, text] of texts) if (text !== null) written.set(file, text);
   const result: OpResult<DesignUpdated> = {
     ok: true,
-    data: {
-      version: designVersion(written),
-      colors: dashboardColors(after),
-      changed: isCompiled(before)
-        ? changedValues(before, after)
-        : {
-            light: Object.fromEntries(dashboardValues(after, "light")),
-            dark: Object.fromEntries(dashboardValues(after, "dark")),
-          },
-    },
+    data: designUpdated(plan.texts, plan.before, plan.after),
     changes,
   };
   if (migration !== undefined && result.ok) {
@@ -418,11 +455,14 @@ function updatedResult(
   return result;
 }
 
+/** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */
 export async function updateDesign(
+  directory: string,
+  label: string,
   update: DesignUpdate,
   opts?: MutationOpts,
 ): Promise<OpResult<DesignUpdated>> {
-  const open = openForUpdate(update, opts);
+  const open = openForUpdate(directory, update, opts);
   if ("ok" in open) return open;
   const requested = await themeMigration(update, open.files);
   if ("designIssues" in requested) {
@@ -460,7 +500,7 @@ export async function updateDesign(
     providedFonts(migration),
   );
   if (isString(fontFiles)) return unsupported(fontFiles);
-  const settled = readDesignFiles();
+  const settled = readDesignFiles(directory);
   if (settled.version !== open.files.version) return staleError(settled);
   const layerStale = layerStaleError(migration, settled.version);
   if (layerStale !== undefined) return layerStale;
@@ -472,7 +512,7 @@ export async function updateDesign(
     migration,
   );
   Logging.Info(
-    `[DMS] design/ updated (${changes.length} files): ${update.action}`,
+    `[DMS] ${label} updated (${changes.length} files): ${update.action}`,
   );
   return updatedResult(plan, changes, migration);
 }
