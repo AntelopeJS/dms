@@ -1,3 +1,4 @@
+import { signalModulesChanged } from "../../../store";
 import { scheduleBroadcast } from "../../../store/frontend";
 import {
   MENU_BROADCAST_TOPIC,
@@ -17,6 +18,7 @@ export let previewStructureVersion = 0;
  */
 export function notifyStructureChanged(): void {
   previewStructureVersion++;
+  signalModulesChanged();
   scheduleBroadcast();
   schedulePublishMenuChanged(MENU_BROADCAST_TOPIC);
 }

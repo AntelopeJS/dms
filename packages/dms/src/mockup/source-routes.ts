@@ -1,16 +1,19 @@
 import {
+  Context,
   Controller,
   Get,
   HTTPResult,
   JSONBody,
   Parameter,
   Put,
+  type RequestContext,
 } from "@antelopejs/interface-api";
 import {
   type BlockTypeDescriptor,
   ListBlockTypes,
 } from "@antelopejs/interface-dms/base/block-types";
 import { z } from "zod";
+import { etagMatches } from "./etag";
 import { MOCKUP_API } from "./fixtures";
 import { jsonObjectSchema, type JsonObject, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
@@ -19,12 +22,17 @@ import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import { viewerIdSchema } from "./presence";
 import {
+  digestOf,
+  parseSpecObject,
   readSpecSource,
+  readSpecText,
   type SpecDigest,
   type SpecWriteResult,
   withSpecLock,
 } from "./source";
 
+const HTTP_OK = 200;
+const HTTP_NOT_MODIFIED = 304;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 
@@ -44,11 +52,26 @@ export interface BlockCatalogAnswer {
 }
 
 /** What `GET /api/mockup/:name/spec` answers. */
-export interface SpecSourceAnswer {
+export type SpecSourceAnswer = {
   spec: JsonObject;
   digest: SpecDigest;
   /** The editor whose write made this very file, when the last write was an editor's: by name, as a viewer id is that viewer's alone. */
   writtenBy?: { name: string };
+};
+
+/** The answer to a read of the spec `text`, or the refusal of a file that holds no object. */
+function specAnswer(
+  text: string,
+  digest: SpecDigest,
+  writtenBy: SpecSourceAnswer["writtenBy"],
+): SpecSourceAnswer {
+  const spec = parseSpecObject(text);
+  if (!spec) {
+    throw new HTTPResult(HTTP_CONFLICT, {
+      message: "$dms.refusals.mockup.spec_not_object",
+    });
+  }
+  return { spec, digest, ...(writtenBy && { writtenBy }) };
 }
 
 /**
@@ -77,26 +100,33 @@ export function registerSpecRoutes(
       return { blocks: ListBlockTypes() };
     }
 
+    /**
+     * The spec as written. It sends a strong `ETag`, its digest and who wrote
+     * it, and answers `304` with no body to an `If-None-Match` that lists
+     * it: a browser asks again by itself, so an editor that checks the file
+     * after each change of the mockup pays for the file once.
+     */
     @Get(":name/spec")
     async source(
       @Parameter("name") rawName: string,
-    ): Promise<SpecSourceAnswer> {
+      @Context() context: RequestContext,
+    ): Promise<HTTPResult> {
       await this.assertOwner();
       const name = nameOf(rawName);
-      const source = await readSpecSource(mockupsDir, name);
-      if (!source) throw notFound("mockup");
-      if (!source.spec) {
-        throw new HTTPResult(HTTP_CONFLICT, {
-          message: "$dms.refusals.mockup.spec_not_object",
-        });
-      }
-      const answer: SpecSourceAnswer = {
-        spec: source.spec,
-        digest: source.digest,
-      };
-      const writtenBy = presence.writtenBy(name, source.digest);
-      if (writtenBy) answer.writtenBy = writtenBy;
-      return answer;
+      const text = await readSpecText(mockupsDir, name);
+      if (text === undefined) throw notFound("mockup");
+      const digest = digestOf(text);
+      const writtenBy = presence.writtenBy(name, digest);
+      const etag = `"${digest}${writtenBy ? `:${encodeURIComponent(writtenBy.name)}` : ""}"`;
+      const result = etagMatches(
+        context.rawRequest.headers["if-none-match"],
+        etag,
+      )
+        ? new HTTPResult(HTTP_NOT_MODIFIED)
+        : new HTTPResult(HTTP_OK, specAnswer(text, digest, writtenBy));
+      result.addHeader("ETag", etag);
+      result.addHeader("Cache-Control", "private, no-cache");
+      return result;
     }
 
     @Put(":name/spec")

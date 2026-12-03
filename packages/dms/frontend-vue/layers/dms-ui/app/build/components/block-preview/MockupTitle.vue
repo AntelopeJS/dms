@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useTemplateRef } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
 
 /**
- * The mockup's title in the top bar. A click on it, or Enter on it once
- * focused, turns it into an input: Enter and a click away save, Escape puts
- * the title back, and an empty title is refused. The folder name is never
- * renamed here.
+ * The mockup's title in the top bar, with a menu whose Rename turns it into an
+ * input: Enter and a click away save, Escape puts the title back, and an empty
+ * title is refused. The folder name is never renamed here.
  */
 const props = defineProps<{ title: string }>();
 const emit = defineEmits<{ rename: [title: string] }>();
@@ -46,6 +46,20 @@ function cancel(): void {
   isEditing.value = false;
 }
 
+const items = computed<DropdownMenuItem[]>(() => [
+  {
+    label: t("dms.mockup.title_rename"),
+    icon: "i-ph-pencil-simple",
+    "data-dms-mockup-title-edit": "",
+    onSelect: () => void start(),
+  },
+]);
+
+/** Keeps the focus where Rename put it, which the menu would otherwise hand back to its trigger as it closes. */
+const menuContent = {
+  onCloseAutoFocus: (event: Event) => event.preventDefault(),
+};
+
 function onBlur(): void {
   if (draft.value.trim() === "") cancel();
   else save();
@@ -71,20 +85,15 @@ function onBlur(): void {
         @blur="onBlur"
       />
     </span>
-    <UTooltip v-else :text="t('dms.mockup.rename_title')">
+    <UDropdownMenu v-else :items="items" :content="menuContent">
       <button
         type="button"
-        class="group hover:bg-elevated focus-visible:ring-primary -mx-1 flex max-w-72 items-center gap-1.5 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none"
-        :aria-label="`${t('dms.mockup.rename_title')}: ${title}`"
-        data-dms-mockup-title-edit
-        @click="start"
+        class="hover:bg-elevated data-[state=open]:bg-elevated focus-visible:ring-primary -mx-1 flex max-w-72 items-center gap-1.5 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none"
+        data-dms-mockup-title-menu
       >
         <span class="truncate">{{ title }}</span>
-        <UIcon
-          name="i-ph-pencil-simple"
-          class="text-muted size-3.5 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-        />
+        <UIcon name="i-ph-caret-down" class="text-muted size-3.5 shrink-0" />
       </button>
-    </UTooltip>
+    </UDropdownMenu>
   </h1>
 </template>

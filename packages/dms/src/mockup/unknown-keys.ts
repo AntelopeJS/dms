@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { Json, MockupIssue } from "./model";
+import type { Json, MockupWarning } from "./model";
 import { isJsonObject, jsonPointer, jsonSchema } from "./model";
 
 type Segment = string | number;
@@ -50,15 +50,19 @@ export function unknownKeyWarnings(
   schema: z.ZodType,
   pointer: string,
   skip: ReadonlySet<string> = new Set(),
-): MockupIssue[] {
+): MockupWarning[] {
   const kept = keptBy(schema, written);
   if (kept === undefined) return [];
   const found: Segment[][] = [];
   collectDropped(written, kept, [], found);
   return found
     .filter((path) => !(path.length === 1 && skip.has(String(path[0]))))
-    .map((path) => ({
-      path: `${pointer}${jsonPointer(path)}`,
-      message: `${blockType} does not know the key "${path.join(".")}", so the mockup draws nothing from it`,
-    }));
+    .map((path) => {
+      const at = `${pointer}${jsonPointer(path)}`;
+      return {
+        path: at,
+        message: `${blockType} does not know the key "${path.join(".")}", so the mockup draws nothing from it`,
+        fix: `remove the key, { "op": "remove", "path": ${JSON.stringify(at)} }, or move what it says to an option ${blockType} has`,
+      };
+    });
 }
