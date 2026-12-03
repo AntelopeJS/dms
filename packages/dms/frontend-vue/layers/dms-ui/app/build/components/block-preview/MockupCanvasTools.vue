@@ -239,6 +239,7 @@ function fit(): void {
         :scheme="canvasScheme"
         @open="mode = 'design'"
         @scheme="canvasScheme = $event"
+        @start="workbench.designStart.open"
       />
     </div>
   </div>

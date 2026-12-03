@@ -6,9 +6,9 @@ import { dotGridStyle } from "../../../utils/dotGrid";
 import {
   brandName,
   densityChoice,
-  ownLogo,
   radiusChoice,
 } from "../../../utils/designSystemView";
+import { useProjectLogos } from "../../../composables/block-preview/useProjectLogos";
 import MockupCanvasTools from "../MockupCanvasTools.vue";
 import DesignInspector from "./DesignInspector.vue";
 import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
@@ -21,18 +21,12 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
-const appConfig = useDmsAppConfig();
 const { design, canvasScheme } = props.workbench;
 const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
 const { values: canvasValues } = useDesignSurface(props.workbench);
-/** The project's logo as the dashboard serves it, the dark one falling back to light; none while the DMS logo stands in. */
-const logos = computed(() => {
-  const logo = appConfig.branding?.logo?.default;
-  if (!logo || ownLogo(designDocument.value, "light") === undefined) return {};
-  return { light: logo.light, dark: logo.dark ?? logo.light };
-});
+const logos = useProjectLogos(designDocument);
 </script>
 
 <template>
@@ -94,6 +88,7 @@ const logos = computed(() => {
       :canvas-values="canvasValues"
       :design="design"
       :logos="logos"
+      @start="workbench.designStart.open"
     />
   </div>
 </template>
