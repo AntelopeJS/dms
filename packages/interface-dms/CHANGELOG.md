@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.17.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.6...interface-v0.17.7)
+
+### 🩹 Fixes
+
+- **auth:** Accept any non-control character in passwords ([#1455](https://github.com/AntelopeJS/dms/pull/1455))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.6
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.5...interface-v0.17.6)
