@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { createApp, defineComponent, nextTick } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type PersistedCaptures,
+  usePersistedCaptures,
+} from "../layers/dms-ui/app/entries/composables/block-preview/usePersistedCaptures";
+import { clearMockupCaptures } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
+
+interface Put {
+  url: string;
+  key: string;
+  finish: () => void;
+}
+
+const puts: Put[] = [];
+
+function authFetch(
+  url: string,
+  init?: { method?: string; body?: { key: string } },
+) {
+  if (init?.method !== "PUT") return Promise.resolve({});
+  return new Promise<{ stored: true }>((resolve) => {
+    puts.push({
+      url,
+      key: init.body?.key ?? "",
+      finish: () => resolve({ stored: true }),
+    });
+  });
+}
+
+function mountCaptures() {
+  vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  let captures: PersistedCaptures | undefined;
+  const app = createApp(
+    defineComponent({
+      setup() {
+        captures = usePersistedCaptures("demo");
+        return () => null;
+      },
+    }),
+  );
+  app.mount(document.createElement("div"));
+  if (!captures) throw new Error("The component set nothing up");
+  return { captures, unmount: () => app.unmount() };
+}
+
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < 10; turn += 1) {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+const image = (text: string) => new Blob([text], { type: "image/webp" });
+
+afterEach(() => {
+  puts.length = 0;
+  clearMockupCaptures("demo");
+  vi.unstubAllGlobals();
+});
+
+describe("the captures a viewer sends the server", () => {
+  it("sends the newer capture of a page taken while the older one was being sent (fails when a page recaptured during its send keeps its old image on the server)", async () => {
+    const { captures, unmount } = mountCaptures();
+    captures.send("p1", "old", image("old"), {});
+    await vi.waitFor(() => expect(puts).toHaveLength(1));
+
+    captures.send("p1", "new", image("new"), {});
+    puts[0]?.finish();
+    await settle();
+
+    expect(puts.map(({ key }) => key)).toEqual(["old", "new"]);
+    unmount();
+  });
+});

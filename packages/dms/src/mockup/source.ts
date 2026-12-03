@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IdStamp } from "./anchor";
-import { compileSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
 import { keepDefinitions } from "./composition-history";
 import {
@@ -29,6 +29,7 @@ import type {
   Json,
   JsonObject,
   MockupIssue,
+  MockupWarning,
   MockupName,
   MockupSpec,
 } from "./model";
@@ -58,8 +59,8 @@ export interface SpecSource {
  * show as meant, which never refuses a write.
  */
 export type SpecWriteResult =
-  | { ok: true; digest: SpecDigest; warnings: MockupIssue[] }
-  | { ok: false; errors: MockupIssue[]; warnings: MockupIssue[] };
+  | { ok: true; digest: SpecDigest; warnings: MockupWarning[] }
+  | { ok: false; errors: MockupIssue[]; warnings: MockupWarning[] };
 
 /** The digest of `text`, the content of a `spec.json`. */
 export function digestOf(text: string): SpecDigest {
@@ -280,7 +281,13 @@ export async function recordDiskText(
   const read = parseSpec(text);
   if (!read.ok) return undefined;
   const definitions = await projectDefinitions(mockupsDir);
-  const { issues, uses } = compileSpec(name, read.spec, { definitions });
+  const { issues, uses } = await compileSpecWithModules(
+    name,
+    read.spec,
+    undefined,
+    undefined,
+    definitions,
+  );
   if (issues.length) return undefined;
   const spec = jsonObjectSchema.parse(JSON.parse(text));
   return recordWithUses(
@@ -300,7 +307,13 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
     const read = parseSpec(JSON.stringify(spec));
     const definitions = await projectDefinitions(mockupsDir);
     const { issues, warnings, uses } = read.ok
-      ? compileSpec(name, read.spec, { definitions })
+      ? await compileSpecWithModules(
+          name,
+          read.spec,
+          undefined,
+          undefined,
+          definitions,
+        )
       : { issues: read.issues, warnings: [], uses: [] };
     if (issues.length) {
       return {
@@ -350,7 +363,7 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
 
 /**
  * Checks `spec` as the watcher does (`parseSpec` on its JSON text, then
- * `compileSpec`) and writes `mockups/<name>/spec.json` only when nothing is
+ * `compileSpecWithModules`) and writes `mockups/<name>/spec.json` only when nothing is
  * wrong. A refused spec leaves the file as it was. A spec written is recorded
  * in the mockup's history as `meta` says. Writes to one mockup run one after
  * the other.
