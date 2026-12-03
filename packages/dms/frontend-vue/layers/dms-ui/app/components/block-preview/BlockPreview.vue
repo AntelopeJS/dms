@@ -3,11 +3,17 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { markRaw, type Component } from "vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import BlockPreviewSketch from "../../build/components/block-preview/BlockPreviewSketch.vue";
+import MockupModuleStore from "../../build/components/block-preview/MockupModuleStore.vue";
+import PreviewFixtureData from "../../build/components/block-preview/PreviewFixtureData.vue";
 import {
   previewHeader,
+  previewNavigation,
   previewPageLayout,
 } from "../../build/composables/block-preview/previewNavigation";
-import { useBlockPreviewEmbed } from "../../build/composables/block-preview/useBlockPreviewEmbed";
+import {
+  type PreviewLocaleSetter,
+  useBlockPreviewEmbed,
+} from "../../build/composables/block-preview/useBlockPreviewEmbed";
 import {
   collectPreviewIssues,
   decodePreviewState,
@@ -21,6 +27,9 @@ import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
+  MOCKUP_OVERVIEW_FRAME_VALUE,
+  MOCKUP_PAGE_FRAME_QUERY,
+  MOCKUP_PAGE_FRAME_VALUE,
 } from "../../build/utils/previewFixturesOnly";
 import {
   previewRouteQuery,
@@ -78,17 +87,23 @@ const initialState =
     : undefined;
 const isStateInvalid = props.embed && !!stateParam && !initialState;
 
-function switchLocale(code: string): void {
+const switchLocale: PreviewLocaleSetter = (code, options) => {
   const known = locales.value.some((entry) => entry.code === code);
-  if (known && code !== locale.value) void setLocale(code);
-}
+  if (known && code !== locale.value) void setLocale(code, options);
+};
+
+const isFixturesOnly = route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE;
+const frameKind = route.query[MOCKUP_PAGE_FRAME_QUERY];
+const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
 
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
       initialState,
       setLocale: switchLocale,
-      fixturesOnly: route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE,
+      fixturesOnly: isFixturesOnly,
+      isMockupPage,
+      isMockupFrame: isMockupPage || frameKind === MOCKUP_OVERVIEW_FRAME_VALUE,
     })
   : undefined;
 
@@ -124,10 +139,17 @@ const fillClass = computed(() =>
   frame.value.fillHeight ? FILL_COLUMN_CLASS : undefined,
 );
 
+/** The installed modules, while a mockup's module store is open in place of the blocks. */
+const storeModules = computed(() =>
+  embed && previewNavigation.value?.store
+    ? (previewNavigation.value.modules ?? [])
+    : undefined,
+);
+
 const fetchedBlockTypes = ref<PreviewBlockTypes>();
 const blockTypes = computed(() => props.blockTypes ?? fetchedBlockTypes.value);
 const tree = computed(() => (embed ? embed.tree.value : props.tree));
-const revision = computed(() => embed?.revision.value ?? 0);
+const scope = computed(() => embed?.scope.value ?? "");
 const routeParams = computed(() => embed?.params.value);
 const isTransparent = computed(() => embed?.transparent.value ?? false);
 const isPadded = computed(
@@ -144,18 +166,32 @@ watch(
 
 const resolved = computed<PreviewResolvedNode[]>(() =>
   tree.value && blockTypes.value
-    ? resolvePreviewTree(tree.value, blockTypes.value)
+    ? resolvePreviewTree(tree.value, blockTypes.value, {
+        fixturesOnly: isFixturesOnly,
+      })
     : [],
 );
 
+/** The notice of a real block whose component this dashboard does not register, in place of an empty box. */
+function unregisteredIssue(
+  node: PreviewResolvedNode,
+): PreviewIssue | undefined {
+  return node.live && !resolveDmsComponent(node.componentName)
+    ? { key: "unknown_block", name: node.componentName ?? node.live.key }
+    : undefined;
+}
+
 function componentFor(node: PreviewResolvedNode): Component | undefined {
-  if (node.issue) return markRaw(BlockPreviewIssue);
+  if (node.issue || unregisteredIssue(node)) {
+    return markRaw(BlockPreviewIssue);
+  }
   if (node.sketch) return markRaw(BlockPreviewSketch);
   return resolveDmsComponent(node.componentName);
 }
 
 function optionsFor(node: PreviewResolvedNode) {
-  if (node.issue) return { issue: node.issue };
+  const issue = node.issue ?? unregisteredIssue(node);
+  if (issue) return { issue };
   if (node.sketch) return { sketch: node.sketch };
   return node.options;
 }
@@ -174,6 +210,16 @@ function toPageComponent(node: PreviewResolvedNode): ResolvedComponentInfo {
 }
 
 const components = computed(() => resolved.value.map(toPageComponent));
+
+/** The registered page and key of each root that is a real block, by root id: it is drawn under them, as that page draws it. */
+const liveRoots = computed(
+  () =>
+    new Map(
+      resolved.value.flatMap((node) =>
+        node.live ? [[node.id, node.live]] : [],
+      ),
+    ),
+);
 
 /** The block that takes the height left, when the page fills its frame. */
 const fillingId = computed(() =>
@@ -232,6 +278,7 @@ onMounted(async () => {
       icon="i-ph-warning-circle"
       :title="t('dms.block_preview.invalid_state')"
     />
+    <MockupModuleStore v-else-if="storeModules" :modules="storeModules" />
     <p
       v-else-if="!components.length && embed"
       class="text-muted py-8 text-center text-sm"
@@ -240,7 +287,7 @@ onMounted(async () => {
     </p>
     <div
       v-else
-      :key="revision"
+      :key="scope"
       class="dms-page-stack space-y-6"
       :class="fillClass"
     >
@@ -251,13 +298,20 @@ onMounted(async () => {
         :class="component.id === fillingId && FILL_COLUMN_CLASS"
         data-dms-preview-block
       >
-        <DmsRecursiveComponent
-          :component="component"
-          :page-id="pageId"
-          :component-id="childComponentId(componentId, component.id)"
-          :layout-path="component.id"
-          :route-params="routeParams"
-        />
+        <PreviewFixtureData
+          :fixtures="isFixturesOnly && !liveRoots.has(component.id)"
+        >
+          <DmsRecursiveComponent
+            :component="component"
+            :page-id="liveRoots.get(component.id)?.page ?? pageId"
+            :component-id="
+              liveRoots.get(component.id)?.key ??
+              childComponentId(componentId, component.id)
+            "
+            :layout-path="component.id"
+            :route-params="routeParams"
+          />
+        </PreviewFixtureData>
       </div>
     </div>
   </div>

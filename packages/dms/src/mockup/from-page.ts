@@ -13,6 +13,7 @@ import {
   jsonObjectSchema,
   liveRouteSchema,
   RESERVED_MOCKUP_NAMES,
+  slugOfText,
 } from "./model";
 import { type SampleColumn, sampleRows } from "./sample-rows";
 
@@ -103,14 +104,6 @@ function heldBlockOf(
     editable: true,
     config: config ?? {},
   };
-}
-
-function slugOfText(text: string, max: number): string {
-  return text
-    .replace(/[^A-Za-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, max)
-    .replace(/-+$/, "");
 }
 
 /**
