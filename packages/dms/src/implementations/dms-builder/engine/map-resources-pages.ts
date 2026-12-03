@@ -125,7 +125,7 @@ function addPage(
   return written(
     page.data.ref,
     [...page.changes, ...block.changes, ...options.changes],
-    options.warnings,
+    [...(page.warnings ?? []), ...options.warnings],
   );
 }
 

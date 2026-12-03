@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { IdStamp } from "./anchor";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
+import { parseSpec } from "./parse-spec";
 import {
   MISSING_FILE,
   mockupDirectory,
@@ -21,6 +22,7 @@ import type {
   Json,
   JsonObject,
   MockupIssue,
+  MockupWarning,
   MockupName,
   MockupSpec,
 } from "./model";
@@ -50,8 +52,8 @@ export interface SpecSource {
  * show as meant, which never refuses a write.
  */
 export type SpecWriteResult =
-  | { ok: true; digest: SpecDigest; warnings: MockupIssue[] }
-  | { ok: false; errors: MockupIssue[]; warnings: MockupIssue[] };
+  | { ok: true; digest: SpecDigest; warnings: MockupWarning[] }
+  | { ok: false; errors: MockupIssue[]; warnings: MockupWarning[] };
 
 /** The digest of `text`, the content of a `spec.json`. */
 export function digestOf(text: string): SpecDigest {
@@ -225,7 +227,7 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
   return async (spec, meta) => {
     const read = parseSpec(JSON.stringify(spec));
     const { issues, warnings } = read.ok
-      ? compileSpec(name, read.spec)
+      ? await compileSpecWithModules(name, read.spec)
       : { issues: read.issues, warnings: [] };
     if (issues.length) {
       return {
@@ -274,7 +276,7 @@ function setNow(mockupsDir: string, name: MockupName): SpecSetter {
 
 /**
  * Checks `spec` as the watcher does (`parseSpec` on its JSON text, then
- * `compileSpec`) and writes `mockups/<name>/spec.json` only when nothing is
+ * `compileSpecWithModules`) and writes `mockups/<name>/spec.json` only when nothing is
  * wrong. A refused spec leaves the file as it was. A spec written is recorded
  * in the mockup's history as `meta` says. Writes to one mockup run one after
  * the other.

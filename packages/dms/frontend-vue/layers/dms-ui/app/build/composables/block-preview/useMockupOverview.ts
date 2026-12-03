@@ -6,14 +6,18 @@ import {
   watch,
   type ComputedRef,
   type Ref,
+  type ShallowRef,
 } from "vue";
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { isReducedMotionActive } from "../../../utils/reducedMotion";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
   MockupDataMode,
+  MockupModule,
   MockupPageState,
+  MockupState,
 } from "../../utils/mockup";
 import {
   mockupCaptures,
@@ -30,14 +34,18 @@ import {
   wantedLivePages,
   zoomAt,
   zoomFloor,
+  ZOOM_STEP,
   type OverviewCamera,
   type OverviewFrame,
   type OverviewSectionLabel,
   type ViewportPoint,
   type ViewportSize,
 } from "../../utils/mockupOverview";
+import {
+  type OverviewSectionTitle,
+  overviewSections,
+} from "../../utils/mockupOverviewSections";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
-import { groupSections } from "../../utils/mockupSections";
 import { pageForest } from "../../utils/mockupPageTree";
 import type { ClientPoint } from "./useMockupPins";
 import {
@@ -53,9 +61,6 @@ const FIT_PADDING_PX = 56;
 
 /** The room a fit keeps once the frames sit under section titles, which stand above their pages' titles. */
 const SECTIONED_FIT_PADDING_PX = 96;
-
-/** How much one step of the zoom buttons zooms. */
-const ZOOM_STEP = 1.5;
 
 /** How long the camera eases to where a control sent it. */
 const EASE_MS = 220;
@@ -82,13 +87,12 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
-  /** What draws the first page as the server holds the spec; undefined while a past version is previewed. */
-  drawing: Readonly<Ref<string | undefined>>;
-}
-
-/** What labels a section's row: its category, none for the default section. */
-export interface OverviewSectionTitle {
-  category?: MockupCategory;
+  /** The installed modules, a row of frames each for the pages it adds or extends. */
+  modules: ComputedRef<readonly MockupModule[]>;
+  /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
+  isReadOnly: Readonly<Ref<boolean>>;
+  /** The mockup's live state, which the captures are sent and released by. */
+  state: Readonly<ShallowRef<MockupState | undefined>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. */
@@ -109,6 +113,10 @@ export interface MockupOverview {
   pick: (page: string | undefined) => void;
   /** Whether the camera is moving: from a move until it has been still for a while. Live frames neither change page nor are captured meanwhile. */
   isMoving: Readonly<Ref<boolean>>;
+  /** Whether the overview is on screen: while it is not, it holds its slots and does no work. */
+  isOpen: Readonly<Ref<boolean>>;
+  /** Whether the mockup has pages, every page has an image current for it or gave up on one, and the server's captures were read: nothing is left to draw live. */
+  isSettled: ComputedRef<boolean>;
   /** The key each page's capture is current for, by page id. */
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
@@ -203,7 +211,8 @@ function useViewport() {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
     attach: (next: Element | null) => {
-      element.value = next instanceof HTMLElement ? next : undefined;
+      element.value =
+        next !== null && next instanceof HTMLElement ? next : undefined;
     },
     middle: (): ViewportPoint => ({
       x: size.value.width / 2,
@@ -234,19 +243,25 @@ function usePageReports(options: OverviewOptions) {
   );
   const layout = computed(() => {
     const categories = options.categories.value;
-    const isSectioned = categories.length > 0;
     const forest = pageForest(pages.value, {
       idOf: (page) => page.id,
       parentOf: (page) => page.parent,
     });
-    const sections = groupSections(
+    const sections = overviewSections(
       categories,
+      options.modules.value,
       forest.roots,
-      (page) => page.category,
     );
+    const isSectioned =
+      categories.length > 0 ||
+      sections.some(
+        (section) =>
+          section.title.module !== undefined ||
+          section.title.isSettings === true,
+      );
     return layoutSections<OverviewSectionTitle>(
       sections.map((section) => ({
-        ...(isSectioned && { label: { category: section.category } }),
+        ...(isSectioned && { label: section.title }),
         pages: section.pages
           .flatMap((page) => [
             page,
@@ -277,7 +292,9 @@ function usePageReports(options: OverviewOptions) {
     if (height !== undefined && heights.value.get(page) !== height) {
       heights.value = new Map(heights.value).set(page, height);
     }
-    if (blocks) layouts.value = new Map(layouts.value).set(page, blocks);
+    if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
+      layouts.value = new Map(layouts.value).set(page, blocks);
+    }
   }
   return {
     frames,
@@ -306,10 +323,14 @@ interface LiveSlotPages {
  * thread, so the pool grows by one iframe at a time, once every iframe it
  * has booted: the page nearest the middle draws first, and the canvas keeps
  * answering while the others boot. Each page draws once, is captured, and
- * keeps that image for as long as it is not drawn live. While the camera
+ * keeps that image for as long as it is not drawn live. No page is handed a
+ * slot before the server's captures were read, or failed to be, so a page
+ * whose capture the server holds boots no iframe. While the camera
  * moves, the slots stay as they are, since an iframe drawing another page or
  * booting holds the main thread for a whole frame or more; they follow the
- * camera once it rests.
+ * camera once it rests. While the overview is closed, a page is open and the
+ * slots stay as they are too, iframes booted and all, so coming back to the
+ * overview draws no boot; they follow the camera again once it opens.
  */
 function useLiveSlots(
   isOpen: Readonly<Ref<boolean>>,
@@ -332,14 +353,12 @@ function useLiveSlots(
       captured.captures,
       captured.keys,
       captured.failed,
+      captured.isSettled,
     ],
     () => {
-      if (!isOpen.value) {
-        if (slots.value.length) slots.value = [];
-        if (booted.value.size) booted.value = new Set();
-        return;
-      }
+      if (!isOpen.value) return;
       if (!viewport.hasSize.value || isMoving.value) return;
+      if (!captured.isSettled.value) return;
       const wanted = wantedLivePages({
         frames: frames.value,
         camera: camera.value,
@@ -360,7 +379,7 @@ function useLiveSlots(
   return {
     slots,
     booted: (slot: number) => {
-      if (isOpen.value && !booted.value.has(slot)) {
+      if (!booted.value.has(slot)) {
         booted.value = new Set(booted.value).add(slot);
       }
     },
@@ -518,6 +537,16 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
       picked.value = page;
     },
     isMoving,
+    isOpen,
+    isSettled: computed(
+      () =>
+        captured.isSettled.value &&
+        frames.value.length > 0 &&
+        frames.value.every(({ id }) => {
+          const key = captured.keys.value.get(id);
+          return key === undefined || !captured.needsCapture(id, key);
+        }),
+    ),
     captureKeys: captured.keys,
     captures: captured.captures,
     needsCapture: captured.needsCapture,

@@ -1,0 +1,156 @@
+import type { JsonValue } from "../../../../dms-core/app/types/json";
+import type {
+  LocalFetchAnswer,
+  LocalFetchAnswerer,
+  LocalFetchRequest,
+} from "../../../../dms-core/app/utils/localFetchAnswers";
+import { HTTP_NOT_FOUND } from "../../../../dms-core/app/utils/http-status";
+import { isJsonValue, isObjectValue } from "./json";
+import { isRecord } from "./recordGuards";
+import { findRow, listRows, parseRows, parseRowsQuery } from "./previewRows";
+
+/**
+ * The fixtures one page reads, keyed by the fixture route its tree names,
+ * `/api/mockup/<name>[/tenants/<tenant>]/pages/<page>/fixtures/<key>`: what
+ * the viewer posts with a `render` so the frame answers its blocks' reads
+ * with no request.
+ */
+export type PreviewFixtureBatch = Record<string, JsonValue>;
+
+/** Whether `value` is a {@link PreviewFixtureBatch}: an object whose every value is JSON. */
+export function isPreviewFixtureBatch(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewFixtureBatch {
+  return isRecord(value) && Object.values(value).every(isJsonValue);
+}
+
+/**
+ * The keys of a batch the frame answers from: the fixture routes of one of
+ * the mockup's pages, `/api/mockup/<name>/.../fixtures/<key>`. The page the
+ * batch comes from is trusted to name what it reads, and not to name any
+ * other route of the API for its blocks to read from.
+ */
+const FIXTURE_ROUTE = /^\/api\/mockup\/[^/]+\/(?:[^/]+\/)*fixtures\/[^/]+$/;
+
+const ROWS_NOT_FOUND = "$dms.refusals.mockup.rows_not_found";
+const ROW_NOT_FOUND = "$dms.refusals.mockup.row_not_found";
+
+/** What a read of a fixture asks for, by the route's suffix after the fixture's own. */
+type Read = "fixture" | "rows" | "record";
+
+/** The suffixes a fixture's routes carry after its own, longest first. */
+const SUFFIXES: ReadonlyArray<readonly [string, Read]> = [
+  ["/rows/list", "rows"],
+  ["/rows/get", "record"],
+  ["/rows", "rows"],
+  ["/record", "record"],
+];
+
+const notFound = (message: string): LocalFetchAnswer => ({
+  status: HTTP_NOT_FOUND,
+  message,
+});
+
+/** `value` as a copy no block can write back into the batch through. */
+function copyOf<T extends JsonValue>(value: T): T {
+  return structuredClone(value);
+}
+
+/** Whether two JSON values are the same data. */
+function isSameJson(left: JsonValue, right: JsonValue): boolean {
+  if (left === right) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((entry, index) => isSameJson(entry, right[index]))
+    );
+  }
+  if (!isObjectValue(left) || !isObjectValue(right)) return false;
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(
+      (key) => Object.hasOwn(right, key) && isSameJson(left[key], right[key]),
+    )
+  );
+}
+
+/** The fixture of the batch a path names, and what the path reads of it. */
+function readOf(
+  batch: ReadonlyMap<string, JsonValue>,
+  path: string,
+): { fixture: JsonValue; read: Read } | undefined {
+  const own = batch.get(path);
+  if (own !== undefined) return { fixture: own, read: "fixture" };
+  for (const [suffix, read] of SUFFIXES) {
+    if (!path.endsWith(suffix)) continue;
+    const fixture = batch.get(path.slice(0, -suffix.length));
+    if (fixture !== undefined) return { fixture, read };
+  }
+  return undefined;
+}
+
+/** The answer of a read of `fixture` that lists rows or names one. */
+function answerRows(
+  fixture: JsonValue,
+  read: Exclude<Read, "fixture">,
+  query: LocalFetchRequest["query"],
+): LocalFetchAnswer {
+  const rows = parseRows(fixture);
+  if (!rows) return notFound(ROWS_NOT_FOUND);
+  if (read === "rows") {
+    const { results, total } = listRows(rows, parseRowsQuery(query));
+    return { data: copyOf({ results, total }) };
+  }
+  const id = query.get("id");
+  const row =
+    id === null ? undefined : findRow(rows, id, query.get("key") ?? undefined);
+  return row ? { data: copyOf(row) } : notFound(ROW_NOT_FOUND);
+}
+
+/**
+ * The fixtures a preview frame answers from, and how it answers. A GET whose
+ * path is under an entry of the batch is answered from it, with no request:
+ * the fixture itself, its rows (a page of them, as a table asks), one row as
+ * a record, and the row a details view reads. Any other request goes to the
+ * network.
+ */
+export interface PreviewFixtureAnswers {
+  /**
+   * Makes `batch` the fixtures answered from, the entries under the mockup's
+   * fixture routes alone: any other key is ignored.
+   *
+   * @returns Whether an entry was added, removed or changed
+   */
+  replace: (batch: PreviewFixtureBatch) => boolean;
+  /** The answerer to install on `$authFetch`. */
+  answer: LocalFetchAnswerer;
+}
+
+export function createPreviewFixtureAnswers(): PreviewFixtureAnswers {
+  let held = new Map<string, JsonValue>();
+  return {
+    replace(batch) {
+      const next = new Map(
+        Object.entries(batch).filter(([route]) => FIXTURE_ROUTE.test(route)),
+      );
+      const isChanged =
+        next.size !== held.size ||
+        [...next].some(([key, value]) => {
+          const before = held.get(key);
+          return before === undefined || !isSameJson(before, value);
+        });
+      held = next;
+      return isChanged;
+    },
+    answer({ path, query }) {
+      const found = readOf(held, path);
+      if (!found) return undefined;
+      return found.read === "fixture"
+        ? { data: copyOf(found.fixture) }
+        : answerRows(found.fixture, found.read, query);
+    },
+  };
+}

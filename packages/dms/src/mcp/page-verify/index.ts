@@ -1,5 +1,5 @@
 import type { Role } from "@antelopejs/interface-dms/db";
-import type { Browser, BrowserContext } from "./playwright";
+import type { Browser, BrowserContext, ContextOptions } from "./playwright";
 import {
   closeSession,
   findRole,
@@ -18,6 +18,7 @@ import { listFailures } from "./failures";
 import { guardWrites, type WriteGuard } from "./controls";
 import { checkInteractions } from "./interactions";
 import { compareWithMockup, type MockupTarget } from "./mockup";
+import { mockupModuleFailures } from "./modules";
 import { probePage } from "./page-probe";
 import {
   captureErrors,
@@ -41,6 +42,7 @@ export * from "./accounts";
 export * from "./failures";
 export * from "./forms";
 export * from "./mockup";
+export * from "./modules";
 export * from "./render";
 export * from "./page-probe";
 export * from "./redact-report";
@@ -63,13 +65,17 @@ export interface VerifyRequest {
 }
 
 /** The browser contexts of a run and the sessions they hold, closed together. */
-class Sessions {
+export class Sessions {
   private readonly opened: OpenedSession[] = [];
   private readonly contexts = new Map<string, Promise<BrowserContext>>();
 
   constructor(
     private readonly browser: Browser,
     readonly origin: string,
+    private readonly options: ContextOptions = {
+      locale: "en-US",
+      colorScheme: "light",
+    },
   ) {}
 
   /** The context signed in as `account`, opened once per account. */
@@ -92,10 +98,7 @@ class Sessions {
   ): Promise<BrowserContext> {
     const session = await openSession(account);
     this.opened.push(session);
-    const context = await this.browser.newContext({
-      locale: "en-US",
-      colorScheme: "light",
-    });
+    const context = await this.browser.newContext(this.options);
     const response = await context.request.post(
       new URL(ESTABLISH_PATH, this.origin).href,
       { data: session.ticket, headers: { origin: this.origin } },
@@ -371,6 +374,9 @@ export async function verifyPages(
   const notes: string[] = [];
   const workspace = await loadWorkspace();
   const account = await pickAccount(workspace, request.role, notes);
+  const failures = request.mockup
+    ? await mockupModuleFailures(request.mockup.name)
+    : [];
   const guard: WriteGuard = { submit: request.submit, writes: [] };
   const browser = await launchBrowser();
   const sessions = new Sessions(browser, request.origin);
@@ -396,8 +402,9 @@ export async function verifyPages(
       );
     }
     return {
-      ok: pages.every((page) => page.ok),
+      ok: failures.length === 0 && pages.every((page) => page.ok),
       dashboardUrl: request.origin,
+      failures,
       account: account.summary,
       notes,
       pages,
