@@ -109,7 +109,11 @@ const labelText = computed(() =>
         <span class="min-w-0 truncate text-sm font-semibold">
           {{ t(`dms.mockup.design_system.role_${role}`) }}
         </span>
-        <UTooltip v-if="worst" :text="markText">
+        <UTooltip
+          v-if="worst"
+          :text="markText"
+          :content="{ 'data-dms-chrome': '' }"
+        >
           <button
             type="button"
             class="bg-default text-highlighted ms-auto flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
@@ -129,7 +133,11 @@ const labelText = computed(() =>
             {{ t("dms.mockup.design_system.ratio", { ratio: worst.ratio }) }}
           </button>
         </UTooltip>
-        <UTooltip v-if="label" :text="labelText">
+        <UTooltip
+          v-if="label"
+          :text="labelText"
+          :content="{ 'data-dms-chrome': '' }"
+        >
           <button
             type="button"
             class="flex h-5 shrink-0 items-center rounded-md px-1.5 text-[11px] leading-none font-semibold ring-1 ring-black/10 outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"

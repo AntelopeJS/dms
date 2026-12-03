@@ -329,3 +329,21 @@ export function textSteps(
         Number.parseFloat(left.size) - Number.parseFloat(right.size),
     );
 }
+
+/** The Markdown a vision is written in, and the text each piece of markup leaves: a link's or image's label, a span's content, nothing of a block's marker. */
+const VISION_MARKUP: readonly (readonly [RegExp, string])[] = [
+  [/!?\[([^\]]*)\]\([^)]*\)/g, "$1"],
+  [/^\s{0,3}(?:#{1,6}|[>*+-]|\d+[.)])\s+/gm, ""],
+  [/(\*\*|__|~~|`|\*)(\S(?:.*?\S)?)\1/g, "$2"],
+  [/\b_(\S(?:.*?\S)?)_\b/g, "$1"],
+];
+
+/** A vision as one line of plain text, its Markdown read and not shown. */
+export function visionText(markdown: string): string {
+  return VISION_MARKUP.reduce(
+    (text, [markup, kept]) => text.replace(markup, kept),
+    markdown,
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+}
