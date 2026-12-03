@@ -286,6 +286,19 @@ it("styles the atoms a project tunes in design/theme.json, through the ui it exp
   );
 });
 
+it("keeps the editor chrome on the DMS default radius while the project's design squares its corners; a plugin that lets the project's radius reach the chrome fails it", async () => {
+  design({
+    ui: { radius: { $type: "dimension", $value: { value: 0, unit: "rem" } } },
+  });
+  const css = await stylesheet(await serve());
+  expect(css).toContain("--ui-radius: 0rem;");
+  const chrome = /\[data-dms-chrome\] \{([^}]*)\}/u.exec(css)?.[1] ?? "";
+  expect(chrome).toContain("--ui-radius: calc(0.5rem / 1.5);");
+  for (const step of ["xs", "sm", "md", "lg", "xl"])
+    expect(chrome).toMatch(new RegExp(`--radius-${step}: calc\\(`, "u"));
+  expect(chrome).not.toContain("var(--ui-radius)");
+});
+
 it("exports the resolved light and dark values with the project's tokens; a plugin that exports the DMS default only fails it", async () => {
   design({ ui: { bg: color("#123456") } });
   const resolved = await loadResolved(await serve());
