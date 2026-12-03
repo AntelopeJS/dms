@@ -6,8 +6,11 @@ import {
   previewDesign,
   previewDocument,
 } from "../../../implementations/dms-builder/engine/design-preview";
-import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
-import { IMPORT_BODY_LIMIT } from "../../../mockup/design-import";
+import {
+  type DesignOperations,
+  IMPORT_BODY_LIMIT,
+  MOCKUP_DESIGN_API,
+} from "../../../mockup";
 import {
   createDesignFixture,
   designPath,
