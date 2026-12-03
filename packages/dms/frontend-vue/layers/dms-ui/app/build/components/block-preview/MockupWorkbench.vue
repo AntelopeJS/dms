@@ -334,7 +334,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
 </script>
 
 <template>
-  <div class="bg-default flex h-dvh flex-col" data-dms-mockup-viewer>
+  <div
+    class="bg-default flex h-dvh flex-col"
+    data-dms-mockup-viewer
+    data-dms-chrome
+  >
     <MockupTopBar
       v-model:width="width"
       v-model:real-data="realData"

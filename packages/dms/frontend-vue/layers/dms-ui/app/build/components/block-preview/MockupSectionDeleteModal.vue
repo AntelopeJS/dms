@@ -12,6 +12,7 @@ const { t } = useI18n();
 
 <template>
   <UModal
+    :content="{ 'data-dms-chrome': '' }"
     :open="removing !== undefined"
     :title="
       t('dms.mockup.section_delete_title', { title: removing?.title ?? '' })

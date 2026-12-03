@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { ImplementInterface } from "@antelopejs/interface-core";
 import * as Builder from "@antelopejs/interface-dms-builder";
@@ -9,6 +11,7 @@ import { MCP_TOOLS } from "../../../mcp/tools";
 import {
   createDesignFixture,
   designFileNames,
+  designPath,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
@@ -167,5 +170,66 @@ describe("[unit] the design tools through the MCP server under safe access", fun
     });
     expect(stale.isError).to.equal(true);
     expect(stale.text).to.contain('"code":"stale"');
+  });
+});
+
+describe("[unit] the design tools on a mockup's draft", function () {
+  this.timeout(OP_TIMEOUT);
+
+  before(() => {
+    ImplementInterface(Builder, implementation);
+  });
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("design_update with a mockup writes its draft, design_get with it reads the draft, and applyDraft moves it to design/; a tool that drops the mockup writes design/ and fails it", async () => {
+    const mockup = path.join(path.dirname(designPath("")), "mockups", "shop");
+    fs.mkdirSync(mockup, { recursive: true });
+    fs.writeFileSync(path.join(mockup, "spec.json"), "{}");
+
+    const drafted = await callTool("design_update", {
+      action: "Try violet buttons in the shop mockup",
+      theme: { roles: { primary: "violet" } },
+      mockup: "shop",
+    });
+    expect(drafted.isError, drafted.text).to.equal(false);
+    expect(designFileNames()).to.deep.equal([]);
+    const read = await callTool("design_get", { mockup: "shop" });
+    const draft = DesignAnswerSchema.parse(JSON.parse(read.text)).data;
+    expect(draft.compiled.colors.primary).to.equal("violet");
+
+    const mixed = await callTool("design_update", {
+      action: "Build the shop mockup",
+      mockup: "shop",
+      applyDraft: true,
+      theme: { roles: { info: "sky" } },
+    });
+    expect(mixed.isError, mixed.text).to.equal(true);
+    expect(designFileNames()).to.deep.equal([]);
+
+    const both = await callTool("design_update", {
+      action: "Build the shop mockup",
+      mockup: "shop",
+      applyDraft: true,
+      discardDraft: true,
+    });
+    expect(both.isError, both.text).to.equal(true);
+    expect(both.text).to.contain("invalid_config");
+    expect(designFileNames()).to.deep.equal([]);
+
+    const applied = await callTool("design_update", {
+      action: "Build the shop mockup",
+      mockup: "shop",
+      applyDraft: true,
+    });
+    expect(applied.isError, applied.text).to.equal(false);
+    expect(designFileNames()).to.deep.equal(["theme.json"]);
+    expect(fs.existsSync(path.join(mockup, "design-draft"))).to.equal(false);
   });
 });

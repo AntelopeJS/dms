@@ -37,7 +37,11 @@ import type {
   CreateResourceInput,
   DataSourceDescriptor,
   DeleteResourceOpts,
+  DesignDraft,
+  DesignEdits,
+  DesignOverlapChoices,
   DesignStructure,
+  DesignTarget,
   DesignUpdate,
   DesignUpdated,
   EditableCategoryMeta,
@@ -124,6 +128,16 @@ import {
 import { buildResourceStructure } from "./engine/resource-structure";
 import { configureColumnGroups } from "./engine/column-groups-write";
 import { getDesign, updateDesign } from "./engine/design";
+import {
+  applyDesignDraft,
+  designEdits,
+  discardDesignDraft,
+  getDesignDraft,
+  restoreDesignDraft,
+  setDesignEdits,
+  updateDesignDraft,
+} from "./engine/design-draft";
+import { designDirectory } from "./engine/design-layout";
 import { createFrontendLayer } from "./engine/frontend-layer";
 import {
   invalidateSourceIndex,
@@ -466,15 +480,47 @@ export async function ComposePage(
   return withConnectionAccess(() => composePage(input, opts));
 }
 
-export async function GetDesign(): Promise<OpResult<DesignStructure>> {
-  return getDesign();
+export async function GetDesign(
+  target?: DesignTarget,
+): Promise<OpResult<DesignStructure>> {
+  return target?.mockup === undefined
+    ? getDesign(designDirectory(), { edits: designEdits() })
+    : getDesignDraft(target.mockup);
 }
 
 export async function UpdateDesign(
   update: DesignUpdate,
-  opts?: MutationOpts,
+  opts?: MutationOpts & DesignTarget,
 ): Promise<OpResult<DesignUpdated>> {
-  return updateDesign(update, opts);
+  const { mockup, ...mutation } = opts ?? {};
+  return mockup === undefined
+    ? updateDesign(designDirectory(), "design/", update, mutation)
+    : updateDesignDraft(mockup, update, mutation);
+}
+
+export async function ApplyDesignDraft(
+  mockup: string,
+  opts?: MutationOpts & { keep?: DesignOverlapChoices },
+): Promise<OpResult<DesignUpdated>> {
+  return applyDesignDraft(mockup, opts);
+}
+
+export async function DiscardDesignDraft(
+  mockup: string,
+): Promise<OpResult<DesignDraft>> {
+  return discardDesignDraft(mockup);
+}
+
+export async function RestoreDesignDraft(
+  mockup: string,
+): Promise<OpResult<DesignDraft>> {
+  return restoreDesignDraft(mockup);
+}
+
+export async function SetDesignEdits(
+  edits: DesignEdits,
+): Promise<OpResult<DesignEdits>> {
+  return setDesignEdits(edits);
 }
 
 export async function CreateFrontendLayer(): Promise<OpResult<FrontendLayer>> {
@@ -491,6 +537,7 @@ export const Operations = {
   AddModule,
   AddQuery,
   AnalyseDatabase,
+  ApplyDesignDraft,
   CheckDatabaseConnection,
   ComposePage,
   ConfigureBlock,
@@ -511,6 +558,7 @@ export const Operations = {
   DeleteCategory,
   DeletePage,
   DeleteResource,
+  DiscardDesignDraft,
   GetAnalysis,
   GetCatalog,
   GetDatabaseConnection,
@@ -538,7 +586,9 @@ export const Operations = {
   RemoveField,
   RemoveQuery,
   RepairDatabaseConnections,
+  RestoreDesignDraft,
   SetDatabaseConnectionUrl,
+  SetDesignEdits,
   SetPageBlocks,
   UpdateDesign,
 } satisfies typeof BuilderOperations;
