@@ -92,7 +92,7 @@ await test("the DMS formulas reduce to the values the dashboard computes: the ac
   const byDefault = compileDesign(dms.sources, dms).resolved;
   assert.equal(byDefault.light["--dms-accent-fill"], "#4dd9e6");
   assert.equal(byDefault.light["--dms-accent-on-fill"], "#03171b");
-  assert.equal(byDefault.light["--ui-primary"], "#167f8a");
+  assert.equal(byDefault.light["--ui-primary"], "#136470");
   assert.equal(byDefault.dark["--ui-primary"], "#4dd9e6");
   const branded = compileDesign([...dms.sources, terracotta()], dms).resolved;
   assert.equal(branded.light["--dms-accent-fill"], "#e07a4f");
