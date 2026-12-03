@@ -426,7 +426,7 @@ describe("sketch links and framing", () => {
         id: "order-edit",
         record: "o-2",
       },
-      "*",
+      window.location.origin,
     );
   });
 

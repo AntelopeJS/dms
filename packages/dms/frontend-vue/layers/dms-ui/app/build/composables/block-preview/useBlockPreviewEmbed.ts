@@ -29,7 +29,6 @@ import {
   previewTextMessage,
   previewZoomMessage,
   type PreviewInboundMessage,
-  type PreviewOutboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
 import { admitted } from "./previewAdmission";
@@ -42,6 +41,7 @@ import {
   takeRenderChrome,
   type PreviewColorMode,
 } from "./previewNavigation";
+import { postToParent } from "./previewParent";
 import { createSwapHold } from "./previewSwapHold";
 import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
@@ -121,12 +121,6 @@ export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
 
 /** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are. */
 export type FrameSettle = (frame: HTMLElement) => Promise<void>;
-
-function postToParent(message: PreviewOutboundMessage): void {
-  if (window.parent === window) return;
-
-  window.parent.postMessage(message, "*");
-}
 
 /**
  * Sets the class the color mode plugin keeps on `<html>`, without writing the
