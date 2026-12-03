@@ -14,12 +14,16 @@ import {
 } from "./mockupMenu";
 
 /**
- * The sidebar's menu of a mockup: the spec's own sections and pages alone,
- * the default section under the real menu's Pages header, drawn by the
- * dashboard's own menu (see `mockupMenu`). Picking a page tells the embedding page, which draws it. While the navigation is
- * `editable`, the sections are edited in place, as in the viewer's page
- * list, and each change is handed to the embedding page, which writes the
- * spec; otherwise the menu only navigates.
+ * The sidebar's menu of a mockup, drawn under the app's own menu: the spec's
+ * sections and pages, the default section under the real menu's Pages
+ * header, then the pages that extend a Settings page under a Settings
+ * header; while a page of a module is current, the module's pages alone,
+ * as the dashboard draws a module's menu (see `mockupMenu`). Picking a page
+ * tells the embedding page, which draws it. While the navigation is
+ * `editable`, the spec's sections are edited in place, as in the viewer's
+ * page list, and each change is handed to the embedding page, which writes
+ * the spec; the module and Settings rows are never edited. Otherwise the
+ * menu only navigates.
  */
 const props = defineProps<{
   navigation: PreviewNavigation;
@@ -47,6 +51,7 @@ const isEditable = computed(() => props.navigation.editable === true);
 const menu = computed(() =>
   mockupMenu(props.navigation, {
     defaultSection: t("menu.section.pages"),
+    settingsSection: t("menu.section.settings"),
     select: requestPreviewPage,
   }),
 );
@@ -167,6 +172,16 @@ function holdDrop(event: DragEvent): void {
             />
           </UDropdownMenu>
         </template>
+      </template>
+
+      <template #mockup-settings-label="{ item }">
+        <span
+          class="flex min-w-0 items-center gap-1.5"
+          data-dms-preview-settings
+        >
+          <UIcon v-if="item.icon" :name="item.icon" class="size-4 shrink-0" />
+          <span class="truncate">{{ item.label }}</span>
+        </span>
       </template>
 
       <template #mockup-page="{ item, active, ui }">

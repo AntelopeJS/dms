@@ -66,7 +66,9 @@ const logos = computed(() => {
           :values="shown"
           :drawn="canvasValues"
           :scheme="canvasScheme"
-          :name="brandName(designDocument) ?? t('dms.mockup.design_system.name')"
+          :name="
+            brandName(designDocument) ?? t('dms.mockup.design_system.name')
+          "
           :vision="designDocument?.vision"
           :logo="logos[canvasScheme]"
           :roles="snapshot.colors"

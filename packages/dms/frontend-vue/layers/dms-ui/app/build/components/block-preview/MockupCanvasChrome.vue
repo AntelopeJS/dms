@@ -8,7 +8,7 @@ import MockupShortcutTip from "./MockupShortcutTip.vue";
 defineProps<{
   /** A page is on screen: the ✕ shows. */
   hasOpenPage: boolean;
-  /** In Preview or on a past version: only the ✕ stays over the canvas. */
+  /** On a past version: only the ✕ stays over the canvas. */
   isLocked: boolean;
   pins: MockupPins;
   mode: { kind: "comment" } | { kind: "place"; name: string } | undefined;
@@ -47,7 +47,7 @@ const { t } = useI18n();
       <MockupModeBanner :mode="mode" />
     </div>
     <div
-      class="pointer-events-none absolute inset-x-0 bottom-18 z-40 flex justify-center"
+      class="pointer-events-none absolute inset-x-0 bottom-20 z-40 flex justify-center"
     >
       <MockupResolveBar
         class="pointer-events-auto"

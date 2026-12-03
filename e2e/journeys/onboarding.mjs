@@ -100,7 +100,7 @@ export const journeys = [
       await tab.click({ role: "button", name: "Create administrator account" });
       await ctx.verify("the wizard stays on the Administrator step with the rules", [
         tab.shows(/The password doesn’t meet every rule/),
-        tab.shows(/At least 8 characters\s+not met/),
+        tab.shows(/Between 8 and 128 characters\s+not met/),
         tab.visible({ role: "heading", name: "Create the administrator account" }),
       ]);
       const after = await informations(ctx, "nothing was created");

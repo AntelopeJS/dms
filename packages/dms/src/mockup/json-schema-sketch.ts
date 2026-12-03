@@ -16,6 +16,9 @@ import {
   SLUG_PATTERN,
 } from "./model";
 
+/** What a sketch's `height` means, for a sketch node, a custom page and a sidebar widget. */
+export const SKETCH_HEIGHT_DESCRIPTION = `The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to ${SKETCH_MAX_HEIGHT} px, past which the frame scrolls. Size it for the default state.`;
+
 /** A sketch's named states, as a sketch node and a custom page write them. */
 export const SKETCH_STATES: JsonObject = {
   type: "object",
@@ -26,7 +29,7 @@ export const SKETCH_STATES: JsonObject = {
   },
   additionalProperties: { type: "string", maxLength: SKETCH_MAX_SOURCE },
   description:
-    "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css.",
+    "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup.",
 };
 
 /** What a custom page holds, which a page of blocks has none of. */
@@ -48,7 +51,7 @@ export const CUSTOM_PAGE_PROPERTIES: JsonObject = {
     minimum: SKETCH_MIN_HEIGHT,
     maximum: SKETCH_MAX_HEIGHT,
     default: SKETCH_PAGE_DEFAULT_HEIGHT,
-    description: "A custom page's frame height, in pixels.",
+    description: SKETCH_HEIGHT_DESCRIPTION,
   },
   states: SKETCH_STATES,
 };
@@ -111,6 +114,7 @@ export const SIDEBAR_SCHEMA: JsonObject = {
             minimum: SKETCH_MIN_HEIGHT,
             maximum: SIDEBAR_WIDGET_MAX_HEIGHT,
             default: SIDEBAR_WIDGET_DEFAULT_HEIGHT,
+            description: SKETCH_HEIGHT_DESCRIPTION,
           },
         },
       },

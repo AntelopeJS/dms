@@ -24,10 +24,13 @@ import {
   type PreviewNavigation,
   type PreviewOutboundMessage,
   type PreviewRenderMessage,
+  type PreviewThemeMessage,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   previewNavigation,
+  previewPreferences,
+  previewSketchesFramed,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
@@ -91,7 +94,8 @@ const BLOCKS = new Map<string, Component>([
 
 type FromParent =
   | Omit<PreviewRenderMessage, "channel">
-  | Omit<PreviewInspectMessage, "channel">;
+  | Omit<PreviewInspectMessage, "channel">
+  | Omit<PreviewThemeMessage, "channel">;
 
 function postFromParent(data: FromParent): void {
   window.dispatchEvent(
@@ -247,6 +251,94 @@ describe("editing messages", () => {
       id: "settings",
     });
     expect(outbound({ type: "navigate", id: 4 })).toBeUndefined();
+  });
+});
+
+describe("the sidebar's menu and the preferences it picks", () => {
+  it("lets a menu the sidebar opened take its clicks while inspecting, and a press outside it reach the menu so it closes (fails when the menu the body holds is swallowed, or a press outside never reaches it)", async () => {
+    await mountPreview();
+    postFromParent({ type: "inspect", enabled: true });
+    const menu = document.createElement("div");
+    menu.setAttribute("data-dismissable-layer", "");
+    menu.setAttribute("role", "menu");
+    const item = document.createElement("button");
+    const picked = vi.fn();
+    item.addEventListener("click", picked);
+    menu.append(item);
+    document.body.append(menu);
+    const pressedOutside = vi.fn();
+    document.addEventListener("pointerdown", pressedOutside);
+    const pressHtml = () =>
+      document.documentElement.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true }),
+      );
+
+    item.click();
+    pressHtml();
+    menu.remove();
+    pressHtml();
+    document.removeEventListener("pointerdown", pressedOutside);
+
+    expect(picked).toHaveBeenCalledTimes(1);
+    expect(pressedOutside).toHaveBeenCalledTimes(1);
+    host.querySelector<HTMLElement>(".probe")?.click();
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it("keeps swallowing clicks in a tooltip or a popover open while inspecting, which is no sidebar menu (fails when any open layer of the page takes its clicks)", async () => {
+    await mountPreview();
+    postFromParent({ type: "inspect", enabled: true });
+    const tooltip = document.createElement("div");
+    tooltip.setAttribute("data-dismissable-layer", "");
+    tooltip.setAttribute("role", "tooltip");
+    const link = document.createElement("button");
+    const followed = vi.fn();
+    link.addEventListener("click", followed);
+    tooltip.append(link);
+    document.body.append(tooltip);
+
+    link.click();
+    tooltip.remove();
+
+    expect(followed).not.toHaveBeenCalled();
+  });
+
+  it("frames the sketches of the page and of its sidebar until the viewer previews the page, and again once it inspects it (fails when Preview keeps the editing frame, or the editor first draws sketches bare)", async () => {
+    await mountPreview();
+    expect(previewSketchesFramed.value).toBe(true);
+
+    postFromParent({ type: "inspect", enabled: false });
+    expect(previewSketchesFramed.value).toBe(false);
+
+    postFromParent({ type: "inspect", enabled: true });
+    expect(previewSketchesFramed.value).toBe(true);
+  });
+
+  it("gives the theme back to the viewer when it switches its own, over the one the preview's menu picked (fails when a pick in the frame deafens it to the viewer's theme switch)", async () => {
+    await mountPreview();
+    previewPreferences.value?.setColorMode("dark");
+    await nextTick();
+
+    postFromParent({ type: "theme", theme: "light" });
+    await nextTick();
+
+    expect(previewPreferences.value?.colorMode.value).toBe("light");
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+  });
+
+  it("applies a theme its user menu picks to the preview alone, over the theme the parent sends (fails when the next render puts the parent's theme back)", async () => {
+    await mountPreview();
+    postFromParent({ type: "render", tree: TREE, theme: "light" });
+    await nextTick();
+
+    previewPreferences.value?.setColorMode("dark");
+    await nextTick();
+    postFromParent({ type: "render", tree: TREE, theme: "light" });
+    await nextTick();
+
+    expect(previewPreferences.value?.colorMode.value).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.classList.contains("light")).toBe(false);
   });
 });
 

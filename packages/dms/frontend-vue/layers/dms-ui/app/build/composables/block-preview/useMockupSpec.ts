@@ -488,14 +488,18 @@ export function useMockupSpec(options: MockupSpecOptions): MockupSpecEditor {
   const sync = new MockupSpecSync(options);
   const { history, written } = sync;
 
+  let mountRead: Promise<SpecSource | undefined> | undefined;
   onMounted(async () => {
-    const source = await sync.read();
+    mountRead = sync.read();
+    const source = await mountRead;
     if (source && !sync.isClosed && !history.value) sync.adopt(source, false);
   });
   watch(
     () => options.state.value?.revision,
-    () => {
+    async (_revision, previous) => {
       sync.isAwaitingState.value = false;
+      const isFirstState = previous === undefined && mountRead !== undefined;
+      if (isFirstState && (await mountRead)) return;
       ignoreRejection(sync.check());
     },
   );
