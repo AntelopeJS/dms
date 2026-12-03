@@ -230,6 +230,8 @@ const summary = computed(() => {
                 :roles="board.colors"
                 :radius="radiusChoice(board.document)"
                 :density="densityChoice(board.document)"
+                :findings="[]"
+                :focus="undefined"
                 :data-dms-design-start-board="side"
               />
               <p v-else class="text-muted p-8 text-2xl">
