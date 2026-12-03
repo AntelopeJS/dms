@@ -92,7 +92,7 @@ const CREATE_PAGE = z
       .string()
       .optional()
       .describe(
-        "The project module to write into. Omit for the project's own.",
+        "The project module to write into. Omit for the module that declares the tables the blocks read, else the project's own.",
       ),
   })
   .describe(
