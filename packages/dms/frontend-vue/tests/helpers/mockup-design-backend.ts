@@ -196,8 +196,11 @@ export function fakeValues(document: DesignDocument): DesignValues {
 }
 
 function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
+  const { vision, ...rest } = document;
+  const written = body.vision === undefined ? vision : body.vision;
   return {
-    ...document,
+    ...rest,
+    ...(written !== null && written !== undefined && { vision: written }),
     theme: mergeGroup(document.theme, body.theme),
     tokens: {
       ...document.tokens,

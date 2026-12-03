@@ -14,6 +14,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import type { MockupSettings } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -160,6 +161,49 @@ describe("the toolbar of a page in builder mode", () => {
 
     expect(pressed("[data-dms-canvas-scheme]")).toBe("false");
     expect(themeOf()).toBe("light");
+  });
+});
+
+const PROJECT_SETTINGS: MockupSettings = {
+  menu: {
+    id: "settings",
+    fullId: "settings",
+    fullSlug: "/settings",
+    displayName: "Settings",
+    layoutUrl: "/settings",
+    children: {},
+    childrenOrders: [],
+  },
+  pages: [
+    {
+      id: "settings",
+      title: "Settings",
+      api: "/dms/pages/settings",
+      components: [],
+    },
+  ],
+};
+
+describe("the toolbar of a mockup with no pages", () => {
+  it("stays hidden over the empty state in Pages, though the project brings its settings pages, and shows in the Design system (fails when zoom and fit float over a canvas with nothing on it)", async () => {
+    runtime = stubMockupRuntime({ spec: { ...mockupSpec(), pages: [] } });
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({ pages: [], settings: PROJECT_SETTINGS }),
+    );
+    await viewer.say({ type: "ready" });
+    await flush();
+
+    expect(find("[data-dms-mockup-empty]")).not.toBeNull();
+    expect(find("[data-dms-canvas-tools]")).toBeNull();
+
+    await click(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    );
+    expect(
+      find('[data-dms-mockup-mode-view="design"] [data-dms-canvas-tools]'),
+    ).not.toBeNull();
   });
 });
 
