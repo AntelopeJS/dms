@@ -97,6 +97,28 @@ describe("[unit] mockup spec source routes", () => {
     expect(sourceSchema.parse(answer.data).spec).to.deep.equal(SPEC);
   });
 
+  it("answers 304 with no body to a read that lists the ETag it was sent, and the whole spec once the file changed (fails when each read sends the spec again, or a changed spec is answered 304)", async () => {
+    const first = await client.get(`${BASE}/desk/spec`);
+    const etag = String(first.headers.etag);
+    const ifNoneMatch = (value: string) => ({
+      headers: { "If-None-Match": value },
+      validateStatus: () => true,
+    });
+    const same = await client.get(`${BASE}/desk/spec`, ifNoneMatch(etag));
+    await writeFile(specPath, JSON.stringify({ ...SPEC, title: "By the AI" }));
+    const changed = await client.get(`${BASE}/desk/spec`, ifNoneMatch(etag));
+
+    expect(first.headers["cache-control"]).to.equal("private, no-cache");
+    expect(same.status).to.equal(304);
+    expect(same.data).to.equal("");
+    expect(changed.status).to.equal(200);
+    expect(sourceSchema.parse(changed.data).spec).to.have.property(
+      "title",
+      "By the AI",
+    );
+    expect(String(changed.headers.etag)).to.not.equal(etag);
+  });
+
   it("writes a valid spec and answers the digest the next read serves", async () => {
     const { digest } = sourceSchema.parse(
       (await client.get(`${BASE}/desk/spec`)).data,

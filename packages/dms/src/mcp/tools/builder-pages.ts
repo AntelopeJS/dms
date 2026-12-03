@@ -89,7 +89,9 @@ const createPage = defineTool({
     description: z
       .string()
       .optional()
-      .describe("What the page is for, in a sentence."),
+      .describe(
+        "What the page is for, in a sentence. Give one: a page created without it answers a page_description_missing warning.",
+      ),
     module: TARGET_MODULE,
   }),
   run: async (input) => opResult(await CreatePage(input)),
