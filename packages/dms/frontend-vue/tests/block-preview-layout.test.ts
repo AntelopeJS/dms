@@ -191,6 +191,22 @@ describe("the layout a mockup preview reports while inspecting", () => {
     expect(layouts().length).toBe(before);
   });
 
+  it("keeps sending the page frame's layout once inspecting is off, as in Preview, on real data too, so a comment there lands on its block (fails when the report stops with the inspector or needs fixtures-only)", async () => {
+    vi.stubGlobal("useDmsRoute", () => ({ query: { frame: "page" } }));
+    await mountInspected();
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "inspect",
+      enabled: false,
+    });
+    await settle();
+
+    isLateDrawn.value = true;
+    await until(() => lastPaths()?.length === 2);
+
+    expect(lastPaths()).toEqual(["block-0", "block-1"]);
+  });
+
   it("sends the layout again on each render, so the parent knows which draw it holds", async () => {
     await mountInspected();
     const before = layouts().length;
@@ -222,5 +238,28 @@ describe("the layout a mockup preview reports while inspecting", () => {
     render();
     await until(() => layouts().at(-1)?.renderId === undefined);
     expect(layouts().at(-1)?.renderId).toBeUndefined();
+  });
+});
+
+describe("the language a preview draws in", () => {
+  it("switches i18n to the language the parent sends without remembering it, so the dashboard's locale cookie stays as it was (fails when the preview drops the remember option on its way to i18n)", async () => {
+    const setLocale = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("useI18n", () => ({
+      t: String,
+      locale: ref("en-GB"),
+      locales: ref([{ code: "en-GB" }, { code: "fr-FR" }]),
+      setLocale,
+    }));
+    await mountInspected();
+
+    postFromParent({
+      channel: PREVIEW_CHANNEL,
+      type: "render",
+      tree: TREE,
+      locale: "fr-FR",
+    });
+    await nextTick();
+
+    expect(setLocale.mock.calls).toEqual([["fr-FR", { remember: false }]]);
   });
 });
