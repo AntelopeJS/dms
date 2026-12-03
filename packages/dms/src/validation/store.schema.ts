@@ -17,7 +17,7 @@ const NPM_PACKAGE_PATTERN =
 const NPM_PACKAGE_MAX_LENGTH = 214;
 const MAX_DEPENDENCIES = 20;
 
-const npmPackageSchema = z
+export const npmPackageSchema = z
   .string()
   .max(NPM_PACKAGE_MAX_LENGTH)
   .regex(NPM_PACKAGE_PATTERN);

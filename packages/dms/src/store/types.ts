@@ -12,6 +12,11 @@ export interface StoreCatalogEntry {
   category: string;
 }
 
+/** A catalog entry with the description its npm package gives, when npm can say. */
+export interface DescribedCatalogEntry extends StoreCatalogEntry {
+  description?: string;
+}
+
 /** The catalog document, bundled or fetched from `store.catalogUrl`. */
 export interface StoreCatalog {
   version: number;

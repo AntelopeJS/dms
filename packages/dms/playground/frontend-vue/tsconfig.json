@@ -4,5 +4,11 @@
   "compilerOptions": {
     "types": ["node", "vite/client"]
   },
-  "include": ["dms.email.ts", "dms.frontend.ts", "app/**/*.ts", "app/**/*.vue"]
+  "include": [
+    "dms.email.ts",
+    "dms.frontend.ts",
+    "app/**/*.ts",
+    "app/**/*.vue",
+    "../../frontend-vue/layers/dms-core/types.d.ts"
+  ]
 }

@@ -1,6 +1,11 @@
 /** The page the mockup viewer and the Mockups list embed to draw a mockup, once per page or card. */
 const BLOCK_PREVIEW_PATH = "/dms-preview";
 
+/** Whether `path` is the address of a `/dms-preview` frame. */
+export function isPreviewPath(path: string): boolean {
+  return path === BLOCK_PREVIEW_PATH;
+}
+
 /**
  * Whether this document is a `/dms-preview` frame. A frame opens no
  * long-lived connection of its own: the Overview draws a dozen of them, and
@@ -8,5 +13,5 @@ const BLOCK_PREVIEW_PATH = "/dms-preview";
  * The page embedding it feeds it what it draws through `postMessage`.
  */
 export function isPreviewFrame(): boolean {
-  return globalThis.location?.pathname === BLOCK_PREVIEW_PATH;
+  return isPreviewPath(globalThis.location?.pathname ?? "");
 }
