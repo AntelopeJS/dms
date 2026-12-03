@@ -80,7 +80,8 @@ function textQuery(
  * Components selection are `?mode=` and `?component=`, which a change
  * replaces, so a reload keeps them and back skips them. What one tick writes
  * composes: each navigation starts from the query the last one asked for,
- * not from the URL it has not reached yet.
+ * not from the URL it has not reached yet. A server render reads what is
+ * asked and writes no URL: the browser makes its changes once it hydrates.
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
@@ -109,6 +110,7 @@ export function useMockupRoutePage(): MockupRoutePage {
       else next[key] = value;
     }
     asked.value = next;
+    if (import.meta.env.SSR) return;
     detach(router[how]({ query: next }).then(forgetInertiaPage));
   }
 
