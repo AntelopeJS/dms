@@ -7,7 +7,6 @@ import { LAYOUT_FILES } from "./design-layout";
 import { BRAND_DIRECTORY } from "./design-logos";
 import { jsonObjectSchema, jsonValue } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
-import { unsupported } from "./ops";
 import { resolveProjectPath } from "./project";
 
 export const MOCKUPS_DIRECTORY = "mockups";
@@ -125,13 +124,8 @@ export function mockupsWithDrafts(): string[] {
     .sort();
 }
 
-export function setDesignEdits(edits: DesignEdits): OpResult<DesignEdits> {
-  const drafts = edits === "direct" ? mockupsWithDrafts() : [];
-  if (drafts.length > 0) {
-    return unsupported(
-      `apply or discard the design drafts of ${drafts.join(", ")} before editing design/ directly`,
-    );
-  }
+/** Writes where the mockup editor writes the design system into `mockups/settings.json`, keeping its other settings. */
+export function writeDesignEdits(edits: DesignEdits): OpResult<DesignEdits> {
   const filePath = path.join(mockupsDirectory(), SETTINGS_FILE);
   const settings = readJson(filePath, settingsSchema) ?? {};
   settings.designEdits = edits;
@@ -228,6 +222,19 @@ function assetLinks(directory: string): string[] {
     if (!fs.existsSync(assets) || isLink(assets)) return [];
     return fs.readdirSync(assets).map((name) => path.join(folder, name));
   });
+}
+
+/** Why the undo of a mockup's apply or discard cannot be kept where it goes: a folder on its way is a link. */
+export function undoPathProblem(mockup: string): string | undefined {
+  const root = resolveProjectPath();
+  const linked = [
+    ".antelope",
+    UNDO_DIRECTORY,
+    path.join(UNDO_DIRECTORY, mockup),
+  ].find((folder) => isLink(path.join(root, folder)));
+  return linked === undefined
+    ? undefined
+    : `${linked} is a link: the undo of a draft stays in the project`;
 }
 
 export function writeUndo(

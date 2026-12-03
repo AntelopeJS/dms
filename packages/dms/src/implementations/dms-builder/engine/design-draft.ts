@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import type {
   DesignDocument,
   DesignDraft,
+  DesignEdits,
   FileChange,
   DesignOverlapChoices,
   DesignStructure,
@@ -26,9 +27,10 @@ import {
   type DesignLeaves,
   designLeaves,
   documentOf,
-  leafValue,
   overlapOf,
   rebase,
+  subtreeValue,
+  withSubtree,
 } from "./design-leaves";
 import { BRAND_DIRECTORY } from "./design-logos";
 import { FileBatch } from "./file-batch";
@@ -45,6 +47,7 @@ import {
   draftPathProblem,
   hasMockup,
   jsonText,
+  mockupsWithDrafts,
   MOCKUPS_DIRECTORY,
   readJson,
   removeEmptyFolders,
@@ -54,15 +57,13 @@ import {
   UNDO_DIRECTORY,
   UNDO_FILE,
   undoDirectory,
+  undoPathProblem,
   undoSchema,
+  writeDesignEdits,
   writeUndo,
 } from "./design-draft-files";
 
-export {
-  designEdits,
-  mockupsWithDrafts,
-  setDesignEdits,
-} from "./design-draft-files";
+export { designEdits, mockupsWithDrafts } from "./design-draft-files";
 
 interface Project {
   files: DesignFiles;
@@ -99,7 +100,12 @@ function draftDocument(mockup: string): DesignDocument | undefined {
 interface OpenDraft {
   project: Project;
   base: DraftBase;
+  /** The values the draft's files hold. */
   draft: DesignLeaves;
+  /** The draft laid over `design/` as it is now: what an apply starts from. */
+  merged: DesignLeaves;
+  /** Each value an apply needs a side for, with its value when the draft started. */
+  overlaps: DraftBase["overlaps"];
 }
 
 /**
@@ -117,24 +123,55 @@ function followProject(
   if (base === undefined || document === undefined) return undefined;
   const draft = designLeaves(document);
   if (base.version === project.files.version) {
-    return { project, base, draft };
+    return { project, base, draft, merged: draft, overlaps: base.overlaps };
   }
   const baseLeaves = designLeaves(base.document);
-  const projectLeaves = designLeaves(project.document);
-  const rebased = rebase(baseLeaves, projectLeaves, draft);
-  const directory = draftDirectory(mockup);
+  const rebased = rebase(baseLeaves, designLeaves(project.document), draft);
   const known = new Map(base.overlaps.map((o) => [o.pointer, o.base]));
-  for (const pointer of rebased.overlaps) {
-    if (!known.has(pointer)) known.set(pointer, leafValue(baseLeaves, pointer));
+  const texts = documentTexts(documentOf(rebased.leaves));
+  const compiles = !("ok" in designChange(project.files, texts));
+  const named = compiles
+    ? rebased.overlaps
+    : changedPointers(baseLeaves, draft);
+  for (const pointer of named) {
+    if (!known.has(pointer)) {
+      known.set(pointer, subtreeValue(baseLeaves, pointer));
+    }
+  }
+  const overlaps = [...known].map(([pointer, value]) => ({
+    pointer,
+    base: value,
+  }));
+  if (!compiles) {
+    return { project, base, draft, merged: rebased.leaves, overlaps };
   }
   const followed: DraftBase = {
     version: project.files.version,
     document: project.document,
     assets: assetFiles(project.files.directory),
-    overlaps: [...known].map(([pointer, value]) => ({ pointer, base: value })),
+    overlaps,
   };
+  writeFollowed(mockup, project, base, followed, texts);
+  return {
+    project,
+    base: followed,
+    draft: rebased.leaves,
+    merged: rebased.leaves,
+    overlaps,
+  };
+}
+
+/** Writes the draft as it follows `design/`: its values, the logo and font files `design/` gained, and its base. */
+function writeFollowed(
+  mockup: string,
+  project: Project,
+  base: DraftBase,
+  followed: DraftBase,
+  texts: ReadonlyMap<string, string | null>,
+): void {
+  const directory = draftDirectory(mockup);
   const batch = new FileBatch();
-  for (const [file, text] of documentTexts(documentOf(rebased.leaves))) {
+  for (const [file, text] of texts) {
     const filePath = path.join(directory, file);
     if (text === null) batch.stageRemoval(filePath);
     else batch.stageWrite(filePath, text);
@@ -150,7 +187,6 @@ function followProject(
   }
   stageBase(batch, mockup, followed);
   batch.flush();
-  return { project, base: followed, draft: rebased.leaves };
 }
 
 function draftState(mockup: string, open: OpenDraft | undefined): DesignDraft {
@@ -161,9 +197,11 @@ function draftState(mockup: string, open: OpenDraft | undefined): DesignDraft {
   return {
     mockup,
     exists: true,
-    changes: changedPointers(project, open.draft),
-    overlaps: open.base.overlaps
-      .map(({ pointer, base }) => overlapOf(pointer, base, project, open.draft))
+    changes: changedPointers(project, open.merged),
+    overlaps: open.overlaps
+      .map(({ pointer, base }) =>
+        overlapOf(pointer, base, project, open.merged),
+      )
       .filter(({ project: value, draft }) => !isDeepStrictEqual(value, draft)),
   };
 }
@@ -172,7 +210,7 @@ function openMockup(
   mockup: string,
 ): { project: Project; open: OpenDraft | undefined } | OpResult<never> {
   if (!hasMockup(mockup)) return notFound(`${MOCKUPS_DIRECTORY}/${mockup}`);
-  const problem = draftPathProblem(mockup);
+  const problem = draftPathProblem(mockup) ?? undoPathProblem(mockup);
   if (problem !== undefined) return unsupported(problem);
   const project = openProject();
   if ("ok" in project) return project;
@@ -283,13 +321,12 @@ function chosenDocument(
   overlaps: readonly string[],
   keep: DesignOverlapChoices,
 ): DesignDocument {
-  const leaves = new Map(open.draft);
+  let leaves = new Map(open.merged);
   const project = designLeaves(open.project.document);
   for (const pointer of overlaps) {
-    if (keep[pointer] !== "project") continue;
-    const value = project.get(pointer);
-    if (value === undefined) leaves.delete(pointer);
-    else leaves.set(pointer, value);
+    if (keep[pointer] === "project") {
+      leaves = withSubtree(leaves, project, pointer);
+    }
   }
   return documentOf(leaves);
 }
@@ -460,4 +497,32 @@ export function restoreDesignDraft(mockup: string): OpResult<DesignDraft> {
   const reopened = openMockup(mockup);
   if ("ok" in reopened) return reopened;
   return { ok: true, data: draftState(mockup, reopened.open), changes };
+}
+
+/**
+ * Sets where the mockup editor writes the design system. Switching to
+ * `direct` is refused while a mockup holds a draft that changes anything;
+ * a draft that changes nothing is removed with the switch.
+ */
+export function setDesignEdits(edits: DesignEdits): OpResult<DesignEdits> {
+  if (edits === "direct") {
+    const states = mockupsWithDrafts().map((mockup) => {
+      const opened = openMockup(mockup);
+      return {
+        mockup,
+        empty:
+          !("ok" in opened) && isEmptyDraft(draftState(mockup, opened.open)),
+      };
+    });
+    const pending = states
+      .filter(({ empty }) => !empty)
+      .map(({ mockup }) => mockup);
+    if (pending.length > 0) {
+      return unsupported(
+        `apply or discard the design drafts of ${pending.join(", ")} before editing design/ directly`,
+      );
+    }
+    for (const { mockup } of states) removeDraft(mockup);
+  }
+  return writeDesignEdits(edits);
 }

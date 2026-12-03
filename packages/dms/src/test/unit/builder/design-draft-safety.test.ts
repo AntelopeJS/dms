@@ -9,7 +9,7 @@ import {
   GetDesign,
   UpdateDesign,
 } from "../../../implementations/dms-builder";
-import { designDirectoryFor } from "../../../implementations/dms-builder/engine/design-draft";
+import { designDirectoryFor } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
