@@ -8,6 +8,7 @@ import {
   openOracle,
   parseSpec,
   planApply,
+  WIRING_REASONS,
   type JsonObject,
   type MockupSpecPage,
 } from "../../../mockup";
@@ -136,6 +137,19 @@ describe("[unit] mockup page layout", () => {
 
     it("lists no layout for a page that names none", () => {
       expect(planWith(() => undefined).wiring).to.deep.equal([]);
+    });
+
+    it("lists a custom layout as wiring too, and tells whoever builds it to write a layout of the project from the sketch regions, never in interface-dms (fails when a custom layout is built like one of the DMS's four)", () => {
+      const plan = planWith((page) => {
+        page.layout = { type: "custom", id: "kiosk" };
+      });
+
+      expect(plan.wiring).to.deep.equal([
+        { pointer: "/pages/0/layout", reason: "layout" },
+      ]);
+      expect(WIRING_REASONS.layout).to.contain("Vue layout component");
+      expect(WIRING_REASONS.layout).to.contain("ComponentInfo");
+      expect(WIRING_REASONS.layout).to.contain("never in interface-dms");
     });
   });
 });

@@ -123,9 +123,13 @@ function drawnOf(pages: unknown[]): string[] {
 async function compiled(projectRoot: string, spec: JsonObject) {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  return compileSpec(DESK, read.spec, {
-    definitions: await readDefinitions(projectRoot),
-  });
+  return compileSpec(
+    DESK,
+    read.spec,
+    undefined,
+    undefined,
+    await readDefinitions(projectRoot),
+  );
 }
 
 describe("[unit] named compositions", () => {
@@ -340,9 +344,14 @@ describe("[unit] named compositions followed by a watched mockup", () => {
       resolve = settle;
     });
     const unsubscribe = await store.subscribe(DESK, (event) => {
-      if (event.event !== "state") return;
-      const drawn = drawnOf(event.data.pages);
-      if (accept(drawn)) resolve(drawn);
+      if (event.event !== "state" && event.event !== "patch") return;
+      store.state(DESK).then(
+        (state) => {
+          const drawn = state && drawnOf(state.pages);
+          if (drawn && accept(drawn)) resolve(drawn);
+        },
+        () => undefined,
+      );
     });
     await new Promise((settle) => setTimeout(settle, WATCH_START_MS));
     return {

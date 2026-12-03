@@ -43,12 +43,12 @@ function compilesShippedSpecs(): void {
       "orders",
       "customer",
     ]);
-    expect(state?.pages[0].paths["block-1.chart"]).to.equal(
-      "/pages/0/tree/1/children/0",
+    expect(state?.pages[0].paths["block-2.chart"]).to.equal(
+      "/pages/0/tree/2/children/0",
     );
     const table = z
       .object({ source: z.object({ fetchUrl: z.string() }) })
-      .parse(state?.pages[0].tree[2].options);
+      .parse(state?.pages[0].tree[3].options);
     expect(table.source.fetchUrl).to.equal(
       "/api/mockup/mockup-example/pages/orders/fixtures/orders/rows",
     );
@@ -455,7 +455,7 @@ function validatesDepthAndRuntimeBlocks(): void {
         { type: "MockupTestGauge", options: { level: 40 } },
       ]),
     );
-    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes()));
+    const schema = JSON.stringify(buildMockupSchema(ListBlockTypes(), []));
 
     expect(issues.map((issue) => issue.path)).to.deep.equal([
       "/pages/0/tree/1/options/level",

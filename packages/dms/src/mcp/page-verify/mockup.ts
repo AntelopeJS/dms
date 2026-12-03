@@ -42,7 +42,9 @@ async function frameBlocks(frame: Frame): Promise<ProbedBlock[]> {
  * changing: nested blocks mount after their parents, once their own
  * components have loaded.
  */
-async function drawnPreview(page: Page): Promise<ProbedBlock[] | undefined> {
+export async function drawnPreview(
+  page: Page,
+): Promise<ProbedBlock[] | undefined> {
   const deadline = Date.now() + FRAME_TIMEOUT_MS;
   let previous = "";
   while (Date.now() < deadline) {
@@ -118,7 +120,12 @@ function unavailable(target: MockupTarget, reason: string): MockupComparison {
   };
 }
 
-function compareDrawn(
+/**
+ * Pairs the blocks the viewer drew with the page's. The viewer draws the
+ * target of an extension as its real blocks, which the built page has too, so
+ * they pair like the mockup's own and a block the page lacks is `missing`.
+ */
+export function compareDrawn(
   drawn: ProbedBlock[],
   target: MockupTarget,
   pageBlocks: RenderedBlock[],

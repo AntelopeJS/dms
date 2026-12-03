@@ -232,7 +232,12 @@ function writesOrRefusesSpecs(): void {
     );
     const text = await workspace.specBytes();
 
-    expect(result).to.deep.equal({ ok: true, errors: [], warnings: [] });
+    expect(result).to.deep.equal({
+      ok: true,
+      done: true,
+      errors: [],
+      warnings: [],
+    });
     expect(text).to.equal(`${JSON.stringify(valid, null, 2)}\n`);
     expect(parseSpec(text)).to.have.property("ok", true);
     expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([
@@ -357,6 +362,7 @@ function refusesMalformedSpecs(): void {
 
     expect(result).to.deep.equal({
       ok: false,
+      done: false,
       errors: [
         {
           path: "",
@@ -479,7 +485,7 @@ function describesSafeMode(): void {
       ]);
     });
 
-    it("keeps the effects the descriptions promise: annotations and read_spec read, the rest builder", () => {
+    it("keeps the effects the descriptions promise: annotations, read_spec and module_catalog read, the rest builder", () => {
       const effects = Object.fromEntries(
         MCP_TOOLS.filter((tool) => tool.name.startsWith("mockup_")).map(
           (tool) => [tool.name, tool.effect],
@@ -490,12 +496,15 @@ function describesSafeMode(): void {
         mockup_annotations: "read",
         mockup_resolve_annotation: "builder",
         mockup_read_spec: "read",
+        mockup_module_catalog: "read",
+        mockup_install_modules: "project",
         mockup_write_spec: "builder",
         mockup_patch_spec: "builder",
         mockup_convert_to_component: "builder",
         mockup_link_component: "builder",
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
+        mockup_export_pdf: "builder",
       });
     });
 

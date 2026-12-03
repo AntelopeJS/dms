@@ -5,6 +5,7 @@ import type { PageInfo } from "@antelopejs/interface-dms/page";
 import { expect } from "chai";
 import { isToolAllowed } from "../../../mcp/access";
 import {
+  compareDrawn,
   listFailures,
   pickMember,
   type PageProbe,
@@ -376,6 +377,41 @@ function checksRolesAndListsFailures(): void {
   });
 }
 
+function pairsAnExtensionsRealBlocks(): void {
+  it("pairs the real blocks the viewer draws for an extension's target with the page's own, and reports a mockup block the page lacks as missing (fails when a real block is filtered out as a placeholder, or the mockup's block is reported matched)", () => {
+    const drawn = [
+      { path: "block-0", componentName: "dms-kpi-card", rect: null },
+      { path: "block-1", componentName: "dms-table-view", rect: null },
+      { path: "block-2", componentName: "dms-chart-card", rect: null },
+    ];
+    const target = { name: "shop", page: "order" };
+    const built = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+      block("table", "dms-table-view"),
+      block("block-2", "dms-chart-card"),
+    ]);
+    expect(
+      built.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-1", "matched"],
+      ["block-2", "matched"],
+    ]);
+    expect(built.extraPageBlocks).to.deep.equal([]);
+    const lacking = compareDrawn(drawn, target, [
+      block("block-0", "dms-kpi-card"),
+      block("table", "dms-table-view"),
+    ]);
+    expect(
+      lacking.blocks.map((entry) => [entry.mockupPath, entry.status]),
+    ).to.deep.equal([
+      ["block-0", "matched"],
+      ["block-1", "matched"],
+      ["block-2", "missing"],
+    ]);
+  });
+}
+
 describe("[unit] mcp page_verify", () => {
   afterEach(() => {
     delete pagesBySlug[ORDER_SLUG];
@@ -386,4 +422,5 @@ describe("[unit] mcp page_verify", () => {
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
   reportsBrokenLinks();
+  pairsAnExtensionsRealBlocks();
 });

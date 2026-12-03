@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   MAX_SUMMARY_LENGTH,
   mockupLockRefusals,
-  type MockupIssue,
   mockupWriteGroupSchema,
   type MockupName,
   parseMockupName,
@@ -108,13 +107,29 @@ export function withMockup(
   );
 }
 
-/** Answers `{ ok, errors, warnings }` for a write's outcome. */
+/**
+ * Answers `{ ok, done, errors, warnings }` for a write's outcome: `done` once
+ * the spec was written with no warning left, each warning with its fix.
+ */
 export function reportWrite(written: SpecWriteResult): McpToolResult {
-  const issues = (list: readonly MockupIssue[]) =>
-    list.map(({ path, message }) => ({ path, message }));
-  const warnings = issues(written.warnings);
-  if (written.ok) return jsonResult({ ok: true, errors: [], warnings });
-  return jsonResult({ ok: false, errors: issues(written.errors), warnings });
+  const warnings = written.warnings.map(({ path, message, fix }) => ({
+    path,
+    message,
+    fix,
+  }));
+  if (written.ok) {
+    return jsonResult({
+      ok: true,
+      done: warnings.length === 0,
+      errors: [],
+      warnings,
+    });
+  }
+  const errors = written.errors.map(({ path, message }) => ({
+    path,
+    message,
+  }));
+  return jsonResult({ ok: false, done: false, errors, warnings });
 }
 
 /**

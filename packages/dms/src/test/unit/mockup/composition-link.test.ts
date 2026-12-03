@@ -34,11 +34,24 @@ function compiledTree(...tree: JsonObject[]) {
   const read = parseSpec(
     JSON.stringify({
       version: 1,
-      pages: [{ id: "customers", title: "Customers", tree }],
+      pages: [
+        {
+          id: "customers",
+          title: "Customers",
+          description: "Every customer, with their loyalty tier.",
+          tree,
+        },
+      ],
     }),
   );
   if (!read.ok) throw new Error(JSON.stringify(read.issues));
-  const compiled = compileSpec(DESK, read.spec, { definitions });
+  const compiled = compileSpec(
+    DESK,
+    read.spec,
+    Date.now(),
+    new Map(),
+    definitions,
+  );
   return { ...compiled, tree: compiled.pages[0].tree };
 }
 
@@ -65,7 +78,14 @@ describe("[unit] a mockup Composition linked to the custom component that builds
     const validate = new Ajv2020({ strict: false }).compile(MOCKUP_SPEC_SCHEMA);
     const spec = {
       version: 1,
-      pages: [{ id: "customers", title: "Customers", tree: [node] }],
+      pages: [
+        {
+          id: "customers",
+          title: "Customers",
+          description: "Every customer, with their loyalty tier.",
+          tree: [node],
+        },
+      ],
     };
 
     expect(issues).to.deep.equal([]);
