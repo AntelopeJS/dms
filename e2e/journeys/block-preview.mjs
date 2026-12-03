@@ -169,6 +169,62 @@ export const journeys = [
     },
   },
   {
+    id: "preview-draws-a-composition",
+    title: "a Composition draws its atoms, and a notice in place of each node outside its atom's contract",
+    entryPoint: "/dms-preview?state=<a Composition of atoms and attacks>",
+    onboard: false,
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await previewTab(ctx);
+      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
+      const tree = {
+        component: "DmsCardPanel",
+        props: { title: "Loyalty programme" },
+        slots: { footer: ["Tiers update every night."] },
+        children: [
+          { component: "DmsStatusPill", props: { label: "Gold", tone: "warning" } },
+          { component: "x-evil", props: { innerHTML: xss } },
+          { component: "DmsEyebrowLabel", props: { innerHTML: xss } },
+          { component: "DmsStatusPill", props: { onclick: "document.body.dataset.pwn = 'clicked'" } },
+          { component: "DmsCardPanel", props: { as: "script" } },
+          { component: "DmsHStack", props: { spacing: "0;background:url(https://example.invalid/leak)" } },
+          { component: "DmsTableRoot" },
+          { component: "DmsIconWell", slots: { footer: [xss] } },
+        ],
+      };
+      /** @type {string[]} */
+      const warnings = [];
+      tab.page.on("console", (message) => {
+        if (/hydrat/i.test(message.text())) warnings.push(message.text());
+      });
+      /** @type {string[]} */
+      const requests = [];
+      tab.page.on("request", (request) => requests.push(request.url()));
+      await tab.goto(`/dms-preview?state=${stateParam({ tree: [{ type: "Composition", options: { tree } }] })}`);
+      await ctx.verify("the atoms draw, and each refused node says why", [
+        tab.shows(/Loyalty programme/i),
+        tab.shows(/Gold/),
+        tab.shows(/Tiers update every night\./),
+        tab.shows(/“x-evil” is not a registered component/),
+        tab.shows(/DmsEyebrowLabel was not drawn: its “innerHTML” prop/),
+        tab.shows(/DmsStatusPill was not drawn: its “onclick” prop/),
+        tab.shows(/DmsCardPanel was not drawn: its “as” prop/),
+        tab.shows(/DmsHStack was not drawn: its “spacing” prop/),
+        tab.shows(/“DmsTableRoot” is not a registered component/),
+        tab.shows(/A block was not drawn: DmsIconWell has no “footer” slot/),
+      ]);
+      const page = await tab.page.evaluate(() => ({
+        handled: document.body.dataset.pwn ?? "none",
+        injected: document.querySelectorAll("#injected, img[onerror], [onclick], script.dms-card, x-evil").length,
+      }));
+      await ctx.verify("nothing the composition carried runs, loads or styles the page", [
+        ctx.holds("no handler ran", page.handled === "none", page.handled),
+        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
+        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
+      ]);
+    },
+  },
+  {
     id: "preview-refuses-unsafe-option-values",
     title: "a tree whose block options carry markup, style declarations or script links draws the blocks and runs nothing",
     entryPoint: "/dms-preview?state=<tree whose options carry the values>",

@@ -12,6 +12,7 @@ import {
   type MockupCreated,
   type MockupCreatedListener,
 } from "./created-watch";
+import { DefinitionsWatch } from "./definitions-watch";
 import {
   batchOf,
   type FixtureBatchAnswer,
@@ -20,12 +21,13 @@ import {
 } from "./fixture-batch";
 import { parseSpec } from "./parse-spec";
 import { type Clock, startOfDay } from "./generate";
-import { keepingHistory, recordDiskText } from "./history";
+import { keepingHistory } from "./history";
 import {
   ANNOTATIONS_FILE,
   MISSING_FILE,
   parseFsError,
   mockupDirectory,
+  projectRootOf,
   SPEC_FILE,
 } from "./files";
 import type {
@@ -50,7 +52,13 @@ import {
 } from "./module-context";
 import type { PresenceSnapshot } from "./presence";
 import type { TenantFixtures } from "./tenancy";
-import { digestOf, readSpecText, withSpecLock } from "./source";
+import {
+  digestOf,
+  projectDefinitions,
+  readSpecText,
+  recordDiskText,
+  withSpecLock,
+} from "./source";
 import {
   diffState,
   stateDigestOf,
@@ -107,6 +115,8 @@ interface Entry {
   tenantFixtures: TenantFixtures;
   issues: MockupIssue[];
   warnings: MockupWarning[];
+  /** The named compositions its spec uses. */
+  uses: readonly string[];
   /** The fixture batches answered so far, by tenant and page: each is built once for this read of the spec. */
   batches: Map<string, FixtureBatchAnswer>;
 }
@@ -160,6 +170,7 @@ function lastGood(
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
     issues,
     warnings: [],
+    uses: previous?.uses ?? [],
     batches: new Map(),
   };
 }
@@ -178,6 +189,7 @@ export class MockupStore {
   private readonly watches = new Map<MockupName, Watch>();
   private watcher: FSWatcher | undefined;
   private readonly created: CreatedWatcher;
+  private readonly definitions: DefinitionsWatch;
   private stopModules: (() => void) | undefined;
 
   /**
@@ -195,6 +207,10 @@ export class MockupStore {
         withSettings: true,
       }),
   ) {
+    this.definitions = new DefinitionsWatch(
+      projectRootOf(mockupsDir),
+      (name) => void this.rereadUsers(name),
+    );
     this.created = new CreatedWatcher(mockupsDir, (name) =>
       this.readSpec(name),
     );
@@ -345,6 +361,7 @@ export class MockupStore {
   ): Promise<Entry | undefined> {
     const revision = this.nextRevision(name);
     await this.observeDisk(name);
+    if (this.watches.size) this.definitions.arm();
     const previous = this.entries.get(name);
     const textHash = digestOf(text);
     const read = parseSpec(text);
@@ -363,6 +380,7 @@ export class MockupStore {
             read.spec,
             now,
             this.loadModules,
+            await projectDefinitions(this.mockupsDir),
           )),
           batches: new Map(),
         })
@@ -489,6 +507,7 @@ export class MockupStore {
     this.stopModules ??= onModulesChanged(() => this.modulesChanged());
     this.watches.set(name, watched);
     this.armMockup(name, watched);
+    this.definitions.arm();
     return watched;
   }
 
@@ -523,6 +542,20 @@ export class MockupStore {
       mockupDirectory(this.mockupsDir, name),
       (filename) => this.changed(name, filename),
     );
+  }
+
+  /**
+   * Reads again every watched mockup that uses the named composition
+   * `name`, or that uses any when `name` is undefined.
+   */
+  private async rereadUsers(name: string | undefined): Promise<void> {
+    const reads = this.fileEvents.get(SPEC_FILE) ?? [];
+    for (const [mockup] of this.watches) {
+      const uses = this.entries.get(mockup)?.uses ?? [];
+      if (name === undefined ? uses.length > 0 : uses.includes(name)) {
+        await this.flush(mockup, SPEC_FILE, reads);
+      }
+    }
   }
 
   /** An entry of the mockups directory changed: a mockup directory came or went. */
@@ -585,5 +618,6 @@ export class MockupStore {
     this.stopModules = undefined;
     this.watcher?.close();
     this.watcher = undefined;
+    this.definitions.close();
   }
 }

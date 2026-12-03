@@ -1,3 +1,10 @@
+import { z } from "zod";
+import {
+  defaultMockupsDir,
+  mockupNameSchema,
+  parseSpecObject,
+  readSpecText,
+} from "../../mockup";
 import type { BrowserContext, Frame, Page } from "./playwright";
 import { type ProbedBlock, probePage } from "./page-probe";
 import type {
@@ -17,8 +24,31 @@ const HTTP_NOT_FOUND = 404;
 /** The mockup page a run compares the page with. */
 export interface MockupTarget {
   name: string;
-  /** The mockup page id; the viewer's first page when absent. */
+  /** The mockup page id; the mockup's first page when absent. */
   page?: string;
+}
+
+const firstPageSchema = z.object({
+  pages: z.array(z.object({ id: z.string() })).min(1),
+});
+
+/**
+ * `target` with its page named: the first page of the mockup's spec in
+ * `mockupsDir` when the caller named none, since the viewer opens its
+ * Overview, not a page, when its URL names none. Unchanged when the spec
+ * cannot be read.
+ */
+export async function namedPageTarget(
+  mockupsDir: string,
+  target: MockupTarget,
+): Promise<MockupTarget> {
+  if (target.page !== undefined) return target;
+  const name = mockupNameSchema.safeParse(target.name);
+  if (!name.success) return target;
+  const text = await readSpecText(mockupsDir, name.data);
+  const spec = text === undefined ? undefined : parseSpecObject(text);
+  const first = firstPageSchema.safeParse(spec).data?.pages[0];
+  return first ? { ...target, page: first.id } : target;
 }
 
 function viewerUrl(origin: string, target: MockupTarget): string {
@@ -60,10 +90,16 @@ export async function drawnPreview(
   return undefined;
 }
 
+function expectedComponent(mockup: ProbedBlock): string | undefined {
+  return mockup.builtBy ?? mockup.componentName;
+}
+
 /**
  * Pairs each mockup block with a page block: the one at the same layout
  * path drawing the same component, else the first unpaired one drawing it,
- * in page order.
+ * in page order. A mockup Composition built by a custom component pairs
+ * with a block drawing that component; a block the dashboard could not
+ * resolve draws nothing to pair.
  */
 export function pairBlocks(
   mockupBlocks: ProbedBlock[],
@@ -79,13 +115,14 @@ export function pairBlocks(
     paired.set(mockup.path, block);
     taken.add(block.path);
   };
+  const drawing = pageBlocks.filter((block) => block.unresolved !== true);
   for (const mockup of mockupBlocks) {
     take(
       mockup,
-      pageBlocks.find(
+      drawing.find(
         (block) =>
           block.path === mockup.path &&
-          block.component === mockup.componentName,
+          block.component === expectedComponent(mockup),
       ),
     );
   }
@@ -93,9 +130,10 @@ export function pairBlocks(
     if (paired.has(mockup.path)) continue;
     take(
       mockup,
-      pageBlocks.find(
+      drawing.find(
         (block) =>
-          !taken.has(block.path) && block.component === mockup.componentName,
+          !taken.has(block.path) &&
+          block.component === expectedComponent(mockup),
       ),
     );
   }
@@ -128,6 +166,7 @@ export function compareDrawn(
     return {
       mockupPath: mockup.path,
       type: mockup.componentName ?? mockup.issue ?? "",
+      ...(mockup.builtBy !== undefined && { builtBy: mockup.builtBy }),
       status: match ? "matched" : "missing",
       ...(match && { pagePath: match.path }),
     };
@@ -153,10 +192,11 @@ export function compareDrawn(
 export async function compareWithMockup(
   context: BrowserContext,
   origin: string,
-  target: MockupTarget,
+  asked: MockupTarget,
   pageBlocks: RenderedBlock[],
   viewport: Viewport,
 ): Promise<MockupComparison> {
+  const target = await namedPageTarget(defaultMockupsDir(), asked);
   const page = await context.newPage();
   try {
     await page.setViewportSize({

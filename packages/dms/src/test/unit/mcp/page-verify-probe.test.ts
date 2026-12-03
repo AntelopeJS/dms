@@ -58,7 +58,7 @@ describe("[unit] mcp page_verify probe", () => {
             layoutPath: "table",
             componentId: "table",
             pageId: "users",
-            component: { componentName: "dms-table-view" },
+            component: { componentName: "dms-table-view", component: Block },
           }),
         ]),
     });
@@ -75,5 +75,49 @@ describe("[unit] mcp page_verify probe", () => {
         .querySelector("section")
         ?.getAttribute("data-page-verify-path"),
     ).to.equal("table");
+  });
+
+  it("reads the custom component a mockup block is built by, and a block whose component the dashboard cannot resolve as an unknown component (fails a probe that pairs a deleted component's block as drawn)", async () => {
+    const dom = new JSDOM('<!doctype html><div id="app"></div>');
+    installDom(dom);
+    const { createApp, defineComponent, h } = await productionVue();
+    const Block = defineComponent({
+      props: ["layoutPath", "componentId", "pageId", "component"],
+      setup: () => () => h("section"),
+    });
+    createApp({
+      setup: () => () =>
+        h("main", [
+          h(Block, {
+            layoutPath: "loyalty",
+            componentId: "loyalty",
+            pageId: "customers",
+            component: {
+              componentName: "dms-composition",
+              component: Block,
+              options: { builtBy: { component: "ShopLoyaltyBanner" } },
+            },
+          }),
+          h(Block, {
+            layoutPath: "banner",
+            componentId: "banner",
+            pageId: "customers",
+            component: { componentName: "ShopLoyaltyBanner" },
+          }),
+        ]),
+    }).mount("#app");
+
+    const probe = await probePage({ evaluate: async (fn) => fn() });
+
+    expect(
+      probe.blocks.map(({ path, builtBy, issue }) => ({
+        path,
+        builtBy,
+        issue,
+      })),
+    ).to.deep.equal([
+      { path: "loyalty", builtBy: "ShopLoyaltyBanner", issue: undefined },
+      { path: "banner", builtBy: undefined, issue: "unknown_component" },
+    ]);
   });
 });

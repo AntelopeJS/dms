@@ -19,6 +19,7 @@
     "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design && vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
     "eslint-globals": "node scripts/eslint-globals.mjs",
     "public-components": "node scripts/public-components.mjs",
+    "composition-atoms": "node scripts/composition-atoms.mjs",
     "format": "prettier --write .",
     "lint": "node scripts/check-invariants.mjs && node scripts/check-disable-blocks.mjs && eslint .",
     "lint:fix": "eslint . --fix"

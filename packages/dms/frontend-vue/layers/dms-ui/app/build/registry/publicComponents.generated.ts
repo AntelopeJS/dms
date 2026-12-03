@@ -25,6 +25,7 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsCodeBlock: [],
   DmsCodeSnippet: [],
   DmsCollapsedMenuItem: [],
+  DmsComposition: [],
   DmsConfirmModal: ["body"],
   DmsContainerFooter: ["default"],
   DmsCopyableText: [],

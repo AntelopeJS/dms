@@ -40,10 +40,16 @@ import {
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
+  SKETCH_COMPONENT,
   SKETCH_HEIGHT_DESCRIPTION,
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
 } from "./json-schema-sketch";
+import { COMPOSITION_TYPE } from "./compositions";
+import {
+  COMPOSITION_NODE,
+  COMPOSITION_OPTIONS,
+} from "./json-schema-composition";
 import { HEADER_ACTION } from "./json-schema-header";
 import { LAYOUTS_SCHEMA, PAGE_LAYOUT } from "./json-schema-layout";
 import { previewOptionsOf } from "./validate";
@@ -144,6 +150,7 @@ function blockNode(type: string, options: JsonObject): JsonObject {
 
 /** The options a spec writes for a block type, or undefined if none can be. */
 function blockOptions(descriptor: BlockTypeDescriptor): JsonObject | undefined {
+  if (descriptor.type === COMPOSITION_TYPE) return COMPOSITION_OPTIONS;
   if (!descriptor.controllerArg) {
     return objectSchema(previewOptionsOf(descriptor));
   }
@@ -178,6 +185,7 @@ const SKETCH_NODE: JsonObject = {
         },
         caption: { type: "string", maxLength: SKETCH_MAX_CAPTION },
         states: SKETCH_STATES,
+        component: SKETCH_COMPONENT,
       },
     },
     children: { type: "array", maxItems: 0 },
@@ -519,6 +527,7 @@ export function buildMockupSchema(
       generate: generateDefinition(),
       entityFixture: entityFixtureDefinition(),
       node: { oneOf: [...branches, SKETCH_NODE, COMPONENT_NODE] },
+      composition: COMPOSITION_NODE,
     },
   };
 }

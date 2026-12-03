@@ -7,6 +7,7 @@ import {
   type MockupName,
   parseMockupName,
   readSpecSource,
+  specValueAt,
   type SpecWriteMeta,
   type SpecWriteResult,
   withSpecLock,
@@ -62,6 +63,31 @@ export const writeGroupArgument = mockupWriteGroupSchema
   .describe(
     "Leave this out: the host that runs you sets it. It groups the writes of one assistant reply into one version of the mockup's history. 1 to 128 letters, digits, _ and -; any other value is ignored.",
   );
+
+/**
+ * A node's place in a spec: a page's top-level node, or a child under one, at
+ * any depth, each index as RFC 6901 writes it, with no leading zero.
+ */
+const NODE_POINTER =
+  /^\/pages\/(?:0|[1-9]\d*)\/tree\/(?:0|[1-9]\d*)(?:\/children\/(?:0|[1-9]\d*))*$/;
+
+/** The `path` argument naming a node of the spec, which each tool describes. */
+export const nodePathArgument = z
+  .string()
+  .regex(NODE_POINTER, "the JSON pointer of a node, such as /pages/0/tree/2");
+
+/** `spec` with the node at `pointer`, a node pointer, replaced by `node`. */
+export function replacedAt(
+  spec: JsonObject,
+  pointer: string,
+  node: JsonObject,
+): JsonObject {
+  const next = structuredClone(spec);
+  const cut = pointer.lastIndexOf("/");
+  const siblings = specValueAt(next, pointer.slice(0, cut));
+  if (Array.isArray(siblings)) siblings[Number(pointer.slice(cut + 1))] = node;
+  return next;
+}
 
 /**
  * Runs `run` on the mockup named `raw`, or answers an error result when

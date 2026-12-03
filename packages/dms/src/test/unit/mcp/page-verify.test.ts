@@ -127,6 +127,26 @@ function readsPageBlocks(): void {
     expect(paired.has("block-1")).to.equal(false);
   });
 
+  it("pairs a mockup Composition linked to a custom component with the page block drawing that component, never with one the dashboard cannot resolve (fails pairing by dms-composition, or a link to a deleted component read as present)", () => {
+    const mockup = [
+      {
+        path: "loyalty",
+        componentName: "dms-composition",
+        builtBy: "ShopLoyaltyBanner",
+        rect: null,
+      },
+    ];
+    const drawn = block("banner", "ShopLoyaltyBanner");
+
+    expect(pairBlocks(mockup, [drawn]).get("loyalty")?.path).to.equal("banner");
+    expect(
+      pairBlocks(mockup, [
+        block("loyalty", "dms-composition"),
+        { ...drawn, unresolved: true },
+      ]).has("loyalty"),
+    ).to.equal(false);
+  });
+
   it("reads a layout whose block options are null or name no string fetchUrl", async () => {
     const layout = {
       components: {
@@ -209,6 +229,31 @@ function namesSourcesAndJudgesOpeners(): void {
     expect(
       withoutEditor({ wrote: false, changedPage: false }, guard).ok,
     ).to.equal(false);
+  });
+}
+
+function reportsBrokenLinks(): void {
+  it("names a broken link: the custom component a mockup Composition is built by, which the page does not draw (fails a line that names only dms-composition)", () => {
+    const report = emptyReport();
+    report.render.mockup = {
+      mockup: "shop",
+      page: "customers",
+      blocks: [
+        {
+          mockupPath: "loyalty",
+          type: "dms-composition",
+          builtBy: "ShopLoyaltyBanner",
+          status: "missing",
+        },
+        { mockupPath: "chart", type: "dms-chart-card", status: "missing" },
+      ],
+      extraPageBlocks: [],
+    };
+
+    expect(listFailures(report)).to.deep.equal([
+      "mockup: block loyalty is built by the custom component ShopLoyaltyBanner, which the page does not draw: the link is broken (place the component on the page, or link the Composition to the one that builds it)",
+      "mockup: block chart (dms-chart-card) has no counterpart on the page",
+    ]);
   });
 }
 
@@ -376,5 +421,6 @@ describe("[unit] mcp page_verify", () => {
   readsPageBlocks();
   namesSourcesAndJudgesOpeners();
   checksRolesAndListsFailures();
+  reportsBrokenLinks();
   pairsAnExtensionsRealBlocks();
 });

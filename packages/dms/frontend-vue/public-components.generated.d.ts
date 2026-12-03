@@ -27,6 +27,7 @@ declare module "vue" {
     DmsCodeBlock: (typeof import("./layers/dms-ui/app/components/blocks/CodeBlock.vue"))["default"];
     DmsCodeSnippet: (typeof import("./layers/dms-ui/app/components/code-snippet/CodeSnippet.vue"))["default"];
     DmsCollapsedMenuItem: (typeof import("./layers/dms-layout/app/components/navigation/CollapsedMenuItem.vue"))["default"];
+    DmsComposition: (typeof import("./layers/dms-ui/app/components/composition/Composition.vue"))["default"];
     DmsConfirmModal: (typeof import("./layers/dms-ui/app/components/confirm/ConfirmModal.vue"))["default"];
     DmsContainerFooter: (typeof import("./layers/dms-ui/app/components/container-footer/ContainerFooter.vue"))["default"];
     DmsCopyableText: (typeof import("./layers/dms-ui/app/components/form/components/CopyableText.vue"))["default"];

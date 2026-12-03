@@ -11,6 +11,7 @@ export * from "./chart";
 export * from "./chart-card";
 export * from "./chart-schemas";
 export * from "./code-block";
+export * from "./composition";
 export * from "./confirm-dialog";
 export * from "./display";
 export * from "./empty-state";

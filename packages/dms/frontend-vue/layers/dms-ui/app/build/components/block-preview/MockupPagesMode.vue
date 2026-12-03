@@ -7,6 +7,7 @@ import { dotGridStyle } from "../../utils/dotGrid";
 import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
+import MockupConvertModal from "./MockupConvertModal.vue";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
@@ -30,6 +31,7 @@ const {
   spec,
   catalog,
   replacing,
+  converting,
   isReadOnly,
   title,
   pages,
@@ -269,6 +271,7 @@ function tune(): void {
       @edit="editing.edit"
       @ask-ai="handOff"
       @replace="(pointer) => (replacing = pointer)"
+      @convert="(pointer) => (converting = pointer)"
       @sketch-state="
         (pointer, state) =>
           currentPage && sketchStates.pick(currentPage.id, pointer, state)
@@ -287,6 +290,14 @@ function tune(): void {
       v-model:pointer="replacing"
       :blocks="catalog.blocks.value"
       @pick="editing.replaceWith"
+    />
+    <MockupConvertModal
+      v-if="spec"
+      v-model:pointer="converting"
+      :spec="spec"
+      @converted="
+        (pointer, node) => editing.edit({ kind: 'replaceNode', pointer, node })
+      "
     />
   </div>
 </template>

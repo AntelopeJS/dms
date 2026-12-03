@@ -290,8 +290,8 @@ function writesOrRefusesSpecs(): void {
       "/pages/0/tree/0/options/html",
       "/pages/0/tree/1/type",
     ]);
-    expect(result.errors[1].message).to.equal(
-      'no block type is registered as "NoSuchBlock"',
+    expect(result.errors[1].message).to.match(
+      /^no block type is registered as "NoSuchBlock" in DMS /,
     );
     expect(await workspace.specBytes()).to.equal(before);
     expect(await readdir(join(workspace.mockups(), NAME))).to.deep.equal([
@@ -500,6 +500,8 @@ function describesSafeMode(): void {
         mockup_install_modules: "project",
         mockup_write_spec: "builder",
         mockup_patch_spec: "builder",
+        mockup_convert_to_component: "builder",
+        mockup_link_component: "builder",
         mockup_from_page: "builder",
         mockup_apply_to_page: "builder",
         mockup_export_pdf: "builder",

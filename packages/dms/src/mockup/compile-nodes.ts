@@ -1,13 +1,18 @@
+import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import { type Catalog, descriptorOf } from "./block-catalog";
+import type { CompositionDefinitions } from "../utils/named-compositions";
+import { drawnComposition } from "./built-by";
+import { COMPOSITION_TYPE } from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
+import { DMS_VERSION } from "./dms-version";
 import type { FixtureScope } from "./fixtures";
 import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
-import { sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
-import { compileSketch, SKETCH_TYPE } from "./sketch";
+import { SKETCH_TYPE } from "./sketch";
+import { compileSketchNode } from "./sketch-link";
 import {
   componentOptionsOf,
   validateBlockChildren,
@@ -17,6 +22,10 @@ import {
 /** The page a node is compiled on. */
 export interface PageScope extends FixtureScope {
   catalog: Catalog;
+  /** The named compositions its Composition blocks may use. */
+  definitions: CompositionDefinitions;
+  /** The named compositions its Composition blocks use, filled as they compile. */
+  used: Set<string>;
   paths: Record<string, string>;
   answers: FixtureAnswers;
 }
@@ -66,8 +75,7 @@ function withOptions(
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
+      ? (pointer) => compileSketchNode(node, pointer, scope)
       : undefined,
 };
 
@@ -95,39 +103,72 @@ const controllerKind: NodeKind = {
   },
 };
 
-const blockKind: NodeKind = {
+function compileBlock(
+  descriptor: BlockTypeDescriptor,
+  node: MockupNode,
+  pointer: string,
+  layoutPath: string,
+  scope: PageScope,
+): MockupNode {
+  const compiled = withOptions(node, pointer, scope);
+  const at = `${pointer}/options`;
+  validateBlockOptions(descriptor, node, compiled.options, at, scope);
+  validateBlockChildren(
+    descriptor,
+    node,
+    pointer,
+    scope.issues,
+    (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
+  );
+  const options = withFieldInputs(
+    descriptor,
+    compiled.options,
+    at,
+    scope.issues,
+  );
+  return compileChildren(
+    { ...compiled, options: componentOptionsOf(descriptor, options) },
+    pointer,
+    layoutPath,
+    scope,
+  );
+}
+
+/**
+ * A Composition, drawn with its named composition's tree when it uses one,
+ * its link to the custom component that builds it kept (see
+ * {@link drawnComposition}).
+ */
+const compositionKind: NodeKind = {
   resolve(node, scope) {
     const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor) return undefined;
+    if (descriptor?.type !== COMPOSITION_TYPE) return undefined;
     return (pointer, layoutPath) => {
-      const compiled = withOptions(node, pointer, scope);
-      validateBlockOptions(
-        descriptor,
-        node,
-        compiled.options,
+      const drawn = drawnComposition(
+        node.options ?? {},
         `${pointer}/options`,
-        scope,
+        scope.definitions,
       );
-      validateBlockChildren(
+      if (drawn.uses !== undefined) scope.used.add(drawn.uses);
+      scope.issues.push(...drawn.issues);
+      const compiled = compileBlock(
         descriptor,
-        node,
-        pointer,
-        scope.issues,
-        (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
-      );
-      const options = withFieldInputs(
-        descriptor,
-        compiled.options,
-        `${pointer}/options`,
-        scope.issues,
-      );
-      return compileChildren(
-        { ...compiled, options: componentOptionsOf(descriptor, options) },
+        { ...node, options: drawn.checked },
         pointer,
         layoutPath,
         scope,
       );
+      return { ...compiled, options: drawn.draw(compiled.options ?? {}) };
     };
+  },
+};
+
+const blockKind: NodeKind = {
+  resolve(node, scope) {
+    const descriptor = descriptorOf(node, scope.catalog);
+    if (!descriptor) return undefined;
+    return (pointer, layoutPath) =>
+      compileBlock(descriptor, node, pointer, layoutPath, scope);
   },
 };
 
@@ -135,7 +176,7 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
   if (node.type !== undefined) {
     return {
       path: `${pointer}/type`,
-      message: `no block type is registered as "${node.type}"`,
+      message: `no block type is registered as "${node.type}" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
     };
   }
   if (node.componentName !== undefined) {
@@ -163,6 +204,7 @@ const unknownKind: NodeKind = {
 const NODE_KINDS: readonly NodeKind[] = [
   sketchKind,
   controllerKind,
+  compositionKind,
   blockKind,
   unknownKind,
 ];

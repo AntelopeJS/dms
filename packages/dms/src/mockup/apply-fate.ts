@@ -19,6 +19,7 @@ import {
   sameBlock,
   tableOptionsOf,
 } from "./apply-options";
+import { builtByOf } from "./built-by";
 import type { NodeOracle } from "./compile";
 import type { MockupNode } from "./model";
 
@@ -140,6 +141,7 @@ function heldConfig(entry: BlockEntry): ConfigObject {
 
 function sketchFate(node: MockupNode, live: MockupNode): Fate {
   if (sameBlock(node, live)) return { kind: "preserve" };
+  if (builtByOf(node) && isSketch(live)) return { kind: "preserve" };
   if (isSketch(node) && isSketch(live)) {
     return { kind: "preserve", reason: "custom-component" };
   }
@@ -197,6 +199,7 @@ function written(p: Planner, entry: BlockEntry, node: MockupNode): Writable {
 function decideFate(p: Planner, entry: BlockEntry, node: MockupNode): Fate {
   if (entry.whole) return sketchFate(node, entry.node);
   if (isSketch(node)) return { kind: "preserve", reason: "custom-component" };
+  if (builtByOf(node)) return { kind: "preserve", reason: "built-by" };
   if (sameBlock(node, entry.node)) return { kind: "preserve" };
   if (entry.block.lockedOptions && !keepsSource(p, entry, node)) {
     return { kind: "preserve", reason: "locked" };
@@ -242,7 +245,9 @@ export function copyOf(
 ): (Written & { name: string }) | undefined {
   const { block } = entry;
   const name = p.names.get(node);
-  if (entry.whole || isSketch(node) || !block.editable) return undefined;
+  if (entry.whole || isSketch(node) || builtByOf(node) || !block.editable) {
+    return undefined;
+  }
   if (block.lockedOptions || changedHeld(p, entry).length > 0) return undefined;
   const write = written(p, entry, node);
   return write.ok && name !== undefined ? { ...write.block, name } : undefined;
