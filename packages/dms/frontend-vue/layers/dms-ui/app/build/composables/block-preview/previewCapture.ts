@@ -32,6 +32,15 @@ const SVG = "http://www.w3.org/2000/svg";
 
 const LOADING_BLOCK = `[${BLOCK_ATTRIBUTES.state}="loading"]`;
 
+/** The wrapper of each block of a page, which the preview draws whether the block has mounted or not. */
+const PAGE_BLOCK = "[data-dms-preview-block]";
+
+/** What a block shows while it loads what it draws. */
+const SKELETON = ".animate-pulse";
+
+/** How long the page may have no block drawn, or one still a skeleton, before it is taken for one that draws nothing. */
+const UNDRAWN_GRACE_MS = 400;
+
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
     const fallback = setTimeout(resolve, FRAME_FALLBACK_MS);
@@ -48,9 +57,10 @@ function nextFrame(): Promise<void> {
  * and its height for {@link QUIET_MS}, since a block that mounts late has not
  * said it is loading yet. A frame that never stays still, such as one with a
  * running animation, is drawn as it is at {@link SETTLE_TIMEOUT_MS}; it
- * rejects when blocks are still loading then.
+ * rejects when blocks are still loading then. The capture draws the frame
+ * once it resolves.
  */
-async function settled(frame: HTMLElement): Promise<void> {
+async function whenSettled(frame: HTMLElement): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let changedAt = Date.now();
   let height = frame.getBoundingClientRect().height;
@@ -84,6 +94,63 @@ async function settled(frame: HTMLElement): Promise<void> {
   }
   if (document.querySelector(LOADING_BLOCK) === null) return;
   throw new Error("The page is still loading");
+}
+
+/** Whether the page has no block yet, one that has drawn nothing (its component is still loading), or a skeleton. */
+function hasUndrawnBlocks(): boolean {
+  const blocks = [...document.querySelectorAll(PAGE_BLOCK)];
+  return (
+    blocks.length === 0 ||
+    blocks.some((block) => block.getBoundingClientRect().height === 0) ||
+    document.querySelector(SKELETON) !== null
+  );
+}
+
+/** Resolves when a block's state or the frame's markup changes, or after {@link POLL_MS}, whichever comes first. */
+function whenBlocksChange(frame: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(done);
+    const timer = setTimeout(done, POLL_MS);
+    function done(): void {
+      clearTimeout(timer);
+      observer.disconnect();
+      resolve();
+    }
+    observer.observe(frame, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [BLOCK_ATTRIBUTES.state],
+    });
+  });
+}
+
+/**
+ * Resolves as soon as the fonts have loaded, no data block is still loading
+ * its first answer, and every block of the page has drawn something and no
+ * skeleton shows (for {@link UNDRAWN_GRACE_MS} at most, since a page may draw
+ * no block), one frame later: the preview tells its parent a render is drawn
+ * then, so the live frame replaces the page's image without waiting for what
+ * {@link whenSettled} waits for. It does not wait for the frame to keep
+ * its markup and height, since a count-up or a chart animating restarts that
+ * wait and keeps the page from being seen while it is ready to be. It rejects
+ * when blocks are still loading at {@link SETTLE_TIMEOUT_MS}.
+ */
+export async function whenDrawn(frame: HTMLElement): Promise<void> {
+  const startedAt = Date.now();
+  const deadline = startedAt + SETTLE_TIMEOUT_MS;
+  for (;;) {
+    await document.fonts.ready;
+    await nextFrame();
+    const isLoading =
+      document.fonts.status === "loading" ||
+      document.querySelector(LOADING_BLOCK) !== null;
+    const isUndrawn =
+      Date.now() - startedAt < UNDRAWN_GRACE_MS && hasUndrawnBlocks();
+    if (!isLoading && !isUndrawn) return;
+    if (Date.now() >= deadline) throw new Error("The page is still loading");
+    await whenBlocksChange(frame);
+  }
 }
 
 function escapeXml(text: string): string {
@@ -131,7 +198,7 @@ function inheritedDeclarations(): string {
 }
 
 /** Replaces each canvas of `clone` with an image of what `frame` has drawn on its own. */
-function replaceCanvases(frame: Element, clone: Element): void {
+export function replaceCanvases(frame: Element, clone: Element): void {
   const copies = clone.querySelectorAll("canvas");
   frame.querySelectorAll("canvas").forEach((canvas, index) => {
     const copy = copies[index];
@@ -238,7 +305,7 @@ export async function capturePreviewFrame(
   frame: HTMLElement,
   draw: Rasterizer = rasterize,
 ): Promise<Blob> {
-  await settled(frame);
+  await whenSettled(frame);
   const rect = frame.getBoundingClientRect();
   const width = Math.ceil(rect.width);
   const height = Math.ceil(rect.height);

@@ -1,12 +1,10 @@
 import type { PreviewBlockRect, PreviewRect } from "./blockPreviewMessages";
-import {
-  layoutPathFor,
-  specPointerFor,
-  type MockupAnnotation,
-  type MockupPageState,
-  type MockupPinOffset,
-  type MockupPinPlace,
-} from "./mockup";
+import { layoutPathFor, specPointerFor, type MockupPageState } from "./mockup";
+import type {
+  MockupAnnotation,
+  MockupPinOffset,
+  MockupPinPlace,
+} from "./mockupAnnotations";
 import {
   CUSTOM_PAGE_SKETCH,
   type MockupSketchStates,
