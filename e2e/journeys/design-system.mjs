@@ -154,8 +154,87 @@ async function openComponentsMode(page) {
   await page.waitForSelector("[data-dms-component-card]", { timeout: MODE_TIMEOUT_MS });
 }
 
+/**
+ * Writes a design/ whose only token is the radius unit, in both schemes.
+ *
+ * @param {string} root
+ * @param {number} rem
+ */
+function writeRadius(root, rem) {
+  /** @param {string} path @param {unknown} value */
+  const write = (path, value) => {
+    const file = join(root, "design", path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  };
+  write("theme.json", { resolver: "tokens/design.resolver.json" });
+  write("tokens/design.resolver.json", {
+    version: "2025.10",
+    sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+    modifiers: { theme: { default: "light", contexts: { light: [], dark: [] } } },
+    resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
+  });
+  write("tokens/base.tokens.json", { ui: { radius: { $type: "dimension", $value: { value: rem, unit: "rem" } } } });
+}
+
+/** The corners of the editor's own controls, in px: the inspector's scheme switch, the mode switch and the Build button. */
+function chromeCorners() {
+  /** @param {Element | null | undefined} element */
+  const corner = (element) => (element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) : Number.NaN);
+  const scheme = document.querySelector("[data-dms-design-scheme]");
+  const modes = document.querySelector("[data-dms-mockup-mode-switch]");
+  return {
+    schemeTrack: corner(scheme),
+    schemeSegment: corner(scheme?.querySelector('[aria-checked="true"]')),
+    modesTrack: corner(modes),
+    modesSegment: corner(modes?.querySelector('[aria-checked="true"]')),
+    build: corner(document.querySelector("[data-dms-mockup-build]")),
+  };
+}
+
+const ROOT_FONT_PX = 16;
+const PROJECT_RADII_REM = [0, 0.5];
+
 /** The project's design system in `design/`, which the dashboard compiles over the DMS default. */
 export const journeys = [
+  {
+    id: "the-editor-chrome-follows-the-project-radius",
+    frontend: "dev",
+    backend: "dev",
+    title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard",
+    entryPoint: "/mockup?name=<mockup>, Design system mode, over a design/ that sets ui.radius",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const name = "chrome-radius";
+      writeSpec(ctx, name, { title: "Chrome radius", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      try {
+        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        for (const rem of PROJECT_RADII_REM) {
+          writeRadius(root, rem);
+          await tab.goto(`/mockup?name=${name}&page=home`);
+          await openDesignMode(tab.page);
+          const unit = rem * ROOT_FONT_PX;
+          const followed = await tab.page
+            .waitForFunction((expected) => Math.abs(Number.parseFloat(getComputedStyle(document.querySelector("[data-dms-design-scheme]") ?? document.body).borderTopLeftRadius) - expected) < 0.05, 2 * unit, { timeout: MODE_TIMEOUT_MS })
+            .then(
+              () => true,
+              () => false,
+            );
+          const corners = await tab.page.evaluate(chromeCorners);
+          await ctx.verify(`at a project radius of ${rem}rem, the editor's controls take it (a corner pinned to the DMS default fails it)`, [
+            ctx.holds("the scheme switch's track is twice the unit", followed, JSON.stringify(corners)),
+            ctx.equal("the mode switch's track", corners.modesTrack, 2 * unit),
+            ctx.equal("the Build button", corners.build, 1.5 * unit),
+          ]);
+        }
+      } finally {
+        rmSync(join(root, "design"), { recursive: true, force: true });
+        rmSync(join(root, "mockups", name), { recursive: true, force: true });
+      }
+    },
+  },
   {
     id: "a-token-edited-in-design-repaints-the-dashboard",
     frontend: "dev",
