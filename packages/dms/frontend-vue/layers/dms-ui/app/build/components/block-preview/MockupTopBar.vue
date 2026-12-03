@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
+import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
+import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
+import MockupWarningsMenu from "./MockupWarningsMenu.vue";
+
+const MOCKUPS_PATH = "/mockups";
 
 const WIDTH_ICONS: Record<MockupWidth, string> = {
   desktop: "i-ph-desktop",
   mobile: "i-ph-device-mobile",
 };
 
-const MOCKUPS_PATH = "/mockups";
+type MockupView = "pages" | "database";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
+const { keysOf } = useMockupShortcutKeys();
 const {
   width,
   realData,
@@ -22,207 +31,207 @@ const {
   isPreviewing,
   title,
   issues,
+  warnings,
   isConnected,
   isOverview,
   panels,
   history,
-  editor,
   editing,
-  canEdit,
-  shortcuts,
+  database,
+  pdf,
   runs,
   build,
   showsShortcuts,
 } = props.workbench;
-const { isPlacing } = props.workbench.pins;
-const canUndo = computed(() => editor.canUndo.value && canEdit.value);
-const canRedo = computed(() => editor.canRedo.value && canEdit.value);
+const { focusWarning } = props.workbench.frame;
+const isBuilding = computed(() => runs.isRunning("build"));
+const exportLabel = computed(() => {
+  const progress = pdf.progress.value;
+  if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
+  if (progress === undefined) return t("dms.mockup.export_pdf_running");
+  if (progress.drawn < progress.total)
+    return t("dms.mockup.export_pdf_progress", { ...progress });
+  return t("dms.mockup.export_pdf_printing");
+});
+/** Whether no page is on screen to preview or size: the Overview, or the DB explorer over it. */
+const isPageHidden = computed(
+  () => isOverview.value || database.isOpen.value,
+);
+/** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
+const issueColor = computed(() => {
+  if (issues.value.length) return "error";
+  return warnings.value.length ? "neutral" : "success";
+});
+
+const viewItems = computed(() => [
+  { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
+  {
+    label: t("dms.mockup.view_database"),
+    value: "database" satisfies MockupView,
+    disabled: !database.isAvailable.value,
+  },
+]);
+const view = computed<MockupView>({
+  get: () => (database.isOpen.value ? "database" : "pages"),
+  set: (next) => {
+    if ((next === "database") !== database.isOpen.value) database.toggle();
+  },
+});
+
+const menuItems = computed<DropdownMenuItem[][]>(() => {
+  const session: DropdownMenuItem[] = [
+    {
+      label: t("dms.mockup.history"),
+      icon: "i-ph-clock-counter-clockwise",
+      "data-dms-mockup-history": "",
+      onSelect: () => history.toggle(),
+    },
+  ];
+  session.push({
+    type: "checkbox",
+    label: t("dms.mockup.real_data"),
+    icon: "i-ph-database",
+    checked: hasRealData.value && realData.value,
+    disabled: !hasRealData.value,
+    onUpdateChecked: (checked: boolean) => {
+      realData.value = checked;
+    },
+  });
+  const groups: DropdownMenuItem[][] = [session];
+  if (!isPageHidden.value) {
+    groups.push(
+      MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
+        type: "checkbox",
+        label: t(`dms.mockup.width_${option}`),
+        icon: WIDTH_ICONS[option],
+        checked: width.value === option,
+        onUpdateChecked: () => {
+          width.value = option;
+        },
+      })),
+    );
+  }
+  groups.push(
+    [
+      {
+        label: t("dms.mockup.shortcuts_title"),
+        icon: "i-ph-keyboard",
+        kbds: keysOf("shortcuts"),
+        "data-dms-mockup-shortcuts-open": "",
+        onSelect: () => {
+          showsShortcuts.value = true;
+        },
+      },
+    ],
+    [
+      panelItem("left", t("dms.mockup.edit_panel"), "left_panel"),
+      panelItem("right", t("dms.mockup.inspector"), "right_panel"),
+    ],
+  );
+  return groups;
+});
+
+function panelItem(
+  side: MockupPanelSide,
+  label: string,
+  shortcut: MockupShortcutId,
+): DropdownMenuItem {
+  return {
+    type: "checkbox",
+    label,
+    kbds: keysOf(shortcut),
+    icon: "i-ph-sidebar-simple",
+    checked: panels.open.value[side] && !isPageHidden.value,
+    disabled: isPageHidden.value,
+    onUpdateChecked: () => panels.toggle(side),
+  };
+}
 </script>
 
 <template>
   <header
-    class="border-default bg-default flex flex-wrap items-center gap-2 border-b px-3 py-2"
+    class="border-default bg-default grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2"
     data-dms-mockup-topbar
   >
-    <MockupShortcutTip :label="t('dms.mockup.back_hint')">
-      <UButton
-        size="sm"
-        color="neutral"
-        variant="ghost"
-        icon="i-ph-arrow-left"
-        :to="MOCKUPS_PATH"
-        data-dms-mockup-back
-      >
-        {{ t("dms.mockup.back") }}
-      </UButton>
-    </MockupShortcutTip>
-    <MockupShortcutTip
-      :label="t('dms.mockup.edit_panel')"
-      shortcut="left_panel"
-    >
-      <UButton
-        size="sm"
-        color="neutral"
-        :variant="panels.open.value.left && !isOverview ? 'soft' : 'ghost'"
-        icon="i-ph-sidebar-simple"
-        :disabled="isOverview"
-        :aria-label="t('dms.mockup.edit_panel')"
-        :aria-pressed="panels.open.value.left"
-        data-dms-mockup-panel-toggle="left"
-        @click="panels.toggle('left')"
-      />
-    </MockupShortcutTip>
-    <MockupTitle
-      :title="title"
-      @rename="editing.edit({ kind: 'setTitle', title: $event })"
-    />
-    <UBadge
-      :color="issues.length ? 'warning' : 'success'"
-      variant="subtle"
-      size="sm"
-      data-dms-mockup-issue-count
-    >
-      {{ t("dms.mockup.issues", { count: issues.length }) }}
-    </UBadge>
-    <span
-      v-if="!isConnected"
-      class="text-muted text-xs"
-      data-dms-mockup-disconnected
-    >
-      {{ t("dms.mockup.disconnected") }}
-    </span>
-    <div class="ms-auto flex flex-wrap items-center gap-2">
-      <div class="flex gap-0.5">
-        <MockupShortcutTip :label="t('dms.mockup.undo')" shortcut="undo">
-          <UButton
-            size="sm"
-            color="neutral"
-            variant="ghost"
-            icon="i-ph-arrow-counter-clockwise"
-            :disabled="!canUndo"
-            :aria-label="t('dms.mockup.undo')"
-            data-dms-mockup-undo
-            @click="shortcuts.undo()"
-          />
-        </MockupShortcutTip>
-        <MockupShortcutTip :label="t('dms.mockup.redo')" shortcut="redo">
-          <UButton
-            size="sm"
-            color="neutral"
-            variant="ghost"
-            icon="i-ph-arrow-clockwise"
-            :disabled="!canRedo"
-            :aria-label="t('dms.mockup.redo')"
-            data-dms-mockup-redo
-            @click="shortcuts.redo()"
-          />
-        </MockupShortcutTip>
-      </div>
-      <div class="flex gap-0.5">
-        <MockupShortcutTip
-          :label="t('dms.mockup.preview_hint')"
-          shortcut="preview"
-        >
-          <UButton
-            size="sm"
-            color="neutral"
-            :variant="isPreviewing ? 'soft' : 'ghost'"
-            icon="i-ph-play"
-            :disabled="isOverview"
-            :aria-pressed="isPreviewing"
-            data-dms-mockup-preview-toggle
-            @click="isPreviewing = !isPreviewing"
-          >
-            {{ t("dms.mockup.preview") }}
-          </UButton>
-        </MockupShortcutTip>
-        <MockupShortcutTip
-          :label="t('dms.mockup.comment_hint')"
-          shortcut="comment"
-        >
-          <UButton
-            size="sm"
-            color="neutral"
-            :variant="isPlacing ? 'soft' : 'ghost'"
-            icon="i-ph-chat-circle-dots"
-            :disabled="isPreviewing"
-            :aria-pressed="isPlacing"
-            data-dms-mockup-comment
-            @click="isPlacing = !isPlacing"
-          >
-            {{ t("dms.mockup.comment") }}
-          </UButton>
-        </MockupShortcutTip>
-      </div>
-      <MockupShortcutTip :label="t('dms.mockup.history_hint')">
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="history.isOpen.value ? 'soft' : 'ghost'"
-          icon="i-ph-clock-counter-clockwise"
-          :aria-pressed="history.isOpen.value"
-          data-dms-mockup-history
-          @click="history.toggle()"
-        >
-          {{ t("dms.mockup.history") }}
-        </UButton>
-      </MockupShortcutTip>
-      <MockupShortcutTip
-        v-if="hasRealData"
-        :label="t('dms.mockup.real_data_hint')"
-      >
-        <USwitch
-          v-model="realData"
-          size="sm"
-          :label="t('dms.mockup.real_data')"
-          data-dms-mockup-real-data
-        />
-      </MockupShortcutTip>
-      <div
-        v-if="!isOverview"
-        class="border-default flex gap-0.5 rounded-md border p-0.5"
-        role="group"
-        :aria-label="t('dms.mockup.width')"
-      >
-        <MockupShortcutTip
-          v-for="option in MOCKUP_WIDTH_OPTIONS"
-          :key="option"
-          :label="t(`dms.mockup.width_${option}`)"
-        >
-          <UButton
-            size="xs"
-            color="neutral"
-            :variant="option === width ? 'soft' : 'ghost'"
-            :icon="WIDTH_ICONS[option]"
-            :aria-label="t(`dms.mockup.width_${option}`)"
-            :aria-pressed="option === width"
-            data-dms-mockup-width
-            @click="width = option"
-          />
-        </MockupShortcutTip>
-      </div>
-      <MockupShortcutTip
-        :label="t('dms.mockup.shortcuts_title')"
-        shortcut="shortcuts"
-      >
+    <div class="flex min-w-0 items-center gap-2">
+      <MockupShortcutTip :label="t('dms.mockup.back_hint')">
         <UButton
           size="sm"
           color="neutral"
           variant="ghost"
-          icon="i-ph-keyboard"
-          :aria-label="t('dms.mockup.shortcuts_title')"
-          data-dms-mockup-shortcuts-open
-          @click="showsShortcuts = true"
-        />
+          icon="i-ph-arrow-left"
+          :to="MOCKUPS_PATH"
+          data-dms-mockup-back
+        >
+          {{ t("dms.mockup.back") }}
+        </UButton>
+      </MockupShortcutTip>
+      <span class="text-dimmed" aria-hidden="true">/</span>
+      <MockupTitle
+        :title="title"
+        @rename="editing.edit({ kind: 'setTitle', title: $event })"
+      />
+      <UBadge
+        :color="issueColor"
+        variant="subtle"
+        size="sm"
+        data-dms-mockup-issue-count
+      >
+        {{ t("dms.mockup.issues", { count: issues.length }) }}
+      </UBadge>
+      <MockupWarningsMenu
+        v-if="warnings.length"
+        :warnings="warnings"
+        @select="(database.close(), focusWarning($event))"
+      />
+      <span
+        v-if="!isConnected"
+        class="text-muted text-xs"
+        data-dms-mockup-disconnected
+      >
+        {{ t("dms.mockup.disconnected") }}
+      </span>
+    </div>
+    <div data-dms-mockup-view>
+      <SegmentedControl
+        v-model="view"
+        :items="viewItems"
+        :aria-label="t('dms.mockup.view')"
+      />
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <MockupShortcutTip
+        v-if="!isPageHidden"
+        :label="t('dms.mockup.preview_hint')"
+        shortcut="preview"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isPreviewing ? 'soft' : 'ghost'"
+          icon="i-ph-play"
+          :aria-pressed="isPreviewing"
+          data-dms-mockup-preview-toggle
+          @click="isPreviewing = !isPreviewing"
+        >
+          {{ t("dms.mockup.preview") }}
+        </UButton>
+      </MockupShortcutTip>
+      <MockupShortcutTip :label="t('dms.mockup.export_pdf_hint')">
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-file-pdf"
+          :loading="pdf.isExporting.value"
+          data-dms-mockup-export-pdf
+          @click="pdf.run()"
+        >
+          {{ exportLabel }}
+        </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip
-        :label="
-          t(
-            runs.isRunning('build')
-              ? 'dms.mockup.run_hint'
-              : 'dms.mockup.build_hint',
-          )
-        "
+        :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"
       >
         <UButton
           size="sm"
@@ -231,31 +240,20 @@ const canRedo = computed(() => editor.canRedo.value && canEdit.value);
           data-dms-mockup-build
           @click="build()"
         >
-          {{
-            t(
-              runs.isRunning("build")
-                ? "dms.mockup.build_running"
-                : "dms.mockup.build",
-            )
-          }}
+          {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
         </UButton>
       </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.inspector')"
-        shortcut="right_panel"
-      >
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="panels.open.value.right && !isOverview ? 'soft' : 'ghost'"
-          icon="i-ph-sidebar-simple"
-          class="-scale-x-100"
-          :disabled="isOverview"
-          :aria-label="t('dms.mockup.inspector')"
-          :aria-pressed="panels.open.value.right"
-          data-dms-mockup-panel-toggle="right"
-          @click="panels.toggle('right')"
-        />
+      <MockupShortcutTip :label="t('dms.mockup.more')">
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+          <UButton
+            size="sm"
+            color="neutral"
+            :variant="history.isOpen.value ? 'soft' : 'ghost'"
+            icon="i-ph-dots-three-bold"
+            :aria-label="t('dms.mockup.more')"
+            data-dms-mockup-more
+          />
+        </UDropdownMenu>
       </MockupShortcutTip>
     </div>
   </header>

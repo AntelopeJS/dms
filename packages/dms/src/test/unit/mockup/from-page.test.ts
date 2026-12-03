@@ -302,7 +302,10 @@ describe("[unit] mockup conversion of a data block's sample", () => {
   it("gives each data block a sample its fixture check reads without a warning (fails when a converted block reads null)", () => {
     const converted = convert(DATA_BLOCKS);
     const read = parseSpec(
-      JSON.stringify({ version: 1, pages: [converted.page] }),
+      JSON.stringify({
+        version: 1,
+        pages: [{ ...converted.page, description: "Books." }],
+      }),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
     const compiled = compileSpec(NAME, read.spec);
