@@ -40,6 +40,7 @@ const {
   currentPage,
   viewedPage,
   isOverview,
+  isEmpty,
   pageIndex,
   isVirtual,
   closePage,
@@ -97,7 +98,7 @@ const {
     />
     <div class="relative min-h-0 min-w-0">
       <main
-        v-show="!isOverview || !pages.length"
+        v-show="!isOverview || isEmpty"
         ref="canvas"
         tabindex="-1"
         class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
@@ -105,8 +106,8 @@ const {
         data-dms-mockup-canvas
         @click="onCanvasClick"
       >
-        <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
-        <div v-show="pages.length" class="mx-auto" :style="boxStyle">
+        <MockupEmptyState v-if="isEmpty" :is-writing="!!state" />
+        <div v-show="!isEmpty" class="mx-auto" :style="boxStyle">
           <div
             ref="stage"
             class="relative"
@@ -184,7 +185,7 @@ const {
       </main>
       <MockupOverview
         v-if="pages.length"
-        v-show="isOverview"
+        v-show="isOverview && !isEmpty"
         class="absolute inset-0"
         :overview="overview"
         :pins="pins"
