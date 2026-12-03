@@ -10,6 +10,14 @@
 
 /* @dms-design-tokens */
 
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+}
+
 @layer dms {
   :root {
     /* Phosphor warning-circle as a mask: the field error line draws it in
