@@ -10,6 +10,7 @@ import {
   AddBlock,
   AddQuery,
   ComposePage,
+  CreateCategory,
   CreatePage,
   GetPageStructure,
   ListPages,
@@ -259,9 +260,25 @@ function keepsPagesBesideTheirTables(): void {
     expect(projectErrors(), "the project still compiles").to.deep.equal([]);
     const page = (await ListPages()).find((entry) => entry.id === "overview");
     expect(page?.filepath, "the page file").to.include(
-      path.join("modules", MODULE, "src"),
+      path.posix.join("modules", MODULE, "src"),
     );
     expect(data.page).to.equal("/overview");
+  });
+
+  it("refuses a page in a project category over a module's tables, naming the module and its categories", async () => {
+    expectOk(
+      await CreateCategory({ name: "reports", displayName: "Reports" }),
+      "CreateCategory",
+    );
+    const refused = await ComposePage({
+      ...overview(),
+      create: { ...defined(overview().create), category: "pages.reports" },
+    });
+    const text = JSON.stringify(refused.ok ? "" : refused.error);
+    expect(text).to.include(`module: \\"${MODULE}\\"`);
+    expect(text).to.include("a category that module declares");
+    expect(await pageFile("overview"), "nothing is written").to.equal("");
+    expect(projectErrors(), "the project still compiles").to.deep.equal([]);
   });
 
   it("refuses a query on a page of another module, naming the module that owns the table", async () => {

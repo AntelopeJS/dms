@@ -307,7 +307,7 @@ export function foreignImports(file: SourceFile): TypecheckError[] {
         {
           file: file.getFilePath(),
           line: declaration.getStartLineNumber(),
-          message: `"${declaration.getModuleSpecifierValue()}" belongs to module "${owner.id}" and ${moduleName(own)} cannot import it: a module compiles and loads only its own sources. Write this into module "${owner.id}": pass \`module: "${owner.id}"\` where the page or resource is created.`,
+          message: `"${declaration.getModuleSpecifierValue()}" belongs to module "${owner.id}" and ${moduleName(own)} cannot import it: a module compiles and loads only its own sources. Write it in module "${owner.id}": create the page or resource with \`module: "${owner.id}"\` and, for a page, a category that module declares or a built-in one such as \`pages\`.`,
         },
       ];
     });
