@@ -135,6 +135,7 @@ const summary = computed(() => {
     v-model:open="flow.isOpen.value"
     :title="title"
     :description="t(`${K}.start_description`)"
+    :content="{ 'data-dms-chrome': '' }"
     :ui="{ content: 'max-w-[min(80rem,calc(100vw-4rem))]' }"
   >
     <template #body>

@@ -161,7 +161,7 @@ function commitVision(): void {
         />
         <UPopover
           v-model:open="isStartsOpen"
-          :content="{ side: 'bottom', align: 'end' }"
+          :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
         >
           <UButton
             size="xs"

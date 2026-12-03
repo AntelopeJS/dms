@@ -231,6 +231,37 @@ describe("an import from the design system chip", () => {
   });
 });
 
+describe("the start screen in the editor chrome", () => {
+  beforeEach(() => mount());
+
+  it("marks the start screen and both lists of starting points as editor chrome, which they leave the editor root for (fails when a dialog or popover drawn outside the root is left unmarked)", async () => {
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+    expect(
+      find("[data-dms-design-chip-panel]")?.closest("[data-dms-chrome]"),
+    ).not.toBeNull();
+
+    find(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    )?.click();
+    await settle();
+    find("[data-dms-design-starts-open]")?.click();
+    await settle();
+    const inspectorList = findAll("[data-dms-design-starts]").find(
+      (list) => list.closest("[data-dms-design-inspector]") !== null,
+    );
+    expect(inspectorList?.closest("[data-dms-chrome]")).not.toBeNull();
+
+    inspectorList
+      ?.querySelector<HTMLElement>('[data-dms-design-start="import-tailwind"]')
+      ?.click();
+    await settle();
+    expect(
+      find("[data-dms-design-start-modal]")?.closest("[data-dms-chrome]"),
+    ).not.toBeNull();
+  });
+});
+
 describe("a starting point", () => {
   beforeEach(() =>
     mount({ roles: { secondary: "rose" }, brand: { name: "Harbor" } }),

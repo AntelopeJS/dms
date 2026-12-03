@@ -6,8 +6,10 @@ import {
   choiceOf,
   dmsDefaultDocument,
   type ImportAnalysis,
+  importAfter,
   MAX_IMPORT_CHARACTERS,
   parseImport,
+  previewAfter,
   sourceLength,
   startId,
 } from "../../utils/designImport";
@@ -85,11 +87,7 @@ async function readImport(
   );
   if (!answer) return { problem: "unexpected answer" };
   if (!answer.ok) return { problem: refusalText(answer.error) };
-  const { document, compiled } = answer.data;
-  return {
-    analysis: answer.data,
-    after: { document, values: compiled.values, colors: compiled.colors },
-  };
+  return { analysis: answer.data, after: importAfter(answer.data) };
 }
 
 async function readDmsDefault(
@@ -107,8 +105,7 @@ async function readDmsDefault(
   );
   if (!answer) return { problem: "unexpected answer" };
   if (!answer.ok) return { problem: refusalText(answer.error) };
-  const { values, colors = {} } = answer.data;
-  return { after: { document, values, colors } };
+  return { after: previewAfter(document, answer.data) };
 }
 
 /**

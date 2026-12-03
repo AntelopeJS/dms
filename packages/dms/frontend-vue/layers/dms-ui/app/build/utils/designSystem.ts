@@ -119,7 +119,11 @@ const writtenSchema = z.object({
 });
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({ values: schemeValues, colors: roleColors.optional() }),
+  data: z.object({
+    values: schemeValues,
+    increasedContrast: schemeValues.optional(),
+    colors: roleColors.optional(),
+  }),
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -181,6 +185,8 @@ export function parseWritten(
 /** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */
 export interface DesignPreview {
   values: DesignValues;
+  /** The same values at increased contrast, when the route compiles them. */
+  increasedContrast?: DesignValues;
   colors?: Partial<Record<DesignRole, string>>;
 }
 

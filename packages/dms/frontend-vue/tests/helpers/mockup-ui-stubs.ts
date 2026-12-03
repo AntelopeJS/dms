@@ -91,17 +91,19 @@ const USelect: FunctionalComponent<
 USelect.props = ["modelValue", "items"];
 USelect.emits = ["update:modelValue"];
 
-const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
-  props,
-  { slots },
-) =>
+const UModal: FunctionalComponent<{
+  open?: boolean;
+  title?: string;
+  content?: Record<string, string>;
+}> = (props, { slots }) =>
   props.open
-    ? h("div", { role: "dialog", "aria-label": props.title }, [
-        slots.body?.(),
-        slots.footer?.(),
-      ])
+    ? h(
+        "div",
+        { ...props.content, role: "dialog", "aria-label": props.title },
+        [slots.body?.(), slots.footer?.()],
+      )
     : null;
-UModal.props = ["open", "title"];
+UModal.props = ["open", "title", "content"];
 
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
 const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
@@ -191,8 +193,11 @@ export const UDropdownMenu: FunctionalComponent<{
 UDropdownMenu.props = ["items", "content"];
 
 /** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open. */
-const UPopover: FunctionalComponent = (_props, { slots }) =>
-  h("div", [slots.default?.(), slots.content?.()]);
+const UPopover: FunctionalComponent<{
+  content?: Record<string, string | number>;
+}> = (props, { slots }) =>
+  h("div", [slots.default?.(), h("div", props.content, slots.content?.())]);
+UPopover.props = ["content"];
 
 /** Stands in for Nuxt UI's key badge. */
 const UKbd: FunctionalComponent<{ value?: string }> = (props) =>

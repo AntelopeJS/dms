@@ -3,6 +3,7 @@ import {
   type DesignAnswer,
   type DesignDocument,
   designDocumentSchema,
+  type DesignPreview,
   designRefusalSchema,
   type DesignRole,
   DESIGN_ROLES,
@@ -102,6 +103,7 @@ const importSchema = z.object({
     compiled: z.object({
       colors: z.partialRecord(z.enum(DESIGN_ROLES), z.string()),
       values: designValuesSchema,
+      increasedContrast: designValuesSchema.optional(),
     }),
     targets: z.record(z.string(), z.array(z.string())),
   }),
@@ -123,8 +125,37 @@ export function parseImport(
 /** The design a starting point or an import makes, as the after side draws it. */
 export interface DesignAfter {
   document: DesignDocument;
-  values: DesignValues;
+  /** Its values in each scheme, and at increased contrast when the route compiles them. */
+  values: DesignValues & { increasedContrast?: DesignValues };
   colors: Partial<Record<DesignRole, string>>;
+}
+
+/** `values` with the values at increased contrast, when the route compiled them. */
+function withIncreased(
+  values: DesignValues,
+  increasedContrast: DesignValues | undefined,
+): DesignAfter["values"] {
+  return increasedContrast ? { ...values, increasedContrast } : values;
+}
+
+/** The design an import answer makes, as the after side draws it. */
+export function importAfter({
+  document,
+  compiled,
+}: ImportAnalysis): DesignAfter {
+  return {
+    document,
+    values: withIncreased(compiled.values, compiled.increasedContrast),
+    colors: compiled.colors,
+  };
+}
+
+/** `document` as a preview answer compiles it, as the after side draws it. */
+export function previewAfter(
+  document: DesignDocument,
+  { values, increasedContrast, colors = {} }: DesignPreview,
+): DesignAfter {
+  return { document, values: withIncreased(values, increasedContrast), colors };
 }
 
 /** What the person made of a row: `none`, `role:<role>`, `token:<path>`, or the palette step the import proposed, `palette:<palette>.<step>`. */
