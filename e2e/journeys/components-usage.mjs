@@ -178,6 +178,9 @@ async function selectOnCanvas(page, selector) {
   await onScreen(page, selector);
 }
 
+/** The title of the To create card on the Components canvas. */
+const CARD_TITLE = '[data-dms-component-card="to_create"] [data-dms-component-card-title]';
+
 /**
  * The contrast of `selector` once its colours have settled: the card eases its colours on a change of scheme, so
  * two readings in a row must agree.
@@ -194,6 +197,15 @@ async function settledContrast(page, selector) {
     if (Math.abs(next - last) < 0.01 || Date.now() > deadline) return next;
     last = next;
   }
+}
+
+/**
+ * The contrast of the To create sketch's text and of its card's title, once settled.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function toCreateContrast(page) {
+  return { sketch: await settledContrast(page, "[data-dms-design-to-create] p"), title: await settledContrast(page, CARD_TITLE) };
 }
 
 /** Tune from a page, where an atom is used in the mockup and in the project's code, and the way back to each place. */
@@ -244,22 +256,24 @@ export const journeys = [
         const inView = await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
         const sketchShown = await shows(tab.page, "[data-dms-design-to-create]");
         const sketchText = sketchShown ? ((await tab.page.locator("[data-dms-design-to-create]").first().textContent({ timeout: PICK_TIMEOUT_MS })) ?? "") : "";
-        const light = await settledContrast(tab.page, "[data-dms-design-to-create] p");
+        const light = await toCreateContrast(tab.page);
         await tab.page.keyboard.press("Shift+D");
         const darkened = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=components] [data-dms-design-surface]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
+          .waitForFunction(() => document.querySelector("[data-dms-mockup-mode-view=components] [data-dms-components-viewport]")?.classList.contains("dark") === true, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
             () => true,
             () => false,
           );
         const stillListed = await shows(tab.page, "[data-dms-design-to-create]");
-        const dark = await settledContrast(tab.page, "[data-dms-design-to-create] p");
+        const dark = await toCreateContrast(tab.page);
         await ctx.verify("To create lists the mockup's sketch, readable on a light and a dark canvas", [
           ctx.holds("selecting the card brings it on screen", inView, "camera"),
           ctx.holds("the sketch is listed", sketchText.includes(SKETCH), sketchText),
-          ctx.holds("AA on the light canvas", light >= AA, light.toFixed(2)),
-          ctx.holds("the canvas turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
-          ctx.holds("AA on the dark canvas", dark >= AA, dark.toFixed(2)),
+          ctx.holds("AA on the light canvas", light.sketch >= AA, light.sketch.toFixed(2)),
+          ctx.holds("the card's title reads AA on the light canvas", light.title >= AA, light.title.toFixed(2)),
+          ctx.holds("the canvas viewport turns dark and still lists it", darkened && stillListed, `dark ${String(darkened)}, listed ${String(stillListed)}`),
+          ctx.holds("AA on the dark canvas", dark.sketch >= AA, dark.sketch.toFixed(2)),
+          ctx.holds("the card's title reads AA on the dark canvas", dark.title >= AA, dark.title.toFixed(2)),
         ]);
         await tab.page.keyboard.press("Shift+D");
         await onScreen(tab.page, "[data-dms-design-to-create-go-to]");
