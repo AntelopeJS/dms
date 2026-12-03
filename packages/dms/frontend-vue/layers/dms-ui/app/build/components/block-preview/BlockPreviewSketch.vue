@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
+import vocabulary from "virtual:dms-design/public";
 import { PREVIEW_VARIABLES_ATTRIBUTE } from "../../composables/block-preview/previewVariables";
 import type { PreviewSketch } from "../../utils/blockPreview";
+import { designRevision } from "../../utils/designRevision";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
   buildSketchDocument,
@@ -26,7 +35,9 @@ defineOptions({ inheritAttrs: false });
  * sketch to a page of the mockup opens that page in the mockup, on the row
  * `routeParams` names when it passes one. The frame takes the height of the
  * markup it shows, measured on a hidden twin frame; the sketch's `height` is
- * drawn until the first measure.
+ * drawn until the first measure. The frame is drawn again when the
+ * dashboard's theme switches, and in development when a change to the
+ * project's `design/` is applied.
  */
 const props = defineProps<{
   sketch: PreviewSketch;
@@ -66,6 +77,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("message", onMessage);
   observer?.disconnect();
 });
+watch(designRevision, () => {
+  themeRevision.value += 1;
+});
 
 const label = computed(() => t("dms.block_preview.sketch_label"));
 const srcdoc = computed(() => {
@@ -73,6 +87,7 @@ const srcdoc = computed(() => {
   const tokens = sketchTokensCss(
     currentSketchScheme(),
     computedStyleReader(host.value),
+    vocabulary,
   );
   return buildSketchDocument(props.sketch, tokens, {
     origin: window.location.origin,

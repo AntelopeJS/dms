@@ -97,6 +97,10 @@ const resolvedModule = z.object({
     dark: z.record(z.string(), z.string()),
   }),
 });
+const publicVocabulary = z.strictObject({
+  variables: z.array(z.string()),
+  aliases: z.record(z.string(), z.string()),
+});
 const hmrMessage = z.object({
   type: z.string(),
   event: z.string().optional(),
@@ -128,8 +132,9 @@ function writeJson(path: string, value: Json): void {
   write(path, JSON.stringify(value));
 }
 
-function color(hex: string): Json {
+function color(hex: string, extensions?: JsonObject): Json {
   return {
+    ...(extensions && { $extensions: extensions }),
     $type: "color",
     $value: {
       colorSpace: "srgb",
@@ -203,6 +208,17 @@ async function loadResolved(server: ViteDevServer) {
     "virtual:dms-design/resolved",
   );
   return resolvedModule.parse(module).default;
+}
+
+async function loadPublic(server: ViteDevServer) {
+  const result = await server.environments.client.transformRequest(
+    "virtual:dms-design/public",
+  );
+  const code = result?.code ?? "";
+  const exported: unknown = JSON.parse(
+    code.slice(code.indexOf("{"), code.lastIndexOf("}") + 1),
+  );
+  return publicVocabulary.parse(exported);
 }
 
 async function hmrMessages(server: ViteDevServer): Promise<HmrMessage[]> {
@@ -293,6 +309,28 @@ it("exports the resolved light and dark values with the project's tokens; a plug
   const resolved = await loadResolved(await serve());
   expect(resolved.light["--ui-bg"]).toBe("#123456");
   expect(resolved.dark["--ui-bg"]).toBe("#10151a");
+});
+
+it("exports the public variables and the --sketch-* aliases for sketches, a token the project flags public included, and follows an edit; a list taken from the Tailwind theme or the resolved values fails it", async () => {
+  const flagged = (hex: string): Json =>
+    color(hex, { "com.antelopejs.dms": { public: true } });
+  design({ color: { brand: { 500: flagged("#d96233") } } });
+  const server = await serve();
+  const vocabulary = await loadPublic(server);
+  expect(vocabulary.variables).toContain("--ui-primary");
+  expect(vocabulary.variables).toContain("--color-brand-500");
+  expect(vocabulary.variables).not.toContain("--color-dms-500");
+  expect(vocabulary.variables).not.toContain("--ui-color-primary-500");
+  expect(vocabulary.aliases["--sketch-accent"]).toBe("--ui-primary");
+  await vi.waitFor(
+    async () => {
+      design({ color: { brand: { 600: flagged("#b8481f") } } });
+      expect((await loadPublic(server)).variables).toContain(
+        "--color-brand-600",
+      );
+    },
+    { timeout: 10_000, interval: 500 },
+  );
 });
 
 it("serves each logo of design/brand/ at the URL the brand gives, and leaves dark out where theme.json does; a plugin that names files it does not serve fails it", async () => {

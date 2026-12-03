@@ -28,6 +28,7 @@ import {
   leadingFontFamilies,
   readDesign,
   SETTING_STEPS,
+  SKETCH_ALIASES,
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
@@ -41,6 +42,7 @@ const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
 const FONT_STYLES = ["normal", "italic"] as const;
 const DESIGN_MODULE = "virtual:dms-design";
 const RESOLVED_MODULE = "virtual:dms-design/resolved";
+const PUBLIC_MODULE = "virtual:dms-design/public";
 const DESIGN_CHANGED = "dms:design-changed";
 const STYLESHEET = normalizePath(
   realpathSync(
@@ -70,11 +72,30 @@ interface Outputs {
   readonly stylesheet: string;
   readonly design: string;
   readonly resolved: string;
+  readonly public: string;
 }
 
 type Output = keyof Outputs;
 
-const OUTPUTS: readonly Output[] = ["stylesheet", "design", "resolved"];
+type ModuleOutput = Exclude<Output, "stylesheet">;
+
+const MODULES: Readonly<Record<ModuleOutput, string>> = {
+  design: DESIGN_MODULE,
+  resolved: RESOLVED_MODULE,
+  public: PUBLIC_MODULE,
+};
+
+const MODULE_OUTPUTS: readonly ModuleOutput[] = [
+  "design",
+  "resolved",
+  "public",
+];
+
+const OUTPUTS: readonly Output[] = ["stylesheet", ...MODULE_OUTPUTS];
+
+const OUTPUT_OF: ReadonlyMap<string, ModuleOutput> = new Map(
+  MODULE_OUTPUTS.map((output) => [`\0${MODULES[output]}`, output]),
+);
 
 type Compiled = Outputs | Error;
 
@@ -356,6 +377,10 @@ function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
     stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
     design: designModule(compiled, project?.envelope.brand, logos),
     resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
+    public: `export default ${JSON.stringify({
+      variables: compiled.publicVariables.map(({ name }) => name),
+      aliases: Object.fromEntries(SKETCH_ALIASES),
+    })};\n`,
   };
 }
 
@@ -379,8 +404,10 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
  *   settingSteps, brand }` by default, the atoms a design system tunes and
  *   their steps for the editor, which runs no package code of its own,
- *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
- *   resolved values `{ light, dark }`.
+ *   the brand's logos as URLs, `virtual:dms-design/resolved` exports the
+ *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the
+ *   vocabulary of sketches `{ variables, aliases }`: the names of the public
+ *   variables and the `--sketch-*` alias of each it keeps for older sketches.
  * - The development server serves the files of `design/brand/` and
  *   `design/fonts/` whose real path stays in their folder, and no other file
  *   of `design/`.
@@ -462,13 +489,11 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       server.middlewares.use(refuseLinksOut(served, server.config.base));
     },
     resolveId(id) {
-      return id === DESIGN_MODULE || id === RESOLVED_MODULE
-        ? `\0${id}`
-        : undefined;
+      return OUTPUT_OF.has(`\0${id}`) ? `\0${id}` : undefined;
     },
     load(id) {
-      if (id === `\0${DESIGN_MODULE}`) return code("design");
-      if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
+      const output = OUTPUT_OF.get(id);
+      if (output !== undefined) return code(output);
       const [path, query = ""] = id.split("?", 2);
       if (path !== STYLESHEET || NOT_A_STYLESHEET.test(query)) return undefined;
       const source = readFileSync(STYLESHEET, "utf8");
@@ -496,11 +521,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       const stale = changed.flatMap((output) =>
         output === "stylesheet"
           ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
-          : [
-              graph.getModuleById(
-                `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
-              ),
-            ].filter((module) => module !== undefined),
+          : [graph.getModuleById(`\0${MODULES[output]}`)].filter(
+              (module) => module !== undefined,
+            ),
       );
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {

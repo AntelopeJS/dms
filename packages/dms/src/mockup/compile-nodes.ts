@@ -10,9 +10,11 @@ import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
+import { sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
 import { SKETCH_TYPE } from "./sketch";
 import { compileSketchNode } from "./sketch-link";
+import { type SketchVocabulary, vocabularyReader } from "./sketch-vocabulary";
 import {
   componentOptionsOf,
   validateBlockChildren,
@@ -26,6 +28,7 @@ export interface PageScope extends FixtureScope {
   definitions: CompositionDefinitions;
   /** The named compositions its Composition blocks use, filled as they compile. */
   used: Set<string>;
+  vocabulary: SketchVocabulary;
   paths: Record<string, string>;
   answers: FixtureAnswers;
 }
@@ -72,10 +75,17 @@ function withOptions(
   };
 }
 
+/** What a sketch of the page is compiled against: the page's issues, its links and the variables it may read. */
+export function sketchScope(scope: PageScope) {
+  const { issues } = scope;
+  return { issues, links: sketchLinks(scope), drawn: vocabularyReader(scope) };
+}
+
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) => compileSketchNode(node, pointer, scope)
+      ? (pointer) =>
+          compileSketchNode(node, pointer, scope, sketchScope(scope))
       : undefined,
 };
 

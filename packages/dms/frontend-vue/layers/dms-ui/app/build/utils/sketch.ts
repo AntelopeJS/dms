@@ -94,117 +94,58 @@ export type SketchScheme = "light" | "dark";
 export const DARK_THEME_CLASS = "dark";
 
 /**
- * A `--sketch-*` token a sketch's CSS may use: read from the dashboard's own
- * variable `source` (a sandboxed document inherits none of them), with the
- * dashboard's default value when that variable is unset.
+ * The variables a sketch's frame receives from the dashboard, which a
+ * sandboxed document does not inherit: the public variables by name, and
+ * each `--sketch-*` alias older sketches use, with the public variable it
+ * stands for.
  */
-interface SketchToken {
-  name: string;
-  source: string;
-  light: string;
-  dark: string;
+export interface SketchVocabulary {
+  readonly variables: readonly string[];
+  readonly aliases: Readonly<Record<string, string>>;
 }
 
-const SANS_STACK =
-  '"Geist", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif';
-const MONO_STACK = '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace';
+const UNSAFE_VALUE = /[{};]/;
 
-export const SKETCH_TOKENS: readonly SketchToken[] = [
-  {
-    name: "canvas",
-    source: "--ui-bg-muted",
-    light: "#f4f6f7",
-    dark: "#07090b",
-  },
-  {
-    name: "surface",
-    source: "--dms-surface-card",
-    light: "#ffffff",
-    dark: "#10151a",
-  },
-  {
-    name: "surface-muted",
-    source: "--dms-bg-muted",
-    light: "#f7f9fa",
-    dark: "#0d1114",
-  },
-  { name: "border", source: "--ui-border", light: "#e2e7ea", dark: "#262e36" },
-  { name: "text", source: "--ui-text", light: "#2a333b", dark: "#c7d0d8" },
-  {
-    name: "text-strong",
-    source: "--ui-text-highlighted",
-    light: "#0b1114",
-    dark: "#eef3f6",
-  },
-  {
-    name: "text-muted",
-    source: "--ui-text-muted",
-    light: "#49525b",
-    dark: "#9ea7b0",
-  },
-  { name: "accent", source: "--ui-primary", light: "#167f8a", dark: "#4dd9e6" },
-  {
-    name: "accent-fill",
-    source: "--dms-accent-fill",
-    light: "#4dd9e6",
-    dark: "#4dd9e6",
-  },
-  {
-    name: "success",
-    source: "--ui-success",
-    light: "#15803d",
-    dark: "#4ade80",
-  },
-  { name: "error", source: "--ui-error", light: "#b91c1c", dark: "#f87171" },
-  {
-    name: "radius",
-    source: "--dms-radius-card",
-    light: "0.875rem",
-    dark: "0.875rem",
-  },
-  { name: "font", source: "--font-sans", light: SANS_STACK, dark: SANS_STACK },
-  {
-    name: "font-mono",
-    source: "--font-mono",
-    light: MONO_STACK,
-    dark: MONO_STACK,
-  },
-];
-
-/** A dashboard value that could end the style element it is written into. */
-const UNSAFE_TOKEN_VALUE = /[<>{};]/;
-
-/** Neutral base under the sketch's CSS, so a bare sketch already looks native. */
 const SKETCH_BASE_CSS = `*,*::before,*::after{box-sizing:border-box}
-html{color-scheme:var(--sketch-scheme);background:var(--sketch-canvas)}
-body{margin:0;padding:16px;font:14px/1.5 var(--sketch-font);color:var(--sketch-text);-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{margin:0 0 .5em;color:var(--sketch-text-strong);line-height:1.25}
+html{color-scheme:var(--sketch-scheme);background:var(--ui-bg-muted)}
+body{margin:0;padding:16px;font:14px/1.5 var(--font-sans);color:var(--ui-text);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0 0 .5em;color:var(--ui-text-highlighted);line-height:1.25}
 p{margin:0 0 .5em}
 img,svg{max-width:100%}
-code,kbd,pre{font-family:var(--sketch-font-mono)}`;
+code,kbd,pre{font-family:var(--font-mono)}
+[data-fixture]{text-decoration:underline dotted var(--ui-warning);text-decoration-thickness:1.5px;text-underline-offset:.2em}`;
 
-/** Reads a dashboard variable; unset or unsafe values give the token's default. */
+/** Reads a dashboard variable; an empty string when it is unset. */
 export type TokenReader = (variable: string) => string;
 
-function tokenValue(
-  token: SketchToken,
-  scheme: SketchScheme,
-  read: TokenReader,
-): string {
-  const value = read(token.source).trim();
-  if (value === "" || UNSAFE_TOKEN_VALUE.test(value)) return token[scheme];
-  return value;
+function htmlSafeCss(css: string): string {
+  return css.replaceAll("<", "\\3c ");
 }
 
-/** The `:root` rule giving a sandboxed sketch the dashboard's theme. */
+function frameValue(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed === "" || UNSAFE_VALUE.test(trimmed)) return undefined;
+  return htmlSafeCss(trimmed);
+}
+
+/**
+ * The `:root` rule giving a sandboxed sketch the dashboard's theme: each
+ * public variable of `vocabulary` with the value `read` gives, left out when
+ * unset or unsafe, and each alias pointing at its variable.
+ */
 export function sketchTokensCss(
   scheme: SketchScheme,
   read: TokenReader,
+  vocabulary: SketchVocabulary,
 ): string {
-  const declarations = SKETCH_TOKENS.map(
-    (token) => `--sketch-${token.name}:${tokenValue(token, scheme, read)};`,
+  const declarations = vocabulary.variables.flatMap((name) => {
+    const value = frameValue(read(name));
+    return value === undefined ? [] : [`${name}:${value};`];
+  });
+  const aliases = Object.entries(vocabulary.aliases).map(
+    ([alias, name]) => `${alias}:var(${name});`,
   );
-  return `:root{--sketch-scheme:${scheme};${declarations.join("")}}`;
+  return `:root{--sketch-scheme:${scheme};${declarations.join("")}${aliases.join("")}}`;
 }
 
 export function computedStyleReader(element: Element): TokenReader {
@@ -242,6 +183,34 @@ function schemeSource(): Ref<SketchScheme> {
  */
 export function currentSketchScheme(): SketchScheme {
   return schemeSource().value;
+}
+
+/** The part of Vite's `import.meta.hot` a sketch listens on in development. */
+export interface DesignUpdates {
+  on(
+    event: "dms:design-changed" | "vite:afterUpdate",
+    listener: () => void,
+  ): void;
+}
+
+/**
+ * Calls `redraw` each time the dashboard shows a change to the project's
+ * `design/`: at the first update Vite applies after `dms:design-changed`,
+ * since the stylesheet of that change arrives after the event.
+ */
+export function onDesignApplied(
+  updates: DesignUpdates,
+  redraw: () => void,
+): void {
+  let changed = false;
+  updates.on("dms:design-changed", () => {
+    changed = true;
+  });
+  updates.on("vite:afterUpdate", () => {
+    if (!changed) return;
+    changed = false;
+    redraw();
+  });
 }
 
 /**

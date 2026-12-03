@@ -41,6 +41,10 @@ export default defineConfig({
         __dirname,
         "node_modules/@antelopejs/dms-frontend/templates/vue/server-module.ts",
       ),
+      "virtual:dms-design/public": resolve(
+        __dirname,
+        "tests/fixtures/dms-design-public.ts",
+      ),
       "#shortcuts-aggregated": resolve(
         __dirname,
         "tests/fixtures/aggregatedShortcuts.ts",
