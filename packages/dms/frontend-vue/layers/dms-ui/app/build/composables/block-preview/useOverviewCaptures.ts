@@ -21,6 +21,7 @@ import {
   storePageCapture,
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { readsRealData } from "../../utils/mockupRealData";
 import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
 import { usePersistedCaptures } from "./usePersistedCaptures";
@@ -38,6 +39,8 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What the sidebar of the page `id` draws besides its menu: a page is captured again when it changes. */
+  sidebarOf: (id: string) => MockupSidebarExtras;
   /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
   isReadOnly: Readonly<Ref<boolean>>;
   /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
@@ -100,6 +103,7 @@ export function useOverviewCaptures(
             page,
             readsRealData(page, options.dataMode.value),
             locale.value,
+            options.sidebarOf(page.id),
           ),
         ]),
       ),

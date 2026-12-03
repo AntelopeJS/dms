@@ -54,6 +54,8 @@ function overviewComponent() {
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
         dataMode: ref(undefined),
+        tenant: ref(undefined),
+        sidebarOf: () => ({}),
         modules: computed(() => []),
         isReadOnly: ref(false),
         state: shallowRef(undefined),

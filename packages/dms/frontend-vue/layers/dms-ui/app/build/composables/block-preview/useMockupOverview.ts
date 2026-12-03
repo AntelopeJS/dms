@@ -41,6 +41,7 @@ import {
   type ViewportPoint,
   type ViewportSize,
 } from "../../utils/mockupOverview";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import {
   type OverviewSectionTitle,
   overviewSections,
@@ -87,6 +88,10 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** The tenant each page is drawn as in SaaS mode, as the page view draws it; none in single-tenant mode. */
+  tenant: Readonly<Ref<string | undefined>>;
+  /** What the sidebar of the page `id` draws besides its menu, as the page view's does: the spec's sketches and the workspace switcher. */
+  sidebarOf: (id: string) => MockupSidebarExtras;
   /** The installed modules, a row of frames each for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
   /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
@@ -119,6 +124,12 @@ export interface MockupOverview {
   isSettled: ComputedRef<boolean>;
   /** The key each page's capture is current for, by page id. */
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
+  /** The mockup's name, which a tenant's fixture routes are under. */
+  name: string;
+  /** The tenant each page is drawn as in SaaS mode; none in single-tenant mode. */
+  tenant: Readonly<Ref<string | undefined>>;
+  /** What the sidebar of each page draws besides its menu, by page id: the same object until the spec or the tenant changes, so a live frame redraws only then. */
+  sidebars: ComputedRef<ReadonlyMap<string, MockupSidebarExtras>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
   captures: Readonly<Ref<PageCaptures>>;
   /** Whether the page has no capture for `key`, and no failed try for it. */
@@ -548,6 +559,17 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
         }),
     ),
     captureKeys: captured.keys,
+    name: options.name,
+    tenant: options.tenant,
+    sidebars: computed(
+      () =>
+        new Map(
+          options.pages.value.map((page) => [
+            page.id,
+            options.sidebarOf(page.id),
+          ]),
+        ),
+    ),
     captures: captured.captures,
     needsCapture: captured.needsCapture,
     capture: captured.capture,

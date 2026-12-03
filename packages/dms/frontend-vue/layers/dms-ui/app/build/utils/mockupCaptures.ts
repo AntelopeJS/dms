@@ -9,7 +9,11 @@ import type {
 import { parseBlockRects } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
-import { mockupPageRender } from "./mockupFrame";
+import {
+  mockupPageRender,
+  sidebarExtras,
+  type MockupSidebarExtras,
+} from "./mockupFrame";
 import { mockupDataTree } from "./mockupRealData";
 
 /** The image of a page of a mockup, drawn once by the page's live preview. */
@@ -33,35 +37,41 @@ export interface CapturedLayout {
 /** The captures of a mockup by page id. */
 export type PageCaptures = ReadonlyMap<string, PageCapture>;
 
-/** The sidebar every page is drawn in, which is the same for all of them and so says nothing of one. */
-const NO_NAVIGATION: PreviewNavigation = { sections: [] };
+/** The sidebar's menu, left out of a page's key: it lists every page, so one page changing would recapture them all. */
+const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
 const CAPTURE_VERSION = 1;
 
 /**
- * What draws `page` alone: a digest of its own state as the preview is sent
- * it, minus the sidebar, of the route of its fixture batch, which holds the
- * digest of the rows it draws, of whether it reads real data and of the
- * language it is drawn in: its own, else `locale`, the viewer's, which the
- * frame follows when the page names none. Another page changing, or the
- * pages' order or titles, leaves the key as it was; changing the page
- * itself, its theme or locale, its fixtures, Real data, or the viewer's
- * language for a page that names none, does not. It is short, and made of
- * letters, digits and dashes, so the server keeps it as the name of what its
- * image was drawn from.
+ * A short name for what draws `page`, made of letters, digits and dashes, so
+ * the server can keep it as the name of the image's source. It is a digest of:
+ * the page as the preview receives it; the sidebar's sketches and workspace
+ * switcher, from `sidebar`; the route of the page's fixture batch, which holds
+ * a digest of its rows; whether it reads real data; and its language (its own,
+ * else `locale`, the viewer's).
+ *
+ * The sidebar's menu is left out, so a change to another page, or to the
+ * pages' order or titles, keeps this page's key. A change to the page, its
+ * theme, language, fixtures, Real data, the sketches or the tenant gives a new
+ * key. A page drawn with no sketch and no tenant keeps the key it had before
+ * the sidebar was part of it.
  */
 export function captureKey(
   page: MockupPageState,
   realData: boolean,
   locale: string,
+  sidebar: MockupSidebarExtras = {},
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
+      mockupPageRender(page, mockupDataTree(page, realData), {
+        ...NO_MENU,
+        ...sidebarExtras(sidebar),
+      }),
     ]),
   )}`;
 }

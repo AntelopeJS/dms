@@ -2,6 +2,7 @@ import { computed, type Ref } from "vue";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { useMockupActivation } from "./useMockupActivation";
 
 /** What opening a page, or the module store, in the page view is driven by. */
@@ -15,6 +16,8 @@ interface ViewerActivationOptions {
   /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
   realData: Readonly<Ref<boolean>>;
+  /** What the sidebar of the page `id` draws besides its menu, which its capture is drawn with. */
+  sidebarOf: (id: string) => MockupSidebarExtras;
   width: Readonly<Ref<MockupWidth>>;
   /** The URL the page view's frame loads. */
   document: Readonly<Ref<string>>;
@@ -50,7 +53,12 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
       const capture = captures.value.get(page.id);
-      const key = captureKey(page, options.realData.value, locale.value);
+      const key = captureKey(
+        page,
+        options.realData.value,
+        locale.value,
+        options.sidebarOf(page.id),
+      );
       return capture?.key === key ? capture : undefined;
     }),
     isRequested: computed(

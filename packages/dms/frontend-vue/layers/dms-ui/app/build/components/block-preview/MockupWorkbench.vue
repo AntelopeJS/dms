@@ -22,7 +22,10 @@ import { useMockupViewerPages } from "../../composables/block-preview/useMockupV
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { mockupNavigation } from "../../utils/mockupFrame";
+import {
+  mockupNavigation,
+  type MockupSidebarExtras,
+} from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
@@ -153,6 +156,13 @@ const { tenant, pickTenant } = useMockupTenancy(
   props.initialTenant,
 );
 const pdf = useMockupViewerExport(props.name, tenant);
+/** What the sidebar draws besides its menu on the page `id`, in the page view and in each frame of the Overview alike. */
+function sidebarOf(id: string | undefined): MockupSidebarExtras {
+  return {
+    widgets: shown.value?.sidebar?.widgets,
+    workspace: mockupWorkspace(shown.value, tenant.value, id),
+  };
+}
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
     name: props.name,
@@ -195,6 +205,8 @@ const overview = useMockupOverview({
   pages,
   categories,
   dataMode: choice,
+  tenant,
+  sidebarOf,
   modules,
   isReadOnly,
   state,
@@ -245,11 +257,10 @@ const navigation = computed(() =>
     pages: pages.value,
     active: currentPage.value?.id,
     editable: canEdit.value,
-    widgets: shown.value?.sidebar?.widgets,
     modules: modules.value,
     settings: settings.value,
     isStoreOpen: isStoreOpen.value,
-    workspace: mockupWorkspace(shown.value, tenant.value, viewedPage.value?.id),
+    ...sidebarOf(viewedPage.value?.id),
   }),
 );
 const sections = useMockupSectionWrites({
@@ -280,6 +291,7 @@ const activation = useMockupViewerActivation({
   isStoreOpen,
   tenant,
   realData,
+  sidebarOf,
   width,
   document: previewSrc,
   isRequested: computed(() => requestedPage.value !== undefined),

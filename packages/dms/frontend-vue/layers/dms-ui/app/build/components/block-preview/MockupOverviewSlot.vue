@@ -25,7 +25,9 @@ import {
   mockupPageRender,
   mockupRenderScope,
   withRenderData,
+  type MockupSidebarExtras,
 } from "../../utils/mockupFrame";
+import { withTenantFixtures } from "../../utils/mockupTenancy";
 import {
   fixturesForRender,
   useFixtureBatches,
@@ -74,6 +76,12 @@ const props = defineProps<{
   title: string;
   /** Whether `page` is drawn on its live routes, with its live tree. */
   realData: boolean;
+  /** The mockup's name, which a tenant's fixture routes are under. */
+  mockup: string;
+  /** The tenant `page` is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
+  tenant?: string;
+  /** What the sidebar draws besides its menu: the spec's sketches and the workspace switcher. */
+  sidebar: MockupSidebarExtras;
   /** The frame's height, in the page's own pixels. */
   height: number;
   /** What `page` is drawn from, which a capture of it is current for. */
@@ -111,6 +119,7 @@ const navigation = computed(() =>
     active: props.page.id,
     modules: props.modules,
     settings: props.settings,
+    ...props.sidebar,
   }),
 );
 
@@ -150,18 +159,22 @@ const batches = useFixtureBatches(useAuthFetch().$authFetch);
 const reportFailure = useFixtureFailureReport();
 
 async function sync(): Promise<void> {
-  const { page } = props;
+  const { page, tenant } = props;
   renders += 1;
   const render = renders;
   asked = { page: page.id, key: props.captureKey, render };
   drawTimeout.start();
-  const read = await fixturesForRender(batches, page, undefined, reportFailure);
+  const read = await fixturesForRender(batches, page, tenant, reportFailure);
   if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
-  const tree = mockupDataTree(page, props.realData);
+  const data = mockupDataTree(page, props.realData);
+  const tree =
+    tenant === undefined
+      ? data
+      : withTenantFixtures(data, props.mockup, tenant);
   bridge.post({
     ...withRenderData(mockupPageRender(page, tree, navigation.value), {
-      scope: mockupRenderScope(page.id, undefined, props.realData, tree),
+      scope: mockupRenderScope(page.id, tenant, props.realData, tree),
       fixtures,
     }),
     renderId: render,
@@ -237,7 +250,13 @@ function askCapture(): void {
 }
 
 watch(
-  [() => props.page, () => props.realData, () => props.captureKey, navigation],
+  [
+    () => props.page,
+    () => props.realData,
+    () => props.tenant,
+    () => props.captureKey,
+    navigation,
+  ],
   syncWhenActive,
 );
 watch(
