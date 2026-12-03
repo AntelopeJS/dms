@@ -4,7 +4,7 @@ import {
   readMetrics,
   showsNoLabel,
   tunedPart,
-} from "../layers/dms-ui/app/build/utils/tunerMeasure";
+} from "../layers/dms-ui/app/entries/utils/tunerMeasure";
 
 function draw(html: string): HTMLElement {
   const host = document.createElement("div");

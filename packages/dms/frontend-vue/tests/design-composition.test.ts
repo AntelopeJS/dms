@@ -5,8 +5,8 @@ import {
   cardUsages,
   COMPONENT_CARDS,
   compositionChain,
-} from "../layers/dms-ui/app/build/utils/designComposition";
-import type { MockupAtomUsage } from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
+} from "../layers/dms-ui/app/entries/utils/designComposition";
+import type { MockupAtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 
 const card = (id: string) => {
   const found = cardById(id);

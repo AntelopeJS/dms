@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unitReach } from "../layers/dms-ui/app/build/utils/canvasReach";
+import { unitReach } from "../layers/dms-ui/app/entries/utils/canvasReach";
 
 const row = (y: number, isReached: boolean) => ({
   rect: { x: 12, y, width: 616, height: 52 },

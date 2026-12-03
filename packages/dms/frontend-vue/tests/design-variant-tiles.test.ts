@@ -7,8 +7,8 @@ import {
   type App,
   type FunctionalComponent,
 } from "vue";
-import VariantTiles from "../layers/dms-ui/app/build/components/block-preview/design-system/components/VariantTiles.vue";
-import type { RegistryVariant } from "../layers/dms-ui/app/build/utils/designRegistry";
+import VariantTiles from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/VariantTiles";
+import type { RegistryVariant } from "../layers/dms-ui/app/entries/utils/designRegistry";
 import { UButton, UIcon, UInput } from "./helpers/mockup-runtime";
 
 const UPopover: FunctionalComponent<{ open?: boolean }, ["update:open"]> = (
