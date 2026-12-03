@@ -10,6 +10,7 @@ import {
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  chromeCss,
   COMPONENT_ATOMS,
   compileDesign,
   type CompiledDesign,
@@ -253,7 +254,7 @@ function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
   const faces = root === undefined ? "" : fontFaces(root, issues);
   if (issues.length > 0) throw new DesignError(issues);
   return {
-    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
+    stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}${chromeCss(dms)}`)}`,
     design: designModule(compiled, project?.envelope.brand, logos),
     resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
   };
