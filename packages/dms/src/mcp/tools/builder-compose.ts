@@ -81,7 +81,12 @@ const CREATE_PAGE = z
       .string()
       .describe("An existing CategoryRef from builder_list_pages."),
     icon: z.string().optional(),
-    description: z.string().optional(),
+    description: z
+      .string()
+      .optional()
+      .describe(
+        "What the page is for, in a sentence. Give one: a page created without it answers a page_description_missing warning.",
+      ),
     order: z.number().optional(),
     module: z
       .string()

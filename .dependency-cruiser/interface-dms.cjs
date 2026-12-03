@@ -50,6 +50,7 @@ const tiers = [
     "invite-extension-payloads.ts",
   ],
   ["json.ts"],
+  ["internal/registration-owner.ts"],
 ];
 /** The files under `internal/` that stand behind each public unit. */
 const internals = new Map(

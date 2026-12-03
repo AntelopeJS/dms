@@ -1,11 +1,12 @@
 import { z } from "zod";
 import {
-  compileModules,
   type JsonObject,
   defaultMockupsDir,
+  listedCatalogModules,
   parseSpecObject,
   readSpecText,
 } from "../../mockup";
+import { type StoreCatalogEntry, loadStoreCatalog } from "../../store";
 import { defineTool, jsonResult, textResult } from "../tool";
 import { readPointer } from "./json-patch";
 import { mockupArgument, withMockup } from "./mockup-support";
@@ -19,14 +20,16 @@ function listMembers(members: string[]): string {
   return `its members are: ${shown}${more > 0 ? `, and ${more} more` : ""}`;
 }
 
-/** Which package installs each module the spec lists; empty when it lists none. */
-function packageNote(spec: JsonObject): string {
-  const modules = compileModules(
-    z.array(z.string()).catch([]).parse(spec.modules),
+/** Which package installs each catalog module the spec lists; empty when it lists none. */
+function packageNote(
+  spec: JsonObject,
+  catalog: readonly StoreCatalogEntry[],
+): string {
+  const named = listedCatalogModules(spec.modules, catalog).map(
+    (entry) => `${entry.id} is ${entry.package}`,
   );
-  if (modules.length === 0) return "";
-  const named = modules.map((entry) => `${entry.id} is ${entry.package}`);
-  return `Building the mockup installs its modules with \`ajs project modules add <package>\`: ${named.join(", ")}.`;
+  if (named.length === 0) return "";
+  return `The project runs its modules once each is added with the project's install command, which \`mockup_install_modules\` runs after the user approves: ${named.join(", ")}.`;
 }
 
 /** `mockup_read_spec`: reads a mockup's spec, whole or at one JSON pointer. */
@@ -66,7 +69,10 @@ export const mockupReadSpecTool = defineTool({
       const read = readPointer(spec, path ?? "");
       if (read.ok) {
         const answer = jsonResult(read.value);
-        const note = !path || path === "/modules" ? packageNote(spec) : "";
+        const note =
+          !path || path === "/modules"
+            ? packageNote(spec, await loadStoreCatalog())
+            : "";
         if (note) answer.content.push({ type: "text", text: note });
         return answer;
       }
