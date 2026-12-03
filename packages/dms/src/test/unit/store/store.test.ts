@@ -10,7 +10,7 @@ import {
   isCompatible,
   findDependents,
   isProjectModule,
-  packageDeclarationSource,
+  packageDeclaration,
   supportsFrontend,
   findWorkingCopy,
   packageRuntimeId,
@@ -165,13 +165,14 @@ describe("[unit] store/production", () => {
 });
 
 describe("[unit] store/declarations", () => {
-  it("writes a package source at the given range", () => {
-    expect(
-      packageDeclarationSource("@antelopejs/dms-lang", "^0.1.1"),
-    ).to.deep.equal({
-      type: "package",
-      package: "@antelopejs/dms-lang",
-      version: "^0.1.1",
+  it("writes a required module at the given range, never an optional one the runtime starts after the others", () => {
+    expect(packageDeclaration("@antelopejs/dms-lang", "^0.1.1")).to.deep.equal({
+      source: {
+        type: "package",
+        package: "@antelopejs/dms-lang",
+        version: "^0.1.1",
+      },
+      optional: undefined,
     });
   });
 });

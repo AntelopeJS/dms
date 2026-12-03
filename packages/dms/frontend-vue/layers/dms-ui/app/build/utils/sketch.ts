@@ -1,15 +1,32 @@
+import { ref, type Ref } from "vue";
 import type { PreviewSketch } from "./blockPreview";
-import { MOCKUP_VIEWER_PATH, mockupLinkOf } from "./mockupLinks";
+import { MOCKUP_VIEWER_PATH } from "./mockupLinks";
+import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isRecord } from "./recordGuards";
+
+/** The type of the message {@link SKETCH_LINK_RELAY} posts. */
+const SKETCH_LINK_MESSAGE = "dms-sketch-link";
+
+/**
+ * The one script a sketch frame runs, and only a sketch linking to a page of
+ * the mockup: a click on such a link posts its URL to the page holding the
+ * frame, which opens that page of the mockup ({@link sketchLinkHref}), in
+ * place of loading the whole dashboard again.
+ */
+export const SKETCH_LINK_RELAY = `document.addEventListener("click",function(e){var a=e.target instanceof Element&&e.target.closest("a[target=_top]");if(!a)return;e.preventDefault();parent.postMessage({type:"${SKETCH_LINK_MESSAGE}",href:a.href},"*")})`;
+
+/** The CSP source of {@link SKETCH_LINK_RELAY}: its SHA-256, base64. */
+export const SKETCH_LINK_RELAY_SOURCE =
+  "'sha256-6lqeH4ElBGXp0HTSjcu3IIz4LMoCGtwgjt4UkUBhX2I='";
 
 /**
  * How a sketch is drawn. The frame is the security boundary: a `sandbox`
- * with no scripts, an opaque origin, no forms or popups, and top navigation
- * only for a sketch whose one way out is a link to a page
- * ({@link sketchSandbox}), and a CSP that loads nothing but inline styles and
- * `data:` images and fonts.
+ * with an opaque origin, no forms, popups or top navigation, and scripts
+ * only for a sketch linking to a page ({@link sketchSandbox}), and a CSP that
+ * runs no script but {@link SKETCH_LINK_RELAY} and loads nothing but inline
+ * styles and `data:` images and fonts.
  */
-export const SKETCH_CSP =
-  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+export const SKETCH_CSP = `default-src 'none'; script-src ${SKETCH_LINK_RELAY_SOURCE}; style-src 'unsafe-inline'; img-src data:; font-src data:`;
 
 /**
  * A link to a page of the mockup as the compiler writes it in a sketch's
@@ -18,6 +35,7 @@ export const SKETCH_CSP =
  * drawn as an absolute URL.
  */
 const PAGE_LINK = `<a href="(${MOCKUP_VIEWER_PATH}\\?[^"]*)" target="_top"`;
+const HOLDS_PAGE_LINK = new RegExp(PAGE_LINK);
 const EVERY_PAGE_LINK = new RegExp(PAGE_LINK, "g");
 
 /** A route token of a link's row, `{{params.<name>}}`, which the preview fills. */
@@ -29,92 +47,24 @@ export interface SketchLinkContext {
   params?: Readonly<Record<string, string>>;
 }
 
-const TOP_NAVIGATION = "allow-top-navigation-by-user-activation";
-
-const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
-const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
-
-const HYPERLINKS: ReadonlySet<string> = new Set(["a", "area"]);
-const NESTED_DOCUMENTS: ReadonlySet<string> = new Set([
-  "iframe",
-  "frame",
-  "object",
-  "embed",
-  "fencedframe",
-  "portal",
-]);
-const SVG_ANIMATIONS: ReadonlySet<string> = new Set([
-  "animate",
-  "animatemotion",
-  "animatetransform",
-  "discard",
-  "set",
-]);
-
-function* drawnElements(root: ParentNode): Generator<Element> {
-  for (const element of root.querySelectorAll("*")) {
-    yield element;
-    if (element instanceof HTMLTemplateElement) {
-      yield* drawnElements(element.content);
-    }
-  }
-}
-
-function staysInFrame(target: string | null): boolean {
-  return target === null || target === "" || target.toLowerCase() === "_self";
-}
-
-function isPageLink(element: Element, origin: string): boolean {
-  const href = element.getAttribute("href");
-  return (
-    element.namespaceURI === HTML_NAMESPACE &&
-    element.localName === "a" &&
-    !staysInFrame(element.getAttribute("target")) &&
-    href !== null &&
-    URL.canParse(href) &&
-    mockupLinkOf(href, origin) !== undefined
-  );
-}
-
-function leadsOutOfSketch(element: Element): boolean {
-  const name = element.localName;
-  const hrefs = [
-    element.getAttribute("href"),
-    element.getAttributeNS(XLINK_NAMESPACE, "href"),
-  ];
-  return (
-    NESTED_DOCUMENTS.has(name) ||
-    (element.namespaceURI === SVG_NAMESPACE &&
-      SVG_ANIMATIONS.has(name.toLowerCase())) ||
-    (name === "meta" &&
-      /refresh/i.test(element.getAttribute("http-equiv") ?? "")) ||
-    !staysInFrame(element.getAttribute("target")) ||
-    ((HYPERLINKS.has(name) || element.namespaceURI === MATHML_NAMESPACE) &&
-      hrefs.some((href) => href !== null && !href.startsWith("#")))
-  );
-}
-
 /**
- * The frame's `sandbox` for the document `srcdoc` a sketch is drawn as
- * ({@link buildSketchDocument}), read with the browser's parser as the frame
- * reads it, shadow roots it declares included: empty, except when the
- * sketch's links to pages of the mockup on `origin` are its only way out.
- * Then the frame may navigate the window holding the dashboard when the user
- * clicks. The grant holds for every document the frame shows, so a sketch
- * with any other way out (another link leaving its `#anchors`, a target, a
- * refresh, a frame of its own, an animated link) gets none, its page links
- * included. Never scripts, never the dashboard's origin.
+ * The frame's `sandbox`: empty, except for a sketch linking to a page of the
+ * mockup, which runs the scripts its CSP admits, {@link SKETCH_LINK_RELAY}
+ * alone. Never top navigation, never the dashboard's origin.
  */
-export function sketchSandbox(srcdoc: string, origin: string): string {
-  const drawn = new DOMParser().parseFromString(srcdoc, "text/html");
-  let pageLinks = 0;
-  for (const element of drawnElements(drawn)) {
-    if (isPageLink(element, origin)) pageLinks += 1;
-    else if (leadsOutOfSketch(element)) return "";
-  }
-  return pageLinks > 0 ? TOP_NAVIGATION : "";
+export function sketchSandbox(html: string): string {
+  return HOLDS_PAGE_LINK.test(html) ? "allow-scripts" : "";
+}
+
+/** The URL of the link a message of {@link SKETCH_LINK_RELAY} says was clicked. */
+export function sketchLinkHref(
+  data: Parameters<typeof isRecord>[0],
+): string | undefined {
+  return isRecord(data) &&
+    data.type === SKETCH_LINK_MESSAGE &&
+    isString(data.href)
+    ? data.href
+    : undefined;
 }
 
 /**
@@ -262,11 +212,36 @@ export function computedStyleReader(element: Element): TokenReader {
   return (variable) => style.getPropertyValue(variable);
 }
 
-/** The scheme the dashboard shows now: its dark class on `<html>`, or light. */
-export function currentSketchScheme(): SketchScheme {
+/** The scheme `<html>` carries now. */
+function documentScheme(): SketchScheme {
   return document.documentElement.classList.contains(DARK_THEME_CLASS)
     ? "dark"
     : "light";
+}
+
+/** The scheme `<html>` carries, kept in step with its class once something reads it. */
+let observedScheme: Ref<SketchScheme> | undefined;
+
+function schemeSource(): Ref<SketchScheme> {
+  if (observedScheme) return observedScheme;
+  const scheme = ref(documentScheme());
+  new MutationObserver(() => {
+    scheme.value = documentScheme();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  observedScheme = scheme;
+  return scheme;
+}
+
+/**
+ * The scheme the dashboard shows now: its dark class on `<html>`, or light.
+ * Read in a computed, a watcher or a render function, it is a reactive source:
+ * they run again when the dashboard changes its color mode.
+ */
+export function currentSketchScheme(): SketchScheme {
+  return schemeSource().value;
 }
 
 /**
@@ -280,7 +255,8 @@ export function currentSketchScheme(): SketchScheme {
  * `#anchor` resolve inside the frame's own `about:srcdoc` document, where a
  * srcdoc document would otherwise resolve it against the dashboard's URL and
  * load the dashboard into the frame. With `links`, the sketch's links to the
- * pages of the mockup are drawn absolute ({@link resolveSketchLinks}).
+ * pages of the mockup are drawn absolute ({@link resolveSketchLinks}). A
+ * sketch holding such a link carries {@link SKETCH_LINK_RELAY}.
  */
 export function buildSketchDocument(
   sketch: PreviewSketch,
@@ -294,6 +270,9 @@ export function buildSketchDocument(
     '<meta charset="utf-8">',
     `<style>${tokensCss}\n${SKETCH_BASE_CSS}</style>`,
     `<style>${sketch.css ?? ""}</style>`,
+    HOLDS_PAGE_LINK.test(sketch.html)
+      ? `<script>${SKETCH_LINK_RELAY}</script>`
+      : "",
     `</head><body>${links ? resolveSketchLinks(sketch.html, links) : sketch.html}</body></html>`,
   ].join("");
 }

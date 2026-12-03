@@ -1,7 +1,6 @@
 import {
   computed,
   createApp,
-  h,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -13,9 +12,8 @@ import {
   watch,
   type App,
   type Component,
-  type FunctionalComponent,
+  type Ref,
   type ShallowRef,
-  type VNode,
 } from "vue";
 import { vi, type Mock } from "vitest";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
@@ -32,181 +30,31 @@ import {
   type PreviewRenderMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import type {
-  MockupAnnotation,
   MockupPageState,
   MockupState,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
 import { FakeEventSource } from "./fake-event-source";
 import { type FakeDesign, fakeDesign } from "./mockup-design-backend";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
+  FakePageCaptures,
+  type FakePageCapturesOptions,
+} from "./mockup-page-captures-backend";
+import {
   annotation,
   answerAnnotations,
   type FakeRequest,
 } from "./mockup-notes-backend";
+import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 
 export { annotation };
 
 export { FakeEventSource };
 
-export const UButton: FunctionalComponent = (_props, { slots, attrs }) =>
-  h("button", { type: "button", ...attrs }, slots.default?.());
-
-const UBadge: FunctionalComponent = (_props, { slots, attrs }) =>
-  h("span", attrs, slots.default?.());
-
-const UAlert: FunctionalComponent<{ title?: string }> = (props) =>
-  h("div", { role: "alert" }, props.title);
-UAlert.props = ["title"];
-
-const UTextarea: FunctionalComponent<
-  { modelValue?: string },
-  ["update:modelValue"]
-> = (props, { emit }) =>
-  h("textarea", {
-    value: props.modelValue,
-    onInput: (event: Event) => {
-      if (event.target instanceof HTMLTextAreaElement) {
-        emit("update:modelValue", event.target.value);
-      }
-    },
-  });
-UTextarea.props = ["modelValue"];
-UTextarea.emits = ["update:modelValue"];
-
-/** Stands in for Nuxt UI's input: one with `autofocus` takes the focus once drawn, as the real one does. */
-export const UInput: FunctionalComponent<
-  { modelValue?: string },
-  ["update:modelValue"]
-> = (props, { emit, attrs }) =>
-  h("input", {
-    ...attrs,
-    value: props.modelValue,
-    onVnodeMounted: (vnode: VNode) => {
-      if (attrs.autofocus !== undefined && vnode.el instanceof HTMLElement) {
-        vnode.el.focus();
-      }
-    },
-    onInput: (event: Event) => {
-      if (event.target instanceof HTMLInputElement) {
-        emit("update:modelValue", event.target.value);
-      }
-    },
-  });
-UInput.props = ["modelValue"];
-UInput.emits = ["update:modelValue"];
-
-const USwitch: FunctionalComponent<
-  { modelValue?: boolean },
-  ["update:modelValue"]
-> = (props, { emit, attrs }) =>
-  h("button", {
-    ...attrs,
-    type: "button",
-    role: "switch",
-    "aria-checked": String(!!props.modelValue),
-    onClick: () => emit("update:modelValue", !props.modelValue),
-  });
-USwitch.props = ["modelValue"];
-USwitch.emits = ["update:modelValue"];
-
-type SelectItem = { label: string; value: unknown };
-const USelect: FunctionalComponent<
-  { modelValue?: unknown; items?: SelectItem[] },
-  ["update:modelValue"]
-> = (props, { emit, attrs }) =>
-  h(
-    "select",
-    {
-      ...attrs,
-      value: String(props.modelValue),
-      onChange: (event: Event) => {
-        if (!(event.target instanceof HTMLSelectElement)) return;
-        const picked = (props.items ?? [])[event.target.selectedIndex];
-        emit("update:modelValue", picked?.value);
-      },
-    },
-    (props.items ?? []).map((item) =>
-      h("option", { value: String(item.value) }, item.label),
-    ),
-  );
-USelect.props = ["modelValue", "items"];
-USelect.emits = ["update:modelValue"];
-
-const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
-  props,
-  { slots },
-) =>
-  props.open
-    ? h("div", { role: "dialog", "aria-label": props.title }, [
-        slots.body?.(),
-        slots.footer?.(),
-      ])
-    : null;
-UModal.props = ["open", "title"];
-
-/** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
-const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
-  props,
-  { slots },
-) =>
-  h(
-    "span",
-    {
-      "data-tooltip": props.text ?? "",
-      "data-tooltip-kbds": JSON.stringify(props.kbds ?? []),
-    },
-    slots.default?.(),
-  );
-UTooltip.props = ["text", "kbds"];
-
-/**
- * Stands in for Nuxt UI's dropdown menu: it draws its trigger and each item as
- * a button. An item picked runs its action, then closes the menu as Reka does:
- * the content's `onCloseAutoFocus` may keep the focus where it is, else the
- * trigger takes it back.
- */
-export const UDropdownMenu: FunctionalComponent<{
-  items?: Array<{ label?: string; onSelect?: () => void }>;
-  content?: { onCloseAutoFocus?: (event: Event) => void };
-}> = (props, { slots }) =>
-  h("div", [
-    slots.default?.(),
-    ...(props.items ?? []).map((item) =>
-      h(
-        "button",
-        {
-          type: "button",
-          "data-menu-item": item.label,
-          onClick: async (event: Event) => {
-            const trigger =
-              event.currentTarget instanceof Element
-                ? event.currentTarget.parentElement?.firstElementChild
-                : undefined;
-            item.onSelect?.();
-            await nextTick();
-            const close = new Event("closeAutoFocus", { cancelable: true });
-            props.content?.onCloseAutoFocus?.(close);
-            if (!close.defaultPrevented && trigger instanceof HTMLElement) {
-              trigger.focus();
-            }
-          },
-        },
-        item.label,
-      ),
-    ),
-  ]);
-UDropdownMenu.props = ["items", "content"];
-
-/** Stands in for Nuxt UI's key badge. */
-const UKbd: FunctionalComponent<{ value?: string }> = (props) =>
-  h("kbd", props.value);
-UKbd.props = ["value"];
-
-export const UIcon: FunctionalComponent = (_props, { attrs }) =>
-  h("span", attrs);
+export { UButton, UDropdownMenu, UIcon, UInput } from "./mockup-ui-stubs";
 
 /** A spec whose one page draws the tree {@link mockupPage} compiles. */
 export function mockupSpec(): MockupSpecDocument {
@@ -228,6 +76,7 @@ export function mockupPage(
   return {
     id: "orders",
     title: "Orders",
+    place: { kind: "app" },
     options: { theme: "dark", locale: "fr" },
     tree: [{ type: "KpiCard", options: { title: "Revenue" } }],
     paths: { "block-0": "/pages/0/tree/0" },
@@ -270,6 +119,8 @@ interface RuntimeOptions {
   /** The notes the fake backend starts with. */
   notes?: MockupAnnotation[];
   design?: FakeDesign;
+  /** What the fake backend holds of the mockup's page captures when the viewer is built. */
+  captures?: FakePageCapturesOptions;
 }
 
 /** One `PUT` of the stored image of a mockup's first page. */
@@ -303,13 +154,28 @@ export interface MockupRuntime {
   holdLocks: () => () => void;
   /** The images the viewer sent as the stored image of a mockup's first page, oldest first. */
   captureUploads: CaptureUpload[];
+  /** The fake backend's captures of the mockup's pages, and what the viewer sent it. */
+  pageCaptures: FakePageCaptures;
   /** The toasts the viewer raised. */
   toasts: RaisedToast[];
   /** The viewer's route, which the router's pushes move, as Inertia moves the page's URL. */
   route: { path: string; query: Record<string, string> };
   /** The queries the viewer pushed, oldest first: each one an entry of the browser's history. */
   pushes: Record<string, string>[];
+  /** The language the dashboard shows the viewer in, which the preview follows for a page that names none. */
+  locale: Ref<string>;
+  /** Has the fake backend answer the requests `answer` gives an answer to, before it answers any other. */
+  intercept: (answer: RequestInterceptor) => void;
 }
+
+/** The answer to a request the fake backend does not answer by itself, or undefined to leave it to the backend. */
+type RequestInterceptor = (
+  url: string,
+  init?: FakeRequest,
+) => Promise<object> | undefined;
+
+/** The language {@link stubMockupRuntime} shows the dashboard in. */
+export const VIEWER_LOCALE = "en-GB";
 
 function uploadOf(init: FakeRequest): CaptureUpload {
   return {
@@ -323,8 +189,9 @@ const SPEC_URL = "/api/mockup/demo/spec";
 const LOCKS_URL = "/api/mockup/demo/locks";
 const CATALOG_URL = "/api/mockup/schema/blocks";
 const CAPTURE_URL = "/api/mockup/demo/capture";
+const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
 
-/** The Vue functions Nuxt auto-imports, which the viewer's code calls bare. */
+/** What the dashboard auto-imports from Vue, which the viewer's composables use without importing. */
 const VUE_GLOBALS = {
   computed,
   onBeforeUnmount,
@@ -336,9 +203,31 @@ const VUE_GLOBALS = {
   watch,
 };
 
+/** The fake backend's answer to a read of `spec.json`, or to a write of it, which a stale digest refuses as another editor's. */
+function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
+  if (init?.method === "PUT" && init.body?.spec) {
+    if (
+      init.body.digest !== undefined &&
+      init.body.digest !== `d${file.version}`
+    ) {
+      throw Object.assign(new Error("conflict"), { status: 409 });
+    }
+    file.spec = structuredClone(init.body.spec);
+    file.version += 1;
+    file.writtenBy = undefined;
+    return { ok: true, digest: `d${file.version}` };
+  }
+  return {
+    spec: structuredClone(file.spec),
+    digest: `d${file.version}`,
+    writtenBy: file.writtenBy,
+  };
+}
+
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
+  sessionStorage.clear();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
   const file: MockupRuntime["file"] = {
@@ -348,8 +237,18 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   const lockTable = new FakeLocks();
   const captureUploads: CaptureUpload[] = [];
   const design = options.design ?? fakeDesign();
+  const pageCaptures = new FakePageCaptures(
+    PAGE_CAPTURES_URL,
+    options.captures,
+  );
+  const interceptors: RequestInterceptor[] = [];
   const authFetch = vi.fn(async (url: string, init?: FakeRequest) => {
+    for (const intercept of interceptors) {
+      const answered = intercept(url, init);
+      if (answered) return answered;
+    }
     if (url.startsWith("/api/mockup-design")) return design.answer(url, init);
+    if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push(uploadOf(init));
       return { capturedAt: "2026-11-13T10:00:00.000Z" };
@@ -364,25 +263,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       return { results, total: results.length };
     }
     if (url === CATALOG_URL) return { blocks: options.blocks ?? [] };
-    if (url === SPEC_URL && init?.method === "PUT" && init.body?.spec) {
-      if (
-        init.body.digest !== undefined &&
-        init.body.digest !== `d${file.version}`
-      ) {
-        throw Object.assign(new Error("conflict"), { status: 409 });
-      }
-      file.spec = structuredClone(init.body.spec);
-      file.version += 1;
-      file.writtenBy = undefined;
-      return { ok: true, digest: `d${file.version}` };
-    }
-    if (url === SPEC_URL) {
-      return {
-        spec: structuredClone(file.spec),
-        digest: `d${file.version}`,
-        writtenBy: file.writtenBy,
-      };
-    }
+    if (url === SPEC_URL) return answerSpec(file, init);
     if (url.startsWith(LOCKS_URL)) {
       return lockTable.answer(url, init, {
         spec: file.spec,
@@ -395,10 +276,15 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     vi.stubGlobal(name, value);
   }
   vi.stubGlobal("EventSource", FakeEventSource);
+  const locale = ref(VIEWER_LOCALE);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: Record<string, number>) =>
       params ? `${key} ${Object.values(params).join(",")}` : key,
     te: () => false,
+    locale,
+  }));
+  vi.stubGlobal("useTranslation", () => ({
+    processI18n: (text: string) => text,
   }));
   const route = reactive({
     path: "/mockup",
@@ -433,6 +319,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     (key: string, options?: { default?: () => JsonValue }) =>
       shared(`cookie:${key}`, options?.default ?? (() => null)),
   );
+  document.documentElement.classList.remove("dark");
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
   return {
@@ -445,9 +332,12 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     rivals: lockTable.rivals,
     holdLocks: () => lockTable.hold(),
     captureUploads,
+    pageCaptures,
     toasts,
     route,
     pushes,
+    locale,
+    intercept: (answer) => interceptors.push(answer),
   };
 }
 
@@ -490,18 +380,9 @@ export async function mountViewer(
   const host = document.createElement("div");
   document.body.append(host);
   const app: App = createApp(MockupViewer);
-  app.component("UButton", UButton);
-  app.component("UBadge", UBadge);
-  app.component("UAlert", UAlert);
-  app.component("UTextarea", UTextarea);
-  app.component("UInput", UInput);
-  app.component("USwitch", USwitch);
-  app.component("USelect", USelect);
-  app.component("UModal", UModal);
-  app.component("UIcon", UIcon);
-  app.component("UTooltip", UTooltip);
-  app.component("UKbd", UKbd);
-  app.component("UDropdownMenu", UDropdownMenu);
+  for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
+    app.component(name, component);
+  }
   for (const [name, component] of Object.entries(standIns))
     app.component(name, component);
   app.mount(host);

@@ -1,9 +1,10 @@
-import { defineAsyncComponent, type Component } from "vue";
+import type { Component } from "vue";
 import type { DmsFrontendSdk } from "#dms/frontend-module";
 import { buildComponents as authBuildComponents } from "./layers/dms-auth/app/entries/component-registry";
 import { buildComponents as layoutBuildComponents } from "./layers/dms-layout/app/entries/component-registry";
 import { buildComponents as onboardingBuildComponents } from "./layers/dms-onboarding/app/entries/component-registry";
 import { buildComponents as uiBuildComponents } from "./layers/dms-ui/app/entries/component-registry";
+import { lazyComponent } from "./lazy-component";
 import { markInternalComponent } from "./layers/dms-ui/app/entries/utils/pageComponents";
 
 /** The `componentPrefix` of `dms.frontend.ts`, which the engine puts before each name this module registers. */
@@ -49,10 +50,6 @@ export function sortedEntries(
   return Object.entries(loaders).sort(([left], [right]) =>
     left.localeCompare(right),
   );
-}
-
-export function lazyComponent(loader: VueLoader): Component {
-  return defineAsyncComponent(async () => (await loader()).default);
 }
 
 const COMPONENT_ALIASES: Record<

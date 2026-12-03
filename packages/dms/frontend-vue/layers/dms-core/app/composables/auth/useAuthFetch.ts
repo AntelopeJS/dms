@@ -1,3 +1,4 @@
+import { answerFetchLocally } from "../../utils/localFetchAnswers";
 import { isObject } from "../../utils/type-check";
 
 export const CONTENT_LANGUAGE_HEADER = "x-content-language";
@@ -129,11 +130,16 @@ export const useAuthFetch = () => {
       ...defaults,
       ...options,
     });
-    // SAFETY: For every type argument a caller picks, retryingFetch resolves with what baseFetch resolves for the caller's request and its options merged over defaults, responseType included, a 401 retry resending them with only the retry header added; raw, native and create are assigned by the next three statements, before authFetch is returned.
+    // SAFETY: For every type argument a caller picks, authFetch resolves with what baseFetch resolves for the caller's request and its options merged over defaults, responseType included, a 401 retry resending them with only the retry header added, or, for a plain JSON GET the installed local answerer answers, with the JSON that answer holds, which stands in for the response the server would have sent; raw, native and create are assigned by the next three statements, before authFetch is returned.
     const authFetch = ((
       request: AuthFetchArgs[0],
       options?: AuthFetchArgs[1],
-    ) => retryingFetch(request, optionsOf(options))) as AuthFetch;
+    ) => {
+      const merged = optionsOf(options);
+      return (
+        answerFetchLocally(request, merged) ?? retryingFetch(request, merged)
+      );
+    }) as AuthFetch;
     // SAFETY: For every type argument a caller picks, retryingRaw resolves with what baseFetch.raw resolves for the caller's request and its options merged over defaults, responseType included, a 401 retry resending them with only the retry header added.
     authFetch.raw = ((request: AuthFetchArgs[0], options?: AuthFetchArgs[1]) =>
       retryingRaw(request, optionsOf(options))) as AuthFetch["raw"];

@@ -24,6 +24,8 @@ interface ViewerShortcutsOptions {
   history: MockupVersions;
   overview: MockupOverview;
   isOverview: Readonly<Ref<boolean>>;
+  /** Whether the DB explorer is over the canvas: no key reaches the page behind it. */
+  isDatabase: Readonly<Ref<boolean>>;
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
@@ -33,6 +35,10 @@ interface ViewerShortcutsOptions {
   /** The design system the Design system mode edits, which has its own history. */
   design: Pick<DesignSystem, "undo" | "redo">;
   canvasScheme: Ref<DesignScheme>;
+  /** Closes the DB explorer, back to the canvas. */
+  closeDatabase: () => void;
+  /** Fits the open page's width in the canvas. */
+  fitPage: () => void;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -55,8 +61,9 @@ function always(act: () => void): () => boolean {
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
  * reports. Outside the Pages mode, undo and redo take back the design
- * system's writes, and no key reaches the hidden page. Escape steps back from the innermost
- * thing going on: an armed block, the comment tool, a pin, the selection.
+ * system's writes, and no key reaches the hidden page. Escape steps back from
+ * the innermost thing going on: an armed block, the comment tool, a pin, the
+ * selection, and in Preview, the comment tool or a pin before Preview itself.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -115,7 +122,9 @@ export function useMockupViewerShortcuts(
     redo: always(redo),
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
-    fit_all: always(overview.fitAll),
+    fit_all: always(() =>
+      options.isOverview.value ? overview.fitAll() : options.fitPage(),
+    ),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),
@@ -125,10 +134,12 @@ export function useMockupViewerShortcuts(
         (options.canvasScheme.value =
           options.canvasScheme.value === "dark" ? "light" : "dark"),
     ),
+    close_database: always(options.closeDatabase),
   };
 
   const view = computed((): MockupView => {
     if (!isPages.value) return "design";
+    if (options.isDatabase.value) return "database";
     if (options.isOverview.value) {
       return options.isReadOnly.value ? "overview_version" : "overview";
     }

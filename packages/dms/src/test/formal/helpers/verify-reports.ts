@@ -105,6 +105,7 @@ export function verifyReports(
   return fc.record({
     ok: fc.boolean(),
     dashboardUrl: fc.constant(ORIGIN),
+    failures: fc.constant([]),
     account: fc.constant({
       kind: "owner" as const,
       email: "owner@example.test",

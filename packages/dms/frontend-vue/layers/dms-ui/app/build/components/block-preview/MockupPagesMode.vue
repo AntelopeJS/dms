@@ -6,11 +6,14 @@ import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupCanvasTools from "./MockupCanvasTools.vue";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
+import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
+import MockupDatabase from "./MockupDatabase.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupPlacementChip from "./MockupPlacementChip.vue";
+import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 
@@ -28,15 +31,19 @@ const {
   title,
   pages,
   categories,
+  modules,
+  settings,
   issues,
   warnings,
   requestedPage,
   openPage,
   currentPage,
+  viewedPage,
   isOverview,
   pageIndex,
   isVirtual,
   closePage,
+  database,
   choice,
   previewSrc,
   handoff,
@@ -49,7 +56,7 @@ const {
   pins,
   isPreviewing,
   toolMode,
-  rows,
+  activation,
   sections,
   showsLeft,
   showsInspector,
@@ -60,6 +67,7 @@ const {
 const {
   elements: { preview, canvas, stage },
   sketchStates,
+  frameWidth,
   scale,
   previewStyle,
   boxStyle,
@@ -74,11 +82,11 @@ const {
       v-if="showsLeft && spec"
       :blocks="catalog.blocks.value"
       :has-catalog-failed="catalog.hasFailed.value"
-      :rows="rows"
+      :rows="editing.rows.value"
       :selection="editing.selection.value"
       :pages="spec.pages"
       :categories="specCategories(spec)"
-      :current-page="currentPage?.id"
+      :current-page="viewedPage?.id"
       @arm="editing.armPlacing"
       @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
       @drag-end="editing.drag.value = undefined"
@@ -89,34 +97,45 @@ const {
     />
     <div class="relative min-h-0 min-w-0">
       <main
-        v-show="!isOverview"
+        v-show="!isOverview || !pages.length"
         ref="canvas"
         tabindex="-1"
-        class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 pb-20 outline-none"
+        class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
         :style="dotGridStyle()"
         data-dms-mockup-canvas
         @click="onCanvasClick"
       >
-        <div
-          v-if="!pages.length"
-          class="flex h-full flex-col items-center justify-center gap-2"
-          data-dms-mockup-empty
-        >
-          <UIcon
-            name="i-ph-sparkle"
-            class="text-primary size-6 animate-pulse motion-reduce:animate-none"
-          />
-          <p class="text-muted text-sm">
-            {{ state ? t("dms.mockup.writing") : t("dms.mockup.waiting") }}
-          </p>
-        </div>
+        <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
         <div v-show="pages.length" class="mx-auto" :style="boxStyle">
-          <div ref="stage" class="relative" :style="stageStyle">
+          <div
+            ref="stage"
+            class="relative"
+            :style="stageStyle"
+            :data-dms-mockup-activation="activation.phase.value"
+          >
+            <img
+              v-if="activation.image.value && currentPage"
+              :src="activation.image.value.url"
+              alt=""
+              draggable="false"
+              class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
+              :style="{ width: `${frameWidth}px` }"
+              :data-dms-mockup-activation-capture="currentPage.id"
+            />
             <iframe
               ref="preview"
               :key="previewSrc"
-              class="bg-default ring-default block rounded-md ring-1"
-              :src="previewSrc"
+              class="bg-default ring-default relative block rounded-md ring-1"
+              :class="
+                activation.isFrameShown.value
+                  ? [
+                      'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
+                      !activation.isFrameInteractive.value &&
+                        'pointer-events-none',
+                    ]
+                  : 'pointer-events-none opacity-0'
+              "
+              :src="activation.isBooted.value ? previewSrc : undefined"
               :title="t('dms.mockup.frame_title')"
               :style="previewStyle"
             />
@@ -155,7 +174,7 @@ const {
               @text-cancel="editing.text.value = undefined"
             />
             <MockupPinLayer
-              v-if="currentPage && !isVirtual && !isOverview && !isPreviewing"
+              v-if="currentPage && !isVirtual && !isOverview"
               :pins="pins"
               :page="currentPage.id"
               :scale="scale"
@@ -164,33 +183,31 @@ const {
         </div>
       </main>
       <MockupOverview
-        v-if="isOverview"
+        v-if="pages.length"
+        v-show="isOverview"
         class="absolute inset-0"
         :overview="overview"
         :pins="pins"
         :pages="pages"
         :categories="categories"
+        :modules="modules"
+        :settings="settings"
         :navigation-title="title"
         :data-mode="choice"
         :variables="previewVariables"
         :scheme="canvasScheme"
         @open="openPage"
       />
-      <div
-        v-if="state && !isConnected"
-        class="bg-muted/80 absolute inset-0 z-40 flex items-center justify-center gap-2 backdrop-blur-sm"
-        role="status"
-        data-dms-mockup-reconnecting
-      >
-        <UIcon
-          name="i-ph-arrows-clockwise"
-          class="text-muted size-5 animate-spin motion-reduce:animate-none"
-        />
-        <p class="text-muted text-sm">{{ t("dms.mockup.disconnected") }}</p>
-      </div>
+      <MockupDatabase
+        v-if="database.isOpen.value"
+        class="absolute inset-0 z-40"
+        :database="database"
+      />
+      <MockupReconnecting v-if="state && !isConnected" />
       <MockupCanvasChrome
+        v-if="!database.isOpen.value"
         :has-open-page="!isOverview && pages.length > 0"
-        :is-locked="isReadOnly || isPreviewing"
+        :is-locked="isReadOnly"
         :pins="pins"
         :mode="toolMode"
         :is-unclaimed="handoff.isUnclaimed.value"
@@ -219,6 +236,7 @@ const {
       :issues="issues"
       :warnings="warnings"
       :locked-by="locks.blocker.value?.name"
+      :drawn="viewedPage"
       :sketch-state="
         sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
       "

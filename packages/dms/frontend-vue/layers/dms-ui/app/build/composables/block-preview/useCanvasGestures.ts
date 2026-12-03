@@ -1,18 +1,22 @@
-import { onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type Ref,
+} from "vue";
 import { dotGridStyle } from "../../utils/dotGrid";
-import { wheelPixels, wheelZoomFactor } from "../../utils/mockupOverview";
+import {
+  ARROW_PAN_FAST_PX,
+  ARROW_PAN_PX,
+  MIDDLE_BUTTON,
+  PAN_DIRECTIONS,
+  wheelPixels,
+  wheelZoomFactor,
+} from "../../utils/mockupOverview";
 import { isFieldKey } from "../../utils/mockupShortcuts";
 import type { CanvasCamera } from "./useCanvasCamera";
-
-const ARROW_PAN_PX = 80;
-const ARROW_PAN_FAST_PX = 400;
-const PAN_BY_ARROW = new Map<string, readonly [number, number]>([
-  ["ArrowLeft", [1, 0]],
-  ["ArrowRight", [-1, 0]],
-  ["ArrowUp", [0, 1]],
-  ["ArrowDown", [0, -1]],
-]);
-const MIDDLE_BUTTON = 1;
 
 interface CanvasGestureOptions {
   /** The element that takes the gestures and clips the canvas. */
@@ -20,6 +24,8 @@ interface CanvasGestureOptions {
   /** The element the camera moves. */
   world: Readonly<Ref<HTMLElement | null>>;
   camera: CanvasCamera;
+  /** Whether the canvas is on screen: it stays mounted while hidden, takes no Space meanwhile, and takes the focus again when it shows. */
+  isOpen: Readonly<Ref<boolean>>;
   /** The CSS custom properties that follow the zoom besides `--dms-zoom`, written with it. */
   zoomProperties?: (zoom: number) => Record<string, string>;
 }
@@ -101,7 +107,7 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    const direction = PAN_BY_ARROW.get(event.key);
+    const direction = PAN_DIRECTIONS.get(event.key);
     if (!direction || isFieldKey(event.target) || event.altKey) return;
     event.preventDefault();
     const distance = event.shiftKey ? ARROW_PAN_FAST_PX : ARROW_PAN_PX;
@@ -109,6 +115,7 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   function onSpace(event: KeyboardEvent): void {
+    if (!options.isOpen.value) return;
     if (event.code !== "Space" || isFieldKey(event.target)) return;
     event.preventDefault();
     isSpaceHeld.value = event.type === "keydown";
@@ -119,6 +126,11 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   watch(viewport, (element) => camera.attach(element), { immediate: true });
+  watch(options.isOpen, async (isOpen) => {
+    if (!isOpen) return;
+    await nextTick();
+    viewport.value?.focus({ preventScroll: true });
+  });
   watch([() => camera.camera.value, viewport, world], drawCamera, {
     flush: "post",
     immediate: true,

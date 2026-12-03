@@ -96,6 +96,7 @@ const {
   viewport,
   world,
   camera: props.canvas,
+  isOpen: props.canvas.isOpen,
 });
 
 const selected = computed(() => props.canvas.selected.value);
