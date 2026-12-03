@@ -58,7 +58,6 @@ async function drawnPreview(page: Page): Promise<ProbedBlock[] | undefined> {
   return undefined;
 }
 
-/** The component a mockup block stands for on the page: the custom component that builds it, when it names one. */
 function expectedComponent(mockup: ProbedBlock): string | undefined {
   return mockup.builtBy ?? mockup.componentName;
 }

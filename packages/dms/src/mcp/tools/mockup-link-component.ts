@@ -22,7 +22,6 @@ import {
   writeGroupArgument,
 } from "./mockup-support";
 
-/** `node`'s options linked to `component`, or with no link when it is null. */
 function linkedOptions(node: JsonObject, component: string | null) {
   const options = Object.entries(
     isJsonObject(node.options) ? node.options : {},

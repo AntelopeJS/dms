@@ -9,7 +9,7 @@ import {
 /**
  * The custom component that builds the selected Composition on the real
  * page, where it loads the data a composition cannot: a line naming it, and
- * the field that sets, changes or clears the link, one edit each.
+ * the field that sets, changes or clears the link.
  */
 const props = defineProps<{
   /** The component it is built by, when it names one. */

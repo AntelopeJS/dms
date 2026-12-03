@@ -18,7 +18,6 @@ const SETTLE_PAUSE_MS = 500;
 const PROBE_ATTEMPTS = 10;
 const PROBE_INTERVAL_MS = 500;
 const EDGE_TOLERANCE_PX = 1;
-/** The issue a probe reads off a block drawn as an unknown-component notice. */
 const UNKNOWN_COMPONENT = "unknown_component";
 /** Failures that are no fault of the page: a navigation cancelling its requests, and a write the run held back. */
 const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED";

@@ -8,6 +8,7 @@ import {
 } from "../../utils/mockupInspector";
 import {
   builtByOf,
+  COMPOSITION_TYPE,
   customSectionOf,
   linkedComponentOf,
 } from "../../utils/mockupComponents";
@@ -36,9 +37,9 @@ import MockupSketchStatePicker from "./MockupSketchStatePicker.vue";
  * named states; a custom section, a custom zone or a Composition drawing its
  * own tree, converts into a reusable component, and a custom zone that became
  * one names it; a Composition names the custom component that builds it on
- * the real page, and sets that link; with nothing selected, the page's own settings, and the
- * state a custom page is drawn in. A block another viewer is editing says
- * who, and changes nothing.
+ * the real page, and sets that link; with nothing selected, the page's own
+ * settings, and the state a custom page is drawn in. A block another viewer
+ * is editing says who, and changes nothing.
  */
 const props = defineProps<{
   spec: MockupSpecDocument;
@@ -73,7 +74,7 @@ const block = computed(() => props.catalog.get(node.value?.type ?? ""));
 const isSketch = computed(() => node.value?.type === MOCKUP_SKETCH_TYPE);
 const section = computed(() => customSectionOf(node.value));
 const component = computed(() => linkedComponentOf(node.value));
-const isComposition = computed(() => node.value?.type === "Composition");
+const isComposition = computed(() => node.value?.type === COMPOSITION_TYPE);
 const stateNames = computed(() =>
   isSketch.value ? sketchStateNames(node.value?.options?.states) : [],
 );

@@ -15,7 +15,6 @@ interface VueVNode {
       pageId?: string;
       component?: {
         componentName?: string;
-        /** The Vue component the block resolved to; none when no component has its name. */
         component?: object | null;
         options?: {
           issue?: { key?: string };

@@ -2,7 +2,8 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isObjectValue } from "./json";
 import { MOCKUP_SKETCH_TYPE, type MockupSpecNode } from "./mockupSpec";
 
-const COMPOSITION_TYPE = "Composition";
+/** The block type a composition is written as. */
+export const COMPOSITION_TYPE = "Composition";
 
 /** The endpoint that converts a custom section into a reusable component. */
 export const MOCKUP_COMPONENTS_ENDPOINT = "/api/mockup-components";
