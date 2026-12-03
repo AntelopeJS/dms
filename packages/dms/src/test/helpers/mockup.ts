@@ -46,7 +46,12 @@ export function docsExamplesSpecTexts(): string[] {
     .filter(([, example]) => !GetBlockType(example.type)?.controllerArg)
     .map(([key, example], index) => {
       const { width: _width, factory: _factory, ...node } = example;
-      return { id: `example-${index}`, title: key, tree: [node] };
+      return {
+        id: `example-${index}`,
+        title: key,
+        description: key,
+        tree: [node],
+      };
     });
   const specs: string[] = [];
   for (let start = 0; start < pages.length; start += PAGES_PER_SPEC) {

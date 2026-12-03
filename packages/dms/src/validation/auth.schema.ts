@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
 import { passwordSchema } from "./password";
 
@@ -21,7 +22,7 @@ export const authSchema = {
   }),
   login: z.object({
     email: z.string().email(),
-    password: z.string(),
+    password: z.string().transform(normalizePassword),
     keep_login: z.boolean().optional(),
   }),
   oauthCallback: z.object({

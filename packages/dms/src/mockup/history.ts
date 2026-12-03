@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
-import { compileSpec, parseSpec } from "./compile";
+import { compileSpecWithModules } from "./compile-modules";
+import { parseSpec } from "./parse-spec";
 import { MISSING_FILE, parseFsError, writeAtomically } from "./files";
 import type { JsonObject, MockupName } from "./model";
 import { jsonObjectSchema } from "./model";
@@ -325,7 +326,10 @@ export async function recordDiskText(
   at?: Date,
 ): Promise<MockupVersion | undefined> {
   const read = parseSpec(text);
-  if (!read.ok || compileSpec(name, read.spec).issues.length) return undefined;
+  if (!read.ok) return undefined;
+  if ((await compileSpecWithModules(name, read.spec)).issues.length) {
+    return undefined;
+  }
   const spec = jsonObjectSchema.parse(JSON.parse(text));
   return recordVersion(mockupsDir, name, spec, { by: "disk", at });
 }

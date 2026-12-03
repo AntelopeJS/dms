@@ -2,13 +2,21 @@
 import UserIdentity from "./UserIdentity.vue";
 import { useSidebarState } from "./sidebarState";
 import type { DropdownMenuItem } from "@nuxt/ui";
+import {
+  previewPreferences,
+  requestPreviewPage,
+} from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import { SETTINGS_ROOT_PAGE_ID } from "#dms-ui/app/entries/utils/mockupSettings";
 
 interface Props {
   collapsed?: boolean;
+  /** Drawn in a mockup's frame: its Settings entry opens the settings root in the viewer, its theme and language change the frame alone, and no other entry acts. */
+  preview?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   collapsed: false,
+  preview: false,
 });
 
 const LOGOUT_ICON = "i-ph-sign-out-light";
@@ -51,6 +59,21 @@ const isOnSettings = computed(
     route.path.startsWith(`${SETTINGS_ROUTE}/`),
 );
 
+/** In a mockup, a pick changes the preview alone and never the user's settings. */
+const shownColorMode = computed(
+  () => previewPreferences.value?.colorMode.value ?? colorModePreference.value,
+);
+
+function pickColorMode(mode: ColorModePreference): void {
+  if (previewPreferences.value) previewPreferences.value.setColorMode(mode);
+  else if (!props.preview) colorModePreference.value = mode;
+}
+
+function pickLanguage(code: string): void {
+  if (previewPreferences.value) previewPreferences.value.setLocale(code);
+  else if (!props.preview) void changeLanguage(code);
+}
+
 const preferenceItems = computed<DropdownMenuItem[]>(() => [
   {
     label: t("page.settings.appearance.theme_title"),
@@ -58,10 +81,8 @@ const preferenceItems = computed<DropdownMenuItem[]>(() => [
     children: COLOR_MODE_ENTRIES.map((entry) => ({
       label: t(entry.labelKey),
       type: "checkbox" as const,
-      checked: colorModePreference.value === entry.value,
-      onSelect: () => {
-        colorModePreference.value = entry.value;
-      },
+      checked: shownColorMode.value === entry.value,
+      onSelect: () => pickColorMode(entry.value),
     })),
   },
   {
@@ -71,14 +92,43 @@ const preferenceItems = computed<DropdownMenuItem[]>(() => [
       label: language.name,
       type: "checkbox" as const,
       checked: locale.value === language.code,
-      onSelect: () => {
-        void changeLanguage(language.code);
-      },
+      onSelect: () => pickLanguage(language.code),
     })),
   },
 ]);
 
-const menuItems = computed<DropdownMenuItem[][]>(() => [
+/** An entry the mockup's menu draws and nothing acts on. */
+function inertItem(item: DropdownMenuItem): DropdownMenuItem {
+  return { ...item, disabled: true };
+}
+
+/**
+ * The menu in a mockup: the entries are the real menu's. Settings asks the
+ * viewer to open the real settings root, and the theme and language change
+ * the frame alone, through {@link previewPreferences}. The rest are drawn and
+ * change nothing, as in the app's own menu around them.
+ */
+const previewMenuItems = computed<DropdownMenuItem[][]>(() => [
+  ACCOUNT_MENU_ENTRIES.map((entry) =>
+    entry.to === SETTINGS_ROUTE
+      ? {
+          label: t(entry.labelKey),
+          icon: entry.icon,
+          onSelect: () => requestPreviewPage(SETTINGS_ROOT_PAGE_ID),
+        }
+      : inertItem({ label: t(entry.labelKey), icon: entry.icon }),
+  ),
+  preferenceItems.value,
+  [
+    inertItem({
+      label: t("button.logout"),
+      icon: LOGOUT_ICON,
+      color: "error",
+    }),
+  ],
+]);
+
+const dashboardMenuItems = computed<DropdownMenuItem[][]>(() => [
   ACCOUNT_MENU_ENTRIES.map((entry) => ({
     label: t(entry.labelKey),
     icon: entry.icon,
@@ -100,6 +150,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
     },
   ],
 ]);
+
+const menuItems = computed(() =>
+  props.preview ? previewMenuItems.value : dashboardMenuItems.value,
+);
 </script>
 
 <template>
