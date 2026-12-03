@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.25.10
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.9...v0.25.10)
+
+### 🩹 Fixes
+
+- **frontend-vue:** Let a /dms-preview frame mount before its lazy blocks arrive ([#1458](https://github.com/AntelopeJS/dms/pull/1458))
+- **auth:** Accept any non-control character in passwords ([#1455](https://github.com/AntelopeJS/dms/pull/1455))
+- **playground:** Load the Vue layer's $t typing in the playground typecheck ([#1457](https://github.com/AntelopeJS/dms/pull/1457))
+- **e2e:** Keep a restartable port off the ports fetch refuses ([#1459](https://github.com/AntelopeJS/dms/pull/1459))
+- **mockup:** Retry a spec rename a Windows reader holds, and fail the capture read portably ([#1461](https://github.com/AntelopeJS/dms/pull/1461))
+- **frontend-vue:** Render no rich text children when the sanitiser returns null ([#1475](https://github.com/AntelopeJS/dms/pull/1475))
+- **test:** Use translation keys for the tenant lifecycle test refusals ([#1474](https://github.com/AntelopeJS/dms/pull/1474))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1470](https://github.com/AntelopeJS/dms/pull/1470))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.25.9
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.8...v0.25.9)
