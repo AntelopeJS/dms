@@ -332,7 +332,7 @@ export const journeys = [
     id: "the-editor-chrome-follows-the-project-radius",
     frontend: "dev",
     backend: "dev",
-    title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard",
+    title: "the mockup editor's own controls take the project's corner radius, square at 0 and round at 0.5rem, like the rest of the dashboard, each selected segment parallel to its track",
     entryPoint: "/mockup?name=<mockup>, Design system mode, over a design/ that sets ui.radius",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -358,6 +358,8 @@ export const journeys = [
             ctx.holds("the scheme switch's track is twice the unit", followed, JSON.stringify(corners)),
             ctx.equal("the mode switch's track", corners.modesTrack, 2 * unit),
             ctx.equal("the Build button", corners.build, 1.5 * unit),
+            ctx.equal("the scheme switch's selected segment, 3px inside its track", corners.schemeSegment, Math.max(corners.schemeTrack - 3, 0)),
+            ctx.equal("the mode switch's selected segment, 3px inside its track", corners.modesSegment, Math.max(corners.modesTrack - 3, 0)),
           ]);
         }
       } finally {
