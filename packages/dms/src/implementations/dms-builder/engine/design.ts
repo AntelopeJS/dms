@@ -32,6 +32,7 @@ import {
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
+import { withCategoryFallbacks } from "./design-font-stacks";
 import {
   downloadGoogleFonts,
   orphanedGoogleFontFiles,
@@ -428,7 +429,7 @@ export async function updateDesign(
     return invalidConfig(designIssues(requested.designIssues));
   }
   const migration = requested.plan;
-  const plan = planUpdate(
+  const opened =
     migration === undefined
       ? open
       : {
@@ -438,9 +439,19 @@ export async function updateDesign(
             theme: migration.theme,
             tokens: migration.tokens,
           }),
-        },
-    update,
+        };
+  const planned = planUpdate(opened, update);
+  if ("ok" in planned) return planned;
+  const google = await downloadGoogleFonts(
+    planned.googleFamilies,
+    open.files.directory,
   );
+  if (isString(google)) return unsupported(google);
+  const completed = withCategoryFallbacks(
+    update,
+    new Map(google.map(({ family, category }) => [family, category])),
+  );
+  const plan = completed === update ? planned : planUpdate(opened, completed);
   if ("ok" in plan) return plan;
   const fonts = hostedFontsOf(plan.source);
   const fontFiles = await downloadMissingFontFiles(
@@ -449,11 +460,6 @@ export async function updateDesign(
     providedFonts(migration),
   );
   if (isString(fontFiles)) return unsupported(fontFiles);
-  const googleFiles = await downloadGoogleFonts(
-    plan.googleFamilies,
-    open.files.directory,
-  );
-  if (isString(googleFiles)) return unsupported(googleFiles);
   const settled = readDesignFiles();
   if (settled.version !== open.files.version) return staleError(settled);
   const layerStale = layerStaleError(migration, settled.version);
@@ -462,7 +468,7 @@ export async function updateDesign(
     open.files,
     plan,
     fonts,
-    [...fontFiles, ...googleFiles],
+    [...fontFiles, ...google.flatMap(({ files }) => files)],
     migration,
   );
   Logging.Info(

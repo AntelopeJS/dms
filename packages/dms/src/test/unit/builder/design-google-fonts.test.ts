@@ -1,129 +1,23 @@
 import { expect } from "chai";
-import type { DesignUpdate, OpResult } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { expectOk } from "./harness";
 import {
-  createDesignFixture,
   designFileNames,
-  destroyDesignFixture,
-  OP_TIMEOUT,
   readDesignFile,
   writeDesignFile,
 } from "./helpers/design-harness";
-
-const WOFF2 = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(12)]);
-const OFL =
-  "Copyright 2018 The Fraunces Project Authors\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\n";
-const GSTATIC = "https://fonts.gstatic.com/s";
-
-interface Face {
-  subset: string;
-  weight: number;
-  url: string;
-  family?: string;
-  style?: string;
-}
-
-function stylesheet(family: string, faces: Face[]): string {
-  return faces
-    .map(
-      (face) => `/* ${face.subset} */
-@font-face {
-  font-family: '${face.family ?? family}';
-  font-style: ${face.style ?? "normal"};
-  font-weight: ${face.weight};
-  font-display: swap;
-  src: url(${face.url}) format('woff2');
-  unicode-range: U+0000-00FF;
-}
-`,
-    )
-    .join("");
-}
-
-function variableFaces(slug: string): Face[] {
-  return [400, 500, 600, 700].flatMap((weight) =>
-    ["vietnamese", "latin-ext", "latin"].map((subset) => ({
-      subset,
-      weight,
-      url: `${GSTATIC}/${slug}/v38/${subset}.woff2`,
-    })),
-  );
-}
-
-interface Fetched {
-  url: string;
-  userAgent: string | null;
-}
-
-const realFetch = globalThis.fetch;
-let requests: Fetched[] = [];
-
-function serveGoogle(
-  stylesheets: ReadonlyMap<string, string>,
-  respond: (url: string) => Response | undefined = () => undefined,
-): void {
-  requests = [];
-  globalThis.fetch = async (
-    input: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    const url = input instanceof Request ? input.url : String(input);
-    requests.push({
-      url,
-      userAgent: new Headers(init?.headers).get("user-agent"),
-    });
-    const answer = respond(url);
-    if (answer !== undefined) return answer;
-    const { hostname, pathname, searchParams } = new URL(url);
-    if (hostname === "fonts.googleapis.com") {
-      const family = (searchParams.get("family") ?? "").split(":")[0] ?? "";
-      const css = stylesheets.get(family);
-      return css === undefined
-        ? new Response("Font family not found", { status: 400 })
-        : new Response(css);
-    }
-    if (hostname === "raw.githubusercontent.com") {
-      return pathname.endsWith("/OFL.txt")
-        ? new Response(OFL)
-        : new Response("", { status: 404 });
-    }
-    return new Response(new Uint8Array(WOFF2));
-  };
-}
-
-const FRAUNCES = new Map([
-  ["Fraunces", stylesheet("Fraunces", variableFaces("fraunces"))],
-]);
-
-function headingFont(stack: string[] | null): DesignUpdate {
-  return {
-    action: "Set the heading font",
-    tokens: {
-      base: {
-        font: {
-          heading:
-            stack === null ? null : { $type: "fontFamily", $value: stack },
-        },
-      },
-    },
-  };
-}
-
-function refusalOf<T>(result: OpResult<T>): string {
-  return !result.ok && "detail" in result.error ? result.error.detail : "";
-}
-
-function withDesignFixture(this: Mocha.Suite): void {
-  this.timeout(OP_TIMEOUT);
-  beforeEach(() => {
-    createDesignFixture();
-  });
-  afterEach(() => {
-    globalThis.fetch = realFetch;
-    destroyDesignFixture();
-  });
-}
+import {
+  FRAUNCES,
+  GSTATIC,
+  googleRequests,
+  headingFont,
+  OFL,
+  refusalOf,
+  serveGoogle,
+  stylesheet,
+  WOFF2,
+  withDesignFixture,
+} from "./helpers/google-fonts-fake";
 
 describe("fonts a design fetches from Google Fonts", function () {
   withDesignFixture.call(this);
@@ -140,12 +34,14 @@ describe("fonts a design fetches from Google Fonts", function () {
       "fraunces-latin-ext-400-700-normal.woff2",
     ]);
     expect(readDesignFile("fonts/fraunces-OFL.txt")).to.equal(OFL);
-    const [css] = requests;
+    const css = googleRequests().find(({ url }) =>
+      url.startsWith("https://fonts.googleapis.com/"),
+    );
     expect(css?.url).to.equal(
       "https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&display=swap",
     );
     expect(css?.userAgent).to.match(/Chrome\//u);
-    expect(requests.map(({ url }) => url)).to.not.include(
+    expect(googleRequests().map(({ url }) => url)).to.not.include(
       `${GSTATIC}/fraunces/v38/vietnamese.woff2`,
     );
     const { compiled } = expectOk(await GetDesign(), "GetDesign");
@@ -172,7 +68,7 @@ describe("fonts a design fetches from Google Fonts", function () {
       "fraunces-latin-400-normal.woff2",
       "fraunces-latin-ext-400-normal.woff2",
     ]);
-    expect(requests.map(({ url }) => url)).to.include(kit("latin"));
+    expect(googleRequests().map(({ url }) => url)).to.include(kit("latin"));
   });
 
   it("keeps one file per weight of a family that has no variable file", async () => {
@@ -193,7 +89,11 @@ describe("fonts a design fetches from Google Fonts", function () {
       "abril-fatface-latin-400-normal.woff2",
       "abril-fatface-latin-700-normal.woff2",
     ]);
-    expect(requests[0]?.url).to.contain("family=Abril+Fatface:");
+    expect(
+      googleRequests()
+        .map(({ url }) => url)
+        .join(" "),
+    ).to.contain("family=Abril+Fatface:");
   });
 
   it("removes a fetched family's files once no token names it first, and leaves the author's own", async () => {
@@ -227,7 +127,7 @@ describe("fonts the builder refuses to fetch from Google Fonts", function () {
         "is not a family the builder fetches from Google Fonts",
       );
     }
-    expect(requests).to.deep.equal([]);
+    expect(googleRequests()).to.deep.equal([]);
     expect(designFileNames()).to.deep.equal([]);
   });
 
@@ -252,7 +152,9 @@ describe("fonts the builder refuses to fetch from Google Fonts", function () {
       expect(refusalOf(result), url).to.contain(
         "is not an upright WOFF2 file on https://fonts.gstatic.com",
       );
-      expect(requests.map((request) => request.url)).to.not.include(url);
+      expect(googleRequests().map((request) => request.url)).to.not.include(
+        url,
+      );
     }
     const other = { subset: "latin", weight: 400, family: "Other" };
     serveGoogle(
@@ -272,9 +174,9 @@ describe("fonts the builder refuses to fetch from Google Fonts", function () {
   it("refuses a family Google Fonts does not know, or one it cannot reach, and writes nothing", async () => {
     serveGoogle(new Map());
     expect(
-      refusalOf(await UpdateDesign(headingFont(["Helvetica Neue", "serif"]))),
+      refusalOf(await UpdateDesign(headingFont(["Brand Sans Pro", "serif"]))),
     ).to.equal(
-      '"Helvetica Neue" is not a Google Fonts family, and the builder hosts no other font: name a Google Fonts family, or put this one after a font the builder hosts',
+      '"Brand Sans Pro" is not a Google Fonts family, and the builder hosts no other font: name a Google Fonts family, a font the builder hosts or devices carry, or put this one after one of them',
     );
     serveGoogle(new Map(), () => {
       throw new TypeError("fetch failed");
@@ -341,7 +243,7 @@ describe("fonts that ask nothing of Google Fonts", function () {
       "UpdateDesign",
     );
     expect(
-      requests.filter(({ url }) => !url.includes("jsdelivr")),
+      googleRequests().filter(({ url }) => !url.includes("jsdelivr")),
     ).to.deep.equal([]);
   });
 
@@ -380,6 +282,6 @@ describe("fonts that ask nothing of Google Fonts", function () {
       }),
       "UpdateDesign",
     );
-    expect(requests).to.deep.equal([]);
+    expect(googleRequests()).to.deep.equal([]);
   });
 });

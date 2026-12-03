@@ -20,6 +20,11 @@ export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export type { StylesheetPackage } from "./dms-extension";
 export {
+  DEVICE_FONT_FAMILIES,
+  FALLBACK_STACKS,
+  type FontCategory,
+} from "./font-categories";
+export {
   FONT_SUBSET_NAMES,
   FONT_SUBSETS,
   type FontSubset,

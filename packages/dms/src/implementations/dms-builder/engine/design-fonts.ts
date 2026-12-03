@@ -143,19 +143,26 @@ async function boundedBody(
   return Buffer.concat(chunks);
 }
 
-/** Downloads a file of at most `maxBytes`, following no redirect; answers its bytes, or why it could not. */
+/** Downloads a file of at most `maxBytes`, following no redirect, until its own timeout or `signal`; answers its bytes, or why it could not. */
 export async function download(
   url: string,
   {
     headers,
     maxBytes = MAX_FACE_BYTES,
-  }: { headers?: Record<string, string>; maxBytes?: number } = {},
+    signal,
+  }: {
+    headers?: Record<string, string>;
+    maxBytes?: number;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<Buffer | string> {
+  const timeout = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       headers,
       redirect: "error",
-      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      signal:
+        signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
     });
     return response.ok
       ? await boundedBody(response, maxBytes)

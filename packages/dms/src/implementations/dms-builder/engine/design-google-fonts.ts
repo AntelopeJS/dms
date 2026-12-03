@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   type DesignSource,
+  DEVICE_FONT_FAMILIES,
+  type FontCategory,
   FONT_SUBSET_NAMES,
   type FontSubset,
   type GoogleFontFace,
@@ -21,9 +23,23 @@ import {
   httpFailure,
   licenseProblem,
 } from "./design-fonts";
+import { z } from "zod";
 import { isString } from "./scalar-guards";
 
 const STYLESHEET_URL = "https://fonts.googleapis.com/css2";
+const METADATA_URL = "https://fonts.google.com/metadata/fonts";
+const MAX_METADATA_BYTES = 512 * 1024;
+const METADATA_PREFIX = ")]}'";
+const MAX_FAMILIES = 3;
+const DEADLINE_MS = 30_000;
+const CATEGORIES = new Map<string, FontCategory>([
+  ["Serif", "serif"],
+  ["Sans Serif", "sans-serif"],
+  ["Display", "sans-serif"],
+  ["Monospace", "monospace"],
+  ["Handwriting", "cursive"],
+]);
+const METADATA = z.object({ category: z.string() });
 const FACE_HOST = "fonts.gstatic.com";
 const LICENSE_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl";
 const WEIGHTS = "400;500;600;700";
@@ -63,9 +79,11 @@ function knownFamilies(dms: readonly DesignSource[]): Set<string> {
     ),
   );
   return new Set(
-    [...families, ...HOSTED_FONTS.map((font) => font.family)].map((family) =>
-      family.toLowerCase(),
-    ),
+    [
+      ...families,
+      ...HOSTED_FONTS.map((font) => font.family),
+      ...DEVICE_FONT_FAMILIES,
+    ].map((family) => family.toLowerCase()),
   );
 }
 
@@ -82,7 +100,8 @@ function hasFaces(family: string, designDirectory: string): boolean {
 /**
  * The families an update asks the builder to fetch from Google Fonts: the
  * leading family a `fontFamily` token takes in this update, unless the DMS
- * ships or hosts it, or its files are already in `design/fonts/`. A token
+ * ships or hosts it, devices carry it, or its files are already in
+ * `design/fonts/`. A token
  * that keeps its family asks for nothing, so a design that names a font only
  * the device has keeps updating.
  */
@@ -175,48 +194,102 @@ function licenseUrl(family: string): string {
   return `${LICENSE_URL}/${family.toLowerCase().replaceAll(" ", "")}/OFL.txt`;
 }
 
-async function fetchFamily(
-  family: string,
-  directory: string,
-): Promise<DownloadedFontFile[] | string> {
-  if (!isGoogleFontFamilyName(family)) {
-    return `"${family}" is not a family the builder fetches from Google Fonts: a name of letters, digits and single spaces, at most 64 characters`;
+/** A Google Fonts family fetched into `design/fonts/`: its files and the category Google gives it. */
+export interface FetchedFamily {
+  readonly family: string;
+  readonly category: FontCategory;
+  readonly files: readonly DownloadedFontFile[];
+}
+
+function unknownFamily(family: string): string {
+  return `"${family}" is not a Google Fonts family, and the builder hosts no other font: name a Google Fonts family, a font the builder hosts or devices carry, or put this one after one of them`;
+}
+
+function networkFailure(family: string, what: string, reason: string): string {
+  return `${family}: ${what} (${reason}). Update the design again once the network is back, or pick another font`;
+}
+
+function categoryOf(metadata: Buffer): FontCategory {
+  const text = metadata.toString("utf8");
+  const json = text.startsWith(METADATA_PREFIX)
+    ? text.slice(METADATA_PREFIX.length)
+    : text;
+  try {
+    const parsed = METADATA.safeParse(JSON.parse(json));
+    return (
+      (parsed.success && CATEGORIES.get(parsed.data.category)) || "sans-serif"
+    );
+  } catch {
+    return "sans-serif";
   }
-  const failure = (what: string, reason: string) =>
-    `${family}: ${what} ${reason}. Update the design again once the network is back, or pick another font`;
-  const stylesheet = await download(stylesheetUrl(family), {
-    headers: { "user-agent": WOFF2_BROWSER_AGENT },
-    maxBytes: MAX_STYLESHEET_BYTES,
-  });
-  if (stylesheet === httpFailure(400)) {
-    return `"${family}" is not a Google Fonts family, and the builder hosts no other font: name a Google Fonts family, or put this one after a font the builder hosts`;
+}
+
+async function familyFaces(
+  family: string,
+  signal: AbortSignal,
+): Promise<{ faces: FaceSource[]; category: FontCategory } | string> {
+  const [metadata, stylesheet] = await Promise.all([
+    download(`${METADATA_URL}/${encodeURIComponent(family)}`, {
+      maxBytes: MAX_METADATA_BYTES,
+      signal,
+    }),
+    download(stylesheetUrl(family), {
+      headers: { "user-agent": WOFF2_BROWSER_AGENT },
+      maxBytes: MAX_STYLESHEET_BYTES,
+      signal,
+    }),
+  ]);
+  if (metadata === httpFailure(404) || stylesheet === httpFailure(400)) {
+    return unknownFamily(family);
   }
   if (isString(stylesheet)) {
-    return failure(
+    return networkFailure(
+      family,
       "the Google Fonts stylesheet could not be read",
-      `(${stylesheet})`,
+      stylesheet,
     );
   }
   const faces = faceSources(family, stylesheet.toString("utf8"));
   if (isString(faces)) return faces;
-  const license = await download(licenseUrl(family));
+  return {
+    faces,
+    category: isString(metadata) ? "sans-serif" : categoryOf(metadata),
+  };
+}
+
+async function fetchFamily(
+  family: string,
+  directory: string,
+  signal: AbortSignal,
+): Promise<FetchedFamily | string> {
+  if (!isGoogleFontFamilyName(family)) {
+    return `"${family}" is not a family the builder fetches from Google Fonts: a name of letters, digits and single spaces, at most 64 characters`;
+  }
+  const found = await familyFaces(family, signal);
+  if (isString(found)) return found;
+  const license = await download(licenseUrl(family), { signal });
   if (license === httpFailure(404)) {
     return `${family} is not under the SIL Open Font License, so the builder does not host it: pick another font`;
   }
   if (isString(license)) {
-    return failure("its license could not be downloaded", `(${license})`);
+    return networkFailure(
+      family,
+      "its license could not be downloaded",
+      license,
+    );
   }
   const licenseIssue = licenseProblem(license);
   if (licenseIssue !== undefined)
     return `${family}: its license ${licenseIssue}`;
   const files = await Promise.all(
-    faces.map(async (face): Promise<DownloadedFontFile | string> => {
+    found.faces.map(async (face): Promise<DownloadedFontFile | string> => {
       const name = googleFontFileName(family, face);
-      const bytes = await download(face.url);
+      const bytes = await download(face.url, { signal });
       if (isString(bytes)) {
-        return failure(
+        return networkFailure(
+          family,
           `${name} could not be downloaded from ${FACE_HOST}`,
-          `(${bytes})`,
+          bytes,
         );
       }
       const problem = faceProblem(bytes);
@@ -227,31 +300,44 @@ async function fetchFamily(
   );
   const refusal = files.find(isString);
   if (refusal !== undefined) return refusal;
-  return [
-    ...files.filter((file): file is DownloadedFontFile => !isString(file)),
-    {
-      filePath: path.join(directory, googleFontLicenseName(family)),
-      bytes: license,
-    },
-  ];
+  return {
+    family,
+    category: found.category,
+    files: [
+      ...files.filter((file): file is DownloadedFontFile => !isString(file)),
+      {
+        filePath: path.join(directory, googleFontLicenseName(family)),
+        bytes: license,
+      },
+    ],
+  };
 }
 
 /**
  * Fetches each family from Google Fonts into `design/fonts/`: its Latin and
  * Latin Extended upright faces at the weights the DMS uses, WOFF2 files from
- * fonts.gstatic.com only, and its SIL Open Font License. Answers the files to
- * write, or why the first family that cannot be hosted cannot.
+ * fonts.gstatic.com only, its SIL Open Font License, and its category. At
+ * most three families, within one deadline for them all. Answers what was
+ * fetched, or why the first family that cannot be hosted cannot.
  */
 export async function downloadGoogleFonts(
   families: readonly string[],
   designDirectory: string,
-): Promise<DownloadedFontFile[] | string> {
+  { deadlineMs = DEADLINE_MS }: { deadlineMs?: number } = {},
+): Promise<FetchedFamily[] | string> {
+  if (families.length > MAX_FAMILIES) {
+    return `This update names ${families.length} new fonts the builder would fetch (${families.join(", ")}); it fetches at most ${MAX_FAMILIES} Google Fonts families in one update: set the others in another update`;
+  }
   const directory = path.join(designDirectory, FONT_DIRECTORY);
-  const fetched: DownloadedFontFile[] = [];
+  const deadline = AbortSignal.timeout(deadlineMs);
+  const fetched: FetchedFamily[] = [];
   for (const family of families) {
-    const files = await fetchFamily(family, directory);
-    if (isString(files)) return files;
-    fetched.push(...files);
+    const answer = await fetchFamily(family, directory, deadline);
+    if (deadline.aborted) {
+      return `${family}: Google Fonts did not answer within ${deadlineMs / 1000} s. Update the design again later, or pick another font`;
+    }
+    if (isString(answer)) return answer;
+    fetched.push(answer);
   }
   return fetched;
 }
