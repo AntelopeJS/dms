@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   flush,
   mockupPage,
@@ -51,7 +52,10 @@ const WHITE_ON_PRIMARY_LIGHT = {
   },
 };
 
-async function mount(design = fakeDesign()): Promise<void> {
+async function mount(
+  design = fakeDesign(),
+  issues: MockupState["issues"] = [],
+): Promise<void> {
   const spec = mockupSpec();
   runtime = stubMockupRuntime({
     design,
@@ -70,6 +74,7 @@ async function mount(design = fakeDesign()): Promise<void> {
           paths: { "block-0": "/pages/1/tree/0", "block-1": "/pages/1/tree/1" },
         }),
       ],
+      issues,
       warnings: [
         {
           path: "/pages/1/tree/1/options/html",
@@ -94,6 +99,17 @@ afterEach(() => {
 });
 
 describe("the Health badge and panel", () => {
+  it("turns red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {
+    await mount(fakeDesign(), [
+      { path: "/pages/0/title", message: "Required" },
+    ]);
+
+    const badge = find("[data-dms-mockup-health]");
+    expect(badge?.getAttribute("color")).toBe("error");
+    expect(badge?.getAttribute("icon")).toBe("i-ph-x-circle");
+    expect(badge?.textContent).toContain("dms.mockup.health.count 2");
+  });
+
   it("counts the spec's warning, lists it, and Go to opens its page with its block selected (fails when the count, the list or the go-to is wrong)", async () => {
     await mount();
 

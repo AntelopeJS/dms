@@ -48,10 +48,15 @@ const {
 } = props.workbench;
 const { focusWarning } = props.workbench.frame;
 const isBuilding = computed(() => runs.isRunning("build"));
+const HEALTH_LOOK = {
+  error: { color: "error", icon: "i-ph-x-circle" },
+  warning: { color: "warning", icon: "i-ph-warning" },
+  success: { color: "success", icon: "i-ph-check-circle" },
+} as const;
 /** Issues are errors, which the compiler cannot build; any other finding is not clean yet either, so Health is not green. */
-const healthColor = computed(() => {
-  if (issues.value.length) return "error";
-  return health.count.value ? "warning" : "success";
+const healthLook = computed(() => {
+  if (issues.value.length) return HEALTH_LOOK.error;
+  return health.count.value ? HEALTH_LOOK.warning : HEALTH_LOOK.success;
 });
 const exportLabel = computed(() => {
   const progress = pdf.progress.value;
@@ -183,10 +188,10 @@ function panelItem(
       <MockupShortcutTip :label="t('dms.mockup.health.hint')">
         <UButton
           size="sm"
-          :color="healthColor"
+          :color="healthLook.color"
           variant="subtle"
           class="shrink-0"
-          :icon="health.count.value ? 'i-ph-warning' : 'i-ph-check-circle'"
+          :icon="healthLook.icon"
           :aria-pressed="health.isOpen.value"
           data-dms-mockup-health
           @click="health.isOpen.value = !health.isOpen.value"
