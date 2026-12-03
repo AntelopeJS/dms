@@ -16,8 +16,9 @@ const FALLBACKS: Record<FontSlot, readonly string[]> = {
 /**
  * The font of one slot: the DMS default (for headings, the body font), the
  * fonts the builder hosts for text, the system stack, or any Google Fonts
- * family typed in, which the builder fetches into `design/fonts/`. A pick
- * writes the font with a fallback stack after it.
+ * family typed in, which the builder fetches into `design/fonts/`. A hosted
+ * or Google font is written alone, and the builder adds the fallbacks of its
+ * category.
  */
 const props = defineProps<{
   font: FontSlot;
@@ -43,7 +44,7 @@ const stacks = computed(() => {
   return new Map<string, readonly string[]>([
     ...[...new Set(families)].map((family): [string, readonly string[]] => [
       family,
-      [family, ...FALLBACKS[props.font]],
+      [family],
     ]),
     [SYSTEM_ID, FALLBACKS[props.font]],
   ]);
@@ -99,7 +100,7 @@ watch(
 function useTyped(): void {
   const family = typed.value.trim().replace(/\s+/g, " ");
   if (family === "") return;
-  emit("pick", [family, ...FALLBACKS[props.font]]);
+  emit("pick", [family]);
 }
 </script>
 

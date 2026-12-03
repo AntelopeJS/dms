@@ -253,7 +253,7 @@ describe("the heading font picked in the Design system mode", () => {
     await settle();
   }
 
-  it("follows the body until set, and writes a Google family typed for it as font.heading with a fallback stack (fails when headings have no slot of their own, or the typed family is dropped)", async () => {
+  it("follows the body until set, and writes a Google family typed for it as font.heading alone, which the builder completes with its category's fallbacks (fails when headings have no slot of their own, the typed family is dropped, or a sans-serif stack is written for it)", async () => {
     await openDesign();
     expect(fontSelect("heading").value).toBe("default");
     expect(
@@ -269,7 +269,7 @@ describe("the heading font picked in the Design system mode", () => {
           font: {
             heading: {
               $type: "fontFamily",
-              $value: ["Fraunces", "ui-sans-serif", "system-ui", "sans-serif"],
+              $value: ["Fraunces"],
             },
           },
         },
