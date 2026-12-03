@@ -4,7 +4,10 @@ import EmptyLayoutBrand from "../build/components/layout/EmptyLayoutBrand.vue";
 import LayoutFooter from "../build/components/layout/LayoutFooter.vue";
 import PreviewTopBar from "../build/components/layout/PreviewTopBar.vue";
 import { useSidebarState } from "../build/components/layout/sidebarState";
+import MockupTenantBanner from "#dms-ui/app/entries/components/block-preview/MockupTenantBanner";
 import SettingsShell from "../build/components/pages/settings/shell/SettingsShell.vue";
+import { previewSettingsNav } from "../build/composables/settings/useSettingsNavigation";
+import BlockPreviewSketch from "#dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewHeader,
@@ -46,6 +49,8 @@ const EMPTY_STAGE_CLASS = "bg-muted relative isolate flex flex-1 flex-col";
 /** `FormPageLayout`'s readable column, the width of `UContainer`. */
 const READABLE_COLUMN_CLASS = "mx-auto w-full max-w-(--ui-container)";
 
+const settingsNav = computed(() => previewSettingsNav(previewNavigation.value));
+
 const mainClass = computed(() =>
   frame.value.fillHeight || !frame.value.dashboard
     ? FLEX_COLUMN_CLASS
@@ -55,9 +60,21 @@ const stageClass = computed(() => {
   if (!frame.value.dashboard) return EMPTY_STAGE_CLASS;
   return frame.value.fillHeight ? PAGE_FILL_HEIGHT_CLASSES.column : undefined;
 });
+/** What holds the page's column and a custom layout's aside, side by side. */
+const BODY_ROW_CLASS = "flex min-h-0 items-start gap-4";
+const customHeader = computed(() => frame.value.custom?.header);
+const customAside = computed(() => frame.value.custom?.aside);
+const customFooter = computed(() => frame.value.custom?.footer);
+const bodyClass = computed(() => {
+  if (customAside.value) {
+    return [BODY_ROW_CLASS, frame.value.fillHeight && "flex-1"];
+  }
+  return frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column;
+});
 const columnClass = computed(() => [
   !frame.value.fullWidth && READABLE_COLUMN_CLASS,
   frame.value.fillHeight && PAGE_FILL_HEIGHT_CLASSES.column,
+  customAside.value && "min-w-0 flex-1",
 ]);
 </script>
 
@@ -81,6 +98,10 @@ const columnClass = computed(() => [
         v-if="previewNavigation && frame.dashboard"
         :title="previewHeader?.title ?? previewNavigation.title ?? ''"
       />
+      <MockupTenantBanner
+        v-if="previewNavigation?.workspace"
+        :workspace="previewNavigation.workspace"
+      />
       <div :class="stageClass" data-dms-preview-stage>
         <EmptyLayoutBrand
           v-if="!frame.dashboard"
@@ -88,13 +109,39 @@ const columnClass = computed(() => [
           inert
           data-dms-preview-brand
         />
-        <div :class="columnClass">
-          <SettingsShell
-            :nav="frame.settings ? 'inert' : 'none'"
-            :fill-height="frame.fillHeight"
+        <div v-if="customHeader" data-dms-preview-layout-header>
+          <BlockPreviewSketch :sketch="customHeader" />
+        </div>
+        <div :class="bodyClass" data-dms-preview-layout-body>
+          <aside
+            v-if="customAside?.side === 'start'"
+            class="shrink-0"
+            :style="{ width: `${customAside.width}px` }"
+            data-dms-preview-layout-aside
           >
-            <slot />
-          </SettingsShell>
+            <BlockPreviewSketch :sketch="customAside" />
+          </aside>
+          <div :class="columnClass">
+            <SettingsShell
+              :nav="frame.settings ? 'live' : 'none'"
+              :fill-height="frame.fillHeight"
+              :groups="settingsNav?.groups"
+              :active="settingsNav?.active"
+            >
+              <slot />
+            </SettingsShell>
+          </div>
+          <aside
+            v-if="customAside?.side === 'end'"
+            class="shrink-0"
+            :style="{ width: `${customAside.width}px` }"
+            data-dms-preview-layout-aside
+          >
+            <BlockPreviewSketch :sketch="customAside" />
+          </aside>
+        </div>
+        <div v-if="customFooter" class="mt-auto" data-dms-preview-layout-footer>
+          <BlockPreviewSketch :sketch="customFooter" />
         </div>
         <div v-if="frame.footer" inert class="mt-auto" data-dms-preview-footer>
           <LayoutFooter />

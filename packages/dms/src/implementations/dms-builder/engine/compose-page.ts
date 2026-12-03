@@ -35,7 +35,7 @@ import {
   stageBlock,
   staticPropertyNames,
 } from "./ops";
-import { stagePage } from "./ops-blocks";
+import { pageDescriptionWarnings, stagePage } from "./ops-blocks";
 import { isIdentifier, parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
 import { requestIssues } from "./request-targets";
@@ -362,7 +362,7 @@ function write(
     target,
     agent: opts?.agent === true,
     issues: [],
-    warnings: [],
+    warnings: input.create ? pageDescriptionWarnings(input.create) : [],
     added: [],
   };
   try {

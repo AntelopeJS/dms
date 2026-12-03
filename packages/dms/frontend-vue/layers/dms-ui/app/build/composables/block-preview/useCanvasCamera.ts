@@ -14,14 +14,13 @@ import {
   revealCamera,
   zoomAt,
   zoomFloor,
+  ZOOM_STEP,
   type OverviewCamera,
   type OverviewFrame,
   type ViewportPoint,
   type ViewportSize,
 } from "../../utils/mockupOverview";
 import type { ClientPoint } from "./useMockupPins";
-
-const ZOOM_STEP = 1.5;
 
 const EASE_MS = 220;
 
@@ -119,7 +118,8 @@ function useViewport() {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
     attach: (next: Element | null) => {
-      element.value = next instanceof HTMLElement ? next : undefined;
+      element.value =
+        next !== null && next instanceof HTMLElement ? next : undefined;
     },
     middle: (): ViewportPoint => ({
       x: size.value.width / 2,
