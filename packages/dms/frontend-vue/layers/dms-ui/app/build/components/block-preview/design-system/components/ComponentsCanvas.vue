@@ -53,8 +53,7 @@ const offscreen = defineModel<number>("offscreen", { default: 0 });
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
-const worldStyle = computed(() => ({
-  ...surface.binding.value.style,
+const reachTint = computed(() => ({
   "--dms-reach-tint": surface.binding.value.class.dark ? "16%" : "20%",
 }));
 
@@ -159,6 +158,8 @@ function isDimmed(card: Card): boolean {
     role="region"
     class="bg-muted absolute inset-0 touch-none overflow-clip outline-none select-none"
     :aria-label="t(`${K}.canvas_label`)"
+    :class="surface.binding.value.class"
+    :style="surface.binding.value.style"
     data-dms-components-viewport
     data-dms-design-components
     @pointerdown="onPointerDown"
@@ -170,8 +171,7 @@ function isDimmed(card: Card): boolean {
     <div
       ref="world"
       class="dms-components-world absolute top-0 left-0 origin-top-left"
-      :class="surface.binding.value.class"
-      :style="worldStyle"
+      :style="reachTint"
       data-dms-components-world
       data-dms-design-surface
     >
