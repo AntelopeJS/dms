@@ -4,6 +4,7 @@ import type { IconWellTone } from "../../../components/icon-well/IconWell.vue";
 import { DMS_TONE_TEXT } from "../../utils/tone";
 import { DMS_CARD } from "../../atoms/card";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import type { Tone } from "#dms-core/app/types/tone";
 
 export type StatCellSize = "md" | "sm";
@@ -87,6 +88,7 @@ const { t } = useI18n();
     :is="props.to ? 'DmsAutoLink' : 'div'"
     :to="props.to"
     :class="cellClass"
+    v-bind="isMd ? atomMarker({ card: 'default' }) : {}"
   >
     <template v-if="isMd">
       <USkeleton

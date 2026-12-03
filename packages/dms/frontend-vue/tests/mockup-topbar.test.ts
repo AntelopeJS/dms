@@ -37,7 +37,7 @@ describe("the top bar", () => {
     await viewer.say({ type: "ready" });
   }
 
-  it("holds the way back and the title on the left, the Pages / Database switch in the middle, and Preview, Export PDF, Build it and the menu on the right, with no undo, redo or comment (fails when a control stays in its old place or the switch is not centered)", async () => {
+  it("holds the way back and the title on the left, the Pages / Database / Components / Design system switch in the middle, and Preview, Export PDF, Build it and the menu on the right, with no undo, redo or comment (fails when a control stays in its old place or the switch is not centered)", async () => {
     await mountBuilder();
     const bar = defined(find("[data-dms-mockup-topbar]"));
     const [left, middle, right] = [...bar.children];
@@ -50,7 +50,12 @@ describe("the top bar", () => {
       [...(middle?.querySelectorAll('[role="radio"]') ?? [])].map((segment) =>
         segment.getAttribute("aria-label"),
       ),
-    ).toEqual(["dms.mockup.view_pages", "dms.mockup.view_database"]);
+    ).toEqual([
+      "dms.mockup.view_pages",
+      "dms.mockup.view_database",
+      "dms.mockup.mode_components",
+      "dms.mockup.mode_design",
+    ]);
     for (const control of ["preview-toggle", "export-pdf", "build", "more"]) {
       expect(
         right?.querySelector(`[data-dms-mockup-${control}]`),

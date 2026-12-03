@@ -43,6 +43,7 @@ import {
   type PreviewColorMode,
 } from "./previewNavigation";
 import { createSwapHold } from "./previewSwapHold";
+import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -434,14 +435,19 @@ function pressOutsideMenus(): void {
   document.documentElement.dispatchEvent(press);
 }
 
+function onPress(event: PointerEvent): void {
+  if (dismissPresses.has(event)) return;
+  postToParent(previewPressMessage(event.button));
+}
+
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
- * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, or always for the
- * mockup viewer's page frame, it also reports where each block sits; while inspecting,
- * the text a double-click lands on. A theme or a
- * language the preview's user menu picks ({@link previewPreferences}) wins
- * over the parent's, in the preview alone.
+ * the parent window, applies the theme, the locale and the CSS variables a
+ * `variables` message hands it, and reports `ready`, each height change and
+ * errors back to it. While inspecting, or always for the mockup viewer's page
+ * frame, it also reports where each block sits; while inspecting, the text a
+ * double-click lands on. A theme or a language the preview's user menu picks
+ * ({@link previewPreferences}) wins over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
@@ -473,7 +479,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
-    onSelect: (path) => postToParent(previewSelectMessage(path)),
+    onSelect: (path, atom) => postToParent(previewSelectMessage(path, atom)),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,
@@ -515,17 +521,15 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
+    hello: () => postToParent(previewReadyMessage()),
+    variables: (message) => {
+      if (message.type === "variables") applyVariables(message.variables);
+    },
   };
 
   function onObserved(): void {
     reportLayout();
   }
-
-  const onPress = (event: PointerEvent) => {
-    if (!dismissPresses.has(event)) {
-      postToParent(previewPressMessage(event.button));
-    }
-  };
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;

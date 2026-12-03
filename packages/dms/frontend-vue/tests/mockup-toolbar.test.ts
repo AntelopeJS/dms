@@ -14,6 +14,7 @@ import {
   type MountedViewer,
 } from "./helpers/mockup-runtime";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import type { MockupSettings } from "../layers/dms-ui/app/entries/utils/mockupSettings";
 
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
@@ -54,12 +55,6 @@ async function rename(title: string): Promise<void> {
   await saved();
 }
 
-/** Lets the observer of the `<html>` class tell the viewer the dashboard changed its color mode. */
-async function colorModeApplied(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await flush();
-}
-
 afterEach(() => {
   viewer.unmount();
   vi.unstubAllGlobals();
@@ -83,26 +78,21 @@ describe("the toolbar of a page in builder mode", () => {
       "[data-dms-mockup-viewer-toolbar]",
     );
     expect(toolbars).toHaveLength(1);
-    const placed = defined(toolbars[0]);
-    for (const centered of [
-      "absolute",
-      "bottom-4",
-      "left-1/2",
-      "-translate-x-1/2",
-    ])
+    const placed = defined(toolbars[0]?.closest("[data-dms-canvas-tools]"));
+    for (const centered of ["absolute", "bottom-4", "justify-center"])
       expect(placed.classList.contains(centered)).toBe(true);
     for (const control of [
-      "undo",
-      "redo",
-      "comment",
-      "theme",
-      "overview-zoom-out",
-      "overview-zoom-level",
-      "overview-zoom-in",
-      "overview-fit",
+      "mockup-undo",
+      "mockup-redo",
+      "mockup-comment",
+      "canvas-scheme",
+      "mockup-overview-zoom-out",
+      "mockup-overview-zoom-level",
+      "mockup-overview-zoom-in",
+      "mockup-overview-fit",
     ]) {
       expect(
-        toolbars[0]?.querySelector(`[data-dms-mockup-${control}]`),
+        toolbars[0]?.querySelector(`[data-dms-${control}]`),
         control,
       ).not.toBeNull();
     }
@@ -151,7 +141,7 @@ describe("the toolbar of a page in builder mode", () => {
     expect(find('[data-dms-mockup-banner="comment"]')).toBeNull();
   });
 
-  it("switches the dashboard's color mode, and has the open page drawn again in the other theme (fails when the button changes nothing, or the frame keeps the theme it was first drawn in)", async () => {
+  it("switches the canvas between light and dark, and has the open page drawn again in the other theme, leaving the dashboard's color mode alone (fails when the button changes nothing, the frame keeps the theme it was first drawn in, or the dashboard switches too)", async () => {
     runtime = stubMockupRuntime();
     viewer = await mountViewer();
     const unthemed = { ...mockupPage(), options: { locale: "fr" } };
@@ -159,20 +149,61 @@ describe("the toolbar of a page in builder mode", () => {
     await viewer.say({ type: "ready" });
     const themeOf = () => rendered(viewer.posted).at(-1)?.theme;
     expect(themeOf()).toBe("light");
-    expect(pressed("[data-dms-mockup-theme]")).toBe("false");
+    expect(pressed("[data-dms-canvas-scheme]")).toBe("false");
 
-    await click("[data-dms-mockup-theme]");
-    await colorModeApplied();
+    await click("[data-dms-canvas-scheme]");
 
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(pressed("[data-dms-mockup-theme]")).toBe("true");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(pressed("[data-dms-canvas-scheme]")).toBe("true");
     expect(themeOf()).toBe("dark");
 
-    await click("[data-dms-mockup-theme]");
-    await colorModeApplied();
+    await click("[data-dms-canvas-scheme]");
 
-    expect(pressed("[data-dms-mockup-theme]")).toBe("false");
+    expect(pressed("[data-dms-canvas-scheme]")).toBe("false");
     expect(themeOf()).toBe("light");
+  });
+});
+
+const PROJECT_SETTINGS: MockupSettings = {
+  menu: {
+    id: "settings",
+    fullId: "settings",
+    fullSlug: "/settings",
+    displayName: "Settings",
+    layoutUrl: "/settings",
+    children: {},
+    childrenOrders: [],
+  },
+  pages: [
+    {
+      id: "settings",
+      title: "Settings",
+      api: "/dms/pages/settings",
+      components: [],
+    },
+  ],
+};
+
+describe("the toolbar of a mockup with no pages", () => {
+  it("stays hidden over the empty state in Pages, though the project brings its settings pages, and shows in the Design system (fails when zoom and fit float over a canvas with nothing on it)", async () => {
+    runtime = stubMockupRuntime({ spec: { ...mockupSpec(), pages: [] } });
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({ pages: [], settings: PROJECT_SETTINGS }),
+    );
+    await viewer.say({ type: "ready" });
+    await flush();
+
+    expect(find("[data-dms-mockup-empty]")).not.toBeNull();
+    expect(find("[data-dms-canvas-tools]")).toBeNull();
+
+    await click(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    );
+    expect(
+      find('[data-dms-mockup-mode-view="design"] [data-dms-canvas-tools]'),
+    ).not.toBeNull();
   });
 });
 
@@ -196,7 +227,9 @@ describe("the toolbar of the explorer", () => {
       ),
     ).toBe("overview");
     expect(
-      find("[data-dms-mockup-viewer-toolbar]")?.classList.contains("bottom-4"),
+      find("[data-dms-mockup-viewer-toolbar]")
+        ?.closest("[data-dms-canvas-tools]")
+        ?.classList.contains("bottom-4"),
     ).toBe(true);
   });
 
@@ -230,13 +263,12 @@ describe("the toolbar of the explorer", () => {
     expect(find('[data-dms-mockup-banner="comment"]')).not.toBeNull();
   });
 
-  it("switches the dashboard's color mode from the Overview too (fails when the toolbar's theme button is wired to the open page alone)", async () => {
+  it("switches the canvas's scheme from the Overview too (fails when the toolbar's scheme button is wired to the open page alone)", async () => {
     await mountExplorer();
 
-    await click("[data-dms-mockup-theme]");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await click("[data-dms-canvas-scheme]");
 
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(pressed("[data-dms-mockup-theme]")).toBe("true");
+    expect(pressed("[data-dms-canvas-scheme]")).toBe("true");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });

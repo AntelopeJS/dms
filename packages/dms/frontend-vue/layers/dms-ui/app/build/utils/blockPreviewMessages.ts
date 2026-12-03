@@ -9,6 +9,7 @@ import {
   type PreviewNavigation,
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
+import { parsePreviewAtom, type PreviewAtom } from "./previewAtom";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
@@ -35,9 +36,21 @@ import {
   type PreviewCaptureAnswer,
   type PreviewCaptureRequestMessage,
 } from "./blockPreviewCapture";
+import {
+  isVariablesMessage,
+  type PreviewVariablesMessage,
+} from "./blockPreviewVariables";
+import {
+  isDismissMessage,
+  isHelloMessage,
+  type PreviewDismissMessage,
+  type PreviewHelloMessage,
+} from "./blockPreviewSignals";
 
 export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
+export * from "./blockPreviewVariables";
+export * from "./blockPreviewSignals";
 
 export { isPreviewNavigation } from "./blockPreviewNavigation";
 export type {
@@ -137,23 +150,15 @@ export interface PreviewMinHeightMessage {
   height: number;
 }
 
-/**
- * Parent → iframe: the pointer was pressed in the parent's document, outside
- * the frame, which the frame's own document never sees. The frame closes the
- * menus and popovers it holds open, as a press of its own outside them would.
- */
-export interface PreviewDismissMessage {
-  channel: typeof PREVIEW_CHANNEL;
-  type: "dismiss";
-}
-
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
   | PreviewMinHeightMessage
   | PreviewDismissMessage
-  | PreviewCaptureRequestMessage;
+  | PreviewCaptureRequestMessage
+  | PreviewHelloMessage
+  | PreviewVariablesMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -195,6 +200,8 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
+  /** The innermost atom of the Components canvas the click landed on in that block. */
+  atom?: PreviewAtom;
 }
 
 /** Where one block of the preview sits. */
@@ -383,16 +390,6 @@ function isMinHeightMessage(
   );
 }
 
-function isDismissMessage(
-  value: Parameters<typeof isRecord>[0],
-): value is PreviewDismissMessage {
-  return (
-    isRecord(value) &&
-    value.channel === PREVIEW_CHANNEL &&
-    value.type === "dismiss"
-  );
-}
-
 /**
  * The preview message `data` is, or undefined for anything else posted to the
  * window (another channel, a malformed tree): the page ignores those.
@@ -405,7 +402,9 @@ export function parsePreviewMessage(
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
     isDismissMessage(data) ||
-    isCaptureRequestMessage(data)
+    isCaptureRequestMessage(data) ||
+    isHelloMessage(data) ||
+    isVariablesMessage(data)
     ? data
     : undefined;
 }
@@ -430,8 +429,16 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  atom?: PreviewAtom,
+): PreviewSelectMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "select",
+    path,
+    ...(atom && { atom }),
+  };
 }
 
 export function previewLayoutMessage(
@@ -504,10 +511,6 @@ export function previewInspectMessage(enabled: boolean): PreviewInspectMessage {
   return { channel: PREVIEW_CHANNEL, type: "inspect", enabled };
 }
 
-export function previewDismissMessage(): PreviewDismissMessage {
-  return { channel: PREVIEW_CHANNEL, type: "dismiss" };
-}
-
 export function previewMinHeightMessage(
   height: number,
 ): PreviewMinHeightMessage {
@@ -534,6 +537,7 @@ interface PostedFields {
   x?: JsonValue;
   y?: JsonValue;
   renderId?: JsonValue;
+  atom?: JsonValue;
 }
 
 /** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
@@ -556,8 +560,10 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
+  select: ({ path, atom }) =>
+    isString(path)
+      ? previewSelectMessage(path, parsePreviewAtom(atom))
+      : undefined,
   layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
     if (!parsed || (renderId !== undefined && !isNumber(renderId))) {

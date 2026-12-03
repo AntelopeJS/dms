@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import type { Component } from "vue";
 import { Popover } from "reka-ui/namespaced";
 import TableMenuRoot from "./MenuRoot.vue";
@@ -94,7 +95,10 @@ const uiTableMenu = computed(() => uiTableMenuVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenu.root()">
+  <div
+    :class="uiTableMenu.root()"
+    v-bind="atomMarker({ tableMenu: 'default' })"
+  >
     <Popover.Arrow :class="uiTableMenu.arrow()" />
 
     <header :class="uiTableMenu.header()">

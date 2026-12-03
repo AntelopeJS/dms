@@ -500,15 +500,13 @@ describe("stack values written into style", () => {
       "50%",
     ]);
     expect(
-      [LEAK, "12", "-4px", "12 px", "url(x)", "var(--gap)", ""].map(
-        cssLength,
-      ),
+      [LEAK, "12", "-4px", "12 px", "url(x)", "var(--gap)", ""].map(cssLength),
     ).toEqual(Array(7).fill(undefined));
   });
 });
 
 describe("option keys a page node may not set", () => {
-  it("refuses keys Vue writes into the element as markup, script or style, in any case (fails when the browser's lowercasing reopens one)", () => {
+  it("refuses keys Vue writes into the element as markup, script or style, and an atom's marker, in any case (fails when the browser's lowercasing reopens one)", () => {
     const refused = [
       "innerHTML",
       "textContent",
@@ -522,6 +520,8 @@ describe("option keys a page node may not set", () => {
       "onmouseOver",
       ".innerHTML",
       "^onclick",
+      "data-dms-atom",
+      "DATA-DMS-ATOM-VARIANT",
     ];
     expect(refused.filter((key) => !isUnsafeOptionKey(key))).toEqual([]);
   });

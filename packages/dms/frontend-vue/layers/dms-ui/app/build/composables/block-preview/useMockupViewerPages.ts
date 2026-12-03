@@ -4,7 +4,7 @@ import type { MockupState } from "../../utils/mockup";
 import { settingsPageStates } from "../../utils/mockupSettings";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
 import { withDisplayTitles } from "../../utils/mockupTitles";
-import { useMockupRoutePage } from "./useMockupRoutePage";
+import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
 
 interface ViewerPagesOptions {
@@ -14,6 +14,8 @@ interface ViewerPagesOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   history: MockupVersions;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+  /** The page, its row and the editor's mode as the URL names them. */
+  route: MockupRoutePage;
 }
 
 /**
@@ -33,7 +35,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     isStoreOpen,
     open,
     openStore,
-  } = useMockupRoutePage();
+  } = options.route;
   const { processI18n } = useTranslation();
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
@@ -93,6 +95,12 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
       isOverview.value ? undefined : currentPage.value,
     ),
     isOverview,
+    /** Whether the canvas shows the empty state: the mockup has no page of its own (settings pages are the project's), and no settings page is asked for. */
+    isEmpty: computed(
+      () =>
+        !shown.value?.pages.length &&
+        !pages.value.some((page) => page.id === requestedPage.value),
+    ),
     /** The index of the current page in the spec. */
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),

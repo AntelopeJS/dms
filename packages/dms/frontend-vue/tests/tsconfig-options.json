@@ -7,8 +7,8 @@
   "include": [
     "./**/*.ts",
     "./**/*.js",
-    "../public-components.generated.d.ts",
-    "../layers/dms-layout/app/build/types/virtual-dms-design.d.ts"
+    "../layers/dms-layout/app/build/types/virtual-dms-design.d.ts",
+    "../public-components.generated.d.ts"
   ],
   "exclude": []
 }

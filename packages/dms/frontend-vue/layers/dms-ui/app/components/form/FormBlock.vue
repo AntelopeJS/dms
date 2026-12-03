@@ -68,6 +68,7 @@ import DmsFormSections from "../../build/components/form/FormSections.vue";
 import { isHiddenOnCreate } from "../../build/composables/form/createFormFields";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 const props = defineProps<FormProps>();
 const form = useTemplateRef<
@@ -432,6 +433,8 @@ const footClass =
   surface === "sections"
     ? atomTheme("card", DMS_CARD)().root({ class: surfaceClasses.foot })
     : surfaceClasses.foot;
+const footMarker =
+  surface === "sections" ? atomMarker({ card: "default" }) : {};
 
 const wrapperProps =
   FormWrapper === "div" ? {} : { padded: false, class: "overflow-clip" };
@@ -638,6 +641,7 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
         :cancellable="canCancel"
         :resettable="hasChangeableFields"
         :class="usesSaveBar ? 'mx-3' : footClass"
+        v-bind="usesSaveBar ? {} : footMarker"
         @discard="discardChanges"
         @cancel="cancelForm"
       />

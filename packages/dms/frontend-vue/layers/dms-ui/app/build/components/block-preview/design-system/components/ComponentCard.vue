@@ -1,0 +1,151 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { CardReach } from "../../../../utils/canvasReach";
+import type { ComponentCard } from "../../../../utils/designComposition";
+import type {
+  RegistryVariant,
+  SampleState,
+} from "../../../../utils/designRegistry";
+import AtomVariants from "./AtomVariants.vue";
+import CompositionSample from "./CompositionSample.vue";
+import ProjectCardBody from "./ProjectCardBody.vue";
+import ReachTint from "./ReachTint.vue";
+
+/**
+ * One card of the Components canvas: its name above it, drawn at its own
+ * size on the screen however far the canvas is zoomed out, as the Overview
+ * draws a page's title, and its components on a surface in the project's
+ * design, light or dark with the canvas. The page count shows while the card
+ * is hovered, focused or selected. A click on a sample picks its variant and
+ * state, anywhere else the card. The only ring is the card's own, for its
+ * selection, its chain or the pointer; what a hovered "Apply to" choice
+ * reaches is tinted inside, and the card's name takes the accent.
+ */
+const props = defineProps<{
+  card: ComponentCard;
+  /** How many pages of the mockup render it. */
+  pages: number;
+  /** The `atom:variant` the inspector tunes, when this card is selected. */
+  variant: string | undefined;
+  /** The cell the keyboard is on, `atom:variant:state`, when this card is selected. */
+  focusedCell: string | undefined;
+  isSelected: boolean;
+  /** What a hovered "Apply to" choice would change in it, none when nothing. */
+  reach: CardReach | undefined;
+  /** In the chain of the card in focus: its parts or its users. */
+  isLinked: boolean;
+  /** Another card is in focus, and this one is not in its chain. */
+  isDimmed: boolean;
+}>();
+const emit = defineEmits<{
+  select: [pick?: { variant: RegistryVariant; state: SampleState }];
+  hover: [isIn: boolean];
+}>();
+const { t } = useI18n();
+const K = "dms.mockup.design_system";
+
+const WIDTH: Record<ComponentCard["lane"], string> = {
+  atom: "w-[40rem]",
+  molecule: "w-[27rem]",
+  organism: "w-[40rem]",
+  project: "w-[24rem]",
+};
+const title = computed(() => t(`${K}.card_${props.card.id}`));
+const isAtom = computed(
+  () => props.card.lane === "atom" && !!props.card.family,
+);
+</script>
+
+<template>
+  <article
+    class="dms-component-card relative rounded-2xl transition-opacity duration-200"
+    :class="[WIDTH[card.lane], { 'opacity-40': isDimmed }]"
+    :data-dms-component-card="card.id"
+    :data-selected="isSelected || undefined"
+    :data-linked="isLinked || undefined"
+    :data-reached="reach ? true : undefined"
+    :aria-label="title"
+    :aria-current="isSelected || undefined"
+    @click.stop="emit('select')"
+    @pointerenter="emit('hover', true)"
+    @pointerleave="emit('hover', false)"
+  >
+    <div
+      class="dms-component-card-label absolute bottom-full left-0 origin-bottom-left"
+    >
+      <div class="flex items-center gap-1.5 pb-2 text-xs">
+        <UIcon :name="card.icon" class="text-muted size-3.5 shrink-0" />
+        <span
+          class="max-w-full shrink-0 truncate font-medium transition-colors duration-150"
+          :class="reach ? 'text-primary' : 'text-highlighted'"
+          data-dms-component-card-title
+        >
+          {{ title }}
+        </span>
+        <span class="text-dimmed min-w-0 truncate font-mono text-[11px]">
+          {{ card.source }}
+        </span>
+        <span
+          v-if="pages"
+          class="text-muted ms-auto shrink-0 opacity-0 transition-opacity duration-200"
+          :class="{ 'opacity-100': isSelected }"
+          data-dms-component-card-pages
+        >
+          {{ t(`${K}.tuner.used_pages`, { count: pages }, pages) }}
+        </span>
+      </div>
+    </div>
+    <span
+      class="dms-component-card-ring pointer-events-none absolute"
+      aria-hidden="true"
+    />
+    <div
+      class="bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
+      :class="isAtom ? 'p-3' : 'p-5'"
+      data-dms-component-card-body
+    >
+      <AtomVariants
+        v-if="isAtom && card.family"
+        :family="card.family"
+        :selected="isSelected ? variant : undefined"
+        :focused="focusedCell"
+        :is-reached="!!reach"
+        @pick="(sample, state) => emit('select', { variant: sample, state })"
+      />
+      <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
+      <CompositionSample v-else :id="card.id" />
+      <ReachTint v-if="reach" :reach="reach" />
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.dms-component-card-label {
+  width: calc(100% * var(--dms-zoom, 1));
+  transform: scale(calc(1 / var(--dms-zoom, 1)));
+}
+
+.dms-component-card-ring {
+  inset: calc(var(--dms-line, 1px) * -6);
+  border-radius: calc(1rem + var(--dms-line, 1px) * 6);
+  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2) transparent;
+  transition: box-shadow 0.2s;
+}
+
+.dms-component-card:hover .dms-component-card-ring {
+  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2) var(--ui-border-accented);
+}
+
+.dms-component-card[data-linked] .dms-component-card-ring {
+  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2)
+    color-mix(in oklab, var(--ui-primary) 45%, transparent);
+}
+
+.dms-component-card[data-selected] .dms-component-card-ring {
+  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2.5) var(--ui-primary);
+}
+
+.dms-component-card:hover [data-dms-component-card-pages] {
+  opacity: 1;
+}
+</style>

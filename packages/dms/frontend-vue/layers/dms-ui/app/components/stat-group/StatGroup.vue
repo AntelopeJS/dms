@@ -3,6 +3,7 @@ import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { computed } from "vue";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellTone } from "../icon-well/IconWell.vue";
 import DmsStatCell from "../../build/components/stat/StatCell.vue";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -163,6 +164,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     :is="hasLinks ? 'nav' : 'div'"
     v-if="isJoined"
     :class="cardUi.root({ class: '@container overflow-hidden' })"
+    v-bind="atomMarker({ card: 'default' })"
     :aria-label="props.label"
     :aria-busy="props.loading || undefined"
   >

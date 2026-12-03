@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { SaveStatusState } from "./SaveStatus.vue";
 import { INSTANT_SAVE_BADGE } from "../../build/atoms/badge";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 
 interface InstantSaveBadgeProps {
   /**
@@ -45,6 +46,7 @@ const ui = computed(() => theme({ state: props.state }));
   -->
   <span
     :class="ui.base()"
+    v-bind="atomMarker({ badge: 'default' })"
     :title="t('dms.save_bar.instant_hint')"
     :data-state="props.state"
     data-instant-save-badge

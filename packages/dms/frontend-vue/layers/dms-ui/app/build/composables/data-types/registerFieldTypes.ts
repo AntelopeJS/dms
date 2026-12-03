@@ -14,6 +14,7 @@ import type { RepeaterTableColumn } from "../form/repeaterTable";
 import { RepeaterTable } from "./defaultDisplayComponents";
 import { TAG_CHIP } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 
 const SECRET_TAIL = 4;
@@ -102,7 +103,13 @@ function renderTags(value: Parameters<DataTypeFormatter>[0]) {
   return h(
     "span",
     { class: TAGS_CLASS },
-    value.map((tag) => h("span", { class: tagChip.base() }, String(tag))),
+    value.map((tag) =>
+      h(
+        "span",
+        { class: tagChip.base(), ...atomMarker({ badge: "default" }) },
+        String(tag),
+      ),
+    ),
   );
 }
 

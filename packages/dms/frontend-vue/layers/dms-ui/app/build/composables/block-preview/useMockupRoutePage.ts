@@ -3,18 +3,27 @@ import {
   computed,
   onBeforeUnmount,
   onMounted,
-  type WritableComputedRef,
+  shallowRef,
+  watch,
   type ComputedRef,
+  type WritableComputedRef,
 } from "vue";
 import { readQueryValue } from "../../utils/mockup";
 import {
+  COMPONENT_QUERY,
+  MODE_QUERY,
   mockupPageQuery,
   RECORD_QUERY,
   STORE_QUERY,
 } from "../../utils/mockupLinks";
+import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { detach } from "../detach";
 
 const PAGE_QUERY = "page";
+
+const DEFAULT_MODE: MockupMode = "pages";
+
+type Query = Record<string, string>;
 
 /**
  * The state of each history entry of the viewer: no `page`, so Inertia has no
@@ -24,7 +33,7 @@ const PAGE_QUERY = "page";
  */
 const VIEWER_ENTRY_STATE = { dmsMockupViewer: true };
 
-/** The page the viewer shows, and the row it shows it on. */
+/** The page the viewer shows, the row it shows it on, whether the module store is open, and the editor's mode and Components selection. */
 export interface MockupRoutePage {
   /** The id of the page asked for, none for the Overview; setting it opens that page on no row. */
   page: WritableComputedRef<string | undefined>;
@@ -38,6 +47,27 @@ export interface MockupRoutePage {
   open: (id: string | undefined, record?: string) => void;
   /** Opens the module store. */
   openStore: () => void;
+  /** The editor's mode, `?mode=`, Pages when the URL names none. */
+  mode: WritableComputedRef<MockupMode>;
+  /** What the Components mode has selected, `?component=`, as `componentKey` writes it. */
+  component: WritableComputedRef<string | undefined>;
+}
+
+function isMockupMode(value: string | undefined): value is MockupMode {
+  return MOCKUP_MODES.some((mode) => mode === value);
+}
+
+function textQuery(
+  query: Readonly<
+    Record<string, string | null | readonly (string | null)[] | undefined>
+  >,
+): Query {
+  return Object.fromEntries(
+    Object.entries(query).flatMap(([key, value]) => {
+      const read = readQueryValue(value);
+      return read === undefined ? [] : [[key, read]];
+    }),
+  );
 }
 
 /**
@@ -46,35 +76,47 @@ export interface MockupRoutePage {
  * store opened and each return to the Overview is a new entry of the
  * browser's history, so back and forward step through them, in the viewer on
  * screen: Inertia writes its page in each entry it moves to, and the viewer
- * takes it out ({@link VIEWER_ENTRY_STATE}).
+ * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode and its
+ * Components selection are `?mode=` and `?component=`, which a change
+ * replaces, so a reload keeps them and back skips them. What one tick writes
+ * composes: each navigation starts from the query the last one asked for,
+ * not from the URL it has not reached yet.
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
   const router = useDmsRouter();
-
-  function go(query: Record<string, string>): void {
-    const kept = Object.fromEntries(
-      Object.entries(route.query).filter(
-        ([key]) =>
-          key !== PAGE_QUERY && key !== RECORD_QUERY && key !== STORE_QUERY,
-      ),
-    );
-    detach(
-      router.push({ query: { ...kept, ...query } }).then(forgetInertiaPage),
-    );
-  }
-
-  function open(id: string | undefined, record?: string): void {
-    go({
-      ...(id !== undefined && { [PAGE_QUERY]: id }),
-      ...(record !== undefined && { [RECORD_QUERY]: record }),
-    });
-  }
+  const asked = shallowRef<Query>(textQuery(route.query));
+  watch(
+    () => route.query,
+    (query) => {
+      asked.value = textQuery(query);
+    },
+  );
 
   let viewerPath: string | undefined;
   function forgetInertiaPage(): void {
     if (window.location.pathname !== viewerPath) return;
     window.history.replaceState(VIEWER_ENTRY_STATE, "", window.location.href);
+  }
+
+  function navigate(
+    patch: Record<string, string | undefined>,
+    how: "push" | "replace",
+  ): void {
+    const next = { ...asked.value };
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+    }
+    asked.value = next;
+    detach(router[how]({ query: next }).then(forgetInertiaPage));
+  }
+
+  function open(id: string | undefined, record?: string): void {
+    navigate(
+      { [PAGE_QUERY]: id, [RECORD_QUERY]: record, [STORE_QUERY]: undefined },
+      "push",
+    );
   }
 
   let stopForgetting: (() => void) | undefined;
@@ -96,6 +138,29 @@ export function useMockupRoutePage(): MockupRoutePage {
       () => readQueryValue(route.query[STORE_QUERY]) !== undefined,
     ),
     open,
-    openStore: () => go({ [STORE_QUERY]: "1" }),
+    openStore: () =>
+      navigate(
+        {
+          [PAGE_QUERY]: undefined,
+          [RECORD_QUERY]: undefined,
+          [STORE_QUERY]: "1",
+        },
+        "push",
+      ),
+    mode: computed({
+      get: () => {
+        const named = asked.value[MODE_QUERY];
+        return isMockupMode(named) ? named : DEFAULT_MODE;
+      },
+      set: (mode) =>
+        navigate(
+          { [MODE_QUERY]: mode === DEFAULT_MODE ? undefined : mode },
+          "replace",
+        ),
+    }),
+    component: computed({
+      get: () => asked.value[COMPONENT_QUERY],
+      set: (key) => navigate({ [COMPONENT_QUERY]: key }, "replace"),
+    }),
   };
 }

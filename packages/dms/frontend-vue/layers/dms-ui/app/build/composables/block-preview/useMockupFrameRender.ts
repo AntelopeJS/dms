@@ -3,6 +3,7 @@ import type {
   PreviewNavigation,
   PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type { MockupPageState } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import {
@@ -44,6 +45,8 @@ interface FrameRenderOptions {
   navigation: Readonly<Ref<PreviewNavigation>>;
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /** The header the module store is drawn under, in the viewer's language. */
@@ -73,7 +76,12 @@ export function useMockupFrameRender(
   function storeRender(page: MockupPageState): FrameRender {
     return {
       message: withRenderData(
-        mockupStoreRender(page, options.navigation.value, storeHeader.value),
+        mockupStoreRender(
+          page,
+          options.navigation.value,
+          storeHeader.value,
+          options.scheme.value,
+        ),
         { scope: STORE_SCOPE },
       ),
       activation: STORE_SCOPE,
@@ -101,8 +109,8 @@ export function useMockupFrameRender(
           page,
           tree,
           options.navigation.value,
-          params,
-          options.query.value,
+          options.scheme.value,
+          { params, query: options.query.value },
         ),
         { scope, fixtures: read.fixtures },
       ),
