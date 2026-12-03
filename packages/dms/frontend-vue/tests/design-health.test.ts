@@ -177,6 +177,16 @@ describe("the design system's health", () => {
     );
   });
 
+  it("reports a pair at 4.497:1, shown 4.49 where rounding would show 4.5 and pass it (fails when the ratio is rounded to the nearest)", () => {
+    const findings = designHealth(
+      input({ values: dms({ "--ui-text-dimmed": "#5e7f5d" }) }),
+    );
+
+    expect(summary(findings)).toContain(
+      "warning dimmed-text neutral light 4.49",
+    );
+  });
+
   it("counts one finding per role and check, whatever the schemes and contrasts it is listed in (fails when the count is per scheme)", () => {
     const findings = designHealth(
       input({

@@ -82,7 +82,7 @@ function message(finding: HealthFinding): string {
     :title="t(`${K}.title`, { count })"
     :description="t(`${K}.description`)"
     :ui="{ content: 'max-w-md' }"
-    data-dms-mockup-health-panel
+    :content="{ 'data-dms-mockup-health-panel': '', 'data-dms-chrome': '' }"
   >
     <template #body>
       <p v-if="!findings.length" class="text-muted text-sm">

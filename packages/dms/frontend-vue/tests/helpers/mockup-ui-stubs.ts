@@ -102,16 +102,19 @@ const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
     : null;
 UModal.props = ["open", "title"];
 
+/** Stands in for Nuxt UI's slideover, whose root draws no element: only `content` reaches the panel teleported to the body. */
 const USlideover: FunctionalComponent<
-  { open?: boolean; title?: string },
+  { open?: boolean; title?: string; content?: Record<string, string> },
   ["update:open"]
-> = (props, { slots, attrs }) =>
+> = (props, { slots }) =>
   props.open
-    ? h("div", { ...attrs, role: "dialog", "aria-label": props.title }, [
-        slots.body?.(),
-      ])
+    ? h(
+        "div",
+        { ...props.content, role: "dialog", "aria-label": props.title },
+        [slots.body?.()],
+      )
     : null;
-USlideover.props = ["open", "title"];
+USlideover.props = ["open", "title", "content"];
 USlideover.emits = ["update:open"];
 
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */

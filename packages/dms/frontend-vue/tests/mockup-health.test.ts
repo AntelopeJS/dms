@@ -99,6 +99,15 @@ afterEach(() => {
 });
 
 describe("the Health badge and panel", () => {
+  it("marks the panel it teleports out of the workbench as editor chrome (fails when the attributes stay on the slideover, which draws no element of its own)", async () => {
+    await mount();
+    await openHealth();
+
+    const panel = find('[role="dialog"]');
+    expect(panel?.hasAttribute("data-dms-chrome")).toBe(true);
+    expect(panel?.hasAttribute("data-dms-mockup-health-panel")).toBe(true);
+  });
+
   it("turns red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {
     await mount(fakeDesign(), [
       { path: "/pages/0/title", message: "Required" },
