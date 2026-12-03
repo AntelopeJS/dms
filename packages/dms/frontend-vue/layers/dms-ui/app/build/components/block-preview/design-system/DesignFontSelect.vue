@@ -116,6 +116,7 @@ function useTyped(): void {
         size="sm"
         class="min-w-0 flex-1"
         :disabled="disabled"
+        :content="{ 'data-dms-chrome': '' }"
       >
         <template #item-label="{ item }">
           <span :style="{ fontFamily: item.family }">{{ item.label }}</span>

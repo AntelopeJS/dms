@@ -169,6 +169,34 @@ describe("the Design system mode", () => {
     );
   });
 
+  it("prints the brand vision on the board as plain text, its Markdown read and not shown (fails when the board prints the vision's markup)", async () => {
+    await openDesign();
+    const field = find("[data-dms-design-vision-field] textarea");
+    if (!(field instanceof HTMLTextAreaElement)) throw new Error("no vision");
+
+    field.value =
+      "# Atelier\n\n**Warm, crafted, calm.** Made for _small_ shops, see [our story](https://example.com).\n\n- `Fraunces` headings";
+    field.dispatchEvent(new Event("input"));
+    field.dispatchEvent(new Event("blur"));
+    await settle();
+
+    expect(runtime.design.document.vision).toContain("**Warm");
+    expect(find("[data-dms-design-vision]")?.textContent?.trim()).toBe(
+      "Atelier Warm, crafted, calm. Made for small shops, see our story. Fraunces headings",
+    );
+  });
+
+  it("marks the chip's popover, which it teleports out of the editor, as its chrome (fails when the project's heading font reaches the popover's title)", async () => {
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+
+    expect(
+      document.body
+        .querySelector("[data-dms-design-chip-panel]")
+        ?.closest("[data-dms-chrome]"),
+    ).toBeInstanceOf(HTMLElement);
+  });
+
   it("switches the canvas, and the canvas alone, between light and dark on Shift+D (fails when the board keeps its scheme)", async () => {
     await openDesign();
     expect(
