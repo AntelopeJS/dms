@@ -14,7 +14,10 @@ const K = "dms.mockup.design_system.tuner";
 </script>
 
 <template>
-  <UTooltip :text="t(`${K}.reset_one`, { name: props.label })">
+  <UTooltip
+    :content="{ 'data-dms-chrome': '' }"
+    :text="t(`${K}.reset_one`, { name: props.label })"
+  >
     <button
       type="button"
       class="group/changed focus-visible:ring-primary relative z-10 inline-flex size-4 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"

@@ -111,7 +111,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
       </h3>
       <UTooltip
         :text="t(`${K}.tuner.defaults_info`, { atoms })"
-        :content="{ side: 'top' }"
+        :content="{ side: 'top', 'data-dms-chrome': '' }"
       >
         <UIcon
           name="i-ph-info"
@@ -150,7 +150,12 @@ function reset(keys: readonly ("fill" | "color")[]): void {
         :aria-label="t(`${K}.tuner.fill`)"
         data-dms-tuner-fill
       >
-        <UTooltip v-for="item in fills" :key="item.value" :text="item.label">
+        <UTooltip
+          v-for="item in fills"
+          :key="item.value"
+          :content="{ 'data-dms-chrome': '' }"
+          :text="item.label"
+        >
           <button
             type="button"
             role="radio"
@@ -188,6 +193,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
         <UTooltip
           v-for="value in roles"
           :key="value"
+          :content="{ 'data-dms-chrome': '' }"
           :text="t(`${K}.value_${value}`)"
         >
           <button
