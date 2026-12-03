@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/build/utils/componentsCanvasWalk";
+import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
 import { type FakeDesign, fakeDesign } from "./helpers/mockup-design-backend";
 import {
   flush,

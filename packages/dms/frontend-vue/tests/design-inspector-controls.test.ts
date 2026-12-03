@@ -9,10 +9,10 @@ import {
   type FunctionalComponent,
   type VNode,
 } from "vue";
-import TunerInherited from "../layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerInherited.vue";
-import TunerReach from "../layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerReach.vue";
-import TunerStep from "../layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerStep.vue";
-import type { TunerRung } from "../layers/dms-ui/app/build/utils/designTuner";
+import TunerInherited from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerInherited";
+import TunerReach from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerReach";
+import TunerStep from "../layers/dms-ui/app/entries/components/block-preview/design-system/tuner/TunerStep";
+import type { TunerRung } from "../layers/dms-ui/app/entries/utils/designTuner";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 const UTooltip: FunctionalComponent = (_props, { slots }) => slots.default?.();
