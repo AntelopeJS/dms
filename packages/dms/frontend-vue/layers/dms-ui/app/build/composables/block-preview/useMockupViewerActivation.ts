@@ -1,0 +1,61 @@
+import { computed, type Ref } from "vue";
+import type { MockupPageState, MockupWidth } from "../../utils/mockup";
+import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
+import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import { useMockupActivation } from "./useMockupActivation";
+
+/** What opening a page, or the module store, in the page view is driven by. */
+interface ViewerActivationOptions {
+  /** The mockup's name, which its captures are kept under. */
+  name: string;
+  /** The page the page view's frame is handed; none while the Overview shows. */
+  framePage: Readonly<Ref<MockupPageState | undefined>>;
+  /** Whether the module store is drawn in place of the page. */
+  isStoreOpen: Readonly<Ref<boolean>>;
+  /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
+  tenant: Readonly<Ref<string | undefined>>;
+  realData: Readonly<Ref<boolean>>;
+  width: Readonly<Ref<MockupWidth>>;
+  /** The URL the page view's frame loads. */
+  document: Readonly<Ref<string>>;
+  /** Whether a page is asked for, as the URL names one. */
+  isRequested: Readonly<Ref<boolean>>;
+  /** Whether the Overview has every page drawn, or given up on it. */
+  isSettled: Readonly<Ref<boolean>>;
+}
+
+/**
+ * Opening a page, or the module store, in the page view
+ * ({@link useMockupActivation}): the page's capture shows until the frame
+ * says it drew it, but only a capture of what the frame draws, the page as it
+ * is now, in the viewer's language, at the desktop width, with no tenant's
+ * rows. The store, which no page's capture shows in its place, is opened the
+ * same way, and boots the frame as a page asked for does.
+ */
+export function useMockupViewerActivation(options: ViewerActivationOptions) {
+  const { locale } = useI18n();
+  const captures = mockupCaptures(options.name);
+  return useMockupActivation({
+    document: options.document,
+    scope: computed(() => {
+      if (options.isStoreOpen.value) return STORE_SCOPE;
+      const page = options.framePage.value;
+      return page
+        ? activationScope(page.id, options.tenant.value, options.realData.value)
+        : undefined;
+    }),
+    capture: computed(() => {
+      const page = options.framePage.value;
+      if (!page || options.isStoreOpen.value) return undefined;
+      if (options.width.value !== "desktop") return undefined;
+      if (options.tenant.value !== undefined) return undefined;
+      const capture = captures.value.get(page.id);
+      const key = captureKey(page, options.realData.value, locale.value);
+      return capture?.key === key ? capture : undefined;
+    }),
+    isRequested: computed(
+      () => options.isRequested.value || options.isStoreOpen.value,
+    ),
+    isSettled: options.isSettled,
+  });
+}

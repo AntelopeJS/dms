@@ -33,6 +33,7 @@ describe("the mockup's menu", () => {
     const select = vi.fn<(id: string) => void>();
     const { groups } = mockupMenu(shopNavigation(false), {
       defaultSection: "Pages",
+      settingsSection: "Settings",
       select,
     });
 
@@ -55,7 +56,11 @@ describe("the mockup's menu", () => {
   });
 
   it("while editing, lists every category and heads the default section only when it holds a page (fails when an empty root category shows)", () => {
-    const options = { defaultSection: "Pages", select: () => {} };
+    const options = {
+      defaultSection: "Pages",
+      settingsSection: "Settings",
+      select: () => {},
+    };
     const filled = mockupMenu(shopNavigation(true), options);
     const empty = mockupMenu(
       {

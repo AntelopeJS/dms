@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useMockupCaptureRelease } from "../../composables/block-preview/useMockupCaptureRelease";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
+import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
 import { useMockupEditing } from "../../composables/block-preview/useMockupEditing";
 import { useMockupGridLayout } from "../../composables/block-preview/useMockupGridLayout";
@@ -13,30 +13,36 @@ import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
+import { useMockupTenancy } from "../../composables/block-preview/useMockupTenancy";
 import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
+import { useMockupViewerActivation } from "../../composables/block-preview/useMockupViewerActivation";
+import { useMockupViewerExport } from "../../composables/block-preview/useMockupViewerExport";
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
-import { outlineRows } from "../../utils/mockupOutline";
+import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
+import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupInspector from "./MockupInspector.vue";
-import MockupModules from "./MockupModules.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 import MockupPlacementChip from "./MockupPlacementChip.vue";
 import MockupPromptModal from "./MockupPromptModal.vue";
+import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
+import MockupToolbar from "./MockupToolbar.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -47,23 +53,34 @@ import MockupTopBar from "./MockupTopBar.vue";
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
  * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, which it is unless the developer turns it
- * off; any other page reads its fixtures alone. Only the open comments show
- * on the current spec. The History panel lists the versions of the spec, with
- * how many comments were pinned on each; one picked is drawn read-only in
- * place of the current spec, with the comments pinned on it, resolved or not,
- * until the viewer goes back to it or restores it. The Overview is the
- * mockup's home: it lays every page of what is on screen side by side, to
- * look at and comment on, never to edit, and shows while no page is open. A
- * page opened from it shows a ✕, which, as Escape once nothing else takes it,
- * goes back to the Overview where it was. Preview hands every click to the
- * page, as the dashboard runs it; Escape leaves it. Each page opened, from
- * the Overview or a link, is a new entry of the browser's history.
+ * routes while Real data is on, the default; any other page reads its
+ * fixtures alone. Only the open comments show on the current spec. The
+ * History panel lists the versions of the spec, with how many comments were
+ * pinned on each; one picked is drawn read-only in place of the current
+ * spec, with the comments pinned on it, until the viewer goes back to it or
+ * restores it. The Overview is the mockup's home, to look at and comment on,
+ * never to edit: it shows while no page is open, and stays mounted, hidden,
+ * while one is, so coming back to it boots nothing. The page's own frame
+ * boots once the Overview settled and stays; a page opened from the Overview
+ * shows its capture until the frame drew it, and one opened from another
+ * page keeps that page on screen until then (`useMockupViewerActivation`).
+ * A page opened from the Overview shows a ✕, which, as Escape once nothing
+ * else takes it, goes back to it; each page opened is a new entry of the
+ * browser's history. A page fits the canvas's width until it is zoomed, with
+ * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
+ * never pans sideways. Preview hands every click to the page
+ * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * over the canvas. The sidebar's Modules button opens the module store. A
+ * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
+ * first tenant until another is picked. Export PDF prints the mockup as
+ * `mockup_export_pdf` does.
  */
 const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
   initialData?: MockupDataMode;
+  /** The tenant SaaS mode starts on, when the page's query names one. */
+  initialTenant?: string;
 }>();
 
 const { t } = useI18n();
@@ -76,7 +93,6 @@ const session = useMockupSession({
   authFetch: $authFetch,
 });
 const { state, isConnected, hasRequestFailed } = session;
-useMockupCaptureRelease(props.name, state);
 const heldBlock = ref<string>();
 const { editor, history } = useMockupDocument({
   name: props.name,
@@ -100,30 +116,49 @@ const {
   pages,
   categories,
   modules,
+  settings,
   issues,
   warnings,
   requestedPage,
   record,
   query,
   open: openPage,
+  openStore,
+  isStoreOpen,
   currentPage,
+  viewedPage,
+  framePage,
   isOverview,
   pageIndex,
   isVirtual,
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
+const database = useMockupDatabase({
+  name: props.name,
+  shown,
+  current: state,
+  openPage,
+  authFetch: $authFetch,
+});
 const { choice, hasRealData, realData, previewSrc } = useMockupRealData(
   currentPage,
+  computed(() => (isStoreOpen.value ? undefined : framePage.value)),
   pages,
   isOverview,
   props.initialData,
 );
+const { tenant, pickTenant } = useMockupTenancy(
+  modules,
+  computed(() => shown.value?.tenants),
+  props.initialTenant,
+);
+const pdf = useMockupViewerExport(props.name, tenant);
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
     name: props.name,
     title: () => title.value,
     spec,
-    currentPage,
+    currentPage: viewedPage,
     pages,
     catalog,
     isOverview,
@@ -146,12 +181,13 @@ const locks = useMockupLocks({
 const editing = useMockupEditing({
   editor,
   catalog,
-  page: currentPage,
+  page: viewedPage,
   pageIndex,
   openPage: (id) => (requestedPage.value = id),
   revision: computed(() => state.value?.revision),
   selection,
   isHeld: locks.isHeld,
+  holders: locks.holders,
 });
 const overview = useMockupOverview({
   name: props.name,
@@ -159,15 +195,15 @@ const overview = useMockupOverview({
   pages,
   categories,
   dataMode: choice,
-  drawing: computed(() =>
-    history.previewing.value ? undefined : state.value?.firstPageDrawing,
-  ),
+  modules,
+  isReadOnly,
+  state,
 });
 const pins = useMockupPins({
   session,
   canvases: computed(() => {
     if (isOverview.value) return overview.canvases.value;
-    const page = currentPage.value;
+    const page = viewedPage.value;
     if (!page) return [];
     return [
       {
@@ -184,6 +220,7 @@ const pins = useMockupPins({
   previewed: computed(() => history.previewing.value?.annotations),
 });
 const { isPreviewing, mode } = useMockupToolModes({
+  name: props.name,
   editing,
   pins,
   isOverview,
@@ -191,22 +228,13 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-const rows = computed(() =>
-  spec.value
-    ? outlineRows(
-        spec.value,
-        pageIndex.value,
-        catalog.byType.value,
-        locks.holders.value,
-      )
-    : [],
-);
 /** The editing panels show on the current spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
 const canEdit = computed(
   () =>
     !!spec.value &&
     !isReadOnly.value &&
     !isOverview.value &&
+    !database.isOpen.value &&
     !isPreviewing.value &&
     !isVirtual.value,
 );
@@ -218,6 +246,10 @@ const navigation = computed(() =>
     active: currentPage.value?.id,
     editable: canEdit.value,
     widgets: shown.value?.sidebar?.widgets,
+    modules: modules.value,
+    settings: settings.value,
+    isStoreOpen: isStoreOpen.value,
+    workspace: mockupWorkspace(shown.value, tenant.value, viewedPage.value?.id),
   }),
 );
 const sections = useMockupSectionWrites({
@@ -233,15 +265,31 @@ const shortcuts = useMockupViewerShortcuts({
   history,
   overview,
   isOverview,
+  isDatabase: database.isOpen,
   isReadOnly,
   isPreviewing,
   showsShortcuts,
   closePage,
+  closeDatabase: database.close,
+  fitPage: () => pageZoom.fit(),
+});
+
+const activation = useMockupViewerActivation({
+  name: props.name,
+  framePage,
+  isStoreOpen,
+  tenant,
+  realData,
+  width,
+  document: previewSrc,
+  isRequested: computed(() => requestedPage.value !== undefined),
+  isSettled: overview.isSettled,
 });
 
 const {
   bridge,
   sketchStates,
+  pageZoom,
   focusCanvas,
   frameWidth,
   frameHeight,
@@ -251,18 +299,28 @@ const {
   stageStyle,
   toFrame,
   onCanvasClick,
+  focusWarning,
 } = useMockupPageFrame({
+  name: props.name,
   editing,
   width,
   shown,
   pages,
-  currentPage,
+  currentPage: framePage,
+  spec,
+  requested: requestedPage,
   record,
   query,
   realData,
+  tenant,
   navigation,
+  isStoreOpen,
   isPreviewing,
   openPage,
+  onDrawn: activation.acknowledge,
+  onPosted: activation.posted,
+  onTenant: pickTenant,
+  onModules: openStore,
   onSectionEdit: (edit) => sections.write(edit),
   onEscape: () =>
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
@@ -284,42 +342,44 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
     <MockupTopBar
       v-model:width="width"
       v-model:real-data="realData"
-      v-model:placing="pins.isPlacing.value"
       v-model:previewing="isPreviewing"
       :has-real-data="hasRealData"
       :title="title"
-      :can-undo="editor.canUndo.value && canEdit"
-      :can-redo="editor.canRedo.value && canEdit"
       :is-overview="isOverview"
+      :has-database="database.isAvailable.value"
+      :is-database-open="database.isOpen.value"
       :issue-count="issues.length"
+      :warnings="warnings"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
       :is-building="runs.isRunning('build')"
+      :is-exporting="pdf.isExporting.value"
+      :export-progress="pdf.progress.value"
       @history="history.toggle"
-      @undo="shortcuts.undo"
-      @redo="shortcuts.redo"
+      @database="database.toggle"
       @build="build"
+      @export="pdf.run"
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
+      @warning="(database.close(), focusWarning($event))"
     />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
-    <MockupModules :modules="modules" />
     <div class="grid min-h-0 flex-1" :class="gridClass">
       <MockupEditPanel
         v-if="showsLeft && spec"
         :blocks="catalog.blocks.value"
         :has-catalog-failed="catalog.hasFailed.value"
-        :rows="rows"
+        :rows="editing.rows.value"
         :selection="editing.selection.value"
         :pages="spec.pages"
         :categories="specCategories(spec)"
-        :current-page="currentPage?.id"
+        :current-page="viewedPage?.id"
         @arm="editing.armPlacing"
         @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
         @drag-end="editing.drag.value = undefined"
@@ -330,34 +390,45 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       />
       <div class="relative min-h-0 min-w-0">
         <main
-          v-show="!isOverview"
+          v-show="!isOverview || !pages.length"
           ref="canvas"
           tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-auto bg-local p-6 pe-20 outline-none"
+          class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
           :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
         >
-          <div
-            v-if="!pages.length"
-            class="flex h-full flex-col items-center justify-center gap-2"
-            data-dms-mockup-empty
-          >
-            <UIcon
-              name="i-ph-sparkle"
-              class="text-primary size-6 animate-pulse motion-reduce:animate-none"
-            />
-            <p class="text-muted text-sm">
-              {{ state ? t("dms.mockup.writing") : t("dms.mockup.waiting") }}
-            </p>
-          </div>
+          <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
           <div v-show="pages.length" class="mx-auto" :style="boxStyle">
-            <div ref="stage" class="relative" :style="stageStyle">
+            <div
+              ref="stage"
+              class="relative"
+              :style="stageStyle"
+              :data-dms-mockup-activation="activation.phase.value"
+            >
+              <img
+                v-if="activation.image.value && currentPage"
+                :src="activation.image.value.url"
+                alt=""
+                draggable="false"
+                class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
+                :style="{ width: `${frameWidth}px` }"
+                :data-dms-mockup-activation-capture="currentPage.id"
+              />
               <iframe
                 ref="preview"
                 :key="previewSrc"
-                class="bg-default ring-default block rounded-md ring-1"
-                :src="previewSrc"
+                class="bg-default ring-default relative block rounded-md ring-1"
+                :class="
+                  activation.isFrameShown.value
+                    ? [
+                        'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
+                        !activation.isFrameInteractive.value &&
+                          'pointer-events-none',
+                      ]
+                    : 'pointer-events-none opacity-0'
+                "
+                :src="activation.isBooted.value ? previewSrc : undefined"
                 :title="t('dms.mockup.frame_title')"
                 :style="previewStyle"
               />
@@ -396,7 +467,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 @text-cancel="editing.text.value = undefined"
               />
               <MockupPinLayer
-                v-if="currentPage && !isVirtual && !isOverview && !isPreviewing"
+                v-if="currentPage && !isVirtual && !isOverview"
                 :pins="pins"
                 :page="currentPage.id"
                 :scale="scale"
@@ -405,31 +476,42 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           </div>
         </main>
         <MockupOverview
-          v-if="isOverview"
+          v-if="pages.length"
+          v-show="isOverview"
           class="absolute inset-0"
           :overview="overview"
           :pins="pins"
           :pages="pages"
           :categories="categories"
+          :modules="modules"
+          :settings="settings"
           :navigation-title="title"
           :data-mode="choice"
           @open="openPage"
         />
-        <div
-          v-if="state && !isConnected"
-          class="bg-muted/80 absolute inset-0 z-40 flex items-center justify-center gap-2 backdrop-blur-sm"
-          role="status"
-          data-dms-mockup-reconnecting
-        >
-          <UIcon
-            name="i-ph-arrows-clockwise"
-            class="text-muted size-5 animate-spin motion-reduce:animate-none"
-          />
-          <p class="text-muted text-sm">{{ t("dms.mockup.disconnected") }}</p>
-        </div>
+        <MockupToolbar
+          v-if="pages.length && !database.isOpen.value"
+          v-model:placing="pins.isPlacing.value"
+          class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
+          :can-undo="editor.canUndo.value && canEdit"
+          :can-redo="editor.canRedo.value && canEdit"
+          :is-overview="isOverview"
+          :overview="overview"
+          :page="pageZoom"
+          :page-scale="() => scale"
+          @undo="shortcuts.undo"
+          @redo="shortcuts.redo"
+        />
+        <MockupDatabase
+          v-if="database.isOpen.value"
+          class="absolute inset-0 z-40"
+          :database="database"
+        />
+        <MockupReconnecting v-if="state && !isConnected" />
         <MockupCanvasChrome
+          v-if="!database.isOpen.value"
           :has-open-page="!isOverview && pages.length > 0"
-          :is-locked="isReadOnly || isPreviewing"
+          :is-locked="isReadOnly"
           :pins="pins"
           :mode="mode"
           :is-unclaimed="handoff.isUnclaimed.value"
@@ -457,6 +539,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :issues="issues"
         :warnings="warnings"
         :locked-by="locks.blocker.value?.name"
+        :drawn="viewedPage"
         :sketch-state="
           sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
         "

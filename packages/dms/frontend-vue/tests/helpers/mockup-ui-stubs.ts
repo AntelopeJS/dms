@@ -1,0 +1,222 @@
+import {
+  h,
+  nextTick,
+  type Component,
+  type FunctionalComponent,
+  type VNode,
+} from "vue";
+
+export const UButton: FunctionalComponent = (_props, { slots, attrs }) =>
+  h("button", { type: "button", ...attrs }, slots.default?.());
+
+const UBadge: FunctionalComponent = (_props, { slots, attrs }) =>
+  h("span", attrs, slots.default?.());
+
+const UAlert: FunctionalComponent<{ title?: string }> = (props) =>
+  h("div", { role: "alert" }, props.title);
+UAlert.props = ["title"];
+
+const UTextarea: FunctionalComponent<
+  { modelValue?: string },
+  ["update:modelValue"]
+> = (props, { emit }) =>
+  h("textarea", {
+    value: props.modelValue,
+    onInput: (event: Event) => {
+      if (event.target instanceof HTMLTextAreaElement) {
+        emit("update:modelValue", event.target.value);
+      }
+    },
+  });
+UTextarea.props = ["modelValue"];
+UTextarea.emits = ["update:modelValue"];
+
+/** Stands in for Nuxt UI's input: one with `autofocus` takes the focus once drawn, as the real one does. */
+export const UInput: FunctionalComponent<
+  { modelValue?: string },
+  ["update:modelValue"]
+> = (props, { emit, attrs }) =>
+  h("input", {
+    ...attrs,
+    value: props.modelValue,
+    onVnodeMounted: (vnode: VNode) => {
+      if (attrs.autofocus !== undefined && vnode.el instanceof HTMLElement) {
+        vnode.el.focus();
+      }
+    },
+    onInput: (event: Event) => {
+      if (event.target instanceof HTMLInputElement) {
+        emit("update:modelValue", event.target.value);
+      }
+    },
+  });
+UInput.props = ["modelValue"];
+UInput.emits = ["update:modelValue"];
+
+const USwitch: FunctionalComponent<
+  { modelValue?: boolean },
+  ["update:modelValue"]
+> = (props, { emit, attrs }) =>
+  h("button", {
+    ...attrs,
+    type: "button",
+    role: "switch",
+    "aria-checked": String(!!props.modelValue),
+    onClick: () => emit("update:modelValue", !props.modelValue),
+  });
+USwitch.props = ["modelValue"];
+USwitch.emits = ["update:modelValue"];
+
+type SelectItem = { label: string; value: unknown };
+const USelect: FunctionalComponent<
+  { modelValue?: unknown; items?: SelectItem[] },
+  ["update:modelValue"]
+> = (props, { emit, attrs }) =>
+  h(
+    "select",
+    {
+      ...attrs,
+      value: String(props.modelValue),
+      onChange: (event: Event) => {
+        if (!(event.target instanceof HTMLSelectElement)) return;
+        const picked = (props.items ?? [])[event.target.selectedIndex];
+        emit("update:modelValue", picked?.value);
+      },
+    },
+    (props.items ?? []).map((item) =>
+      h("option", { value: String(item.value) }, item.label),
+    ),
+  );
+USelect.props = ["modelValue", "items"];
+USelect.emits = ["update:modelValue"];
+
+/** Stands in for Nuxt UI's modal: its `content` props land on the dialog, as Nuxt UI binds them to the dialog's content element. */
+const UModal: FunctionalComponent<{
+  open?: boolean;
+  title?: string;
+  content?: Record<string, string>;
+}> = (props, { slots }) =>
+  props.open
+    ? h(
+        "div",
+        { ...props.content, role: "dialog", "aria-label": props.title },
+        [slots.body?.(), slots.footer?.()],
+      )
+    : null;
+UModal.props = ["open", "title", "content"];
+
+/** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
+const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
+  props,
+  { slots },
+) =>
+  h(
+    "span",
+    {
+      "data-tooltip": props.text ?? "",
+      "data-tooltip-kbds": JSON.stringify(props.kbds ?? []),
+    },
+    slots.default?.(),
+  );
+UTooltip.props = ["text", "kbds"];
+
+/** The `data-*` keys of an item, which Nuxt UI puts on the item it draws, as the viewer's menus set them. */
+const PASSED_ATTRIBUTES = [
+  "data-dms-mockup-history",
+  "data-dms-mockup-shortcuts-open",
+  "data-dms-mockup-title-edit",
+] as const;
+
+/** One item of the dropdown menu as the stub reads it: the keys Nuxt UI passes through to the item, and the ones it acts on. */
+interface MenuItem extends Partial<
+  Record<(typeof PASSED_ATTRIBUTES)[number], string>
+> {
+  label?: string;
+  type?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  kbds?: string[];
+  onSelect?: () => void;
+  onUpdateChecked?: (checked: boolean) => void;
+}
+
+function passedAttributes(item: MenuItem): Record<string, string | undefined> {
+  return Object.fromEntries(PASSED_ATTRIBUTES.map((key) => [key, item[key]]));
+}
+
+/**
+ * Stands in for Nuxt UI's dropdown menu: it draws its trigger and each item,
+ * of one group or of several, as a button; the items stay drawn whether the
+ * menu is open or not. An item picked runs its action (a checkbox item
+ * reports its new state), then closes the menu as Reka does: the content's
+ * `onCloseAutoFocus` may keep the focus where it is, else the trigger takes
+ * it back. A disabled item does nothing.
+ */
+export const UDropdownMenu: FunctionalComponent<{
+  items?: MenuItem[] | MenuItem[][];
+  content?: { onCloseAutoFocus?: (event: Event) => void };
+}> = (props, { slots }) => {
+  const items = (props.items ?? []).flat();
+  return h("div", [
+    slots.default?.(),
+    ...items.map((item) =>
+      h(
+        "button",
+        {
+          ...passedAttributes(item),
+          type: "button",
+          role: item.type === "checkbox" ? "menuitemcheckbox" : "menuitem",
+          "aria-checked": item.type === "checkbox" ? !!item.checked : undefined,
+          disabled: item.disabled,
+          "data-menu-item": item.label,
+          "data-menu-kbds": JSON.stringify(item.kbds ?? []),
+          onClick: async (event: Event) => {
+            const trigger =
+              event.currentTarget instanceof Element
+                ? event.currentTarget.parentElement?.firstElementChild
+                : undefined;
+            if (item.type === "checkbox") item.onUpdateChecked?.(!item.checked);
+            item.onSelect?.();
+            await nextTick();
+            const close = new Event("closeAutoFocus", { cancelable: true });
+            props.content?.onCloseAutoFocus?.(close);
+            if (!close.defaultPrevented && trigger instanceof HTMLElement) {
+              trigger.focus();
+            }
+          },
+        },
+        item.label,
+      ),
+    ),
+  ]);
+};
+UDropdownMenu.props = ["items", "content"];
+
+/** Stands in for Nuxt UI's popover: it draws its trigger and its content, always open. */
+const UPopover: FunctionalComponent = (_props, { slots }) =>
+  h("div", [slots.default?.(), slots.content?.()]);
+
+/** Stands in for Nuxt UI's key badge. */
+const UKbd: FunctionalComponent<{ value?: string }> = (props) =>
+  h("kbd", props.value);
+UKbd.props = ["value"];
+
+export const UIcon: FunctionalComponent = (_props, { attrs }) =>
+  h("span", attrs);
+
+/** The Nuxt UI components the viewer draws, by the name it registers them under. */
+export const MOCKUP_UI_STUBS = {
+  UButton,
+  UBadge,
+  UAlert,
+  UTextarea,
+  UInput,
+  USwitch,
+  USelect,
+  UModal,
+  UIcon,
+  UTooltip,
+  UKbd,
+  UDropdownMenu,
+  UPopover,
+} satisfies Record<string, Component>;
