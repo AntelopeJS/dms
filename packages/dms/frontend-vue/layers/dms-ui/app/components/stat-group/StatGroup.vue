@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { computed } from "vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import type { IconWellTone } from "../icon-well/IconWell.vue";
 import DmsStatCell from "../../build/components/stat/StatCell.vue";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -152,13 +154,15 @@ function keyOf(item: StatGroupItem, index: number): string {
 function wellTone(item: StatGroupItem): IconWellTone {
   return item.tone ?? (isJoined.value ? "muted" : "primary");
 }
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
   <component
     :is="hasLinks ? 'nav' : 'div'"
     v-if="isJoined"
-    class="dms-card @container overflow-hidden"
+    :class="cardUi.root({ class: '@container overflow-hidden' })"
     :aria-label="props.label"
     :aria-busy="props.loading || undefined"
   >

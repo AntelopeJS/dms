@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { rename as fsRename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import type { MockupName } from "./model";
@@ -23,6 +23,11 @@ export const CAPTURE_RECORD_FILE = "capture.json";
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
   return join(process.cwd(), "mockups");
+}
+
+/** The project a mockups directory belongs to: the directory that holds it. */
+export function projectRootOf(mockupsDir: string): string {
+  return dirname(mockupsDir);
 }
 
 /**

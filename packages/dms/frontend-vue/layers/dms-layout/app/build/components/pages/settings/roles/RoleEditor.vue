@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
 import { useTemplateRef } from "vue";
-import DmsCardPanel from "#dms-ui/app/components/card/CardPanel.vue";
 import RolePermissionTree from "./RolePermissionTree.vue";
 import RolePanelHead from "./RolePanelHead.vue";
 import {

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, type VNode } from "vue";
 
-import DmsIconWell, {
-  type IconWellTone,
-} from "#dms-ui/app/components/icon-well/IconWell.vue";
+import type { IconWellTone } from "#dms-ui/app/components/icon-well/IconWell.vue";
 
 interface ProfileSummaryRowProps {
   /** Iconify name of the row's icon well. */

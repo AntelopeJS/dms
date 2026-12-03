@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useFormField } from "@nuxt/ui/composables/useFormField";
-import DmsSegmentedControl from "../../segmented/SegmentedControl.vue";
 
 type SegmentValue = string | number;
 

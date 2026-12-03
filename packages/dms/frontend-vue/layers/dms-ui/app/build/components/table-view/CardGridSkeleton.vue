@@ -5,6 +5,7 @@ import {
   DEFAULT_CARD_MIN_WIDTH,
   cardGridStyle,
 } from "../../composables/table-view/utils/card";
+import { cssLength } from "../../utils/renderSafety";
 
 /**
  * Placeholder of a table view card grid while its first page loads: cards
@@ -50,7 +51,7 @@ const { t } = useI18n();
       v-for="n in cardCount"
       :key="n"
       class="border-default @container rounded-[10px] border bg-(--ui-bg) p-3.5 text-[12.5px]"
-      :style="props.cardHeight ? { minHeight: props.cardHeight } : undefined"
+      :style="{ minHeight: cssLength(props.cardHeight) }"
     >
       <div class="flex items-center gap-2.5">
         <USkeleton

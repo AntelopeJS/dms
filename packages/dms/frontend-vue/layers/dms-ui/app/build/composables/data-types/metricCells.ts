@@ -7,7 +7,6 @@ import type {
   DataType,
   DataTypeFormatter,
 } from "#dms-core/app/composables/data-types/useDataType";
-import StatusPill from "../../../components/status-pill/StatusPill.vue";
 import { isObject } from "#dms-core/app/utils/type-check";
 import { readRelationLabel } from "./relationBadges";
 import { DEFAULT_RELATION_VALUE_KEY } from "./relationValue";
@@ -22,9 +21,10 @@ import {
   type Row,
 } from "./cellHelpers";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
+import { publicComponent } from "../../registry/publicComponent";
 
-const Sparkline = defineAsyncComponent(
-  () => import("../../../components/chart/internal/SparklineChart.vue"),
+const Sparkline = defineAsyncComponent(() =>
+  Promise.resolve(publicComponent("DmsSparklineChart")),
 );
 
 const CELL_TEXT_CLASS = "text-[12.5px]";
@@ -87,7 +87,7 @@ function renderStatusPill(
     (candidate) => String(candidate.value) === key,
   );
   const tone = statusPillTone(opts, key, row, item);
-  const pill = h(StatusPill, {
+  const pill = h(publicComponent("DmsStatusPill"), {
     tone,
     label: processI18n(item?.label ?? key),
     icon: item?.icon,

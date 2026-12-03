@@ -197,6 +197,10 @@ export async function mountSidebar(
     "DmsDashboardSearch",
     defineComponent({ render: () => h("div", { "data-search": "" }) }),
   );
+  app.component(
+    "DmsCollapsedMenuItem",
+    defineComponent({ render: () => h("div", { "data-rail-item": "" }) }),
+  );
   app.mount(host);
   await flush();
   return app;

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Data">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -12,6 +12,7 @@ import type {
   TableUrlFilter,
 } from "./TableRoot.vue";
 import TableMenuFilter from "./MenuFilter.vue";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { formatFilterValue } from "../../composables/table/utils/formatFilterValue";
 import { filterEditorValue } from "../../composables/table/utils/filterEditorValue";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";
@@ -57,10 +58,7 @@ const { processI18n } = useTranslation();
 
 const appConfig = useDmsAppConfig();
 
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableFiltersRow"),
-});
+const uiVariant = atomTheme("tableFiltersRow", theme);
 const ui = computed(() => uiVariant());
 
 const filters = computed({
@@ -111,11 +109,6 @@ const resolveFilterComponent = (filter: TableFilter) => {
     : opts.items;
 
   return { ...candidate, options: { ...opts, placeholder, items } };
-};
-
-const resolveAsyncComponent = (componentName?: string) => {
-  if (!componentName) return null;
-  return resolveDmsComponent(componentName) || componentName;
 };
 
 const updateFilterValue = (index: number, value: TableFilter["value"]) => {
@@ -285,8 +278,9 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
               <Suspense>
                 <Component
                   :is="
-                    resolveAsyncComponent(
-                      resolveFilterComponent(filter)?.componentName,
+                    resolveDataComponent(
+                      resolveFilterComponent(filter),
+                      resolveDmsComponent,
                     )
                   "
                   v-if="resolveFilterComponent(filter)"

@@ -1,0 +1,12 @@
+{
+  "resolver": "tokens/design.resolver.json",
+  "roles": {
+    "primary": "dms",
+    "secondary": "violet",
+    "success": "emerald",
+    "info": "cyan",
+    "warning": "amber",
+    "error": "red",
+    "neutral": "neutral"
+  }
+}

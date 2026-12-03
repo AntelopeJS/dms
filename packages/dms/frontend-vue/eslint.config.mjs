@@ -2,6 +2,7 @@ import rendererGlobals from "@antelopejs/dms-frontend/eslint-globals";
 import { antelopeNuxtConfig } from "@antelopejs/tooling-configs/eslint";
 import globals from "globals";
 import dmsGlobals from "./eslint-globals.generated.mjs";
+import dmsLayers from "./scripts/eslint-public-components.mjs";
 
 export default antelopeNuxtConfig().append({
   files: ["**/*.{js,mjs,cjs,ts,vue}"],
@@ -31,4 +32,8 @@ export default antelopeNuxtConfig().append({
       },
     ],
   },
+}).append({
+  files: ["layers/**/*.{ts,vue}"],
+  plugins: { "dms-layers": dmsLayers },
+  rules: { "dms-layers/no-public-component-import": "error" },
 });

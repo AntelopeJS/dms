@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ComponentPublicInstance, useAttrs } from "vue";
+import { markRaw, type ComponentPublicInstance, type useAttrs } from "vue";
 import type { ResolvedComponentInfo } from "#dms-core/app/types/page";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { childLayoutPath } from "#dms-core/app/entries/utils/permission-preview";
@@ -9,8 +9,18 @@ import {
   type GridDeclaredColumns,
 } from "./grid/constants";
 import DmsPermissionVeil from "../build/components/permission/PermissionVeil.vue";
+import BlockPreviewIssue from "../build/components/block-preview/BlockPreviewIssue.vue";
 import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
+import type { PreviewIssue } from "../build/utils/blockPreview";
+import {
+  isComponentCode,
+  isUnsafeOptionKey,
+} from "../build/utils/renderSafety";
+import {
+  isDeclaredSlot,
+  isInternalComponent,
+} from "../build/registry/pageComponents";
 
 interface Props {
   component: ResolvedComponentInfo;
@@ -33,6 +43,57 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+function unsafeKeyOf<Bound extends object>(
+  bound: Bound | undefined,
+): string | undefined {
+  return bound && Object.keys(bound).find(isUnsafeOptionKey);
+}
+
+function refusal(): PreviewIssue | undefined {
+  const name = props.component.componentName ?? "";
+  const drawn = props.component.component;
+  if (!isComponentCode(drawn) || isInternalComponent(drawn)) {
+    return { key: "unknown_component", name };
+  }
+  const option =
+    unsafeKeyOf(props.component.options) ?? unsafeKeyOf(props.rootProps);
+  return option ? { key: "unsafe_option", name, value: option } : undefined;
+}
+
+function drawnProps() {
+  const issue = refusal();
+  if (issue) return { issue };
+  return {
+    ...JSON.parse(JSON.stringify(props.component.options || {})),
+    ...props.rootProps,
+  };
+}
+
+function slotIssue(
+  child: ResolvedComponentInfo,
+  slot: string,
+): ResolvedComponentInfo {
+  const issue: PreviewIssue = {
+    key: "undeclared_slot",
+    name: props.component.componentName ?? "",
+    value: slot,
+  };
+  return {
+    id: child.id,
+    component: markRaw(BlockPreviewIssue),
+    options: { issue },
+    children: [],
+  };
+}
+
+const children = computed(() =>
+  (props.component.children ?? []).map((child) =>
+    child.slot && !isDeclaredSlot(props.component.componentName, child.slot)
+      ? slotIssue(child, child.slot)
+      : child,
+  ),
+);
 
 let anchored: ComponentPublicInstance | null = null;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
@@ -113,19 +174,16 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
     :persistent="preview.isActive.value"
   >
     <Component
-      :is="component.component"
+      :is="refusal() ? BlockPreviewIssue : component.component"
       :ref="anchorBlock"
-      v-bind="{
-        ...JSON.parse(JSON.stringify(component.options || {})),
-        ...rootProps,
-      }"
+      v-bind="drawnProps()"
       :page-id="pageId"
       :component-id="componentId"
       :child-count="columnCount"
       :route-params="routeParams"
     >
       <template
-        v-for="(child, childIndex) in component.children?.filter((c) => c.slot)"
+        v-for="(child, childIndex) in children.filter((c) => c.slot)"
         :key="`${componentId}-slot-${childIndex}`"
         #[child.slot]
       >
@@ -148,9 +206,7 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
         />
       </template>
       <template
-        v-for="(child, childIndex) in component.children?.filter(
-          (c) => !c.slot,
-        )"
+        v-for="(child, childIndex) in children.filter((c) => !c.slot)"
         :key="`${componentId}-child-${childIndex}`"
       >
         <div v-if="getColSpanStyle(child)" :style="getColSpanStyle(child)">

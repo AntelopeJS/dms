@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import DmsEmptyState, {
-  type EmptyStateVariant,
-} from "../../../components/empty-state/EmptyState.vue";
+import type { EmptyStateVariant } from "../../../components/empty-state/EmptyState.vue";
 import type { FormLoadFailure } from "../../composables/form/formRecordLoad";
 
 interface FormLoadErrorProps {

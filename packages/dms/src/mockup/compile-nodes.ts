@@ -1,5 +1,9 @@
+import type { BlockTypeDescriptor } from "@antelopejs/interface-dms/base/block-types";
 import { type Catalog, descriptorOf } from "./block-catalog";
+import type { CompositionDefinitions } from "../utils/named-compositions";
+import { COMPOSITION_TYPE, compositionUseOf, drawnUse } from "./compositions";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
+import { DMS_VERSION } from "./dms-version";
 import type { FixtureScope } from "./fixtures";
 import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
@@ -17,6 +21,10 @@ import {
 /** The page a node is compiled on. */
 export interface PageScope extends FixtureScope {
   catalog: Catalog;
+  /** The named compositions its Composition blocks may use. */
+  definitions: CompositionDefinitions;
+  /** The named compositions its Composition blocks use, filled as they compile. */
+  used: Set<string>;
   paths: Record<string, string>;
   answers: FixtureAnswers;
 }
@@ -95,39 +103,68 @@ const controllerKind: NodeKind = {
   },
 };
 
-const blockKind: NodeKind = {
+function compileBlock(
+  descriptor: BlockTypeDescriptor,
+  node: MockupNode,
+  pointer: string,
+  layoutPath: string,
+  scope: PageScope,
+): MockupNode {
+  const compiled = withOptions(node, pointer, scope);
+  const at = `${pointer}/options`;
+  validateBlockOptions(descriptor, node, compiled.options, at, scope);
+  validateBlockChildren(
+    descriptor,
+    node,
+    pointer,
+    scope.issues,
+    (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
+  );
+  const options = withFieldInputs(
+    descriptor,
+    compiled.options,
+    at,
+    scope.issues,
+  );
+  return compileChildren(
+    { ...compiled, options: componentOptionsOf(descriptor, options) },
+    pointer,
+    layoutPath,
+    scope,
+  );
+}
+
+/** A Composition that uses a named composition, drawn with its definition's tree. */
+const usesKind: NodeKind = {
   resolve(node, scope) {
     const descriptor = descriptorOf(node, scope.catalog);
-    if (!descriptor) return undefined;
+    const use =
+      descriptor?.type === COMPOSITION_TYPE
+        ? compositionUseOf(node.options)
+        : undefined;
+    if (!descriptor || !use) return undefined;
     return (pointer, layoutPath) => {
-      const compiled = withOptions(node, pointer, scope);
-      validateBlockOptions(
+      scope.used.add(use.uses);
+      const drawn = drawnUse(use, `${pointer}/options`, scope.definitions);
+      scope.issues.push(...drawn.issues);
+      const compiled = compileBlock(
         descriptor,
         node,
-        compiled.options,
-        `${pointer}/options`,
-        scope,
-      );
-      validateBlockChildren(
-        descriptor,
-        node,
-        pointer,
-        scope.issues,
-        (child) => descriptorOf(child, scope.catalog)?.type ?? child.type,
-      );
-      const options = withFieldInputs(
-        descriptor,
-        compiled.options,
-        `${pointer}/options`,
-        scope.issues,
-      );
-      return compileChildren(
-        { ...compiled, options: componentOptionsOf(descriptor, options) },
         pointer,
         layoutPath,
         scope,
       );
+      return { ...compiled, options: drawn.options };
     };
+  },
+};
+
+const blockKind: NodeKind = {
+  resolve(node, scope) {
+    const descriptor = descriptorOf(node, scope.catalog);
+    if (!descriptor) return undefined;
+    return (pointer, layoutPath) =>
+      compileBlock(descriptor, node, pointer, layoutPath, scope);
   },
 };
 
@@ -135,7 +172,7 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
   if (node.type !== undefined) {
     return {
       path: `${pointer}/type`,
-      message: `no block type is registered as "${node.type}"`,
+      message: `no block type is registered as "${node.type}" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
     };
   }
   if (node.componentName !== undefined) {
@@ -163,6 +200,7 @@ const unknownKind: NodeKind = {
 const NODE_KINDS: readonly NodeKind[] = [
   sketchKind,
   controllerKind,
+  usesKind,
   blockKind,
   unknownKind,
 ];

@@ -4,6 +4,7 @@ import { formErrorsInjectionKey } from "@nuxt/ui/composables/useFormField";
 import { isObject } from "#dms-core/app/utils/type-check";
 import type { FormField } from "../../composables/form/types";
 import { resolveDmsComponent } from "../../composables/resolveDmsComponent";
+import { resolveDataComponent } from "../../build/utils/dataComponent";
 import { escapeRegExp } from "../../build/composables/form/formEntryContext";
 import type { validateFormState } from "../../build/composables/form/formValidation";
 import DmsFormErrorText from "../../build/components/form/FormErrorText.vue";
@@ -75,10 +76,9 @@ const showDisplay = computed(
   () => !!props.field.disabled && !!props.field.type,
 );
 
-const component = computed(() => {
-  const name = props.field.component.componentName;
-  return name ? resolveDmsComponent(name) || name : null;
-});
+const component = computed(() =>
+  resolveDataComponent(props.field.component, resolveDmsComponent),
+);
 const rendered = computed(() => (showDisplay.value ? null : component.value));
 
 const otherLocales = computed(() =>

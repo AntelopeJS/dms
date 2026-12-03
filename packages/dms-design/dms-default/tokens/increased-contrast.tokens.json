@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "text": {
+      "$value": "{ui.text-hc}"
+    },
+    "text-toned": {
+      "$value": "{ui.text-toned-hc}"
+    },
+    "text-muted": {
+      "$value": "{ui.text-muted-hc}"
+    },
+    "text-dimmed": {
+      "$value": "{ui.text-dimmed-hc}"
+    },
+    "border": {
+      "$value": "{ui.border-hc}"
+    },
+    "border-muted": {
+      "$value": "{ui.border-muted-hc}"
+    },
+    "border-accented": {
+      "$value": "{ui.border-accented-hc}"
+    }
+  },
+  "dms": {
+    "border-top": {
+      "$value": "{dms.border-top-hc}"
+    },
+    "chart-grid": {
+      "$value": "{dms.chart-grid-hc}"
+    }
+  }
+}

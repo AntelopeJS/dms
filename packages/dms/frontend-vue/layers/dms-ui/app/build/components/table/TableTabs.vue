@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
+import { MONO_BADGE } from "../../atoms/badge";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
-import { MONO_CHIP_CLASS } from "../../utils/monoChip";
-import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
-import { toneTextClass } from "../../utils/tone";
+import { toneTextClass, uiColorVar } from "../../utils/tone";
+import { safeLinkTarget } from "../../utils/link";
+import { publicComponent } from "../../registry/publicComponent";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
 
 export interface TableTabItem {
@@ -57,7 +59,7 @@ const theme = tv({
     root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-[18px]",
     tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-[13px] transition-colors [&>svg]:size-3.5",
     label: "",
-    count: `${MONO_CHIP_CLASS} bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed`,
+    count: "bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed",
     countPlaceholder: "h-[17px] w-[18px] rounded-[4px]",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
     modified: "size-1.5 shrink-0 rounded-full bg-warning",
@@ -93,14 +95,16 @@ const theme = tv({
   },
 });
 
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableTabs"),
-});
+const uiVariant = atomTheme("tableTabs", theme);
 
+const countBadge = atomTheme("badge", MONO_BADGE)({ variant: "chip" });
 const ui = computed(() => uiVariant({ inline: props.inline }));
 
-const DmsLink = resolveComponent("DmsLink");
+const DmsAutoLink = publicComponent("DmsAutoLink");
+
+const renderedTabs = computed(() =>
+  props.tabs.map((tab) => ({ tab, link: safeLinkTarget(tab.to) })),
+);
 
 const isActive = (tab: TableTabItem): boolean =>
   !tab.to && tab.id === activeId.value;
@@ -149,10 +153,10 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="tab.to ? DmsLink : 'button'"
-      v-for="tab in props.tabs"
+      :is="link ? DmsAutoLink : 'button'"
+      v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
-      v-bind="tab.to ? { to: tab.to } : { type: 'button' }"
+      v-bind="link ? { to: link } : { type: 'button' }"
       :class="
         ui.tab({
           active: isActive(tab),
@@ -174,7 +178,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : ''"
         :style="
           tab.iconColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.iconColor})` }
+            ? { color: uiColorVar(tab.iconColor) }
             : undefined
         "
       />
@@ -182,7 +186,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="ui.label()"
         :style="
           tab.textColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.textColor})` }
+            ? { color: uiColorVar(tab.textColor) }
             : undefined
         "
       >
@@ -197,7 +201,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
       <span
         v-else-if="tab.count !== undefined"
         :class="[
-          ui.count({ active: isActive(tab) }),
+          countBadge.base({ class: ui.count({ active: isActive(tab) }) }),
           tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : '',
         ]"
       >

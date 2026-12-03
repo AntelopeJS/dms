@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { isActionEnabled } from "#dms-core/app/utils/row-action-rule-evaluator";
 import type { RowSelectionState } from "@tanstack/vue-table";
@@ -132,10 +132,7 @@ const formattedTotal = computed(() =>
   readableNumberFormat(locale.value).format(matchingTotal.value),
 );
 
-const uiTableRowSelectionVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableRowSelection"),
-});
+const uiTableRowSelectionVariant = atomTheme("tableRowSelection", theme);
 const uiTableRowSelection = computed(() =>
   uiTableRowSelectionVariant({ archived: !!props.archived }),
 );

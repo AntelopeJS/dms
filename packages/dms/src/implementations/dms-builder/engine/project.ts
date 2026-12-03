@@ -31,6 +31,23 @@ const UNCHECKED_PATTERNS = [
   "antelope.config.*",
 ];
 
+let projectPath: string | undefined;
+
+/**
+ * Records the AntelopeJS project folder, where the dashboard reads `design/`, so the design
+ * tools read and write the same folder. Until then, the builder's project root is used.
+ *
+ * @param folder `GetRuntimeInfo().projectPath`
+ */
+export function recordProjectPath(folder: string): void {
+  projectPath = folder;
+}
+
+/** The folder {@link recordProjectPath} recorded, or the builder's project root before that. */
+export function resolveProjectPath(): string {
+  return projectPath ?? resolveProjectRoot();
+}
+
 export function resolveProjectRoot(): string {
   const configured = getBuilderConfig().projectRoot;
   if (configured) {

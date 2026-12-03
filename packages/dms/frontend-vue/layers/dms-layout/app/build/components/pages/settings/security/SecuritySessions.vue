@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
 import { isBoolean, isObject, isString } from "#dms-core/app/utils/type-check";
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import DmsModalEscHint from "#dms-ui/app/entries/components/modal/ModalEscHint";
 import { useSecurityFormat } from "../../../../composables/settings/security/useSecurityFormat";
 import {
@@ -186,6 +186,11 @@ const retryActions = computed(() => [
     onClick: () => void fetchSessions(),
   },
 ]);
+
+const ipClass = monoBadgeClass(
+  "chip",
+  "bg-elevated text-toned text-[11.5px] font-medium",
+);
 </script>
 
 <template>
@@ -257,12 +262,7 @@ const retryActions = computed(() => [
         <template #meta>
           <span>{{ sessionPlace(session) }}</span>
           <span v-if="session.ip">
-            <span
-              :class="[
-                MONO_CHIP_CLASS,
-                'bg-elevated text-toned text-[11.5px] font-medium',
-              ]"
-            >
+            <span :class="ipClass">
               {{ session.ip }}
             </span>
           </span>

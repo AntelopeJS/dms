@@ -37,6 +37,10 @@ import type {
 } from "./model";
 import { leadOf, parentsAtLeads, placePages } from "./places";
 import { compileSidebar } from "./sidebar";
+import {
+  type CompositionDefinitions,
+  NO_DEFINITIONS,
+} from "../utils/named-compositions";
 import { type TenantFixtures, tenantFixtures, tenantIssues } from "./tenancy";
 import { tableCaptionIssues } from "./table-title";
 
@@ -68,7 +72,11 @@ export interface NodeOracle {
   sampleOf(type: string): Json;
 }
 
-export function openOracle(name: MockupName, pageId: string): NodeOracle {
+export function openOracle(
+  name: MockupName,
+  pageId: string,
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
+): NodeOracle {
   const catalog = readCatalog();
   return {
     kindOf(type) {
@@ -85,6 +93,8 @@ export function openOracle(name: MockupName, pageId: string): NodeOracle {
     issuesOf(node, fixtures) {
       const scope: PageScope = {
         catalog,
+        definitions,
+        used: new Set(),
         issues: [],
         warnings: [],
         name,
@@ -128,6 +138,8 @@ export interface CompiledSpec {
   issues: MockupIssue[];
   /** What the spec likely does not show as meant; the viewer draws it anyway. */
   warnings: MockupWarning[];
+  /** The named compositions its Composition blocks use, each once. */
+  uses: string[];
 }
 
 /**
@@ -137,13 +149,15 @@ export interface CompiledSpec {
  * emitted, and its issues are listed. `now` anchors the dates a `$generate`
  * fixture makes up: the last 30 days before it. `live` holds the pages the
  * project registers that the spec extends: a page it extends that `live` lacks
- * is drawn from the extending pages alone.
+ * is drawn from the extending pages alone. `definitions` holds the named
+ * compositions its Composition blocks may use.
  */
 export function compileSpec(
   name: MockupName,
   spec: MockupSpec,
   now: number = Date.now(),
   live: ReadonlyMap<string, RegisteredPage> = new Map(),
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
 ): CompiledSpec {
   const pages: SpecPage[] = parentsAtLeads(
     spec.pages.map((page, index) => ({
@@ -162,6 +176,8 @@ export function compileSpec(
   const issues: MockupIssue[] = [];
   const scope: SpecScope = {
     catalog,
+    definitions,
+    used: new Set(),
     issues,
     warnings: [],
     name,
@@ -205,5 +221,6 @@ export function compileSpec(
       ...scope.warnings,
       ...scope.answers.warnings,
     ],
+    uses: [...scope.used].sort(),
   };
 }

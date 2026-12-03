@@ -181,12 +181,12 @@ function unregisteredIssue(
     : undefined;
 }
 
-function componentFor(node: PreviewResolvedNode): Component | string {
+function componentFor(node: PreviewResolvedNode): Component | undefined {
   if (node.issue || unregisteredIssue(node)) {
     return markRaw(BlockPreviewIssue);
   }
   if (node.sketch) return markRaw(BlockPreviewSketch);
-  return resolveDmsComponent(node.componentName) ?? "div";
+  return resolveDmsComponent(node.componentName);
 }
 
 function optionsFor(node: PreviewResolvedNode) {
