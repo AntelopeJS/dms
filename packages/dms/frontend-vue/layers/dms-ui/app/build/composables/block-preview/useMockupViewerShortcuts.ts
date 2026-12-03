@@ -12,6 +12,7 @@ import type { MockupPanels } from "./useMockupPanels";
 import type { MockupPins } from "./useMockupPins";
 import type { MockupSpecEditor } from "./useMockupSpec";
 import type { MockupVersions } from "./useMockupVersions";
+import type { MockupViewerTool } from "./useMockupViewerTool";
 
 interface ViewerShortcutsOptions {
   editor: MockupSpecEditor;
@@ -26,6 +27,8 @@ interface ViewerShortcutsOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   isPreviewing: Ref<boolean>;
   showsShortcuts: Ref<boolean>;
+  /** Chooses the toolbar's Select or Hand tool. */
+  chooseTool: (tool: MockupViewerTool) => void;
   /** Closes the page on screen, back to the Overview. */
   closePage: () => void;
   /** Closes the DB explorer, back to the canvas. */
@@ -94,6 +97,8 @@ export function useMockupViewerShortcuts(
   }
 
   const actions: Record<MockupShortcutId, () => boolean> = {
+    pointer_tool: always(() => options.chooseTool("pointer")),
+    hand_tool: always(() => options.chooseTool("hand")),
     left_panel: always(() => panels.toggle("left")),
     right_panel: always(() => panels.toggle("right")),
     shortcuts: always(() => (options.showsShortcuts.value = true)),

@@ -1,5 +1,6 @@
 /** How the viewer's shortcuts are grouped in the sheet, in the order the sheet lists them. */
 export const MOCKUP_SHORTCUT_GROUPS = [
+  "tools",
   "panels",
   "editing",
   "comments",
@@ -66,6 +67,16 @@ export interface MockupShortcut {
  * or a comment before it closes the page.
  */
 export const MOCKUP_SHORTCUTS = {
+  pointer_tool: {
+    group: "tools",
+    combos: [{ key: "v" }],
+    views: [...EVERY_VIEW, "preview"],
+  },
+  hand_tool: {
+    group: "tools",
+    combos: [{ key: "h" }],
+    views: [...EVERY_VIEW, "preview"],
+  },
   left_panel: {
     group: "panels",
     combos: [{ key: "[", typed: true }],

@@ -20,6 +20,7 @@ import { useMockupViewerExport } from "../../composables/block-preview/useMockup
 import { useMockupViewerHandoff } from "../../composables/block-preview/useMockupViewerHandoff";
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
+import { useMockupViewerTool } from "../../composables/block-preview/useMockupViewerTool";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
@@ -68,8 +69,10 @@ import MockupToolbar from "./MockupToolbar.vue";
  * else takes it, goes back to it; each page opened is a new entry of the
  * browser's history. A page fits the canvas's width until it is zoomed, with
  * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
- * never pans sideways. Preview hands every click to the page
- * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * never pans sideways. The toolbar's Hand drags the page's scroll, or the
+ * Overview's camera, as Space held does on the Overview, and keeps clicks from picking anything;
+ * the tool stays when the canvas switches between them. Preview hands every
+ * click to the page (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
@@ -219,6 +222,10 @@ const pins = useMockupPins({
     isOverview.value ? overview.toFrame(client) : toFrame(client),
   previewed: computed(() => history.previewing.value?.annotations),
 });
+const viewerTool = useMockupViewerTool({
+  isPlacing: pins.isPlacing,
+  isActive: computed(() => isOverview.value && !database.isOpen.value),
+});
 const { isPreviewing, mode } = useMockupToolModes({
   name: props.name,
   editing,
@@ -269,6 +276,7 @@ const shortcuts = useMockupViewerShortcuts({
   isReadOnly,
   isPreviewing,
   showsShortcuts,
+  chooseTool: viewerTool.choose,
   closePage,
   closeDatabase: database.close,
   fitPage: () => pageZoom.fit(),
@@ -390,9 +398,19 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           ref="canvas"
           tabindex="-1"
           class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
+          :class="
+            viewerTool.isHand.value &&
+            (viewerTool.isDragging.value
+              ? 'cursor-grabbing select-none'
+              : 'cursor-grab')
+          "
           :style="dotGridStyle()"
           data-dms-mockup-canvas
-          @click="onCanvasClick"
+          @click="viewerTool.isHand.value || onCanvasClick($event)"
+          @pointerdown="viewerTool.scrollDrag.down"
+          @pointermove="viewerTool.scrollDrag.move"
+          @pointerup="viewerTool.scrollDrag.up"
+          @pointercancel="viewerTool.scrollDrag.up"
         >
           <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
           <div v-show="pages.length" class="mx-auto" :style="boxStyle">
@@ -468,6 +486,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 :page="currentPage.id"
                 :scale="scale"
               />
+              <div
+                v-if="viewerTool.isHand.value"
+                class="absolute inset-0 z-40"
+                data-dms-mockup-page-pan
+              />
             </div>
           </div>
         </main>
@@ -483,11 +506,13 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :settings="settings"
           :navigation-title="title"
           :data-mode="choice"
+          :is-hand="viewerTool.isHand.value"
           @open="openPage"
         />
         <MockupToolbar
           v-if="pages.length && !database.isOpen.value"
           v-model:placing="pins.isPlacing.value"
+          v-model:tool="viewerTool.tool.value"
           class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
           :can-undo="editor.canUndo.value && canEdit"
           :can-redo="editor.canRedo.value && canEdit"
@@ -495,6 +520,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :overview="overview"
           :page="pageZoom"
           :page-scale="() => scale"
+          :is-space-held="viewerTool.isSpaceHeld.value"
           @undo="shortcuts.undo"
           @redo="shortcuts.redo"
         />
