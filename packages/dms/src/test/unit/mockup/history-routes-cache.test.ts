@@ -55,12 +55,12 @@ describe("[unit] mockup history routes: a version is compiled once while its fil
   });
 
   async function readAll(): Promise<unknown[]> {
-    const answers = await Promise.all(
-      KEYS.flatMap((key) => [
+    const answers = await Promise.all([
+      ...KEYS.map((key) =>
         owner.get(`${HISTORY}/1/pages/home/fixtures/${key}`),
-        owner.get(`${HISTORY}/1/pages/home/fixtures/${key}/rows`),
-      ]),
-    );
+      ),
+      owner.get(`${HISTORY}/1/pages/home/fixtures`),
+    ]);
     return answers.map(({ data }: { data: unknown }) => data);
   }
 

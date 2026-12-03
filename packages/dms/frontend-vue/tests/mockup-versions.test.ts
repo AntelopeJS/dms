@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import {
   annotation,
   flush,
@@ -158,12 +158,15 @@ describe("mockup version history: the list", () => {
     );
   });
 
-  it("marks the open panel on its button, and closes it with the close button", async () => {
+  it("marks the open panel on the menu that opened it, and closes it with the close button (fails when the menu looks the same with the panel open)", async () => {
     await mount();
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "ghost",
+    );
     await openHistory();
-    expect(
-      find("[data-dms-mockup-history]")?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(find("[data-dms-mockup-more]")?.getAttribute("variant")).toBe(
+      "soft",
+    );
 
     await click("[data-dms-mockup-history-close]");
 
@@ -179,6 +182,25 @@ describe("mockup version history: the list", () => {
     await openHistory();
 
     expect(find("[data-dms-mockup-history-failed]")).not.toBeNull();
+  });
+});
+
+describe("mockup version history: a past version's data model", () => {
+  it("offers no introspected database for a past version whose connection the current spec no longer names, since the backend reads the current one (fails when the explorer would draw another connection's schema under that version)", async () => {
+    versionState = mockupState({
+      ...stateTitled(OLD_TITLE, 0),
+      connection: "crm",
+    });
+    await mount();
+    await openHistory();
+
+    await preview(1);
+
+    expect(
+      find(
+        '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
+      )?.hasAttribute("disabled"),
+    ).toBe(true);
   });
 });
 
@@ -544,7 +566,7 @@ describe("mockup version history: converted pages", () => {
     await preview(1);
     await viewer.say({ type: "ready" });
 
-    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview");
+    expect(find("iframe")?.getAttribute("src")).toBe("/dms-preview?frame=page");
     expect(rendered(viewer.posted).at(-1)?.tree).toEqual(realTree);
   });
 });

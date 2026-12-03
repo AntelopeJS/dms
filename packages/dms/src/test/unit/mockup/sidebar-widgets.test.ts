@@ -122,7 +122,7 @@ describe("[unit] mockup sidebar widgets", () => {
   });
 
   it("describes the widgets in the JSON Schema, an id and markup required", () => {
-    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes()));
+    const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
     const { items } = schema.properties.sidebar.properties.widgets;
 
     expect(items.required).to.deep.equal(["id", "html"]);

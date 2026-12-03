@@ -7,6 +7,7 @@ import {
   watch,
 } from "vue";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../../../composables/form/types/content-language";
+import { FIXTURE_DATA_KEY } from "../../utils/previewFixturesOnly";
 import {
   isDefinitiveMetadataFailure,
   resolveMetadataRetryDelay,
@@ -27,6 +28,15 @@ const METADATA_URL = "/api/files/metadata";
 
 const URL_REFRESH_LEAD_MS = 5000;
 
+/** The files of a mockup's fixtures: none is stored, so each is unavailable and none is read. */
+const FIXTURE_FILES = {
+  resolve: (_key: string, _force?: boolean): Promise<void> =>
+    Promise.resolve(),
+  metadata: (_key: string): FileMetadata | undefined => undefined,
+  lastRead: (_key: string): FileMetadata | undefined => undefined,
+  isUnavailable: (_key: string): boolean => true,
+};
+
 const isExpired = (metadata: FileMetadata): boolean =>
   metadata.expiresAt !== undefined && metadata.expiresAt <= Date.now();
 
@@ -46,9 +56,13 @@ const isExpired = (metadata: FileMetadata): boolean =>
  * `metadata` answers only one still usable. `resolve(key, true)` reads it
  * again, to open a file with a fresh URL.
  *
+ * Under a mockup's fixture blocks ({@link FIXTURE_DATA_KEY}), every file is
+ * unavailable and nothing is read.
+ *
  * @param storage The storage the keys live in (the field's `storage`)
  */
 export function useFileMetadata(storage?: string) {
+  if (inject(FIXTURE_DATA_KEY, false)) return FIXTURE_FILES;
   const contentLanguage = inject(FORM_CONTENT_LANGUAGE_KEY, undefined);
 
   const app = getCurrentInstance()?.appContext.app;

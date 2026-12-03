@@ -28,6 +28,7 @@ import {
   type MockupDropTarget,
 } from "../../utils/mockupDrop";
 import { editTargets, type MockupEdit } from "../../utils/mockupEdit";
+import { outlineRows, type MockupOutlineRow } from "../../utils/mockupOutline";
 import {
   nodeAt,
   nodePointer,
@@ -66,6 +67,8 @@ interface EditingOptions {
   selection?: Ref<string | undefined>;
   /** Whether another viewer holds the block at a pointer, or one it sits in or holds: an edit of such a block changes nothing. */
   isHeld?: (pointer: string) => boolean;
+  /** Who holds each block another viewer edits, by pointer, which the outline names. */
+  holders?: ComputedRef<ReadonlyMap<string, string>>;
 }
 
 /** A block armed from the catalog, waiting for a click on the page to drop it. */
@@ -78,6 +81,8 @@ export interface MockupPlacing {
 /** Edit mode's state: what is selected, dragged, armed and edited in place, and the actions on it. */
 export interface MockupEditing {
   selection: Ref<string | undefined>;
+  /** The open page's blocks as the Layers panel lists them; none without a spec. */
+  rows: ComputedRef<MockupOutlineRow[]>;
   rects: ShallowRef<PreviewBlockRect[]>;
   drag: Ref<MockupDrag | undefined>;
   /** The block armed for a click on the page; none while nothing is. */
@@ -312,6 +317,18 @@ function positionOf(
   return { index: address.steps.at(-1) ?? 0, count: siblings.length };
 }
 
+/** Whether the open page draws a block of the spec page at `index`: the page itself, or one of the pages extending the same target that the open page merges. */
+function drawsSpecPage(options: EditingOptions, index: number): boolean {
+  if (index === options.pageIndex.value) return true;
+  const page = options.page.value;
+  return (
+    page !== undefined &&
+    Object.values(page.paths).some(
+      (pointer) => parseNodePointer(pointer)?.page === index,
+    )
+  );
+}
+
 function watchSelection(
   core: EditingCore,
   selectedNode: ComputedRef<MockupSpecNode | undefined>,
@@ -321,7 +338,7 @@ function watchSelection(
   watch([spec, () => options.pageIndex.value], () => {
     if (!selectedNode.value) selection.value = undefined;
     const address = selection.value && parseNodePointer(selection.value);
-    if (address && address.page !== options.pageIndex.value) {
+    if (address && !drawsSpecPage(options, address.page)) {
       selection.value = undefined;
     }
   });
@@ -498,6 +515,16 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
 
   return {
     selection,
+    rows: computed(() =>
+      spec.value
+        ? outlineRows(
+            spec.value,
+            options.pageIndex.value,
+            catalog.byType.value,
+            options.holders?.value,
+          )
+        : [],
+    ),
     rects,
     drag,
     drop,
