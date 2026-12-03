@@ -27,10 +27,11 @@ import {
   type DesignLeaves,
   designLeaves,
   documentOf,
+  namedOverlaps,
   overlapOf,
   rebase,
   subtreeValue,
-  withSubtree,
+  withProjectSides,
 } from "./design-leaves";
 import { BRAND_DIRECTORY } from "./design-logos";
 import { FileBatch } from "./file-batch";
@@ -126,13 +127,18 @@ function followProject(
     return { project, base, draft, merged: draft, overlaps: base.overlaps };
   }
   const baseLeaves = designLeaves(base.document);
-  const rebased = rebase(baseLeaves, designLeaves(project.document), draft);
+  const projectLeaves = designLeaves(project.document);
+  const rebased = rebase(baseLeaves, projectLeaves, draft);
   const known = new Map(base.overlaps.map((o) => [o.pointer, o.base]));
   const texts = documentTexts(documentOf(rebased.leaves));
-  const compiles = !("ok" in designChange(project.files, texts));
-  const named = compiles
-    ? rebased.overlaps
-    : changedPointers(baseLeaves, draft);
+  const compilesAs = (leaves: DesignLeaves) =>
+    !("ok" in designChange(project.files, documentTexts(documentOf(leaves))));
+  const compiles =
+    !("ok" in designChange(project.files, texts)) &&
+    compilesAs(
+      withProjectSides(rebased.leaves, projectLeaves, rebased.overlaps),
+    );
+  const named = namedOverlaps(baseLeaves, draft, rebased, compiles);
   for (const pointer of named) {
     if (!known.has(pointer)) {
       known.set(pointer, subtreeValue(baseLeaves, pointer));
@@ -321,14 +327,10 @@ function chosenDocument(
   overlaps: readonly string[],
   keep: DesignOverlapChoices,
 ): DesignDocument {
-  let leaves = new Map(open.merged);
-  const project = designLeaves(open.project.document);
-  for (const pointer of overlaps) {
-    if (keep[pointer] === "project") {
-      leaves = withSubtree(leaves, project, pointer);
-    }
-  }
-  return documentOf(leaves);
+  const kept = overlaps.filter((pointer) => keep[pointer] === "project");
+  return documentOf(
+    withProjectSides(open.merged, designLeaves(open.project.document), kept),
+  );
 }
 
 function draftFiles(mockup: string): Map<string, Buffer> {
