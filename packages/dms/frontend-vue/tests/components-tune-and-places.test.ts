@@ -12,22 +12,22 @@ import {
   type FunctionalComponent,
   type VNode,
 } from "vue";
-import ComponentsInspector from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsInspector.vue";
-import ComponentPlaces from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentPlaces.vue";
-import ProjectCardBody from "../layers/dms-ui/app/build/components/block-preview/design-system/components/ProjectCardBody.vue";
-import DesignComposer from "../layers/dms-ui/app/build/components/block-preview/design-system/DesignComposer.vue";
-import { COMPONENTS_PROJECT } from "../layers/dms-ui/app/build/composables/block-preview/componentsProject";
-import { useCodeUsages } from "../layers/dms-ui/app/build/composables/block-preview/useCodeUsages";
+import ComponentsInspector from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentsInspector";
+import ComponentPlaces from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ComponentPlaces";
+import ProjectCardBody from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCardBody";
+import DesignComposer from "../layers/dms-ui/app/entries/components/block-preview/design-system/DesignComposer";
+import { COMPONENTS_PROJECT } from "../layers/dms-ui/app/entries/composables/block-preview/componentsProject";
+import { useCodeUsages } from "../layers/dms-ui/app/entries/composables/block-preview/useCodeUsages";
 import {
   type MockupPlace,
   useMockupGoTo,
-} from "../layers/dms-ui/app/build/composables/block-preview/useMockupGoTo";
-import en from "../layers/dms-ui/i18n/locales/ui-en-GB.json";
-import fr from "../layers/dms-ui/i18n/locales/ui-fr-FR.json";
+} from "../layers/dms-ui/app/entries/composables/block-preview/useMockupGoTo";
+import en from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
+import fr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import type { AtomUsage } from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
-import type { MockupMode } from "../layers/dms-ui/app/build/utils/mockupModes";
-import type { MockupSpecDocument } from "../layers/dms-ui/app/build/utils/mockupSpec";
+import type { AtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
+import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
+import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 const UTextarea: FunctionalComponent<

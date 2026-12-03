@@ -5,12 +5,12 @@ import {
   componentKey,
   selectionOfKey,
   useComponentsCanvas,
-} from "../layers/dms-ui/app/build/composables/block-preview/useComponentsCanvas";
-import { useMockupRoutePage } from "../layers/dms-ui/app/build/composables/block-preview/useMockupRoutePage";
+} from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
+import { useMockupRoutePage } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupRoutePage";
 import {
   drawnModes,
   type MockupMode,
-} from "../layers/dms-ui/app/build/utils/mockupModes";
+} from "../layers/dms-ui/app/entries/utils/mockupModes";
 
 type Query = Record<string, string>;
 

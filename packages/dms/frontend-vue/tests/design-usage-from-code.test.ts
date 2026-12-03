@@ -3,23 +3,23 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
-} from "../layers/dms-ui/app/build/utils/blockPreviewMessages";
+} from "../layers/dms-ui/app/entries/utils/blockPreviewMessages";
 import {
   cardById,
   cardUsages,
-} from "../layers/dms-ui/app/build/utils/designComposition";
+} from "../layers/dms-ui/app/entries/utils/designComposition";
 import {
   designRungs,
   registryVariantOf,
   tunerTarget,
-} from "../layers/dms-ui/app/build/utils/designTuner";
+} from "../layers/dms-ui/app/entries/utils/designTuner";
 import {
   type AtomUsage,
   mockupSketches,
   parseCodeUsages,
   requestNote,
-} from "../layers/dms-ui/app/build/utils/mockupAtomUsage";
-import type { MockupSpecDocument } from "../layers/dms-ui/app/build/utils/mockupSpec";
+} from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
+import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 
 const code = (variant: string, line = 1): AtomUsage => ({
   kind: "code",
