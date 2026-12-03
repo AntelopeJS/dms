@@ -20,6 +20,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import ui from "@nuxt/ui/vite";
+import { FONT_SUBSETS } from "@antelopejs/dms-design";
 import { dmsDesign } from "../build/dms-design.ts";
 
 type Json =
@@ -458,6 +459,31 @@ it("writes the @font-face rules of the hosted fonts in design/fonts/ as the buil
   expect(`${faces.join("\n\n")}\n`).toBe(
     MANROPE_FACES.replaceAll("/branding/fonts/", `/@fs${fonts}/`),
   );
+});
+
+it("writes the @font-face rules of a Google Fonts family the builder fetched for a token that names it first, over the weights each file covers; a plugin that declares a fetched family no token names, or one weight for a variable file, fails it", async () => {
+  const heading = ["Fraunces", "Georgia", "serif"];
+  design({ font: { heading: { $type: "fontFamily", $value: heading } } });
+  for (const name of [
+    "fraunces-latin-400-700-normal.woff2",
+    "fraunces-latin-ext-400-normal.woff2",
+    "fraunces-OFL.txt",
+    "lora-latin-400-700-normal.woff2",
+  ]) {
+    write(`design/fonts/${name}`, "wOF2".padEnd(8192, "\0"));
+  }
+  const css = await stylesheet(await serve());
+  const faces = css.matchAll(
+    /font-family: "Fraunces";[^}]*?font-weight: ([\d ]+);[^}]*?\/([\w-]+\.woff2)"\) format\("woff2"\);\n {2}unicode-range: ([^;]+);/gu,
+  );
+  expect(
+    [...faces].map(([, weight, file, range]) => [weight, file, range]),
+  ).toEqual([
+    ["400 700", "fraunces-latin-400-700-normal.woff2", FONT_SUBSETS.latin],
+    ["400", "fraunces-latin-ext-400-normal.woff2", FONT_SUBSETS["latin-ext"]],
+  ]);
+  expect(css).not.toContain("lora-");
+  expect(css).toContain('--font-heading: "Fraunces", "Georgia", serif;');
 });
 
 it("escapes < in the compiled CSS, so a font name cannot close a <style> holding it; a plugin that copies the name as written fails it", async () => {

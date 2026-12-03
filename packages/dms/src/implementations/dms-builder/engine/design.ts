@@ -33,6 +33,12 @@ import {
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
+import { withCategoryFallbacks } from "./design-font-stacks";
+import {
+  downloadGoogleFonts,
+  orphanedGoogleFontFiles,
+  requestedGoogleFamilies,
+} from "./design-google-fonts";
 import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
@@ -313,6 +319,7 @@ interface PlannedUpdate {
   texts: ReadonlyMap<string, string | null>;
   logos: StagedDesignLogos | undefined;
   source: DesignSource | undefined;
+  googleFamilies: string[];
   before: CompiledDesign | readonly DesignIssue[];
   after: CompiledDesign;
 }
@@ -339,9 +346,24 @@ function planUpdate(
     texts,
     logos: brand?.logos,
     source,
+    googleFamilies: requestedGoogleFamilies(
+      priorSource(document),
+      source,
+      dms.sources,
+      files.directory,
+    ),
     before: compileOver(dms, () => parseTexts(files.texts)),
     after,
   };
+}
+
+function priorSource(document: DesignDocument): DesignSource | undefined {
+  try {
+    return parseTexts(documentTexts(document));
+  } catch (error) {
+    if (error instanceof DesignError) return undefined;
+    throw error;
+  }
 }
 
 function writeUpdate(
@@ -360,6 +382,7 @@ function writeUpdate(
   for (const orphan of [
     ...(plan.logos?.removals ?? []),
     ...orphanedFontFiles(fonts, files.directory),
+    ...orphanedGoogleFontFiles(plan.source, files.directory),
   ]) {
     batch.stageRemoval(orphan);
   }
@@ -448,7 +471,7 @@ export async function updateDesign(
     return invalidConfig(designIssues(requested.designIssues));
   }
   const migration = requested.plan;
-  const plan = planUpdate(
+  const opened =
     migration === undefined
       ? open
       : {
@@ -458,9 +481,19 @@ export async function updateDesign(
             theme: migration.theme,
             tokens: migration.tokens,
           }),
-        },
-    update,
+        };
+  const planned = planUpdate(opened, update);
+  if ("ok" in planned) return planned;
+  const google = await downloadGoogleFonts(
+    planned.googleFamilies,
+    open.files.directory,
   );
+  if (isString(google)) return unsupported(google);
+  const completed = withCategoryFallbacks(
+    update,
+    new Map(google.map(({ family, category }) => [family, category])),
+  );
+  const plan = completed === update ? planned : planUpdate(opened, completed);
   if ("ok" in plan) return plan;
   const fonts = hostedFontsOf(plan.source);
   const fontFiles = await downloadMissingFontFiles(
@@ -473,7 +506,13 @@ export async function updateDesign(
   if (settled.version !== open.files.version) return staleError(settled);
   const layerStale = layerStaleError(migration, settled.version);
   if (layerStale !== undefined) return layerStale;
-  const changes = writeUpdate(open.files, plan, fonts, fontFiles, migration);
+  const changes = writeUpdate(
+    open.files,
+    plan,
+    fonts,
+    [...fontFiles, ...google.flatMap(({ files }) => files)],
+    migration,
+  );
   Logging.Info(
     `[DMS] design/ updated (${changes.length} files): ${update.action}`,
   );

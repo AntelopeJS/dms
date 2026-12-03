@@ -26,6 +26,7 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs,
     "bg-neutral-100",
     "font-sans",
     "font-mono",
+    "font-heading",
   ]);
   for (const [step, size, leading] of [
     ["3xs", "0.625rem", "1.4"],
@@ -57,10 +58,14 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs,
   );
   assert.match(ruleOf(css, ".font-sans"), /font-family: var\(--font-sans, /u);
   assert.match(ruleOf(css, ".font-mono"), /font-family: var\(--font-mono, /u);
+  assert.match(
+    ruleOf(css, ".font-heading"),
+    /font-family: var\(--font-heading, /u,
+  );
   const registered = [...tailwindTheme.matchAll(/^ {2}(--[\w-]+):/gmu)].map(
     (match) => match[1] ?? "",
   );
-  assert.equal(registered.length, 32);
+  assert.equal(registered.length, 33);
   for (const variable of registered) {
     assert.ok(!css.includes(`${variable}:`), `Tailwind declares ${variable}`);
   }
