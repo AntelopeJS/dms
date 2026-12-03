@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import type {
   DesignDocument,
   DesignDraft,
-  DesignEdits,
+  FileChange,
   DesignOverlapChoices,
   DesignStructure,
   DesignUpdate,
@@ -14,12 +14,10 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { designChange, getDesign, updateDesign } from "./design";
-import { FONT_DIRECTORY } from "./design-fonts";
 import {
   type DesignFiles,
   designDirectory,
   documentTexts,
-  LAYOUT_FILES,
   readDesignFiles,
   readDocument,
 } from "./design-layout";
@@ -33,179 +31,38 @@ import {
   rebase,
 } from "./design-leaves";
 import { BRAND_DIRECTORY } from "./design-logos";
-import { jsonObjectSchema, jsonValue } from "./design-update";
-import { FileBatch, removeIfEmpty } from "./file-batch";
+import { FileBatch } from "./file-batch";
 import { notFound, unsupported } from "./ops";
-import { resolveProjectPath } from "./project";
+import {
+  assetFiles,
+  BASE_FILE,
+  baseSchema,
+  builderFiles,
+  designEdits,
+  DRAFT_DIRECTORY,
+  type DraftBase,
+  draftDirectory,
+  draftPathProblem,
+  hasMockup,
+  jsonText,
+  MOCKUPS_DIRECTORY,
+  readJson,
+  removeEmptyFolders,
+  savedFiles,
+  stageMirror,
+  staleError,
+  UNDO_DIRECTORY,
+  UNDO_FILE,
+  undoDirectory,
+  undoSchema,
+  writeUndo,
+} from "./design-draft-files";
 
-const MOCKUPS_DIRECTORY = "mockups";
-const SPEC_FILE = "spec.json";
-const SETTINGS_FILE = "settings.json";
-const DRAFT_DIRECTORY = "design-draft";
-const BASE_FILE = "base.json";
-const UNDO_DIRECTORY = path.join(".antelope", "design-drafts");
-const UNDO_FILE = "undo.json";
-const ASSET_DIRECTORIES = [BRAND_DIRECTORY, FONT_DIRECTORY];
-const MOCKUP_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/u;
-
-const documentSchema = z.object({
-  theme: jsonObjectSchema,
-  vision: z.string().optional(),
-  tokens: z.object({
-    base: jsonObjectSchema,
-    light: jsonObjectSchema,
-    dark: jsonObjectSchema,
-  }),
-});
-
-const baseSchema = z.object({
-  version: z.string(),
-  document: documentSchema,
-  assets: z.array(z.string()),
-  overlaps: z.array(z.object({ pointer: z.string(), base: jsonValue })),
-});
-
-/**
- * `design/` as the draft last followed it: its version, values and asset
- * files, and the overlaps found when it moved, with their value before.
- */
-type DraftBase = z.infer<typeof baseSchema>;
-
-const settingsSchema = z.looseObject({
-  designEdits: z.enum(["draft", "direct"]).optional(),
-});
-
-const undoSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("applied"), designVersion: z.string() }),
-  z.object({ kind: z.literal("discarded") }),
-]);
-
-function mockupsDirectory(): string {
-  return path.join(resolveProjectPath(), MOCKUPS_DIRECTORY);
-}
-
-function draftDirectory(mockup: string): string {
-  return path.join(mockupsDirectory(), mockup, DRAFT_DIRECTORY);
-}
-
-function undoDirectory(mockup: string): string {
-  return path.join(resolveProjectPath(), UNDO_DIRECTORY, mockup);
-}
-
-function hasMockup(mockup: string): boolean {
-  return (
-    MOCKUP_NAME.test(mockup) &&
-    fs.existsSync(path.join(mockupsDirectory(), mockup, SPEC_FILE))
-  );
-}
-
-function staleError(ref: string, currentVersion: string): OpResult<never> {
-  return { ok: false, error: { code: "stale", ref, currentVersion } };
-}
-
-function readJson<T>(filePath: string, schema: z.ZodType<T>): T | undefined {
-  try {
-    const parsed = schema.safeParse(
-      JSON.parse(fs.readFileSync(filePath, "utf8")),
-    );
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** What the draft engine keeps in a JSON file of its own. */
-type DraftJson =
-  | DraftBase
-  | z.infer<typeof settingsSchema>
-  | z.infer<typeof undoSchema>;
-
-function jsonText(value: DraftJson): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
-
-/** Where the mockup editor writes the design system: `mockups/settings.json`'s `designEdits`, `draft` without one. */
-export function designEdits(): DesignEdits {
-  return (
-    readJson(path.join(mockupsDirectory(), SETTINGS_FILE), settingsSchema)
-      ?.designEdits ?? "draft"
-  );
-}
-
-/** The mockups that hold a draft, by name. */
-export function mockupsWithDrafts(): string[] {
-  const directory = mockupsDirectory();
-  if (!fs.existsSync(directory)) return [];
-  return fs
-    .readdirSync(directory, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        fs.existsSync(path.join(directory, entry.name, DRAFT_DIRECTORY)),
-    )
-    .map((entry) => entry.name)
-    .sort();
-}
-
-export function setDesignEdits(edits: DesignEdits): OpResult<DesignEdits> {
-  const drafts = edits === "direct" ? mockupsWithDrafts() : [];
-  if (drafts.length > 0) {
-    return unsupported(
-      `apply or discard the design drafts of ${drafts.join(", ")} before editing design/ directly`,
-    );
-  }
-  const filePath = path.join(mockupsDirectory(), SETTINGS_FILE);
-  const settings = readJson(filePath, settingsSchema) ?? {};
-  settings.designEdits = edits;
-  const batch = new FileBatch();
-  batch.stageWrite(filePath, jsonText(settings));
-  return { ok: true, data: edits, changes: batch.flush() };
-}
-
-/** The relative paths of the logo and font files of a design directory. */
-function assetFiles(directory: string): string[] {
-  return ASSET_DIRECTORIES.flatMap((folder) => {
-    const assets = path.join(directory, folder);
-    if (!fs.existsSync(assets)) return [];
-    return fs
-      .readdirSync(assets, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => path.join(folder, entry.name));
-  }).sort();
-}
-
-/** Every file the builder owns in a design directory, by relative path. */
-function builderFiles(directory: string): Map<string, Buffer> {
-  const files = new Map<string, Buffer>();
-  for (const file of [...LAYOUT_FILES, ...assetFiles(directory)]) {
-    const filePath = path.join(directory, file);
-    if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
-      files.set(file, fs.readFileSync(filePath));
-    }
-  }
-  return files;
-}
-
-/** Stages `directory` to hold exactly `files` among the files the builder owns. */
-function stageMirror(
-  batch: FileBatch,
-  directory: string,
-  files: ReadonlyMap<string, Buffer>,
-): void {
-  for (const file of builderFiles(directory).keys()) {
-    if (!files.has(file)) batch.stageRemoval(path.join(directory, file));
-  }
-  for (const [file, bytes] of files) {
-    batch.stageWrite(path.join(directory, file), bytes);
-  }
-}
-
-function removeEmptyFolders(directory: string): void {
-  for (const folder of ["tokens", ...ASSET_DIRECTORIES]) {
-    removeIfEmpty(path.join(directory, folder));
-  }
-  removeIfEmpty(directory);
-}
+export {
+  designEdits,
+  mockupsWithDrafts,
+  setDesignEdits,
+} from "./design-draft-files";
 
 interface Project {
   files: DesignFiles;
@@ -315,6 +172,8 @@ function openMockup(
   mockup: string,
 ): { project: Project; open: OpenDraft | undefined } | OpResult<never> {
   if (!hasMockup(mockup)) return notFound(`${MOCKUPS_DIRECTORY}/${mockup}`);
+  const problem = draftPathProblem(mockup);
+  if (problem !== undefined) return unsupported(problem);
   const project = openProject();
   if ("ok" in project) return project;
   return { project, open: followProject(mockup, project) };
@@ -388,9 +247,14 @@ export async function updateDesignDraft(
     update,
     opts,
   );
-  const after = followProject(mockup, opened.project);
-  const state = draftState(mockup, after);
-  if ((!result.ok && started) || (result.ok && isEmptyDraft(state))) {
+  const untouched =
+    readDesignFiles(draftDirectory(mockup)).version ===
+    opened.project.files.version;
+  const state = draftState(mockup, followProject(mockup, opened.project));
+  if (
+    (!result.ok && started && untouched) ||
+    (result.ok && isEmptyDraft(state))
+  ) {
     removeDraft(mockup);
   }
   return result;
@@ -417,28 +281,67 @@ function chosenDocument(
   return documentOf(leaves);
 }
 
-function writeUndo(
-  mockup: string,
-  record: z.infer<typeof undoSchema>,
-  saved: Record<string, ReadonlyMap<string, Buffer>>,
-): void {
-  const directory = undoDirectory(mockup);
-  fs.rmSync(directory, { recursive: true, force: true });
-  for (const [folder, files] of Object.entries(saved)) {
-    for (const [file, bytes] of files) {
-      const filePath = path.join(directory, folder, file);
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, bytes);
-    }
-  }
-  fs.writeFileSync(path.join(directory, UNDO_FILE), jsonText(record));
-}
-
 function draftFiles(mockup: string): Map<string, Buffer> {
   const files = builderFiles(draftDirectory(mockup));
   const base = path.join(draftDirectory(mockup), BASE_FILE);
   files.set(BASE_FILE, fs.readFileSync(base));
   return files;
+}
+
+const LOGO_POINTER = "/theme/brand/logo/";
+const LOGO_PATH = z.string();
+
+/** The logo files a design points at, by relative path. */
+function logoFiles(document: DesignDocument): Set<string> {
+  const files = new Set<string>();
+  for (const [pointer, value] of designLeaves(document)) {
+    const file = LOGO_PATH.safeParse(value);
+    if (pointer.startsWith(LOGO_POINTER) && file.success) files.add(file.data);
+  }
+  return files;
+}
+
+/**
+ * Stages `design/` to hold the applied draft: its layout files as `texts`
+ * say, the draft's logo and font files `design/` lacks or holds otherwise,
+ * except a logo the applied theme no longer points at, and the removal of
+ * the files `design/` held when the draft last followed it that the draft
+ * removed.
+ */
+function stageAppliedFiles(
+  batch: FileBatch,
+  project: Project,
+  base: DraftBase,
+  directory: string,
+  document: DesignDocument,
+): void {
+  const target = project.files.directory;
+  const texts = documentTexts(document);
+  for (const [file, text] of texts) {
+    if (text !== null) batch.stageWrite(path.join(target, file), text);
+    else if (fs.existsSync(path.join(target, file))) {
+      batch.stageRemoval(path.join(target, file));
+    }
+  }
+  const logos = logoFiles(document);
+  const draft = new Set(assetFiles(directory));
+  const present = new Set(assetFiles(target));
+  for (const file of draft) {
+    const relative = file.split(path.sep).join("/");
+    const unused =
+      relative.startsWith(`${BRAND_DIRECTORY}/`) && !logos.has(relative);
+    if (!(unused && !present.has(file))) {
+      batch.stageWrite(
+        path.join(target, file),
+        fs.readFileSync(path.join(directory, file)),
+      );
+    }
+  }
+  for (const file of base.assets) {
+    if (present.has(file) && !draft.has(file)) {
+      batch.stageRemoval(path.join(target, file));
+    }
+  }
 }
 
 /**
@@ -470,30 +373,29 @@ export function applyDesignDraft(
       `choose project or draft for each value both changed: ${unchosen.join(", ")}`,
     );
   }
-  const texts = documentTexts(chosenDocument(open, overlaps, keep));
-  const change = designChange(project.files, texts);
+  const chosen = chosenDocument(open, overlaps, keep);
+  const change = designChange(project.files, documentTexts(chosen));
   if ("ok" in change) return change;
-  const savedDesign = builderFiles(project.files.directory);
   const savedDraft = draftFiles(mockup);
-  const files = new Map(
-    [...builderFiles(directory)].filter(([file]) => !texts.has(file)),
-  );
-  for (const [file, text] of texts) {
-    if (text !== null) files.set(file, Buffer.from(text, "utf8"));
-  }
-  const batch = new FileBatch();
-  stageMirror(batch, project.files.directory, files);
-  for (const file of savedDraft.keys()) {
-    batch.stageRemoval(path.join(directory, file));
-  }
-  const changes = batch.flush();
-  removeEmptyFolders(directory);
-  removeEmptyFolders(project.files.directory);
   writeUndo(
     mockup,
     { kind: "applied", designVersion: change.version },
-    { design: savedDesign, draft: savedDraft },
+    { design: builderFiles(project.files.directory), draft: savedDraft },
   );
+  const batch = new FileBatch();
+  stageAppliedFiles(batch, project, open.base, directory, chosen);
+  for (const file of savedDraft.keys()) {
+    batch.stageRemoval(path.join(directory, file));
+  }
+  let changes: FileChange[];
+  try {
+    changes = batch.flush();
+  } catch (error) {
+    fs.rmSync(undoDirectory(mockup), { recursive: true, force: true });
+    throw error;
+  }
+  removeEmptyFolders(directory);
+  removeEmptyFolders(project.files.directory);
   return { ok: true, data: change, changes };
 }
 
@@ -506,20 +408,6 @@ export function discardDesignDraft(mockup: string): OpResult<DesignDraft> {
   writeUndo(mockup, { kind: "discarded" }, { draft: draftFiles(mockup) });
   removeDraft(mockup);
   return { ok: true, data: draftState(mockup, undefined), changes: [] };
-}
-
-function savedFiles(directory: string): Map<string, Buffer> {
-  const files = new Map<string, Buffer>();
-  if (!fs.existsSync(directory)) return files;
-  for (const entry of fs.readdirSync(directory, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    if (!entry.isFile()) continue;
-    const filePath = path.join(entry.parentPath, entry.name);
-    files.set(path.relative(directory, filePath), fs.readFileSync(filePath));
-  }
-  return files;
 }
 
 /**

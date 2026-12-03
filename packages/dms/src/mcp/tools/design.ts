@@ -232,6 +232,20 @@ const updateDesign = defineTool({
     ...update
   }) => {
     const versioned = expectedVersion === undefined ? {} : { expectedVersion };
+    if (applyDraft && discardDraft) {
+      return opResult({
+        ok: false,
+        error: {
+          code: "invalid_config",
+          issues: [
+            {
+              pointer: "/applyDraft",
+              message: "apply or discard the draft, not both",
+            },
+          ],
+        },
+      });
+    }
     if (applyDraft || discardDraft) {
       const { action: _action, ...change } = update;
       const refusal = draftCallRefusal(
