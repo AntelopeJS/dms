@@ -135,7 +135,11 @@ function leaveFocus(event: FocusEvent): void {
         >
           {{ shown.label }}
         </p>
-        <UTooltip v-if="offscreen" :text="t(`${K}.offscreen_hint`)">
+        <UTooltip
+          v-if="offscreen"
+          :content="{ 'data-dms-chrome': '' }"
+          :text="t(`${K}.offscreen_hint`)"
+        >
           <button
             type="button"
             class="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums outline-none focus-visible:ring-2"

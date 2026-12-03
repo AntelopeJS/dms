@@ -10,7 +10,7 @@ import type {
   DensityChoice,
   RadiusChoice,
 } from "../../../utils/designSystemEdits";
-import { fontFamily } from "../../../utils/designSystemView";
+import { fontFamily, visionText } from "../../../utils/designSystemView";
 import DesignRoleCard from "./DesignRoleCard.vue";
 import DesignSamples from "./DesignSamples.vue";
 import DesignScaleCard from "./DesignScaleCard.vue";
@@ -94,7 +94,7 @@ const radiusAndDensity = computed(() =>
         class="text-muted ms-auto line-clamp-2 max-w-md text-end text-xs"
         data-dms-design-vision
       >
-        {{ vision }}
+        {{ visionText(vision) }}
       </p>
     </header>
     <div

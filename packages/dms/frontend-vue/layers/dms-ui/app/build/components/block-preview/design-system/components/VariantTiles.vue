@@ -101,6 +101,7 @@ function pick(sample: RegistryVariant): void {
       <UTooltip
         v-for="sample in tiles.shown"
         :key="atomKey(sample.atom, sample.variant)"
+        :content="{ 'data-dms-chrome': '' }"
         :text="
           t(`${K}.tuner.uses`, { count: countOf(sample) }, countOf(sample))
         "
@@ -155,7 +156,12 @@ function pick(sample: RegistryVariant): void {
       <UPopover
         v-if="tiles.hidden"
         v-model:open="isOpen"
-        :content="{ side: 'bottom', align: 'end', sideOffset: 6 }"
+        :content="{
+          side: 'bottom',
+          align: 'end',
+          sideOffset: 6,
+          'data-dms-chrome': '',
+        }"
         :ui="{ content: 'bg-transparent shadow-none ring-0' }"
       >
         <button
