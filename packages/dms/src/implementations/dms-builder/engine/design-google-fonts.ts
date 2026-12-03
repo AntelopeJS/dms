@@ -27,8 +27,7 @@ const STYLESHEET_URL = "https://fonts.googleapis.com/css2";
 const FACE_HOST = "fonts.gstatic.com";
 const LICENSE_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl";
 const WEIGHTS = "400;500;600;700";
-/** Google Fonts answers WOFF2 files only to a browser that reads them. */
-const BROWSER_AGENT =
+const WOFF2_BROWSER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const MAX_STYLESHEET_BYTES = 256 * 1024;
 const MAX_FACES = FONT_SUBSET_NAMES.length * 4;
@@ -188,7 +187,7 @@ async function fetchFamily(
   const failure = (what: string, reason: string) =>
     `${family}: ${what} ${reason}. Update the design again once the network is back, or pick another font`;
   const stylesheet = await download(stylesheetUrl(family), {
-    headers: { "user-agent": BROWSER_AGENT },
+    headers: { "user-agent": WOFF2_BROWSER_AGENT },
     maxBytes: MAX_STYLESHEET_BYTES,
   });
   if (stylesheet === httpFailure(400)) {
