@@ -68,10 +68,18 @@ export function removeDeclaration(key: string): Promise<void> {
   return RemoveModuleDeclaration(key);
 }
 
-/** The source the store writes for `packageName` at version `range`. */
-export function packageDeclarationSource(
+/**
+ * The entry the store writes for `packageName` at version `range`: a required
+ * module, and an `optional` flag an earlier write left is removed. The runtime
+ * starts an optional module after every other one has started, so it would
+ * provide no interface and run no migration at boot.
+ */
+export function packageDeclaration(
   packageName: string,
   range: string,
-): ModuleSourcePackage {
-  return { type: PACKAGE_SOURCE_TYPE, package: packageName, version: range };
+): ModuleDeclarationChanges & { source: ModuleSourcePackage } {
+  return {
+    source: { type: PACKAGE_SOURCE_TYPE, package: packageName, version: range },
+    optional: undefined,
+  };
 }
