@@ -1,5 +1,8 @@
+import { router as inertiaRouter } from "@inertiajs/vue3";
 import {
   computed,
+  onBeforeUnmount,
+  onMounted,
   shallowRef,
   watch,
   type ComputedRef,
@@ -11,6 +14,7 @@ import {
   MODE_QUERY,
   mockupPageQuery,
   RECORD_QUERY,
+  STORE_QUERY,
 } from "../../utils/mockupLinks";
 import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { detach } from "../detach";
@@ -21,7 +25,15 @@ const DEFAULT_MODE: MockupMode = "pages";
 
 type Query = Record<string, string>;
 
-/** The page the viewer shows, the row it shows it on, and the editor's mode and Components selection. */
+/**
+ * The state of each history entry of the viewer: no `page`, so Inertia has no
+ * page to draw again when back or forward returns to it, which would remount
+ * the viewer and lose its state (Preview, the panels). It finds the entry
+ * missing and visits its URL with `preserveState`, and the viewer stays.
+ */
+const VIEWER_ENTRY_STATE = { dmsMockupViewer: true };
+
+/** The page the viewer shows, the row it shows it on, whether the module store is open, and the editor's mode and Components selection. */
 export interface MockupRoutePage {
   /** The id of the page asked for, none for the Overview; setting it opens that page on no row. */
   page: WritableComputedRef<string | undefined>;
@@ -29,8 +41,12 @@ export interface MockupRoutePage {
   record: ComputedRef<string | undefined>;
   /** The query of the page on screen: the URL's, without what the viewer reads itself. */
   query: ComputedRef<Record<string, string> | undefined>;
+  /** Whether the module store is open in place of a page. */
+  isStoreOpen: ComputedRef<boolean>;
   /** Opens the page `id`, on the row `record` when a link names one; no `id` opens the Overview. */
   open: (id: string | undefined, record?: string) => void;
+  /** Opens the module store. */
+  openStore: () => void;
   /** The editor's mode, `?mode=`, Pages when the URL names none. */
   mode: WritableComputedRef<MockupMode>;
   /** What the Components mode has selected, `?component=`, as `componentKey` writes it. */
@@ -55,13 +71,16 @@ function textQuery(
 }
 
 /**
- * The page on screen and its row as the URL's `?page=` and `?record=`: each
- * page opened, and each return to the Overview, is a new entry of the
- * browser's history, so back and forward step through them. The editor's
- * mode and its Components selection are `?mode=` and `?component=`, which a
- * change replaces, so a reload keeps them and back skips them. What one tick
- * writes composes: each navigation starts from the query the last one asked
- * for, not from the URL it has not reached yet.
+ * The page on screen and its row as the URL's `?page=` and `?record=`, and
+ * whether the module store is open as its `?store=`: each page opened, the
+ * store opened and each return to the Overview is a new entry of the
+ * browser's history, so back and forward step through them, in the viewer on
+ * screen: Inertia writes its page in each entry it moves to, and the viewer
+ * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode and its
+ * Components selection are `?mode=` and `?component=`, which a change
+ * replaces, so a reload keeps them and back skips them. What one tick writes
+ * composes: each navigation starts from the query the last one asked for,
+ * not from the URL it has not reached yet.
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
@@ -74,6 +93,12 @@ export function useMockupRoutePage(): MockupRoutePage {
     },
   );
 
+  let viewerPath: string | undefined;
+  function forgetInertiaPage(): void {
+    if (window.location.pathname !== viewerPath) return;
+    window.history.replaceState(VIEWER_ENTRY_STATE, "", window.location.href);
+  }
+
   function navigate(
     patch: Record<string, string | undefined>,
     how: "push" | "replace",
@@ -84,12 +109,23 @@ export function useMockupRoutePage(): MockupRoutePage {
       else next[key] = value;
     }
     asked.value = next;
-    detach(router[how]({ query: next }));
+    detach(router[how]({ query: next }).then(forgetInertiaPage));
   }
 
   function open(id: string | undefined, record?: string): void {
-    navigate({ [PAGE_QUERY]: id, [RECORD_QUERY]: record }, "push");
+    navigate(
+      { [PAGE_QUERY]: id, [RECORD_QUERY]: record, [STORE_QUERY]: undefined },
+      "push",
+    );
   }
+
+  let stopForgetting: (() => void) | undefined;
+  onMounted(() => {
+    viewerPath = window.location.pathname;
+    forgetInertiaPage();
+    stopForgetting = inertiaRouter.on("finish", forgetInertiaPage);
+  });
+  onBeforeUnmount(() => stopForgetting?.());
 
   return {
     page: computed({
@@ -98,7 +134,19 @@ export function useMockupRoutePage(): MockupRoutePage {
     }),
     record: computed(() => readQueryValue(route.query[RECORD_QUERY])),
     query: computed(() => mockupPageQuery(route.query)),
+    isStoreOpen: computed(
+      () => readQueryValue(route.query[STORE_QUERY]) !== undefined,
+    ),
     open,
+    openStore: () =>
+      navigate(
+        {
+          [PAGE_QUERY]: undefined,
+          [RECORD_QUERY]: undefined,
+          [STORE_QUERY]: "1",
+        },
+        "push",
+      ),
     mode: computed({
       get: () => {
         const named = asked.value[MODE_QUERY];

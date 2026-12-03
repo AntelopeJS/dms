@@ -35,6 +35,7 @@ import {
   dynamicMenuProviders,
 } from "./state";
 import type { SiteLayoutTree } from "./types";
+import { signalModulesChanged } from "../../../store";
 import { notifyStructureChanged } from "./notifications";
 
 setSlugProvider(() => Object.keys(pagesBySlug));
@@ -311,7 +312,9 @@ export namespace internal {
       }
       categoriesByFullId[categoryInfo.fullId] = categoryInfo;
 
-      if (!categoryInfo.hidden) {
+      if (categoryInfo.hidden) {
+        signalModulesChanged();
+      } else {
         addToTree(categoryInfo);
         notifyStructureChanged();
       }
@@ -321,7 +324,9 @@ export namespace internal {
         return;
       }
       delete categoriesByFullId[categoryInfo.fullId];
-      if (!categoryInfo.hidden) {
+      if (categoryInfo.hidden) {
+        signalModulesChanged();
+      } else {
         removeFromTree(categoryInfo.fullId);
         notifyStructureChanged();
       }
@@ -337,7 +342,9 @@ export namespace internal {
       warnOnSlugCollision(ownValue(pagesBySlug, pageInfo.fullSlug), pageInfo);
       pagesBySlug[pageInfo.fullSlug] = pageInfo;
 
-      if (!pageInfo.hidden) {
+      if (pageInfo.hidden) {
+        signalModulesChanged();
+      } else {
         addToTree(pageInfo);
         notifyStructureChanged();
       }
@@ -348,7 +355,9 @@ export namespace internal {
         return;
       }
       delete pagesBySlug[pageInfo.fullSlug];
-      if (!pageInfo.hidden) {
+      if (pageInfo.hidden) {
+        signalModulesChanged();
+      } else {
         removeFromTree(pageInfo.fullId);
         notifyStructureChanged();
       }
@@ -394,10 +403,12 @@ export namespace internal {
     register: (info: PageExtensionInfo) => {
       applyPageExtension(info);
       scheduleBroadcast();
+      signalModulesChanged();
     },
     unregister: (info: PageExtensionInfo) => {
       revokePageExtension(info);
       scheduleBroadcast();
+      signalModulesChanged();
     },
   };
 }

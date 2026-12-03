@@ -3,7 +3,7 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { z } from "zod";
 import { type AtomName, atomKey } from "./designComponents";
 import { isJsonObject } from "./json";
-import type { MockupAnnotationDraft } from "./mockup";
+import type { MockupAnnotationDraft } from "./mockupAnnotations";
 import {
   MOCKUP_SKETCH_TYPE,
   nodePointer,

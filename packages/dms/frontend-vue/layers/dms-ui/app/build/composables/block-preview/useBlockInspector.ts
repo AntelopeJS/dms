@@ -3,6 +3,7 @@ import { atomAt } from "../../atoms/marker";
 import { type CanvasAtom, canvasAtomOf } from "../../utils/canvasAtoms";
 import { blockAnchorAt, blockAnchorElements } from "../page/blockAnchors";
 import { PREVIEW_ROOT_ID_PREFIX } from "../../utils/blockPreview";
+import { hasOpenDialog } from "../containers/closingLayers";
 import {
   PREVIEW_HEADER_ATTRIBUTE,
   PREVIEW_NAVIGATION_ATTRIBUTE,
@@ -15,7 +16,8 @@ export const INSPECT_TARGET_ATTRIBUTE = "data-dms-inspect-target";
  * Pointer events a block would act on. While inspecting they stop at the
  * window, before the page: `click` selects, `dblclick` reports the text under
  * the pointer, the rest is swallowed so a press, a menu trigger or a drag
- * handle does nothing. The sidebar a mockup draws keeps its clicks.
+ * handle does nothing. The sidebar and the module store a mockup draws keep
+ * their clicks.
  */
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -45,10 +47,26 @@ function isFollowClick(event: Event): event is MouseEvent {
   );
 }
 
+/** A menu of the page, its submenus included; a tooltip or a popover is none. */
+const MENU = '[role="menu"]';
+
+/**
+ * Whether the sidebar or the module store takes the event: it lands in one,
+ * or in a menu it opened, which the body holds outside it. A block opens no
+ * menu or dialog while inspecting, its trigger swallowed, so an open one is
+ * theirs. While a modal dialog is open, such as the confirmation of an
+ * install from the module store, it takes every pointer, its overlay
+ * included; a dialog that covers nothing, as a floating prompt, takes none.
+ * While a modal menu is open, the page takes no pointer and a click outside
+ * it lands on `<html>`: the menu closes on it.
+ */
 function isInNavigation(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}], ${MENU}`)) return true;
+  const document = target.ownerDocument;
+  if (hasOpenDialog(document)) return true;
   return (
-    target instanceof Element &&
-    target.closest(`[${PREVIEW_NAVIGATION_ATTRIBUTE}]`) !== null
+    target === document.documentElement && document.querySelector(MENU) !== null
   );
 }
 

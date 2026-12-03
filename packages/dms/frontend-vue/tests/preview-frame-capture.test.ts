@@ -171,3 +171,38 @@ describe("capturing a preview", () => {
     await outcome;
   });
 });
+
+describe("a press outside the preview", () => {
+  const dismisses = () =>
+    posted.filter((message) => message.type === "dismiss");
+
+  it("tells a ready preview to dismiss, since its own document never sees it (fails when a click on the canvas leaves the frame's menu open)", () => {
+    say(target, { type: "ready" });
+    document.body.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
+
+    expect(dismisses()).toHaveLength(1);
+  });
+
+  it("ignores the preview's own press replayed on its frame (fails when the replay dismisses the menu it just opened)", () => {
+    say(target, { type: "ready" });
+    say(target, { type: "press", button: 0 });
+
+    expect(dismisses()).toHaveLength(0);
+  });
+
+  it("tells nothing to a preview that is not ready, and nothing after the page unmounts", () => {
+    document.body.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
+    say(target, { type: "ready" });
+    app?.unmount();
+    app = undefined;
+    document.body.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
+
+    expect(dismisses()).toHaveLength(0);
+  });
+});

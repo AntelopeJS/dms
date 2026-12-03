@@ -4,7 +4,6 @@ import { useMockupWorkbench } from "../../composables/block-preview/useMockupWor
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
-import MockupModules from "./MockupModules.vue";
 import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
@@ -19,23 +18,32 @@ import MockupTopBar from "./MockupTopBar.vue";
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
  * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, which it is unless the developer turns it
- * off; any other page reads its fixtures alone. Only the open comments show
- * on the current spec. The History panel lists the versions of the spec, with
- * how many comments were pinned on each; one picked is drawn read-only in
- * place of the current spec, with the comments pinned on it, resolved or not,
- * until the viewer goes back to it or restores it. The Overview is the
- * mockup's home: it lays every page of what is on screen side by side, to
- * look at and comment on, never to edit, and shows while no page is open. A
- * page opened from it shows a ✕, which, as Escape once nothing else takes it,
- * goes back to the Overview where it was. Preview hands every click to the
- * page, as the dashboard runs it; Escape leaves it. Each page opened, from
- * the Overview or a link, is a new entry of the browser's history. The
- * workbench draws the top bar and, under it, the view of the current mode:
- * Pages, described above, or Design system, the project's design system
- * drawn on a board and tuned from its inspector. A mode's view is drawn the
- * first time it is opened and stays mounted, hidden, while another shows,
- * so the page previews of Pages never load again. The mode and the
+ * routes while Real data is on, the default; any other page reads its
+ * fixtures alone. Only the open comments show on the current spec. The
+ * History panel lists the versions of the spec, with how many comments were
+ * pinned on each; one picked is drawn read-only in place of the current
+ * spec, with the comments pinned on it, until the viewer goes back to it or
+ * restores it. The Overview is the mockup's home, to look at and comment on,
+ * never to edit: it shows while no page is open, and stays mounted, hidden,
+ * while one is, so coming back to it boots nothing. The page's own frame
+ * boots once the Overview settled and stays; a page opened from the Overview
+ * shows its capture until the frame drew it, and one opened from another
+ * page keeps that page on screen until then (`useMockupViewerActivation`).
+ * A page opened from the Overview shows a ✕, which, as Escape once nothing
+ * else takes it, goes back to it; each page opened is a new entry of the
+ * browser's history. A page fits the canvas's width until it is zoomed, with
+ * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
+ * never pans sideways. Preview hands every click to the page
+ * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * over the canvas. The sidebar's Modules button opens the module store. A
+ * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
+ * first tenant until another is picked. Export PDF prints the mockup as
+ * `mockup_export_pdf` does.
+ * The workbench draws the top bar and, under it, the view of the current
+ * mode: Pages, described above, or Design system, the project's design
+ * system drawn on a board and tuned from its inspector. A mode's view is
+ * drawn the first time it is opened and stays mounted, hidden, while another
+ * shows, so the page previews of Pages never load again. The mode and the
  * Components selection live in the URL, so a reload reopens them; a mode
  * other than Pages is drawn once the workbench is mounted in the browser.
  */
@@ -43,18 +51,13 @@ const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
   initialData?: MockupDataMode;
+  /** The tenant SaaS mode starts on, when the page's query names one. */
+  initialTenant?: string;
 }>();
 
 const workbench = useMockupWorkbench(props);
-const {
-  mode,
-  editor,
-  hasRequestFailed,
-  history,
-  modules,
-  handoff,
-  showsShortcuts,
-} = workbench;
+const { mode, editor, hasRequestFailed, history, handoff, showsShortcuts } =
+  workbench;
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
 watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
@@ -75,7 +78,6 @@ const drawn = computed(() => drawnModes(opened.value, isMounted.value));
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
-    <MockupModules :modules="modules" />
     <template v-for="view in drawn" :key="view">
       <component
         :is="MOCKUP_MODE_VIEWS[view]"

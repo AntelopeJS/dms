@@ -6,7 +6,11 @@ import {
   getFrontendAcknowledgement,
 } from "./internal/frontend/frontend-ready";
 import type { Freshness } from "./cache";
-import { loadStoreCatalog } from "./catalog";
+import {
+  CATALOG_I18N_PREFIX,
+  describeCatalog,
+  loadStoreCatalog,
+} from "./catalog";
 import { installedInterfaceVersion, isCompatible } from "./compatibility";
 import { listCatalogDeclarations } from "./declarations";
 import {
@@ -24,6 +28,7 @@ import { currentOperation, removedLayerNames, storeError } from "./operations";
 import { latestRelease } from "./registry";
 import { findWorkingCopy, isLive, listRuntimeModules } from "./runtime";
 import type {
+  DescribedCatalogEntry,
   PackageRelease,
   RuntimeModule,
   FrontendRequirement,
@@ -36,7 +41,6 @@ import type {
   StoreModuleState,
 } from "./types";
 
-const CATALOG_I18N_PREFIX = "$modules.store.catalog";
 /**
  * The listing shows an expired registry answer while it refreshes, so a render
  * after the cache expires does not wait for npm. Install and update read
@@ -46,7 +50,7 @@ const LISTING_FRESHNESS: Freshness = "stale";
 
 /** What one listing entry is computed from. */
 interface EntrySources {
-  catalogEntry: StoreCatalogEntry;
+  catalogEntry: DescribedCatalogEntry;
   declaration: StoreDeclaration | undefined;
   /** The developer's working copy that runs it, when nothing declares it from npm. */
   workingCopy: RuntimeModule | undefined;
@@ -224,7 +228,8 @@ function buildEntry(
   return {
     ...catalogEntry,
     title: `${CATALOG_I18N_PREFIX}.${id}.title`,
-    description: `${CATALOG_I18N_PREFIX}.${id}.description`,
+    description:
+      catalogEntry.description ?? `${CATALOG_I18N_PREFIX}.${id}.description`,
     state: resolveState(sources),
     installedVersion: runtimeModule(sources)?.version ?? declaration?.range,
 
@@ -275,9 +280,10 @@ async function readDeclarationsSafely(
 export async function buildStoreListing(): Promise<StoreListing> {
   const { projectPath, dev } = await GetRuntimeInfo();
   const catalog = await loadStoreCatalog();
-  const [read, runtime, releases] = await Promise.all([
+  const [read, runtime, described, releases] = await Promise.all([
     readDeclarationsSafely(catalog),
     listRuntimeModules(),
+    describeCatalog(catalog, projectPath, LISTING_FRESHNESS),
     Promise.all(
       catalog.map((entry) =>
         latestRelease(entry.package, projectPath, LISTING_FRESHNESS),
@@ -287,7 +293,7 @@ export async function buildStoreListing(): Promise<StoreListing> {
   const interfaceVersion = installedInterfaceVersion();
   const acknowledgement = getFrontendAcknowledgement();
   const platform = await readPlatformState(projectPath, runtime);
-  const sources = catalog.map((catalogEntry, index) => {
+  const sources = described.map((catalogEntry, index) => {
     const declaration = read.declarations.get(catalogEntry.id);
     return {
       catalogEntry,

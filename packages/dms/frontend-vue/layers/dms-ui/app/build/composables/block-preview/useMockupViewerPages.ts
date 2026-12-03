@@ -1,7 +1,9 @@
 import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type { MockupState } from "../../utils/mockup";
+import { settingsPageStates } from "../../utils/mockupSettings";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
+import { withDisplayTitles } from "../../utils/mockupTitles";
 import type { MockupRoutePage } from "./useMockupRoutePage";
 import type { MockupVersions } from "./useMockupVersions";
 
@@ -18,17 +20,35 @@ interface ViewerPagesOptions {
 
 /**
  * What the viewer draws, and which page of it. The state is the previewed
- * version's, else the current one's. The URL names the page, none for the
- * Overview, which is the mockup's home: it shows while the URL names no page,
- * once there is a page to lay out. Each page opened, and each return to the
- * Overview, is a new entry of the browser's history.
+ * version's, else the current one's. Each page's title is the translated text
+ * of its i18n key, so one title reaches every surface. The URL names the page, none for the
+ * Overview, which is the mockup's home: it is the mode while the URL names no
+ * page and the module store is not open, the pages loading included, so no
+ * page's tools show before one is opened. Each page opened, the store opened
+ * and each return to the Overview is a new entry of the browser's history.
  */
 export function useMockupViewerPages(options: ViewerPagesOptions) {
-  const { page: requestedPage, record, query, open } = options.route;
+  const {
+    page: requestedPage,
+    record,
+    query,
+    isStoreOpen,
+    open,
+    openStore,
+  } = options.route;
+  const { processI18n } = useTranslation();
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
-  const pages = computed(() => shown.value?.pages ?? []);
+  const pages = computed(() =>
+    withDisplayTitles(
+      [
+        ...(shown.value?.pages ?? []),
+        ...settingsPageStates(shown.value?.settings),
+      ],
+      (text) => processI18n(text),
+    ),
+  );
   const currentPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??
@@ -36,6 +56,9 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   );
   const isReadOnly = computed(
     () => options.history.previewing.value !== undefined,
+  );
+  const isOverview = computed(
+    () => requestedPage.value === undefined && !isStoreOpen.value,
   );
   return {
     shown,
@@ -53,22 +76,33 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     pages,
     categories: computed(() => shown.value?.categories ?? []),
     modules: computed(() => shown.value?.modules ?? []),
+    settings: computed(() => shown.value?.settings),
     issues: computed(() => shown.value?.issues ?? []),
     warnings: computed(() => shown.value?.warnings ?? []),
     requestedPage,
     record,
     query,
     open,
+    openStore,
+    isStoreOpen,
     currentPage,
-    isOverview: computed(
-      () => requestedPage.value === undefined && pages.value.length > 0,
+    /** The page the viewer works on: the current one, none while the module store is open, which no page's rows, edits or hand-offs belong to. */
+    viewedPage: computed(() =>
+      isStoreOpen.value ? undefined : currentPage.value,
     ),
+    /** The page the page view's frame is handed: none while the Overview shows, so the frame, which boots once and stays, draws nothing then and has no page to boot for. */
+    framePage: computed(() =>
+      isOverview.value ? undefined : currentPage.value,
+    ),
+    isOverview,
     /** The index of the current page in the spec. */
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),
     ),
-    /** A table's generated form page: the mockup draws it, no spec page holds it, so nothing on it is edited or commented. */
-    isVirtual: computed(() => currentPage.value?.generated === true),
+    /** A table's generated form page, or the module store: the mockup draws it, no spec page holds it, so nothing on it is edited or commented. */
+    isVirtual: computed(
+      () => isStoreOpen.value || currentPage.value?.generated === true,
+    ),
     /** Closes the page on screen: back to the Overview, as a new entry of the browser's history. */
     close: () => open(undefined),
   };

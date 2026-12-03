@@ -111,7 +111,7 @@ export const journeys = [
       await tab.goto(`/dms-preview?state=${stateParam({ tree })}`);
       await ctx.verify("each refused node says why", [
         tab.shows(/“NoSuchBlock” is not a registered block type/),
-        tab.shows(/KpiCard was not drawn: “https:\/\/example\.com\/data” is not a path of this site/),
+        tab.shows(/KpiCard was not drawn: “https:\/\/example\.com\/data” is not a path this preview may read/),
       ]);
       await ctx.verify("the page never called the off-site URL", [
         ctx.holds("no request to example.com", !requests.some((url) => url.startsWith("https://example.com")), requests.filter((url) => !url.startsWith(ctx.state.webUrl)).join(", ") || "none off-site"),
