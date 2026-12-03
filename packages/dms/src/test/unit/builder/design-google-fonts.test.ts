@@ -154,6 +154,27 @@ describe("fonts a design fetches from Google Fonts", function () {
     );
   });
 
+  it("hosts the faces Google Fonts serves from its kit URLs, as it does for some answers", async () => {
+    const kit = (subset: string) =>
+      `https://fonts.gstatic.com/l/font?kit=6NVU8Fy${subset}&skey=2eca4ab215eafb9c&v=v38`;
+    const faces = ["latin-ext", "latin"].map((subset) => ({
+      subset,
+      weight: 400,
+      url: kit(subset),
+    }));
+    serveGoogle(new Map([["Fraunces", stylesheet("Fraunces", faces)]]));
+    expectOk(
+      await UpdateDesign(headingFont(["Fraunces", "serif"])),
+      "UpdateDesign",
+    );
+    expect(designFileNames("fonts")).to.deep.equal([
+      "fraunces-OFL.txt",
+      "fraunces-latin-400-normal.woff2",
+      "fraunces-latin-ext-400-normal.woff2",
+    ]);
+    expect(requests.map(({ url }) => url)).to.include(kit("latin"));
+  });
+
   it("keeps one file per weight of a family that has no variable file", async () => {
     const faces = [400, 700].map((weight) => ({
       subset: "latin",
@@ -217,7 +238,6 @@ describe("fonts the builder refuses to fetch from Google Fonts", function () {
       "https://fonts.gstatic.com.evil.example/latin.woff2",
       "https://user@fonts.gstatic.com/s/fraunces/latin.woff2",
       "https://fonts.gstatic.com:8443/s/fraunces/latin.woff2",
-      "https://fonts.gstatic.com/s/fraunces/latin.ttf",
       "data:font/woff2;base64,d09GMg==",
     ]) {
       serveGoogle(

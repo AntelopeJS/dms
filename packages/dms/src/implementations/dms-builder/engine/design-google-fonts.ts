@@ -112,9 +112,7 @@ function faceSourceUrl(text: string): string | undefined {
     return url.protocol === "https:" &&
       url.host === FACE_HOST &&
       url.username === "" &&
-      url.password === "" &&
-      url.search === "" &&
-      url.pathname.endsWith(".woff2")
+      url.password === ""
       ? url.href
       : undefined;
   } catch {
