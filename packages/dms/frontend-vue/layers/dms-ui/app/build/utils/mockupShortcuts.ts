@@ -33,8 +33,10 @@ export interface MockupCombo {
  * What the canvas shows: one page of the mockup as it is now, or of a past
  * version of it, read-only; every page of either side by side, in the
  * overview; a page as the dashboard runs it, in Preview, where a click
- * reaches the page; or the project's design system, in the Design system
- * mode, where only the history, the sheet and the canvas scheme act.
+ * reaches the page unless the Comment tool is armed; the DB explorer over the
+ * canvas, where no key reaches the page behind it; or the project's design
+ * system, in the Design system mode, where only the history, the sheet and the
+ * canvas scheme act.
  */
 export type MockupView =
   | "current"
@@ -42,6 +44,7 @@ export type MockupView =
   | "overview"
   | "overview_version"
   | "preview"
+  | "database"
   | "design";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
@@ -95,12 +98,12 @@ export const MOCKUP_SHORTCUTS = {
   cancel: {
     group: "editing",
     combos: [{ key: "escape" }],
-    views: ["current", "overview"],
+    views: ["current", "overview", "preview"],
   },
   comment: {
     group: "comments",
     combos: [{ key: "c" }],
-    views: ["current", "overview"],
+    views: ["current", "overview", "preview"],
   },
   undo: {
     group: "history",
@@ -127,7 +130,7 @@ export const MOCKUP_SHORTCUTS = {
   fit_all: {
     group: "overview",
     combos: [{ key: "1", code: "Digit1", shift: true }],
-    views: OVERVIEW_VIEWS,
+    views: [...EVERY_VIEW, "preview"],
   },
   preview: {
     group: "preview",
@@ -143,6 +146,11 @@ export const MOCKUP_SHORTCUTS = {
     group: "canvas",
     combos: [{ key: "d", shift: true }],
     views: [...EVERY_VIEW, "design"],
+  },
+  close_database: {
+    group: "panels",
+    combos: [{ key: "escape" }],
+    views: ["database"],
   },
 } as const satisfies Record<string, MockupShortcut>;
 

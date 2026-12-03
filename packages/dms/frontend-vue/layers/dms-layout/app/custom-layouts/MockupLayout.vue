@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DashboardSidebar from "../build/components/layout/DashboardSidebar.vue";
 import { useSidePanelRoom } from "#dms-ui/app/entries/composables/layout/sidePanelState";
 
 defineOptions({
@@ -20,7 +19,6 @@ const groupAttrs = useSidePanelRoom(SIDE_PANEL_ROOM_CLASS);
     unit="px"
     v-bind="groupAttrs"
   >
-    <DashboardSidebar locked-collapsed />
     <main class="bg-default min-w-0 flex-1" data-dms-page-content>
       <slot />
     </main>

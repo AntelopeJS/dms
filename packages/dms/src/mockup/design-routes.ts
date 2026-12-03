@@ -36,7 +36,7 @@ import {
   previewDesign,
   previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
-import { jsonDepth, MAX_JSON_DEPTH } from "./compile";
+import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
 import {
   IMPORT_BODY_LIMIT,
   IMPORT_TARGETS,

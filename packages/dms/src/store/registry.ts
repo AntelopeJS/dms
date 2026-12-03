@@ -20,6 +20,7 @@ function isStringRecord(value: unknown): value is Record<string, string> {
 }
 
 const releases = createLookupCache<PackageRelease>(RELEASE_LIFETIMES);
+const descriptions = createLookupCache<string>(RELEASE_LIFETIMES);
 
 /**
  * `npm view <spec> <fields> --json`, run in the project so its npm
@@ -84,4 +85,29 @@ export function latestRelease(
   return releases.get(packageName, () => viewLatest(packageName, projectPath), {
     freshness,
   });
+}
+
+async function viewDescription(
+  packageName: string,
+  projectPath: string,
+): Promise<string | undefined> {
+  const view = await npmView(packageName, ["description"], projectPath);
+  return isString(view) && view.trim() ? view.trim() : undefined;
+}
+
+/**
+ * The `description` of the npm package `packageName`, read with the project's
+ * npm configuration so a private registry applies. Cached for an hour;
+ * undefined when the registry cannot say or the package has none.
+ */
+export function packageDescription(
+  packageName: string,
+  projectPath: string,
+  freshness: Freshness = "cached",
+): Promise<string | undefined> {
+  return descriptions.get(
+    packageName,
+    () => viewDescription(packageName, projectPath),
+    { freshness },
+  );
 }

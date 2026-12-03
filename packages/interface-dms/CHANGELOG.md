@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.17.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.5...interface-v0.17.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### 🩹 Fixes
+
+- **dms:** Send translation keys from the refusals the lint cannot read ([#1405](https://github.com/AntelopeJS/dms/pull/1405))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#1430](https://github.com/AntelopeJS/dms/pull/1430))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.4...interface-v0.17.5)

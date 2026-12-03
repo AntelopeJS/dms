@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SettingsNavGroup } from "../../../../composables/settings/useSettingsNavigation";
 import SettingsNav from "./SettingsNav.vue";
 
 interface Props {
@@ -9,11 +10,20 @@ interface Props {
   nav?: "live" | "inert" | "none";
   /** The page takes the height the shell is given (`fillHeight`). */
   fillHeight?: boolean;
+  /**
+   * The navigation's groups, in place of the settings pages the site layout
+   * lists: another app's settings, as a mockup preview draws them.
+   */
+  groups?: SettingsNavGroup[];
+  /** With `groups`, the `fullId` of the page drawn as the current one. */
+  active?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   nav: "live",
   fillHeight: false,
+  groups: undefined,
+  active: undefined,
 });
 
 const GRID_CLASS =
@@ -42,6 +52,8 @@ const contentClass = computed(() => [
   <div :class="rootClass">
     <SettingsNav
       v-if="props.nav !== 'none'"
+      :groups="props.groups"
+      :active="props.active"
       :inert="props.nav === 'inert' || undefined"
       class="lg:sticky lg:top-0 lg:self-start"
     />

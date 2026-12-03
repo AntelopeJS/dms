@@ -9,7 +9,7 @@ import {
   type NoteSite,
   viewOf,
 } from "./anchor";
-import { parseSpec } from "./compile";
+import { parseSpec } from "./parse-spec";
 import {
   annotationsPath,
   exists,

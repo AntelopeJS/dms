@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.5...interface-dms-builder-v0.6.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.5
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.4...interface-dms-builder-v0.6.5)
