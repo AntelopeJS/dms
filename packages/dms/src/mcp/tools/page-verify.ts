@@ -5,6 +5,11 @@ import { NAMED_VIEWPORTS } from "../page-verify/report";
 import { defineTool, textResult } from "../tool";
 
 const MAX_PAGES = 10;
+
+/** The dashboard the headless browser opens pages in, without a trailing slash. */
+export function dashboardOrigin(): string {
+  return (getClientBaseUrl() ?? DEFAULT_CLIENT_BASE_URL).replace(/\/+$/, "");
+}
 const MAX_VIEWPORTS = 4;
 const MIN_SIDE_PX = 240;
 const MAX_SIDE_PX = 3_840;
@@ -65,7 +70,7 @@ const verifyPageTool = defineTool({
   name: "page_verify",
   title: "Verify pages in a browser",
   description:
-    "Opens each page in a headless Chromium signed in as a role and answers a JSON report: `ok`, then per page `failures` (one line per failed check: read these first), the render at each viewport, read from the page's DOM (every block present and visible, sideways scrolling, overlapping blocks), the data state of each table, chart and KPI (`ok`, `empty`, `error`, `loading`, `needs_backend`), console errors (by their error class only) and failed requests (`other origin` for another origin, and their path only when a block of the run reads it), interactions (links answer, tabs select, sort and search respond, forms open and validate on an empty submit; each control named by its kind and an ordinal, `tab #2`, never by the text the page shows) and, for every role of the workspace, whether the page opens as the role's grants say. With `mockup`, each mockup block is paired with a page block. No screenshot is taken, of the page or of the mockup, since either can show the values of rows. Writes are held back unless `submit` is true. The first call installs Chromium (about 330 MB, once, in Playwright's browser cache). Development only.",
+    "Opens each page in a headless Chromium signed in as a role and answers a JSON report: `ok`, then per page `failures` (one line per failed check: read these first), the render at each viewport, read from the page's DOM (every block present and visible, sideways scrolling, overlapping blocks), the data state of each table, chart and KPI (`ok`, `empty`, `error`, `loading`, `needs_backend`), console errors (by their error class only) and failed requests (`other origin` for another origin, and their path only when a block of the run reads it), interactions (links answer, tabs select, sort and search respond, forms open and validate on an empty submit; each control named by its kind and an ordinal, `tab #2`, never by the text the page shows) and, for every role of the workspace, whether the page opens as the role's grants say. With `mockup`, each mockup block is paired with a page block, and the report's top-level `failures` names each catalog module the mockup lists that the backend does not run, with the command that adds it. No screenshot is taken, of the page or of the mockup, since either can show the values of rows. Writes are held back unless `submit` is true. The first call installs Chromium (about 330 MB, once, in Playwright's browser cache). Development only.",
   effect: "read",
   input: PageVerifyInput,
   async run(args) {
@@ -82,10 +87,7 @@ const verifyPageTool = defineTool({
           },
         }),
         submit: args.submit ?? false,
-        origin: (getClientBaseUrl() ?? DEFAULT_CLIENT_BASE_URL).replace(
-          /\/+$/,
-          "",
-        ),
+        origin: dashboardOrigin(),
       });
       return textResult(JSON.stringify(redactVerifyReport(report)), !report.ok);
     } catch (error) {

@@ -164,6 +164,10 @@ function composesANewPage(): void {
     const data = expectOk(composed.result, "ComposePage");
     expect(composed.count, "one typecheck for the whole page").to.equal(1);
     expect(data.written).to.equal(true);
+    expect(
+      composed.result.ok && composed.result.warnings?.map(({ code }) => code),
+      "the page it created has no description",
+    ).to.include("page_description_missing");
     expect(data.blocks.map((block) => block.path)).to.include.members([
       "/shop/analytics#toolbar",
       "/shop/analytics#toolbar/period",

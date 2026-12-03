@@ -1,7 +1,7 @@
+import { isPreviewPath } from "#dms-core/app/entries/utils/previewFrame";
+
 const ONBOARDING_PATH = "/onboarding";
 const LOGIN_PATH = "/auth";
-
-const BLOCK_PREVIEW_PATH = "/dms-preview";
 
 function completedOnboardingDestination(): string {
   const { loggedIn } = useDmsUserSession();
@@ -9,7 +9,7 @@ function completedOnboardingDestination(): string {
 }
 
 export default defineDmsMiddleware(async (to) => {
-  if (to.path === BLOCK_PREVIEW_PATH) return;
+  if (isPreviewPath(to.path)) return;
   const isOnboardingRoute = to.path.startsWith(ONBOARDING_PATH);
 
   let info;

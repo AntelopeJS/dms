@@ -10,7 +10,7 @@ import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type {
   MockupAnnotation,
   MockupAnnotationStatus,
-} from "../../utils/mockup";
+} from "../../utils/mockupAnnotations";
 import {
   isOnCanvas,
   pinDropAt,
