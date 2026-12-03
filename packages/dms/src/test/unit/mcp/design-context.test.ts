@@ -253,6 +253,7 @@ describe("[unit] the design tools of a real page and the tools outside a design"
       "design_get",
       "mockup_annotations",
       "mockup_apply_to_page",
+      "mockup_convert_to_component",
       "mockup_from_page",
       "mockup_patch_spec",
       "mockup_read_spec",
