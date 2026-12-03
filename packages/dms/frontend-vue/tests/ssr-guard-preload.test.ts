@@ -196,4 +196,13 @@ describe("the requests a server render's middlewares wait on", () => {
     expect(asked).toEqual([ONBOARDING]);
     await signedOut.html.catch(() => undefined);
   });
+
+  it("ask for no onboarding status in a /dms-preview frame, which the middleware lets through", async () => {
+    const { html, preloads } = serverRender("/dms-preview");
+    await answerRounds();
+    await preloads;
+    await html;
+
+    expect(asked).not.toContain(ONBOARDING);
+  });
 });

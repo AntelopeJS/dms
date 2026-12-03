@@ -20,7 +20,14 @@ function compileWith(spec: JsonObject): CompiledSpec {
 
 function compile(options: JsonObject): CompiledSpec {
   return compileWith({
-    pages: [{ id: "home", title: "Home", tree: [{ type: "sketch", options }] }],
+    pages: [
+      {
+        id: "home",
+        title: "Home",
+        description: "The demo's home.",
+        tree: [{ type: "sketch", options }],
+      },
+    ],
   });
 }
 
@@ -108,6 +115,7 @@ describe("[unit] mockup sketch vocabulary", () => {
         {
           id: "home",
           title: "Home",
+          description: "The demo's home.",
           tree: [
             {
               type: "sketch",

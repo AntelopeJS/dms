@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { tv } from "tailwind-variants";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
+import {
+  PREVIEW_NAVIGATION_ATTRIBUTE,
+  requestPreviewPage,
+} from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
 import { useNavBadges } from "#dms-ui/app/entries/composables/navigation/useNavBadges";
+import { mockupPageHref } from "#dms-ui/app/entries/utils/mockupLinks";
+import { SETTINGS_ROOT_PAGE_ID } from "#dms-ui/app/entries/utils/mockupSettings";
 import { navBadgeClass } from "#dms-ui/app/entries/utils/navBadge";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
 import {
@@ -58,12 +64,47 @@ const theme = tv({
 
 const SETTINGS_INDEX_ID = "settings";
 
+/**
+ * The navigation of the settings pages the viewer can open, from the
+ * site layout. A caller that draws a mockup's settings, as a mockup
+ * preview does, gives its own `groups` in place of them, and the id of the
+ * page `active` among them in place of the route's path. Such a navigation
+ * acts, and routes nowhere: an entry hands the page it names to the viewer
+ * that embeds the preview, which opens it.
+ */
+const props = defineProps<{
+  groups?: SettingsNavGroup[];
+  active?: string;
+}>();
+
 const ui = computed(() => theme());
 
 const { t } = useI18n();
 const { processI18n } = useTranslation();
 const route = useDmsRoute();
-const { groups } = useSettingsNavigation();
+const siteGroups = useSettingsNavigation().groups;
+const groups = computed(() => props.groups ?? siteGroups.value);
+
+const isPreview = computed(() => props.groups !== undefined);
+/** Lets a click on the navigation through while the preview inspects its blocks. */
+const previewAttrs = computed(() =>
+  isPreview.value ? { [PREVIEW_NAVIGATION_ATTRIBUTE]: "" } : {},
+);
+
+function pick(event: MouseEvent, id: string): void {
+  if (!isPreview.value) return;
+  event.preventDefault();
+  requestPreviewPage(id);
+}
+
+const allSettingsTo = computed(() =>
+  isPreview.value ? mockupPageHref(SETTINGS_ROOT_PAGE_ID) : SETTINGS_INDEX_PATH,
+);
+const isAllSettingsActive = computed(() =>
+  isPreview.value
+    ? props.active === SETTINGS_ROOT_PAGE_ID
+    : route.path === SETTINGS_INDEX_PATH,
+);
 
 const query = ref("");
 
@@ -89,7 +130,8 @@ const activePath = computed(() =>
     groups.value.flatMap((group) => group.pages.map((page) => page.to)),
   ),
 );
-const isActive = (to: string): boolean => activePath.value === to;
+const isActive = (page: SettingsNavPage): boolean =>
+  props.groups ? page.fullId === props.active : activePath.value === page.to;
 
 const navRoot = useTemplateRef<HTMLElement>("navRoot");
 function revealActiveItem(): void {
@@ -126,7 +168,12 @@ const previewStateLabel = (
 </script>
 
 <template>
-  <nav ref="navRoot" :class="ui.root()" :aria-label="t('page.settings.title')">
+  <nav
+    ref="navRoot"
+    v-bind="previewAttrs"
+    :class="ui.root()"
+    :aria-label="t('page.settings.title')"
+  >
     <h2 :class="ui.title()">{{ t("page.settings.title") }}</h2>
 
     <!-- "/" belongs to this search on every settings page; a page with a
@@ -140,14 +187,15 @@ const previewStateLabel = (
     />
 
     <DmsLink
-      :to="SETTINGS_INDEX_PATH"
+      :to="allSettingsTo"
       :class="
         ui.item({
-          active: route.path === SETTINGS_INDEX_PATH,
+          active: isAllSettingsActive,
           previewState: preview.entryState(SETTINGS_INDEX_ID) ?? undefined,
         })
       "
-      :aria-current="route.path === SETTINGS_INDEX_PATH ? 'page' : undefined"
+      :aria-current="isAllSettingsActive ? 'page' : undefined"
+      @click="pick($event, SETTINGS_ROOT_PAGE_ID)"
     >
       <UIcon :name="ALL_SETTINGS_ICON" :class="ui.itemIcon()" />
       <span :class="ui.itemLabel()">
@@ -174,11 +222,12 @@ const previewStateLabel = (
         :to="page.to"
         :class="
           ui.item({
-            active: isActive(page.to),
+            active: isActive(page),
             previewState: preview.entryState(page.fullId) ?? undefined,
           })
         "
-        :aria-current="isActive(page.to) ? 'page' : undefined"
+        :aria-current="isActive(page) ? 'page' : undefined"
+        @click="pick($event, page.fullId)"
       >
         <UIcon :name="page.icon" :class="ui.itemIcon()" />
         <span :class="ui.itemLabel()">{{ processI18n(page.label) }}</span>

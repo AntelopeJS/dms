@@ -48,6 +48,7 @@ export interface LinkedPage {
 /** The spec's pages as links and sub-pages see them: each one's parent and route parameter. */
 export type PageGraph = ReadonlyMap<string, LinkedPage>;
 
+/** The graph of `pages`, the ones the viewer draws: a page merged into another one is no page to link to. */
 export function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
   return new Map(
     pages.map((page) => [

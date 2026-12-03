@@ -15,7 +15,7 @@ interface VueVNode {
       pageId?: string;
       component?: {
         componentName?: string;
-        options?: { issue?: { key?: string } };
+        options?: { issue?: { key?: string }; sketch?: { html?: string } };
       };
     };
     subTree?: VueVNode;
@@ -50,6 +50,8 @@ const ProbedBlockSchema = z.object({
   componentName: z.string().optional(),
   /** The preview notice drawn in place of the block, such as `needs_backend`. */
   issue: z.string().optional(),
+  /** The markup of a sketch the preview draws in place of a block. */
+  sketchHtml: z.string().optional(),
   rect: RectSchema.nullable(),
 });
 
@@ -122,6 +124,7 @@ function probeInPage(): PageProbe {
           path: layoutPath,
           componentName: component?.componentName,
           issue: component?.options?.issue?.key,
+          sketchHtml: component?.options?.sketch?.html,
           rect: toPage(element),
         });
       }
