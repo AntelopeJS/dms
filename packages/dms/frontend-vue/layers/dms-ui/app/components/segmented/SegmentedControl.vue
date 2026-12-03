@@ -68,7 +68,7 @@ const VARIANT_CLASSES: Record<SegmentedVariant, string> = {
 };
 
 const ACTIVE_CLASS =
-  "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented";
+  "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented ring-inset";
 const IDLE_CLASS = "text-muted hover:text-highlighted font-medium";
 const DISABLED_CLASS = "cursor-not-allowed opacity-40";
 
@@ -169,7 +169,7 @@ function itemClass(item: SegItem, index: number): (string | false)[] {
     role="radiogroup"
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
-    class="ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset"
+    class="ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-[3px] ring ring-inset"
     :class="trackClass"
   >
     <button
@@ -186,7 +186,7 @@ function itemClass(item: SegItem, index: number): (string | false)[] {
       :aria-label="itemAriaLabel(item)"
       :disabled="isDisabled(index)"
       :tabindex="index === focusIndex ? 0 : -1"
-      class="focus-visible:outline-primary inline-flex shrink-0 items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
+      class="focus-visible:outline-primary inline-flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2"
       :class="itemClass(item, index)"
       @click="select(index)"
       @keydown="onKeydown($event, index)"
