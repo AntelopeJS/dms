@@ -221,3 +221,40 @@ describe("insertionAfter", () => {
     });
   });
 });
+
+describe("a page with no block, as a blank mockup starts", () => {
+  const BLANK: MockupSpecDocument = {
+    pages: [{ id: "home", title: "Home", tree: [] }],
+  };
+  const EMPTY: MockupDropContext = {
+    spec: BLANK,
+    page: 0,
+    catalog: CATALOG,
+    paths: {},
+    blocks: [],
+  };
+
+  it("takes a dragged block first on the page, and inserts it as the page's first node (fails on a drop that finds no target or an insert outside the page)", () => {
+    const target = dropTarget(EMPTY, ADD_KPI, { x: 300, y: 200 });
+
+    expect(target).toMatchObject({ parent: null, index: 0 });
+    expect(
+      dropEdit(ADD_KPI, target, "home", () => ({
+        node: { id: "kpi", type: "KpiCard" },
+        fixtures: {},
+      })),
+    ).toMatchObject({
+      kind: "insertNode",
+      parent: null,
+      page: "home",
+      index: 0,
+    });
+  });
+
+  it("adds a block from the keyboard at the start of the page (fails on an index past the end of an empty tree)", () => {
+    expect(insertionAfter(BLANK, 0, undefined, "KpiCard", CATALOG)).toEqual({
+      parent: null,
+      index: 0,
+    });
+  });
+});

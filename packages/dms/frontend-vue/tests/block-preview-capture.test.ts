@@ -4,7 +4,10 @@ import {
   parsePreviewMessage,
   PREVIEW_CHANNEL,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
-import { capturePreviewFrame } from "../layers/dms-ui/app/entries/composables/block-preview/previewCapture";
+import {
+  capturePreviewFrame,
+  whenDrawn,
+} from "../layers/dms-ui/app/entries/composables/block-preview/previewCapture";
 import {
   declares,
   loadedFontCss,
@@ -278,5 +281,149 @@ describe("capturing a frame", () => {
       "no size",
     );
     expect(drawn).toHaveLength(0);
+  });
+});
+
+describe("when the blocks of a frame are drawn", () => {
+  beforeEach(stubBrowser);
+
+  function pageWith(...blocks: string[]): HTMLElement {
+    const frame = frameWith(
+      blocks
+        .map((block) => `<div data-dms-preview-block>${block}</div>`)
+        .join(""),
+    );
+    for (const wrapper of frame.querySelectorAll("[data-dms-preview-block]")) {
+      vi.spyOn(wrapper, "getBoundingClientRect").mockImplementation(
+        () => new DOMRect(0, 0, 1440, wrapper.childElementCount > 0 ? 100 : 0),
+      );
+    }
+    return frame;
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("resolves while the markup keeps changing once every block has its data, so a count-up does not hold the page back (fails when it waits for the markup to keep still)", async () => {
+    const frame = pageWith(`<div data-dms-block-state="ok"><b>0</b></div>`);
+    const counter = defined(frame.querySelector("b"));
+    let count = 0;
+    const tick = setInterval(() => {
+      count += 1;
+      counter.textContent = String(count);
+    }, 5);
+    const startedAt = Date.now();
+
+    try {
+      await whenDrawn(frame);
+    } finally {
+      clearInterval(tick);
+    }
+
+    expect(Date.now() - startedAt).toBeLessThan(250);
+  });
+
+  it("waits while a block is loading, and resolves once it answered (fails when a block still loading is called drawn)", async () => {
+    const frame = pageWith(
+      `<div data-dms-block-state="ok">KPI</div>`,
+      `<div data-dms-block-state="loading">Wait</div>`,
+    );
+    let isDone = false;
+
+    const drawn = whenDrawn(frame).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(isDone).toBe(false);
+
+    defined(
+      frame.querySelector('[data-dms-block-state="loading"]'),
+    ).setAttribute("data-dms-block-state", "ok");
+    await drawn;
+
+    expect(isDone).toBe(true);
+  });
+
+  it("waits while a block of the page has drawn nothing or a skeleton shows, and resolves once they are gone (fails when a page whose blocks have not mounted is called drawn)", async () => {
+    const frame = pageWith("", `<i class="animate-pulse"></i>`);
+    let isDone = false;
+
+    const drawn = whenDrawn(frame).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(isDone).toBe(false);
+
+    const [empty, skeleton] = frame.querySelectorAll(
+      "[data-dms-preview-block]",
+    );
+    defined(empty).innerHTML = `<div data-dms-block-state="ok">KPI</div>`;
+    defined(skeleton).innerHTML = `<div data-dms-block-state="ok">Chart</div>`;
+    await drawn;
+
+    expect(isDone).toBe(true);
+  });
+
+  it("waits while the page has no block at all, as before its tree is resolved (fails when an empty frame is called drawn)", async () => {
+    const frame = frameWith("");
+    let isDone = false;
+
+    const drawn = whenDrawn(frame).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(isDone).toBe(false);
+
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-dms-preview-block", "");
+    wrapper.innerHTML = `<div data-dms-block-state="ok">KPI</div>`;
+    vi.spyOn(wrapper, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 1440, 100),
+    );
+    frame.append(wrapper);
+    await drawn;
+
+    expect(isDone).toBe(true);
+  });
+
+  it("resolves for a block that draws nothing once the grace is over, so a hidden block does not hold the page back (fails when an empty block holds it until the parent gives up)", async () => {
+    const frame = pageWith("");
+    const startedAt = Date.now();
+
+    await whenDrawn(frame);
+
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(350);
+    expect(Date.now() - startedAt).toBeLessThan(1500);
+  });
+
+  it("waits while a font is loading (fails when the fonts are not waited for)", async () => {
+    const frame = pageWith(`<div data-dms-block-state="ok">KPI</div>`);
+    let release = () => {};
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: {
+        ready: new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+        status: "loading",
+      },
+    });
+    let isDone = false;
+
+    const drawn = whenDrawn(frame).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(isDone).toBe(false);
+
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: Promise.resolve(), status: "loaded" },
+    });
+    release();
+    await drawn;
+
+    expect(isDone).toBe(true);
   });
 });
