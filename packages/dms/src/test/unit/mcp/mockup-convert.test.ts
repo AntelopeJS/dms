@@ -1,4 +1,5 @@
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readdir,
@@ -177,6 +178,39 @@ describe("[unit] mockup_convert_to_component, in Safe mode: what it refuses", ()
   const project = useProject();
   const specPath = () => specPathIn(project());
   const definitionPath = (name: string) => definitionPathIn(project(), name);
+
+  it("removes the definition it created when the spec write throws, as on a read-only mockup folder (fails a cleanup that runs only on a refused write)", async () => {
+    const folder = join(project(), "mockups", MOCKUP);
+    await chmod(folder, 0o500);
+    try {
+      const { isError } = await convert({
+        mockup: MOCKUP,
+        path: "/pages/0/tree/0",
+        name: "unwritable",
+      });
+      const left = await readFile(definitionPath("unwritable"), "utf8").then(
+        () => "present",
+        () => "absent",
+      );
+
+      expect(isError).to.equal(true);
+      expect(left).to.equal("absent");
+    } finally {
+      await chmod(folder, 0o700);
+    }
+  });
+
+  it("refuses a pointer segment with a leading zero, which RFC 6901 does not read as an index (fails a /tree/00 that converts /tree/0)", async () => {
+    const before = await readFile(specPath(), "utf8");
+    const { isError } = await convert({
+      mockup: MOCKUP,
+      path: "/pages/0/tree/00",
+      name: "leading-zero",
+    });
+
+    expect(isError).to.equal(true);
+    expect(await readFile(specPath(), "utf8")).to.equal(before);
+  });
 
   it("refuses a taken name and leaves the definition and the spec as they were (fails a conversion that overwrites)", async () => {
     await mkdir(join(project(), "design", "components"), { recursive: true });

@@ -8,6 +8,7 @@ import {
   isJsonObject,
   projectRootOf,
   readSpecText,
+  type SpecWriteResult,
   specValueAt,
   withSpecLock,
 } from "../../mockup";
@@ -22,8 +23,12 @@ import {
   writeGroupArgument,
 } from "./mockup-support";
 
-/** A node's place in a spec: a page's top-level node, or a child under one, at any depth. */
-const NODE_POINTER = /^\/pages\/\d+\/tree\/\d+(?:\/children\/\d+)*$/;
+/**
+ * A node's place in a spec: a page's top-level node, or a child under one, at
+ * any depth, each index as RFC 6901 writes it, with no leading zero.
+ */
+const NODE_POINTER =
+  /^\/pages\/(?:0|[1-9]\d*)\/tree\/(?:0|[1-9]\d*)(?:\/children\/(?:0|[1-9]\d*))*$/;
 
 function refusalText(refusal: ConvertRefusal, path: string, name: string) {
   switch (refusal.refused) {
@@ -110,25 +115,21 @@ export const mockupConvertToComponentTool = defineTool({
           return textResult(refusalText(outcome, path, name), true);
         }
         const next = replacedAt(current, path, outcome.node);
-        const dropDefinition = async () => {
-          if (outcome.file) {
+        let written: SpecWriteResult | undefined;
+        try {
+          const refused = refusedByLocks(mockupName, current, next);
+          if (refused) return refused;
+          written = await write(next, {
+            by: "ai",
+            summary,
+            group: writeGroup,
+          });
+        } finally {
+          if (!written?.ok && outcome.file) {
             await rm(join(projectRoot, outcome.file), { force: true });
           }
-        };
-        const refused = refusedByLocks(mockupName, current, next);
-        if (refused) {
-          await dropDefinition();
-          return refused;
         }
-        const written = await write(next, {
-          by: "ai",
-          summary,
-          group: writeGroup,
-        });
-        if (!written.ok) {
-          await dropDefinition();
-          return reportWrite(written);
-        }
+        if (!written.ok) return reportWrite(written);
         return jsonResult({
           ok: true,
           errors: [],
