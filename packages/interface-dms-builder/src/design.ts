@@ -79,13 +79,45 @@ export interface CompiledDesignValues {
   values: Record<ColorMode, Record<string, string>>;
 }
 
+/** A value the migration of the theme layer moves into `design/`, and where it goes. */
+export interface MovedThemeValue {
+  /** The file of the layer it is in, relative to the layer. */
+  from: string;
+  /** The declaration or the key, as `:root { --color-brand-500 }` or `ui.colors.primary = brand`. */
+  what: string;
+  /** Where it goes in `design/`, as `tokens/base.tokens.json color.brand.500`, or why nothing needs to hold it. */
+  to: string;
+}
+
+/** Something the migration of the theme layer leaves in the layer, and why. */
+export interface KeptThemeValue {
+  /** The file of the layer it is in, relative to the layer. */
+  from: string;
+  what: string;
+  reason: string;
+}
+
+/**
+ * The theme a project's frontend layer held before `design/`, as the
+ * migration reads it: the custom properties of the stylesheets its entry
+ * imports, the palettes of `ui.colors` and the logos of `branding.logo` in
+ * its app config, and the logo and font files of `public/branding/`. What
+ * moves leaves the layer, and what stays is listed with its reason.
+ */
+export interface ThemeLayerMigration {
+  /** Absolute path of the layer. */
+  layer: string;
+  moved: MovedThemeValue[];
+  kept: KeptThemeValue[];
+}
+
 /**
  * A project's design system as the builder reads it. A `design/` in a layout
  * other than the one the builder writes compiles all the same, but is
  * `editable: false`, with the `reason`, and `UpdateDesign` refuses to write it.
  */
 export type DesignStructure = {
-  /** Absolute path of the project's design directory, `design/` at its root. */
+  /** Absolute path of the design directory read: the project's `design/`, or a mockup's draft. */
   directory: string;
   /**
    * Whether the project has a design system of its own (`design/theme.json`).
@@ -95,6 +127,16 @@ export type DesignStructure = {
   compiled: CompiledDesignValues;
   /** Hash of the design files (not the logo and font files) → pass back as `expectedVersion`. */
   version: string;
+  /**
+   * The values the project's frontend layer still holds from its theme, which
+   * an update with `migrateThemeLayer` moves into `design/`: absent when the
+   * layer holds none.
+   */
+  themeLayer?: ThemeLayerMigration;
+  /** Where the mockup editor writes the project's design system: a draft per mockup, or `design/` directly. */
+  edits: DesignEdits;
+  /** The mockup's draft, when the read names a mockup. */
+  draft?: DesignDraft;
 } & (
   | { editable: true; document: DesignDocument }
   | { editable: false; reason: string }
@@ -125,16 +167,82 @@ export interface DesignUpdate {
    * set for its slot and mode in `brand.logo`, over what `theme` says.
    */
   uploads?: LogoUpload[];
+  /**
+   * Moves the theme the project's frontend layer still holds into `design/`
+   * first, in the same write, and takes it out of the layer: the update's own
+   * patches apply over the result. `GetDesign`'s `themeLayer` lists what moves.
+   */
+  migrateThemeLayer?: true;
 }
+
+/**
+ * Where the mockup editor writes changes to the design system: `draft`, the
+ * default, keeps them in a draft of the mockup they are made in until they
+ * are applied to `design/`; `direct` writes `design/` at once.
+ */
+export type DesignEdits = "draft" | "direct";
+
+/**
+ * A value of a design system, by its JSON pointer into a {@link DesignDocument}:
+ * `/theme/roles/primary`, a whole token as `/tokens/base/color/brand/500`, or
+ * `/vision`. `null` when the design does not set it.
+ */
+export type DesignLeafValue = DesignJson;
+
+/** A value both the draft and `design/` changed since the draft started, differently. */
+export interface DesignOverlap {
+  pointer: string;
+  /** The value when the draft started. */
+  base: DesignLeafValue;
+  /** The value `design/` holds now. */
+  project: DesignLeafValue;
+  /** The value the draft holds. */
+  draft: DesignLeafValue;
+}
+
+/**
+ * A mockup's draft of the design system: `design/` with the changes made in
+ * the mockup, kept in `mockups/<name>/design-draft/` until they are applied.
+ * Values the draft does not change follow `design/`.
+ */
+export interface DesignDraft {
+  mockup: string;
+  /** Whether the mockup holds a draft; without one it reads as `design/`. */
+  exists: boolean;
+  /** The pointer of each value the draft holds other than `design/`. */
+  changes: string[];
+  /** The values `design/` changed since the draft started that the draft changed too. */
+  overlaps: DesignOverlap[];
+}
+
+/** Which design system an operation reads or writes: a mockup's draft, or `design/` when none is named. */
+export interface DesignTarget {
+  mockup?: string;
+}
+
+/** For each overlapping value, the side an apply keeps, by pointer. */
+export type DesignOverlapChoices = Record<string, "project" | "draft">;
 
 /** What an update changed. */
 export interface DesignUpdated {
   /** The design's new `version`, for the next `expectedVersion`. */
   version: string;
-  /** The palette of each color role after the update. */
-  colors: Partial<Record<DesignRole, string>>;
-  /** Each variable whose value the update changed, in each mode: its new value, or `null` when the update removed it. */
+  /**
+   * The palette of each color role and each input role after the update, as
+   * the dashboard gives Nuxt UI its `ui.colors`: an input role takes the
+   * palette of the role it follows.
+   */
+  colors: Record<string, string>;
+  /**
+   * Each variable whose value the update changed, in each mode: its new
+   * value, or `null` when the update removed it. Besides the compiled values,
+   * the variables Nuxt UI derives from `colors` count: each input role's
+   * `--ui-color-<input role>-<step>`, and `--ui-<color>`, the 500 step in
+   * light and the 400 in dark, for a color the design gives no value.
+   */
   changed: Record<ColorMode, Record<string, string | null>>;
+  /** What `migrateThemeLayer` moved out of the layer, and what it left there. */
+  themeLayer?: ThemeLayerMigration;
 }
 
 /**
@@ -144,7 +252,9 @@ export interface DesignUpdated {
  * the design files do not compile, listing every problem.
  */
 export const GetDesign =
-  InterfaceFunction<() => Promise<OpResult<DesignStructure>>>();
+  InterfaceFunction<
+    (target?: DesignTarget) => Promise<OpResult<DesignStructure>>
+  >();
 
 /**
  * Applies an update to the project's design system and writes it in one
@@ -157,6 +267,11 @@ export const GetDesign =
  * nothing written. SVG logos are written sanitized, with an `svg_sanitized`
  * warning when anything that runs or fetches was taken out.
  *
+ * With a `mockup`, the update goes to that mockup's draft instead, which
+ * starts as a copy of `design/` on its first update; `design/` is not
+ * written. Refused with `unsupported` while the project's edits are
+ * `direct`, and for `migrateThemeLayer`.
+ *
  * Refused with `invalid_config` when the update is not shaped like a
  * {@link DesignUpdate}, names no action, or gives a design that does not
  * compile; with `unsupported` when `design/` is in a layout the builder does
@@ -166,9 +281,45 @@ export const UpdateDesign =
   InterfaceFunction<
     (
       update: DesignUpdate,
-      opts?: MutationOpts,
+      opts?: MutationOpts & DesignTarget,
     ) => Promise<OpResult<DesignUpdated>>
   >();
+
+/**
+ * Applies a mockup's draft to `design/` in one write, and removes the draft.
+ * Every overlap needs a choice in `keep`: `project` keeps what `design/`
+ * holds, `draft` takes the draft's value. Refused with `not_found` when the
+ * mockup has no draft, with `unsupported` when an overlap has no choice, and
+ * with `stale` when `expectedVersion` is not the draft's.
+ */
+export const ApplyDesignDraft =
+  InterfaceFunction<
+    (
+      mockup: string,
+      opts?: MutationOpts & { keep?: DesignOverlapChoices },
+    ) => Promise<OpResult<DesignUpdated>>
+  >();
+
+/** Removes a mockup's draft; `design/` does not change. Refused with `not_found` when there is none. */
+export const DiscardDesignDraft =
+  InterfaceFunction<(mockup: string) => Promise<OpResult<DesignDraft>>>();
+
+/**
+ * Takes back the last apply or discard of a mockup's draft: the draft comes
+ * back, and an apply's `design/` goes back to what it held. Refused with
+ * `not_found` when there is nothing to take back, and with `stale` when
+ * `design/` changed since the apply.
+ */
+export const RestoreDesignDraft =
+  InterfaceFunction<(mockup: string) => Promise<OpResult<DesignDraft>>>();
+
+/**
+ * Sets where the mockup editor writes the design system, in
+ * `mockups/settings.json`. Refused with `unsupported` when switching to
+ * `direct` while mockups hold drafts, which it names.
+ */
+export const SetDesignEdits =
+  InterfaceFunction<(edits: DesignEdits) => Promise<OpResult<DesignEdits>>>();
 
 /** The project's frontend layer: the frontend module its Vue components, pages and plugins live in. */
 export interface FrontendLayer {

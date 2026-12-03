@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -19,6 +20,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import ui from "@nuxt/ui/vite";
+import { FONT_SUBSETS } from "@antelopejs/dms-design";
 import { dmsDesign } from "../build/dms-design.ts";
 
 type Json =
@@ -345,6 +347,74 @@ it("refuses a logo whose real path leaves design/brand/; a plugin that follows t
   );
 });
 
+it("refuses any file of design/brand/ or design/fonts/ whose real path leaves its folder, served, raw or as a URL; a plugin that lets Vite follow the link fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const designDir = join(realpathSync(project), "design");
+  mkdirSync(join(designDir, "fonts"), { recursive: true });
+  for (const link of ["brand/link.svg", "fonts/link.woff2"]) {
+    symlinkSync(join(designDir, "secret.txt"), join(designDir, link));
+  }
+  symlinkSync(
+    join(designDir, "brand/logo.svg"),
+    join(designDir, "brand/alias.svg"),
+  );
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const link of ["brand/link.svg", "fonts/link.woff2"]) {
+    expect(await status(`/@fs${designDir}/${link}`)).toBe(403);
+    expect(await status(`/@fs${designDir}/${link}?raw`)).toBe(403);
+    expect(await status(`/@fs${designDir}/${link}?url`)).toBe(403);
+  }
+  expect(await status(`/@fs${designDir}/brand/alias.svg`)).toBe(200);
+  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+});
+
+it("refuses a link out of design/brand/ asked for through another case of a folder name, and serves the logo so on a disk that ignores case; a plugin that compares names case by case fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const projectDir = realpathSync(project);
+  const designDir = join(projectDir, "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/BRAND/link.svg`,
+    `/@fs${designDir}/Brand/link.svg?raw`,
+    `/@fs${projectDir}/DESIGN/brand/link.svg`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  const ignoresCase = existsSync(join(designDir, "BRAND"));
+  expect(await status(`/@fs${designDir}/BRAND/logo.svg`)).toBe(
+    ignoresCase ? 200 : 404,
+  );
+});
+
+it("refuses a link out of design/brand/ asked for with a trailing or doubled slash, which Vite drops before it reads the file; a plugin that checks the path as written fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const designDir = join(realpathSync(project), "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/brand/link.svg/`,
+    `/@fs${designDir}/brand/link.svg/?raw`,
+    `/@fs${designDir}/brand/link.svg//`,
+    `/@fs${designDir}//brand//link.svg/`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+});
+
 it("emits the e-mail logo as a file of the e-mail build, never as a data: URL; a plugin that lets Vite inline it fails it", async () => {
   write("design/brand/logo-email.png", PNG);
   design({}, { brand: { logo: { email: { light: "brand/logo-email.png" } } } });
@@ -389,6 +459,31 @@ it("writes the @font-face rules of the hosted fonts in design/fonts/ as the buil
   expect(`${faces.join("\n\n")}\n`).toBe(
     MANROPE_FACES.replaceAll("/branding/fonts/", `/@fs${fonts}/`),
   );
+});
+
+it("writes the @font-face rules of a Google Fonts family the builder fetched for a token that names it first, over the weights each file covers; a plugin that declares a fetched family no token names, or one weight for a variable file, fails it", async () => {
+  const heading = ["Fraunces", "Georgia", "serif"];
+  design({ font: { heading: { $type: "fontFamily", $value: heading } } });
+  for (const name of [
+    "fraunces-latin-400-700-normal.woff2",
+    "fraunces-latin-ext-400-normal.woff2",
+    "fraunces-OFL.txt",
+    "lora-latin-400-700-normal.woff2",
+  ]) {
+    write(`design/fonts/${name}`, "wOF2".padEnd(8192, "\0"));
+  }
+  const css = await stylesheet(await serve());
+  const faces = css.matchAll(
+    /font-family: "Fraunces";[^}]*?font-weight: ([\d ]+);[^}]*?\/([\w-]+\.woff2)"\) format\("woff2"\);\n {2}unicode-range: ([^;]+);/gu,
+  );
+  expect(
+    [...faces].map(([, weight, file, range]) => [weight, file, range]),
+  ).toEqual([
+    ["400 700", "fraunces-latin-400-700-normal.woff2", FONT_SUBSETS.latin],
+    ["400", "fraunces-latin-ext-400-normal.woff2", FONT_SUBSETS["latin-ext"]],
+  ]);
+  expect(css).not.toContain("lora-");
+  expect(css).toContain('--font-heading: "Fraunces", "Georgia", serif;');
 });
 
 it("escapes < in the compiled CSS, so a font name cannot close a <style> holding it; a plugin that copies the name as written fails it", async () => {

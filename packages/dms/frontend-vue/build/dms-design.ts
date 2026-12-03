@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   COMPONENT_ATOMS,
@@ -18,16 +18,19 @@ import {
   type DesignIssue,
   dmsDefaultDesign,
   type DmsDefaultDesign,
+  type DesignSource,
+  type FaceWeights,
   FONT_SUBSET_NAMES,
   FONT_SUBSETS,
   type FontSubset,
+  googleFontFace,
   HOSTED_FONTS,
-  type HostedFont,
+  leadingFontFamilies,
   readDesign,
   SETTING_STEPS,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -51,6 +54,8 @@ const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
+const FS_PREFIX = "/@fs/";
+const IGNORES_CASE = existsSync(STYLESHEET.toUpperCase());
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -83,6 +88,56 @@ function isInside(directory: string, path: string): boolean {
     !fromDirectory.startsWith(`..${sep}`) &&
     !isAbsolute(fromDirectory)
   );
+}
+
+function requestedPath(url: string, base: string): string | undefined {
+  let pathname: string;
+  try {
+    pathname = decodeURI(new URL(url, "http://localhost").pathname);
+  } catch {
+    return undefined;
+  }
+  const path = pathname.startsWith(base)
+    ? `/${pathname.slice(base.length)}`
+    : pathname;
+  return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
+}
+
+function isOnDiskInside(directory: string, path: string): boolean {
+  return IGNORES_CASE
+    ? isInside(directory.toLowerCase(), path.toLowerCase())
+    : isInside(directory, path);
+}
+
+function leavesItsFolder(folders: readonly string[], request: string): boolean {
+  const file = resolve(request);
+  const folder = folders.find((candidate) => isOnDiskInside(candidate, file));
+  if (folder === undefined) return false;
+  try {
+    return !isOnDiskInside(folder, realpathSync(file));
+  } catch (error) {
+    return !(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    );
+  }
+}
+
+function refuseLinksOut(
+  folders: readonly string[],
+  base: string,
+): Connect.NextHandleFunction {
+  return (request, response, next) => {
+    const file =
+      request.url === undefined ? undefined : requestedPath(request.url, base);
+    if (file !== undefined && leavesItsFolder(folders, file)) {
+      response.statusCode = 403;
+      response.end();
+      return;
+    }
+    next();
+  };
 }
 
 function servedFile(root: string, path: string): Served {
@@ -134,16 +189,17 @@ function servedLogos(
 }
 
 function fontFace(
-  font: HostedFont,
+  family: string,
+  [from, to]: FaceWeights,
   style: FontStyle,
   subset: FontSubset,
   file: string,
 ): string {
   return [
     "@font-face {",
-    `  font-family: "${font.family}";`,
+    `  font-family: "${family}";`,
     `  font-style: ${style};`,
-    `  font-weight: ${font.weights[0]} ${font.weights[1]};`,
+    `  font-weight: ${from === to ? from : `${from} ${to}`};`,
     "  font-display: swap;",
     `  src: url("${file}") format("woff2");`,
     `  unicode-range: ${FONT_SUBSETS[subset]};`,
@@ -151,24 +207,68 @@ function fontFace(
   ].join("\n");
 }
 
-function fontFaces(root: string, issues: DesignIssue[]): string {
+interface FaceFile {
+  readonly family: string;
+  readonly weights: FaceWeights;
+  readonly style: FontStyle;
+  readonly subset: FontSubset;
+  readonly name: string;
+}
+
+function hostedFaceFiles(present: ReadonlySet<string>): FaceFile[] {
+  return HOSTED_FONTS.flatMap((font) =>
+    FONT_STYLES.filter((style) => style === "normal" || font.italic).flatMap(
+      (style) =>
+        FONT_SUBSET_NAMES.map((subset) => ({
+          family: font.family,
+          weights: font.weights,
+          style,
+          subset,
+          name: `${font.packageName}-${font.version}-${subset}-wght-${style}.woff2`,
+        })).filter(({ name }) => present.has(name)),
+    ),
+  );
+}
+
+function googleFaceFiles(
+  present: ReadonlySet<string>,
+  project: DesignSource | undefined,
+): FaceFile[] {
+  const families = new Map(
+    leadingFontFamilies(project).map(({ family }) => [
+      family.toLowerCase(),
+      family,
+    ]),
+  );
+  return [...families.values()].flatMap((family) =>
+    [...present].sort().flatMap((name) => {
+      const face = googleFontFace(family, name);
+      return face === undefined
+        ? []
+        : [{ family, ...face, style: "normal" as const, name }];
+    }),
+  );
+}
+
+function fontFaces(
+  root: string,
+  project: DesignSource | undefined,
+  issues: DesignIssue[],
+): string {
   const directory = join(root, "fonts");
   if (!existsSync(directory)) return "";
   const present = new Set(readdirSync(directory));
-  const rules = HOSTED_FONTS.flatMap((font) =>
-    FONT_STYLES.filter((style) => style === "normal" || font.italic).flatMap(
-      (style) =>
-        FONT_SUBSET_NAMES.flatMap((subset) => {
-          const name = `${font.packageName}-${font.version}-${subset}-wght-${style}.woff2`;
-          if (!present.has(name)) return [];
-          const served = servedFile(root, `fonts/${name}`);
-          if ("file" in served)
-            return [fontFace(font, style, subset, served.file)];
-          issues.push({ file: `fonts/${name}`, message: served.problem });
-          return [];
-        }),
-    ),
-  );
+  const rules = [
+    ...hostedFaceFiles(present),
+    ...googleFaceFiles(present, project),
+  ].flatMap(({ family, weights, style, subset, name }) => {
+    const served = servedFile(root, `fonts/${name}`);
+    if ("file" in served) {
+      return [fontFace(family, weights, style, subset, served.file)];
+    }
+    issues.push({ file: `fonts/${name}`, message: served.problem });
+    return [];
+  });
   return rules.length === 0 ? "" : `${rules.join("\n\n")}\n`;
 }
 
@@ -250,7 +350,7 @@ function compileOutputs(directory: string, dms: DmsDefaultDesign): Outputs {
     root === undefined || logo === undefined
       ? {}
       : servedLogos(root, logo, issues);
-  const faces = root === undefined ? "" : fontFaces(root, issues);
+  const faces = root === undefined ? "" : fontFaces(root, project, issues);
   if (issues.length > 0) throw new DesignError(issues);
   return {
     stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
@@ -281,8 +381,9 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  *   their steps for the editor, which runs no package code of its own,
  *   the brand's logos as URLs, and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
- * - The development server serves `design/brand/` and `design/fonts/`, and
- *   no other file of `design/`.
+ * - The development server serves the files of `design/brand/` and
+ *   `design/fonts/` whose real path stays in their folder, and no other file
+ *   of `design/`.
  * - On a change to a file of `design/`, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
@@ -299,6 +400,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   let compiled: Compiled | undefined;
   let compiledAt: number | undefined;
   let changed: readonly Output[] = [];
+  let served: string[] = [];
 
   const compile = (): Compiled => {
     try {
@@ -345,7 +447,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       const root = existsSync(directory)
         ? realpathSync(directory)
         : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-      const served = SERVED_FOLDERS.map((folder) => join(root, folder));
+      served = SERVED_FOLDERS.map((folder) => join(root, folder));
       const allow =
         config.server?.fs?.allow === undefined
           ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
@@ -357,6 +459,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
+      server.middlewares.use(refuseLinksOut(served, server.config.base));
     },
     resolveId(id) {
       return id === DESIGN_MODULE || id === RESOLVED_MODULE

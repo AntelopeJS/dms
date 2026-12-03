@@ -10,7 +10,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { jsonObjectSchema } from "./design-update";
 import { contentVersion } from "./page-structure";
-import { resolveProjectRoot } from "./project";
+import { resolveProjectPath } from "./project";
 
 export const DESIGN_DIRECTORY = "design";
 
@@ -56,7 +56,7 @@ const RESOLVER: DesignJsonObject = {
   resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
 };
 
-const LAYOUT_FILES = [
+export const LAYOUT_FILES = [
   THEME_FILE,
   VISION_FILE,
   RESOLVER_FILE,
@@ -76,7 +76,7 @@ export interface DesignFiles {
 }
 
 export function designDirectory(): string {
-  return path.join(resolveProjectRoot(), DESIGN_DIRECTORY);
+  return path.join(resolveProjectPath(), DESIGN_DIRECTORY);
 }
 
 function isInside(directory: string, filePath: string): boolean {
@@ -114,8 +114,9 @@ export function designVersion(texts: ReadonlyMap<string, string>): string {
   );
 }
 
-export function readDesignFiles(): DesignFiles {
-  const directory = designDirectory();
+export function readDesignFiles(
+  directory: string = designDirectory(),
+): DesignFiles {
   const root = fs.existsSync(directory)
     ? fs.realpathSync(directory)
     : directory;
@@ -191,10 +192,11 @@ function layoutProblem(
   if (theme.resolver !== undefined && theme.resolver !== RESOLVER_FILE) {
     return `${THEME_FILE} names ${JSON.stringify(theme.resolver)} as its resolver, where the builder writes ${RESOLVER_FILE}`;
   }
-  if (
-    theme.resolver !== undefined &&
-    !isDeepStrictEqual(resolver ?? {}, RESOLVER)
-  ) {
+  if (theme.resolver === undefined) return undefined;
+  if (resolver === undefined) {
+    return `${THEME_FILE} names ${RESOLVER_FILE} as its resolver, but ${RESOLVER_FILE} does not exist`;
+  }
+  if (!isDeepStrictEqual(resolver, RESOLVER)) {
     return `${RESOLVER_FILE} is not the one the builder writes: it lists other token files or other modifiers`;
   }
   return undefined;

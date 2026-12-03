@@ -1,7 +1,9 @@
-import { HOSTED_FONTS } from "@antelopejs/dms-design";
+import { DEVICE_FONT_FAMILIES, HOSTED_FONTS } from "@antelopejs/dms-design";
 import {
+  ApplyDesignDraft,
   CreateFrontendLayer,
   type DesignStructure,
+  DiscardDesignDraft,
   GetDesign,
   UpdateDesign,
 } from "@antelopejs/interface-dms-builder";
@@ -54,16 +56,23 @@ function shownStructure(
   };
 }
 
+const MOCKUP = z
+  .string()
+  .optional()
+  .describe(
+    "A mockup's name: reads or changes the design system of that mockup's draft instead of `design/`. While `edits` is `draft`, a design change made for a mockup goes to its draft, which follows `design/` on every value it does not change, until it is applied to `design/` when the mockup is built.",
+  );
+
 const getDesign = defineTool({
   name: "design_get",
   title: "Get design system",
   description: withEscalationNote(
-    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`.",
+    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. `edits` says where the mockup editor writes: `draft` (changes made in a mockup stay in its draft) or `direct`. With `mockup`, it reads that mockup's draft, `design/` when it has none, and `draft` lists the values it changes and its `overlaps`: values `design/` changed since, differently. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
   ),
   effect: "read",
-  input: z.object({ variables: VARIABLES }),
-  run: async ({ variables }) => {
-    const answer = await GetDesign();
+  input: z.object({ variables: VARIABLES, mockup: MOCKUP }),
+  run: async ({ variables, mockup }) => {
+    const answer = await GetDesign(mockup === undefined ? {} : { mockup });
     return answer.ok
       ? textResult(
           JSON.stringify({
@@ -79,13 +88,85 @@ const updateDesign = defineTool({
   name: "design_update",
   title: "Update design system",
   description: withEscalationNote(
-    `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the role palettes, and the light and dark values that changed (\`null\` when gone).`,
+    `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. \`font.heading\` sets the font of page titles and headings, which follow \`font.sans\` until it is set. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a font devices carry (${DEVICE_FONT_FAMILIES.join(", ")}) is used as named; a token that comes to start with another family gets it from Google Fonts (upright Latin faces from fonts.gstatic.com and its SIL Open Font License), at most 3 new families per update, and a family Google Fonts does not have is refused. A token that names one hosted or fetched font alone gets the fallbacks of its category (serif, sans-serif, monospace or cursive). A download that fails, or does not finish within 30 s, writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the palette of each role and input role, and the light and dark values that changed (\`null\` when gone), the variables Nuxt UI derives from those palettes included. With \`mockup\`, the change goes to that mockup's draft and \`design/\` does not change; refused while design_get's \`edits\` is \`direct\`. \`applyDraft\` writes the mockup's draft to \`design/\` in one write and removes it, the first step of building the mockup: each of its \`overlaps\` needs a side in \`keep\`. \`discardDraft\` removes the draft.`,
   ),
   effect: "builder",
-  input: DESIGN_UPDATE_INPUT,
-  run: async (input) =>
-    opResult(await UpdateDesign(...designUpdateArgs(input))),
+  input: DESIGN_UPDATE_INPUT.extend({
+    migrateThemeLayer: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Moves the theme the frontend layer still holds into `design/` and out of the layer, in the same write, before the rest of the update. The answer's `themeLayer` lists what moved and what stayed.",
+      ),
+    mockup: MOCKUP,
+    applyDraft: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Applies `mockup`'s draft to `design/`, with no other change in the same call.",
+      ),
+    discardDraft: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Removes `mockup`'s draft, with no other change in the same call.",
+      ),
+    keep: z
+      .record(z.string(), z.enum(["project", "draft"]))
+      .optional()
+      .describe(
+        "With `applyDraft`, the side kept for each overlap, by its `pointer`: `project` keeps what `design/` holds, `draft` takes the draft's value.",
+      ),
+  }),
+  run: async ({
+    migrateThemeLayer,
+    mockup,
+    applyDraft,
+    discardDraft,
+    keep,
+    ...input
+  }) => {
+    const [update, options] = designUpdateArgs(input);
+    if (applyDraft || discardDraft) {
+      const { action: _action, ...change } = update;
+      const refusal = draftCallRefusal(
+        mockup,
+        migrateThemeLayer !== undefined ||
+          Object.values(change).some((value) => value !== undefined),
+      );
+      if (refusal !== undefined) return opResult(refusal);
+      return opResult(
+        applyDraft
+          ? await ApplyDesignDraft(mockup ?? "", { ...options, keep })
+          : await DiscardDesignDraft(mockup ?? ""),
+      );
+    }
+    return opResult(
+      await UpdateDesign(
+        migrateThemeLayer ? { ...update, migrateThemeLayer } : update,
+        mockup === undefined ? options : { ...options, mockup },
+      ),
+    );
+  },
 });
+
+function draftCallRefusal(mockup: string | undefined, changes: boolean) {
+  const message =
+    mockup === undefined
+      ? "name the `mockup` whose draft to apply or discard"
+      : changes
+        ? "apply or discard a draft with no other change in the same call"
+        : undefined;
+  return message === undefined
+    ? undefined
+    : {
+        ok: false as const,
+        error: {
+          code: "invalid_config" as const,
+          issues: [{ pointer: "/mockup", message }],
+        },
+      };
+}
 
 const createFrontendLayer = defineTool({
   name: "builder_create_frontend_layer",

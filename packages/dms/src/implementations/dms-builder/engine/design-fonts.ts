@@ -15,7 +15,7 @@ export const FONT_DIRECTORY = "fonts";
 const FONT_STYLES = ["normal", "italic"] as const;
 type FontStyle = (typeof FONT_STYLES)[number];
 
-const OWNED_FONT_FILE =
+export const OWNED_FONT_FILE =
   /^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+-(?:(?:latin|latin-ext)-wght-(?:normal|italic)\.woff2|OFL\.txt)$/;
 
 const WOFF2_SIGNATURE = Buffer.from("wOF2");
@@ -82,7 +82,7 @@ function fontDirectory(designDirectory: string): string {
   return path.join(designDirectory, FONT_DIRECTORY);
 }
 
-function faceProblem(bytes: Buffer): string | undefined {
+export function faceProblem(bytes: Buffer): string | undefined {
   if (bytes.length === 0 || bytes.length > MAX_FACE_BYTES) {
     return `holds ${bytes.length} bytes, not between 1 byte and ${MAX_FACE_BYTES / 1024 / 1024} MiB`;
   }
@@ -91,11 +91,18 @@ function faceProblem(bytes: Buffer): string | undefined {
     : "is not a WOFF2 font";
 }
 
-function licenseProblem(bytes: Buffer): string | undefined {
+export function licenseProblem(bytes: Buffer): string | undefined {
   return bytes.length <= MAX_LICENSE_BYTES &&
     bytes.toString("utf8").includes(OFL_NAME)
     ? undefined
     : `is not the ${OFL_NAME} the font should come with`;
+}
+
+export function ownedFontFileProblem(
+  name: string,
+  bytes: Buffer,
+): string | undefined {
+  return name.endsWith(".woff2") ? faceProblem(bytes) : licenseProblem(bytes);
 }
 
 function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
@@ -118,14 +125,48 @@ function fontFiles(fonts: HostedFont[], designDirectory: string): FontFile[] {
   ]);
 }
 
-async function download(url: string): Promise<Buffer | string> {
+export function httpFailure(status: number): string {
+  return `HTTP ${status}`;
+}
+
+async function boundedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<Buffer | string> {
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.byteLength;
+    if (length > maxBytes) return `more than ${maxBytes} bytes`;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** Downloads a file of at most `maxBytes`, following no redirect, until its own timeout or `signal`; answers its bytes, or why it could not. */
+export async function download(
+  url: string,
+  {
+    headers,
+    maxBytes = MAX_FACE_BYTES,
+    signal,
+  }: {
+    headers?: Record<string, string>;
+    maxBytes?: number;
+    signal?: AbortSignal;
+  } = {},
+): Promise<Buffer | string> {
+  const timeout = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      headers,
+      redirect: "error",
+      signal:
+        signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
     });
     return response.ok
-      ? Buffer.from(await response.arrayBuffer())
-      : `HTTP ${response.status}`;
+      ? await boundedBody(response, maxBytes)
+      : httpFailure(response.status);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -134,9 +175,10 @@ async function download(url: string): Promise<Buffer | string> {
 export async function downloadMissingFontFiles(
   fonts: HostedFont[],
   designDirectory: string,
+  provided: ReadonlySet<string> = new Set(),
 ): Promise<DownloadedFontFile[] | string> {
   const missing = fontFiles(fonts, designDirectory).filter(
-    (file) => !fs.existsSync(file.filePath),
+    (file) => !fs.existsSync(file.filePath) && !provided.has(file.filePath),
   );
   const results = await Promise.all(
     missing.map(async (file) => {

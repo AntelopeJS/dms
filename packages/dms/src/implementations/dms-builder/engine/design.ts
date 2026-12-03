@@ -15,6 +15,7 @@ import {
 } from "@antelopejs/dms-design";
 import { Logging } from "@antelopejs/interface-core/logging";
 import type {
+  ColorMode,
   CompiledDesignValues,
   FileChange,
   DesignDocument,
@@ -32,10 +33,17 @@ import {
   hostedFontsOf,
   orphanedFontFiles,
 } from "./design-fonts";
+import { withCategoryFallbacks } from "./design-font-stacks";
+import {
+  downloadGoogleFonts,
+  orphanedGoogleFontFiles,
+  requestedGoogleFamilies,
+} from "./design-google-fonts";
 import {
   BUILDER_THEME_FIELDS,
   type DesignFiles,
   DESIGN_DIRECTORY,
+  designDirectory,
   designVersion,
   documentTexts,
   type FileProblem,
@@ -46,11 +54,23 @@ import {
 } from "./design-layout";
 import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
 import { stageBrand, updatesLogos } from "./design-brand";
+import type { ThemeMigrationPlan } from "./design-migration";
+import {
+  layerStaleError,
+  pendingThemeLayer,
+  providedFonts,
+  stageLayerEdits,
+  stageMigratedDesign,
+  themeMigration,
+} from "./design-migration-apply";
 import { applyMergePatch, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
 import { unsupported } from "./ops";
 import { isString } from "./scalar-guards";
+
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
 
 function issuePointer(
   file: string | undefined,
@@ -114,20 +134,34 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   };
 }
 
-export async function getDesign(): Promise<OpResult<DesignStructure>> {
-  const files = readDesignFiles();
-  const compiled = compileOver(dmsDefaultDesign(), () =>
-    readDesign(files.directory),
-  );
+/** What a read adds to the design it reads: where the editor writes, and the mockup's draft. */
+export type DesignReadContext = Pick<DesignStructure, "edits" | "draft">;
+
+export async function getDesign(
+  directory: string,
+  context: DesignReadContext,
+): Promise<OpResult<DesignStructure>> {
+  const files = readDesignFiles(directory);
+  let source: DesignSource | undefined;
+  const compiled = compileOver(dmsDefaultDesign(), () => {
+    source = readDesign(files.directory);
+    return source;
+  });
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
   const read = readDocument(files);
   if (read.kind === "problem") return fileProblem(read.problem);
-  const structure = {
+  const structure: Omit<DesignStructure, "editable" | "document" | "reason"> = {
     directory: files.directory,
     exists: files.texts.has(THEME_FILE),
     compiled: compiledValues(compiled),
     version: files.version,
+    ...context,
   };
+  const themeLayer =
+    directory === designDirectory()
+      ? await pendingThemeLayer(files.directory, source)
+      : undefined;
+  if (themeLayer !== undefined) structure.themeLayer = themeLayer;
   return {
     ok: true,
     data:
@@ -188,14 +222,56 @@ function parseTexts(
   return parseDesign((file) => texts.get(file) ?? undefined);
 }
 
+function dashboardColors(compiled: CompiledDesign): DesignUpdated["colors"] {
+  const colors: DesignUpdated["colors"] = {};
+  for (const [role, palette] of Object.entries(compiled.uiColors)) {
+    if (palette !== undefined) colors[role] = palette;
+  }
+  for (const [inputRole, role] of Object.entries(compiled.inputRoles)) {
+    const palette = compiled.uiColors[role];
+    if (palette !== undefined) colors[inputRole] = palette;
+  }
+  return colors;
+}
+
+function dashboardValues(
+  compiled: CompiledDesign,
+  mode: ColorMode,
+): Map<string, string> {
+  const values = new Map(Object.entries(compiled.resolved[mode]));
+  const derive = (variable: string, value: string | undefined) => {
+    if (value !== undefined && !values.has(variable)) {
+      values.set(variable, value);
+    }
+  };
+  for (const [inputRole, role] of Object.entries(compiled.inputRoles)) {
+    const palette = compiled.uiColors[role];
+    if (palette === undefined) continue;
+    const name = palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
+    for (const shade of SHADES) {
+      derive(
+        `--ui-color-${inputRole}-${shade}`,
+        values.get(`--color-${name}-${shade}`),
+      );
+    }
+  }
+  const step = mode === "light" ? 500 : 400;
+  for (const color of Object.keys(dashboardColors(compiled))) {
+    if (color !== "neutral") {
+      derive(`--ui-${color}`, values.get(`--ui-color-${color}-${step}`));
+    }
+  }
+  return values;
+}
+
 function changedValues(
   before: CompiledDesign,
   after: CompiledDesign,
 ): DesignUpdated["changed"] {
   const changed: DesignUpdated["changed"] = { light: {}, dark: {} };
   for (const mode of COLOR_MODES) {
-    const old = new Map(Object.entries(before.resolved[mode]));
-    for (const [variable, value] of Object.entries(after.resolved[mode])) {
+    const old = dashboardValues(before, mode);
+    for (const [variable, value] of dashboardValues(after, mode)) {
       if (old.get(variable) !== value) changed[mode][variable] = value;
       old.delete(variable);
     }
@@ -222,12 +298,13 @@ interface OpenDesign {
 }
 
 function openForUpdate(
+  directory: string,
   update: DesignUpdate,
   opts: MutationOpts | undefined,
 ): OpenDesign | OpResult<never> {
   const issues = updateIssues(update);
   if (issues.length > 0) return invalidConfig(issues);
-  const files = readDesignFiles();
+  const files = readDesignFiles(directory);
   const expected = opts?.expectedVersion;
   if (expected !== undefined && expected !== files.version) {
     return staleError(files);
@@ -246,6 +323,7 @@ interface PlannedUpdate {
   texts: ReadonlyMap<string, string | null>;
   logos: StagedDesignLogos | undefined;
   source: DesignSource | undefined;
+  googleFamilies: string[];
   before: CompiledDesign | readonly DesignIssue[];
   after: CompiledDesign;
 }
@@ -272,9 +350,24 @@ function planUpdate(
     texts,
     logos: brand?.logos,
     source,
+    googleFamilies: requestedGoogleFamilies(
+      priorSource(document),
+      source,
+      dms.sources,
+      files.directory,
+    ),
     before: compileOver(dms, () => parseTexts(files.texts)),
     after,
   };
+}
+
+function priorSource(document: DesignDocument): DesignSource | undefined {
+  try {
+    return parseTexts(documentTexts(document));
+  } catch (error) {
+    if (error instanceof DesignError) return undefined;
+    throw error;
+  }
 }
 
 function writeUpdate(
@@ -282,8 +375,10 @@ function writeUpdate(
   plan: PlannedUpdate,
   fonts: HostedFont[],
   fontFiles: readonly DownloadedFontFile[],
+  migration: ThemeMigrationPlan | undefined,
 ): FileChange[] {
   const batch = new FileBatch();
+  if (migration !== undefined) stageMigratedDesign(migration, batch);
   stageDocument(files, plan.texts, batch);
   for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
     batch.stageWrite(write.filePath, write.bytes);
@@ -291,9 +386,11 @@ function writeUpdate(
   for (const orphan of [
     ...(plan.logos?.removals ?? []),
     ...orphanedFontFiles(fonts, files.directory),
+    ...orphanedGoogleFontFiles(plan.source, files.directory),
   ]) {
     batch.stageRemoval(orphan);
   }
+  if (migration !== undefined) stageLayerEdits(migration, batch);
   const changes = batch.flush();
   for (const folder of [TOKEN_DIRECTORY, FONT_DIRECTORY, BRAND_DIRECTORY]) {
     removeIfEmpty(path.join(files.directory, folder));
@@ -301,28 +398,60 @@ function writeUpdate(
   return changes;
 }
 
+function designUpdated(
+  texts: ReadonlyMap<string, string | null>,
+  before: CompiledDesign | readonly DesignIssue[],
+  after: CompiledDesign,
+): DesignUpdated {
+  const written = new Map<string, string>();
+  for (const [file, text] of texts) if (text !== null) written.set(file, text);
+  return {
+    version: designVersion(written),
+    colors: dashboardColors(after),
+    changed: isCompiled(before)
+      ? changedValues(before, after)
+      : {
+          light: Object.fromEntries(dashboardValues(after, "light")),
+          dark: Object.fromEntries(dashboardValues(after, "dark")),
+        },
+  };
+}
+
+/**
+ * What writing `texts` over `files` changes, compiled over the DMS default,
+ * or the issues of a design that does not compile.
+ */
+export function designChange(
+  files: DesignFiles,
+  texts: ReadonlyMap<string, string | null>,
+): DesignUpdated | OpResult<never> {
+  const dms = dmsDefaultDesign();
+  const after = compileOver(dms, () => parseTexts(texts));
+  if (!isCompiled(after)) return invalidConfig(designIssues(after));
+  return designUpdated(
+    texts,
+    compileOver(dms, () => parseTexts(files.texts)),
+    after,
+  );
+}
+
 function updatedResult(
   plan: PlannedUpdate,
   changes: FileChange[],
+  migration: ThemeMigrationPlan | undefined,
 ): OpResult<DesignUpdated> {
-  const { texts, before, after } = plan;
-  const written = new Map<string, string>();
-  for (const [file, text] of texts) if (text !== null) written.set(file, text);
   const result: OpResult<DesignUpdated> = {
     ok: true,
-    data: {
-      version: designVersion(written),
-      colors: { ...after.uiColors },
-      changed: isCompiled(before)
-        ? changedValues(before, after)
-        : {
-            light: { ...after.resolved.light },
-            dark: { ...after.resolved.dark },
-          },
-    },
+    data: designUpdated(plan.texts, plan.before, plan.after),
     changes,
   };
-  const warnings = plan.logos?.warnings ?? [];
+  if (migration !== undefined && result.ok) {
+    result.data.themeLayer = migration.report;
+  }
+  const warnings = [
+    ...(migration?.warnings ?? []),
+    ...(plan.logos?.warnings ?? []),
+  ];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
 }
@@ -339,13 +468,16 @@ export interface DesignPreview {
  * editor draws a change with it while it is still being made. Logos are
  * not previewed: an update with `uploads` is refused.
  */
-export function previewDesign(update: DesignUpdate): OpResult<DesignPreview> {
+export function previewDesign(
+  update: DesignUpdate,
+  directory: string = designDirectory(),
+): OpResult<DesignPreview> {
   if (update.uploads !== undefined) {
     return invalidConfig([
       { pointer: "/uploads", message: "a preview takes no logo files" },
     ]);
   }
-  const open = openForUpdate(update, undefined);
+  const open = openForUpdate(directory, update, undefined);
   if ("ok" in open) return open;
   const texts = documentTexts(updatedDocument(open.document, update));
   const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
@@ -360,22 +492,64 @@ export function previewDesign(update: DesignUpdate): OpResult<DesignPreview> {
   };
 }
 
+/** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */
 export async function updateDesign(
+  directory: string,
+  label: string,
   update: DesignUpdate,
   opts?: MutationOpts,
 ): Promise<OpResult<DesignUpdated>> {
-  const open = openForUpdate(update, opts);
+  const open = openForUpdate(directory, update, opts);
   if ("ok" in open) return open;
-  const plan = planUpdate(open, update);
+  const requested = await themeMigration(update, open.files);
+  if ("designIssues" in requested) {
+    return invalidConfig(designIssues(requested.designIssues));
+  }
+  const migration = requested.plan;
+  const opened =
+    migration === undefined
+      ? open
+      : {
+          files: open.files,
+          document: updatedDocument(open.document, {
+            action: update.action,
+            theme: migration.theme,
+            tokens: migration.tokens,
+          }),
+        };
+  const planned = planUpdate(opened, update);
+  if ("ok" in planned) return planned;
+  const google = await downloadGoogleFonts(
+    planned.googleFamilies,
+    open.files.directory,
+  );
+  if (isString(google)) return unsupported(google);
+  const completed = withCategoryFallbacks(
+    update,
+    new Map(google.map(({ family, category }) => [family, category])),
+  );
+  const plan = completed === update ? planned : planUpdate(opened, completed);
   if ("ok" in plan) return plan;
   const fonts = hostedFontsOf(plan.source);
-  const fontFiles = await downloadMissingFontFiles(fonts, open.files.directory);
-  if (isString(fontFiles)) return unsupported(fontFiles);
-  const settled = readDesignFiles();
-  if (settled.version !== open.files.version) return staleError(settled);
-  const changes = writeUpdate(open.files, plan, fonts, fontFiles);
-  Logging.Info(
-    `[DMS] design/ updated (${changes.length} files): ${update.action}`,
+  const fontFiles = await downloadMissingFontFiles(
+    fonts,
+    open.files.directory,
+    providedFonts(migration),
   );
-  return updatedResult(plan, changes);
+  if (isString(fontFiles)) return unsupported(fontFiles);
+  const settled = readDesignFiles(directory);
+  if (settled.version !== open.files.version) return staleError(settled);
+  const layerStale = layerStaleError(migration, settled.version);
+  if (layerStale !== undefined) return layerStale;
+  const changes = writeUpdate(
+    open.files,
+    plan,
+    fonts,
+    [...fontFiles, ...google.flatMap(({ files }) => files)],
+    migration,
+  );
+  Logging.Info(
+    `[DMS] ${label} updated (${changes.length} files): ${update.action}`,
+  );
+  return updatedResult(plan, changes, migration);
 }

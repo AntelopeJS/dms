@@ -50,7 +50,7 @@ function objectOf(node: Node | undefined): ObjectLiteralExpression | undefined {
   return undefined;
 }
 
-function exportedObject(
+export function exportedObject(
   appConfig: SourceFile,
 ): ObjectLiteralExpression | undefined {
   const assignment = appConfig.getExportAssignment(
