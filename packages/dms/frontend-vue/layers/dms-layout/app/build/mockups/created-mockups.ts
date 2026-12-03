@@ -17,12 +17,16 @@ export interface CreatedMockup {
 
 /** What the dashboard does about a created mockup. */
 export type CreatedReaction =
+  | { kind: "none" }
   | { kind: "navigate"; path: string }
   | { kind: "toast"; title: string; path: string };
 
+/** The path of the mockup viewer, which `?name=<mockup>` points at one mockup. */
+export const VIEWER_PATH = "/mockup";
+
 /** The viewer of the mockup called `name`. */
 export function viewerPath(name: string): string {
-  return `/mockup?name=${encodeURIComponent(name)}`;
+  return `${VIEWER_PATH}?name=${encodeURIComponent(name)}`;
 }
 
 /** The text of a `created` event as a {@link CreatedMockup}; undefined when it is not one. */
@@ -50,13 +54,19 @@ export function isOnList(path: string, listPath: string): boolean {
 /**
  * What to do about `created` while the dashboard shows `currentPath`: open
  * its viewer from the Mockups list page, where the user asked for it, and
- * anywhere else leave the user where they are and offer it.
+ * anywhere else leave the user where they are and offer it. Nothing, when
+ * the user already views it (`viewing` is the name the viewer shows, if
+ * `currentPath` is the viewer): the "New mockup" form opened it.
  */
 export function reactionTo(
   created: CreatedMockup,
   currentPath: string,
   listPath: string,
+  viewing?: string,
 ): CreatedReaction {
+  if (currentPath === VIEWER_PATH && viewing === created.name) {
+    return { kind: "none" };
+  }
   const path = viewerPath(created.name);
   return isOnList(currentPath, listPath)
     ? { kind: "navigate", path }

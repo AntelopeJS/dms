@@ -176,6 +176,18 @@ export function capturePageExtensionContext(info: PageExtensionInfo): void {
 }
 
 /**
+ * The id of the module that registered `info`, as the runtime knows it;
+ * undefined when it was registered outside any module.
+ *
+ * @internal
+ */
+export function pageExtensionOwnerOf(
+  info: PageExtensionInfo,
+): string | undefined {
+  return pageExtensionContexts.get(pageExtensionIdentity.resolve(info))?.module;
+}
+
+/**
  * Run `callback` as the module that registered `info`, so everything it
  * registers is owned by, and released with, that module. Runs in the current
  * context when the registering module is unknown.

@@ -47,6 +47,8 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "mockup_convert_to_component",
   "mockup_from_page",
   "mockup_apply_to_page",
+  "mockup_export_pdf",
+  "mockup_install_modules",
 ];
 
 let project: MappedProject;

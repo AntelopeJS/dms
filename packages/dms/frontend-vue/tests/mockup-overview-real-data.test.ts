@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
@@ -10,8 +11,8 @@ import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
 const SAMPLE_TREE = [{ type: "KpiCard", options: { title: "Sample" } }];
 const REAL_TREE = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
-const SAMPLE_SRC = "/dms-preview?fixtures=only";
-const REAL_SRC = "/dms-preview";
+const SAMPLE_SRC = "/dms-preview?fixtures=only&frame=overview";
+const REAL_SRC = "/dms-preview?frame=overview";
 
 const CONVERTED = mockupPage({
   id: "live",
@@ -66,22 +67,24 @@ describe("the Overview board on real data", () => {
   it("shows the Real data switch on the Overview, and turning it off draws the converted page on its fixtures (fails when the switch stays hidden or the slots ignore it)", async () => {
     await openBoard([CONVERTED, HAND_MADE]);
 
-    const toggle = find("[data-dms-mockup-real-data]");
+    const toggle = menuItem(viewer.host, MENU_ITEM.realData);
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
     toggle?.click();
     await flush();
     await bootLive();
 
     expect(
-      find("[data-dms-mockup-real-data]")?.getAttribute("aria-checked"),
+      menuItem(viewer.host, MENU_ITEM.realData)?.getAttribute("aria-checked"),
     ).toBe("false");
     expect(frameSrc("live")).toBe(SAMPLE_SRC);
     expect(await drawnTree("live")).toEqual(SAMPLE_TREE);
   });
 
-  it("has no Real data switch on a board without a live tree (fails when the switch shows for hand-made pages)", async () => {
+  it("draws the Real data switch off and disabled on a board without a live tree (fails when the switch acts for hand-made pages)", async () => {
     await openBoard([HAND_MADE]);
 
-    expect(find("[data-dms-mockup-real-data]")).toBeNull();
+    const toggle = menuItem(viewer.host, MENU_ITEM.realData);
+    expect(toggle?.hasAttribute("disabled")).toBe(true);
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
   });
 });

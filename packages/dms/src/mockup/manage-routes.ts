@@ -8,6 +8,7 @@ import {
   Route,
 } from "@antelopejs/interface-api";
 import { z } from "zod";
+import { type CreateRefusal, createMockup, MOCKUP_TEMPLATES } from "./create";
 import { MOCKUP_API } from "./fixtures";
 import {
   deleteMockup,
@@ -18,6 +19,7 @@ import {
 } from "./manage";
 import { mockupNameSchema, parseMockupName } from "./model";
 import { MockupOwnerController } from "./owner-controller";
+import type { PageCaptureStore } from "./page-captures";
 import { notFound } from "./refusals";
 
 const HTTP_BAD_REQUEST = 400;
@@ -37,6 +39,24 @@ const renameBodySchema = z
 const duplicateBodySchema = z
   .object({ name: mockupNameSchema.optional() })
   .strict();
+
+const createBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+    template: z.enum(MOCKUP_TEMPLATES),
+  })
+  .strict();
+
+function createRefusal(refused: CreateRefusal): HTTPResult {
+  switch (refused.kind) {
+    case "no_template":
+      return notFound("example");
+    case "no_free_name":
+      return new HTTPResult(HTTP_CONFLICT, {
+        message: "$dms.refusals.mockup.no_free_title",
+      });
+  }
+}
 
 function refusal(
   refused: ManageRefusal | { kind: "no_free_name" },
@@ -60,11 +80,16 @@ function badBody(error: z.ZodError): HTTPResult {
 }
 
 /**
- * The routes that rename, copy and delete a mockup's folder, which the
- * Mockups page's card menu calls. Development only, and platform owners
- * only, like the rest of the mockup API.
+ * The routes that create, rename, copy and delete a mockup's folder, which
+ * the Mockups page's "New mockup" card and card menu call. Development
+ * only, and platform owners only, like the rest of the mockup API. A mockup
+ * deleted, or renamed to another name, takes the images the Overview drew of
+ * its pages with it, so one made later under its name draws its own.
  */
-export function registerManageRoutes(mockupsDir: string) {
+export function registerManageRoutes(
+  mockupsDir: string,
+  captures: PageCaptureStore,
+) {
   function nameOf(raw: string) {
     const name = parseMockupName(raw);
     if (!name) throw notFound("mockup");
@@ -75,6 +100,16 @@ export function registerManageRoutes(mockupsDir: string) {
     MOCKUP_API,
     MockupOwnerController,
   ) {
+    @Post("/")
+    async create(@JSONBody() body: unknown): Promise<MockupNamed> {
+      await this.assertOwner();
+      const request = createBodySchema.safeParse(body);
+      if (!request.success) throw badBody(request.error);
+      const created = await createMockup(mockupsDir, request.data);
+      if (created.kind !== "done") throw createRefusal(created);
+      return { name: created.name };
+    }
+
     @Route("handler", "patch", ":name")
     async rename(
       @Parameter("name") rawName: string,
@@ -86,6 +121,7 @@ export function registerManageRoutes(mockupsDir: string) {
       if (!change.success) throw badBody(change.error);
       const renamed = await renameMockup(mockupsDir, name, change.data);
       if (renamed.kind !== "done") throw refusal(renamed);
+      if (renamed.name !== name) await captures.forget(name);
       return { name: renamed.name };
     }
 
@@ -111,6 +147,7 @@ export function registerManageRoutes(mockupsDir: string) {
       const name = nameOf(rawName);
       const deleted = await deleteMockup(mockupsDir, name);
       if (deleted.kind !== "done") throw refusal(deleted);
+      await captures.forget(name);
       return { name };
     }
   }

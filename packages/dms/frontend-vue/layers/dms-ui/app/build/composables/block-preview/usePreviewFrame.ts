@@ -10,10 +10,12 @@ import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import {
   parsePreviewOutboundMessage,
   previewCaptureRequestMessage,
+  previewDismissMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
+  type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
@@ -21,6 +23,8 @@ interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
+  /** The preview drew the render that named this scope, whether it inspects or not. */
+  onDrawn?: (scope: string) => void;
   /** A block of the preview was picked, by its layout path. */
   onSelect: (path: string) => void;
   /** The preview's page header was picked: the page itself. */
@@ -31,10 +35,16 @@ interface PreviewFrameOptions {
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
   onNavigate?: (id: string, record?: string) => void;
+  /** The preview's workspace switcher picked a tenant, by its id. */
+  onTenant?: (id: string) => void;
+  /** The preview's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
+  onModules?: () => void;
   /** Escape was pressed in the preview, and nothing of its page took it. */
   onEscape?: () => void;
   /** The preview's sidebar changed its sections. */
   onSectionEdit?: (edit: MockupSectionEdit) => void;
+  /** Ctrl or ⌘ and the wheel, or a pinch, turned over the preview. */
+  onZoom?: (zoom: PreviewZoomMessage) => void;
 }
 
 /** The embedding side of `/dms-preview`'s `postMessage` protocol. */
@@ -62,6 +72,33 @@ interface PendingCapture {
 }
 
 /**
+ * Calls `dismiss` on every press in the page's document that lands outside
+ * `frame`. The preview's own document never sees those, and a press on the
+ * frame is the preview's own press replayed, which must not dismiss it.
+ */
+function useDismissOnOutsidePress(
+  frame: Readonly<ShallowRef<HTMLIFrameElement | null>>,
+  dismiss: () => void,
+): void {
+  const onPress = (event: Event) => {
+    if (event.target !== frame.value) dismiss();
+  };
+  onMounted(() => window.addEventListener("pointerdown", onPress, true));
+  onBeforeUnmount(() =>
+    window.removeEventListener("pointerdown", onPress, true),
+  );
+}
+
+/** Rejects every capture still waiting with `reason`, and forgets them. */
+function settleCaptures(
+  pending: Map<number, PendingCapture>,
+  reason: Error,
+): void {
+  for (const capture of pending.values()) capture.reject(reason);
+  pending.clear();
+}
+
+/**
  * Talks to the preview iframe: posts it messages once it said `ready`, and
  * follows what it reports back. Only the frame's own window is listened to.
  * A new frame element is a new document, so nothing is posted to it before
@@ -75,11 +112,6 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
   const pending = new Map<number, PendingCapture>();
   let lastCaptureId = 0;
 
-  function settleCaptures(reason: Error): void {
-    for (const capture of pending.values()) capture.reject(reason);
-    pending.clear();
-  }
-
   const handlers: Record<
     PreviewOutboundMessage["type"],
     (message: PreviewOutboundMessage) => void
@@ -87,6 +119,9 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
     ready: () => {
       isReady.value = true;
       options.onReady();
+    },
+    drawn: (message) => {
+      if (message.type === "drawn") options.onDrawn?.(message.scope);
     },
     resize: (message) => {
       if (message.type === "resize") height.value = message.height;
@@ -115,10 +150,17 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
         options.onNavigate?.(message.id, message.record);
       }
     },
+    tenant: (message) => {
+      if (message.type === "tenant") options.onTenant?.(message.id);
+    },
+    modules: () => options.onModules?.(),
     escape: () => options.onEscape?.(),
     "section-edit": (message) => {
       if (message.type === "section-edit")
         options.onSectionEdit?.(message.edit);
+    },
+    zoom: (message) => {
+      if (message.type === "zoom") options.onZoom?.(message);
     },
     press: (message) => {
       if (message.type !== "press") return;
@@ -137,12 +179,13 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
 
   watch(options.frame, () => {
     isReady.value = false;
-    settleCaptures(new Error("The preview was replaced"));
+    settleCaptures(pending, new Error("The preview was replaced"));
   });
+  useDismissOnOutsidePress(options.frame, () => post(previewDismissMessage()));
   onMounted(() => window.addEventListener("message", onMessage));
   onBeforeUnmount(() => {
     window.removeEventListener("message", onMessage);
-    settleCaptures(new Error("The preview is gone"));
+    settleCaptures(pending, new Error("The preview is gone"));
   });
 
   function post(message: PreviewInboundMessage): void {

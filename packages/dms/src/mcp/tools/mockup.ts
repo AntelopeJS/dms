@@ -2,7 +2,10 @@ import type { McpTool } from "../tool";
 import { mockupAnnotationsTool } from "./mockup-annotations";
 import { mockupApplyToPageTool } from "./mockup-apply-to-page";
 import { mockupConvertToComponentTool } from "./mockup-convert-to-component";
+import { mockupExportPdfTool } from "./mockup-export-pdf";
 import { mockupFromPageTool } from "./mockup-from-page";
+import { mockupInstallModulesTool } from "./mockup-install-modules";
+import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
 import { mockupReadSpecTool } from "./mockup-read-spec";
 import { mockupResolveAnnotationTool } from "./mockup-resolve-annotation";
@@ -12,18 +15,23 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
  * The tools that drive a dev-only mockup (`mockups/<name>/spec.json`, drawn on
  * `/mockup`): read and resolve a reviewer's annotations, read, write or patch
  * the spec, make a custom section a reusable component (which writes
- * `design/components/<name>.json` too), convert a live page into one and build
- * it back into that page. They read and write `mockups/` under the working
- * directory at each call. None
- * changes the project past what the builder edits, so Safe mode serves them.
+ * `design/components/<name>.json` too), convert a live page into one, build
+ * it back into that page and print it to a PDF. They read and write
+ * `mockups/` under the working directory at each call. All but `mockup_install_modules` change the project
+ * no further than the builder edits, so Safe mode serves them; installing
+ * the modules a mockup lists changes the project's configuration and
+ * dependencies, so it needs Full access and the user's approval.
  */
 export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupAnnotationsTool,
   mockupResolveAnnotationTool,
   mockupReadSpecTool,
+  mockupModuleCatalogTool,
+  mockupInstallModulesTool,
   mockupWriteSpecTool,
   mockupPatchSpecTool,
   mockupConvertToComponentTool,
   mockupFromPageTool,
   mockupApplyToPageTool,
+  mockupExportPdfTool,
 ];
