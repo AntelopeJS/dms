@@ -46,7 +46,12 @@ function openDesign(): void {
 <template>
   <UPopover
     v-model:open="isOpen"
-    :content="{ side: 'top', align: 'center', sideOffset: 10 }"
+    :content="{
+      side: 'top',
+      align: 'center',
+      sideOffset: 10,
+      'data-dms-chrome': '',
+    }"
   >
     <MockupShortcutTip
       :label="t('dms.mockup.design_system.chip_hint', { name })"
