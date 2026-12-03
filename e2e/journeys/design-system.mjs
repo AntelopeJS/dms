@@ -286,7 +286,7 @@ async function openHealth(page) {
 }
 
 /**
- * Writes a design/ whose only token is the radius unit, in both schemes.
+ * Writes a design/ laid out as the builder writes it, whose only token is the radius unit, in both schemes.
  *
  * @param {string} root
  * @param {number} rem
@@ -300,12 +300,15 @@ function writeRadius(root, rem) {
   };
   write("theme.json", { resolver: "tokens/design.resolver.json" });
   write("tokens/design.resolver.json", {
+    $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
     version: "2025.10",
     sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
-    modifiers: { theme: { default: "light", contexts: { light: [], dark: [] } } },
+    modifiers: { theme: { default: "light", contexts: { light: [{ $ref: "light.tokens.json" }], dark: [{ $ref: "dark.tokens.json" }] } } },
     resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
   });
   write("tokens/base.tokens.json", { ui: { radius: { $type: "dimension", $value: { value: rem, unit: "rem" } } } });
+  write("tokens/light.tokens.json", {});
+  write("tokens/dark.tokens.json", {});
 }
 
 /** The corners of the editor's own controls, in px: the inspector's scheme switch, the mode switch and the Build button. */
