@@ -46,7 +46,13 @@ const versionSchema = z.object({
   spec: z.record(z.string(), z.unknown()),
   state: z.object({
     revision: z.number(),
-    pages: z.array(z.object({ id: z.string(), tree: z.array(z.unknown()) })),
+    pages: z.array(
+      z.object({
+        id: z.string(),
+        fixtures: z.string().optional(),
+        tree: z.array(z.unknown()),
+      }),
+    ),
   }),
 });
 
@@ -97,10 +103,21 @@ describe("[unit] mockup history routes", () => {
     );
     const fixture = await owner.get(`${HISTORY}/1/pages/home/fixtures/orders`);
     expect(fixture.data).to.deep.equal([{ _id: "home-1" }]);
-    const rows = await owner.get(
-      `${HISTORY}/1/pages/home/fixtures/orders/rows`,
+  });
+
+  it("answers the fixtures a page of a version reads as one batch under that version's routes, and names its route on the page of the version (fails when a version's batch holds the mockup's own fixtures, or its page names none)", async () => {
+    const { data }: { data: unknown } = await owner.get(`${HISTORY}/1`);
+    const [page] = versionSchema.parse(data).state.pages;
+    const batch = await owner.get(`${HISTORY}/1/pages/home/fixtures`);
+    const missing = await owner.get(`${HISTORY}/1/pages/orders/fixtures`);
+
+    expect(batch.data).to.deep.equal({
+      [`${HISTORY}/1/pages/home/fixtures/orders`]: [{ _id: "home-1" }],
+    });
+    expect(page.fixtures).to.match(
+      new RegExp(`^${HISTORY}/1/pages/home/fixtures\\?v=\\S+$`),
     );
-    expect(rows.status).to.equal(200);
+    expect(missing.status).to.equal(404);
   });
 
   it("answers 404 for a version, a page or a fixture that does not exist", async () => {

@@ -6,7 +6,13 @@ import {
 } from "@antelopejs/interface-dms/base/block-types";
 import { DEFAULT_PERIOD_SCOPE } from "@antelopejs/interface-dms/base/period-selector";
 import { z } from "zod";
-import type { Json, JsonObject, MockupIssue, MockupNode } from "./model";
+import type {
+  Json,
+  JsonObject,
+  MockupIssue,
+  MockupNode,
+  MockupWarning,
+} from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
 import { unknownKeyWarnings } from "./unknown-keys";
 
@@ -367,7 +373,7 @@ export function validateBlockChildren(
  */
 interface OptionsReport {
   issues: MockupIssue[];
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
   blockType?: string;
   skip?: ReadonlySet<string>;
 }
