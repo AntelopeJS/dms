@@ -53,8 +53,10 @@ export interface MockupRoutePage {
   component: WritableComputedRef<string | undefined>;
 }
 
+const MODE_NAMES: ReadonlySet<string> = new Set(MOCKUP_MODES);
+
 function isMockupMode(value: string | undefined): value is MockupMode {
-  return MOCKUP_MODES.some((mode) => mode === value);
+  return value !== undefined && MODE_NAMES.has(value);
 }
 
 function textQuery(
@@ -104,11 +106,11 @@ export function useMockupRoutePage(): MockupRoutePage {
     patch: Record<string, string | undefined>,
     how: "push" | "replace",
   ): void {
-    const next = { ...asked.value };
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) delete next[key];
-      else next[key] = value;
-    }
+    const next: Query = Object.fromEntries(
+      Object.entries({ ...asked.value, ...patch }).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, value]],
+      ),
+    );
     asked.value = next;
     if (import.meta.env.SSR) return;
     detach(router[how]({ query: next }).then(forgetInertiaPage));
