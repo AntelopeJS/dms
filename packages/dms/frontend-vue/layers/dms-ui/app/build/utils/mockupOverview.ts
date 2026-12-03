@@ -18,11 +18,14 @@ const COLUMN_GAP = 160;
 const ROW_GAP = 400;
 
 /**
- * How far the overview zooms out and in: 100% draws a page at its real size.
- * A mockup too large to fit at `min` zooms out as far as it fits, see
- * {@link zoomFloor}.
+ * How far the overview and a page zoom out and in: 100% draws a page at its
+ * real size. A mockup too large to fit at `min` zooms out as far as it fits,
+ * see {@link zoomFloor}.
  */
 export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
+
+/** How much one step of a zoom button zooms, in the overview and in a page. */
+export const ZOOM_STEP = 1.5;
 
 /**
  * The least zoom, in the percent the zoom control shows, at which a frame
@@ -450,3 +453,18 @@ export function assignSlots(
   }
   return next;
 }
+
+/** How far an arrow key pans the canvas, in screen pixels, and how far with Shift held. */
+export const ARROW_PAN_PX = 80;
+export const ARROW_PAN_FAST_PX = 400;
+
+/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
+export const PAN_DIRECTIONS = new Map<string, readonly [number, number]>([
+  ["ArrowLeft", [1, 0]],
+  ["ArrowRight", [-1, 0]],
+  ["ArrowUp", [0, 1]],
+  ["ArrowDown", [0, -1]],
+]);
+
+/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
+export const MIDDLE_BUTTON = 1;

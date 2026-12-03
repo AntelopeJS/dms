@@ -26,7 +26,10 @@ export function sketch(html: string): JsonValue {
 
 /** A one-page spec with `tree` on its page `home`. */
 export function spec(...tree: JsonValue[]): JsonValue {
-  return { version: 1, pages: [{ id: "home", title: "Home", tree }] };
+  return {
+    version: 1,
+    pages: [{ id: "home", title: "Home", description: "The home page.", tree }],
+  };
 }
 
 const issuesSchema = z.array(
@@ -36,8 +39,11 @@ const issuesSchema = z.array(
 /** What `mockup_write_spec` and `mockup_patch_spec` answer. */
 export const writeAnswerSchema = z.object({
   ok: z.boolean(),
+  done: z.boolean(),
   errors: issuesSchema,
-  warnings: issuesSchema,
+  warnings: z.array(
+    z.object({ path: z.string(), message: z.string(), fix: z.string() }),
+  ),
 });
 
 /** The tool the MCP server serves under `name`. */
