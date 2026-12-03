@@ -135,7 +135,16 @@ describe("the Design system mode", () => {
     expect(find("[data-dms-design-seed]")).not.toBeNull();
     expect(findAll("[data-dms-design-role-row]")).toHaveLength(6);
     expect(find("[data-dms-design-neutral]")).not.toBeNull();
-    expect(findAll("[data-dms-design-font]")).toHaveLength(2);
+    expect(
+      findAll("[data-dms-design-font]").map((row) =>
+        row.getAttribute("data-dms-design-font"),
+      ),
+    ).toEqual(["sans", "heading", "mono"]);
+    expect(
+      findAll("[data-dms-design-type-card]").map((card) =>
+        card.getAttribute("data-dms-design-type-card"),
+      ),
+    ).toEqual(["sans", "heading", "mono", "scale"]);
     expect(findAll("[data-dms-design-radius]")).toHaveLength(4);
     expect(findAll("[data-dms-design-density]")).toHaveLength(3);
   });
@@ -216,6 +225,76 @@ describe("a change made in the Design system mode", () => {
       roles: { secondary: "rose" },
     });
     expect(runtime.design.writes).toHaveLength(3);
+  });
+});
+
+describe("the heading font picked in the Design system mode", () => {
+  function fontSelect(slot: string): HTMLSelectElement {
+    const select = find(`[data-dms-design-font="${slot}"] select`);
+    if (!(select instanceof HTMLSelectElement)) throw new Error("no select");
+    return select;
+  }
+
+  async function typeGoogleFont(slot: string, family: string): Promise<void> {
+    const select = fontSelect(slot);
+    select.selectedIndex = [...select.options].findIndex(
+      (option) => option.value === "google",
+    );
+    select.dispatchEvent(new Event("change"));
+    await settle();
+    const input = find(`[data-dms-design-font="${slot}"] form input`);
+    if (!(input instanceof HTMLInputElement)) throw new Error("no field");
+    input.value = family;
+    input.dispatchEvent(new Event("input"));
+    await settle();
+    find(`[data-dms-design-font="${slot}"] form`)?.dispatchEvent(
+      new Event("submit", { cancelable: true }),
+    );
+    await settle();
+  }
+
+  it("follows the body until set, and writes a Google family typed for it as font.heading with a fallback stack (fails when headings have no slot of their own, or the typed family is dropped)", async () => {
+    await openDesign();
+    expect(fontSelect("heading").value).toBe("default");
+    expect(
+      find('[data-dms-design-type-card="heading"] [data-dms-design-font-name]')
+        ?.textContent,
+    ).toContain("Geist");
+
+    await typeGoogleFont("heading", "  Fraunces ");
+
+    expect(runtime.design.writes.at(-1)).toMatchObject({
+      tokens: {
+        base: {
+          font: {
+            heading: {
+              $type: "fontFamily",
+              $value: ["Fraunces", "ui-sans-serif", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      },
+    });
+    expect(fontSelect("heading").value).toBe("Fraunces");
+    expect(
+      find('[data-dms-design-type-card="heading"] [data-dms-design-font-name]')
+        ?.textContent,
+    ).toContain("Fraunces");
+    expect(find('[data-dms-design-font="heading"] form')).toBeNull();
+  });
+
+  it("shows why the builder refused a font (fails when the editor shows only the refusal's code)", async () => {
+    await openDesign();
+    runtime.design.refusal = {
+      code: "unsupported",
+      detail: '"Nope Font" is not a Google Fonts family',
+    };
+
+    await typeGoogleFont("sans", "Nope Font");
+
+    expect(viewer.host.textContent).toContain(
+      '"Nope Font" is not a Google Fonts family',
+    );
   });
 });
 

@@ -17,7 +17,7 @@ export type RadiusChoice = (typeof RADIUS_CHOICES)[number];
 export const DENSITY_CHOICES = ["compact", "regular", "comfortable"] as const;
 export type DensityChoice = (typeof DENSITY_CHOICES)[number];
 
-export type FontSlot = "sans" | "mono";
+export type FontSlot = "sans" | "heading" | "mono";
 
 /** The name of the palette a seed colour writes (D39), which the primary role then reads. */
 const SEED_PALETTE = "seed";

@@ -139,6 +139,7 @@ const radiusAndDensity = computed(() =>
     </div>
     <div class="grid gap-4 @3xl:grid-cols-3" data-dms-design-group="typography">
       <DesignTypeCard font="sans" :family="fontFamily(values, 'sans')" />
+      <DesignTypeCard font="heading" :family="fontFamily(values, 'heading')" />
       <DesignTypeCard font="mono" :family="fontFamily(values, 'mono')" />
       <DesignScaleCard :values="values" />
     </div>

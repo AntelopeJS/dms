@@ -248,7 +248,7 @@ function commitVision(): void {
         <section class="flex flex-col gap-1.5" data-dms-design-fonts>
           <h3 :class="LABEL">{{ t(`${K}.fonts`) }}</h3>
           <DesignFontSelect
-            v-for="font in ['sans', 'mono'] as const"
+            v-for="font in ['sans', 'heading', 'mono'] as const"
             :key="font"
             :font="font"
             :family="fontFamily(shown, font)"
