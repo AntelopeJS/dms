@@ -16,6 +16,11 @@ import { typecheckTool } from "./typecheck";
 
 export { judgedWriter } from "./mockup-apply-to-page";
 export { createMockupFromPageTool } from "./mockup-from-page";
+export {
+  createInstallModulesTool,
+  createModuleInstaller,
+} from "./mockup-install-modules";
+export { createModuleCatalogTool } from "./mockup-module-catalog";
 
 /** Every tool the DMS MCP server serves, in the order `tools/list` returns them. */
 export const MCP_TOOLS: readonly McpTool[] = [

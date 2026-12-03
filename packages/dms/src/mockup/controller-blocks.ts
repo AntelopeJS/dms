@@ -25,7 +25,7 @@ import {
   parseRows,
   rewriteObject,
 } from "./fixtures";
-import type { JsonObject, MockupIssue, MockupNode } from "./model";
+import type { JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
@@ -318,6 +318,7 @@ function buildTable(
       ({ index, message }) => ({
         path: `${pointer}/quickFilters/${index}/field`,
         message: `TableView quickFilters: ${message}`,
+        fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
       }),
     ),
   );
@@ -493,7 +494,7 @@ const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
 const resourceFormModeSchema = z.enum(RESOURCE_FORM_MODES);
 
 /** A warning when `written` sets a `mode` no `ResourceForm` has: the mockup draws the form editable. */
-function modeWarnings(written: JsonObject, pointer: string): MockupIssue[] {
+function modeWarnings(written: JsonObject, pointer: string): MockupWarning[] {
   if (
     !Object.hasOwn(written, "mode") ||
     resourceFormModeSchema.safeParse(written.mode).success
@@ -505,6 +506,7 @@ function modeWarnings(written: JsonObject, pointer: string): MockupIssue[] {
     {
       path: `${pointer}/mode`,
       message: `ResourceForm has no mode ${JSON.stringify(written.mode)}, so the mockup draws the form editable: a mode is one of ${modes}`,
+      fix: `replace ${pointer}/mode with one of ${modes}, or remove it`,
     },
   ];
 }

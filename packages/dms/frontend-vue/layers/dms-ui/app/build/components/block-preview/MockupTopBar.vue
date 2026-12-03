@@ -1,43 +1,168 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { DropdownMenuItem } from "@nuxt/ui";
+import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
+import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
-import MockupModeSwitch from "./MockupModeSwitch.vue";
+import type { MockupShortcutId } from "../../utils/mockupShortcuts";
+import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
+import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
+import MockupWarningsMenu from "./MockupWarningsMenu.vue";
 
 const MOCKUPS_PATH = "/mockups";
 
-/**
- * The editor's top bar, three zones on one line: where the editor is (back
- * to the mockups, the mockup's name, its issues), the mode switch in the
- * middle, and what comes next (Preview, History, the panels, Build it). The
- * canvas's own tools float at the bottom of the canvas. Outside Pages, the
- * Pages controls stay in place, disabled, so the bar does not move.
- */
+const WIDTH_ICONS: Record<MockupWidth, string> = {
+  desktop: "i-ph-desktop",
+  mobile: "i-ph-device-mobile",
+};
+
+/** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. */
+type MockupView = "pages" | "database" | MockupMode;
+
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
+const { keysOf } = useMockupShortcutKeys();
 const {
   mode,
+  width,
+  realData,
+  hasRealData,
   isPreviewing,
   title,
   issues,
+  warnings,
   isConnected,
   isOverview,
   panels,
   history,
   editing,
+  database,
+  pdf,
   runs,
   build,
   showsShortcuts,
 } = props.workbench;
-const isPages = computed(() => mode.value === "pages");
-const hasPanels = computed(() => isPages.value && !isOverview.value);
+const { focusWarning } = props.workbench.frame;
+const isBuilding = computed(() => runs.isRunning("build"));
+const exportLabel = computed(() => {
+  const progress = pdf.progress.value;
+  if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
+  if (progress === undefined) return t("dms.mockup.export_pdf_running");
+  if (progress.drawn < progress.total)
+    return t("dms.mockup.export_pdf_progress", { ...progress });
+  return t("dms.mockup.export_pdf_printing");
+});
+/** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
+const isPageHidden = computed(
+  () => isOverview.value || database.isOpen.value || mode.value !== "pages",
+);
+/** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
+const issueColor = computed(() => {
+  if (issues.value.length) return "error";
+  return warnings.value.length ? "neutral" : "success";
+});
+
+const viewItems = computed(() => [
+  { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
+  {
+    label: t("dms.mockup.view_database"),
+    value: "database" satisfies MockupView,
+    disabled: !database.isAvailable.value,
+  },
+  ...MOCKUP_MODES.filter((value) => value !== "pages").map((value) => ({
+    label: t(`dms.mockup.mode_${value}`),
+    value: value satisfies MockupView,
+  })),
+]);
+const view = computed<MockupView>({
+  get: () => {
+    if (mode.value !== "pages") return mode.value;
+    return database.isOpen.value ? "database" : "pages";
+  },
+  set: (next) => {
+    mode.value = next === "database" ? "pages" : next;
+    if ((next === "database") !== database.isOpen.value) database.toggle();
+  },
+});
+
+const menuItems = computed<DropdownMenuItem[][]>(() => {
+  const session: DropdownMenuItem[] = [
+    {
+      label: t("dms.mockup.history"),
+      icon: "i-ph-clock-counter-clockwise",
+      "data-dms-mockup-history": "",
+      disabled: mode.value !== "pages",
+      onSelect: () => history.toggle(),
+    },
+  ];
+  session.push({
+    type: "checkbox",
+    label: t("dms.mockup.real_data"),
+    icon: "i-ph-database",
+    checked: hasRealData.value && realData.value,
+    disabled: !hasRealData.value,
+    onUpdateChecked: (checked: boolean) => {
+      realData.value = checked;
+    },
+  });
+  const groups: DropdownMenuItem[][] = [session];
+  if (!isPageHidden.value) {
+    groups.push(
+      MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
+        type: "checkbox",
+        label: t(`dms.mockup.width_${option}`),
+        icon: WIDTH_ICONS[option],
+        checked: width.value === option,
+        onUpdateChecked: () => {
+          width.value = option;
+        },
+      })),
+    );
+  }
+  groups.push(
+    [
+      {
+        label: t("dms.mockup.shortcuts_title"),
+        icon: "i-ph-keyboard",
+        kbds: keysOf("shortcuts"),
+        "data-dms-mockup-shortcuts-open": "",
+        onSelect: () => {
+          showsShortcuts.value = true;
+        },
+      },
+    ],
+    [
+      panelItem("left", t("dms.mockup.edit_panel"), "left_panel"),
+      panelItem("right", t("dms.mockup.inspector"), "right_panel"),
+    ],
+  );
+  return groups;
+});
+
+function panelItem(
+  side: MockupPanelSide,
+  label: string,
+  shortcut: MockupShortcutId,
+): DropdownMenuItem {
+  return {
+    type: "checkbox",
+    label,
+    kbds: keysOf(shortcut),
+    icon: "i-ph-sidebar-simple",
+    checked: panels.open.value[side] && !isPageHidden.value,
+    disabled: isPageHidden.value,
+    onUpdateChecked: () => panels.toggle(side),
+  };
+}
 </script>
 
 <template>
   <header
-    class="border-default bg-default grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b px-3 py-2"
+    class="border-default bg-default grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-2"
     data-dms-mockup-topbar
   >
     <div class="flex min-w-0 items-center gap-2">
@@ -53,46 +178,43 @@ const hasPanels = computed(() => isPages.value && !isOverview.value);
           {{ t("dms.mockup.back") }}
         </UButton>
       </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.edit_panel')"
-        shortcut="left_panel"
-      >
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="panels.open.value.left && hasPanels ? 'soft' : 'ghost'"
-          icon="i-ph-sidebar-simple"
-          :disabled="!hasPanels"
-          :aria-label="t('dms.mockup.edit_panel')"
-          :aria-pressed="panels.open.value.left"
-          data-dms-mockup-panel-toggle="left"
-          @click="panels.toggle('left')"
-        />
-      </MockupShortcutTip>
+      <span class="text-dimmed" aria-hidden="true">/</span>
       <MockupTitle
         :title="title"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
       />
       <UBadge
-        :color="issues.length ? 'warning' : 'success'"
+        :color="issueColor"
         variant="subtle"
         size="sm"
-        class="shrink-0"
         data-dms-mockup-issue-count
       >
         {{ t("dms.mockup.issues", { count: issues.length }) }}
       </UBadge>
+      <MockupWarningsMenu
+        v-if="warnings.length"
+        :warnings="warnings"
+        @select="(database.close(), focusWarning($event))"
+      />
       <span
         v-if="!isConnected"
-        class="text-muted truncate text-xs"
+        class="text-muted text-xs"
         data-dms-mockup-disconnected
       >
         {{ t("dms.mockup.disconnected") }}
       </span>
     </div>
-    <MockupModeSwitch v-model="mode" />
-    <div class="flex min-w-0 items-center justify-end gap-1">
+    <div data-dms-mockup-view>
+      <SegmentedControl
+        v-model="view"
+        :items="viewItems"
+        :aria-label="t('dms.mockup.view')"
+        data-dms-mockup-mode-switch
+      />
+    </div>
+    <div class="flex items-center justify-end gap-2">
       <MockupShortcutTip
+        v-if="!isPageHidden"
         :label="t('dms.mockup.preview_hint')"
         shortcut="preview"
       >
@@ -101,7 +223,6 @@ const hasPanels = computed(() => isPages.value && !isOverview.value);
           color="neutral"
           :variant="isPreviewing ? 'soft' : 'ghost'"
           icon="i-ph-play"
-          :disabled="isOverview || !isPages"
           :aria-pressed="isPreviewing"
           data-dms-mockup-preview-toggle
           @click="isPreviewing = !isPreviewing"
@@ -109,41 +230,21 @@ const hasPanels = computed(() => isPages.value && !isOverview.value);
           {{ t("dms.mockup.preview") }}
         </UButton>
       </MockupShortcutTip>
-      <MockupShortcutTip :label="t('dms.mockup.history_hint')">
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="history.isOpen.value && isPages ? 'soft' : 'ghost'"
-          icon="i-ph-clock-counter-clockwise"
-          :disabled="!isPages"
-          :aria-label="t('dms.mockup.history')"
-          :aria-pressed="history.isOpen.value"
-          data-dms-mockup-history
-          @click="history.toggle()"
-        />
-      </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.shortcuts_title')"
-        shortcut="shortcuts"
-      >
+      <MockupShortcutTip :label="t('dms.mockup.export_pdf_hint')">
         <UButton
           size="sm"
           color="neutral"
           variant="ghost"
-          icon="i-ph-keyboard"
-          :aria-label="t('dms.mockup.shortcuts_title')"
-          data-dms-mockup-shortcuts-open
-          @click="showsShortcuts = true"
-        />
+          icon="i-ph-file-pdf"
+          :loading="pdf.isExporting.value"
+          data-dms-mockup-export-pdf
+          @click="pdf.run()"
+        >
+          {{ exportLabel }}
+        </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip
-        :label="
-          t(
-            runs.isRunning('build')
-              ? 'dms.mockup.run_hint'
-              : 'dms.mockup.build_hint',
-          )
-        "
+        :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"
       >
         <UButton
           size="sm"
@@ -152,31 +253,20 @@ const hasPanels = computed(() => isPages.value && !isOverview.value);
           data-dms-mockup-build
           @click="build()"
         >
-          {{
-            t(
-              runs.isRunning("build")
-                ? "dms.mockup.build_running"
-                : "dms.mockup.build",
-            )
-          }}
+          {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
         </UButton>
       </MockupShortcutTip>
-      <MockupShortcutTip
-        :label="t('dms.mockup.inspector')"
-        shortcut="right_panel"
-      >
-        <UButton
-          size="sm"
-          color="neutral"
-          :variant="panels.open.value.right && hasPanels ? 'soft' : 'ghost'"
-          icon="i-ph-sidebar-simple"
-          class="-scale-x-100"
-          :disabled="!hasPanels"
-          :aria-label="t('dms.mockup.inspector')"
-          :aria-pressed="panels.open.value.right"
-          data-dms-mockup-panel-toggle="right"
-          @click="panels.toggle('right')"
-        />
+      <MockupShortcutTip :label="t('dms.mockup.more')">
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+          <UButton
+            size="sm"
+            color="neutral"
+            :variant="history.isOpen.value ? 'soft' : 'ghost'"
+            icon="i-ph-dots-three-bold"
+            :aria-label="t('dms.mockup.more')"
+            data-dms-mockup-more
+          />
+        </UDropdownMenu>
       </MockupShortcutTip>
     </div>
   </header>

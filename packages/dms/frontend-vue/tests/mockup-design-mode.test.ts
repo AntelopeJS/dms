@@ -151,7 +151,7 @@ describe("the Design system mode", () => {
     expect(find("iframe")).toBe(frame);
 
     find(
-      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_pages"]',
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.view_pages"]',
     )?.click();
     await settle();
     expect(find("iframe")).toBe(frame);

@@ -1,0 +1,66 @@
+import type { MockupCategory, MockupModule, MockupPageState } from "./mockup";
+import {
+  isAppPage,
+  isSettingsPage,
+  moduleOfPage,
+} from "./mockupModuleNavigation";
+import { groupSections } from "./mockupSections";
+
+/**
+ * What labels a section's row of the Overview: a category of the app's menu,
+ * none for the default section; a module, whose pages sit at `/modules/<id>`,
+ * owner only; or Settings, where the spec's settings pages and the pages that
+ * extend a Settings page sit.
+ */
+export interface OverviewSectionTitle {
+  category?: MockupCategory;
+  module?: Pick<MockupModule, "id" | "title" | "icon">;
+  isSettings?: true;
+}
+
+/** The key of a row's label, unique among the Overview's rows: the category id, `module:<id>` or `settings`. */
+export function overviewSectionKey(label: OverviewSectionTitle): string {
+  if (label.module) return `module:${label.module.id}`;
+  if (label.isSettings) return "settings";
+  return label.category?.id ?? "";
+}
+
+/** A row of the Overview: its label, and the top pages it lays out. */
+export interface OverviewPageSection {
+  title: OverviewSectionTitle;
+  pages: MockupPageState[];
+}
+
+/**
+ * The top pages of the mockup as the Overview rows them: the app's sections
+ * first, the default one then each category, then each installed module with
+ * the pages it adds or extends, then Settings with the spec's settings pages
+ * and the pages that extend a Settings page. A module or Settings with no
+ * page has no row.
+ */
+export function overviewSections(
+  categories: readonly MockupCategory[],
+  modules: readonly MockupModule[],
+  roots: readonly MockupPageState[],
+): OverviewPageSection[] {
+  const app = groupSections(
+    categories,
+    roots.filter(isAppPage),
+    (page) => page.category,
+  ).map((section): OverviewPageSection => ({
+    title: { category: section.category },
+    pages: section.pages,
+  }));
+  const ofModules = modules.map((module): OverviewPageSection => ({
+    title: { module },
+    pages: roots.filter((page) => moduleOfPage(page) === module.id),
+  }));
+  const settings: OverviewPageSection = {
+    title: { isSettings: true },
+    pages: roots.filter(isSettingsPage),
+  };
+  return [...app, ...ofModules, settings].filter(
+    (section) =>
+      section.pages.length > 0 || section.title.category !== undefined,
+  );
+}

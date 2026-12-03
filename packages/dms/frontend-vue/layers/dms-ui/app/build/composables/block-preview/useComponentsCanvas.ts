@@ -28,6 +28,8 @@ export interface ComponentsSelection {
 
 /** The Components mode's canvas: where its cards sit, its camera, and what is selected. */
 export interface ComponentsCanvas extends CanvasCamera {
+  /** Whether the Components mode shows: the canvas stays mounted while another mode does. */
+  isOpen: Readonly<Ref<boolean>>;
   /** Each card's frame, as the canvas measured it. */
   frames: Readonly<Ref<readonly CardFrame[]>>;
   /** Records where the canvas measured each card. */
@@ -90,6 +92,7 @@ export function useComponentsCanvas(options: {
 
   return {
     ...camera,
+    isOpen,
     frames,
     hasSize: camera.viewport.hasSize,
     room: camera.viewport.room,

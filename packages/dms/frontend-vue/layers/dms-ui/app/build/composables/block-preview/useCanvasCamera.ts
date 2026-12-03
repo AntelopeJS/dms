@@ -14,6 +14,7 @@ import {
   revealCamera,
   zoomAt,
   zoomFloor,
+  ZOOM_STEP,
   type OverviewCamera,
   type OverviewFrame,
   type ViewportPoint,
@@ -25,8 +26,6 @@ import type { ClientPoint } from "./useMockupPins";
 
 /** Marks what floats over a canvas, as the toolbar does: a fit shows what it fits clear of it. */
 export const CANVAS_COVER_ATTRIBUTE = "data-dms-canvas-cover";
-
-const ZOOM_STEP = 1.5;
 
 const EASE_MS = 220;
 
@@ -133,7 +132,8 @@ export function useCanvasViewport() {
     size,
     hasSize: computed(() => size.value.width > 0 && size.value.height > 0),
     attach: (next: Element | null) => {
-      element.value = next instanceof HTMLElement ? next : undefined;
+      element.value =
+        next !== null && next instanceof HTMLElement ? next : undefined;
     },
     /** The part of the viewport no cover floats over, measured now: a toolbar can change size. */
     room: (): ViewportRoom => {

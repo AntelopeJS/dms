@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.25.9
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.8...v0.25.9)
+
+### 🚀 Enhancements
+
+- **e2e:** Wait for the default tenant and shard consumer suites by measured seconds ([#1410](https://github.com/AntelopeJS/dms/pull/1410))
+- **dms:** Name each page's layout in the mockup viewer and grade the Overview's labels ([#1396](https://github.com/AntelopeJS/dms/pull/1396))
+- **mockup:** Open a page from the Overview's corner, and hide Open below 40% zoom ([#1395](https://github.com/AntelopeJS/dms/pull/1395))
+- **mockup:** Fit a sketch's frame to the markup of the state it shows ([#1394](https://github.com/AntelopeJS/dms/pull/1394))
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### 🩹 Fixes
+
+- **dms:** Send translation keys from the refusals the lint cannot read ([#1405](https://github.com/AntelopeJS/dms/pull/1405))
+- **dms:** Release removed mockup captures, ignore stale Overview layouts, and retire stale card images ([#1404](https://github.com/AntelopeJS/dms/pull/1404))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#1430](https://github.com/AntelopeJS/dms/pull/1430))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1427](https://github.com/AntelopeJS/dms/pull/1427))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1412](https://github.com/AntelopeJS/dms/pull/1412))
+- **deps:** Update dependency @antelopejs/dms-frontend to v0.11.17 ([#1407](https://github.com/AntelopeJS/dms/pull/1407))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+
 ## v0.25.8
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.7...v0.25.8)

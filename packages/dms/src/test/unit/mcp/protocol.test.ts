@@ -302,7 +302,7 @@ function narrowsAccessPerRequest(): void {
 }
 
 function servesTheRealTools(): void {
-  it("serves the builder tools under safe access and keeps the project configuration, connection access and resource deletion out", async () => {
+  it("serves the builder tools under safe access and keeps the project configuration, connection access, resource deletion and module installs out", async () => {
     const safe = await listed("safe", MCP_TOOLS);
     const full = await listed("full", MCP_TOOLS);
     expect(safe).to.include.members([
@@ -318,14 +318,16 @@ function servesTheRealTools(): void {
       "builder_configure_project",
       "builder_set_connection_access",
       "builder_delete_resource",
+      "mockup_install_modules",
     ]);
     expect(full).to.include.members([
       ...safe,
       "builder_configure_project",
       "builder_set_connection_access",
       "builder_delete_resource",
+      "mockup_install_modules",
     ]);
-    expect(full).to.have.lengthOf(safe.length + 3);
+    expect(full).to.have.lengthOf(safe.length + 4);
   });
 
   it("serves the design tools under safe access, since they edit through the builder", async () => {
