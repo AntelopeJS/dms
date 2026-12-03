@@ -64,3 +64,11 @@ export function blockUndo(): void {
   fs.mkdirSync(projectPath(".antelope"), { recursive: true });
   fs.writeFileSync(projectPath(".antelope", "design-drafts"), "");
 }
+
+/** Makes `.antelope/design-drafts` of the project a link to a folder outside it, and answers that folder. */
+export function linkUndoOutside(): string {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "dms-outside-undo-"));
+  fs.mkdirSync(projectPath(".antelope"), { recursive: true });
+  fs.symlinkSync(outside, projectPath(".antelope", "design-drafts"));
+  return outside;
+}
