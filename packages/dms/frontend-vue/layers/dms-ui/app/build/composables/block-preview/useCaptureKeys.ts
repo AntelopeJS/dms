@@ -22,6 +22,7 @@ export function useCaptureKeys(options: OverviewCaptureOptions) {
           readsRealData(page, options.dataMode.value),
           locale.value,
           inScheme,
+          options.sidebars.value.get(page.id),
         ),
       ]),
     );

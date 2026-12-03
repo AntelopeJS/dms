@@ -42,6 +42,7 @@ import {
   type OverviewFrame,
   type OverviewSectionLabel,
 } from "../../utils/mockupOverview";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import {
   type OverviewSectionTitle,
   overviewSections,
@@ -85,6 +86,8 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** The installed modules, a row of frames each for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
   /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */

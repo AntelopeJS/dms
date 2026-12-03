@@ -9,7 +9,11 @@ import type {
 import { parseBlockRects } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
-import { mockupSchemeRender } from "./mockupFrame";
+import {
+  mockupSchemeRender,
+  sidebarExtras,
+  type MockupSidebarExtras,
+} from "./mockupFrame";
 import { mockupDataTree } from "./mockupRealData";
 import { currentSketchScheme, type SketchScheme } from "./sketch";
 
@@ -88,42 +92,45 @@ export function shownCapture(
   );
 }
 
-/** The sidebar every page is drawn in, which is the same for all of them and so says nothing of one. */
-const NO_NAVIGATION: PreviewNavigation = { sections: [] };
+/** The sidebar's menu, left out of a page's key: it lists every page, so one page changing would recapture them all. */
+const NO_MENU: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
 const CAPTURE_VERSION = 3;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
- * it, minus the sidebar, of the route of its fixture batch, which holds the
- * digest of the rows it draws, of whether it reads real data and of the
- * language it is drawn in: its own, else `locale`, the viewer's, which the
- * frame follows when the page names none. Another page changing, or the
- * pages' order or titles, leaves the key as it was; changing the page
- * itself, its theme or locale, its fixtures, Real data, or the viewer's
- * language for a page that names none, does not. `scheme` is the one the
- * dashboard is in, which a page that names no theme is drawn in. It is short, and made of
- * letters, digits and dashes, so the server keeps it as the name of what its
- * image was drawn from.
+ * it, of the sidebar's sketches and workspace switcher, from `sidebar`, of the
+ * route of its fixture batch, which holds the digest of the rows it draws, of
+ * whether it reads real data and of the language it is drawn in: its own, else
+ * `locale`, the viewer's, which the frame follows when the page names none.
+ * `scheme` is the one the dashboard is in, which a page that names no theme is
+ * drawn in.
+ *
+ * The sidebar's menu is left out, so a change to another page, or to the
+ * pages' order or titles, keeps this page's key. A change to the page, its
+ * theme or locale, its fixtures, Real data, the sketches or the tenant gives
+ * a new key; so does the viewer's language for a page that names none. A page
+ * drawn with no sketch and no tenant keeps the key it had before the sidebar
+ * was part of it. The key is short, and made of letters, digits and dashes, so
+ * the server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(
   page: MockupPageState,
   realData: boolean,
   locale: string,
   scheme: SketchScheme = currentSketchScheme(),
+  sidebar: MockupSidebarExtras = {},
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupSchemeRender(
-        scheme,
-        page,
-        mockupDataTree(page, realData),
-        NO_NAVIGATION,
-      ),
+      mockupSchemeRender(scheme, page, mockupDataTree(page, realData), {
+        ...NO_MENU,
+        ...sidebarExtras(sidebar),
+      }),
     ]),
   )}`;
 }

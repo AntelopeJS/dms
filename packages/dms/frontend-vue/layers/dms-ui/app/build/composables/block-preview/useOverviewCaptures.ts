@@ -15,6 +15,7 @@ import {
   storePageCapture,
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { readsRealData } from "../../utils/mockupRealData";
 import { useCaptureFailures } from "./useCaptureFailures";
 import { useCaptureKeys } from "./useCaptureKeys";
@@ -31,6 +32,8 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
   isReadOnly: Readonly<Ref<boolean>>;
   /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
@@ -45,7 +48,7 @@ export interface OverviewCaptureOptions {
  * pages with no image yet in the other. Kept by mockup, outside the viewer, which the dashboard builds again on a
  * step of the browser's history, so a viewer built again finds them, with
  * the height and blocks each page had when it was captured. A capture is
- * current while its key is the page's own, which leaves out the sidebar, so
+ * current while its key is the page's own, which leaves out the sidebar's menu, so
  * changing one page recaptures that page alone. A page whose live frame could
  * not draw its image is not asked again for the same key until
  * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The server

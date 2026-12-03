@@ -104,6 +104,12 @@ export interface MockupNavigationSource {
   workspace?: PreviewWorkspace;
 }
 
+/** What the sidebar of one page draws besides its menu, which differs by tenant and by page. */
+export type MockupSidebarExtras = Pick<
+  MockupNavigationSource,
+  "widgets" | "workspace"
+>;
+
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
   return {
     id: widget.id,
@@ -191,6 +197,18 @@ export function mockupNavigation(
     ...(isStore && { store: true as const }),
     active: isStore ? undefined : menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
+    ...sidebarExtras(source),
+  };
+}
+
+/**
+ * What the preview's sidebar draws besides its menu: the spec's sketches and,
+ * in SaaS mode, the workspace switcher. Empty when there is neither.
+ */
+export function sidebarExtras(
+  source: MockupSidebarExtras,
+): Pick<PreviewNavigation, "widgets" | "workspace"> {
+  return {
     ...(source.widgets &&
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
