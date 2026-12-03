@@ -161,6 +161,21 @@ describe("a drag of a control", () => {
   });
 });
 
+describe("a dark canvas", () => {
+  it("draws the ground under the lane and card titles in the dark scheme, as the titles are (fails when light titles sit on the editor's light ground)", async () => {
+    find(
+      "[data-dms-mockup-mode-view=components] [data-dms-canvas-scheme]",
+    )?.click();
+    await settle();
+
+    const ground = find("[data-dms-components-viewport]");
+    const title = find("[data-dms-components-lane-title]");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(ground?.classList.contains("dark")).toBe(true);
+    expect(title?.closest(".dark")).toBe(ground);
+  });
+});
+
 describe("the shortcuts sheet", () => {
   it("lists the Components canvas's keys, the ones its hint shows (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(

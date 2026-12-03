@@ -53,8 +53,10 @@ export interface MockupRoutePage {
   component: WritableComputedRef<string | undefined>;
 }
 
+const MODE_NAMES: ReadonlySet<string> = new Set(MOCKUP_MODES);
+
 function isMockupMode(value: string | undefined): value is MockupMode {
-  return MOCKUP_MODES.some((mode) => mode === value);
+  return value !== undefined && MODE_NAMES.has(value);
 }
 
 function textQuery(
@@ -80,7 +82,8 @@ function textQuery(
  * Components selection are `?mode=` and `?component=`, which a change
  * replaces, so a reload keeps them and back skips them. What one tick writes
  * composes: each navigation starts from the query the last one asked for,
- * not from the URL it has not reached yet.
+ * not from the URL it has not reached yet. A server render reads what is
+ * asked and writes no URL: the browser makes its changes once it hydrates.
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
@@ -103,12 +106,13 @@ export function useMockupRoutePage(): MockupRoutePage {
     patch: Record<string, string | undefined>,
     how: "push" | "replace",
   ): void {
-    const next = { ...asked.value };
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) delete next[key];
-      else next[key] = value;
-    }
+    const next: Query = Object.fromEntries(
+      Object.entries({ ...asked.value, ...patch }).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, value]],
+      ),
+    );
     asked.value = next;
+    if (import.meta.env.SSR) return;
     detach(router[how]({ query: next }).then(forgetInertiaPage));
   }
 
