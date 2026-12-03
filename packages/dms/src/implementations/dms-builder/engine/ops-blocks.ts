@@ -6,6 +6,7 @@ import type {
   MoveDest,
   MutationOpts,
   OpResult,
+  OpWarning,
   PageRef,
 } from "@antelopejs/interface-dms-builder";
 import { Node, type SourceFile } from "ts-morph";
@@ -390,6 +391,20 @@ export function stagePage(
   return { ref, filepath: placement.filepath, sourceFile };
 }
 
+/**
+ * The warning a page created from `input` gets when it has no description,
+ * which its menu entry and header show: none when it has one.
+ */
+export function pageDescriptionWarnings(input: CreatePageInput): OpWarning[] {
+  if (input.description?.trim()) return [];
+  return [
+    {
+      code: "page_description_missing",
+      message: `page "${input.name}" has no description, so its menu entry and header show none: give it a description, one sentence saying what the page is for (builder_configure_page sets it on the created page)`,
+    },
+  ];
+}
+
 export function createPage(
   input: CreatePageInput,
 ): OpResult<{ ref: PageRef; filepath: string }> {
@@ -398,7 +413,11 @@ export function createPage(
   if ("ok" in staged) {
     return staged;
   }
-  return commit(transaction, { ref: staged.ref, filepath: staged.filepath });
+  return commit(
+    transaction,
+    { ref: staged.ref, filepath: staged.filepath },
+    pageDescriptionWarnings(input),
+  );
 }
 
 export function configurePage(

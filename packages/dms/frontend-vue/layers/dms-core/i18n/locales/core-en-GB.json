@@ -390,9 +390,9 @@
       "contains": "An ideal password must contain:",
       "upercase": "At least one uppercase letter",
       "number": "At least one number",
-      "special": "At least one special character",
-      "min": "At least 8 characters",
-      "allowed_only": "Only letters, digits and allowed special characters"
+      "special": "At least one special character (symbol, punctuation or space)",
+      "min": "Between 8 and 128 characters",
+      "allowed_only": "No control characters (tab, line break)"
     },
     "error": {
       "length_code_error": "The code must be 24 characters",
@@ -730,12 +730,15 @@
         "row_not_found": "Row not found",
         "route_not_found": "Route not found",
         "lock_not_found": "Lock not found",
+        "export_not_found": "Export not found: another export of this mockup replaced it, or the server restarted",
         "capture_drawing_missing": "Give the digest of the drawing the image shows in the drawing query",
         "capture_not_found": "This mockup has no captured image",
+        "connection_not_found": "This mockup has no database connection the DMS knows",
         "capture_not_image": "The body is not a WebP or PNG image",
         "capture_not_first_page": "The image is not of the first page of the mockup",
         "capture_stale": "The image is a stale drawing: the first page changed since it was captured",
         "capture_page_missing": "Give the page the image shows in the page query",
+        "page_capture_invalid": "The capture needs a key, and a WebP or PNG image of at most 4 MiB, as a data URL",
         "spec_not_object": "spec.json holds no JSON object",
         "spec_changed": "spec.json changed since it was read",
         "lock_spec_changed": "spec.json changed since it was read, so the pointer may name another block: read it again and retake the lock",
@@ -746,6 +749,7 @@
         "row_not_object": "A row is a JSON object",
         "exists": "Another mockup already has this name",
         "no_free_name": "No free name for the copy: give one",
+        "no_free_title": "No free name for this title: give another title",
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
       },
