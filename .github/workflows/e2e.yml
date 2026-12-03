@@ -3,13 +3,17 @@ name: e2e
 on:
   workflow_call:
     inputs:
+      runner:
+        description: The runner label, computed once by ci.yml's select job
+        required: true
+        type: string
       tier:
         type: string
         required: true
 
 jobs:
   e2e:
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -85,7 +89,7 @@ jobs:
   e2e-report:
     needs: e2e
     if: always() && needs.e2e.result != 'skipped' && (inputs.tier == 'queue' || inputs.tier == 'nightly' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ci:full'))
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-2vcpu-ubuntu-2404') }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -10,10 +10,16 @@ const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const schemaPath = join(packageRoot, "data", "mockup-spec.schema.json");
 const builderPath = join(packageRoot, "dist", "mockup", "json-schema.js");
 const builderSchema = z.object({ buildMockupSchema: z.function() });
+const catalogPath = join(packageRoot, "data", "module-store", "catalog.json");
+const catalogSchema = z.object({
+  modules: z.array(z.object({ id: z.string() })),
+});
 
 /**
- * The JSON Schema of a mockup spec over the built-in block types, built by
- * the module's own `buildMockupSchema` (the build's `dist`).
+ * The JSON Schema of a mockup spec over the built-in block types and the
+ * modules of the bundled catalog, built by the module's own
+ * `buildMockupSchema` (the build's `dist`). The route that serves the schema
+ * lists the ids of the catalog it reads instead.
  * @returns {Promise<string>}
  */
 async function readSchema() {
@@ -28,7 +34,13 @@ async function readSchema() {
   const builder = builderSchema.parse(
     await import(pathToFileURL(builderPath).href),
   );
-  const schema = builder.buildMockupSchema(ListBlockTypes());
+  const catalog = catalogSchema.parse(
+    JSON.parse(readFileSync(catalogPath, "utf8")),
+  );
+  const schema = builder.buildMockupSchema(
+    ListBlockTypes(),
+    catalog.modules.map((entry) => entry.id),
+  );
   return `${JSON.stringify(schema, null, JSON_INDENT)}\n`;
 }
 

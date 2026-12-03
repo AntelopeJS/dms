@@ -347,10 +347,10 @@ describe("[unit] mockup presence: a lock guards its block against another viewer
     expect(writeSchema.parse(edit.data).ok).to.equal(false);
   });
 
-  it("sends each viewer the other's write as a state and the other's lock as a presence (fails when a stream hears only its own changes)", async () => {
+  it("sends each viewer the other's write as a patch and the other's lock as a presence (fails when a stream hears only its own changes)", async () => {
     const { ada, a, beaStream } = viewers();
     const stateCount = () =>
-      beaStream.frames.filter((frame) => frame.event === "state").length;
+      beaStream.frames.filter((frame) => frame.event === "patch").length;
     const first = stateCount();
 
     await write(ada, a, (spec) => retitle(spec, KPI_A, "Live"));
