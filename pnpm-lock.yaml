@@ -447,7 +447,7 @@ importers:
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: 0.11.18
+        specifier: '>=0.11.18 <0.12.0'
         version: 0.11.18(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@antelopejs/tooling-configs':
         specifier: '>=0.10.15 <0.11.0'
@@ -538,7 +538,7 @@ importers:
         specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/dms-frontend':
-        specifier: 0.11.18
+        specifier: '>=0.11.18 <0.12.0'
         version: 0.11.18(@antelopejs/core@1.25.3(mocha@12.0.3))
       '@types/node':
         specifier: ^24.19.4
