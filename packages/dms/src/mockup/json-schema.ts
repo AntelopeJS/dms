@@ -40,6 +40,7 @@ import {
 import {
   CUSTOM_PAGE_PROPERTIES,
   CUSTOM_PAGE_RULE,
+  SKETCH_COMPONENT,
   SKETCH_HEIGHT_DESCRIPTION,
   SKETCH_STATES,
   SIDEBAR_SCHEMA,
@@ -184,6 +185,7 @@ const SKETCH_NODE: JsonObject = {
         },
         caption: { type: "string", maxLength: SKETCH_MAX_CAPTION },
         states: SKETCH_STATES,
+        component: SKETCH_COMPONENT,
       },
     },
     children: { type: "array", maxItems: 0 },

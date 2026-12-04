@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IndentationText, Project, ts } from "ts-morph";
-import { getBuilderConfig } from "../../../config";
 import { isNumber } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
+
+export { resolveProjectRoot } from "../../../config";
 
 /**
  * The compiler options of the DMS project template, for a project that has no `tsconfig.json`: a
@@ -30,16 +31,6 @@ const UNCHECKED_PATTERNS = [
   ".antelope/**",
   "antelope.config.*",
 ];
-
-export function resolveProjectRoot(): string {
-  const configured = getBuilderConfig().projectRoot;
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.resolve(process.cwd(), configured);
-  }
-  return process.cwd();
-}
 
 function findTsConfig(rootDir: string): string | undefined {
   let current = rootDir;

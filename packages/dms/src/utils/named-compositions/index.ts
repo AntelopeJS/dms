@@ -1,7 +1,9 @@
 import { readdir, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import {
+  type CompositionChild,
   type CompositionDefinition,
+  type CompositionNode,
   compositionDefinitionSchema,
   compositionNameSchema,
   compositionTreeSchema,
@@ -100,7 +102,8 @@ function readText(text: string): DefinitionRead {
   }
 }
 
-function isInside(directory: string, path: string): boolean {
+/** Whether `path` is `directory` or lies under it, both already resolved. */
+export function isInside(directory: string, path: string): boolean {
   const to = relative(directory, path);
   return to !== ".." && !to.startsWith(`..${sep}`) && !isAbsolute(to);
 }
@@ -151,4 +154,31 @@ export async function readDefinitions(
     }),
   );
   return new Map(reads.flat());
+}
+
+const text = z.string();
+
+function isNode(child: CompositionChild): child is CompositionNode {
+  return !text.safeParse(child).success;
+}
+
+/**
+ * The registry atoms `definition` draws with every prop at its default, each
+ * once, in the order the tree first draws them.
+ */
+export function atomsOf(definition: CompositionDefinition): string[] {
+  const drawn = compositionTreeSchema.safeParse(expandComposition(definition));
+  const found = new Set<string>();
+  const visit = (child: CompositionChild): void => {
+    if (!isNode(child)) return;
+    found.add(child.component);
+    for (const next of [
+      ...(child.children ?? []),
+      ...Object.values(child.slots ?? {}).flat(),
+    ]) {
+      visit(next);
+    }
+  };
+  if (drawn.success) visit(drawn.data);
+  return [...found];
 }

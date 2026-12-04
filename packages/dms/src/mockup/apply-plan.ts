@@ -32,6 +32,8 @@ import type { WiringNote, WiringReason } from "./apply-notes";
 import { liveOptionsOf, metaOf } from "./apply-options";
 import type { NodeOracle } from "./compile";
 import type { MockupNode, MockupSpecPage } from "./model";
+import { builtNode } from "./sketch-link";
+import type { CompositionDefinitions } from "../utils/named-compositions";
 
 /**
  * The page fields the mockup changed from the live page's own: its display
@@ -61,6 +63,8 @@ export interface PlanContext {
   /** The page's JSON pointer in `spec.json`, `/pages/<i>`. */
   pointer: string;
   oracle: NodeOracle;
+  /** The named compositions a sketch linked to a reusable component is built as. */
+  definitions: CompositionDefinitions;
 }
 
 /** The builder paths a draft keeps, writes over, adds and removes, the blocks under a kept or removed one left out. */
@@ -343,10 +347,12 @@ function emitList(
  * A block keeps its source byte for byte when its node is unchanged, when it
  * is a sketch standing for it, or when its change needs code or data the
  * mockup does not hold; such a change is listed in `wiring`. Option, order,
- * slot and span edits are written, blocks no node stands for are removed,
- * and new nodes of the builder's own types are added, each under a name the
- * next apply pairs it with again: its id's block name, or, for a node with no
- * id, a name listed in `stamps` for the caller to record as its id. A title
+ * slot and span edits are written, blocks no node stands for are removed, a
+ * sketch that became a reusable component is written as the Composition
+ * using it, and new nodes of the builder's own types are added, each under a
+ * name the next apply pairs it with again: its id's block name, or, for a
+ * node with no id, a name listed in `stamps` for the caller to record as its
+ * id. A title
  * the mockup changed is written as the page's display name.
  */
 export function planApply(
@@ -356,8 +362,9 @@ export function planApply(
   context: PlanContext,
 ): ApplyPlan {
   const pointer = `${context.pointer}/tree`;
+  const tree = page.tree.map((node) => builtNode(node, context.definitions));
   const p: Planner = {
-    matching: matchTree(structure.blocks, reconverted.tree, page.tree, pointer),
+    matching: matchTree(structure.blocks, reconverted.tree, tree, pointer),
     routes: page.liveRoutes ?? {},
     oracle: context.oracle,
     fates: new Map(),
@@ -368,9 +375,9 @@ export function planApply(
     wiring: [],
     stamps: [],
   };
-  namePlaces(p, page.tree, "root");
+  namePlaces(p, tree, "root");
   settle(p);
-  const blocks = emitList(p, page.tree, pointer, "root");
+  const blocks = emitList(p, tree, pointer, "root");
   const meta = pageMetaPatch(page, reconverted);
   const draft: PageDraft = meta ? { page: meta, blocks } : { blocks };
   if (page.headerActions?.length) {

@@ -44,6 +44,7 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "builder_set_theme",
   "builder_create_theme_layer",
   "mockup_resolve_annotation",
+  "mockup_convert_to_component",
   "mockup_from_page",
   "mockup_apply_to_page",
   "mockup_export_pdf",
