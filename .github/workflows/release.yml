@@ -49,6 +49,19 @@ jobs:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
+  release-packages-dms-design:
+    if: github.event_name != 'workflow_dispatch' || inputs.package-directory == 'packages/dms-design' || inputs.preview == true && inputs.package-directory == ''
+    uses: AntelopeJS/.github/.github/workflows/release-npm-public.yml@v2
+    with:
+      release-version: ${{ inputs.release-version }}
+      release-commit: ${{ inputs.release-commit }}
+      dependency-ranges: ${{ inputs.dependency-ranges }}
+      preview: ${{ inputs.preview == true }}
+      package-directory: packages/dms-design
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   release-packages-interface-dms:
     if: github.event_name != 'workflow_dispatch' || inputs.package-directory == 'packages/interface-dms' || inputs.preview == true && inputs.package-directory == ''
     uses: AntelopeJS/.github/.github/workflows/release-npm-public.yml@v2

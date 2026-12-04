@@ -1,0 +1,150 @@
+import {
+  INPUT_ROLE,
+  INPUT_ROLE_RULE,
+  ROLE_SHADE,
+  ROLES,
+  type Role,
+} from "./axes";
+import type { CssBlock } from "./compile";
+import type { DesignIssue } from "./design-error";
+import { THEME_FILE } from "./envelope";
+import type { DesignSource } from "./read-design";
+
+/**
+ * Declarations the compiler writes besides the tokens, per block: the DMS
+ * formulas (`var()`, `color-mix()`, `calc()`) that derive variables from the
+ * tokens. Where a token of the same variable applies, its value replaces the
+ * formula, so a project pins a derived variable by declaring a token for it.
+ */
+export type Formulas = {
+  readonly [B in CssBlock]?: Readonly<Record<string, string>>;
+};
+
+/** What the DMS adds to the design systems it compiles. */
+export interface DmsLayer {
+  readonly formulas?: Formulas;
+  /**
+   * The input roles the formulas read, each with the role it follows unless
+   * a design system's `inputRoles` points it at another one. A formula reads
+   * an input role where it reads a role, `var(--ui-color-assistant-600)`.
+   */
+  readonly inputRoles?: Readonly<Record<string, Role>>;
+}
+
+const BLOCK_NAMES: readonly CssBlock[] = [
+  "base",
+  "light",
+  "dark",
+  "light-increased-contrast",
+  "dark-increased-contrast",
+];
+const VARIABLE = /^--[\w-]+$/u;
+const OUTSIDE_A_VALUE = /[;{}]/u;
+const ROLE_COLOR = /(?<![\w-])--ui-color-([\w-]*)/gu;
+
+function isBlock(name: string): name is CssBlock {
+  return BLOCK_NAMES.some((block) => block === name);
+}
+
+function isRole(name: string): name is Role {
+  return ROLES.some((role) => role === name);
+}
+
+export function resolveInputRoles(
+  sources: readonly DesignSource[],
+  declared: Readonly<Record<string, Role>>,
+  issues: DesignIssue[],
+): Map<string, Role> {
+  const roles = new Map<string, Role>();
+  for (const [name, role] of Object.entries(declared)) {
+    if (!INPUT_ROLE.test(name) || isRole(name)) {
+      issues.push({
+        path: `inputRoles.${name}`,
+        message: `${INPUT_ROLE_RULE}, other than the seven roles`,
+      });
+    } else if (!isRole(role)) {
+      issues.push({
+        path: `inputRoles.${name}`,
+        message: `must follow one of the seven roles: ${ROLES.join(", ")}`,
+      });
+    } else roles.set(name, role);
+  }
+  const names = new Set(roles.keys());
+  for (const source of sources) {
+    for (const [name, role] of Object.entries(
+      source.envelope.inputRoles ?? {},
+    )) {
+      if (names.has(name)) roles.set(name, role);
+      else {
+        issues.push({
+          file: THEME_FILE,
+          path: `inputRoles.${name}`,
+          message: `is not an input role of the DMS: ${[...names].join(", ") || "it declares none"}`,
+        });
+      }
+    }
+  }
+  return roles;
+}
+
+function withInputRoles(
+  formula: string,
+  inputRoles: ReadonlyMap<string, Role>,
+  report: (message: string) => void,
+): string {
+  return formula.replaceAll(ROLE_COLOR, (variable: string, shade: string) => {
+    const [, name, step] = ROLE_SHADE.exec(shade) ?? [];
+    if (name === undefined || step === undefined) {
+      report(`reads ${variable}, which is not --ui-color-<role>-<step>`);
+      return variable;
+    }
+    if (isRole(name)) return variable;
+    const role = inputRoles.get(name);
+    if (role !== undefined) return `--ui-color-${role}-${step}`;
+    report(
+      `reads ${variable}, but ${name} is neither a role nor an input role`,
+    );
+    return variable;
+  });
+}
+
+export function prepareFormulas(
+  formulas: Formulas,
+  inputRoles: ReadonlyMap<string, Role>,
+  issues: DesignIssue[],
+): Map<CssBlock, Map<string, string>> {
+  const prepared = new Map<CssBlock, Map<string, string>>();
+  for (const [block, declarations] of Object.entries(formulas)) {
+    if (!isBlock(block)) {
+      issues.push({
+        path: `formulas.${block}`,
+        message: `is not a block: ${BLOCK_NAMES.join(", ")}`,
+      });
+      continue;
+    }
+    const resolved = new Map<string, string>();
+    for (const [variable, formula] of Object.entries(declarations ?? {})) {
+      const path = `formulas.${block}.${variable}`;
+      if (
+        !VARIABLE.test(variable) ||
+        formula.trim() === "" ||
+        OUTSIDE_A_VALUE.test(formula)
+      ) {
+        issues.push({
+          path,
+          message:
+            "a formula is a CSS custom property and a value without ; { or }",
+        });
+        continue;
+      }
+      resolved.set(
+        variable,
+        withInputRoles(formula, inputRoles, (message) =>
+          issues.push({ path, message }),
+        ),
+      );
+    }
+    prepared.set(block, resolved);
+  }
+  return prepared;
+}
