@@ -21,13 +21,11 @@ import {
   previewDrawnMessage,
   previewErrorMessage,
   previewLayoutMessage,
-  previewPressMessage,
   previewReadyMessage,
   previewResizeMessage,
   previewSelectMessage,
   previewSelectPageMessage,
   previewTextMessage,
-  previewZoomMessage,
   type PreviewInboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
@@ -42,6 +40,11 @@ import {
   type PreviewColorMode,
 } from "./previewNavigation";
 import { postToParent } from "./previewParent";
+import {
+  onPress,
+  pressOutsideMenus,
+  useZoomForwarding,
+} from "./previewPointer";
 import { createSwapHold } from "./previewSwapHold";
 import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
@@ -391,47 +394,6 @@ function layoutReporter(
       if (frame !== undefined) window.cancelAnimationFrame(frame);
     },
   };
-}
-
-/** Hands the embedding viewer a Ctrl or ⌘ wheel turn, and keeps the browser from zooming the page itself. */
-function forwardZoom(event: WheelEvent): void {
-  if (!event.ctrlKey && !event.metaKey) return;
-  event.preventDefault();
-  postToParent(
-    previewZoomMessage({
-      deltaX: event.deltaX,
-      deltaY: event.deltaY,
-      deltaMode: event.deltaMode,
-      x: event.pageX,
-      y: event.pageY,
-    }),
-  );
-}
-
-/** Forwards the zoom wheel while the preview is mounted, when `isEnabled`. */
-function useZoomForwarding(isEnabled: boolean): void {
-  const listener = { capture: true, passive: false } as const;
-  onMounted(() => {
-    if (isEnabled) window.addEventListener("wheel", forwardZoom, listener);
-  });
-  onBeforeUnmount(() => {
-    window.removeEventListener("wheel", forwardZoom, listener);
-  });
-}
-
-/** The presses `dismiss` makes, which are the parent's and not the frame's own. */
-const dismissPresses = new WeakSet<Event>();
-
-/** Presses the frame's document outside any menu, which closes the menus and popovers it holds. */
-function pressOutsideMenus(): void {
-  const press = new PointerEvent("pointerdown", { bubbles: true });
-  dismissPresses.add(press);
-  document.documentElement.dispatchEvent(press);
-}
-
-function onPress(event: PointerEvent): void {
-  if (dismissPresses.has(event)) return;
-  postToParent(previewPressMessage(event.button));
 }
 
 /**
