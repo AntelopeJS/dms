@@ -1,6 +1,10 @@
+import { useHead } from "@unhead/vue";
+import { createHead } from "@unhead/vue/client";
 import {
   computed,
   createApp,
+  h,
+  inject,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -11,6 +15,7 @@ import {
   useTemplateRef,
   watch,
   type App,
+  type FunctionalComponent,
   type Ref,
   type ShallowRef,
 } from "vue";
@@ -211,6 +216,7 @@ const PAGE_CAPTURES_URL = "/api/mockup/demo/captures";
 /** What the dashboard auto-imports from Vue, which the viewer's composables use without importing. */
 const VUE_GLOBALS = {
   computed,
+  inject,
   onBeforeUnmount,
   onMounted,
   provide,
@@ -291,6 +297,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     vi.stubGlobal(name, value);
   }
   vi.stubGlobal("EventSource", FakeEventSource);
+  vi.stubGlobal("useHead", useHead);
   const locale = ref(VIEWER_LOCALE);
   vi.stubGlobal("useI18n", () => ({
     t: (key: string, params?: Record<string, number>) =>
@@ -380,20 +387,42 @@ export async function flush(): Promise<void> {
   await nextTick();
 }
 
-/**
- * Mounts `DmsMockupViewer` against the fake stream and a spied preview window.
- * The spy follows the preview's current window, because switching Real data
- * replaces the frame.
- */
-export async function mountViewer(): Promise<MountedViewer> {
+/** Nuxt UI's dashboard group as a plain element, with the attributes the layout gives it. */
+const DashboardGroup: FunctionalComponent = (_, { attrs, slots }) =>
+  h("div", { ...attrs, "data-group": "" }, slots.default?.());
+
+/** `DmsMockupViewer`'s app, inside `/mockup`'s layout with `inLayout`. */
+export async function createViewerApp(
+  options: { inLayout?: boolean } = {},
+): Promise<App> {
   const { default: MockupViewer } =
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
-  const host = document.createElement("div");
-  document.body.append(host);
-  const app: App = createApp(MockupViewer);
+  const { default: MockupLayout } =
+    await import("../../layers/dms-layout/app/custom-layouts/MockupLayout.vue");
+  const app = createApp(
+    options.inLayout
+      ? { render: () => h(MockupLayout, null, () => h(MockupViewer)) }
+      : MockupViewer,
+  );
+  app.use(createHead());
+  app.component("UDashboardGroup", DashboardGroup);
   for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
     app.component(name, component);
   }
+  return app;
+}
+
+/**
+ * Mounts `DmsMockupViewer` against the fake stream and a spied preview window,
+ * inside `/mockup`'s layout with `inLayout`. The spy follows the preview's
+ * current window, because switching Real data replaces the frame.
+ */
+export async function mountViewer(
+  options: { inLayout?: boolean } = {},
+): Promise<MountedViewer> {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = await createViewerApp(options);
   app.mount(host);
   await flush();
   const posted: PreviewInboundMessage[] = [];

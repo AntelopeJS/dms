@@ -5,11 +5,10 @@ defineOptions({
   inheritAttrs: false,
 });
 
-/** Like a dashboard frame, the group stops short of the docked side panel and the assistant's folded bar, so neither is drawn under it. */
-const SIDE_PANEL_ROOM_CLASS =
-  "end-[var(--dms-side-rail-width,0px)] lg:end-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]";
+/** Where the panel starts until the viewer's top bar, which binds the room's header ref, is measured. */
+const TOP_BAR_HEIGHT = "3rem";
 
-const groupAttrs = useSidePanelRoom(SIDE_PANEL_ROOM_CLASS);
+const { vars } = useSidePanelRoom({ fallbackTop: TOP_BAR_HEIGHT });
 </script>
 
 <template>
@@ -17,7 +16,7 @@ const groupAttrs = useSidePanelRoom(SIDE_PANEL_ROOM_CLASS);
     data-dms-docks-side-panel
     :persistent="false"
     unit="px"
-    v-bind="groupAttrs"
+    :style="vars"
   >
     <main class="bg-default min-w-0 flex-1" data-dms-page-content>
       <slot />

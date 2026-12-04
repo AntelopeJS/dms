@@ -22,6 +22,10 @@ import { useMockupViewerHandoff } from "../../composables/block-preview/useMocku
 import { useMockupViewerPages } from "../../composables/block-preview/useMockupViewerPages";
 import { useMockupViewerShortcuts } from "../../composables/block-preview/useMockupViewerShortcuts";
 import { useMockupViewerTool } from "../../composables/block-preview/useMockupViewerTool";
+import {
+  SIDE_PANEL_ROOM_CLASS,
+  useSidePanelHeaderRef,
+} from "../../composables/layout/sidePanelState";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
@@ -91,6 +95,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const { $authFetch } = useAuthFetch();
 const config = useDmsRuntimeConfig();
+const headerRef = useSidePanelHeaderRef();
 
 const session = useMockupSession({
   name: props.name,
@@ -354,6 +359,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
 <template>
   <div class="bg-default flex h-dvh flex-col" data-dms-mockup-viewer>
     <MockupTopBar
+      ref="headerRef"
       v-model:width="width"
       v-model:real-data="realData"
       v-model:previewing="isPreviewing"
@@ -382,173 +388,175 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @shortcuts="showsShortcuts = true"
       @warning="(database.close(), focusWarning($event))"
     />
-    <MockupStatusBanners
-      :has-save-failed="editor.hasFailed.value"
-      :has-request-failed="hasRequestFailed"
-      :history="history"
-    />
-    <div class="grid min-h-0 flex-1" :class="gridClass">
-      <MockupEditPanel
-        v-if="showsLeft && spec"
-        :blocks="catalog.blocks.value"
-        :has-catalog-failed="catalog.hasFailed.value"
-        :rows="editing.rows.value"
-        :selection="editing.selection.value"
-        :pages="spec.pages"
-        :categories="specCategories(spec)"
-        :current-page="viewedPage?.id"
-        @arm="editing.armPlacing"
-        @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
-        @drag-end="editing.drag.value = undefined"
-        @select="(pointer) => (editing.selection.value = pointer)"
-        @open="(id) => (requestedPage = id)"
-        @edit="editing.edit"
-        @section="sections.write"
+    <div class="flex min-h-0 flex-1 flex-col" :class="SIDE_PANEL_ROOM_CLASS">
+      <MockupStatusBanners
+        :has-save-failed="editor.hasFailed.value"
+        :has-request-failed="hasRequestFailed"
+        :history="history"
       />
-      <div class="relative min-h-0 min-w-0">
-        <main
-          v-show="!isOverview || !pages.length"
-          ref="canvas"
-          tabindex="-1"
-          class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
-          v-bind="viewerTool.canvasBindings.value"
-          :style="dotGridStyle()"
-          data-dms-mockup-canvas
-          @click="viewerTool.isHand.value || onCanvasClick($event)"
-        >
-          <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
-          <div v-show="pages.length" class="mx-auto" :style="boxStyle">
-            <div
-              ref="stage"
-              class="relative"
-              :style="stageStyle"
-              :data-dms-mockup-activation="activation.phase.value"
-            >
-              <img
-                v-if="activation.image.value && currentPage"
-                :src="activation.image.value.url"
-                alt=""
-                draggable="false"
-                class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
-                :style="{ width: `${frameWidth}px` }"
-                :data-dms-mockup-activation-capture="currentPage.id"
-              />
-              <iframe
-                ref="preview"
-                :key="previewSrc"
-                class="bg-default ring-default relative block rounded-md ring-1"
-                :class="
-                  activation.isFrameShown.value
-                    ? [
-                        'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
-                        !activation.isFrameInteractive.value &&
-                          'pointer-events-none',
-                      ]
-                    : 'pointer-events-none opacity-0'
-                "
-                :src="activation.isBooted.value ? previewSrc : undefined"
-                :title="t('dms.mockup.frame_title')"
-                :style="previewStyle"
-              />
-              <MockupEditLayer
-                v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
-                :editing="editing"
-                :is-blocked="!!locks.blocker.value"
-                :scale="scale"
-              />
-              <MockupPinLayer
-                v-if="currentPage && !isVirtual && !isOverview"
-                :pins="pins"
-                :page="currentPage.id"
-                :scale="scale"
-              />
+      <div class="grid min-h-0 flex-1" :class="gridClass">
+        <MockupEditPanel
+          v-if="showsLeft && spec"
+          :blocks="catalog.blocks.value"
+          :has-catalog-failed="catalog.hasFailed.value"
+          :rows="editing.rows.value"
+          :selection="editing.selection.value"
+          :pages="spec.pages"
+          :categories="specCategories(spec)"
+          :current-page="viewedPage?.id"
+          @arm="editing.armPlacing"
+          @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
+          @drag-end="editing.drag.value = undefined"
+          @select="(pointer) => (editing.selection.value = pointer)"
+          @open="(id) => (requestedPage = id)"
+          @edit="editing.edit"
+          @section="sections.write"
+        />
+        <div class="relative min-h-0 min-w-0">
+          <main
+            v-show="!isOverview || !pages.length"
+            ref="canvas"
+            tabindex="-1"
+            class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
+            v-bind="viewerTool.canvasBindings.value"
+            :style="dotGridStyle()"
+            data-dms-mockup-canvas
+            @click="viewerTool.isHand.value || onCanvasClick($event)"
+          >
+            <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
+            <div v-show="pages.length" class="mx-auto" :style="boxStyle">
               <div
-                v-if="viewerTool.isHand.value"
-                class="absolute inset-0 z-40"
-                data-dms-mockup-page-pan
-              />
+                ref="stage"
+                class="relative"
+                :style="stageStyle"
+                :data-dms-mockup-activation="activation.phase.value"
+              >
+                <img
+                  v-if="activation.image.value && currentPage"
+                  :src="activation.image.value.url"
+                  alt=""
+                  draggable="false"
+                  class="bg-default pointer-events-none absolute top-0 left-0 block max-w-none rounded-md select-none"
+                  :style="{ width: `${frameWidth}px` }"
+                  :data-dms-mockup-activation-capture="currentPage.id"
+                />
+                <iframe
+                  ref="preview"
+                  :key="previewSrc"
+                  class="bg-default ring-default relative block rounded-md ring-1"
+                  :class="
+                    activation.isFrameShown.value
+                      ? [
+                          'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
+                          !activation.isFrameInteractive.value &&
+                            'pointer-events-none',
+                        ]
+                      : 'pointer-events-none opacity-0'
+                  "
+                  :src="activation.isBooted.value ? previewSrc : undefined"
+                  :title="t('dms.mockup.frame_title')"
+                  :style="previewStyle"
+                />
+                <MockupEditLayer
+                  v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
+                  :editing="editing"
+                  :is-blocked="!!locks.blocker.value"
+                  :scale="scale"
+                />
+                <MockupPinLayer
+                  v-if="currentPage && !isVirtual && !isOverview"
+                  :pins="pins"
+                  :page="currentPage.id"
+                  :scale="scale"
+                />
+                <div
+                  v-if="viewerTool.isHand.value"
+                  class="absolute inset-0 z-40"
+                  data-dms-mockup-page-pan
+                />
+              </div>
             </div>
-          </div>
-        </main>
-        <MockupOverview
-          v-if="pages.length"
-          v-show="isOverview"
-          class="absolute inset-0"
-          :overview="overview"
-          :pins="pins"
-          :pages="pages"
-          :categories="categories"
-          :modules="modules"
-          :settings="settings"
-          :navigation-title="title"
-          :data-mode="choice"
-          :is-hand="viewerTool.isHand.value"
-          @open="openPage"
+          </main>
+          <MockupOverview
+            v-if="pages.length"
+            v-show="isOverview"
+            class="absolute inset-0"
+            :overview="overview"
+            :pins="pins"
+            :pages="pages"
+            :categories="categories"
+            :modules="modules"
+            :settings="settings"
+            :navigation-title="title"
+            :data-mode="choice"
+            :is-hand="viewerTool.isHand.value"
+            @open="openPage"
+          />
+          <MockupToolbar
+            v-if="pages.length && !database.isOpen.value"
+            v-model:placing="pins.isPlacing.value"
+            v-model:tool="viewerTool.tool.value"
+            class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
+            :can-undo="editor.canUndo.value && canEdit"
+            :can-redo="editor.canRedo.value && canEdit"
+            :is-overview="isOverview"
+            :overview="overview"
+            :page="pageZoom"
+            :page-scale="() => scale"
+            :is-space-held="viewerTool.isSpaceHeld.value"
+            @undo="shortcuts.undo"
+            @redo="shortcuts.redo"
+          />
+          <MockupDatabase
+            v-if="database.isOpen.value"
+            class="absolute inset-0 z-40"
+            :database="database"
+          />
+          <MockupReconnecting v-if="state && !isConnected" />
+          <MockupCanvasChrome
+            v-if="!database.isOpen.value"
+            :has-open-page="!isOverview && pages.length > 0"
+            :is-locked="isReadOnly"
+            :pins="pins"
+            :mode="mode"
+            :is-unclaimed="handoff.isUnclaimed.value"
+            :is-resolving="runs.isRunning('resolve-comments')"
+            @close="closePage"
+            @resolve="resolveComments"
+          />
+        </div>
+        <MockupHistoryPanel
+          v-if="history.isOpen.value"
+          :versions="history.versions.value"
+          :previewing="history.previewing.value?.seq"
+          :is-loading="history.isLoading.value"
+          :has-failed="history.hasFailed.value"
+          @preview="history.preview"
+          @restore="history.confirming.value = $event"
+          @close="history.close"
         />
-        <MockupToolbar
-          v-if="pages.length && !database.isOpen.value"
-          v-model:placing="pins.isPlacing.value"
-          v-model:tool="viewerTool.tool.value"
-          class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
-          :can-undo="editor.canUndo.value && canEdit"
-          :can-redo="editor.canRedo.value && canEdit"
-          :is-overview="isOverview"
-          :overview="overview"
-          :page="pageZoom"
-          :page-scale="() => scale"
-          :is-space-held="viewerTool.isSpaceHeld.value"
-          @undo="shortcuts.undo"
-          @redo="shortcuts.redo"
-        />
-        <MockupDatabase
-          v-if="database.isOpen.value"
-          class="absolute inset-0 z-40"
-          :database="database"
-        />
-        <MockupReconnecting v-if="state && !isConnected" />
-        <MockupCanvasChrome
-          v-if="!database.isOpen.value"
-          :has-open-page="!isOverview && pages.length > 0"
-          :is-locked="isReadOnly"
-          :pins="pins"
-          :mode="mode"
-          :is-unclaimed="handoff.isUnclaimed.value"
-          :is-resolving="runs.isRunning('resolve-comments')"
-          @close="closePage"
-          @resolve="resolveComments"
+        <MockupInspector
+          v-else-if="showsInspector && spec"
+          :spec="spec"
+          :page="pageIndex"
+          :selection="editing.selection.value"
+          :catalog="catalog.byType.value"
+          :issues="issues"
+          :warnings="warnings"
+          :locked-by="locks.blocker.value?.name"
+          :drawn="viewedPage"
+          :sketch-state="
+            sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
+          "
+          @edit="editing.edit"
+          @ask-ai="handOff"
+          @replace="(pointer) => (replacing = pointer)"
+          @sketch-state="
+            (pointer, state) =>
+              currentPage && sketchStates.pick(currentPage.id, pointer, state)
+          "
         />
       </div>
-      <MockupHistoryPanel
-        v-if="history.isOpen.value"
-        :versions="history.versions.value"
-        :previewing="history.previewing.value?.seq"
-        :is-loading="history.isLoading.value"
-        :has-failed="history.hasFailed.value"
-        @preview="history.preview"
-        @restore="history.confirming.value = $event"
-        @close="history.close"
-      />
-      <MockupInspector
-        v-else-if="showsInspector && spec"
-        :spec="spec"
-        :page="pageIndex"
-        :selection="editing.selection.value"
-        :catalog="catalog.byType.value"
-        :issues="issues"
-        :warnings="warnings"
-        :locked-by="locks.blocker.value?.name"
-        :drawn="viewedPage"
-        :sketch-state="
-          sketchStates.of(currentPage?.id).get(editing.selection.value ?? '')
-        "
-        @edit="editing.edit"
-        @ask-ai="handOff"
-        @replace="(pointer) => (replacing = pointer)"
-        @sketch-state="
-          (pointer, state) =>
-            currentPage && sketchStates.pick(currentPage.id, pointer, state)
-        "
-      />
     </div>
     <MockupPlacementChip
       v-if="editing.placing.value"
