@@ -38,7 +38,7 @@ const roles = computed(() => entry.value?.settings.color ?? []);
 const fill = computed({
   get: () => wide.value.fill ?? entry.value?.defaultFill ?? "",
   set: (value: string) =>
-    props.writer.set({
+    props.writer.pick({
       atom: props.target.atom,
       scope: "*",
       key: "fill",
@@ -79,7 +79,7 @@ const fillLabel = computed(
 );
 
 function pickRole(value: string): void {
-  props.writer.set({
+  props.writer.pick({
     atom: props.target.atom,
     scope: "*",
     key: "color",
@@ -94,7 +94,12 @@ const hasRole = computed(() => wide.value.color !== undefined);
 function reset(keys: readonly ("fill" | "color")[]): void {
   for (const key of keys) {
     if (wide.value[key] === undefined) continue;
-    props.writer.set({ atom: props.target.atom, scope: "*", key, value: null });
+    props.writer.pick({
+      atom: props.target.atom,
+      scope: "*",
+      key,
+      value: null,
+    });
   }
 }
 </script>

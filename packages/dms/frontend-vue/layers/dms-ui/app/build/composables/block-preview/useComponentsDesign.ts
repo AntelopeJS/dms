@@ -74,13 +74,16 @@ export interface TunerWriter {
   end: () => void;
   /** Queues a setting, sent once its control rests; a later value of the same setting replaces it. */
   set: (setting: AtomSetting) => void;
+  /** Writes a setting picked at once, as an entry of its own, whatever gesture is open. */
+  pick: (setting: AtomSetting) => void;
 }
 
 /**
  * Sends the Tuner's settings, the newest value of each. Outside a gesture a
  * setting is written once its control rests. Inside one, a drag or a held
  * key, the settings are only previewed, and written together when it ends:
- * one write and one undo per gesture, whatever the steps it went through.
+ * one write and one undo per gesture, whatever the steps it went through. A
+ * pick (a fill, a role, a reset) is written at once, on its own.
  */
 export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
   const queued = new Map<string, AtomSetting>();
@@ -118,6 +121,9 @@ export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
       queued.set(`${setting.atom}:${setting.scope}:${setting.key}`, setting);
       if (gesture === undefined) rest();
       else tuning.preview([...queued.values()]).catch(() => undefined);
+    },
+    pick: (setting) => {
+      tuning.write(setting).catch(() => undefined);
     },
   };
 }
