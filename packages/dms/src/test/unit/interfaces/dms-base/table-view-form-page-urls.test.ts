@@ -101,6 +101,10 @@ const absoluteTable = TableView(documentAPI("absolute"), {
   realtime: false,
 });
 
+const modalDefaultTable = TableView(documentAPI("modal-default"), {
+  realtime: false,
+});
+
 const drawerTable = TableView(documentAPI("drawer"), {
   formContainer: { type: "drawer" },
   realtime: false,
@@ -161,6 +165,13 @@ class AbsolutePage extends RootPageController("fpu-absolute", {
 }
 
 @RegisterPage()
+class ModalDefaultPage extends RootPageController("fpu-modal-default", {
+  displayName: "No form container",
+}) {
+  static table = modalDefaultTable;
+}
+
+@RegisterPage()
 class DrawerPage extends RootPageController("fpu-drawer", {
   displayName: "Drawer form container",
 }) {
@@ -216,6 +227,7 @@ const pages = [
   DefaultPage,
   CustomPage,
   AbsolutePage,
+  ModalDefaultPage,
   DrawerPage,
   NestedPage,
   SiblingsPage,
@@ -385,6 +397,25 @@ function registerPermissionAndConflictCases(): void {
 
   it("serializes no form page URL when the container is not a page", async () => {
     expect(await formPages(drawerTable)).to.equal(undefined);
+  });
+
+  it("registers no form page when formContainer is left out: its forms open in a modal", async () => {
+    expect(await formPages(modalDefaultTable)).to.equal(undefined);
+    expect(GetPageLayoutBySlug("/fpu-modal-default")).to.not.equal(undefined);
+    for (const slug of [
+      "/fpu-modal-default/table/new",
+      "/fpu-modal-default/table/:id/edit",
+      "/fpu-modal-default/table/:id/view",
+    ]) {
+      expect(GetPageLayoutBySlug(slug)).to.equal(undefined);
+    }
+  });
+
+  it("registers the form pages when formContainer is the page", async () => {
+    expect(await formPages(defaultTable)).to.not.equal(undefined);
+    expect(GetPageLayoutBySlug("/fpu-default/table/new")).to.not.equal(
+      undefined,
+    );
   });
 }
 

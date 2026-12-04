@@ -356,10 +356,17 @@ export const TableViewSchema = z.object({
     label: "Toolbar buttons",
     hidden: true,
   }),
-  formContainer: ui(formContainerSchema.optional(), {
-    label: "Form container",
-    group: "advanced",
-  }),
+  formContainer: ui(
+    formContainerSchema
+      .optional()
+      .describe(
+        "Where the add, edit and details forms open: a modal when left out, a drawer, or a page of their own.",
+      ),
+    {
+      label: "Form container",
+      group: "advanced",
+    },
+  ),
   archiveMode: ui(
     z
       .boolean()

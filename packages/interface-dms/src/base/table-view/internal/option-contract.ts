@@ -197,8 +197,8 @@ export interface TableViewOptions<
   columns?: TableViewColumnsOptions;
   customButtons?: CustomButton[];
   /**
-   * Where the add, edit and details forms open (a page by default) and their
-   * titles, in any container.
+   * Where the add, edit and details forms open (a modal by default; `{ type:
+   * "page" }` gives each its own page) and their titles, in any container.
    * @example { type: "drawer", pages: { new: { displayName: "$tasks.form.new_title" } } }
    */
   formContainer?: FormContainer;
