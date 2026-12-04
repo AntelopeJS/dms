@@ -88,11 +88,11 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
     handoff,
     runs,
     /** Asks the assistant to build the custom zone of the block at the spec's `pointer`. */
-    handOff(pointer: string): void {
+    handOff: (pointer: string): void => {
       const request = blockOf(pointer);
       if (request) handoff.request(request);
     },
-    build(): void {
+    build: (): void => {
       const livePage = pagesToBuild(options.pages.value)
         ? undefined
         : options.currentPage.value?.livePage;
@@ -101,7 +101,7 @@ export function useMockupViewerHandoff(options: ViewerHandoffOptions) {
         ...(livePage && { target: { pageRef: livePage.ref } }),
       });
     },
-    resolveComments(): void {
+    resolveComments: (): void => {
       const page = options.isOverview.value
         ? undefined
         : options.currentPage.value?.id;

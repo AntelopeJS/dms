@@ -509,6 +509,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
     capture: (message) => {
       if (message.type === "capture") answerCapture(options, message.id);
     },
+    hello: () => postToParent(previewReadyMessage()),
   };
 
   function onObserved(): void {
@@ -516,9 +517,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   }
 
   const onPress = (event: PointerEvent) => {
-    if (!dismissPresses.has(event)) {
-      postToParent(previewPressMessage(event.button));
-    }
+    if (dismissPresses.has(event)) return;
+    postToParent(previewPressMessage(event.button));
   };
 
   function onMessage(event: MessageEvent): void {

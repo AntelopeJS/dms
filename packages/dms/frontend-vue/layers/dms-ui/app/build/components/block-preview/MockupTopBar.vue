@@ -2,17 +2,10 @@
 import { computed } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
-import type {
-  MockupPanelSide,
-  MockupPanelsOpen,
-} from "../../composables/block-preview/useMockupPanels";
+import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
+import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
-import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
-import {
-  MOCKUP_WIDTH_OPTIONS,
-  type MockupWarning,
-  type MockupWidth,
-} from "../../utils/mockup";
+import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -27,61 +20,47 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
 
 type MockupView = "pages" | "database";
 
-const props = defineProps<{
-  title: string;
-  /** How many issues the spec has: errors, which the compiler cannot build. */
-  issueCount: number;
-  /** The warnings the compiler gave the spec, which a clean spec has none of. */
-  warnings: readonly MockupWarning[];
-  isConnected: boolean;
-  /** Whether the page has live routes to read: the Real data item acts only then, and is drawn off and disabled otherwise. */
-  hasRealData: boolean;
-  panels: MockupPanelsOpen;
-  /** Whether the version history panel is open. */
-  isHistoryOpen: boolean;
-  /** Whether the Overview is on screen in place of a page. */
-  isOverview: boolean;
-  /** Whether the mockup has a data model to explore: the Database segment is enabled only then. */
-  hasDatabase: boolean;
-  /** Whether the DB explorer is on screen over the canvas. */
-  isDatabaseOpen: boolean;
-  /** Whether the assistant builds the mockup now: "Build it" then leads to its conversation. */
-  isBuilding: boolean;
-  /** Whether the PDF export runs now. */
-  isExporting: boolean;
-  /** How far the running PDF export is, once its job answered. */
-  exportProgress?: PdfProgress;
-}>();
-const width = defineModel<MockupWidth>("width", { required: true });
-const realData = defineModel<boolean>("realData", { required: true });
-const isPreviewing = defineModel<boolean>("previewing", { required: true });
-const emit = defineEmits<{
-  build: [];
-  export: [];
-  panel: [side: MockupPanelSide];
-  rename: [title: string];
-  shortcuts: [];
-  history: [];
-  database: [];
-  warning: [warning: MockupWarning];
-}>();
+const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
 const { keysOf } = useMockupShortcutKeys();
+const {
+  width,
+  realData,
+  hasRealData,
+  isPreviewing,
+  title,
+  issues,
+  warnings,
+  isConnected,
+  isOverview,
+  panels,
+  history,
+  editing,
+  database,
+  pdf,
+  runs,
+  build,
+  showsShortcuts,
+} = props.workbench;
+const { focusWarning } = props.workbench.frame;
+const isBuilding = computed(() => runs.isRunning("build"));
 const exportLabel = computed(() => {
-  const progress = props.exportProgress;
-  if (!props.isExporting) return t("dms.mockup.export_pdf");
+  const progress = pdf.progress.value;
+  if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
   if (progress === undefined) return t("dms.mockup.export_pdf_running");
   if (progress.drawn < progress.total)
     return t("dms.mockup.export_pdf_progress", { ...progress });
   return t("dms.mockup.export_pdf_printing");
 });
 /** Whether no page is on screen to preview or size: the Overview, or the DB explorer over it. */
-const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
+const isPageHidden = computed(
+  () => isOverview.value || database.isOpen.value,
+);
 /** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
 const issueColor = computed(() => {
-  if (props.issueCount) return "error";
-  return props.warnings.length ? "neutral" : "success";
+  if (issues.value.length) return "error";
+  return warnings.value.length ? "neutral" : "success";
 });
 
 const viewItems = computed(() => [
@@ -89,13 +68,13 @@ const viewItems = computed(() => [
   {
     label: t("dms.mockup.view_database"),
     value: "database" satisfies MockupView,
-    disabled: !props.hasDatabase,
+    disabled: !database.isAvailable.value,
   },
 ]);
 const view = computed<MockupView>({
-  get: () => (props.isDatabaseOpen ? "database" : "pages"),
+  get: () => (database.isOpen.value ? "database" : "pages"),
   set: (next) => {
-    if ((next === "database") !== props.isDatabaseOpen) emit("database");
+    if ((next === "database") !== database.isOpen.value) database.toggle();
   },
 });
 
@@ -105,15 +84,15 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       label: t("dms.mockup.history"),
       icon: "i-ph-clock-counter-clockwise",
       "data-dms-mockup-history": "",
-      onSelect: () => emit("history"),
+      onSelect: () => history.toggle(),
     },
   ];
   session.push({
     type: "checkbox",
     label: t("dms.mockup.real_data"),
     icon: "i-ph-database",
-    checked: props.hasRealData && realData.value,
-    disabled: !props.hasRealData,
+    checked: hasRealData.value && realData.value,
+    disabled: !hasRealData.value,
     onUpdateChecked: (checked: boolean) => {
       realData.value = checked;
     },
@@ -139,7 +118,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
         icon: "i-ph-keyboard",
         kbds: keysOf("shortcuts"),
         "data-dms-mockup-shortcuts-open": "",
-        onSelect: () => emit("shortcuts"),
+        onSelect: () => {
+          showsShortcuts.value = true;
+        },
       },
     ],
     [
@@ -160,9 +141,9 @@ function panelItem(
     label,
     kbds: keysOf(shortcut),
     icon: "i-ph-sidebar-simple",
-    checked: props.panels[side] && !isPageHidden.value,
+    checked: panels.open.value[side] && !isPageHidden.value,
     disabled: isPageHidden.value,
-    onUpdateChecked: () => emit("panel", side),
+    onUpdateChecked: () => panels.toggle(side),
   };
 }
 </script>
@@ -186,19 +167,22 @@ function panelItem(
         </UButton>
       </MockupShortcutTip>
       <span class="text-dimmed" aria-hidden="true">/</span>
-      <MockupTitle :title="title" @rename="emit('rename', $event)" />
+      <MockupTitle
+        :title="title"
+        @rename="editing.edit({ kind: 'setTitle', title: $event })"
+      />
       <UBadge
         :color="issueColor"
         variant="subtle"
         size="sm"
         data-dms-mockup-issue-count
       >
-        {{ t("dms.mockup.issues", { count: issueCount }) }}
+        {{ t("dms.mockup.issues", { count: issues.length }) }}
       </UBadge>
       <MockupWarningsMenu
         v-if="warnings.length"
         :warnings="warnings"
-        @select="emit('warning', $event)"
+        @select="(database.close(), focusWarning($event))"
       />
       <span
         v-if="!isConnected"
@@ -239,9 +223,9 @@ function panelItem(
           color="neutral"
           variant="ghost"
           icon="i-ph-file-pdf"
-          :loading="isExporting"
+          :loading="pdf.isExporting.value"
           data-dms-mockup-export-pdf
-          @click="emit('export')"
+          @click="pdf.run()"
         >
           {{ exportLabel }}
         </UButton>
@@ -254,7 +238,7 @@ function panelItem(
           color="primary"
           icon="i-ph-hammer"
           data-dms-mockup-build
-          @click="emit('build')"
+          @click="build()"
         >
           {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
         </UButton>
@@ -264,7 +248,7 @@ function panelItem(
           <UButton
             size="sm"
             color="neutral"
-            :variant="isHistoryOpen ? 'soft' : 'ghost'"
+            :variant="history.isOpen.value ? 'soft' : 'ghost'"
             icon="i-ph-dots-three-bold"
             :aria-label="t('dms.mockup.more')"
             data-dms-mockup-more

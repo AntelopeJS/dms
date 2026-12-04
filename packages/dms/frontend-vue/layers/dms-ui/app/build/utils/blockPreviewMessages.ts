@@ -138,6 +138,16 @@ export interface PreviewMinHeightMessage {
 }
 
 /**
+ * Parent → iframe: the parent listens now. A mounted preview says `ready`
+ * again, because a parent can start listening after the preview said it:
+ * the frame of a page rendered on the server loads before the page hydrates.
+ */
+export interface PreviewHelloMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "hello";
+}
+
+/**
  * Parent → iframe: the pointer was pressed in the parent's document, outside
  * the frame, which the frame's own document never sees. The frame closes the
  * menus and popovers it holds open, as a press of its own outside them would.
@@ -153,7 +163,8 @@ export type PreviewInboundMessage =
   | PreviewInspectMessage
   | PreviewMinHeightMessage
   | PreviewDismissMessage
-  | PreviewCaptureRequestMessage;
+  | PreviewCaptureRequestMessage
+  | PreviewHelloMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
@@ -370,6 +381,16 @@ function isInspectMessage(
   );
 }
 
+function isHelloMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewHelloMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "hello"
+  );
+}
+
 function isMinHeightMessage(
   value: Parameters<typeof isRecord>[0],
 ): value is PreviewMinHeightMessage {
@@ -405,9 +426,14 @@ export function parsePreviewMessage(
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
     isDismissMessage(data) ||
-    isCaptureRequestMessage(data)
+    isCaptureRequestMessage(data) ||
+    isHelloMessage(data)
     ? data
     : undefined;
+}
+
+export function previewHelloMessage(): PreviewHelloMessage {
+  return { channel: PREVIEW_CHANNEL, type: "hello" };
 }
 
 export function previewReadyMessage(): PreviewReadyMessage {

@@ -1,4 +1,4 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import { shallowRef, watch, type Ref } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -64,20 +64,21 @@ interface PageFrameOptions {
 }
 
 /**
- * The page view's frame: the preview iframe of the template's `preview`
- * element, drawn at the size the canvas and the zoom give it, which the page
- * is posted to whenever what it draws changes, and what the frame reports
- * back, a block picked, a link followed, the sections of its sidebar edited,
- * a zoom turned over it. The sketch states picked in the inspector are drawn
- * through it too, so a pick redraws. While Preview is on the frame reports no
- * block layout, so the layout of the page left behind is dropped when the
- * page changes.
+ * The page view's frame: the preview iframe the page view binds as its
+ * `preview` element, drawn at the size the canvas and the zoom give it, which
+ * the page is posted to whenever what it draws changes, and what the frame
+ * reports back, a block picked, a link followed, the sections of its sidebar
+ * edited, a zoom turned over it. The sketch states picked in the inspector are
+ * drawn through it too, so a pick redraws. While Preview is on the frame
+ * reports no block layout, so the layout of the page left behind is dropped
+ * when the page changes.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { editing } = options;
-  const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
-  const canvasElement = useTemplateRef<HTMLElement>("canvas");
-  const stageElement = useTemplateRef<HTMLElement>("stage");
+  const elements = {
+    preview: shallowRef<HTMLIFrameElement | null>(null),
+    canvas: shallowRef<HTMLElement | null>(null),
+    stage: shallowRef<HTMLElement | null>(null),
+  };
   const sketchStates = useMockupSketchStates(() => void sync());
   const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
@@ -97,25 +98,25 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   }
 
   function focusCanvas(): void {
-    canvasElement.value?.focus({ preventScroll: true });
+    elements.canvas.value?.focus({ preventScroll: true });
   }
 
   function deselect(): void {
-    editing.selection.value = undefined;
+    options.editing.selection.value = undefined;
     focusCanvas();
   }
 
   const bridge = usePreviewFrame({
-    frame: previewElement,
+    frame: elements.preview,
     onReady: () => void sync(),
     onDrawn: acks.drawn,
     onSelect: (layoutPath) => {
-      editing.selectPath(layoutPath);
+      options.editing.selectPath(layoutPath);
       focusCanvas();
     },
     onSelectPage: deselect,
-    onLayout: (blocks) => editing.setLayout(blocks),
-    onText: (message) => editing.openText(message),
+    onLayout: (blocks) => options.editing.setLayout(blocks),
+    onText: (message) => options.editing.openText(message),
     onNavigate: (id, linked) =>
       options.openPage(
         id,
@@ -133,13 +134,13 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     onZoom: (message) => pageZoom.zoomFromFrame(message),
   });
   const size = useMockupFrameSize({
-    canvas: canvasElement,
+    canvas: elements.canvas,
     width: options.width,
     reportedHeight: bridge.height,
   });
   const pageZoom = useMockupPageZoom({
-    canvas: canvasElement,
-    stage: stageElement,
+    canvas: elements.canvas,
+    stage: elements.stage,
     zoom: size.zoom,
     scale: size.scale,
     fitScale: size.fitScale,
@@ -165,9 +166,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   );
   watch(
     () => options.currentPage.value?.id,
-    () => {
-      editing.setLayout([]);
-    },
+    () => options.editing.setLayout([]),
   );
 
   const focusWarning = useMockupWarningFocus({
@@ -175,13 +174,15 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     pages: options.pages,
     requested: options.requested,
     openPage: (id) => options.openPage(id),
-    editing,
-    canvas: canvasElement,
-    stage: stageElement,
+    editing: options.editing,
+    canvas: elements.canvas,
+    stage: elements.stage,
     scale: size.scale,
   });
 
   return {
+    /** The page view's iframe, its canvas, and the stage the iframe is scaled in. */
+    elements,
     bridge,
     sketchStates,
     pageZoom,
@@ -189,14 +190,14 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
-    onCanvasClick(event: MouseEvent): void {
+    onCanvasClick: (event: MouseEvent): void => {
       if (event.target === event.currentTarget) deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
     toFrame: (client: ClientPoint): PagePoint | undefined =>
       framePoint(
-        stageElement.value,
+        elements.stage.value,
         options.currentPage.value?.id,
         size.scale.value,
         client,
