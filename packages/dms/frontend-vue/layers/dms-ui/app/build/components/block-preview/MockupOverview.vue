@@ -18,6 +18,10 @@ import type {
   MockupPageState,
   MockupSettings,
 } from "../../utils/mockup";
+import {
+  wheelPixels,
+  wheelZoomFactor,
+} from "../../../components/flow-canvas/canvasWheel";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { mockupPageIcon } from "../../utils/mockupFrame";
 import { overviewSectionKey } from "../../utils/mockupOverviewSections";
@@ -29,8 +33,6 @@ import {
   PAN_DIRECTIONS,
   sectionLabelScale,
   showsOpenButton,
-  wheelPixels,
-  wheelZoomFactor,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";

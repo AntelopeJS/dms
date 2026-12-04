@@ -4,7 +4,7 @@ import { useColorMode } from "@vueuse/core";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPageZoom } from "../../composables/block-preview/useMockupPageZoom";
 import type { MockupViewerTool } from "../../composables/block-preview/useMockupViewerTool";
-import { zoomPercent } from "../../utils/mockupOverview";
+import { zoomPercent } from "../../../components/flow-canvas/canvasCamera";
 import { currentSketchScheme } from "../../utils/sketch";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 

@@ -26,19 +26,21 @@ import {
   type PageCaptures,
 } from "../../utils/mockupCaptures";
 import {
+  zoomAt,
+  zoomFloor,
+  ZOOM_STEP,
+  type CanvasView,
+  type ViewportPoint,
+  type ViewportSize,
+} from "../../../components/flow-canvas/canvasCamera";
+import {
   fitCamera,
   framesBounds,
   layoutSections,
   pageAt,
   revealCamera,
-  zoomAt,
-  zoomFloor,
-  ZOOM_STEP,
-  type OverviewCamera,
   type OverviewFrame,
   type OverviewSectionLabel,
-  type ViewportPoint,
-  type ViewportSize,
 } from "../../utils/mockupOverview";
 import {
   type OverviewSectionTitle,
@@ -96,7 +98,7 @@ export interface MockupOverview {
   frames: ComputedRef<OverviewFrame[]>;
   /** The label above each section's frames; none for a mockup without sections. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
-  camera: Readonly<Ref<OverviewCamera>>;
+  camera: Readonly<Ref<CanvasView>>;
   /**
    * The page each live slot draws. A slot is one iframe, kept across the
    * pages it draws; a page without a slot shows its capture, or a placeholder
@@ -148,10 +150,10 @@ export interface MockupOverview {
 
 /** The camera between `from` and `to`, `progress` of the way. */
 function between(
-  from: OverviewCamera,
-  to: OverviewCamera,
+  from: CanvasView,
+  to: CanvasView,
   progress: number,
-): OverviewCamera {
+): CanvasView {
   const at = (start: number, end: number) => start + (end - start) * progress;
   return {
     x: at(from.x, to.x),
@@ -161,7 +163,7 @@ function between(
 }
 
 /** The camera, and its easing to where a control sends it, which reduced motion skips. */
-function useCamera(camera: Ref<OverviewCamera>) {
+function useCamera(camera: Ref<CanvasView>) {
   let easing: number | undefined;
 
   function stop(): void {
@@ -169,12 +171,12 @@ function useCamera(camera: Ref<OverviewCamera>) {
     easing = undefined;
   }
 
-  function jump(next: OverviewCamera): void {
+  function jump(next: CanvasView): void {
     stop();
     camera.value = next;
   }
 
-  function ease(next: OverviewCamera): void {
+  function ease(next: CanvasView): void {
     if (isReducedMotionActive()) {
       jump(next);
       return;
@@ -328,7 +330,7 @@ function useCameraControls(
   fitPadding: ComputedRef<number>,
 ) {
   const { camera, jump, ease } = useCamera(
-    useDmsState<OverviewCamera>(`dms.mockup.overview.camera:${name}`, () => ({
+    useDmsState<CanvasView>(`dms.mockup.overview.camera:${name}`, () => ({
       x: 0,
       y: 0,
       zoom: 1,
@@ -347,7 +349,7 @@ function useCameraControls(
     { immediate: false },
   );
 
-  function fitted(): OverviewCamera | undefined {
+  function fitted(): CanvasView | undefined {
     const bounds = framesBounds(frames.value);
     if (!bounds || !viewport.hasSize.value) return undefined;
     return fitCamera(bounds, viewport.size.value, fitPadding.value);
@@ -358,7 +360,7 @@ function useCameraControls(
     if (next) jump(next);
   });
 
-  function moved(next: OverviewCamera, isEased = false): void {
+  function moved(next: CanvasView, isEased = false): void {
     isFitted.value = false;
     isMoving.value = true;
     rest.start();

@@ -2,14 +2,16 @@ import { nextTick, type Ref, type ShallowRef } from "vue";
 import { useEventListener } from "@vueuse/core";
 import type { PreviewZoomMessage } from "../../utils/blockPreviewMessages";
 import {
-  wheelPixels,
-  wheelZoomFactor,
   zoomAt,
   zoomFloor,
   ZOOM_STEP,
-  type OverviewCamera,
+  type CanvasView,
   type ViewportPoint,
-} from "../../utils/mockupOverview";
+} from "../../../components/flow-canvas/canvasCamera";
+import {
+  wheelPixels,
+  wheelZoomFactor,
+} from "../../../components/flow-canvas/canvasWheel";
 import { detach } from "../detach";
 import type { ClientPoint } from "./useMockupPins";
 
@@ -39,9 +41,9 @@ export interface MockupPageZoom {
 }
 
 /** Where the canvas is on the screen, and where the frame's origin sits in it, which the scroll offsets are part of. */
-interface CanvasView {
+interface PageCanvasView {
   size: { width: number; height: number };
-  origin: OverviewCamera;
+  origin: CanvasView;
 }
 
 /** Whether a wheel turn or a swipe moves the canvas sideways: a page is never panned, only scrolled down and zoomed. */
@@ -54,10 +56,10 @@ function isHorizontal(event: WheelEvent): boolean {
  * but is never panned sideways, so the frame's origin is placed by the
  * canvas's centring and its scroll offsets, and a zoom that keeps the point
  * under the pointer still sets them once the frame has the new size. The zoom
- * is the overview's: its bounds, its wheel factor, and {@link zoomAt}.
+ * is the shared canvas zoom: its bounds, its wheel factor, and {@link zoomAt}.
  */
 export function useMockupPageZoom(options: PageZoomOptions): MockupPageZoom {
-  function view(): CanvasView | undefined {
+  function view(): PageCanvasView | undefined {
     const canvas = options.canvas.value;
     const stage = options.stage.value;
     if (!canvas || !stage) return undefined;
