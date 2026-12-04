@@ -249,11 +249,7 @@ export interface MenuOptions {
   category?: CategoryInfo | ControllerClass;
   module?: string;
   urlSlug?: string;
-  /**
-   * One sentence on what the page holds. A page listed in the menu (not
-   * `hidden`) without one, or with a blank one, logs a warning naming it when
-   * it registers. A hidden page is exempt. May be an i18n key prefixed with `$`.
-   */
+  /** What the page holds; a listed page without one is warned about. */
   description?: string;
   order?: number;
   icon?: string;

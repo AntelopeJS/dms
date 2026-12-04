@@ -22,7 +22,6 @@ import {
 import * as metadata from "./internal/metadata-lifecycle";
 import { installPageMetadata } from "./internal/category-resolution";
 import { pageController } from "./internal/page-controller";
-import { warnIfPageLacksDescription } from "./internal/page-description";
 import { isObject } from "../utils/internal/type-check";
 
 export class PageMetadata {
@@ -189,7 +188,6 @@ export class PageMetadata {
     if (!pageInfo) {
       throw new Error("PageMetadata not properly initialized");
     }
-    warnIfPageLacksDescription(pageInfo);
 
     this.registration = new metadata.PageRegistration();
     this.layoutRef = { layout: this.layout, components: {} };
