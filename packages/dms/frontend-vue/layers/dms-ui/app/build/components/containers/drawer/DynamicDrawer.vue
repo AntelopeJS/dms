@@ -30,7 +30,6 @@ import {
   useResizableSize,
 } from "../../../composables/containers/useResizableSize";
 import { currentInstanceProvides } from "../../../composables/containers/instanceProvides";
-import DmsIconWell from "../../../../components/icon-well/IconWell.vue";
 import {
   CLOSING_OVERLAY_CLASS,
   CONTAINER_SKELETON_CLASS,

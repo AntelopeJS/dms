@@ -24,7 +24,6 @@ import {
 } from "../../build/composables/form/enclosingForm";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../../composables/form/types/content-language";
 import { DMS_SECTION_SURFACE_KEY } from "../../build/components/section/context";
-import DmsSaveBar from "../save-bar/SaveBar.vue";
 import { DMS_CONTAINER_KEY } from "../../build/composables/containers/context";
 import { useFormDirty } from "../../composables/unsaved-changes/useFormDirty";
 import { useUnsavedChanges } from "../../composables/unsaved-changes/useUnsavedChanges";
@@ -65,7 +64,6 @@ import {
   missingRecordFailure,
   trackFormRecordLoad,
 } from "../../build/composables/form/formRecordLoad";
-import DmsFormRequiredLegend from "./FormRequiredLegend.vue";
 import DmsFormSections from "../../build/components/form/FormSections.vue";
 import { isHiddenOnCreate } from "../../build/composables/form/createFormFields";
 import { DMS_CARD } from "../../build/atoms/card";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import { FRONTEND_BUILD_COMMAND } from "../../../utils/module-store-catalog";
 import type { StoreListing } from "#dms-core/app/types/module-store";
 import type { StoreFrontendNotice } from "../../../../composables/page/useModuleStoreActions";
@@ -10,6 +10,11 @@ interface ModuleStoreBannersProps {
 }
 
 const props = defineProps<ModuleStoreBannersProps>();
+
+const commandClass = monoBadgeClass(
+  "chip",
+  "bg-elevated text-highlighted text-xs",
+);
 const { t } = useI18n();
 </script>
 
@@ -57,9 +62,7 @@ const { t } = useI18n();
         tag="span"
       >
         <template #command>
-          <code
-            :class="[MONO_CHIP_CLASS, 'bg-elevated text-highlighted text-xs']"
-          >
+          <code :class="commandClass">
             {{ FRONTEND_BUILD_COMMAND }}
           </code>
         </template>

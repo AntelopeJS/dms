@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import type { NotificationCategory } from "../../../../composables/notification/useNotificationCatalog";
 import {
   matrixGridClass,
@@ -43,6 +44,8 @@ const iconWellTone = computed(() =>
   props.category.tagKey ? "primary" : "muted",
 );
 const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
+
+const sourceTagClass = monoBadgeClass("tag", SOURCE_TAG_CLASS);
 </script>
 
 <template>
@@ -89,7 +92,7 @@ const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
             {{ label }}
             <span
               v-if="props.category.tagKey"
-              :class="[SOURCE_TAG_CLASS, MODULE_TAG_CLASS]"
+              :class="[sourceTagClass, MODULE_TAG_CLASS]"
             >
               {{ t(props.category.tagKey) }}
             </span>

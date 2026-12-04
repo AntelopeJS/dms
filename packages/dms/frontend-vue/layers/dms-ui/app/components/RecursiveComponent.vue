@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ComponentPublicInstance, useAttrs } from "vue";
+import { markRaw, type ComponentPublicInstance, type useAttrs } from "vue";
 import type { ResolvedComponentInfo } from "#dms-core/app/types/page";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
 import { childLayoutPath } from "#dms-core/app/entries/utils/permission-preview";
@@ -17,6 +17,10 @@ import {
   isComponentCode,
   isUnsafeOptionKey,
 } from "../build/utils/renderSafety";
+import {
+  isDeclaredSlot,
+  isInternalComponent,
+} from "../build/registry/pageComponents";
 
 interface Props {
   component: ResolvedComponentInfo;
@@ -48,7 +52,8 @@ function unsafeKeyOf<Bound extends object>(
 
 function refusal(): PreviewIssue | undefined {
   const name = props.component.componentName ?? "";
-  if (!isComponentCode(props.component.component)) {
+  const drawn = props.component.component;
+  if (!isComponentCode(drawn) || isInternalComponent(drawn)) {
     return { key: "unknown_component", name };
   }
   const option =
@@ -64,6 +69,31 @@ function drawnProps() {
     ...props.rootProps,
   };
 }
+
+function slotIssue(
+  child: ResolvedComponentInfo,
+  slot: string,
+): ResolvedComponentInfo {
+  const issue: PreviewIssue = {
+    key: "undeclared_slot",
+    name: props.component.componentName ?? "",
+    value: slot,
+  };
+  return {
+    id: child.id,
+    component: markRaw(BlockPreviewIssue),
+    options: { issue },
+    children: [],
+  };
+}
+
+const children = computed(() =>
+  (props.component.children ?? []).map((child) =>
+    child.slot && !isDeclaredSlot(props.component.componentName, child.slot)
+      ? slotIssue(child, child.slot)
+      : child,
+  ),
+);
 
 let anchored: ComponentPublicInstance | null = null;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
@@ -153,7 +183,7 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
       :route-params="routeParams"
     >
       <template
-        v-for="(child, childIndex) in component.children?.filter((c) => c.slot)"
+        v-for="(child, childIndex) in children.filter((c) => c.slot)"
         :key="`${componentId}-slot-${childIndex}`"
         #[child.slot]
       >
@@ -176,9 +206,7 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
         />
       </template>
       <template
-        v-for="(child, childIndex) in component.children?.filter(
-          (c) => !c.slot,
-        )"
+        v-for="(child, childIndex) in children.filter((c) => !c.slot)"
         :key="`${componentId}-child-${childIndex}`"
       >
         <div v-if="getColSpanStyle(child)" :style="getColSpanStyle(child)">

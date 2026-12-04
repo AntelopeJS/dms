@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, type Slot } from "vue";
-import DmsFieldError from "#dms-ui/app/components/field-error/FieldError.vue";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 
 interface SecurityPanelFieldProps {

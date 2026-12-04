@@ -28,6 +28,7 @@ import {
   type FormEntryContext,
 } from "../layers/dms-ui/app/entries/composables/form/formEntryContext";
 import type { FormField } from "../layers/dms-ui/app/composables/form/types/field";
+import { markInternalComponent } from "../layers/dms-ui/app/entries/utils/pageComponents";
 
 const CONTEXT_ATTRIBUTES = [
   "initial-value",
@@ -61,6 +62,12 @@ const Declaring = defineComponent({
 
 registerDmsComponent("DmsOfferedPropsUndeclaring", Undeclaring);
 registerDmsComponent("DmsOfferedPropsDeclaring", Declaring);
+
+const Internal = defineComponent({
+  setup: () => () => h("div", { class: "internal" }),
+});
+registerDmsComponent("DmsOfferedPropsInternal", Internal);
+markInternalComponent("DmsOfferedPropsInternal", Internal);
 
 const Slot = defineComponent({
   setup:
@@ -116,6 +123,13 @@ async function mountField(
   );
   app.component("UCard", Slot);
   app.component("DmsLocalizedField", LocalizedField);
+  app.component("UAlert", {
+    props: { title: String },
+    setup:
+      (props: { title?: string }) =>
+      () =>
+        h("div", { "data-dms-preview-issue": "" }, props.title),
+  });
   app.mount(root);
   await new Promise((resolve) => setTimeout(resolve));
   await nextTick();
@@ -200,5 +214,30 @@ describe("a form field's context props", () => {
       { title: { en: "Hello", fr: "Bonjour" } },
     );
     expect(seenInSetup).toEqual(["Hello", undefined]);
+  });
+
+  it("draw an issue in place of an internal component a field names (fails when a field draws any registered component)", async () => {
+    vi.stubGlobal("resolveDmsComponent", () => Internal);
+    const root = await mountField(
+      { id: "site", component: { componentName: "DmsOfferedPropsInternal" } },
+      { site: "site-1" },
+    );
+    expect(root.querySelector(".internal")).toBeNull();
+    expect(root.querySelector("[data-dms-preview-issue]")?.textContent).toBe(
+      "dms.block_preview.unknown_component",
+    );
+  });
+
+  it("draw an issue in place of an internal component a localized field names (fails when a locale's control draws any registered component)", async () => {
+    const root = await mountField(
+      {
+        id: "title",
+        localized: true,
+        component: { componentName: "DmsOfferedPropsInternal" },
+      },
+      { title: { en: "Hello", fr: "Bonjour" } },
+    );
+    expect(root.querySelector(".internal")).toBeNull();
+    expect(root.querySelectorAll("[data-dms-preview-issue]")).toHaveLength(2);
   });
 });

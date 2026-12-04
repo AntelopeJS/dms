@@ -8,7 +8,6 @@ import {
   type FormSectionState,
   groupSectionsForNav,
 } from "../../composables/form/formSections";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
 
 type FormSectionNavVariant = "list" | "chips";
 

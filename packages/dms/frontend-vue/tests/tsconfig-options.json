@@ -4,6 +4,6 @@
     "allowJs": true,
     "maxNodeModuleJsDepth": 1
   },
-  "include": ["./**/*.ts", "./**/*.js"],
+  "include": ["./**/*.ts", "./**/*.js", "../public-components.generated.d.ts"],
   "exclude": []
 }

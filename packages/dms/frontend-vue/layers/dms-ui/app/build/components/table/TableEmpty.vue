@@ -1,9 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { injectLocal } from "@vueuse/core";
 import type { ShallowRef } from "vue";
-import DmsEmptyState, {
-  type EmptyStateVariant,
-} from "../../../components/empty-state/EmptyState.vue";
+import type { EmptyStateVariant } from "../../../components/empty-state/EmptyState.vue";
 
 import type { TableSharedData, Data } from "./TableRoot.vue";
 import { clearTableFiltersLabelKey } from "../../composables/table/utils/clearTableFilters";

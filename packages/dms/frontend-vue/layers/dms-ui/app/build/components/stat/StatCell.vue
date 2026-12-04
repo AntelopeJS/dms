@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { type Slot, computed } from "vue";
-import DmsIconWell, {
-  type IconWellTone,
-} from "../../../components/icon-well/IconWell.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
-import DmsAutoLink from "../../../components/link/AutoLink.vue";
+import type { IconWellTone } from "../../../components/icon-well/IconWell.vue";
 import { DMS_TONE_TEXT } from "../../utils/tone";
 import { DMS_CARD } from "../../atoms/card";
 import { atomTheme } from "../../atoms/themeOverride";
@@ -88,7 +84,7 @@ const { t } = useI18n();
 
 <template>
   <component
-    :is="props.to ? DmsAutoLink : 'div'"
+    :is="props.to ? 'DmsAutoLink' : 'div'"
     :to="props.to"
     :class="cellClass"
   >

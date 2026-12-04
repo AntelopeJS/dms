@@ -12,7 +12,6 @@ import {
   useSessionHandoff,
 } from "../../../../composables/security/useSessionHandoff";
 import DmsPasswordInput from "#dms-ui/app/entries/components/form/PasswordInput";
-import PasswordRules from "#dms-ui/app/components/check-list/PasswordRules.vue";
 import { useFormDirty } from "#dms-ui/app/composables/unsaved-changes/useFormDirty";
 import { resolveFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import {
@@ -303,7 +302,7 @@ async function submit(): Promise<void> {
           />
         </template>
       </SecurityPanelField>
-      <PasswordRules
+      <DmsPasswordRules
         class="col-span-full"
         variant="summary"
         :password="newPassword"
@@ -311,7 +310,7 @@ async function submit(): Promise<void> {
         <template #head="{ met, total }">
           {{ t("page.settings.security.password.rules_head", { met, total }) }}
         </template>
-      </PasswordRules>
+      </DmsPasswordRules>
 
       <template #footer>
         <p v-if="otherSessions > 0" class="text-muted text-sm">

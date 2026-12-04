@@ -2,7 +2,6 @@
 import { pageRequestUrl } from "../../../build/composables/page/pageUrlValues";
 import { useConfirm } from "../../../composables/confirm/useConfirm";
 import { FORM_FIELD_SAVED_KEY } from "../../../composables/form/types/field-saved";
-import DmsCopyButton from "../../copy/CopyButton.vue";
 
 interface InputSecretProps {
   id?: string;

@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
-import DmsSegmentedControl from "../segmented/SegmentedControl.vue";
 import { usePageLive } from "../../composables/live/usePageLive";
 import { useUpdatedLabel } from "../../build/composables/live/useUpdatedLabel";
 import { useLiveToggleShortcut } from "../../build/composables/live/useLiveToggleShortcut";

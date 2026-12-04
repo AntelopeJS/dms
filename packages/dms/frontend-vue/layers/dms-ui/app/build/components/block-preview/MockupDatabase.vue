@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
 import type { MockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import type { ExplorerView } from "../../utils/mockupSchema";
 import MockupDatabaseData from "./MockupDatabaseData.vue";
@@ -106,7 +105,7 @@ const viewItems = computed(() => [
         class="border-default flex items-center border-b px-3 py-1.5"
         data-dms-mockup-database-view
       >
-        <SegmentedControl
+        <DmsSegmentedControl
           v-model="view"
           :items="viewItems"
           :aria-label="t('dms.mockup.database_view')"

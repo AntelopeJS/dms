@@ -4,6 +4,7 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import BlockPreviewIssue from "../components/block-preview/BlockPreviewIssue.vue";
 import type { PreviewIssue } from "./blockPreview";
 import { unsafeOptionKey } from "./boundOptions";
+import { isInternalComponent } from "../registry/pageComponents";
 
 function issueComponent(issue: PreviewIssue): Component {
   const Issue: FunctionalComponent = () => h(BlockPreviewIssue, { issue });
@@ -15,10 +16,10 @@ type ComponentLookup = (name: string) => Component | undefined;
 
 /**
  * The component `info` names, found by `lookup`: the registered component,
- * or an issue in its place when no component has the name or an option
- * would write markup, a script or a style into the page. Never the name
- * itself, which Vue would draw as an element of that tag with the options as
- * its attributes.
+ * or an issue in its place when no component has the name, the name is an
+ * internal component of the DMS layers, or an option would write markup, a
+ * script or a style into the page. Never the name itself, which Vue would
+ * draw as an element of that tag with the options as its attributes.
  */
 export function resolveDataComponent(
   info: ComponentInfo & { componentName: string },
@@ -36,7 +37,8 @@ export function resolveDataComponent(
   const name: unknown = info.componentName;
   if (!isString(name) || !name) return undefined;
   const component = lookup(name);
-  if (!component) return issueComponent({ key: "unknown_component", name });
+  if (!component || isInternalComponent(component))
+    return issueComponent({ key: "unknown_component", name });
   const option = unsafeOptionKey(info.options);
   return option
     ? issueComponent({ key: "unsafe_option", name, value: option })

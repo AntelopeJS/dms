@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import DmsPasswordInput from "#dms-ui/app/entries/components/form/PasswordInput";
-import PasswordRules from "../../../../dms-ui/app/components/check-list/PasswordRules.vue";
 
 interface AuthNewPasswordFieldProps {
   label: string;
@@ -32,7 +31,7 @@ const password = defineModel<string | undefined>();
       has-lock-icon
     />
 
-    <PasswordRules
+    <DmsPasswordRules
       :list-id="RULES_ID"
       :password="password || ''"
       class="mt-2"

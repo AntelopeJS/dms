@@ -5,8 +5,6 @@ import type { ButtonProps } from "@nuxt/ui";
 import { tv } from "tailwind-variants";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
-import DmsIconWell from "../icon-well/IconWell.vue";
-import DmsStatusPill from "../status-pill/StatusPill.vue";
 import { boundButtons } from "../../build/utils/boundOptions";
 import type { Tone } from "#dms-core/app/types/tone";
 

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { computed, ref, resolveComponent } from "vue";
-import DmsActivityItem from "../activity/ActivityItem.vue";
 import DmsBlockActions, {
   type BlockAction,
 } from "../../build/components/blocks/BlockActions.vue";
-import DmsEmptyState from "../empty-state/EmptyState.vue";
-import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 import DmsRowSkeleton from "../../build/components/skeleton/RowSkeleton.vue";
 import { useBlockItems } from "../../build/composables/blocks/useBlockItems";
 import { formatRelativeTime } from "#dms-core/app/utils/formatter";

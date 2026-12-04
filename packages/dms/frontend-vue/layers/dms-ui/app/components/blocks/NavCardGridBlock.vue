@@ -8,9 +8,7 @@ import {
   usePreviewEntryVeil,
 } from "#dms-ui/app/entries/composables/navigation/useCategoryNavCards";
 import { computed } from "vue";
-import DmsNavCard from "../card/NavCard.vue";
 import DmsPermissionVeil from "../../build/components/permission/PermissionVeil.vue";
-import DmsSectionHeader from "../section-header/SectionHeader.vue";
 import DmsBlockStatus, {
   type BlockEmptyText,
 } from "../../build/components/blocks/BlockStatus.vue";

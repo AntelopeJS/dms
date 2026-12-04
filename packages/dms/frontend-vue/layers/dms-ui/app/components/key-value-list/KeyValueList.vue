@@ -4,9 +4,6 @@ import { isNumber } from "#dms-core/app/utils/type-check";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { type Slot, computed } from "vue";
 import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
-import DmsStatusPill from "../status-pill/StatusPill.vue";
-import DmsAutoLink from "../link/AutoLink.vue";
-import DmsCopyButton from "../copy/CopyButton.vue";
 import { DMS_TONE_TEXT } from "../../build/utils/tone";
 import type { Tone } from "#dms-core/app/types/tone";
 
@@ -253,7 +250,7 @@ function keyOf(item: KeyValueItem, index: number): string {
             />
             <template v-else>
               <component
-                :is="item.to ? DmsAutoLink : 'span'"
+                :is="item.to ? 'DmsAutoLink' : 'span'"
                 :to="pageLink(item.to)"
                 class="min-w-0"
                 :class="item.to && item.type !== 'status' && 'hover:underline'"
