@@ -489,6 +489,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :navigation-title="title"
             :data-mode="choice"
             :tool="viewerTool"
+            :has-minimap="!database.isOpen.value"
             @open="openPage"
           />
           <MockupToolbar

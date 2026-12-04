@@ -41,6 +41,7 @@ import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";
 import MockupOverviewSectionLabel from "./MockupOverviewSectionLabel.vue";
 import MockupOverviewFrameTitle from "./MockupOverviewFrameTitle.vue";
+import MockupOverviewMinimap from "./MockupOverviewMinimap.vue";
 import MockupOverviewSlot from "./MockupOverviewSlot.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
 
@@ -51,7 +52,8 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * own key handler reads them): a two-finger scroll or a wheel pans, Ctrl or ⌘
  * and the wheel or a pinch zooms around the pointer, a left drag pans while
  * the toolbar's Hand is chosen or Space is held, and so does a middle-button
- * drag. The arrow keys pan too. A mockup with sections lays each section's frames out in rows of
+ * drag. The arrow keys pan too. The minimap sits in its bottom right corner
+ * while `hasMinimap`. A mockup with sections lays each section's frames out in rows of
  * their own, under the section's title. Each page is drawn live once and
  * captured as an image, which its frame shows from then on, so no page ever
  * goes blank: a frame shows the page's image until its live drawing covers it,
@@ -94,6 +96,8 @@ const props = defineProps<{
   dataMode?: MockupDataMode;
   /** The viewer's tool: a left drag pans while its Hand is on. */
   tool: CanvasTool;
+  /** Whether the minimap shows: not while the DB explorer covers the canvas. */
+  hasMinimap: boolean;
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
@@ -425,6 +429,11 @@ onBeforeUnmount(() => {
       class="absolute inset-0 z-40"
       :class="input.isPanning.value ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan
+    />
+    <MockupOverviewMinimap
+      v-if="hasMinimap && overview.isOpen.value"
+      class="absolute right-4 bottom-4 z-50"
+      :overview="overview"
     />
   </div>
 </template>

@@ -131,6 +131,8 @@ export interface MockupOverview {
   canvases: ComputedRef<PinCanvas[]>;
   /** Hands the overview the element its frames are drawn in, or null once it is gone. */
   attach: (element: Element | null) => void;
+  /** The size of that element, 0 by 0 until it is measured. */
+  viewport: Readonly<Ref<ViewportSize>>;
   /** The page, and the point of its frame, under a point of the screen. */
   toFrame: (client: ClientPoint) => PagePoint | undefined;
   /** Records what the live frame of `page` reported. */
@@ -497,6 +499,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     canvases,
     booted,
     attach: viewport.attach,
+    viewport: viewport.size,
     toFrame: (client) =>
       pageAt(frames.value, camera.value, viewport.toViewport(client)),
     report,
