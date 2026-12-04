@@ -1,5 +1,5 @@
 import type { VueFlowStore } from "@vue-flow/core";
-import { computed } from "vue";
+import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import {
   toWorld,
   ZOOM_STEP,
@@ -15,9 +15,13 @@ export const FLOW_FIT_OPTIONS = { maxZoom: 1, padding: 0.15 } as const;
  * The camera of a Vue Flow canvas, which the shared input handler and the
  * shared toolbar drive. It reads and writes the store's viewport, and clamps
  * every zoom to the store's own `minZoom` and `maxZoom`, which a consumer may
- * set apart from {@link CANVAS_ZOOM}.
+ * set apart from {@link CANVAS_ZOOM}. `fit` replaces the store's fit when the
+ * owner frames the graph its own way.
  */
-export function useVueFlowCamera(store: VueFlowStore): CanvasCamera {
+export function useVueFlowCamera(
+  store: VueFlowStore,
+  options: { fit?: MaybeRefOrGetter<(() => void) | undefined> } = {},
+): CanvasCamera {
   function paneBox(): DOMRect {
     return (
       store.vueFlowRef.value?.getBoundingClientRect() ?? new DOMRect(0, 0, 0, 0)
@@ -64,6 +68,11 @@ export function useVueFlowCamera(store: VueFlowStore): CanvasCamera {
     step: (direction) =>
       zoomAround(view().zoom * ZOOM_STEP ** direction, middle()),
     fit: () => {
+      const ownFit = toValue(options.fit);
+      if (ownFit) {
+        ownFit();
+        return;
+      }
       void store.fitView(FLOW_FIT_OPTIONS).catch(() => undefined);
     },
     reset: () => zoomAround(1, middle()),

@@ -102,6 +102,12 @@ interface Props {
   canRedo?: boolean;
   /** Fit all nodes into view on first render. */
   fitViewOnInit?: boolean;
+  /**
+   * Frames the graph in place of the store's fit, for the toolbar's Fit button
+   * and Shift+1, when the owner keeps part of the canvas clear (an inspector
+   * over its right edge).
+   */
+  fit?: () => void;
   /** Height of the canvas container (CSS length). */
   height?: string;
   /**
@@ -138,6 +144,7 @@ const props = withDefaults(defineProps<Props>(), {
   canUndo: undefined,
   canRedo: undefined,
   fitViewOnInit: true,
+  fit: undefined,
   height: "100%",
   deletableNodes: false,
   deleteKeyCode: undefined,
@@ -162,7 +169,7 @@ const slots = useSlots();
 const attrs = useAttrs();
 const root = ref<HTMLElement>();
 const canvasTool = useCanvasTool();
-const camera = useVueFlowCamera(flow);
+const camera = useVueFlowCamera(flow, { fit: () => props.fit });
 
 const undoKey = computed(() =>
   props.canUndo === undefined
