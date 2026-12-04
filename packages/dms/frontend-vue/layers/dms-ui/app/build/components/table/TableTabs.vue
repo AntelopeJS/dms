@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { MONO_CHIP_CLASS } from "../../utils/monoChip";
 import { onMounted, ref, useTemplateRef } from "vue";
@@ -95,10 +95,7 @@ const theme = tv({
   },
 });
 
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableTabs"),
-});
+const uiVariant = atomTheme("tableTabs", theme);
 
 const ui = computed(() => uiVariant({ inline: props.inline }));
 

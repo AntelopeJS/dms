@@ -5,6 +5,7 @@
 @plugin "@tailwindcss/typography";
 @source "../../app.config.ts";
 @source "../../theme";
+@source "../../../../dms-ui/app/build/atoms";
 
 @import "./foundation.css";
 @import "./status.css";

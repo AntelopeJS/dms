@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { type Slot, computed, provide } from "vue";
 import { tv } from "tailwind-variants";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import DmsSectionHeader from "../section-header/SectionHeader.vue";
 import { DMS_SECTION_SURFACE_KEY } from "../../build/components/section/context";
 import { useWatch } from "../../../../dms-core/app/composables/watch/useWatch";
@@ -42,7 +44,7 @@ const theme = tv({
   slots: {
     root: "mt-7 first:mt-0",
 
-    card: "dms-card overflow-clip",
+    card: "overflow-clip",
     footer:
       "flex flex-wrap items-center gap-3 border-t border-default bg-(--dms-bg-muted) px-4 py-2.5 text-[12.5px] text-muted",
   },
@@ -56,6 +58,7 @@ const theme = tv({
 });
 
 const ui = computed(() => theme({ danger: props.danger }));
+const cardUi = atomTheme("card", DMS_CARD)();
 const { processI18n } = useTranslation();
 
 provide(DMS_SECTION_SURFACE_KEY, props.card);
@@ -81,7 +84,7 @@ provide(DMS_SECTION_SURFACE_KEY, props.card);
     </DmsSectionHeader>
 
     <slot v-if="!props.card" />
-    <div v-else :class="ui.card()">
+    <div v-else :class="cardUi.root({ class: ui.card() })">
       <slot />
       <footer v-if="slots.footer" :class="ui.footer()">
         <slot name="footer" />

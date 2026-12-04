@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { SaveStatusState } from "./SaveStatus.vue";
+import { INSTANT_SAVE_BADGE } from "../../build/atoms/badge";
+import { atomTheme } from "../../build/atoms/themeOverride";
 
 interface InstantSaveBadgeProps {
   /**
@@ -31,10 +34,8 @@ const LABELS: Record<SaveStatusState, string> = {
   error: "dms.save_bar.not_saved",
 };
 
-const TONE_CLASSES = {
-  ok: "border-success/40 bg-success/10 text-success",
-  error: "border-error/40 bg-error/10 text-error",
-};
+const theme = atomTheme("badge", INSTANT_SAVE_BADGE);
+const ui = computed(() => theme({ state: props.state }));
 </script>
 
 <template>
@@ -43,20 +44,12 @@ const TONE_CLASSES = {
     bar). Rendered through usePageHeaderActions, identical everywhere.
   -->
   <span
-    class="inline-flex h-7 items-center gap-[7px] rounded-full border px-[11px] text-xs font-[550] whitespace-nowrap transition-shadow duration-300"
-    :class="[
-      TONE_CLASSES[props.state === 'error' ? 'error' : 'ok'],
-      { 'ring-success/25 ring-2': props.state === 'saved' },
-    ]"
+    :class="ui.base()"
     :title="t('dms.save_bar.instant_hint')"
     :data-state="props.state"
     data-instant-save-badge
   >
-    <UIcon
-      :name="ICONS[props.state]"
-      class="size-3.5 shrink-0"
-      :class="{ 'animate-spin': props.state === 'saving' }"
-    />
+    <UIcon :name="ICONS[props.state]" :class="ui.leadingIcon()" />
     {{ t(LABELS[props.state]) }}
   </span>
 </template>

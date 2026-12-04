@@ -27,26 +27,7 @@ const SORT_DIRECTION_ICON: ReadonlyMap<SortDirection, string> = new Map([
   ["desc", "i-ph-arrow-down"],
 ]);
 
-const SORTABLE_LABEL_CLASS =
-  "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-[5px] px-1.5 py-[3px] uppercase transition-colors hover:bg-elevated hover:text-default";
-
-const HEADER_LABEL_CLASS = "truncate";
-
-const SORTABLE_LABEL_ACTIVE_CLASS = "font-bold text-highlighted";
-
 const SORT_IDLE_ICON = "i-ph-caret-up-down";
-
-const SORT_ICON_BOX_CLASS = "inline-flex size-3 shrink-0";
-
-const SORT_IDLE_ICON_CLASS =
-  "size-3 shrink-0 text-dimmed transition-colors group-hover/sort:text-highlighted";
-
-const SORT_DEFAULT_ICON_CLASS =
-  "size-3 shrink-0 text-muted transition-colors group-hover/sort:text-highlighted";
-
-const RIGHT_ALIGNED_HEADER_CLASS = "flex-row-reverse";
-
-const RIGHT_ALIGNED_LABEL_CLASS = "flex-row-reverse";
 
 export const buildHeaderRenderer = <T extends Data>(
   context: TableColumnContext<T>,
@@ -154,16 +135,22 @@ const renderSortIcon = <T extends Data>(
   if (cue === "default" && isSorted) {
     return h(
       "span",
-      { class: SORT_ICON_BOX_CLASS, title: t("dms.sort.default_sort") },
+      {
+        class: config.ui.value.sortIconBox(),
+        title: t("dms.sort.default_sort"),
+      },
       [
         h(Icon, {
           name: SORT_DIRECTION_ICON.get(isSorted),
-          class: SORT_DEFAULT_ICON_CLASS,
+          class: config.ui.value.sortDefaultIcon(),
         }),
       ],
     );
   }
-  return h(Icon, { name: SORT_IDLE_ICON, class: SORT_IDLE_ICON_CLASS });
+  return h(Icon, {
+    name: SORT_IDLE_ICON,
+    class: config.ui.value.sortIdleIcon(),
+  });
 };
 
 const renderSortableLabel = <T extends Data>(
@@ -176,12 +163,12 @@ const renderSortableLabel = <T extends Data>(
     Icon: ReturnType<typeof resolveComponent>;
   },
 ) => {
-  const { t } = context;
+  const { config, t } = context;
   const { isSorted, cue, Icon } = sorting;
 
   const labelNode = h(
     "span",
-    { class: HEADER_LABEL_CLASS, title: label },
+    { class: config.ui.value.headLabel(), title: label },
     label,
   );
   if (cue === "none") return labelNode;
@@ -189,11 +176,10 @@ const renderSortableLabel = <T extends Data>(
     "button",
     {
       type: "button",
-      class: [
-        SORTABLE_LABEL_CLASS,
-        cue === "active" && SORTABLE_LABEL_ACTIVE_CLASS,
-        isRightAligned(column) && RIGHT_ALIGNED_LABEL_CLASS,
-      ],
+      class: config.ui.value.sortButton({
+        sortActive: cue === "active",
+        alignEnd: isRightAligned(column),
+      }),
       onClick: () => cycleSorting(column, isSorted),
     },
     [
@@ -224,10 +210,9 @@ const createColumnHeader = <T extends Data>(
     return h(
       "div",
       {
-        class: [
-          config.ui.value.headCellInternal(),
-          isRightAligned(column) && RIGHT_ALIGNED_HEADER_CLASS,
-        ],
+        class: config.ui.value.headCellInternal({
+          alignEnd: isRightAligned(column),
+        }),
       },
       [renderSortableLabel(context, column, label, { isSorted, cue, Icon })],
     );
@@ -247,10 +232,9 @@ const createColumnHeader = <T extends Data>(
   return h(
     "div",
     {
-      class: [
-        config.ui.value.headCellInternal(),
-        isRightAligned(column) && RIGHT_ALIGNED_HEADER_CLASS,
-      ],
+      class: config.ui.value.headCellInternal({
+        alignEnd: isRightAligned(column),
+      }),
     },
     [
       renderSortableLabel(context, column, label, { isSorted, cue, Icon }),

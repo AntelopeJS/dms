@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { themeOverride } from "./tableComponentTheme";
+import { atomTheme } from "../../atoms/themeOverride";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { tv } from "tailwind-variants";
@@ -69,10 +69,7 @@ const theme = tv({
 });
 
 const appConfig = useDmsAppConfig();
-const uiVariant = tv({
-  extend: tv(theme),
-  ...themeOverride("tableViews"),
-});
+const uiVariant = atomTheme("tableViews", theme);
 const ui = computed(() => uiVariant({ divided: props.divided }));
 
 const { t, locale } = useI18n();
