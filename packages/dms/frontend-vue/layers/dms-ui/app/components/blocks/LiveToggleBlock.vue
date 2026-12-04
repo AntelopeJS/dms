@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { usePageLive } from "../../composables/live/usePageLive";
 import { useUpdatedLabel } from "../../build/composables/live/useUpdatedLabel";
 import { useLiveToggleShortcut } from "../../build/composables/live/useLiveToggleShortcut";
@@ -171,7 +172,11 @@ useLiveToggleShortcut(() => live.toggle());
 </script>
 
 <template>
-  <div v-if="live.isEnabled.value" :class="ui.root()">
+  <div
+    v-if="live.isEnabled.value"
+    :class="ui.root()"
+    v-bind="atomMarker({ liveToggle: props.variant })"
+  >
     <span v-if="live.isPaused.value" :class="ui.status()" aria-live="polite">
       {{ pausedText }}
       <span v-if="detail" :class="detail.toneClass">· {{ detail.text }}</span>

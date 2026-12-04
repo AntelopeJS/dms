@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { DMS_CARD } from "../../build/atoms/card";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import type {
   EmptyStateSize,
   EmptyStateVariant,
@@ -62,7 +63,10 @@ const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <div :class="props.card && cardUi.root({ class: 'overflow-hidden' })">
+  <div
+    :class="props.card && cardUi.root({ class: 'overflow-hidden' })"
+    v-bind="props.card ? atomMarker({ card: 'default' }) : {}"
+  >
     <DmsEmptyState
       :title="processI18n(props.title)"
       :description="description"

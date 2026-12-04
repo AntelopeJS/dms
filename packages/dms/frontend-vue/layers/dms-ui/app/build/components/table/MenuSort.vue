@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
 import type { ShallowRef } from "vue";
@@ -128,7 +129,10 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
 </script>
 
 <template>
-  <div :class="uiTableMenuSort.root()">
+  <div
+    :class="uiTableMenuSort.root()"
+    v-bind="atomMarker({ tableMenuSort: 'default' })"
+  >
     <p v-if="sortStatus" :class="uiTableMenuSort.status()">
       {{ t("dms.sort.sorted_by") }}
       <span :class="uiTableMenuSort.statusColumn()">

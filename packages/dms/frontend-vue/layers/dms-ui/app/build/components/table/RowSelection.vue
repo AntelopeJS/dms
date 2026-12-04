@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { isActionEnabled } from "#dms-core/app/utils/row-action-rule-evaluator";
 import type { RowSelectionState } from "@tanstack/vue-table";
@@ -139,7 +140,11 @@ const uiTableRowSelection = computed(() =>
 </script>
 
 <template>
-  <section v-if="selectedCount" :class="uiTableRowSelection.base()">
+  <section
+    v-if="selectedCount"
+    :class="uiTableRowSelection.base()"
+    v-bind="atomMarker({ tableRowSelection: 'default' })"
+  >
     <span :class="uiTableRowSelection.count()">
       <UCheckbox
         :model-value="isWholePageSelected ? true : 'indeterminate'"

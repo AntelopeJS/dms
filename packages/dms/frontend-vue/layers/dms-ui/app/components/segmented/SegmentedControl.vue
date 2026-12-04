@@ -3,6 +3,7 @@ import { ownValue } from "#dms-core/app/utils/own-value";
 import { computed, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import { MONO_BADGE } from "../../build/atoms/badge";
 
 interface SegItem {
@@ -201,6 +202,7 @@ function itemUi(item: SegItem, index: number) {
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
     :class="ui.root()"
+    v-bind="atomMarker({ segmentedControl: variant })"
   >
     <button
       v-for="(item, index) in items"
@@ -230,6 +232,7 @@ function itemUi(item: SegItem, index: number) {
       <span
         v-if="item.count !== undefined"
         :class="countBadge.base({ class: itemUi(item, index).count() })"
+        v-bind="atomMarker({ badge: 'chip' })"
       >
         {{ item.count }}
       </span>

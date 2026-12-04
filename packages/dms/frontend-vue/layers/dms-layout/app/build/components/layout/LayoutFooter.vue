@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
 import { tv } from "tailwind-variants";
-import { atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import { atomMarker, atomTheme } from "#dms-ui/app/entries/utils/atoms";
 import { GITHUB_REPOSITORY_URL } from "../../utils/github-repository";
 
 const EXTERNAL_LINK_PATTERN = /^https?:\/\//;
@@ -58,7 +58,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
   <!-- v2 .au-foot: one quiet 12.5px row, the locale switcher pushed right.
        On phones the links get a taller invisible hit area, so each stays
        easy to tap. -->
-  <footer :class="ui.root()">
+  <footer :class="ui.root()" v-bind="atomMarker({ layoutFooter: 'default' })">
     <span v-if="copyright">&copy; {{ copyright }}</span>
     <template v-for="link in links" :key="link.id">
       <a

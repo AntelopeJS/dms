@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { DMS_CARD, atomTheme } from "#dms-ui/app/entries/utils/atoms";
+import {
+  DMS_CARD,
+  atomMarker,
+  atomTheme,
+} from "#dms-ui/app/entries/utils/atoms";
 
 interface PageSkeletonProps {
   /** Draws the page title too (when the layout shows no page header). */
@@ -29,7 +33,10 @@ const cardUi = atomTheme("card", DMS_CARD)();
         />
       </div>
     </div>
-    <div :class="cardUi.root({ class: 'space-y-4 p-[18px]' })">
+    <div
+      :class="cardUi.root({ class: 'space-y-4 p-[18px]' })"
+      v-bind="atomMarker({ card: 'default' })"
+    >
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3.5 w-40" />
       <USkeleton
         v-for="width in CONTENT_LINE_WIDTHS"
