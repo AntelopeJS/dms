@@ -9,7 +9,7 @@
 import { createSSRApp, defineComponent, h, ref } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
-import { useMockupViewerTool } from "../layers/dms-ui/app/build/composables/block-preview/useMockupViewerTool";
+import { useMockupViewerTool } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupViewerTool";
 
 const Probe = defineComponent(() => {
   const { tool } = useMockupViewerTool({
