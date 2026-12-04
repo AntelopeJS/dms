@@ -59,6 +59,7 @@ const FORMULAS: Formulas = {
     "--dms-accent-fill-hover":
       "color-mix(in srgb, var(--ui-color-primary-400) 75%, var(--ui-color-primary-200))",
     "--ui-on-primary": "var(--dms-accent-on-fill)",
+    "--ui-secondary": "var(--ui-color-secondary-600)",
     "--ui-success": "var(--ui-color-success-700)",
     "--ui-warning": "var(--ui-color-warning-700)",
     "--ui-error": "var(--ui-color-error-700)",
@@ -126,6 +127,7 @@ const FORMULAS: Formulas = {
     "--dms-info-line":
       "color-mix(in srgb, var(--ui-color-info-400) 35%, transparent)",
     "--ui-primary": "var(--ui-color-primary-400)",
+    "--ui-secondary": "var(--ui-color-secondary-400)",
     "--ui-success": "var(--ui-color-success-400)",
     "--ui-warning": "var(--ui-color-warning-400)",
     "--ui-error": "var(--ui-color-error-400)",
@@ -217,6 +219,8 @@ const ON_COLOURS = {
 const PUBLIC_FORMULAS = {
   "--ui-primary":
     "Text, icons and rings in the primary color on the default surfaces.",
+  "--ui-secondary":
+    "Text and icons in the secondary color on the default surfaces.",
   "--ui-success": "Text and icons that say success.",
   "--ui-warning": "Text and icons that warn.",
   "--ui-error": "Text and icons that say error.",
