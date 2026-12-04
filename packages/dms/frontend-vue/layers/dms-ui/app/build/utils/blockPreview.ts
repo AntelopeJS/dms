@@ -389,7 +389,10 @@ function declaredSlots(
   const descriptors = readOptionPath(options, dynamic.optionPath);
   if (!Array.isArray(descriptors)) return slots;
   for (const descriptor of descriptors) {
-    const id = isRecord(descriptor) ? descriptor[dynamic.idKey] : undefined;
+    const id =
+      isRecord(descriptor) && Object.hasOwn(descriptor, dynamic.idKey)
+        ? descriptor[dynamic.idKey]
+        : undefined;
     if (isString(id)) slots.add(id);
   }
   return slots;

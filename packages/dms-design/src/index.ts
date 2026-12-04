@@ -15,6 +15,7 @@ export {
   type ColorValue,
 } from "./color";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
+export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export type { DmsLayer, Formulas } from "./formulas";
 export { DesignError, type DesignIssue } from "./design-error";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
