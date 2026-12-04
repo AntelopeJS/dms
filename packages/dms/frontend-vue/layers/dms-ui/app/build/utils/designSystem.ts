@@ -93,6 +93,7 @@ const answerSchema = z.object({
     }),
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
+    componentsCss: z.string(),
   }),
 });
 
@@ -114,7 +115,7 @@ const writtenSchema = z.object({
 });
 const previewSchema = z.object({
   ok: z.literal(true),
-  data: z.object({ values: schemeValues }),
+  data: z.object({ values: schemeValues, componentsCss: z.string() }),
 });
 const paletteSchema = z.object({
   anchor: z.enum(PALETTE_STEPS),
@@ -135,6 +136,8 @@ export interface DesignSnapshot {
   values: DesignValues;
   publicVariables: readonly DesignPublicVariable[];
   hostedFonts: readonly string[];
+  /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
+  componentsCss: string;
 }
 
 type DesignAnswer<T> =
@@ -147,7 +150,8 @@ export function parseDesignAnswer(
   const parsed = z.union([answerSchema, refusalSchema]).safeParse(answer);
   if (!parsed.success) return undefined;
   if (!parsed.data.ok) return parsed.data;
-  const { design, publicVariables, hostedFonts } = parsed.data.data;
+  const { design, publicVariables, hostedFonts, componentsCss } =
+    parsed.data.data;
   return {
     ok: true,
     data: {
@@ -159,6 +163,7 @@ export function parseDesignAnswer(
       values: design.compiled.values,
       publicVariables,
       hostedFonts,
+      componentsCss,
     },
   };
 }
@@ -171,10 +176,10 @@ export function parseWritten(
   return parsed.success ? parsed.data : undefined;
 }
 
-/** What a preview answered: the values the change compiles to, or why it was refused. */
+/** What a preview answered: the values and the surface rules the change compiles to, or why it was refused. */
 export function parsePreview(
   answer: unknown,
-): DesignAnswer<{ values: DesignValues }> | undefined {
+): DesignAnswer<{ values: DesignValues; componentsCss: string }> | undefined {
   const parsed = z.union([previewSchema, refusalSchema]).safeParse(answer);
   return parsed.success ? parsed.data : undefined;
 }

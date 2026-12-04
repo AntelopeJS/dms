@@ -1,4 +1,9 @@
-import { atomClassOf, variantMarkers } from "./markerClass";
+import {
+  atomClassOf,
+  colorMarkers,
+  squareMarker,
+  variantMarkers,
+} from "./markerClass";
 import { EYEBROW_CLASS } from "../utils/eyebrow";
 
 /** Semantic fills that are not the accent: bright steps with the ink the design system chose for each (`--ui-on-<role>`), as the accent fill. */
@@ -101,6 +106,8 @@ export const BADGE_UI = {
     ...SOLID_FILL_COMPOUNDS,
     ...BADGE_SQUARE_COMPOUNDS,
     ...variantMarkers("base", ["solid", "outline", "soft", "subtle"]),
+    ...colorMarkers("base"),
+    squareMarker("base"),
   ],
 
   defaultVariants: {

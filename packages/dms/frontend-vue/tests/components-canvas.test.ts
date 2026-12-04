@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
-import { type FakeDesign, fakeDesign } from "./helpers/mockup-design-backend";
+import {
+  type FakeDesign,
+  fakeComponentsCss,
+  fakeDesign,
+} from "./helpers/mockup-design-backend";
 import {
   flush,
   mockupState,
@@ -13,6 +17,7 @@ import {
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
 let viewer: MountedViewer;
+let isMounted = false;
 let design: FakeDesign;
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
@@ -42,6 +47,7 @@ beforeEach(async () => {
   design = fakeDesign();
   stubMockupRuntime({ design });
   viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
+  isMounted = true;
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
@@ -54,7 +60,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  viewer.unmount();
+  if (isMounted) viewer.unmount();
   vi.unstubAllGlobals();
 });
 
@@ -129,23 +135,45 @@ describe("tuning through Apply to", () => {
   });
 });
 
+function radiusSlider(): HTMLInputElement {
+  const slider = find("[data-dms-tuner-radius] input[type=range]");
+  if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
+  return slider;
+}
+
+async function dragTo(slider: HTMLInputElement, steps: readonly number[]) {
+  slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  for (const step of steps) {
+    slider.value = String(step);
+    slider.dispatchEvent(new Event("input"));
+    vi.runAllTimers();
+    await settle();
+  }
+}
+
+async function release(slider: HTMLInputElement) {
+  slider.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+  vi.runAllTimers();
+  await settle();
+}
+
+const surfaceRules = () =>
+  document.head.querySelector("style[data-dms-design-surface-rules]")
+    ?.textContent ?? null;
+
 describe("a drag of a control", () => {
-  it("writes each value it rests on and undoes them all at once (fails when every write of one drag is an undo of its own)", async () => {
+  it("draws each step on the canvas without writing, then writes the value it ends on once, one undo (fails when every resting step of a drag is a write of its own)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const slider = find("[data-dms-tuner-radius] input[type=range]");
-    if (!(slider instanceof HTMLInputElement)) throw new Error("no radius");
-    slider.dispatchEvent(new PointerEvent("pointerdown"));
-    for (const step of [2, Number(slider.max)]) {
-      slider.value = String(step);
-      slider.dispatchEvent(new Event("input"));
-      vi.runAllTimers();
-      await settle();
-    }
-    slider.dispatchEvent(new PointerEvent("pointerup"));
+    const slider = radiusSlider();
+    await dragTo(slider, [2, Number(slider.max) - 1, Number(slider.max)]);
+    expect(design.writes).toHaveLength(0);
+    expect(design.previews.length).toBeGreaterThan(0);
+
+    await release(slider);
     vi.useRealTimers();
     await settle();
 
-    expect(design.writes).toHaveLength(2);
+    expect(design.writes).toHaveLength(1);
     expect(design.document.theme).toEqual({
       components: { button: { "neutral-outline": { radius: "full" } } },
     });
@@ -158,6 +186,58 @@ describe("a drag of a control", () => {
         find("[data-dms-mockup-undo]")?.getAttribute("aria-disabled") ===
           "true",
     ).toBe(true);
+  });
+
+  it("ends when the pointer is let go outside the slider (fails when a release off the control leaves the drag open and nothing written)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = radiusSlider();
+    await dragTo(slider, [Number(slider.max)]);
+    document.body.dispatchEvent(
+      new PointerEvent("pointerup", { bubbles: true }),
+    );
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await settle();
+
+    expect(design.writes).toHaveLength(1);
+  });
+});
+
+describe("the canvas's atom settings", () => {
+  it("are the rules of the design the editor shows: a drag's preview while it lasts, then the design as written (fails when the canvas draws only what the dashboard's stylesheet holds)", async () => {
+    expect(surfaceRules()).toBe("");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = radiusSlider();
+    await dragTo(slider, [Number(slider.max)]);
+    const dragged = {
+      theme: {
+        components: { button: { "neutral-outline": { radius: "full" } } },
+      },
+      tokens: { base: {}, light: {}, dark: {} },
+    };
+    expect(surfaceRules()).toBe(fakeComponentsCss(dragged));
+
+    await release(slider);
+    vi.useRealTimers();
+    await settle();
+    expect(surfaceRules()).toBe(fakeComponentsCss(design.document));
+    expect(surfaceRules()).toBe(fakeComponentsCss(dragged));
+  });
+
+  it("leave the page once the editor is closed (fails when the surface rules outlive the mode that drew them)", () => {
+    viewer.unmount();
+    isMounted = false;
+    expect(surfaceRules()).toBeNull();
+  });
+});
+
+describe("the shape of a card", () => {
+  it("offers its corner alone, the one setting a card takes (fails when the spacing and text controls show for an atom they cannot change)", async () => {
+    find("[data-dms-design-variant='card:default']")?.click();
+    await settle();
+    expect(find("[data-dms-tuner-radius]")).not.toBeNull();
+    expect(find("[data-dms-tuner-text]")).toBeNull();
+    expect(find("[data-dms-tuner-spacing]")).toBeNull();
   });
 });
 

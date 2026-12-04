@@ -23,6 +23,7 @@ const settings = z.record(z.string(), z.record(z.string(), z.string()));
 const designAnswer = z.object({
   ok: z.literal(true),
   data: z.object({
+    componentsCss: z.string(),
     design: z.object({
       version: z.string(),
       document: z
@@ -34,6 +35,11 @@ const designAnswer = z.object({
         .optional(),
     }),
   }),
+});
+
+const previewAnswer = z.object({
+  ok: z.literal(true),
+  data: z.object({ componentsCss: z.string() }),
 });
 
 const refusal = z.object({
@@ -65,6 +71,11 @@ describe("[unit] mockup design routes, atom settings", function () {
     return designAnswer.parse(answer.data).data.design;
   }
 
+  async function surfaceCss(): Promise<string> {
+    const answer = await served().owner.get(MOCKUP_DESIGN_API);
+    return designAnswer.parse(answer.data).data.componentsCss;
+  }
+
   it("writes an atom setting into theme.json and takes it back with null (fails when the theme patch drops components)", async () => {
     const { owner } = served();
 
@@ -85,6 +96,31 @@ describe("[unit] mockup design routes, atom settings", function () {
     });
     expect(reset.data).to.include({ ok: true });
     expect((await read()).document?.theme.components ?? {}).to.deep.equal({});
+  });
+
+  it("answers the rules of the design's atom settings for the editor's surfaces, and a preview's for a change not written (fails when the editor can only draw the settings design/'s stylesheet holds)", async () => {
+    const { owner } = served();
+    expect(await surfaceCss()).to.equal("");
+
+    await owner.patch(MOCKUP_DESIGN_API, {
+      action: "Round the primary buttons",
+      theme: { components: { button: { primary: { radius: "full" } } } },
+      expectedVersion: (await read()).version,
+    });
+    expect(await surfaceCss()).to.include(
+      '[data-dms-design-surface] :is(.dms-atom--button, [data-dms-atom~="button"]).dms-atom-color--primary { border-radius: calc(infinity * 1px); }',
+    );
+
+    const version = (await read()).version;
+    const preview = previewAnswer.parse(
+      (
+        await owner.post(`${MOCKUP_DESIGN_API}/preview`, {
+          theme: { components: { card: { "*": { radius: "none" } } } },
+        })
+      ).data,
+    );
+    expect(preview.data.componentsCss).to.include("border-radius: 0;");
+    expect((await read()).version).to.equal(version);
   });
 
   it("refuses an atom setting off the closed list and writes nothing (fails when theme.json takes any setting)", async () => {

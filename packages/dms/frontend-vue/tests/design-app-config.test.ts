@@ -139,20 +139,14 @@ describe("ui from the design's atom settings", () => {
     },
     kbd: { slots: { base: "font-mono" } },
   };
-  const tuned = {
-    defaultVariants: { variant: "soft" },
-    compoundVariants: [{ class: { base: "dms-tune-button--all" } }],
-  };
+  const tuned = { defaultVariants: { variant: "soft" } };
 
-  it("puts the settings after the DMS's own compound variants and over its defaults, keeping its slots (fails when the design replaces the DMS theme of the key)", () => {
+  it("puts the settings' defaults over the DMS's, keeping its slots and compound variants (fails when the design replaces the DMS theme of the key)", () => {
     expect(designUi(dms, design({ ui: { button: tuned } }))).toEqual({
       button: {
         slots: { base: "rounded-md" },
         defaultVariants: { size: "md", variant: "soft" },
-        compoundVariants: [
-          { color: "primary", class: "dms-own" },
-          { class: { base: "dms-tune-button--all" } },
-        ],
+        compoundVariants: [{ color: "primary", class: "dms-own" }],
       },
     });
   });
