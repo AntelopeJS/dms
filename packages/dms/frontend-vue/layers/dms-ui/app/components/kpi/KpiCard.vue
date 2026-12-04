@@ -9,6 +9,7 @@ import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 
 import DmsTrendBadge from "../chart/internal/TrendBadge.vue";
 import DmsSparklineChart from "../chart/internal/SparklineChart.vue";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
@@ -41,6 +42,7 @@ interface Props extends DefaultComponentProps {
   /** Topics whose events make the card read `fetchUrl` again. */
   realtimeTopic?: string | string[];
   valueFormat?: ValueFormat;
+  /** ISO 4217 code of an amount; defaults to the project's currency. */
   currencyCode?: string;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
@@ -67,8 +69,9 @@ const props = withDefaults(defineProps<Props>(), {
   showSparkline: false,
   valueFormat: "compact",
   sparklineAccent: "auto",
-  currencyCode: "EUR",
 });
+
+const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
 
 const { locale, t } = useI18n();
 const { processI18n } = useTranslation();
@@ -116,7 +119,7 @@ const formattedParts = computed(() =>
         value.value,
         props.valueFormat,
         locale.value,
-        props.currencyCode,
+        currency.value,
         props.valuePrecision,
       ),
 );
@@ -127,7 +130,7 @@ const previousText = computed(() => {
     previousValue.value,
     props.valueFormat,
     locale.value,
-    props.currencyCode,
+    currency.value,
     props.valuePrecision,
   );
   return t("dms.chart.versus_value", { value: formatted });
