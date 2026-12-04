@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount } from "vue";
 import TunerChanged from "./TunerChanged.vue";
 
 /**
@@ -29,16 +29,44 @@ const fill = computed(
   () => `${((props.index + 1) / Math.max(1, props.count)) * 100}%`,
 );
 
-function press(): void {
+const VALUE_KEYS: ReadonlySet<string> = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
+let release: (() => void) | undefined;
+
+function open(endsOn: readonly string[]): void {
+  if (release) return;
   emit("start");
-  const release = () => {
-    window.removeEventListener("pointerup", release);
-    window.removeEventListener("pointercancel", release);
+  const close = () => {
+    for (const type of endsOn) window.removeEventListener(type, close);
+    release = undefined;
     emit("end");
   };
-  window.addEventListener("pointerup", release);
-  window.addEventListener("pointercancel", release);
+  for (const type of endsOn) window.addEventListener(type, close);
+  release = close;
 }
+
+function press(): void {
+  open(["pointerup", "pointercancel"]);
+}
+
+function key(event: KeyboardEvent): void {
+  if (VALUE_KEYS.has(event.key)) open(["keyup"]);
+}
+
+function blur(): void {
+  release?.();
+}
+
+onBeforeUnmount(blur);
 
 function input(event: Event): void {
   if (!(event.target instanceof HTMLInputElement)) return;
@@ -76,8 +104,8 @@ function input(event: Event): void {
       :aria-label="label"
       :aria-valuetext="readout"
       @pointerdown="press"
-      @keydown="emit('start')"
-      @keyup="emit('end')"
+      @keydown="key"
+      @blur="blur"
       @input="input"
     />
   </label>
