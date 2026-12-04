@@ -430,6 +430,7 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     edits.editing.settle(),
   );
   const edits = useWorkbenchEditing(options, mockup, studio);
+  const canvas = useWorkbenchCanvas(mockup, edits, studio);
   const health = useDesignHealth({
     design: studio.design,
     canvasValues: studio.canvasValues,
@@ -437,17 +438,17 @@ export function useMockupWorkbench(options: WorkbenchOptions) {
     warnings: mockup.warnings,
     mode: studio.mode,
     canvasScheme: studio.canvasScheme,
-    spec: mockup.spec,
-    requestedPage: mockup.requestedPage,
-    openPage: mockup.openPage,
-    selection: edits.editing.selection,
+    focusSpec: (pointer) => {
+      mockup.database.close();
+      canvas.frame.focusWarning({ path: pointer, message: "" });
+    },
   });
   return {
     ...studio,
     ...mockup,
     ...edits,
     health,
-    ...useWorkbenchCanvas(mockup, edits, studio),
+    ...canvas,
   };
 }
 
