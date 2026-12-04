@@ -432,9 +432,10 @@ describe("the Overview while a page is open", () => {
     expect(posted.map(({ type }) => type)).toContain("capture");
   });
 
-  it("answers Space to the page, not to the hidden canvas (fails when the hidden Overview takes the key to pan)", async () => {
+  it("answers Space to the page on screen, which holds the Hand until the key is up, and not to the hidden canvas (fails when Space is left to the browser's own scroll, or the Hand stays on after the key is up)", async () => {
     await openBoard(ALL_HELD);
     await openPage("p2");
+    expect(find("[data-dms-mockup-page-pan]")).toBeNull();
 
     const event = new KeyboardEvent("keydown", {
       code: "Space",
@@ -443,7 +444,16 @@ describe("the Overview while a page is open", () => {
       cancelable: true,
     });
     window.dispatchEvent(event);
+    await flush();
 
-    expect(event.defaultPrevented).toBe(false);
+    expect(event.defaultPrevented).toBe(true);
+    expect(find("[data-dms-mockup-page-pan]")).not.toBeNull();
+
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { code: "Space", key: " " }),
+    );
+    await flush();
+
+    expect(find("[data-dms-mockup-page-pan]")).toBeNull();
   });
 });

@@ -218,7 +218,7 @@ describe("mockup version history: previewing a version", () => {
     );
     expect(find("[data-dms-mockup-overlay]")).toBeNull();
     expect(find("[data-dms-mockup-pin-capture]")).toBeNull();
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("draws the page header of the version, not the current page's, over the previewed blocks (fails when a version is drawn without its header)", async () => {

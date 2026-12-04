@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, type Ref } from "vue";
+import type { CanvasZoomControls } from "../../../components/flow-canvas/canvasCamera";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import {
-  isFieldKey,
   isInspectorEscape,
   matchShortcuts,
   type MockupShortcutId,
@@ -33,8 +34,8 @@ interface ViewerShortcutsOptions {
   closePage: () => void;
   /** Closes the DB explorer, back to the canvas. */
   closeDatabase: () => void;
-  /** Fits the open page's width in the canvas. */
-  fitPage: () => void;
+  /** The open page's zoom, which fit and reset act on while a page shows. */
+  page: () => CanvasZoomControls;
 }
 
 /** What the viewer's shortcuts and its top bar do and share. */
@@ -126,7 +127,10 @@ export function useMockupViewerShortcuts(
     back_to_current: always(history.backToCurrent),
     close_page: always(options.closePage),
     fit_all: always(() =>
-      options.isOverview.value ? overview.fitAll() : options.fitPage(),
+      options.isOverview.value ? overview.fitAll() : options.page().fit(),
+    ),
+    reset_zoom: always(() =>
+      options.isOverview.value ? overview.reset() : options.page().reset(),
     ),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),

@@ -1,4 +1,12 @@
-import { useTemplateRef, watch, type Ref } from "vue";
+import {
+  computed,
+  useTemplateRef,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from "vue";
+import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
+import type { CanvasTool } from "../../../components/flow-canvas/useCanvasTool";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -16,6 +24,7 @@ import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import { currentSketchScheme } from "../../utils/sketch";
 import type { MockupEditing } from "./useMockupEditing";
+import { pageCamera as cameraOfPage } from "./mockupCanvasCameras";
 import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
 import { useMockupPageZoom } from "./useMockupPageZoom";
@@ -28,6 +37,8 @@ interface PageFrameOptions {
   /** The mockup's folder name, which its fixture routes are under. */
   name: string;
   editing: MockupEditing;
+  /** The viewer's tool, whose Hand drags the canvas. */
+  tool: CanvasTool;
   width: Readonly<Ref<MockupWidth>>;
   /** The state the canvas draws. */
   shown: Readonly<Ref<MockupState | undefined>>;
@@ -71,10 +82,11 @@ interface PageFrameOptions {
  * a zoom turned over it. The sketch states picked in the inspector are drawn
  * through it too, so a pick redraws. While Preview is on the frame reports no
  * block layout, so the layout of the page left behind is dropped when the
- * page changes.
+ * page changes. The canvas it scrolls in takes the shared input handler,
+ * without keys, and its camera is the page's zoom with a scroll for a pan.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { editing } = options;
+  const { editing, tool } = options;
   const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
@@ -137,13 +149,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     width: options.width,
     reportedHeight: bridge.height,
   });
-  const pageZoom = useMockupPageZoom({
-    canvas: canvasElement,
-    stage: stageElement,
-    zoom: size.zoom,
-    scale: size.scale,
-    fitScale: size.fitScale,
-  });
+  const { pageZoom, pageCamera, canvasBindings } = usePageCanvas(
+    { canvas: canvasElement, stage: stageElement },
+    options.tool,
+    size,
+  );
 
   watch(
     [
@@ -184,13 +194,15 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   return {
     bridge,
     sketchStates,
-    pageZoom,
+    pageCamera,
+    canvasBindings,
     focusCanvas,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
-    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
+    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
     onCanvasClick(event: MouseEvent): void {
-      if (event.target === event.currentTarget) deselect();
+      if (event.target !== event.currentTarget || tool.isHand.value) return;
+      deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
@@ -202,6 +214,43 @@ export function useMockupPageFrame(options: PageFrameOptions) {
         client,
       ),
   };
+}
+
+/**
+ * The page canvas's zoom and camera, with the shared input handler on it, and
+ * the bindings the canvas takes: the cursor the Hand gives it, and the dots
+ * behind the page.
+ */
+function usePageCanvas(
+  elements: {
+    canvas: Readonly<ShallowRef<HTMLElement | null>>;
+    stage: Readonly<ShallowRef<HTMLElement | null>>;
+  },
+  tool: CanvasTool,
+  size: ReturnType<typeof useMockupFrameSize>,
+) {
+  const pageZoom = useMockupPageZoom({
+    ...elements,
+    zoom: size.zoom,
+    scale: size.scale,
+    fitScale: size.fitScale,
+  });
+  const pageCamera = cameraOfPage(pageZoom, size.scale, elements.canvas);
+  const input = useCanvasInput({
+    target: elements.canvas,
+    camera: pageCamera,
+    tool,
+    hasKeys: false,
+  });
+  const canvasBindings = computed(() => ({
+    class: tool.isHand.value
+      ? input.isPanning.value
+        ? "cursor-grabbing select-none"
+        : "cursor-grab"
+      : undefined,
+    style: size.dotStyle.value,
+  }));
+  return { pageZoom, pageCamera, canvasBindings };
 }
 
 /** The page in view, and the point of its frame's document, under the point `client` of the screen, when the frame is drawn in `stage` at `scale`. */

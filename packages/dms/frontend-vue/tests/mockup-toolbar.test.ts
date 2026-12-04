@@ -18,17 +18,14 @@ import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { measure } = overviewDriver(() => viewer);
+const { measure, camera } = overviewDriver(() => viewer);
 
 const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const pressed = (selector: string) =>
   find(selector)?.getAttribute("aria-pressed");
 const level = () =>
-  Number.parseInt(
-    find("[data-dms-mockup-overview-zoom-level]")?.textContent ?? "",
-    10,
-  );
+  Number.parseInt(find("[data-dms-canvas-zoom-level]")?.textContent ?? "", 10);
 
 async function click(selector: string): Promise<void> {
   defined(find(selector)).click();
@@ -66,22 +63,20 @@ afterEach(() => {
   document.documentElement.classList.remove("dark");
 });
 
-describe("the toolbar of a page in builder mode", () => {
-  async function mountBuilder(): Promise<void> {
-    runtime = stubMockupRuntime({
-      spec: { ...mockupSpec(), title: "Order desk" },
-    });
-    viewer = await mountViewer();
-    await viewer.publish("state", mockupState({ title: "Order desk" }));
-    await viewer.say({ type: "ready" });
-  }
+async function mountBuilder(): Promise<void> {
+  runtime = stubMockupRuntime({
+    spec: { ...mockupSpec(), title: "Order desk" },
+  });
+  viewer = await mountViewer();
+  await viewer.publish("state", mockupState({ title: "Order desk" }));
+  await viewer.say({ type: "ready" });
+}
 
+describe("the toolbar of a page in builder mode", () => {
   it("floats once, centered at the bottom of the canvas, with every control of the design in its groups (fails when the toolbar is drawn twice, sits in a corner, or lacks a control)", async () => {
     await mountBuilder();
 
-    const toolbars = viewer.host.querySelectorAll(
-      "[data-dms-mockup-viewer-toolbar]",
-    );
+    const toolbars = viewer.host.querySelectorAll("[data-dms-canvas-toolbar]");
     expect(toolbars).toHaveLength(1);
     const placed = defined(toolbars[0]);
     for (const centered of [
@@ -92,24 +87,26 @@ describe("the toolbar of a page in builder mode", () => {
     ])
       expect(placed.classList.contains(centered)).toBe(true);
     for (const control of [
-      "undo",
-      "redo",
-      "comment",
-      "theme",
-      "overview-zoom-out",
-      "overview-zoom-level",
-      "overview-zoom-in",
-      "overview-fit",
+      "canvas-tool-pointer",
+      "canvas-tool-hand",
+      "canvas-undo",
+      "canvas-redo",
+      "mockup-comment",
+      "mockup-theme",
+      "canvas-zoom-out",
+      "canvas-zoom-level",
+      "canvas-zoom-in",
+      "canvas-fit",
     ]) {
       expect(
-        toolbars[0]?.querySelector(`[data-dms-mockup-${control}]`),
+        toolbars[0]?.querySelector(`[data-dms-${control}]`),
         control,
       ).not.toBeNull();
     }
     expect(toolbars[0]?.getAttribute("data-dms-mockup-zoom-scope")).toBe(
       "page",
     );
-    expect(find("[data-dms-mockup-topbar] [data-dms-mockup-undo]")).toBeNull();
+    expect(find("[data-dms-mockup-topbar] [data-dms-canvas-undo]")).toBeNull();
     expect(
       find("[data-dms-mockup-topbar] [data-dms-mockup-comment]"),
     ).toBeNull();
@@ -117,23 +114,23 @@ describe("the toolbar of a page in builder mode", () => {
 
   it("undoes and redoes the last edit of the spec, and is off while there is nothing to undo or redo (fails when the buttons are wired to nothing, or stay on with an empty history)", async () => {
     await mountBuilder();
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
-    expect(find("[data-dms-mockup-redo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-redo]")?.hasAttribute("disabled")).toBe(true);
 
     await rename("Sales hub");
     expect(runtime.file.spec.title).toBe("Sales hub");
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(
       false,
     );
 
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     await saved();
     expect(runtime.file.spec.title).toBe("Order desk");
-    expect(find("[data-dms-mockup-redo]")?.hasAttribute("disabled")).toBe(
+    expect(find("[data-dms-canvas-redo]")?.hasAttribute("disabled")).toBe(
       false,
     );
 
-    await click("[data-dms-mockup-redo]");
+    await click("[data-dms-canvas-redo]");
     await saved();
     expect(runtime.file.spec.title).toBe("Sales hub");
   });
@@ -176,6 +173,72 @@ describe("the toolbar of a page in builder mode", () => {
   });
 });
 
+describe("the shared controls of the toolbar on a page", () => {
+  it("holds Comment and the color mode between the history and the zoom, where the view's own controls go (fails when the slot's controls move to an end of the toolbar, or one is dropped)", async () => {
+    await mountBuilder();
+
+    const order = [
+      ...defined(find("[data-dms-canvas-toolbar]")).querySelectorAll("button"),
+    ].map((button) =>
+      [...button.attributes]
+        .map((attribute) => attribute.name)
+        .find((name) => /^data-dms-(?:canvas|mockup)-/.test(name)),
+    );
+
+    expect(order).toEqual([
+      "data-dms-canvas-tool-pointer",
+      "data-dms-canvas-tool-hand",
+      "data-dms-canvas-undo",
+      "data-dms-canvas-redo",
+      "data-dms-mockup-comment",
+      "data-dms-mockup-theme",
+      "data-dms-canvas-zoom-out",
+      "data-dms-canvas-zoom-level",
+      "data-dms-canvas-zoom-in",
+      "data-dms-canvas-fit",
+    ]);
+  });
+
+  it("resets the zoom to 100% from its level, and names the key of it (fails when the level is a label, or resets the other view's zoom)", async () => {
+    await mountBuilder();
+    const before = level();
+
+    await click("[data-dms-canvas-zoom-out]");
+    expect(level()).toBeLessThan(before);
+    await click("[data-dms-canvas-zoom-level]");
+
+    expect(level()).toBe(100);
+    expect(
+      find("[data-dms-canvas-zoom-level]")
+        ?.closest("[data-tooltip]")
+        ?.getAttribute("data-tooltip-kbds"),
+    ).toBe('["Shift","0"]');
+  });
+
+  it("undoes on the key for it and redoes on the same key with Shift, as the buttons do (fails when the keys are not wired to the history the buttons walk)", async () => {
+    await mountBuilder();
+    await rename("Sales hub");
+    expect(runtime.file.spec.title).toBe("Sales hub");
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true }),
+    );
+    await saved();
+    expect(runtime.file.spec.title).toBe("Order desk");
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "z",
+        metaKey: true,
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+    await saved();
+    expect(runtime.file.spec.title).toBe("Sales hub");
+  });
+});
+
 describe("the toolbar of the explorer", () => {
   const HOME = { name: "demo" };
 
@@ -188,41 +251,51 @@ describe("the toolbar of the explorer", () => {
     await mountExplorer();
 
     expect(
-      viewer.host.querySelectorAll("[data-dms-mockup-viewer-toolbar]"),
+      viewer.host.querySelectorAll("[data-dms-canvas-toolbar]"),
     ).toHaveLength(1);
     expect(
-      find("[data-dms-mockup-viewer-toolbar]")?.getAttribute(
+      find("[data-dms-canvas-toolbar]")?.getAttribute(
         "data-dms-mockup-zoom-scope",
       ),
     ).toBe("overview");
     expect(
-      find("[data-dms-mockup-viewer-toolbar]")?.classList.contains("bottom-4"),
+      find("[data-dms-canvas-toolbar]")?.classList.contains("bottom-4"),
     ).toBe(true);
   });
 
   it("zooms the Overview in and out by a step, and fit brings every page back in view (fails when the buttons zoom the hidden page, or fit keeps the chosen zoom)", async () => {
     await mountExplorer();
-    await click("[data-dms-mockup-overview-fit]");
+    await click("[data-dms-canvas-fit]");
     const fitted = level();
 
-    await click("[data-dms-mockup-overview-zoom-in]");
+    await click("[data-dms-canvas-zoom-in]");
     expect(level()).toBeGreaterThan(fitted);
 
-    await click("[data-dms-mockup-overview-zoom-out]");
+    await click("[data-dms-canvas-zoom-out]");
     expect(level()).toBe(fitted);
 
-    await click("[data-dms-mockup-overview-zoom-out]");
+    await click("[data-dms-canvas-zoom-out]");
     expect(level()).toBeLessThan(fitted);
 
-    await click("[data-dms-mockup-overview-fit]");
+    await click("[data-dms-canvas-fit]");
     expect(level()).toBe(fitted);
+  });
+
+  it("resets the Overview's zoom to 100% from its level (fails when the level resets the page's zoom, or the Overview's stays where it was)", async () => {
+    await mountExplorer();
+    expect(level()).not.toBe(100);
+
+    await click("[data-dms-canvas-zoom-level]");
+
+    expect(level()).toBe(100);
+    expect(camera().zoom).toBe(1);
   });
 
   it("has nothing to undo or redo in the Overview, and arms the Comment tool on its pages (fails when undo is on over a mockup nobody edits, or the Overview cannot be commented on)", async () => {
     await mountExplorer();
 
-    expect(find("[data-dms-mockup-undo]")?.hasAttribute("disabled")).toBe(true);
-    expect(find("[data-dms-mockup-redo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
+    expect(find("[data-dms-canvas-redo]")?.hasAttribute("disabled")).toBe(true);
 
     await click("[data-dms-mockup-comment]");
 

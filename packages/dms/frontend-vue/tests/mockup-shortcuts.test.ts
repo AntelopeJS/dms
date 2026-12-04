@@ -485,8 +485,8 @@ describe("tooltips with the keys", () => {
     expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
     expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);
     expect(menuKeys("dms.mockup.shortcuts_title")).toEqual(["?"]);
-    expect(shown.get("dms.mockup.undo")).toEqual(["Ctrl", "Z"]);
-    expect(shown.get("dms.mockup.redo")).toEqual(["Ctrl", "Shift", "Z"]);
+    expect(shown.get("dms.flow_canvas.undo")).toEqual(["Ctrl", "Z"]);
+    expect(shown.get("dms.flow_canvas.redo")).toEqual(["Ctrl", "Shift", "Z"]);
     expect(
       viewer.host
         .querySelector("[data-dms-mockup-comment]")
@@ -538,7 +538,7 @@ describe("tooltips with the keys", () => {
         ?.getAttribute("data-tooltip-kbds");
     expect(toolbar("[data-dms-mockup-move-up]")).toBe('["⌥","↑"]');
     expect(toolbar("[data-dms-mockup-duplicate]")).toBe('["⌘","D"]');
-    expect(toolbar("[data-dms-mockup-undo]")).toBe('["⌘","Z"]');
-    expect(toolbar("[data-dms-mockup-redo]")).toBe('["⌘","⇧","Z"]');
+    expect(toolbar("[data-dms-canvas-undo]")).toBe('["⌘","Z"]');
+    expect(toolbar("[data-dms-canvas-redo]")).toBe('["⌘","⇧","Z"]');
   });
 });

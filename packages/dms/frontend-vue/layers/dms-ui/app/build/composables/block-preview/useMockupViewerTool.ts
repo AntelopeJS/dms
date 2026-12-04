@@ -1,109 +1,65 @@
-import { computed, ref, watch, type Ref } from "vue";
+import { watch, type Ref } from "vue";
 import { useEventListener } from "@vueuse/core";
-import { isFieldKey } from "../../utils/mockupShortcuts";
+import {
+  isControlKey,
+  isFieldKey,
+} from "../../../components/flow-canvas/canvasKeys";
+import {
+  useCanvasTool,
+  type CanvasToolName,
+} from "../../../components/flow-canvas/useCanvasTool";
 
 /** The toolbar's tools a left click on the canvas uses: Select picks and edits, Hand drags the view. The Comment tool is the pins' own `isPlacing`. */
-export type MockupViewerTool = "pointer" | "hand";
+export type MockupViewerTool = CanvasToolName;
 
 interface ViewerToolOptions {
   /** Whether the Comment tool is armed: arming it puts the tool back to Select, and choosing a tool disarms it. */
   isPlacing: Ref<boolean>;
-  /** Whether holding Space turns the Hand on: on the Overview alone, since Space scrolls an open page down, and never under the DB explorer. */
+  /** Whether holding Space turns the Hand on: never under the DB explorer. */
   isActive: Readonly<Ref<boolean>>;
-}
-
-/** A drag of the Hand on a scroll container, where the pointer was last. */
-interface ScrollDrag {
-  pointerId: number;
-  x: number;
-  y: number;
-}
-
-/** Whether a key pressed on `target` is a button's or a link's own, which Space presses. */
-function isControlKey(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element && target.closest("button, a[href]") !== null
-  );
 }
 
 /**
  * The viewer's tool, one for the Overview and the page, kept when the canvas
- * switches between them. Select, Hand and Comment are one exclusive set.
- * On the Overview, holding Space outside a field, a button or a link turns
- * the Hand on while it is held, whatever the tool. On the page, the Hand's left drag scrolls the canvas through
- * `canvasBindings`, bound on the scroll container; the Overview pans its camera
- * itself, reading `isHand`.
+ * switches between them: the shared canvas tool, which the canvases' input
+ * handler reads to drag the view, with the Comment tool beside it. Select,
+ * Hand and Comment are one exclusive set. Holding Space outside a field, a
+ * button or a link turns the Hand on while it is held, whatever the tool: the
+ * viewer's window listener is the only one that does, since the canvases'
+ * input handler runs without keys.
  */
 export function useMockupViewerTool(options: ViewerToolOptions) {
-  const tool = ref<MockupViewerTool>("pointer");
-  const isSpaceHeld = ref(false);
-  const drag = ref<ScrollDrag>();
-  const isHand = computed(() => tool.value === "hand" || isSpaceHeld.value);
+  const canvasTool = useCanvasTool();
+  const { tool, isSpaceHeld } = canvasTool;
 
   watch(options.isPlacing, (isArmed) => {
     if (isArmed) tool.value = "pointer";
   });
 
+  watch(options.isActive, (isActive) => {
+    if (!isActive) isSpaceHeld.value = false;
+  });
+
   function onSpace(event: KeyboardEvent): void {
-    if (!options.isActive.value) return;
     if (event.code !== "Space") return;
-    if (event.type === "keyup") isSpaceHeld.value = false;
+    const isRelease = event.type === "keyup";
+    if (isRelease) isSpaceHeld.value = false;
+    if (!options.isActive.value) return;
     if (isFieldKey(event.target) || isControlKey(event.target)) return;
     event.preventDefault();
-    isSpaceHeld.value = event.type === "keydown";
+    isSpaceHeld.value = !isRelease;
   }
 
   useEventListener("keydown", onSpace);
   useEventListener("keyup", onSpace);
   useEventListener("blur", () => (isSpaceHeld.value = false));
 
-  function onDown(event: PointerEvent): void {
-    if (!isHand.value || event.button !== 0) return;
-    if (!(event.currentTarget instanceof HTMLElement)) return;
-    event.preventDefault();
-    event.currentTarget.focus({ preventScroll: true });
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.value = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-  }
-  function onMove(event: PointerEvent): void {
-    const from = drag.value;
-    if (!from || from.pointerId !== event.pointerId) return;
-    if (!(event.currentTarget instanceof HTMLElement)) return;
-    event.currentTarget.scrollLeft -= event.clientX - from.x;
-    event.currentTarget.scrollTop -= event.clientY - from.y;
-    drag.value = { ...from, x: event.clientX, y: event.clientY };
-  }
-  function onUp(event: PointerEvent): void {
-    if (drag.value?.pointerId === event.pointerId) drag.value = undefined;
-  }
-
   return {
-    tool,
-    isSpaceHeld,
-    /** Whether a left drag pans: the Hand is chosen, or Space is held. */
-    isHand,
+    ...canvasTool,
     /** Chooses Select or Hand, which disarms the Comment tool. */
     choose(next: MockupViewerTool): void {
-      tool.value = next;
+      canvasTool.choose(next);
       options.isPlacing.value = false;
     },
-    /** The cursor and the pointer handlers to bind on the scroll container the Hand drags. */
-    canvasBindings: computed(() => ({
-      class: isHand.value
-        ? drag.value
-          ? "cursor-grabbing select-none"
-          : "cursor-grab"
-        : undefined,
-      onPointerdown: onDown,
-      onPointermove: onMove,
-      onPointerup: onUp,
-      onPointercancel: onUp,
-    })),
   };
 }
-
-export type MockupViewerToolState = ReturnType<typeof useMockupViewerTool>;

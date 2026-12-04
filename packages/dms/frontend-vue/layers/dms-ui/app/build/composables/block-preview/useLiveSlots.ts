@@ -1,10 +1,12 @@
 import { ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
+import type {
+  CanvasView,
+  ViewportSize,
+} from "../../../components/flow-canvas/canvasCamera";
 import {
   assignSlots,
   wantedLivePages,
-  type OverviewCamera,
   type OverviewFrame,
-  type ViewportSize,
 } from "../../utils/mockupOverview";
 import type { OverviewCaptures } from "./useOverviewCaptures";
 
@@ -51,7 +53,7 @@ interface LiveSlotPages {
 export function useLiveSlots(
   isOpen: Readonly<Ref<boolean>>,
   { frames, picked, captured }: LiveSlotPages,
-  camera: Readonly<Ref<OverviewCamera>>,
+  camera: Readonly<Ref<CanvasView>>,
   isMoving: Readonly<Ref<boolean>>,
   viewport: SlotViewport,
 ) {
