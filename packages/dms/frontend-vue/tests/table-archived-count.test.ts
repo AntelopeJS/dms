@@ -1,6 +1,7 @@
 /**
- * The caption count of the archive: a default agreeing with no noun, in
- * every locale, and a table view's own label naming its rows.
+ * The caption count of the archive: a default reading after the caption
+ * ("Invoices 13 archived"), in every locale, and a table view's own label
+ * naming its rows.
  *
  * @packageDocumentation
  */
@@ -27,19 +28,30 @@ function translator(locale: "en" | "fr") {
 }
 
 describe("formatArchivedCount", () => {
-  it("counts the archive without agreeing with a noun", () => {
-    expect(formatArchivedCount(translator("en"), 13, "13")).toBe(
-      "Archived: 13",
-    );
+  it("reads after the caption, without agreeing with a noun", () => {
+    expect(formatArchivedCount(translator("en"), 13, "13")).toBe("13 archived");
     expect(formatArchivedCount(translator("fr"), 13, "13")).toBe(
-      "Archives : 13",
+      "13 aux archives",
+    );
+  });
+
+  it("reads the same for one archived row", () => {
+    expect(formatArchivedCount(translator("en"), 1, "1")).toBe("1 archived");
+    expect(formatArchivedCount(translator("fr"), 1, "1")).toBe(
+      "1 aux archives",
     );
   });
 
   it("keeps the formatted count", () => {
     expect(formatArchivedCount(translator("en"), 1200, "1,200")).toBe(
-      "Archived: 1,200",
+      "1,200 archived",
     );
+  });
+
+  it("keeps a label that restores the old wording", () => {
+    expect(
+      formatArchivedCount(translator("en"), 13, "13", "Archived: {count}"),
+    ).toBe("Archived: 13");
   });
 
   it("names the rows with the table view's own key, pluralized", () => {
