@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import type { SketchScheme } from "../../utils/sketch";
 import {
   MOCKUP_PAGE_CAPTURES_SUFFIX,
   mockupEndpoint,
@@ -34,8 +35,10 @@ const SEED_TIMEOUT_MS = 8_000;
 /** How many times an image is sent, over the captures that follow it, before it is dropped: a server that refuses it for good would be asked for it again at every capture. */
 const MAX_ATTEMPTS = 3;
 
-/** An image of a page, waiting to be kept on the server. */
+/** An image of a page in one scheme, waiting to be kept on the server. */
 interface Upload {
+  page: string;
+  scheme: SketchScheme;
   key: string;
   image: Blob;
   height?: number;
@@ -52,7 +55,7 @@ interface Upload {
  * the answer came, or failed, or {@link SEED_TIMEOUT_MS} passed, so the
  * Overview draws live only the pages the server had no capture of.
  *
- * Each image the Overview captures is sent once, a page at a time, in the
+ * Each image the Overview captures is sent once, a page and scheme at a time, in the
  * background: a failed send is tried again when the next image is sent, at
  * most {@link MAX_ATTEMPTS} times, and none holds up the canvas. A send
  * outlives the Overview.
@@ -79,10 +82,14 @@ export function usePersistedCaptures(name: string) {
   });
   onBeforeUnmount(() => clearTimeout(timeout));
 
-  async function put(
-    page: string,
-    { key, image, height, blocks }: Upload,
-  ): Promise<boolean> {
+  async function put({
+    page,
+    scheme,
+    key,
+    image,
+    height,
+    blocks,
+  }: Upload): Promise<boolean> {
     try {
       await $authFetch(
         mockupEndpoint(
@@ -92,6 +99,7 @@ export function usePersistedCaptures(name: string) {
         {
           method: "PUT",
           body: {
+            scheme,
             key,
             ...(height !== undefined && { height }),
             ...(blocks && { blocks }),
@@ -112,12 +120,12 @@ export function usePersistedCaptures(name: string) {
     try {
       let pass = [...waiting];
       while (pass.length > 0) {
-        for (const [page, upload] of pass) {
-          if (waiting.get(page) !== upload) continue;
-          const isKept = await put(page, upload);
+        for (const [slot, upload] of pass) {
+          if (waiting.get(slot) !== upload) continue;
+          const isKept = await put(upload);
           upload.attempts += 1;
-          if (waiting.get(page) !== upload) continue;
-          if (isKept || upload.attempts >= MAX_ATTEMPTS) waiting.delete(page);
+          if (waiting.get(slot) !== upload) continue;
+          if (isKept || upload.attempts >= MAX_ATTEMPTS) waiting.delete(slot);
         }
         pass = [...waiting].filter(([, upload]) => upload.attempts === 0);
       }
@@ -130,18 +138,26 @@ export function usePersistedCaptures(name: string) {
     /** Whether the server's captures were read, or could not be, or took too long. */
     isSettled,
     /**
-     * Sends the capture of `page`, unless the server holds it. It replaces
-     * the one of that page still waiting, and has every waiting one tried
-     * again.
+     * Sends the capture of `page` in `scheme`, unless the server holds it. It
+     * replaces the one of that page and scheme still waiting, and has every
+     * waiting one tried again.
      */
     send: (
       page: string,
+      scheme: SketchScheme,
       key: string,
       image: Blob,
       drawn: { height?: number; blocks?: PreviewBlockRect[] },
     ): void => {
       if (isCapturePersisted(name, page, key)) return;
-      waiting.set(page, { key, image, ...drawn, attempts: 0 });
+      waiting.set(JSON.stringify([page, scheme]), {
+        page,
+        scheme,
+        key,
+        image,
+        ...drawn,
+        attempts: 0,
+      });
       drain().catch(() => undefined);
     },
   };

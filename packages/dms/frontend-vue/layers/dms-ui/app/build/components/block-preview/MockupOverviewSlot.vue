@@ -9,6 +9,7 @@ import {
 } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import type { OverviewReport } from "../../composables/block-preview/useMockupOverview";
+import type { PageDrawing } from "../../utils/mockupPageDrawing";
 import { usePreviewFrame } from "../../composables/block-preview/usePreviewFrame";
 import {
   previewInspectMessage,
@@ -22,7 +23,7 @@ import type {
 } from "../../utils/mockup";
 import {
   mockupNavigation,
-  mockupPageRender,
+  mockupSchemeRender,
   mockupRenderScope,
   withRenderData,
 } from "../../utils/mockupFrame";
@@ -53,7 +54,7 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
  * a blank frame, a half-drawn one, or the page it drew before, over the new
  * frame: the frame's image shows meanwhile, and the live drawing that replaces
  * it is the same page. Once the page is drawn for
- * `captureKey`, and while the camera rests, a page that `wantsCapture` has
+ * `drawing.key`, and while the camera rests, a page that `wantsCapture` has
  * its preview draw it to an image, which the slot hands up; a capture the
  * iframe was asked to draw another page during is dropped, since it may show
  * that page. The pointer never reaches the iframe: the canvas pans and
@@ -78,10 +79,8 @@ const props = defineProps<{
   realData: boolean;
   /** The frame's height, in the page's own pixels. */
   height: number;
-  /** What `page` is drawn from, which a capture of it is current for. */
-  captureKey: string;
-  /** Whether `page` has no capture for `captureKey` yet, nor a failed try. */
-  wantsCapture: boolean;
+  /** The scheme `page` is drawn in, the key a capture of it is current for, and whether it has none yet; a background drawing is invisible. */
+  drawing: PageDrawing;
   /** Whether the camera is moving: a capture waits for it to rest. */
   isMoving: Readonly<Ref<boolean>>;
   /** Whether the Overview is on screen: while it is not, the slot keeps its iframe and the page it holds, and draws and captures nothing until it is. */
@@ -142,7 +141,7 @@ function reset(): void {
 
 const drawTimeout = useTimeoutFn(
   () => {
-    if (asked && props.wantsCapture) {
+    if (asked && props.drawing.wantsCapture) {
       emit("captureFailed", asked.page, asked.key);
     }
   },
@@ -159,16 +158,16 @@ async function sync(): Promise<void> {
   const render = renders;
   const tree = mockupDataTree(page, props.realData);
   const scope = mockupRenderScope(page.id, undefined, props.realData, tree);
-  asked = { page: page.id, key: props.captureKey, render, scope };
+  asked = { page: page.id, key: props.drawing.key, render, scope };
   drawTimeout.start();
   const read = await fixturesForRender(batches, page, undefined, reportFailure);
   if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
   bridge.post({
-    ...withRenderData(mockupPageRender(page, tree, navigation.value), {
-      scope,
-      fixtures,
-    }),
+    ...withRenderData(
+      mockupSchemeRender(props.drawing.scheme, page, tree, navigation.value),
+      { scope, fixtures },
+    ),
     renderId: render,
   });
   bridge.post(previewInspectMessage(true));
@@ -217,9 +216,9 @@ function askCapture(): void {
     isCapturing ||
     !props.isActive ||
     props.isMoving.value ||
-    !props.wantsCapture ||
+    !props.drawing.wantsCapture ||
     shown?.page !== props.page.id ||
-    shown.key !== props.captureKey
+    shown.key !== props.drawing.key
   ) {
     return;
   }
@@ -243,7 +242,13 @@ function askCapture(): void {
 }
 
 watch(
-  [() => props.page, () => props.realData, () => props.captureKey, navigation],
+  [
+    () => props.page,
+    () => props.realData,
+    () => props.drawing.key,
+    () => props.drawing.scheme,
+    navigation,
+  ],
   syncWhenActive,
 );
 watch(
@@ -255,8 +260,8 @@ watch(
 watch(
   [
     drawn,
-    () => props.captureKey,
-    () => props.wantsCapture,
+    () => props.drawing.key,
+    () => props.drawing.wantsCapture,
     () => props.isMoving.value,
     () => props.isActive,
   ],
@@ -274,13 +279,13 @@ watch(bridge.height, (height) => {
     ref="frame"
     :key="src"
     class="bg-default pointer-events-none block rounded-md border-0 will-change-transform"
-    :class="{ invisible: !isDrawn }"
+    :class="{ invisible: !isDrawn || drawing.isBackground }"
     :src="src"
     :style="{ width: `${OVERVIEW_FRAME_WIDTH}px`, height: `${height}px` }"
     :title="t('dms.mockup.thumbnail_title', { name: page.title })"
     tabindex="-1"
     aria-hidden="true"
-    :data-drawn="isDrawn ? page.id : undefined"
+    :data-drawn="isDrawn && !drawing.isBackground ? page.id : undefined"
     data-dms-mockup-overview-preview
   />
 </template>

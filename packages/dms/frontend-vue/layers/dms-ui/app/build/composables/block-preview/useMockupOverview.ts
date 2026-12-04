@@ -21,6 +21,7 @@ import type {
 } from "../../utils/mockup";
 import {
   mockupCaptures,
+  shownCapture,
   type CapturedLayout,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
@@ -47,6 +48,8 @@ import {
 } from "../../utils/mockupOverviewSections";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import { pageForest } from "../../utils/mockupPageTree";
+import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
+import { currentSketchScheme } from "../../utils/sketch";
 import type { ClientPoint } from "./useMockupPins";
 import {
   useOverviewCaptures,
@@ -121,6 +124,8 @@ export interface MockupOverview {
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
   captures: Readonly<Ref<PageCaptures>>;
+  /** What the live frame of `page` is to draw: the scheme, the key its capture is current for, and whether it is wanted; a background drawing is of the scheme the dashboard is not in, which the frame never shows. */
+  drawingOf: (page: string) => PageDrawing;
   /** Whether the page has no capture for `key`, and no failed try for it. */
   needsCapture: (page: string, key: string) => boolean;
   /** Keeps the image the live frame of `page` drew for `key`. */
@@ -270,7 +275,9 @@ function usePageReports(options: OverviewOptions) {
           .map((page) => ({
             id: page.id,
             height:
-              heights.value.get(page.id) ?? captured.value.get(page.id)?.height,
+              heights.value.get(page.id) ??
+              shownCapture(captured.value, page.id, currentSketchScheme())
+                ?.height,
           })),
       })),
     );
@@ -282,7 +289,9 @@ function usePageReports(options: OverviewOptions) {
       const frame = frames.value.find((entry) => entry.id === page.id);
       if (!frame) return [];
       const blocks =
-        layouts.value.get(page.id) ?? captured.value.get(page.id)?.blocks ?? [];
+        layouts.value.get(page.id) ??
+        shownCapture(captured.value, page.id, currentSketchScheme())?.blocks ??
+        [];
       return [
         { page, blocks, width: frame.rect.width, height: frame.rect.height },
       ];
@@ -308,7 +317,7 @@ function usePageReports(options: OverviewOptions) {
   };
 }
 
-/** What the live slots are handed out by: where each frame sits, which is picked, and which still need an image. */
+/** What the live slots are handed out by: where each frame sits, which is picked, which still need an image, and which lack the other scheme's. */
 interface LiveSlotPages {
   frames: ComputedRef<OverviewFrame[]>;
   picked: Readonly<Ref<string | undefined>>;
@@ -331,6 +340,13 @@ interface LiveSlotPages {
  * camera once it rests. While the overview is closed, a page is open and the
  * slots stay as they are too, iframes booted and all, so coming back to the
  * overview draws no boot; they follow the camera again once it opens.
+ *
+ * Once no page needs an image in the scheme the dashboard is in, and the
+ * camera rests, the slots the pages above leave free draw the pages with no
+ * image in the other scheme, hidden, and capture them
+ * ({@link OverviewCaptures.prefetch}), so that switching the scheme shows
+ * every image at once. They come before the pages in view, which show the
+ * same image the live frame would, and after the picked page.
  */
 function useLiveSlots(
   isOpen: Readonly<Ref<boolean>>,
@@ -340,6 +356,7 @@ function useLiveSlots(
   viewport: Viewport,
 ) {
   const slots = ref<(string | undefined)[]>([]);
+  const background = shallowRef<ReadonlySet<string>>(new Set());
   const booted = shallowRef<ReadonlySet<number>>(new Set());
   watch(
     [
@@ -352,6 +369,7 @@ function useLiveSlots(
       picked,
       captured.captures,
       captured.keys,
+      captured.otherKeys,
       captured.failed,
       captured.isSettled,
     ],
@@ -369,15 +387,40 @@ function useLiveSlots(
           return key !== undefined && captured.needsCapture(id, key);
         },
       });
+      const isIdle = !frames.value.some(({ id }) => {
+        const key = captured.keys.value.get(id);
+        return key !== undefined && captured.needsCapture(id, key);
+      });
+      const prefetched = isIdle
+        ? captured.prefetch.value.filter((id) => id !== picked.value)
+        : [];
       const capacity = Math.min(LIVE_FRAMES, booted.value.size + 1);
-      const next = assignSlots(slots.value, wanted, capacity);
+      const next = assignSlots(
+        slots.value,
+        [
+          ...new Set([
+            ...wanted.filter((id) => id === picked.value),
+            ...prefetched,
+            ...wanted,
+          ]),
+        ],
+        capacity,
+      );
       if (next.some((id, index) => id !== slots.value[index])) {
         slots.value = next;
+      }
+      const hidden = new Set(prefetched.filter((id) => next.includes(id)));
+      if (
+        hidden.size !== background.value.size ||
+        [...hidden].some((id) => !background.value.has(id))
+      ) {
+        background.value = hidden;
       }
     },
   );
   return {
     slots,
+    background,
     booted: (slot: number) => {
       if (!booted.value.has(slot)) {
         booted.value = new Set(booted.value).add(slot);
@@ -519,7 +562,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     if (!isShown) picked.value = undefined;
   });
   const captured = useOverviewCaptures(options, drawnOf);
-  const { slots, booted } = useLiveSlots(
+  const { slots, background, booted } = useLiveSlots(
     isOpen,
     { frames, picked, captured },
     camera,
@@ -549,6 +592,16 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     ),
     captureKeys: captured.keys,
     captures: captured.captures,
+    drawingOf: (page) => {
+      const key = captured.keys.value.get(page);
+      return pageDrawing({
+        scheme: currentSketchScheme(),
+        key,
+        otherKey: captured.otherKeys.value.get(page),
+        isBackground: background.value.has(page),
+        needsCapture: key !== undefined && captured.needsCapture(page, key),
+      });
+    },
     needsCapture: captured.needsCapture,
     capture: captured.capture,
     captureFailed: captured.captureFailed,

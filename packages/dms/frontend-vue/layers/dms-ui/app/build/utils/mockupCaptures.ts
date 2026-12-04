@@ -9,11 +9,16 @@ import type {
 import { parseBlockRects } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
-import { mockupPageRender } from "./mockupFrame";
+import { mockupSchemeRender } from "./mockupFrame";
 import { mockupDataTree } from "./mockupRealData";
+import { currentSketchScheme, type SketchScheme } from "./sketch";
 
-/** The image of a page of a mockup, drawn once by the page's live preview. */
+/** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
 export interface PageCapture {
+  /** The page the image shows. */
+  page: string;
+  /** The dashboard's color scheme the page was drawn in. */
+  scheme: SketchScheme;
   /** What drew the page, as {@link captureKey} names it: a page whose key is another is out of date. */
   key: string;
   /** An object URL of the image, WebP where the browser encodes it. */
@@ -30,14 +35,64 @@ export interface CapturedLayout {
   blocks?: PreviewBlockRect[];
 }
 
-/** The captures of a mockup by page id. */
+/** The captures of a mockup: one per page and scheme, which {@link captureOf}, {@link findCapture} and {@link shownCapture} read. */
 export type PageCaptures = ReadonlyMap<string, PageCapture>;
+
+/** The scheme the dashboard is not in. */
+export function otherScheme(scheme: SketchScheme): SketchScheme {
+  return scheme === "light" ? "dark" : "light";
+}
+
+function slotOf(page: string, scheme: SketchScheme): string {
+  return `${scheme}:${page}`;
+}
+
+/** The capture of `page` taken in `scheme`, stale or not; undefined while it has none. */
+export function captureOf(
+  captures: PageCaptures,
+  page: string,
+  scheme: SketchScheme,
+): PageCapture | undefined {
+  return captures.get(slotOf(page, scheme));
+}
+
+/**
+ * The capture of `page` drawn from `key`, in either scheme: a page that
+ * names its own theme draws the same in both, so one capture serves both.
+ */
+export function findCapture(
+  captures: PageCaptures,
+  page: string,
+  key: string,
+): PageCapture | undefined {
+  return (["light", "dark"] as const)
+    .map((scheme) => captureOf(captures, page, scheme))
+    .find((capture) => capture?.key === key);
+}
+
+/**
+ * The image a frame shows for `page` while the dashboard is in `scheme`: the
+ * capture drawn from `key` when there is one, else the one taken in `scheme`,
+ * else the other scheme's, out of date but better than a blank frame.
+ */
+export function shownCapture(
+  captures: PageCaptures,
+  page: string,
+  scheme: SketchScheme,
+  key?: string,
+): PageCapture | undefined {
+  return (
+    (key === undefined ? undefined : findCapture(captures, page, key)) ??
+    captureOf(captures, page, scheme) ??
+    captureOf(captures, page, otherScheme(scheme))
+  );
+}
 
 /** The sidebar every page is drawn in, which is the same for all of them and so says nothing of one. */
 const NO_NAVIGATION: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 2;
+const CAPTURE_VERSION = 3;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent
@@ -47,7 +102,8 @@ const CAPTURE_VERSION = 2;
  * frame follows when the page names none. Another page changing, or the
  * pages' order or titles, leaves the key as it was; changing the page
  * itself, its theme or locale, its fixtures, Real data, or the viewer's
- * language for a page that names none, does not. It is short, and made of
+ * language for a page that names none, does not. `scheme` is the one the
+ * dashboard is in, which a page that names no theme is drawn in. It is short, and made of
  * letters, digits and dashes, so the server keeps it as the name of what its
  * image was drawn from.
  */
@@ -55,13 +111,19 @@ export function captureKey(
   page: MockupPageState,
   realData: boolean,
   locale: string,
+  scheme: SketchScheme = currentSketchScheme(),
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
+      mockupSchemeRender(
+        scheme,
+        page,
+        mockupDataTree(page, realData),
+        NO_NAVIGATION,
+      ),
     ]),
   )}`;
 }
@@ -86,25 +148,34 @@ export function mockupCaptures(name: string): Readonly<Ref<PageCaptures>> {
   return storeOf(name);
 }
 
-/** The capture of `page` of the mockup `name`, stale or not; undefined while it has none. */
+/** The capture of `page` of the mockup `name` taken in `scheme`, stale or not; undefined while it has none. */
 export function pageCapture(
   name: string,
   page: string,
+  scheme: SketchScheme,
 ): PageCapture | undefined {
-  return storeOf(name).value.get(page);
+  return captureOf(storeOf(name).value, page, scheme);
 }
 
-/** Keeps `image` as the capture of `page` of the mockup `name`, drawn from `key` at the height and with the blocks of `drawn`, and releases the image it replaces. */
+/** What {@link storePageCapture} keeps: `image` as the capture of `page` in `scheme`, drawn from `key` at the height and with the blocks it carries. */
+export interface TakenCapture extends CapturedLayout {
+  page: string;
+  scheme: SketchScheme;
+  key: string;
+  image: Blob;
+}
+
+/** Keeps `taken` as the capture of its page of the mockup `name` in its scheme, and releases the image it replaces. */
 export function storePageCapture(
   name: string,
-  page: string,
-  key: string,
-  image: Blob,
-  drawn: CapturedLayout = {},
+  { page, scheme, key, image, ...drawn }: TakenCapture,
 ): void {
   const store = storeOf(name);
-  const replaced = store.value.get(page);
-  store.value = new Map(store.value).set(page, {
+  const slot = slotOf(page, scheme);
+  const replaced = store.value.get(slot);
+  store.value = new Map(store.value).set(slot, {
+    page,
+    scheme,
     key,
     url: URL.createObjectURL(image),
     ...drawn,
@@ -117,10 +188,12 @@ export function keepPageCaptures(name: string, pages: Iterable<string>): void {
   const store = stores.get(name);
   if (!store) return;
   const kept = new Set(pages);
-  const gone = [...store.value].filter(([page]) => !kept.has(page));
+  const gone = [...store.value].filter(([, { page }]) => !kept.has(page));
   if (!gone.length) return;
   for (const [, { url }] of gone) URL.revokeObjectURL(url);
-  store.value = new Map([...store.value].filter(([page]) => kept.has(page)));
+  store.value = new Map(
+    [...store.value].filter(([, { page }]) => kept.has(page)),
+  );
 }
 
 /** Whether this tab holds the capture of a page of any mockup. */
@@ -163,39 +236,60 @@ export function releaseCaptureUpload(
 const IMAGE_DATA_URL = /^data:image\/(?:webp|png);base64,/;
 
 /**
- * The captures `GET /captures` answered, by page id. An entry whose key or
- * image is not a string, whose image is not a WebP or PNG data URL, or whose
- * blocks are not all a path and a box, is left out, so a page nothing sound
- * is known of is drawn live as if it had no capture.
+ * One capture as `GET /captures` answers it, for `page` in `scheme`; undefined
+ * when its key or image is not a string, its image is not a WebP or PNG data
+ * URL, or its blocks are not all a path and a box.
+ */
+function parseSeededCapture(
+  page: string,
+  scheme: SketchScheme,
+  entry: JsonValue | undefined,
+): PageCapture | undefined {
+  if (!isObjectValue(entry)) return undefined;
+  const { key, src, height, blocks } = entry;
+  if (!isString(key) || !isString(src) || !IMAGE_DATA_URL.test(src)) {
+    return undefined;
+  }
+  const drawn = blocks === undefined ? undefined : parseBlockRects(blocks);
+  if (blocks !== undefined && drawn === undefined) return undefined;
+  return {
+    page,
+    scheme,
+    key,
+    url: src,
+    ...(isNumber(height) &&
+      Number.isFinite(height) &&
+      height >= 0 && { height }),
+    ...(drawn && { blocks: drawn }),
+  };
+}
+
+/**
+ * The captures `GET /captures` answered, by page id and scheme. An entry that
+ * {@link parseSeededCapture} refuses is left out, so a page nothing sound is
+ * known of is drawn live as if it had no capture.
  */
 export function parseSeededCaptures(
   value: JsonValue | undefined,
-): Map<string, PageCapture> {
+): PageCaptures {
   const captures = new Map<string, PageCapture>();
   if (!isObjectValue(value)) return captures;
-  for (const [page, entry] of Object.entries(value)) {
-    if (!isObjectValue(entry)) continue;
-    const { key, src, height, blocks } = entry;
-    if (!isString(key) || !isString(src) || !IMAGE_DATA_URL.test(src)) continue;
-    const drawn = blocks === undefined ? undefined : parseBlockRects(blocks);
-    if (blocks !== undefined && drawn === undefined) continue;
-    captures.set(page, {
-      key,
-      url: src,
-      ...(isNumber(height) &&
-        Number.isFinite(height) &&
-        height >= 0 && { height }),
-      ...(drawn && { blocks: drawn }),
-    });
+  for (const [page, schemes] of Object.entries(value)) {
+    if (!isObjectValue(schemes)) continue;
+    for (const scheme of ["light", "dark"] as const) {
+      const capture = parseSeededCapture(page, scheme, schemes[scheme]);
+      if (capture) captures.set(slotOf(page, scheme), capture);
+    }
   }
   return captures;
 }
 
 /**
  * What the server holds of each mockup's pages as far as this browser session
- * knows, by mockup and page: the key of the capture it holds.
+ * knows, by mockup: the page and key of each capture it holds, whatever the
+ * scheme, since a key names its scheme.
  */
-const persisted = new Map<string, Map<string, string>>();
+const persisted = new Map<string, Set<string>>();
 
 /** Whether the server holds the capture of `page` of the mockup `name` for `key`. */
 export function isCapturePersisted(
@@ -203,7 +297,7 @@ export function isCapturePersisted(
   page: string,
   key: string,
 ): boolean {
-  return persisted.get(name)?.get(page) === key;
+  return persisted.get(name)?.has(JSON.stringify([page, key])) ?? false;
 }
 
 /** Records that the server holds the capture of `page` of the mockup `name` for `key`. */
@@ -212,9 +306,9 @@ export function markCapturePersisted(
   page: string,
   key: string,
 ): void {
-  const pages = persisted.get(name) ?? new Map<string, string>();
-  pages.set(page, key);
-  persisted.set(name, pages);
+  const held = persisted.get(name) ?? new Set<string>();
+  held.add(JSON.stringify([page, key]));
+  persisted.set(name, held);
 }
 
 /** The mockups whose captures were read from the server in this session. */
@@ -227,18 +321,15 @@ export function hasSeededCaptures(name: string): boolean {
 
 /**
  * Keeps the captures the server held for the mockup `name`, but for a page
- * this browser captured since it asked: a capture taken here is never
- * replaced by one read later. What is kept is what the server holds.
+ * and scheme this browser captured since it asked: a capture taken here is
+ * never replaced by one read later. What is kept is what the server holds.
  */
-export function seedPageCaptures(
-  name: string,
-  captures: ReadonlyMap<string, PageCapture>,
-): void {
+export function seedPageCaptures(name: string, captures: PageCaptures): void {
   const store = storeOf(name);
   const next = new Map(store.value);
-  for (const [page, capture] of captures) {
-    markCapturePersisted(name, page, capture.key);
-    if (!next.has(page)) next.set(page, capture);
+  for (const [slot, capture] of captures) {
+    markCapturePersisted(name, capture.page, capture.key);
+    if (!next.has(slot)) next.set(slot, capture);
   }
   store.value = next;
   seeded.add(name);
