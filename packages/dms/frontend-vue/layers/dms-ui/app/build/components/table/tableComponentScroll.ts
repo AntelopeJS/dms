@@ -1,9 +1,11 @@
 import { computed, ref, useTemplateRef } from "vue";
 import { useElementSize } from "@vueuse/core";
 import type { Data, TableProps } from "./Table.types";
+import { cssLength } from "../../utils/renderSafety";
 
 export function useTableComponentScroll<T extends Data>(props: TableProps<T>) {
-  const hasScrollArea = computed(() => !!props.maxHeight);
+  const maxHeight = computed(() => cssLength(props.maxHeight));
+  const hasScrollArea = computed(() => !!maxHeight.value);
   const isScrolled = ref(false);
 
   const onTableScroll = (event: Event) => {
@@ -24,7 +26,7 @@ export function useTableComponentScroll<T extends Data>(props: TableProps<T>) {
       tableHeadHeight.value > 0 ? `${tableHeadHeight.value}px` : undefined,
   }));
   const tableRootStyle = computed(() => ({
-    maxHeight: props.maxHeight,
+    maxHeight: maxHeight.value,
     "--dms-table-viewport":
       tableViewportWidth.value > 0
         ? `${tableViewportWidth.value}px`
