@@ -9,9 +9,12 @@ export const STEPS = [
 
 const NUXT_UI_NEUTRAL_PALETTE = "old-neutral";
 
+export function paletteTokens(palette: string): string {
+  return palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
+}
+
 export function paletteStep(palette: string, step: number): string {
-  const name = palette === "neutral" ? NUXT_UI_NEUTRAL_PALETTE : palette;
-  return `--color-${name}-${step}`;
+  return `--color-${paletteTokens(palette)}-${step}`;
 }
 
 const SCHEMES: readonly CssBlock[] = ["light", "dark"];
