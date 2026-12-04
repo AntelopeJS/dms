@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf, itemsOf, textOf } from "../mcp-bridge.mjs";
+import { selectOnCanvas } from "./design-system/canvas.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -182,18 +183,6 @@ const onScreen = (page, selector) =>
       () => true,
       () => false,
     );
-
-/**
- * Selects what `selector` names on the Components canvas, wherever the camera is: the click is dispatched on the
- * element, as a card or a cell off screen takes no click at a point, then the camera eases onto the selection.
- *
- * @param {Page} page
- * @param {string} selector
- */
-async function selectOnCanvas(page, selector) {
-  await page.locator(selector).dispatchEvent("click", undefined, { timeout: MODE_TIMEOUT_MS });
-  await onScreen(page, selector);
-}
 
 /** The title of the To create card on the Components canvas. */
 const CARD_TITLE = '[data-dms-component-card="to_create"] [data-dms-component-card-title]';
