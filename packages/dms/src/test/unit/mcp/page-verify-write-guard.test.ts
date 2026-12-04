@@ -46,9 +46,27 @@ async function verdictsOf(
 }
 
 describe("[unit] page_verify write guard", () => {
+  it("lets only the two feed paths through, whole: a write whose path merely ends like one, or names one in its query, stays held back (fails when the feed exception matches a suffix or the query)", async () => {
+    const crafted = [
+      { method: "POST", path: "/api/mockup/desk/spec/x/events/feed" },
+      { method: "POST", path: "/other/api/mockup/desk/events/feed" },
+      {
+        method: "PUT",
+        path: "/api/mockup/desk/spec?next=/api/mockup/desk/events/feed",
+      },
+      { method: "POST", path: "/api/mockup/Desk/events/feed" },
+      { method: "POST", path: "/api/mockup/desk/events/feed/extra" },
+    ];
+
+    const { verdicts, guard } = await verdictsOf(crafted);
+
+    expect(verdicts).to.deep.equal(crafted.map(() => "held"));
+    expect(guard.writes).to.have.length(crafted.length);
+  });
+
   it("lets the mockup viewer attach its event feeds, which write nothing, and holds back a real write (fails when the viewer compared against a mockup never receives its state)", async () => {
     const { verdicts, guard } = await verdictsOf([
-      { method: "POST", path: "/api/mockup/desk/events/feed" },
+      { method: "POST", path: "/api/mockup/desk/events/feed?viewer=1" },
       { method: "POST", path: "/api/mockup/events/created/feed" },
       { method: "POST", path: "/api/realtime/feed/close" },
       { method: "POST", path: "/api/mockup/desk/annotations" },
