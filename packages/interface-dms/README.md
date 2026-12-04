@@ -62,8 +62,8 @@ export class SalesPage extends PageController("sales", {
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/interface-api`                 | `~0.3.5`  | `0.3.5`     |
 | `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
-| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.2`     |
-| `@antelopejs/interface-data-api`            | `~0.8.2`  | `0.8.2`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
+| `@antelopejs/interface-data-api`            | `~0.8.2`  | `0.8.3`     |
 | `@antelopejs/interface-database`            | `~0.4.5`  | `0.4.5`     |
 | `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.10` | `0.1.10`    |
