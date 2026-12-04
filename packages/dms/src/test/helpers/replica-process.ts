@@ -6,7 +6,10 @@ import { join, resolve } from "node:path";
 import { bin } from "@antelopejs/core/package.json";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { setTimeout } from "node:timers/promises";
-import { HARNESS_MODULES } from "./harness-modules";
+import {
+  HARNESS_MODULES,
+  UNREACHABLE_CLIENT_BASE_URL,
+} from "./harness-modules";
 
 const MODULE_ROOT = resolve(__dirname, "../../..");
 const PROVIDERS = join(MODULE_ROOT, ".antelope/cache/@antelopejs");
@@ -65,7 +68,7 @@ function projectConfig(
       dms: {
         source: { type: "local", path: MODULE_ROOT },
         config: {
-          clientBaseUrl: "http://localhost:3001",
+          clientBaseUrl: UNREACHABLE_CLIENT_BASE_URL,
           auth: { jwtSecret: SECRET },
           htmlRender: { serviceSecret: SECRET },
           frontend: { bootstrapSecret: SECRET },

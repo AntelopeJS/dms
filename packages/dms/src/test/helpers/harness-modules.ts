@@ -12,3 +12,10 @@ export const HARNESS_MODULES = {
 
 /** The MongoDB server the harness runs its in-memory replica sets on. */
 export const MONGO_BINARY_VERSION = "8.0.8";
+
+/**
+ * The dashboard origin the harness hands the module. Nothing can answer it: fetch refuses port 1
+ * before it connects, so a render request fails whatever runs on the machine, such as a developer's
+ * own dashboard on the default port.
+ */
+export const UNREACHABLE_CLIENT_BASE_URL = "http://127.0.0.1:1";
