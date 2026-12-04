@@ -428,7 +428,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
             v-bind="canvasBindings"
             data-dms-mockup-canvas
-            @click="viewerTool.isHand.value || onCanvasClick($event)"
+            @click="onCanvasClick"
           >
             <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
             <div v-show="pages.length" class="mx-auto" :style="boxStyle">
@@ -495,14 +495,15 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           <MockupToolbar
             v-if="pages.length && !database.isOpen.value"
             v-model:placing="pins.isPlacing.value"
-            v-model:tool="viewerTool.tool.value"
             class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
             :can-undo="editor.canUndo.value && canEdit"
             :can-redo="editor.canRedo.value && canEdit"
             :is-overview="isOverview"
             :overview="overview"
             :page="pageCamera"
-            :is-space-held="viewerTool.isSpaceHeld.value"
+            :tool="viewerTool.tool.value"
+            :is-hand="viewerTool.isHand.value"
+            @choose="viewerTool.choose"
             @undo="shortcuts.undo"
             @redo="shortcuts.redo"
           />

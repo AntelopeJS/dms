@@ -31,14 +31,16 @@ const props = defineProps<{
   overview: MockupOverview;
   /** The open page's zoom. */
   page: CanvasZoomControls;
-  /** Whether Space is held, which turns the Hand on for that time. */
-  isSpaceHeld: boolean;
+  /** The tool chosen, which the viewer keeps. */
+  tool: MockupViewerTool;
+  /** Whether the Hand is on: chosen, or Space held. */
+  isHand: boolean;
 }>();
 const isPlacing = defineModel<boolean>("placing", { required: true });
-const tool = defineModel<MockupViewerTool>("tool", { required: true });
 const emit = defineEmits<{
   undo: [];
   redo: [];
+  choose: [tool: MockupViewerTool];
 }>();
 
 const { t } = useI18n();
@@ -52,11 +54,9 @@ const fitLabel = computed(() =>
 );
 const isDark = computed(() => currentSketchScheme() === "dark");
 
-/** Chooses Select or Hand, which disarms the Comment tool; the toolbar reports no tool while Comment is armed. */
+/** The toolbar reports no tool while Comment is armed, and the viewer's `choose` disarms Comment. */
 function choose(next: CanvasToolName | undefined): void {
-  if (next === undefined) return;
-  tool.value = next;
-  isPlacing.value = false;
+  if (next !== undefined) emit("choose", next);
 }
 
 /** Switches the dashboard's color mode through the color-mode store Nuxt UI shares, which the dashboard keeps as the user's preference, and which redraws the page in the other theme. */
@@ -69,7 +69,7 @@ function toggleTheme(): void {
   <CanvasToolbar
     :camera="camera"
     :tool="isPlacing ? undefined : tool"
-    :is-space-held="isSpaceHeld"
+    :is-hand="isHand"
     :can-undo="canUndo"
     :can-redo="canRedo"
     :fit-label="fitLabel"

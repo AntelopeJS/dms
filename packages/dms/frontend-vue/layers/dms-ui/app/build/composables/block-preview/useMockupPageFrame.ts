@@ -86,7 +86,7 @@ interface PageFrameOptions {
  * without keys, and its camera is the page's zoom with a scroll for a pan.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { editing } = options;
+  const { editing, tool } = options;
   const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
@@ -199,9 +199,10 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     focusCanvas,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
-    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
+    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
     onCanvasClick(event: MouseEvent): void {
-      if (event.target === event.currentTarget) deselect();
+      if (event.target !== event.currentTarget || tool.isHand.value) return;
+      deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */

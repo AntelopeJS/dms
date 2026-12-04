@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { createApp, defineComponent, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useMockupViewerTool } from "../layers/dms-ui/app/build/composables/block-preview/useMockupViewerTool";
 import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 import { defined } from "./helpers/defined";
 import {
@@ -10,7 +12,12 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import { CUSTOMERS } from "./helpers/mockup-entities";
+import {
+  mountOverviewViewer,
+  overviewDriver,
+  overviewPages,
+} from "./helpers/mockup-overview";
 
 let viewer: MountedViewer;
 
@@ -150,6 +157,41 @@ describe("the Hand in the Overview", () => {
     expect(chosen()).toEqual(["canvas-tool-pointer"]);
   });
 
+  it("drops the Hand when Space is released after a page or the DB explorer took the Overview's place (fails when the release is ignored while the Overview is hidden, so the Hand sticks on)", async () => {
+    const release = async () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", { key: " ", code: "Space" }),
+      );
+      await flush();
+    };
+    await mountOverview();
+
+    await press(" ", { code: "Space" });
+    find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await flush();
+    expect(overview()).toBeNull();
+    await release();
+    await press("Escape");
+    expect(overview()).not.toBeNull();
+    expect(chosen()).toEqual(["canvas-tool-pointer"]);
+
+    await viewer.publish(
+      "state",
+      mockupState({ pages: overviewPages(5), entities: [CUSTOMERS] }),
+    );
+    await press(" ", { code: "Space" });
+    await click(
+      '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
+    );
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    await release();
+    await press("Escape");
+    expect(find("[data-dms-mockup-database]")).toBeNull();
+    expect(chosen()).toEqual(["canvas-tool-pointer"]);
+  });
+
   it("leaves Space to a focused button, which it presses (fails when holding Space swallows the key of a button)", async () => {
     await mountOverview();
     const button = defined(find("[data-dms-canvas-undo]"));
@@ -203,5 +245,39 @@ describe("the tool keys in the shortcuts table", () => {
         "current",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("the viewer tool's Space on its own", () => {
+  async function holdSpaceThenDeactivate() {
+    const isActive = ref(true);
+    const host = document.createElement("div");
+    let tool: ReturnType<typeof useMockupViewerTool> | undefined;
+    const app = createApp(
+      defineComponent({
+        setup() {
+          tool = useMockupViewerTool({ isPlacing: ref(false), isActive });
+          return () => null;
+        },
+      }),
+    );
+    app.mount(host);
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: " ", code: "Space" }),
+    );
+    expect(tool?.isHand.value).toBe(true);
+    isActive.value = false;
+    return { tool: defined(tool), unmount: () => app.unmount() };
+  }
+
+  it("drops the Hand when Space is released after the view went inactive (fails when the release is ignored while inactive, so the Hand sticks on)", async () => {
+    const { tool, unmount } = await holdSpaceThenDeactivate();
+
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { key: " ", code: "Space" }),
+    );
+
+    expect(tool.isHand.value).toBe(false);
+    unmount();
   });
 });

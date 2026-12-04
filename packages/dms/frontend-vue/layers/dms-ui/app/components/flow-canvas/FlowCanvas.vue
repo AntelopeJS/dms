@@ -312,7 +312,7 @@ defineExpose(flow);
         <CanvasToolbar
           :camera="camera"
           :tool="canvasTool.tool.value"
-          :is-space-held="canvasTool.isSpaceHeld.value"
+          :is-hand="canvasTool.isHand.value"
           :can-undo="canUndo"
           :can-redo="canRedo"
           @update:tool="chooseTool"

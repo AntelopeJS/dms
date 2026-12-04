@@ -16,8 +16,8 @@ import { useCanvasKeyLabels } from "./useCanvasKeyLabels";
 const props = defineProps<{
   /** What the zoom buttons read and drive. */
   camera: CanvasZoomControls;
-  /** Whether Space is held, which turns the Hand on for that time. */
-  isSpaceHeld: boolean;
+  /** Whether the Hand is on: chosen, or Space held. */
+  isHand: boolean;
   /** Whether there is something to undo; undo and redo show only when this or `canRedo` is given. */
   canUndo?: boolean;
   /** Whether there is something to redo. */
@@ -39,8 +39,7 @@ const { keysOf } = useCanvasKeyLabels();
 const slots = useSlots();
 
 const percent = computed(() => zoomPercent(props.camera.zoom.value));
-const isHand = computed(() => tool.value === "hand" || props.isSpaceHeld);
-const isPointer = computed(() => !isHand.value && tool.value === "pointer");
+const isPointer = computed(() => !props.isHand && tool.value === "pointer");
 const hasHistory = computed(
   () => props.canUndo !== undefined || props.canRedo !== undefined,
 );

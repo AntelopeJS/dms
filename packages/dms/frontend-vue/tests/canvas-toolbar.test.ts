@@ -10,6 +10,7 @@ import { flush, stubMockupRuntime } from "./helpers/mockup-runtime";
 interface Props {
   zoom?: number;
   tool?: CanvasToolName | undefined;
+  /** Space held: the owner's `useCanvasTool` turns the Hand on for that time. */
   isSpaceHeld?: boolean;
   canUndo?: boolean;
   canRedo?: boolean;
@@ -49,7 +50,7 @@ async function mountToolbar(props: Props = {}) {
           "onUpdate:tool": (next: CanvasToolName | undefined) => {
             tool.value = next;
           },
-          isSpaceHeld: props.isSpaceHeld ?? false,
+          isHand: tool.value === "hand" || (props.isSpaceHeld ?? false),
           canUndo: props.canUndo,
           canRedo: props.canRedo,
           fitLabel: props.fitLabel,
