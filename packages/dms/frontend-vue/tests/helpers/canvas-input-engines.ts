@@ -30,7 +30,6 @@ import {
 /** Where the chrome of a canvas is: the shared toolbar and minimap, and the ones each engine drew before. */
 const CHROME = [
   "[data-dms-canvas-chrome]",
-  "[data-dms-mockup-viewer-toolbar]",
   ".vue-flow__controls",
   ".vue-flow__minimap",
 ].join(", ");
@@ -159,9 +158,7 @@ export async function mountPageCanvas(): Promise<MountedCanvas> {
     );
   };
   defined(
-    viewer.host.querySelector<HTMLElement>(
-      "[data-dms-canvas-zoom-in], [data-dms-mockup-overview-zoom-in]",
-    ),
+    viewer.host.querySelector<HTMLElement>("[data-dms-canvas-zoom-in]"),
   ).click();
   await flush();
   const room = range();

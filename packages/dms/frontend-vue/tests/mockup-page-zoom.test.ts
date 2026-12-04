@@ -139,15 +139,15 @@ const zoomControls = () =>
   viewer.host.querySelector<HTMLElement>('[data-dms-mockup-zoom-scope="page"]');
 const percent = () =>
   zoomControls()
-    ?.querySelector("[data-dms-mockup-overview-zoom-level]")
+    ?.querySelector("[data-dms-canvas-zoom-level]")
     ?.textContent?.trim();
 
 async function clickZoom(control: "in" | "out" | "fit"): Promise<void> {
   zoomControls()
     ?.querySelector<HTMLElement>(
       control === "fit"
-        ? "[data-dms-mockup-overview-fit]"
-        : `[data-dms-mockup-overview-zoom-${control}]`,
+        ? "[data-dms-canvas-fit]"
+        : `[data-dms-canvas-zoom-${control}]`,
     )
     ?.click();
   await flush();
@@ -209,14 +209,17 @@ describe("zooming the page with the wheel", () => {
     expect(scaleNow()).toBeLessThan(zoomedIn);
   });
 
-  it("leaves a plain wheel to the canvas's own scroll (fails when the wheel alone zooms or is swallowed)", async () => {
+  it("scrolls the canvas by a plain wheel turn without zooming, and keeps the browser from scrolling the dashboard under it (fails when the wheel alone zooms, or is left to the browser)", async () => {
+    scroll.top = 100;
+
     const event = await wheelOnCanvas({
-      deltaY: -20,
+      deltaY: 40,
       clientX: 700,
       clientY: 300,
     });
 
-    expect(event.defaultPrevented).toBe(false);
+    expect(event.defaultPrevented).toBe(true);
+    expect(scroll.top).toBe(140);
     expect(scaleNow()).toBe(FITTED);
     expect(percent()).toBe(`${Math.round(FITTED * 100)}%`);
   });
@@ -232,29 +235,34 @@ describe("zooming the page with the wheel", () => {
   });
 });
 
-describe("a page in builder mode cannot be panned", () => {
-  it("swallows a horizontal wheel turn, a horizontal swipe and a Shift and wheel turn, which the canvas would scroll sideways, and leaves its scroll where it was (fails when a horizontal gesture reaches the canvas's own scroll)", async () => {
+describe("a page in builder mode pans by the wheel", () => {
+  it("scrolls the canvas sideways by a horizontal wheel turn, a horizontal swipe and a Shift and wheel turn, each the way the fingers move it (fails when a horizontal gesture is swallowed or scrolls the other way)", async () => {
     scroll.left = 30;
 
     const horizontal = await wheelOnCanvas({ deltaX: 80, deltaY: 0 });
+    expect(scroll.left).toBe(110);
     const swipe = await wheelOnCanvas({ deltaX: -60, deltaY: 10 });
+    expect(scroll.left).toBe(50);
+    expect(scroll.top).toBe(10);
     const shifted = await wheelOnCanvas({ shiftKey: true, deltaY: 120 });
+    expect(scroll.left).toBe(170);
+    expect(scroll.top).toBe(10);
 
-    expect(horizontal.defaultPrevented).toBe(true);
-    expect(swipe.defaultPrevented).toBe(true);
-    expect(shifted.defaultPrevented).toBe(true);
-    expect(scroll.left).toBe(30);
+    for (const event of [horizontal, swipe, shifted]) {
+      expect(event.defaultPrevented).toBe(true);
+    }
   });
 
-  it("leaves a vertical wheel turn to the canvas, so a long page scrolls down, and a mostly vertical swipe too (fails when every wheel turn is swallowed)", async () => {
+  it("scrolls a long page down by a vertical wheel turn and a mostly vertical swipe, and keeps both from the browser (fails when a vertical turn is left to the browser, which scrolls the dashboard under the canvas)", async () => {
     const down = await wheelOnCanvas({ deltaY: 120 });
     const diagonal = await wheelOnCanvas({ deltaX: 5, deltaY: 90 });
 
-    expect(down.defaultPrevented).toBe(false);
-    expect(diagonal.defaultPrevented).toBe(false);
+    expect(down.defaultPrevented).toBe(true);
+    expect(diagonal.defaultPrevented).toBe(true);
+    expect(scroll).toEqual({ left: 5, top: 210 });
   });
 
-  it("clips the canvas sideways and not down, so a page wider than it is never panned, and gives the toolbar room at the bottom (fails when the canvas scrolls sideways, is padded for the old corner controls, or is clipped down)", () => {
+  it("clips the canvas sideways without a scrollbar and not down, and gives the toolbar room at the bottom (fails when the canvas shows a sideways scrollbar, is padded for the old corner controls, or is clipped down)", () => {
     const classes = canvas().classList;
 
     expect(classes.contains("overflow-x-hidden")).toBe(true);
@@ -263,7 +271,7 @@ describe("a page in builder mode cannot be panned", () => {
     expect(classes.contains("pb-24")).toBe(true);
   });
 
-  it("still zooms with Ctrl and the wheel, which sets the scroll to keep the point under the pointer, and with the buttons and the fit (fails when swallowing the horizontal gestures takes the zoom with them)", async () => {
+  it("still zooms with Ctrl and the wheel, which sets the scroll to keep the point under the pointer, and with the buttons and the fit (fails when panning by the wheel takes the zoom with it)", async () => {
     const zoomed = await wheelOnCanvas({
       ctrlKey: true,
       deltaX: 30,

@@ -78,13 +78,13 @@ describe("the Pages / Database switch of the top bar", () => {
 
   it("hides the bottom toolbar while the explorer shows, and brings it back with the pages (fails when the toolbar floats over the explorer)", async () => {
     await mount({ entities: ENTITIES });
-    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
+    expect(find("[data-dms-canvas-toolbar]")).not.toBeNull();
 
     await click(DATABASE_SEGMENT);
-    expect(find("[data-dms-mockup-viewer-toolbar]")).toBeNull();
+    expect(find("[data-dms-canvas-toolbar]")).toBeNull();
 
     await click(PAGES_SEGMENT);
-    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
+    expect(find("[data-dms-canvas-toolbar]")).not.toBeNull();
   });
 
   it("closes the explorer when the state on screen loses its data model (fails when the explorer stays over a mockup with nothing to explore)", async () => {

@@ -27,7 +27,6 @@ import {
   SIDE_PANEL_ROOM_CLASS,
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
-import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
@@ -70,10 +69,10 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * A page opened from the Overview shows a ✕, which, as Escape once nothing
  * else takes it, goes back to it; each page opened is a new entry of the
  * browser's history. A page fits the canvas's width until it is zoomed, with
- * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
- * never pans sideways. The toolbar's Hand drags the view and picks nothing
- * (`useMockupViewerTool`). Preview hands every click to the page
- * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; the
+ * wheel pans it, sideways too once it is wider than the canvas. The toolbar's
+ * Hand drags the view and picks nothing (`useMockupViewerTool`). Preview hands
+ * every click to the page (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
@@ -237,7 +236,7 @@ const pins = useMockupPins({
 });
 const viewerTool = useMockupViewerTool({
   isPlacing: pins.isPlacing,
-  isActive: computed(() => isOverview.value && !database.isOpen.value),
+  isActive: computed(() => !database.isOpen.value),
 });
 const { isPreviewing, mode } = useMockupToolModes({
   name: props.name,
@@ -292,7 +291,7 @@ const shortcuts = useMockupViewerShortcuts({
   chooseTool: viewerTool.choose,
   closePage,
   closeDatabase: database.close,
-  fitPage: () => pageZoom.fit(),
+  page: () => pageCamera,
 });
 
 const activation = useMockupViewerActivation({
@@ -310,7 +309,8 @@ const activation = useMockupViewerActivation({
 const {
   bridge,
   sketchStates,
-  pageZoom,
+  pageCamera,
+  canvasBindings,
   focusCanvas,
   frameWidth,
   frameHeight,
@@ -324,6 +324,7 @@ const {
 } = useMockupPageFrame({
   name: props.name,
   editing,
+  tool: viewerTool,
   width,
   shown,
   pages,
@@ -425,8 +426,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             ref="canvas"
             tabindex="-1"
             class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
-            v-bind="viewerTool.canvasBindings.value"
-            :style="dotGridStyle()"
+            v-bind="canvasBindings"
             data-dms-mockup-canvas
             @click="viewerTool.isHand.value || onCanvasClick($event)"
           >
@@ -488,7 +488,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :settings="settings"
             :navigation-title="title"
             :data-mode="choice"
-            :is-hand="viewerTool.isHand.value"
+            :tool="viewerTool"
             @open="openPage"
           />
           <MockupToolbar
@@ -500,8 +500,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :can-redo="editor.canRedo.value && canEdit"
             :is-overview="isOverview"
             :overview="overview"
-            :page="pageZoom"
-            :page-scale="() => scale"
+            :page="pageCamera"
             :is-space-held="viewerTool.isSpaceHeld.value"
             @undo="shortcuts.undo"
             @redo="shortcuts.redo"

@@ -1,5 +1,4 @@
 import { nextTick, type Ref, type ShallowRef } from "vue";
-import { useEventListener } from "@vueuse/core";
 import type { PreviewZoomMessage } from "../../utils/blockPreviewMessages";
 import {
   zoomAt,
@@ -28,12 +27,14 @@ interface PageZoomOptions {
   fitScale: Readonly<Ref<number>>;
 }
 
-/** What zooms the page view: the wheel and the pinch, over the canvas or the preview, and the buttons and the shortcut. */
+/** What zooms the page view: the shared input handler's wheel and pinch over the canvas, the preview's forwarded pinch, and the buttons and the shortcuts. */
 export interface MockupPageZoom {
   /** Zooms by `factor` around a point of the screen, or the middle of the canvas. */
   zoomBy: (factor: number, client?: ClientPoint) => void;
   /** One step in or out, around the middle of the canvas. */
   step: (direction: 1 | -1) => void;
+  /** Zooms to 100%, around the middle of the canvas. */
+  reset: () => void;
   /** Fits the frame's width in the canvas again, and follows the canvas from then on. */
   fit: () => void;
   /** Zooms by the wheel turn the preview forwarded, around the pointer it was over. */
@@ -46,14 +47,8 @@ interface PageCanvasView {
   origin: CanvasView;
 }
 
-/** Whether a wheel turn or a swipe moves the canvas sideways: a page is never panned, only scrolled down and zoomed. */
-function isHorizontal(event: WheelEvent): boolean {
-  return event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
-}
-
 /**
- * The page view's zoom, around a point: the page keeps its vertical scroll,
- * but is never panned sideways, so the frame's origin is placed by the
+ * The page view's zoom, around a point: the frame's origin is placed by the
  * canvas's centring and its scroll offsets, and a zoom that keeps the point
  * under the pointer still sets them once the frame has the new size. The zoom
  * is the shared canvas zoom: its bounds, its wheel factor, and {@link zoomAt}.
@@ -105,27 +100,10 @@ export function useMockupPageZoom(options: PageZoomOptions): MockupPageZoom {
     zoomTo(options.scale.value * factor, client && toViewport(client));
   }
 
-  useEventListener(
-    options.canvas,
-    "wheel",
-    (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) {
-        if (isHorizontal(event)) event.preventDefault();
-        return;
-      }
-      event.preventDefault();
-      const size = view()?.size ?? { width: 0, height: 0 };
-      zoomBy(wheelZoomFactor(wheelPixels(event, size).y), {
-        x: event.clientX,
-        y: event.clientY,
-      });
-    },
-    { passive: false },
-  );
-
   return {
     zoomBy,
     step: (direction) => zoomTo(options.scale.value * ZOOM_STEP ** direction),
+    reset: () => zoomTo(1),
     fit: () => {
       options.zoom.value = undefined;
     },

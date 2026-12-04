@@ -286,7 +286,7 @@ describe("picking an item of a list block", () => {
     });
     expect(others).toEqual(spec().pages[0]?.tree.slice(1));
 
-    find("[data-dms-mockup-undo]")?.click();
+    find("[data-dms-canvas-undo]")?.click();
     expect(await written()).toEqual(spec());
   });
 

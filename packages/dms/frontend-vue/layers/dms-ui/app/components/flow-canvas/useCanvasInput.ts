@@ -18,7 +18,7 @@ import { wheelIntent } from "./canvasWheel";
 import type { CanvasTool } from "./useCanvasTool";
 
 /** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
-export const MIDDLE_BUTTON = 1;
+const MIDDLE_BUTTON = 1;
 
 /** Marks the toolbar and the minimap drawn over a canvas, whose wheel, drag and gesture never reach the canvas's camera. */
 export const CANVAS_CHROME_SELECTOR = "[data-dms-canvas-chrome]";
