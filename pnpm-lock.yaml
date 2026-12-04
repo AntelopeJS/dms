@@ -444,7 +444,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/core':
-        specifier: ~1.25.3
+        specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.18
@@ -535,7 +535,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@antelopejs/core':
-        specifier: ~1.25.3
+        specifier: ~1.25.0
         version: 1.25.3(mocha@12.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.11.18
