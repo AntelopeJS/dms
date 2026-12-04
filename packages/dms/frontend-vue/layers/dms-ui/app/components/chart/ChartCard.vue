@@ -8,6 +8,7 @@ import {
 import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
 
 import DmsTrendBadge from "./internal/TrendBadge.vue";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import {
   ABSENT_VALUE_TEXT,
@@ -40,6 +41,7 @@ interface Props extends DefaultComponentProps {
   periodScope?: string;
   realtimeTopic?: string | string[];
   valueFormat?: ValueFormat;
+  /** ISO 4217 code of an amount; defaults to the project's currency. */
   currencyCode?: string;
   valuePrecision?: ValuePrecision;
   showDelta?: boolean;
@@ -67,8 +69,9 @@ const props = withDefaults(defineProps<Props>(), {
   showLegend: true,
   showSeriesLegend: false,
   valueFormat: "compact",
-  currencyCode: "EUR",
 });
+
+const currency = computed(() => props.currencyCode ?? useDefaultCurrency());
 
 const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
@@ -123,7 +126,7 @@ const formatted = computed(() =>
         value.value,
         props.valueFormat,
         locale.value,
-        props.currencyCode,
+        currency.value,
         props.valuePrecision,
       ),
 );
@@ -135,7 +138,7 @@ const previousFormatted = computed(() =>
           previousValue.value,
           props.valueFormat,
           locale.value,
-          props.currencyCode,
+          currency.value,
           props.valuePrecision,
         ),
       })
@@ -150,7 +153,7 @@ const nestedContext: NestedChartContext = reactive({
   isLoading,
   hideLegend: computed(() => !props.showSeriesLegend),
   valueFormat: computed(() => props.valueFormat),
-  currencyCode: computed(() => props.currencyCode),
+  currencyCode: currency,
   valuePrecision: computed(() => props.valuePrecision),
 });
 

@@ -25,15 +25,16 @@ export type PriceTypeOptions = NumberTypeOptions & {
   /**
    * ISO 4217 code of the amount ("USD", "GBP"): the currency table cells,
    * cards, footer sums and read-only fields write it in. Left out, amounts
-   * are written in euros.
+   * are written in the project's currency (`currency` of the DMS config,
+   * euros when it sets none).
    */
   currency?: string;
   /**
    * Reads the currency from the rows instead of stating it: the one ISO 4217
    * code that `column`, a column of the table the field belongs to, holds in
    * every row the caller may list, read when a table view serves the page.
-   * Amounts are written in euros when the column holds several codes, none,
-   * or cannot be read. `currency` wins when both are given.
+   * Amounts are written in the project's currency when the column holds
+   * several codes, none, or cannot be read. `currency` wins when both are given.
    */
   currencyFrom?: { column: string };
 };

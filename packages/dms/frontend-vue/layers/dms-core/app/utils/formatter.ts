@@ -279,38 +279,48 @@ const CURRENCY_CODE = /^[a-z]{3}$/i;
 
 /**
  * The currency an amount is written in: `options.currency` when it is an
- * ISO 4217 code, euros otherwise (a missing or malformed code never turns the
- * amount into a bare number).
+ * ISO 4217 code, `fallback` otherwise (a missing or malformed code never
+ * turns the amount into a bare number).
  */
-function priceCurrency(options: Intl.NumberFormatOptions | undefined): string {
+function priceCurrency(
+  options: Intl.NumberFormatOptions | undefined,
+  fallback: string,
+): string {
   const code = options?.currency;
   return isString(code) && CURRENCY_CODE.test(code)
     ? code.toUpperCase()
-    : DEFAULT_CURRENCY;
+    : fallback;
 }
 
-/** An amount, in euros unless `options.currency` says otherwise. */
+/**
+ * An amount, in `options.currency` when it is an ISO 4217 code, else in
+ * `defaultCurrency`: the caller passes the project's currency
+ * (`useDefaultCurrency()`), euros when it passes none.
+ */
 export function formatPrice(
   value: number,
   locale?: string,
   options?: Intl.NumberFormatOptions,
+  defaultCurrency?: string,
 ): string;
 export function formatPrice(
   value: Parameters<typeof isNumber>[0],
   locale?: string,
   options?: Intl.NumberFormatOptions,
+  defaultCurrency?: string,
 ): Parameters<typeof isNumber>[0];
 export function formatPrice(
   value: Parameters<typeof isNumber>[0],
   locale: string = DEFAULT_LOCALE,
   options?: Intl.NumberFormatOptions,
+  defaultCurrency: string = DEFAULT_CURRENCY,
 ): Parameters<typeof isNumber>[0] {
   return formatNumber(value, locale, {
     style: "currency",
     minimumFractionDigits: DEFAULT_PRICE_FRACTION_DIGITS,
     maximumFractionDigits: DEFAULT_PRICE_FRACTION_DIGITS,
     ...options,
-    currency: priceCurrency(options),
+    currency: priceCurrency(options, defaultCurrency),
   });
 }
 
