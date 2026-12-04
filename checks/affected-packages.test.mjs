@@ -119,9 +119,13 @@ await test("a builder interface change selects every package that imports it (ca
   );
 });
 
-await test("a design compiler change selects only the design package (catches a dependency edge from a package that does not import it)", () => {
+await test("a design compiler change selects the Vue layer, whose Vite plugin compiles with it, and not the backend (catches a dropped edge to the Vue layer and an edge from a package that does not import it)", () => {
   assert.deepEqual(affectedPackages(["packages/dms-design/src/compile.ts"]), [
     "dms-design",
+    "frontend-vue",
+    "playground",
+    "e2e",
+    "agents",
   ]);
 });
 
