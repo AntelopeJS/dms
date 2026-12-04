@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { humanFix } from "../layers/dms-ui/app/build/utils/mockupProblems";
+import { humanFix } from "../layers/dms-ui/app/entries/utils/mockupProblems";
 
 describe("the fix line of a problem", () => {
   it.each([
