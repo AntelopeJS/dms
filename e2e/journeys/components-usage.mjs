@@ -101,6 +101,23 @@ async function buttonsCounted(ctx, expected) {
   }
 }
 
+/**
+ * The texts of the mockup's notes, once one carries the composer's request or the wait is over: the composer
+ * clears its input before the note is posted.
+ *
+ * @param {Ctx} ctx
+ * @param {string} name
+ */
+async function pinnedRequests(ctx, name) {
+  const deadline = Date.now() + MODE_TIMEOUT_MS;
+  for (;;) {
+    const notes = await ctx.api("GET the mockup's notes", { method: "GET", path: `/api/mockup/${name}/annotations` });
+    const texts = itemsOf(fieldOf(notes.body, "annotations")).map((note) => textOf(fieldOf(note, "text")));
+    if (texts.some((text) => text.endsWith(`: ${REQUEST}`)) || Date.now() > deadline) return texts;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
 /** @param {Page} page */
 const codeLines = (page) => page.locator("[data-dms-component-code-line]").count();
 
@@ -298,8 +315,7 @@ export const journeys = [
             () => true,
             () => false,
           );
-        const notes = await ctx.api("GET the mockup's notes", { method: "GET", path: `/api/mockup/${name}/annotations` });
-        const texts = itemsOf(fieldOf(notes.body, "annotations")).map((note) => textOf(fieldOf(note, "text")));
+        const texts = await pinnedRequests(ctx, name);
         await ctx.verify("a request typed in the composer is pinned for the agent with its subject", [
           ctx.holds("the composer sent and cleared", pinned, "composer"),
           ctx.holds("a note carries the request", texts.some((text) => text.endsWith(`: ${REQUEST}`)), texts.join(" | ")),
