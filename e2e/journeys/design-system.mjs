@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
+import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -63,16 +64,6 @@ function secondaryOnDisk(root) {
 
 /**
  * @param {string} root
- * @param {string} path
- * @param {string} key
- */
-function fieldOnDisk(root, path, key) {
-  const file = join(root, "design", path);
-  return existsSync(file) ? fieldOf(JSON.parse(readFileSync(file, "utf8")), key) : undefined;
-}
-
-/**
- * @param {string} root
  */
 function seedOnDisk(root) {
   return {
@@ -124,62 +115,6 @@ const status = (page, prefix) =>
       () => false,
     );
 
-/**
- * @param {string} root
- */
-function neutralRadiusOnDisk(root) {
-  return fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "theme.json", "components"), "button"), "neutral"), "radius") ?? null;
-}
-
-/**
- * @param {import("@playwright/test").Page} page
- */
-const reachMarks = (page) =>
-  page.evaluate(() => {
-    /** @type {Record<string, Record<string, number>>} */
-    const byCard = {};
-    for (const mark of document.querySelectorAll("[data-dms-canvas-mark=reach]")) {
-      const card = mark.closest("[data-dms-component-card]")?.getAttribute("data-dms-component-card") ?? "";
-      const kind = mark.getAttribute("data-dms-canvas-mark-for") ?? "";
-      byCard[card] = { ...byCard[card], [kind]: (byCard[card]?.[kind] ?? 0) + 1 };
-    }
-    return byCard;
-  });
-
-/**
- * @param {import("@playwright/test").Page} page
- */
-async function openComponentsMode(page) {
-  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Components" }).click();
-  await page.waitForSelector("[data-dms-component-card]", { timeout: MODE_TIMEOUT_MS });
-}
-
-/**
- * Writes a design/ laid out as the builder writes it, whose only token is the radius unit, in both schemes.
- *
- * @param {string} root
- * @param {number} rem
- */
-function writeRadius(root, rem) {
-  /** @param {string} path @param {unknown} value */
-  const write = (path, value) => {
-    const file = join(root, "design", path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  };
-  write("theme.json", { resolver: "tokens/design.resolver.json" });
-  write("tokens/design.resolver.json", {
-    $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
-    version: "2025.10",
-    sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
-    modifiers: { theme: { default: "light", contexts: { light: [{ $ref: "light.tokens.json" }], dark: [{ $ref: "dark.tokens.json" }] } } },
-    resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
-  });
-  write("tokens/base.tokens.json", { ui: { radius: { $type: "dimension", $value: { value: rem, unit: "rem" } } } });
-  write("tokens/light.tokens.json", {});
-  write("tokens/dark.tokens.json", {});
-}
-
 /** The corners of the editor's own controls, in px: the inspector's scheme switch, the mode switch and the Build button. */
 function chromeCorners() {
   /** @param {Element | null | undefined} element */
@@ -193,49 +128,6 @@ function chromeCorners() {
     modesSegment: corner(modes?.querySelector('[aria-checked="true"]')),
     build: corner(document.querySelector("[data-dms-mockup-build]")),
   };
-}
-
-/**
- * @param {string} root
- */
-function cardRadiusOnDisk(root) {
-  return fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "theme.json", "components"), "card"), "*"), "radius") ?? null;
-}
-
-/** The corner the card sample draws on the Components canvas, in px. */
-function cardSampleCorner() {
-  const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
-  return sample ? Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) : Number.NaN;
-}
-
-/** How the selection of the Components canvas is drawn: on the selected card's surface and on the selected variant's sample, each its own corner and its outline, in px. */
-function selectionOutlines() {
-  /** @param {Element | null} element */
-  const read = (element) => {
-    if (!element) return null;
-    const style = getComputedStyle(element);
-    return {
-      corner: Number.parseFloat(style.borderTopLeftRadius),
-      outline: style.outlineStyle,
-      width: Number.parseFloat(style.outlineWidth),
-      offset: Number.parseFloat(style.outlineOffset),
-    };
-  };
-  return {
-    card: read(document.querySelector("[data-dms-component-card][data-selected] [data-dms-component-card-body]")),
-    sample: read(document.querySelector("[data-dms-design-variant][aria-current] [data-dms-workshop-sample] > *")),
-  };
-}
-
-/**
- * @param {string} root
- * @param {number} rem
- * @param {string} cardRadius
- */
-function writeCardRadius(root, rem, cardRadius) {
-  writeRadius(root, rem);
-  const theme = { resolver: "tokens/design.resolver.json", components: { card: { "*": { radius: cardRadius } } } };
-  writeFileSync(join(root, "design", "theme.json"), `${JSON.stringify(theme, null, 2)}\n`);
 }
 
 const ROOT_FONT_PX = 16;
@@ -384,167 +276,6 @@ export const journeys = [
         await dragSeed(tab.page, [SEED], true);
         const seeded = await status(tab.page, "Written to design/: seed colour");
         await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
-      } finally {
-        rmSync(join(root, "design"), { recursive: true, force: true });
-        rmSync(join(root, "mockups", name), { recursive: true, force: true });
-      }
-    },
-  },
-  {
-    id: "components-mode-tunes-a-role-with-reach-and-undo",
-    frontend: "dev",
-    backend: "dev",
-    title: "the mockup editor's Components mode previews what \"Apply to\" reaches on the canvas, writes the corner of a role's buttons to design/theme.json, and undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Components mode",
-    async run(/** @type {Ctx} */ ctx) {
-      const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const name = "components-mode";
-      writeSpec(ctx, name, { title: "Components mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
-      try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
-        await openComponentsMode(tab.page);
-        const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
-        await ctx.verify("the Components mode draws its lanes", [ctx.equal("lanes", lanes.join(), "atom,molecule,organism,project")], { critical: true });
-
-        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click();
-        await tab.page.locator("[data-dms-tuner-rung=role]").hover();
-        await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
-        const marks = await reachMarks(tab.page);
-        await ctx.verify("hovering the role choice tints the neutral rows and halos the neutral buttons of the molecules", [
-          ctx.equal("bands in the Buttons card", marks.buttons?.band ?? 0, 1),
-          ctx.holds("a halo in the search toolbar", (marks.search_toolbar?.pad ?? 0) > 0, JSON.stringify(marks)),
-        ]);
-
-        await tab.page.locator("[data-dms-tuner-rung=role]").click();
-        await tab.page.locator("[data-dms-tuner-radius] input[type=range]").evaluate((input) => {
-          if (!(input instanceof HTMLInputElement)) throw new Error("no radius control");
-          input.value = input.max;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        });
-        const written = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        await ctx.verify("the corner of every neutral button is written to design/theme.json", [ctx.holds("the radius control is marked as set", written, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), "full")]);
-
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
-        const undone = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") === null, undefined, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        await ctx.verify("undo takes the corner back", [ctx.holds("the radius control is no longer set", undone, "changed mark"), ctx.equal("components.button.neutral.radius", neutralRadiusOnDisk(root), null)]);
-      } finally {
-        rmSync(join(root, "design"), { recursive: true, force: true });
-        rmSync(join(root, "mockups", name), { recursive: true, force: true });
-      }
-    },
-  },
-  {
-    id: "components-mode-draws-a-drag-and-writes-it-once",
-    frontend: "dev",
-    backend: "dev",
-    title: "in the mockup editor's Components mode, a drag of the card's corner redraws the card on the canvas while it lasts and writes design/theme.json once, on release",
-    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected",
-    async run(/** @type {Ctx} */ ctx) {
-      const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const name = "components-drag";
-      writeSpec(ctx, name, { title: "Components drag", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
-      try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
-        await openComponentsMode(tab.page);
-        await tab.page.locator("[data-dms-design-variant='card:default']").click({ force: true });
-        const controls = await tab.page.evaluate(() => ["spacing", "text", "radius"].filter((key) => document.querySelector(`[data-dms-tuner-${key}]`) !== null));
-        await ctx.verify("the card's shape offers its corner alone, the one setting a card takes", [ctx.equal("controls", controls.join(), "radius")]);
-
-        /** @type {string[]} */
-        const writes = [];
-        tab.page.on("request", (request) => {
-          const url = new URL(request.url());
-          if (request.method() === "PATCH" && url.pathname === "/api/mockup-design") writes.push(url.search);
-        });
-        const before = await tab.page.evaluate(cardSampleCorner);
-        const box = await tab.page.locator("[data-dms-tuner-radius]").boundingBox();
-        if (!box) throw new Error("no radius control");
-        const y = box.y + box.height / 2;
-        await tab.page.mouse.move(box.x + 4, y);
-        await tab.page.mouse.down();
-        for (let step = 1; step <= 20; step += 1) await tab.page.mouse.move(box.x + 4 + ((box.width - 6) * step) / 20, y);
-        const drawn = await tab.page
-          .waitForFunction((from) => {
-            const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
-            return sample !== null && Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) > from;
-          }, before, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        const during = await tab.page.evaluate(cardSampleCorner);
-        await ctx.verify("the canvas draws the card's corner while the drag lasts, before anything is written (a canvas that waits for design/ fails it)", [
-          ctx.holds("the card sample takes the dragged corner", drawn, `${before}px → ${during}px`),
-          ctx.equal("writes during the drag", writes.length, 0),
-        ]);
-
-        await tab.page.mouse.up();
-        const written = await tab.page
-          .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
-        await tab.page.waitForTimeout(1_000);
-        const after = await tab.page.evaluate(cardSampleCorner);
-        await ctx.verify("the release writes the corner it ends on, once, and the canvas keeps it", [
-          ctx.holds("the radius control is marked as set", written, "changed mark"),
-          ctx.equal("writes of the drag", writes.length, 1),
-          ctx.equal("components.card.*.radius", cardRadiusOnDisk(root), "full"),
-          ctx.equal("the card sample's corner after the write", after, during),
-        ]);
-      } finally {
-        rmSync(join(root, "design"), { recursive: true, force: true });
-        rmSync(join(root, "mockups", name), { recursive: true, force: true });
-      }
-    },
-  },
-  {
-    id: "components-mode-selection-follows-the-corner",
-    frontend: "dev",
-    backend: "dev",
-    title: "the Components canvas draws its selection around the selected card and variant at a fixed distance from their own corner, square at radius 0 and round at a large one",
-    entryPoint: "/mockup?name=<mockup>, Components mode, the card variant selected",
-    async run(/** @type {Ctx} */ ctx) {
-      const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const name = "components-selection";
-      writeSpec(ctx, name, { title: "Components selection", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
-      try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
-        for (const [rem, cardRadius] of /** @type {const} */ ([
-          [0, "none"],
-          [1.5, "full"],
-        ])) {
-          writeCardRadius(root, rem, cardRadius);
-          await tab.goto(`/mockup?name=${name}&page=home`);
-          await openComponentsMode(tab.page);
-          await tab.page.locator("[data-dms-design-variant='card:default']").click({ force: true });
-          await tab.page.waitForSelector("[data-dms-design-variant='card:default'][aria-current]", { timeout: MODE_TIMEOUT_MS });
-          const drawn = await tab.page.evaluate(selectionOutlines);
-          const outlined = (/** @type {ReturnType<typeof selectionOutlines>["card"]} */ part) => part !== null && part.outline === "solid" && part.width > 0 && part.offset > 0;
-          await ctx.verify(`at a project radius of ${rem}rem and a card corner of ${cardRadius}, the selection is the outline of the selected element, which follows its corner outside it (a ring of a fixed corner fails it)`, [
-            ctx.holds("the selected card's surface", outlined(drawn.card), JSON.stringify(drawn.card)),
-            ctx.holds("the selected variant's sample", outlined(drawn.sample), JSON.stringify(drawn.sample)),
-          ]);
-        }
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });
