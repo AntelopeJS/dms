@@ -33,7 +33,7 @@ function applied(css: string, width: number, selector: string): string[] {
     .map((rule) => rule.declarations.replace(/\s+/g, " ").trim());
 }
 
-const WIDTHS = [343, 390, 768, 1024, 1440];
+const WIDTHS = [264, 343, 390, 768, 1024, 1440];
 
 describe("the chrome of a canvas at the widths of its container", () => {
   it("lifts the corner panels above the toolbar under 60rem and by two rows under 30rem, and never on a wide canvas (fails when a corner panel is left where the toolbar reaches)", () => {
@@ -45,6 +45,7 @@ describe("the chrome of a canvas at the widths of its container", () => {
     );
 
     expect(lifts).toEqual({
+      264: "margin-bottom: 6.75rem;",
       343: "margin-bottom: 6.75rem;",
       390: "margin-bottom: 6.75rem;",
       768: "margin-bottom: 4.5rem;",
@@ -62,6 +63,7 @@ describe("the chrome of a canvas at the widths of its container", () => {
     );
 
     expect(hidden).toEqual({
+      264: true,
       343: true,
       390: true,
       768: false,
