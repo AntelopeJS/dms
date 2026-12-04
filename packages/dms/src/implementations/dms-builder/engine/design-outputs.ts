@@ -1,0 +1,116 @@
+import {
+  DesignError,
+  dmsDefaultDesign,
+  exportDtcg,
+  type PublicVariable,
+  readDesign,
+  renderDesignMarkdown,
+} from "@antelopejs/dms-design";
+import type {
+  CompiledDesignValues,
+  DesignDocument,
+  DesignUpdate,
+  OpResult,
+} from "@antelopejs/interface-dms-builder";
+import {
+  compileOver,
+  compiledValues,
+  designIssues,
+  fileProblem,
+  invalidConfig,
+  isCompiled,
+  openForUpdate,
+  parseTexts,
+  updatedDocument,
+} from "./design";
+import {
+  designDirectory,
+  documentTexts,
+  readDesignFile,
+  readDesignFiles,
+} from "./design-layout";
+
+/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, and the rules of the atom settings for the mockup editor's design surfaces. */
+export type DesignPreview = Pick<
+  CompiledDesignValues,
+  "colors" | "values" | "increasedContrast"
+> & { publicVariables: readonly PublicVariable[]; componentsCss: string };
+
+/** What `document` compiles to over the DMS default, nothing written. */
+export function previewDocument(
+  document: DesignDocument,
+): OpResult<DesignPreview> {
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    parseTexts(documentTexts(document)),
+  );
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  const { colors, values, increasedContrast } = compiledValues(compiled);
+  return {
+    ok: true,
+    data: {
+      colors,
+      values,
+      increasedContrast,
+      publicVariables: compiled.publicVariables,
+      componentsCss: compiled.componentsCss,
+    },
+    changes: [],
+  };
+}
+
+/**
+ * Compiles the project's design with `update` applied, the way
+ * {@link updateDesign} would before it writes, and writes nothing: the
+ * editor draws a change with it while it is still being made. Logos are
+ * not previewed: an update with `uploads` is refused.
+ */
+export function previewDesign(
+  update: DesignUpdate,
+  directory: string = designDirectory(),
+): OpResult<DesignPreview> {
+  if (update.uploads !== undefined) {
+    return invalidConfig([
+      { pointer: "/uploads", message: "a preview takes no logo files" },
+    ]);
+  }
+  const open = openForUpdate(directory, update, undefined);
+  if ("ok" in open) return open;
+  return previewDocument(updatedDocument(open.document, update));
+}
+
+/** The project's design system as files to take elsewhere: the DTCG resolver document, absent while `design/` has no `theme.json`, and the `DESIGN.md` an agent reads. */
+export interface DesignExport {
+  dtcg?: string;
+  markdown: string;
+}
+
+/**
+ * The design system the dashboard draws, exported: `design/` as one DTCG
+ * resolver document ({@link exportDtcg}) holding every file its resolver
+ * references, and the `DESIGN.md` of the DMS default with `design/` over it
+ * ({@link renderDesignMarkdown}). Refused, like design_get, while `design/`
+ * does not compile or a file it references cannot be read inside it.
+ */
+export function exportDesign(): OpResult<DesignExport> {
+  const files = readDesignFiles();
+  if (files.refused) return fileProblem(files.refused);
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(files.directory),
+  );
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  let dtcg: string | undefined;
+  try {
+    dtcg = exportDtcg((file) => readDesignFile(files, file));
+  } catch (error) {
+    if (error instanceof DesignError) {
+      return invalidConfig(designIssues(error.issues));
+    }
+    throw error;
+  }
+  const markdown = renderDesignMarkdown(compiled);
+  return {
+    ok: true,
+    data: dtcg === undefined ? { markdown } : { dtcg, markdown },
+    changes: [],
+  };
+}
