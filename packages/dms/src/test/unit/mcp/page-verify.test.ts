@@ -59,7 +59,7 @@ function emptyReport(): Omit<PageReport, "ok" | "failures"> {
 }
 
 function findsPages(): void {
-  it("is served in Safe mode, since it only reads", () => {
+  it("is served in MCP mode, since it only reads", () => {
     const tool = MCP_TOOLS.find(
       (candidate) => candidate.name === "page_verify",
     );

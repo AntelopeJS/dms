@@ -125,7 +125,7 @@ describe("[unit] mcp route", () => {
       },
       RefusalSchema,
     );
-    expect(refused.error.message).to.contain("is not available in Safe mode");
+    expect(refused.error.message).to.contain("is not available in MCP mode");
     expect(calls.project).to.equal(0);
   });
 

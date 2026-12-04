@@ -122,7 +122,7 @@ async function callTool(
   if (!isToolAllowed(tool, session.access)) {
     throw new MethodError(
       JSON_RPC_INVALID_PARAMS,
-      `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`,
+      `${tool.name} is not available in MCP mode: it changes the project past what the builder edits.`,
     );
   }
   const result = await runTool(tool, parsed.data.arguments ?? {}, caller);
