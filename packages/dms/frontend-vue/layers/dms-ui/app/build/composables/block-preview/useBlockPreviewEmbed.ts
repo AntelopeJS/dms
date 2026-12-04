@@ -34,7 +34,7 @@ import {
 } from "../../utils/blockPreviewMessages";
 import { admitted } from "./previewAdmission";
 import { capturePreviewFrame, whenDrawn } from "./previewCapture";
-import { blockRects, documentRect, fontOf } from "./previewGeometry";
+import { blockRects, documentRect, fontOf, itemRects } from "./previewGeometry";
 import {
   PREVIEW_FRAME_ATTRIBUTE,
   previewPreferences,
@@ -361,10 +361,11 @@ function layoutReporter(
         isForced = false;
         if (!isReporting()) return;
         const blocks = blockRects();
-        const layout = JSON.stringify(blocks);
+        const items = itemRects();
+        const layout = JSON.stringify([blocks, items]);
         if (!forced && layout === lastLayout) return;
         lastLayout = layout;
-        postToParent(previewLayoutMessage(blocks, renderId()));
+        postToParent(previewLayoutMessage(blocks, renderId(), items));
       });
     },
     cancel: (): void => {
@@ -448,7 +449,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
   const links = usePreviewLinks({ inspecting, post: postToParent });
   useBlockInspector({
     enabled: inspecting,
-    onSelect: (path) => postToParent(previewSelectMessage(path)),
+    onSelect: (path, item) => postToParent(previewSelectMessage(path, item)),
     onSelectPage: () => postToParent(previewSelectPageMessage()),
     onText: postText,
     onFollow: links.followAnchor,

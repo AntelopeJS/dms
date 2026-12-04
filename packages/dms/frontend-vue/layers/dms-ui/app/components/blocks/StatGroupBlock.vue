@@ -63,7 +63,7 @@ const DEFAULT_SKELETON_COUNT = 4;
 
 const { processText } = useComposedText();
 
-const { items, isPending, hasError, notFound, refresh } =
+const { items, isPending, hasError, notFound, refresh, itemAttrs } =
   useBlockItems<StatGroupBlockItem>({
     items: () => props.items,
     fetchUrl: props.fetchUrl,
@@ -104,6 +104,7 @@ const resolvedItems = computed<StatGroupItem[]>(() =>
     :columns="props.columns"
     :columns-from="props.columnsFrom"
     :loading="isPending"
+    :item-attrs="itemAttrs"
     :skeleton-count="
       props.skeletonCount ?? props.columns ?? DEFAULT_SKELETON_COUNT
     "

@@ -10,7 +10,25 @@ import {
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
-import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
+import {
+  parseBlockItemAddress,
+  parseBlockRects,
+  parseFont,
+  parseItemRects,
+  parseRect,
+  type PreviewBlockRect,
+  type PreviewFont,
+  type PreviewItemRect,
+  type PreviewRect,
+} from "./blockPreviewRects";
+
+export type {
+  PreviewBlockRect,
+  PreviewFont,
+  PreviewItemRect,
+  PreviewRect,
+} from "./blockPreviewRects";
+import type { BlockItemAddress } from "./blockItems";
 import {
   isPreviewFixtureBatch,
   type PreviewFixtureBatch,
@@ -53,25 +71,6 @@ export type {
   PreviewStoreSetting,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
-
-/** A box in the preview's document, in CSS pixels from its top-left corner. */
-export interface PreviewRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** How a text is drawn, so an input laid over it reads the same. */
-export interface PreviewFont {
-  family: string;
-  size: string;
-  weight: string;
-  lineHeight: string;
-  letterSpacing: string;
-  color: string;
-  align: string;
-}
 
 /** Parent → iframe: draw this tree. */
 export interface PreviewRenderMessage {
@@ -197,13 +196,8 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
-}
-
-/** Where one block of the preview sits. */
-export interface PreviewBlockRect {
-  /** Layout path of the block, as `select` names it. */
-  path: string;
-  rect: PreviewRect;
+  /** The static item the click landed in, none for a click on the block itself. */
+  item?: BlockItemAddress;
 }
 
 /**
@@ -215,6 +209,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** Where the static items of list blocks sit, apart from `blocks`, which a drop lands among. */
+  items?: PreviewItemRect[];
   /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
   renderId?: number;
 }
@@ -440,18 +436,28 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  item?: BlockItemAddress,
+): PreviewSelectMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "select",
+    path,
+    ...(item && { item }),
+  };
 }
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
   renderId?: number,
+  items?: PreviewItemRect[],
 ): PreviewLayoutMessage {
   return {
     channel: PREVIEW_CHANNEL,
     type: "layout",
     blocks,
+    ...(items !== undefined && items.length > 0 && { items }),
     ...(renderId !== undefined && { renderId }),
   };
 }
@@ -530,7 +536,9 @@ interface PostedFields {
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
+  item?: JsonValue;
   blocks?: JsonValue;
+  items?: JsonValue;
   text?: JsonValue;
   rect?: JsonValue;
   font?: JsonValue;
@@ -568,14 +576,19 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
-  layout: ({ blocks, renderId }) => {
+  select: ({ path, item }) => {
+    if (!isString(path)) return undefined;
+    if (item === undefined) return previewSelectMessage(path);
+    const address = parseBlockItemAddress(item);
+    return address ? previewSelectMessage(path, address) : undefined;
+  },
+  layout: ({ blocks, renderId, items }) => {
     const parsed = parseBlockRects(blocks);
-    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+    const boxes = parseItemRects(items);
+    if (!parsed || !boxes || (renderId !== undefined && !isNumber(renderId))) {
       return undefined;
     }
-    return previewLayoutMessage(parsed, renderId);
+    return previewLayoutMessage(parsed, renderId, boxes);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);
