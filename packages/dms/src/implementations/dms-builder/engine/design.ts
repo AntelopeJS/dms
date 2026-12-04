@@ -434,11 +434,11 @@ function updatedResult(
   return result;
 }
 
-/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, and the public variables. */
+/** What a design would compile to, nothing written: the palette of each role, the light and dark values at each contrast, the public variables, and the rules of the atom settings for the mockup editor's design surfaces. */
 export type DesignPreview = Pick<
   CompiledDesignValues,
   "colors" | "values" | "increasedContrast"
-> & { publicVariables: readonly PublicVariable[] };
+> & { publicVariables: readonly PublicVariable[]; componentsCss: string };
 
 /** What `document` compiles to over the DMS default, nothing written. */
 export function previewDocument(
@@ -456,6 +456,7 @@ export function previewDocument(
       values,
       increasedContrast,
       publicVariables: compiled.publicVariables,
+      componentsCss: compiled.componentsCss,
     },
     changes: [],
   };

@@ -289,18 +289,12 @@ it("gives a project without design/ the DMS default design system; a plugin that
   });
 });
 
-it("styles the atoms a project tunes in design/theme.json, through the ui it exports and the rules of the stylesheet; a plugin that drops components fails it", async () => {
+it("styles the atoms a project tunes in design/theme.json by their markers, outside the editor's chrome, with no ui to merge; a plugin that drops components fails it", async () => {
   design({}, { components: { button: { primary: { radius: "full" } } } });
   const server = await serve();
-  expect((await loadDesign(server)).ui).toEqual({
-    button: {
-      compoundVariants: [
-        { color: "primary", class: { base: "dms-tune-button--primary" } },
-      ],
-    },
-  });
+  expect((await loadDesign(server)).ui).toEqual({});
   expect(await stylesheet(server)).toMatch(
-    /\[data-dms-design-surface\] \.dms-tune-button--primary\.dms-tune-button--primary \{\s*border-radius: calc\(infinity \* 1px\);/u,
+    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(\[data-dms-chrome\] \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
   );
 });
 

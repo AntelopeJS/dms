@@ -36,13 +36,9 @@ const isList = (value: ConfigValue): value is readonly ConfigValue[] =>
 const recordOf = (value: ConfigValue): ConfigRecord =>
   isObject(value) && !isNull(value) && !isList(value) ? value : {};
 
-const listOf = (value: ConfigValue): readonly ConfigValue[] =>
-  isList(value) ? value : [];
-
 /**
  * The DMS's own themes of the keys the atom settings touch, with the
- * settings on top: their default variants over the DMS's, and their compound
- * variants after the DMS's, so they apply last.
+ * settings' default variants over the DMS's.
  */
 export function designUi(
   dms: Readonly<Record<string, ConfigRecord>>,
@@ -52,11 +48,9 @@ export function designUi(
   for (const [key, added] of Object.entries(ui)) {
     const own: ConfigRecord = Object.hasOwn(dms, key) ? dms[key] : {};
     const defaults = recordOf(own.defaultVariants);
-    const compounds = listOf(own.compoundVariants);
     themes.set(key, {
       ...own,
       defaultVariants: { ...defaults, ...added.defaultVariants },
-      compoundVariants: [...compounds, ...(added.compoundVariants ?? [])],
     });
   }
   return Object.fromEntries(themes);

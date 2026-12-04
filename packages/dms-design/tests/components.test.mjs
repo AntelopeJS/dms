@@ -13,94 +13,85 @@ const compiled = (components, ...more) =>
     ...more.map((next) => designOf({ "theme.json": { components: next } })),
   ]);
 
-/** @param {string} css @param {string} selector */
-const ruleOf = (css, selector) =>
-  css.split("\n").find((line) => line.trim().startsWith(selector));
+const BUTTON = ':is(.dms-atom--button, [data-dms-atom~="button"])';
 
-await test("a radius set on every button reaches every instance by a slot class its rule styles (fails when the setting is dropped or reaches the editor chrome)", () => {
+/** @param {string} css */
+const rules = (css) =>
+  css
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.includes("{") && !line.startsWith("@layer"));
+
+await test("a radius set on every button styles every instance by its marker, outside the editor's chrome, with no ui config (fails when a setting needs a class only design/ adds, which a draft cannot)", () => {
   const { ui, css } = compiled({ button: { "*": { radius: "full" } } });
-  assert.deepEqual(ui.button, {
-    compoundVariants: [{ class: { base: "dms-tune-button--all" } }],
-  });
-  assert.equal(
-    ruleOf(css, ".dms-tune-button--all:"),
-    "  .dms-tune-button--all:not([data-dms-chrome] *), [data-dms-design-surface] .dms-tune-button--all { border-radius: calc(infinity * 1px); }",
-  );
-  assert.match(css, /@layer utilities \{/u);
+  assert.deepEqual(ui, {});
+  assert.deepEqual(rules(css), [
+    `${BUTTON}:not([data-dms-chrome] *) { border-radius: calc(infinity * 1px); }`,
+  ]);
 });
 
-await test("a variant beats its role, and the role beats the whole atom (fails when the narrower scope does not weigh more)", () => {
-  const { ui, css } = compiled({
+await test("a role adds its colour marker and a variant its colour and fill markers, so each narrower scope weighs more (fails when a variant's value loses to its role's)", () => {
+  const { css } = compiled({
     button: {
       "*": { radius: "sm" },
       primary: { radius: "md" },
       "primary-solid": { radius: "lg" },
     },
   });
-  assert.deepEqual(ui.button.compoundVariants, [
-    { class: { base: "dms-tune-button--all" } },
-    { color: "primary", class: { base: "dms-tune-button--primary" } },
-    {
-      color: "primary",
-      variant: "solid",
-      class: { base: "dms-tune-button--primary-solid" },
-    },
+  assert.deepEqual(rules(css), [
+    `${BUTTON}:not([data-dms-chrome] *) { border-radius: var(--radius-sm); }`,
+    `${BUTTON}.dms-atom-color--primary:not([data-dms-chrome] *) { border-radius: var(--radius-md); }`,
+    `${BUTTON}.dms-atom-color--primary.dms-atom-variant--primary-solid:not([data-dms-chrome] *) { border-radius: var(--radius-lg); }`,
   ]);
-  assert.ok(ruleOf(css, ".dms-tune-button--all:not"));
-  assert.ok(
-    ruleOf(css, ".dms-tune-button--primary.dms-tune-button--primary:not"),
-  );
-  assert.ok(
-    ruleOf(
-      css,
-      ".dms-tune-button--primary-solid.dms-tune-button--primary-solid.dms-tune-button--primary-solid:not",
-    ),
-  );
 });
 
 await test("padding and text reach labelled buttons only, so an icon-only button keeps its square (fails when the box reaches square instances)", () => {
-  const { ui, css } = compiled({
+  const { css } = compiled({
     button: { "neutral-ghost": { padX: "3", text: "sm" } },
   });
-  assert.deepEqual(ui.button.compoundVariants, [
-    {
-      color: "neutral",
-      variant: "ghost",
-      square: false,
-      class: { base: "dms-tune-button--neutral-ghost-box" },
-    },
+  assert.deepEqual(rules(css), [
+    `${BUTTON}.dms-atom-color--neutral.dms-atom-variant--neutral-ghost:not(.dms-atom-square):not([data-dms-chrome] *) { padding-inline: calc(var(--spacing) * 3); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }`,
   ]);
-  assert.match(
-    css,
-    /\[data-dms-design-surface\] \.dms-tune-button--neutral-ghost-box(?:\.dms-tune-button--neutral-ghost-box){2} \{ padding-inline: calc\(var\(--spacing\) \* 3\); font-size: var\(--text-sm\); line-height: var\(--text-sm--line-height\); \}/u,
-  );
 });
 
-await test("a field's inline padding keeps the start that holds a leading icon (fails when padding-inline overwrites the icon's room)", () => {
-  const { ui, css } = compiled({ input: { "*": { padX: "4" } } });
-  assert.deepEqual(ui.input, {
-    compoundVariants: [
-      { class: { base: "dms-tune-input--all-box" } },
-      { leading: false, class: { base: "dms-tune-input--all-start" } },
-    ],
-  });
-  assert.match(css, /--all-box \{ padding-inline-end: /u);
-  assert.match(css, /--all-start \{ padding-inline-start: /u);
-  assert.doesNotMatch(css, /padding-inline: /u);
+await test("a field's settings style its <input>, and its inline padding keeps the start that holds a leading icon (fails when padding-inline overwrites the icon's room)", () => {
+  const { css } = compiled({ input: { "*": { padX: "4" } } });
+  const field = ':is(.dms-atom--input, [data-dms-atom~="input"])';
+  assert.deepEqual(rules(css), [
+    `${field} [data-slot="base"]:not([data-dms-chrome] *) { padding-inline-end: calc(var(--spacing) * 4); }`,
+    `${field}:not(.dms-atom-leading) [data-slot="base"]:not([data-dms-chrome] *) { padding-inline-start: calc(var(--spacing) * 4); }`,
+  ]);
 });
 
-await test("the fill and the color role are defaults of the whole atom (fails when they compile to classes or are accepted on a variant)", () => {
+await test("a card's radius reaches every card frame of the DMS by its attribute and UCard by its class (fails when a DMS card frame keeps its corner)", () => {
+  const { css } = compiled({ card: { "*": { radius: "none" } } });
+  assert.deepEqual(rules(css), [
+    ':is(.dms-atom--card, [data-dms-atom~="card"]):not([data-dms-chrome] *) { border-radius: 0; }',
+  ]);
+});
+
+await test("the fill and the color role are defaults of the whole atom (fails when they compile to rules or are accepted on a variant)", () => {
   const { ui, css } = compiled({
     button: { "*": { fill: "soft", color: "neutral" } },
   });
-  assert.deepEqual(ui.button, {
-    defaultVariants: { variant: "soft", color: "neutral" },
+  assert.deepEqual(ui, {
+    button: { defaultVariants: { variant: "soft", color: "neutral" } },
   });
   assert.doesNotMatch(css, /@layer utilities/u);
   const issues = issuesOf(() =>
     compiled({ button: { primary: { fill: "soft" } } }),
   );
   assert.ok(issues.some((issue) => /whole atom/u.test(issue.message)));
+});
+
+await test("the editor's surfaces get rules of their own, which the dashboard's do not reach (fails when the editor cannot draw a design other than design/)", () => {
+  const { css, componentsCss } = compiled({
+    button: { "*": { radius: "full" } },
+  });
+  assert.deepEqual(rules(componentsCss), [
+    `[data-dms-design-surface] ${BUTTON} { border-radius: calc(infinity * 1px); }`,
+  ]);
+  assert.doesNotMatch(css, /data-dms-design-surface/u);
 });
 
 await test("only the closed list compiles: an unknown atom, a value off the steps or a scope a whole-atom atom lacks is refused (fails when theme.json takes any setting)", () => {
@@ -118,21 +109,20 @@ await test("only the closed list compiles: an unknown atom, a value off the step
 });
 
 await test("a later design system wins per atom, scope and setting, and keeps the rest (fails when a project's setting drops the layer's other ones)", () => {
-  const { ui } = compiled(
+  const { css } = compiled(
     { button: { "*": { radius: "sm", padX: "2" } } },
     { button: { "*": { radius: "lg" } } },
   );
-  assert.deepEqual(ui.button, {
-    compoundVariants: [
-      { class: { base: "dms-tune-button--all" } },
-      { square: false, class: { base: "dms-tune-button--all-box" } },
-    ],
-  });
+  assert.deepEqual(rules(css), [
+    `${BUTTON}:not([data-dms-chrome] *) { border-radius: var(--radius-lg); }`,
+    `${BUTTON}:not(.dms-atom-square):not([data-dms-chrome] *) { padding-inline: calc(var(--spacing) * 2); }`,
+  ]);
 });
 
-await test("a design system without settings compiles the same CSS and no ui (fails when an empty list adds bytes)", () => {
+await test("a design system without settings compiles the same CSS, no ui and no surface rules (fails when an empty list adds bytes)", () => {
   const without = compileDesign([designOf({ "theme.json": {} })]);
   const empty = compiled({});
   assert.equal(empty.css, without.css);
   assert.deepEqual(empty.ui, {});
+  assert.equal(empty.componentsCss, "");
 });

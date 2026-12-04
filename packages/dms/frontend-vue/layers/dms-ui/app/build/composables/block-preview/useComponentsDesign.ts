@@ -18,6 +18,13 @@ export interface AtomSetting {
   value: string | null;
 }
 
+function atomChange(setting: AtomSetting) {
+  const { atom } = setting;
+  return isTunedAtom(atom)
+    ? { kind: "atom" as const, ...setting, atom }
+    : undefined;
+}
+
 /**
  * The design system as the Components mode tunes it: the atom settings
  * `design/` holds, what each atom offers, the colour and ink of each role in
@@ -44,13 +51,15 @@ export function useComponentsDesign(design: DesignSystem) {
     undo: () => design.undo(),
     /** Writes one setting, in `gesture` when given: the writes of a gesture make one undo. */
     write: (setting: AtomSetting, gesture?: string): Promise<void> => {
-      const { atom } = setting;
-      if (!isTunedAtom(atom)) return Promise.resolve();
-      const change = { kind: "atom" as const, ...setting, atom };
+      const change = atomChange(setting);
+      if (!change) return Promise.resolve();
       return gesture === undefined
         ? design.apply(change)
         : design.applyInGesture(change, gesture);
     },
+    /** Draws `settings` on the design surfaces without writing them. */
+    preview: (settings: readonly AtomSetting[]): Promise<void> =>
+      design.preview(settings.flatMap((setting) => atomChange(setting) ?? [])),
   };
 }
 
@@ -60,7 +69,7 @@ const WRITE_DEBOUNCE_MS = 60;
 
 /** The Tuner's writes to `design/`. */
 export interface TunerWriter {
-  /** Opens a gesture: every write until `end` makes one entry of the history. */
+  /** Opens a gesture: its settings are drawn as they change and written once it ends, as one entry of the history. */
   begin: () => void;
   end: () => void;
   /** Queues a setting, sent once its control rests; a later value of the same setting replaces it. */
@@ -68,45 +77,47 @@ export interface TunerWriter {
 }
 
 /**
- * Sends the Tuner's settings, the newest value of each, once its control
- * rests. The writes of a gesture share its id, so the history keeps them as
- * one entry: a drag is one undo.
+ * Sends the Tuner's settings, the newest value of each. Outside a gesture a
+ * setting is written once its control rests. Inside one, a drag or a held
+ * key, the settings are only previewed, and written together when it ends:
+ * one write and one undo per gesture, whatever the steps it went through.
  */
 export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
-  const queued = new Map<
-    string,
-    { setting: AtomSetting; gesture: string | undefined }
-  >();
+  const queued = new Map<string, AtomSetting>();
   let gesture: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function flush(): void {
+  function flush(id?: string): void {
+    clearTimeout(timer);
     const sent = [...queued.values()];
     queued.clear();
-    for (const next of sent) {
-      tuning.write(next.setting, next.gesture).catch(() => undefined);
+    for (const setting of sent) {
+      tuning.write(setting, id).catch(() => undefined);
     }
   }
 
-  onBeforeUnmount(() => {
+  function rest(id?: string): void {
     clearTimeout(timer);
-    flush();
-  });
+    timer = setTimeout(() => flush(id), WRITE_DEBOUNCE_MS);
+  }
+
+  onBeforeUnmount(() => flush(gesture));
 
   return {
     begin: () => {
-      gesture = crypto.randomUUID();
+      clearTimeout(timer);
+      gesture ??= crypto.randomUUID();
     },
     end: () => {
+      if (gesture === undefined) return;
+      const ended = gesture;
       gesture = undefined;
+      rest(ended);
     },
     set: (setting) => {
-      queued.set(`${setting.atom}:${setting.scope}:${setting.key}`, {
-        setting,
-        gesture,
-      });
-      clearTimeout(timer);
-      timer = setTimeout(flush, WRITE_DEBOUNCE_MS);
+      queued.set(`${setting.atom}:${setting.scope}:${setting.key}`, setting);
+      if (gesture === undefined) rest();
+      else tuning.preview([...queued.values()]).catch(() => undefined);
     },
   };
 }

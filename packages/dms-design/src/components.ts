@@ -21,8 +21,6 @@ export type AtomSettingKey = SteppedKey | "fill" | "color";
 
 const STEPPED_KEYS: readonly SteppedKey[] = ["padX", "padY", "text", "radius"];
 
-const BOX_KEYS: readonly SteppedKey[] = ["padX", "padY", "text"];
-
 /** The atoms of the closed list (D14), in the order the editor shows them. */
 export const COMPONENT_ATOM_NAMES = [
   "button",
@@ -50,6 +48,8 @@ export interface ComponentAtom {
   readonly square: boolean;
   /** Whether an icon at the start (`leading`) holds its room in the inline padding. */
   readonly leading: boolean;
+  /** The part of the instance the settings style, under its root, when it is not the root: a field's `<input>`. */
+  readonly part?: string;
 }
 
 /**
@@ -93,6 +93,7 @@ export const COMPONENT_ATOMS: ReadonlyMap<ComponentAtomName, ComponentAtom> =
         scoped: false,
         square: false,
         leading: true,
+        part: '[data-slot="base"]',
       },
     ],
     [
@@ -220,133 +221,57 @@ export function mergeComponents(
   return merged;
 }
 
-/** The class a scope's settings put on the atom: `dms-tune-button--primary-solid`. */
-export function tuneClass(atom: ComponentAtomName, scope: string): string {
-  return `dms-tune-${atom}--${scope === EVERY_INSTANCE ? "all" : scope}`;
-}
-
 /**
- * A Nuxt UI compound variant: the variants it matches, and the classes it
- * adds per slot. A type, not an interface, so it reads as the plain record
- * an app config holds.
+ * The markers every instance of a tuned atom carries, which the settings'
+ * rules select: the DMS's `ui` config puts the classes on Nuxt UI atoms, and
+ * a DMS atom names its key in `data-dms-atom`. The colour, the square and the
+ * leading-icon markers say what a scope or a part matches.
  */
-export type AtomCompound = {
-  readonly color?: string;
-  readonly variant?: string;
-  readonly square?: false;
-  readonly leading?: false;
-  readonly class: Readonly<Record<string, string>>;
-};
+export const ATOM_MARKERS = {
+  atom: "dms-atom--",
+  variant: "dms-atom-variant--",
+  color: "dms-atom-color--",
+  square: "dms-atom-square",
+  leading: "dms-atom-leading",
+  attribute: "data-dms-atom",
+} as const;
 
-/** What the settings add under one Nuxt UI `ui` key. */
+/** What the settings add under one Nuxt UI `ui` key: the fill and the colour an instance that names none draws. */
 export type AtomUi = {
   readonly defaultVariants?: Readonly<Record<string, string>>;
-  readonly compoundVariants?: readonly AtomCompound[];
 };
 
 /** The `ui` app config the settings compile to, by Nuxt UI key. */
 export type ComponentUi = Readonly<Record<string, AtomUi>>;
 
-interface ScopeMatch {
-  readonly color?: string;
-  readonly variant?: string;
-}
-
-function scopeMatch(scope: string): ScopeMatch {
-  if (scope === EVERY_INSTANCE) return {};
-  const [color = "", variant] = scope.split("-");
-  return variant === undefined ? { color } : { color, variant };
-}
-
-interface ScopeClasses {
-  readonly always: readonly string[];
-  readonly labelled: readonly string[];
-  readonly noLeading: readonly string[];
-}
-
-const hasAny = (own: AtomSettings, keys: readonly SteppedKey[]): boolean =>
-  keys.some((key) => own[key] !== undefined);
-
-function scopeClasses(
-  name: ComponentAtomName,
-  scope: string,
-  own: AtomSettings,
-): ScopeClasses {
-  const atom = atomOf(name);
-  const base = tuneClass(name, scope);
-  const corner = own.radius === undefined ? [] : [base];
-  const box = hasAny(own, BOX_KEYS) ? [`${base}-box`] : [];
-  const noLeading =
-    atom.leading && own.padX !== undefined ? [`${base}-start`] : [];
-  return atom.square
-    ? { always: corner, labelled: box, noLeading }
-    : { always: [...corner, ...box], labelled: [], noLeading };
-}
-
-function atomUi(
-  name: ComponentAtomName,
-  scopes: Readonly<Record<string, AtomSettings>>,
-): AtomUi {
-  const atom = atomOf(name);
-  const wide = scopes[EVERY_INSTANCE] ?? {};
-  const defaultVariants = new Map<string, string>();
-  if (wide.fill !== undefined) defaultVariants.set("variant", wide.fill);
-  if (wide.color !== undefined) defaultVariants.set("color", wide.color);
-  const compoundVariants: AtomCompound[] = [];
-  const add = (
-    match: Omit<AtomCompound, "class">,
-    classes: readonly string[],
-  ): void => {
-    if (classes.length > 0)
-      compoundVariants.push({
-        ...match,
-        class: { [atom.slot]: classes.join(" ") },
-      });
-  };
-  for (const [scope, own] of Object.entries(scopes)) {
-    const classes = scopeClasses(name, scope, own);
-    const match = scopeMatch(scope);
-    add(match, classes.always);
-    add({ ...match, square: false }, classes.labelled);
-    add({ ...match, leading: false }, classes.noLeading);
-  }
-  return {
-    ...(defaultVariants.size > 0 && {
-      defaultVariants: Object.fromEntries(defaultVariants),
-    }),
-    ...(compoundVariants.length > 0 && { compoundVariants }),
-  };
-}
-
 /**
  * The `ui` app config of the settings: `defaultVariants` for the fill and the
- * color, and compound variants putting each scope's classes on the slot of
- * every instance the scope reaches; the whole atom's match every instance.
- * An icon-only instance keeps its square box and takes the corner only; a
- * field with a leading icon keeps the padding that holds the icon. Only
- * arrays and records, so the DMS atoms read them apart from the DMS's own
- * config under the key.
+ * colour of the whole atom. The stepped settings need no config: their rules
+ * select the markers every instance carries.
  */
 export function componentUi(components: ComponentSettings): ComponentUi {
   const ui = new Map<string, AtomUi>();
   for (const name of COMPONENT_ATOM_NAMES) {
-    const scopes = components[name];
-    if (scopes === undefined) continue;
-    const entry = atomUi(name, scopes);
-    if (
-      entry.defaultVariants !== undefined ||
-      entry.compoundVariants !== undefined
-    )
-      ui.set(atomOf(name).ui, entry);
+    const wide = components[name]?.[EVERY_INSTANCE] ?? {};
+    const defaultVariants = new Map<string, string>();
+    if (wide.fill !== undefined) defaultVariants.set("variant", wide.fill);
+    if (wide.color !== undefined) defaultVariants.set("color", wide.color);
+    if (defaultVariants.size > 0)
+      ui.set(atomOf(name).ui, {
+        defaultVariants: Object.fromEntries(defaultVariants),
+      });
   }
   return Object.fromEntries(ui);
 }
 
-/** The attribute that keeps an element and its descendants out of the settings: the mockup editor's chrome. */
+/** The attribute that keeps an element and its descendants out of the stylesheet's settings: the mockup editor's chrome. */
 export const CHROME_ATTRIBUTE = "data-dms-chrome";
 
-/** The attribute that brings the settings back inside the chrome: where the editor draws the project's design. */
+/** The attribute of the editor's design surfaces, inside its chrome, which only the editor's own settings rules reach. */
 export const SURFACE_ATTRIBUTE = "data-dms-design-surface";
+
+/** Where a settings rule applies: the dashboard outside the editor's chrome, or the editor's design surfaces. */
+export type SettingsPlacement = "dashboard" | "surfaces";
 
 function radiusValue(step: string): string {
   if (step === "none") return "0";
@@ -385,45 +310,67 @@ function startDeclarations(own: AtomSettings): string[] {
     : [`padding-inline-start: calc(var(--spacing) * ${own.padX})`];
 }
 
-function selectorOf(classes: string): string {
-  return `${classes}:not([${CHROME_ATTRIBUTE}] *), [${SURFACE_ATTRIBUTE}] ${classes}`;
+/** Every instance of an atom: the class on a Nuxt UI atom's root, or a DMS atom's attribute. */
+function atomSelector(name: ComponentAtomName): string {
+  const { ui } = atomOf(name);
+  return `:is(.${ATOM_MARKERS.atom}${ui}, [${ATOM_MARKERS.attribute}~="${ui}"])`;
 }
 
-function classRepeats(scope: string): number {
-  if (scope === EVERY_INSTANCE) return 1;
-  return scope.includes("-") ? 3 : 2;
+/** What a scope adds to the atom's selector: a role's colour, or a role's colour and one fill, each narrower one weighing more. */
+function scopeSelector(scope: string): string {
+  if (scope === EVERY_INSTANCE) return "";
+  const [color = "", fill] = scope.split("-");
+  const role = `.${ATOM_MARKERS.color}${color}`;
+  return fill === undefined
+    ? role
+    : `${role}.${ATOM_MARKERS.variant}${color}-${fill}`;
+}
+
+function placed(selector: string, placement: SettingsPlacement): string {
+  return placement === "surfaces"
+    ? `[${SURFACE_ATTRIBUTE}] ${selector}`
+    : `${selector}:not([${CHROME_ATTRIBUTE}] *)`;
 }
 
 function scopeRules(
   name: ComponentAtomName,
   scope: string,
   own: AtomSettings,
+  placement: SettingsPlacement,
 ): string[] {
-  const { leading } = atomOf(name);
-  const base = tuneClass(name, scope);
+  const atom = atomOf(name);
+  const root = `${atomSelector(name)}${scopeSelector(scope)}`;
+  const part = atom.part === undefined ? "" : ` ${atom.part}`;
+  const labelled = atom.square ? `:not(.${ATOM_MARKERS.square})` : "";
   const parts: [string, string[]][] = [
-    ["", cornerDeclarations(own)],
-    ["-box", boxDeclarations(own, leading)],
-    ["-start", leading ? startDeclarations(own) : []],
+    [`${root}${part}`, cornerDeclarations(own)],
+    [`${root}${labelled}${part}`, boxDeclarations(own, atom.leading)],
+    [
+      `${root}:not(.${ATOM_MARKERS.leading})${part}`,
+      atom.leading ? startDeclarations(own) : [],
+    ],
   ];
-  return parts.flatMap(([suffix, declarations]) =>
+  return parts.flatMap(([selector, declarations]) =>
     declarations.length === 0
       ? []
-      : [
-          `  ${selectorOf(`.${base}${suffix}`.repeat(classRepeats(scope)))} { ${declarations.join("; ")}; }`,
-        ],
+      : [`  ${placed(selector, placement)} { ${declarations.join("; ")}; }`],
   );
 }
 
 /**
- * The CSS of each scope's classes, in the utilities layer: the repeated class
- * and the chrome exclusion beat Nuxt UI's own size classes, and a narrower
- * scope beats a wider one. Empty without stepped settings.
+ * The CSS of the settings, in the utilities layer, selecting the markers
+ * every instance carries: the dashboard's outside the editor's chrome, or
+ * the editor's design surfaces, which draw what the editor edits (a draft
+ * among them). A scope's markers weigh more than Nuxt UI's own size classes,
+ * and a narrower scope more than a wider one. Empty without stepped settings.
  */
-export function componentCss(components: ComponentSettings): string {
+export function componentCss(
+  components: ComponentSettings,
+  placement: SettingsPlacement = "dashboard",
+): string {
   const rules = COMPONENT_ATOM_NAMES.flatMap((name) =>
     Object.entries(components[name] ?? {}).flatMap(([scope, own]) =>
-      scopeRules(name, scope, own),
+      scopeRules(name, scope, own, placement),
     ),
   );
   return rules.length > 0 ? `@layer utilities {\n${rules.join("\n")}\n}\n` : "";

@@ -4,11 +4,13 @@ import {
   inject,
   type InjectionKey,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   provide,
   type Ref,
   shallowRef,
   watch,
+  watchEffect,
 } from "vue";
 import type { DesignScheme, DesignValues } from "../../utils/designSystem";
 import {
@@ -31,12 +33,31 @@ export interface DesignSurface {
 
 const DESIGN_SURFACE: InjectionKey<DesignSurface> = Symbol("design-surface");
 
+/** The attribute of the stylesheet that draws the shown design's atom settings on the design surfaces. */
+const SURFACE_RULES_ATTRIBUTE = "data-dms-design-surface-rules";
+
+function useSurfaceRules(css: Readonly<Ref<string>>): void {
+  const sheet = shallowRef<HTMLStyleElement>();
+  onMounted(() => {
+    const element = globalThis.document.createElement("style");
+    element.setAttribute(SURFACE_RULES_ATTRIBUTE, "");
+    globalThis.document.head.append(element);
+    sheet.value = element;
+  });
+  onBeforeUnmount(() => sheet.value?.remove());
+  watchEffect(() => {
+    if (sheet.value) sheet.value.textContent = css.value;
+  });
+}
+
 /**
  * The surface the project's design is drawn on in a mode of the editor,
  * provided to the mode's components: the design as shown (a change being
  * made, then as written) over every variable the stylesheets declare, read
  * again once a written design is loaded, so a surface draws its scheme even
- * inside an editor of the other one.
+ * inside an editor of the other one. Its atom settings are drawn by rules
+ * of their own, the shown design's, since the dashboard's stylesheet holds
+ * `design/` as written and stays off the editor.
  */
 export function useDesignSurface(
   workbench: Pick<MockupWorkbench, "design" | "canvasScheme">,
@@ -53,6 +74,7 @@ export function useDesignSurface(
     declarations.value = schemeDeclarations(globalThis.document.styleSheets);
   }
   onMounted(scan);
+  useSurfaceRules(design.shownCss);
   watch(design.snapshot, () => nextTick(scan));
 
   const surface: DesignSurface = {
