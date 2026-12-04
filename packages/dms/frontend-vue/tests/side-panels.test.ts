@@ -2,6 +2,7 @@
 import {
   createApp,
   createSSRApp,
+  defineAsyncComponent,
   defineComponent,
   h,
   nextTick,
@@ -39,6 +40,7 @@ import { engine } from "./helpers/api-data-runtime";
 import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
 
 const PANEL_COMPONENT = "DemoSidePanel";
+const SLOW_PANEL_COMPONENT = "SlowSidePanel";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const WIDTH_VARIABLE = "--dms-side-panel-width";
 const RAIL_VARIABLE = "--dms-side-rail-width";
@@ -140,6 +142,13 @@ function aside(host: ParentNode): HTMLElement | null {
 
 function group(host: ParentNode): HTMLElement | null {
   return host.querySelector<HTMLElement>("[data-group]");
+}
+
+async function flushPromises(): Promise<void> {
+  for (let round = 0; round < 4; round += 1) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await nextTick();
+  }
 }
 
 function press(target: Element | null | undefined, key: string): void {
@@ -390,6 +399,32 @@ describe("side panel host", () => {
     const host = mountApp();
     press(aside(host), "Escape");
     expect(useSidePanel("a").isOpen.value).toBe(true);
+  });
+});
+
+describe("side panel host while its component loads", () => {
+  it("shows a loading status while the panel's component loads, then the panel (fails when a stalled load leaves the panel empty and silent)", async () => {
+    let load!: (component: Component) => void;
+    const loading = new Promise<Component>((resolve) => {
+      load = resolve;
+    });
+    registerSidePanel(panel("slow", { component: SLOW_PANEL_COMPONENT }));
+    const host = mountApp();
+    app?.component(
+      SLOW_PANEL_COMPONENT,
+      defineAsyncComponent(() => loading),
+    );
+
+    useSidePanel("slow").open();
+    await flushPromises();
+    const status = aside(host)?.querySelector('[role="status"]');
+    expect(status?.textContent).toContain("dms.a11y.loading");
+    expect(aside(host)?.querySelector("[data-panel-body]")).toBeNull();
+
+    load(PanelBody);
+    await flushPromises();
+    expect(aside(host)?.querySelector('[role="status"]')).toBeNull();
+    expect(aside(host)?.querySelector("[data-panel-body]")).not.toBeNull();
   });
 });
 
