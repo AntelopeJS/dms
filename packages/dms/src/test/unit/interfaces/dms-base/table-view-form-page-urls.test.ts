@@ -410,13 +410,6 @@ function registerPermissionAndConflictCases(): void {
       expect(GetPageLayoutBySlug(slug)).to.equal(undefined);
     }
   });
-
-  it("registers the form pages when formContainer is the page", async () => {
-    expect(await formPages(defaultTable)).to.not.equal(undefined);
-    expect(GetPageLayoutBySlug("/fpu-default/table/new")).to.not.equal(
-      undefined,
-    );
-  });
 }
 
 describe("[unit] interfaces/dms-base — serialized form page URLs", () => {

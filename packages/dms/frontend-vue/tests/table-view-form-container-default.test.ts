@@ -94,10 +94,10 @@ describe("where a table view opens its forms", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("opens them in a modal with the default size when formContainer is left out", () => {
+  it("opens them in an xl modal when formContainer is left out (fails when the modal takes another default size)", () => {
     rowActions(undefined).createFormContainer({ action: TableRowAction.new });
 
-    expect(openModal.mock.lastCall?.[0].size).toBeTypeOf("string");
+    expect(openModal.mock.lastCall?.[0].size).toBe("xl");
   });
 
   it("navigates to the form pages when formContainer is the page (fails when the page container is ignored)", async () => {
