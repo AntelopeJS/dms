@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupSpecPage } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { fakeDesign } from "./helpers/mockup-design-backend";
+import { FOLD_RAIL_WIDTH, mountFoldedRail } from "./helpers/side-rail";
 import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
   flush,
@@ -106,6 +107,23 @@ describe("the Health badge and panel", () => {
     const panel = find('[role="dialog"]');
     expect(panel?.hasAttribute("data-dms-chrome")).toBe(true);
     expect(panel?.hasAttribute("data-dms-mockup-health-panel")).toBe(true);
+  });
+
+  it("stops short of the assistant's folded bar, so the bar covers none of the panel (fails when the panel keeps the window's right edge under the bar)", async () => {
+    const { remove } = mountFoldedRail();
+    try {
+      await mount();
+      await openHealth();
+      const panel = find("[data-dms-mockup-health-panel]");
+      expect(panel?.style.getPropertyValue("--dms-side-rail-width")).toBe(
+        `${FOLD_RAIL_WIDTH}px`,
+      );
+      expect(panel?.className).toContain(
+        "right-[var(--dms-side-rail-width,0px)]",
+      );
+    } finally {
+      remove();
+    }
   });
 
   it("turns red with the error icon when the compiler reports an issue, counting it with the rest (fails when the colour and the icon disagree)", async () => {

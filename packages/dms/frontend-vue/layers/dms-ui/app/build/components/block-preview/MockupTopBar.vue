@@ -10,7 +10,6 @@ import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
-import MockupWarningsMenu from "./MockupWarningsMenu.vue";
 
 const MOCKUPS_PATH = "/mockups";
 
@@ -35,7 +34,6 @@ const {
   title,
   health,
   issues,
-  warnings,
   isConnected,
   isOverview,
   panels,
@@ -47,7 +45,6 @@ const {
   build,
   showsShortcuts,
 } = props.workbench;
-const { focusWarning } = props.workbench.frame;
 const isBuilding = computed(() => runs.isRunning("build"));
 const HEALTH_LOOK = {
   error: { color: "error", icon: "i-ph-x-circle" },
@@ -203,11 +200,6 @@ function panelItem(
           {{ t("dms.mockup.health.count", { count: health.count.value }) }}
         </UButton>
       </MockupShortcutTip>
-      <MockupWarningsMenu
-        v-if="warnings.length"
-        :warnings="warnings"
-        @select="(database.close(), focusWarning($event))"
-      />
       <span
         v-if="!isConnected"
         class="text-muted text-xs"

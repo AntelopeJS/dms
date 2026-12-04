@@ -298,12 +298,9 @@ describe("issues", () => {
     expect(
       viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
-    expect(
-      viewer.host.querySelector("[data-dms-mockup-warning-count]")?.textContent,
-    ).toContain("1");
   });
 
-  it("counts the warnings in their badge, only while there are warnings, and colours Health by the worst it holds (fails when the top bar ignores the warnings, or Health stays green over an issue)", async () => {
+  it("counts the warnings in Health alone, with no second badge beside it, and colours Health by the worst it holds (fails when a warnings badge still shows next to Health, the top bar ignores the warnings, or Health stays green over an issue)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     const count = (kind: "health" | "warning-count") =>
@@ -325,7 +322,7 @@ describe("issues", () => {
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
     expect(count("health")).toContain("2");
-    expect(count("warning-count")).toContain("2");
+    expect(count("warning-count")).toBeUndefined();
     expect(color()).toBe("warning");
 
     await viewer.publish(
