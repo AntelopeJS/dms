@@ -11296,7 +11296,7 @@
                 },
                 "archivedCountLabel": {
                   "type": "string",
-                  "description": "Count shown while the archive is listed, with {count} (\"13 archived invoices\")."
+                  "description": "Count shown after the heading while the archive is listed, with {count}. Unset, it reads \"{count} archived\" (\"Invoices 13 archived\"); a text such as \"{count} archived invoices\" names the rows."
                 },
                 "defaultSort": {
                   "type": "object",
