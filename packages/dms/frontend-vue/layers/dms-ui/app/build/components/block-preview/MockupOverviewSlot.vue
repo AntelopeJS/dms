@@ -26,7 +26,9 @@ import {
   mockupSchemeRender,
   mockupRenderScope,
   withRenderData,
+  type MockupSidebarExtras,
 } from "../../utils/mockupFrame";
+import { withTenantFixtures } from "../../utils/mockupTenancy";
 import {
   fixturesForRender,
   useFixtureBatches,
@@ -77,6 +79,12 @@ const props = defineProps<{
   title: string;
   /** Whether `page` is drawn on its live routes, with its live tree. */
   realData: boolean;
+  /** The mockup's name, which a tenant's fixture routes are under. */
+  mockup: string;
+  /** The tenant `page` is drawn as in SaaS mode, which reads its fixtures as that tenant; none in single-tenant mode. */
+  tenant?: string;
+  /** What the sidebar draws besides its menu: the spec's sketches and the workspace switcher. */
+  sidebar: MockupSidebarExtras;
   /** The frame's height, in the page's own pixels. */
   height: number;
   /** The scheme `page` is drawn in, the key a capture of it is current for, and whether it has none yet; a background drawing is invisible. */
@@ -112,6 +120,7 @@ const navigation = computed(() =>
     active: props.page.id,
     modules: props.modules,
     settings: props.settings,
+    ...props.sidebar,
   }),
 );
 
@@ -153,14 +162,18 @@ const batches = useFixtureBatches(useAuthFetch().$authFetch);
 const reportFailure = useFixtureFailureReport();
 
 async function sync(): Promise<void> {
-  const { page } = props;
+  const { page, tenant } = props;
   renders += 1;
   const render = renders;
-  const tree = mockupDataTree(page, props.realData);
-  const scope = mockupRenderScope(page.id, undefined, props.realData, tree);
+  const data = mockupDataTree(page, props.realData);
+  const tree =
+    tenant === undefined
+      ? data
+      : withTenantFixtures(data, props.mockup, tenant);
+  const scope = mockupRenderScope(page.id, tenant, props.realData, tree);
   asked = { page: page.id, key: props.drawing.key, render, scope };
   drawTimeout.start();
-  const read = await fixturesForRender(batches, page, undefined, reportFailure);
+  const read = await fixturesForRender(batches, page, tenant, reportFailure);
   if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
   bridge.post({

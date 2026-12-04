@@ -12,8 +12,10 @@ import { useMockupPanelReveal } from "../../composables/block-preview/useMockupP
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
+import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
+import { useMockupSidebars } from "../../composables/block-preview/useMockupSidebars";
 import { useMockupSyncFromBuild } from "../../composables/block-preview/useMockupSyncFromBuild";
 import { useMockupTenancy } from "../../composables/block-preview/useMockupTenancy";
 import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
@@ -28,8 +30,6 @@ import {
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { mockupNavigation } from "../../utils/mockupFrame";
-import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -159,6 +159,7 @@ const { tenant, pickTenant } = useMockupTenancy(
   props.initialTenant,
 );
 const pdf = useMockupViewerExport(props.name, tenant);
+const { sidebars, sidebarOf } = useMockupSidebars(shown, tenant, pages);
 const syncBuild = useMockupSyncFromBuild({
   name: props.name,
   pageRef: computed(() =>
@@ -210,6 +211,7 @@ const overview = useMockupOverview({
   pages,
   categories,
   dataMode: choice,
+  sidebars,
   modules,
   isReadOnly,
   state,
@@ -257,20 +259,18 @@ const canEdit = computed(
     !isPreviewing.value &&
     !isVirtual.value,
 );
-const navigation = computed(() =>
-  mockupNavigation({
-    title: title.value,
-    categories: categories.value,
-    pages: pages.value,
-    active: currentPage.value?.id,
-    editable: canEdit.value,
-    widgets: shown.value?.sidebar?.widgets,
-    modules: modules.value,
-    settings: settings.value,
-    isStoreOpen: isStoreOpen.value,
-    workspace: mockupWorkspace(shown.value, tenant.value, viewedPage.value?.id),
-  }),
-);
+const navigation = useMockupNavigation({
+  title,
+  categories,
+  pages,
+  currentPage,
+  viewedPage,
+  modules,
+  settings,
+  isStoreOpen,
+  canEdit,
+  sidebarOf,
+});
 const sections = useMockupSectionWrites({
   spec,
   canEdit,
@@ -300,6 +300,7 @@ const activation = useMockupViewerActivation({
   isStoreOpen,
   tenant,
   realData,
+  sidebars,
   width,
   document: previewSrc,
   isRequested: computed(() => requestedPage.value !== undefined),
@@ -482,6 +483,9 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             class="absolute inset-0"
             :overview="overview"
             :pins="pins"
+            :name="name"
+            :tenant="tenant"
+            :sidebars="sidebars"
             :pages="pages"
             :categories="categories"
             :modules="modules"

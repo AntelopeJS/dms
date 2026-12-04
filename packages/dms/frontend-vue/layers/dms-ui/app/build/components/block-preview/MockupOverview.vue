@@ -20,7 +20,10 @@ import type {
   MockupSettings,
 } from "../../utils/mockup";
 import { dotGridStyle } from "../../utils/dotGrid";
-import { mockupPageIcon } from "../../utils/mockupFrame";
+import {
+  mockupPageIcon,
+  type MockupSidebarExtras,
+} from "../../utils/mockupFrame";
 import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
   ARROW_PAN_FAST_PX,
@@ -83,6 +86,12 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 const props = defineProps<{
   overview: MockupOverview;
   pins: MockupPins;
+  /** The mockup's name, which a tenant's fixture routes are under. */
+  name: string;
+  /** The tenant each page is drawn as in SaaS mode; none in single-tenant mode. */
+  tenant?: string;
+  /** What the sidebar of each page draws besides its menu, by page id: the spec's sketches and the workspace switcher. */
+  sidebars: ReadonlyMap<string, MockupSidebarExtras>;
   pages: readonly MockupPageState[];
   /** The sidebar's sections. */
   categories: readonly MockupCategory[];
@@ -398,6 +407,9 @@ onBeforeUnmount(() => {
             :settings="settings"
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
+            :mockup="name"
+            :tenant="tenant"
+            :sidebar="sidebars.get(slot.page.id) ?? {}"
             :height="slot.frame.rect.height"
             :drawing="overview.drawingOf(slot.page.id)"
             :is-moving="overview.isMoving"
