@@ -18,6 +18,7 @@ const LAYOUT = join(
 /** @typedef {import("../../dist/index.js").DmsDefaultDesign} DmsDefaultDesign */
 /** @typedef {CssBlock | `outside${string}`} DeclarationBlock */
 /** @typedef {`${CssBlock} --${string}`} NotTokenKey */
+/** @typedef {Readonly<Partial<Record<`--${string}`, string>>>} AddedReasons */
 
 /**
  * @typedef {object} Declaration
@@ -327,9 +328,10 @@ const declarationFinding = (
  * @param {readonly Declaration[]} declarations
  * @param {DmsDefaultDesign} dms
  * @param {Readonly<Partial<Record<NotTokenKey, NotToken>>>} notTokens
+ * @param {AddedReasons} [added]
  * @returns {string[]}
  */
-export const coverageFindings = (declarations, dms, notTokens) => {
+export const coverageFindings = (declarations, dms, notTokens, added = {}) => {
   const css = compileDesign(dms.sources, dms).css;
   /** @type {ReadonlyMap<string, ReadonlyMap<string, string>>} */
   const compiled = new Map(
@@ -358,12 +360,28 @@ export const coverageFindings = (declarations, dms, notTokens) => {
     ...[...compiled].flatMap(([block, variables]) =>
       [...variables].flatMap(([variable, output]) =>
         (helpers.has(variable) && (block === "light" || block === "dark")) ||
-        declared.has(`${block} ${variable}`)
+        declared.has(`${block} ${variable}`) ||
+        Object.hasOwn(added, variable)
           ? []
           : [
               `${block} ${variable}: the DMS default compiles ${output}, which no stylesheet declares`,
             ],
       ),
     ),
+    ...Object.entries(added).flatMap(([variable, reason]) => {
+      const file = declarations.find(
+        (declaration) => declaration.variable === variable,
+      )?.file;
+      if (file !== undefined) {
+        return [
+          `${variable}: classified as added (${reason}), yet ${file} declares it`,
+        ];
+      }
+      return [...compiled.values()].some((variables) => variables.has(variable))
+        ? []
+        : [
+            `${variable}: classified as added (${reason}) but the DMS default does not compile it`,
+          ];
+    }),
   ];
 };

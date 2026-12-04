@@ -113,3 +113,83 @@ await test("a chain of more than 64 token aliases is refused where it passes the
   assert.ok(issues.length > 0);
   assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
 });
+
+/**
+ * @param {number} aliases
+ * @param {"first" | "last"} literal
+ * @returns {Record<string, object>}
+ */
+const aliasChain = (aliases, literal) =>
+  Object.fromEntries(
+    Array.from({ length: aliases + 1 }, (_, index) => {
+      const end = literal === "first" ? 0 : aliases;
+      const next = literal === "first" ? index - 1 : index + 1;
+      return [
+        `n${index}`,
+        index === end ? { $value: 1 } : { $value: `{n${next}}` },
+      ];
+    }),
+  );
+
+await test("a chain of token aliases holds 64 and refuses 65 or 5000 whichever end the resolver reaches first; a bound that counts only the aliases still being resolved, so a chain resolved from its literal end grows without limit, fails it", () => {
+  for (const literal of /** @type {const} */ (["first", "last"])) {
+    const compile = (/** @type {number} */ aliases) => () =>
+      compileDesign([
+        tokensDesign({
+          base: { $type: "number", ...aliasChain(aliases, literal) },
+        }),
+      ]);
+    assert.doesNotThrow(compile(64), `64 aliases, literal ${literal}`);
+    for (const aliases of [65, 5000]) {
+      const issues = issuesOf(compile(aliases));
+      assert.ok(issues.length > 0, `${aliases} aliases, literal ${literal}`);
+      assert.ok(issues.every(({ message }) => message === ALIAS_DEPTH));
+    }
+  }
+});
+
+await test("a design file nested 100,000 levels gets the nesting problem, a token file and a resolver document alike; a reader that counts the levels only after JSON.parse, whose stack overflows first, fails it", () => {
+  const deep = nestedGroups(100_000);
+  const tokens = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "deep.tokens.json" }] } },
+        resolutionOrder: [{ $ref: "#/sets/base" }],
+      },
+      "deep.tokens.json": deep,
+    }),
+  );
+  assert.deepEqual(tokens, [{ file: "deep.tokens.json", message: JSON_DEPTH }]);
+  const resolver = issuesOf(() =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": `{"version":"2025.10","sets":{"base":{"sources":[${deep}]}},"resolutionOrder":[{"$ref":"#/sets/base"}]}`,
+    }),
+  );
+  assert.deepEqual(resolver, [
+    { file: "design.resolver.json", message: JSON_DEPTH },
+  ]);
+});
+
+await test("a design file nests 64 levels and not 65, counted on its text, where brackets inside strings and escaped quotes do not count; a counter that counts the brackets of a string, or ends a string at an escaped quote, fails it", () => {
+  const tokensAt = (/** @type {string} */ text) => () =>
+    designOf({
+      "theme.json": { resolver: "design.resolver.json" },
+      "design.resolver.json": {
+        version: "2025.10",
+        sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+        resolutionOrder: [{ $ref: "#/sets/base" }],
+      },
+      "base.tokens.json": text,
+    });
+  const brackets =
+    '"$description":"\\"{{{{[[[[\\"","$type":"number","$value":1';
+  const nested = (/** @type {number} */ levels) =>
+    `${'{"g":'.repeat(levels - 1)}{${brackets}}${"}".repeat(levels - 1)}`;
+  assert.doesNotThrow(tokensAt(nested(64)));
+  assert.deepEqual(issuesOf(tokensAt(nested(65))), [
+    { file: "base.tokens.json", message: JSON_DEPTH },
+  ]);
+});

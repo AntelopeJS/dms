@@ -30,14 +30,55 @@ const NOT_TOKENS = {
   "light --dms-icon-warning-circle": { kept: "layout", reason: ICON_ASSET },
 };
 
-await test("the DMS default compiles to the variables the dashboard's stylesheets declare today: each fixed value from a token, each formula verbatim, and nothing else but the per-theme values its contrast modifier aliases; a default that drops, changes or adds a value fails it", () => {
+const DATA_PALETTE =
+  "the data palette: categorical colors for series, segments and tiers, which no view reads yet";
+const TEXT_STEP =
+  "a text step of the approved scale that Tailwind lacks, which no class uses yet";
+const RADIUS =
+  "a Nuxt UI radius that Nuxt UI only inlines into its classes, declared so a <style> block can read it";
+const SCRIM =
+  "an on-media scrim, which no view reads yet: overlays on pictures write black and white today";
+const HALO =
+  "a small halo, which no view reads yet: controls write shadow-[0_0_0_3px_…] today";
+
+/** @type {Partial<Record<`--${string}`, string>>} */
+const ADDED = {};
+for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  ADDED[`--dms-data-${slot}`] = DATA_PALETTE;
+}
+for (const step of ["3xs", "2xs", "md"]) {
+  ADDED[`--text-${step}`] = TEXT_STEP;
+  ADDED[`--text-${step}--line-height`] = TEXT_STEP;
+}
+for (const step of ["xs", "sm", "md", "lg", "xl"]) {
+  ADDED[`--radius-${step}`] = RADIUS;
+}
+for (const variable of [
+  "--dms-scrim",
+  "--dms-scrim-strong",
+  "--dms-on-scrim",
+  "--dms-scrim-light",
+  "--dms-on-scrim-light",
+]) {
+  ADDED[variable] = SCRIM;
+}
+for (const variable of ["--dms-halo-accent-sm", "--dms-halo-error-sm"]) {
+  ADDED[variable] = HALO;
+}
+
+await test("the DMS default compiles to the variables the dashboard's stylesheets declare today: each fixed value from a token, each formula verbatim, and nothing else but the per-theme values its contrast modifier aliases and the variables it adds, each classified with why; a default that drops, changes or adds a value fails it", () => {
   assert.deepEqual(
-    coverageFindings(layoutDeclarations(), dmsDefaultDesign(), NOT_TOKENS),
+    coverageFindings(
+      layoutDeclarations(),
+      dmsDefaultDesign(),
+      NOT_TOKENS,
+      ADDED,
+    ),
     [],
   );
 });
 
-await test("a stylesheet change the DMS default does not follow is one finding that names the variable; a coverage that checks only the values it already knows passes these", () => {
+await test("a stylesheet change the DMS default does not follow, or an added variable a stylesheet declares or the default does not compile, is one finding that names the variable; a coverage that checks only the values it already knows passes these", () => {
   const dms = dmsDefaultDesign();
   const declarations = layoutDeclarations();
   /**
@@ -53,6 +94,18 @@ await test("a stylesheet change the DMS default does not follow is one finding t
     );
   /** @type {{ declarations: import("./helpers/layout.mjs").Declaration[], finding: string }[]} */
   const cases = [
+    {
+      declarations: [
+        ...declarations,
+        {
+          file: "main.css",
+          block: "light",
+          variable: "--dms-data-1",
+          value: "#1ba2af",
+        },
+      ],
+      finding: `--dms-data-1: classified as added (${DATA_PALETTE}), yet main.css declares it`,
+    },
     {
       declarations: [
         ...declarations,
@@ -101,8 +154,19 @@ await test("a stylesheet change the DMS default does not follow is one finding t
     },
   ];
   for (const { declarations: stylesheets, finding } of cases) {
-    assert.deepEqual(coverageFindings(stylesheets, dms, NOT_TOKENS), [finding]);
+    assert.deepEqual(coverageFindings(stylesheets, dms, NOT_TOKENS, ADDED), [
+      finding,
+    ]);
   }
+  assert.deepEqual(
+    coverageFindings(declarations, dms, NOT_TOKENS, {
+      ...ADDED,
+      "--dms-data-9": DATA_PALETTE,
+    }),
+    [
+      `--dms-data-9: classified as added (${DATA_PALETTE}) but the DMS default does not compile it`,
+    ],
+  );
 });
 
 await test("a project points the assistant at another role and the assistant formulas follow it, with no formula of its own; formulas that name secondary themselves fail it", () => {
