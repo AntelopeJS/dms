@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dotGridStyle } from "../layers/dms-ui/app/build/utils/dotGrid";
+import {
+  DOT_GRID,
+  dotGridStyle,
+} from "../layers/dms-ui/app/build/utils/dotGrid";
+import { canvasColours } from "./helpers/dashboard-canvas-colours";
 import { defined } from "./helpers/defined";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import { flush, type MountedViewer } from "./helpers/mockup-runtime";
@@ -96,3 +100,43 @@ describe.each(["light", "dark"] as const)(
     });
   },
 );
+
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((start) =>
+    Number.parseInt(hex.slice(start, start + 2), 16),
+  );
+}
+
+function luminance(rgb: readonly number[]): number {
+  const [red = 0, green = 0, blue = 0] = rgb.map((value) => {
+    const unit = value / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The contrast ratio of the dot, blended over `canvas`, against `canvas`. */
+function dotContrast(canvas: string): number {
+  const [red = 0, green = 0, blue = 0, alpha = 1] = (
+    /rgba\(([^)]+)\)/.exec(DOT_GRID.color)?.[1] ?? ""
+  )
+    .split(",")
+    .map(Number);
+  const base = channels(canvas);
+  const dot = [red, green, blue].map(
+    (value, index) => value * alpha + (base[index] ?? 0) * (1 - alpha),
+  );
+  const [lighter = 0, darker = 0] = [luminance(dot), luminance(base)].sort(
+    (a, b) => b - a,
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+describe("the dot grid's colour", () => {
+  it.each(["light", "dark"] as const)(
+    "reads on the canvas of the %s scheme, which the dots of both canvases share (fails when the dots are too faint to see on one of the two canvas colours)",
+    (scheme) => {
+      expect(dotContrast(canvasColours()[scheme])).toBeGreaterThanOrEqual(1.5);
+    },
+  );
+});
