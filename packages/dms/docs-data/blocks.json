@@ -14653,6 +14653,7 @@
         "mobileDisplay": {
           "type": "string",
           "optional": true,
+          "description": "Display a phone opens on. Defaults to cards when the table offers it; name the table's own display to keep phones on the grid.",
           "ui": {
             "label": "Display on phones",
             "group": "advanced"

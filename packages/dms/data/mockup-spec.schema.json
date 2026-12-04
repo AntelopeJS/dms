@@ -11539,7 +11539,8 @@
                   "type": "string"
                 },
                 "mobileDisplay": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Display a phone opens on. Defaults to cards when the table offers it; name the table's own display to keep phones on the grid."
                 },
                 "fetchUrl": {
                   "type": "string",

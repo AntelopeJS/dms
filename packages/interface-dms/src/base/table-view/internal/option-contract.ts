@@ -355,7 +355,9 @@ export interface TableViewOptions<
   /**
    * The displays this table view offers, in the switcher's order. Left out,
    * the table view offers the built-in `table` alone; listed, it offers
-   * exactly these, so the grid is kept by listing `{ id: "table" }`. The
+   * exactly these, so the grid is kept by listing `{ id: "table" }`. Offering
+   * `{ id: "cards" }` also opens phones on the cards unless `mobileDisplay`
+   * names another display. The
    * `kanban` and `grouped` options add their display after the list unless it
    * places them. Each `component` is a frontend component resolved by name on
    * the client from the global registry (declare its directory with
@@ -379,7 +381,12 @@ export interface TableViewOptions<
    * displays offered, so the switcher still leads back to the grid. Applied
    * once mounted (the server cannot see the viewport) and not saved: the same
    * user on a wide screen keeps `defaultDisplay`.
-   * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "cards" }
+   *
+   * Defaults to `cards` when `displays` offers it, so a phone opens on a card
+   * per row without the option; left out, a table that does not offer `cards`
+   * opens phones on `defaultDisplay`. Name the table's own display
+   * (`mobileDisplay: "table"`) to keep phones on the grid.
+   * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "table" }
    */
   mobileDisplay?: string;
   /**
