@@ -3,8 +3,10 @@ import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
   PreviewFont,
+  PreviewItemRect,
   PreviewRect,
 } from "./blockPreviewMessages";
+import type { BlockItemAddress } from "./blockItems";
 import { isObjectValue } from "./json";
 
 function isFiniteNumber(value: JsonValue | undefined): value is number {
@@ -58,6 +60,39 @@ export function parseBlockRects(
   if (!Array.isArray(value)) return undefined;
   const blocks = value.map(parseBlockRect);
   return blocks.every((block) => block !== undefined) ? blocks : undefined;
+}
+
+/** The address of an item a preview reported, or undefined when the option is no string or the index no whole number. */
+export function parseBlockItemAddress(
+  value: JsonValue | undefined,
+): BlockItemAddress | undefined {
+  if (!isObjectValue(value)) return undefined;
+  const { option, index } = value;
+  return isString(option) &&
+    isNumber(index) &&
+    Number.isInteger(index) &&
+    index >= 0
+    ? { option, index }
+    : undefined;
+}
+
+function parseItemRect(
+  value: JsonValue | undefined,
+): PreviewItemRect | undefined {
+  if (!isObjectValue(value) || !isString(value.path)) return undefined;
+  const address = parseBlockItemAddress(value);
+  const rect = parseRect(value.rect);
+  return address && rect ? { path: value.path, ...address, rect } : undefined;
+}
+
+/** Where each static item of a preview sits, none when it reported none, or undefined when any entry is malformed. */
+export function parseItemRects(
+  value: JsonValue | undefined,
+): PreviewItemRect[] | undefined {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return undefined;
+  const items = value.map(parseItemRect);
+  return items.every((item) => item !== undefined) ? items : undefined;
 }
 
 /** Whether two layouts place the same blocks, in the same order, in the same boxes. */

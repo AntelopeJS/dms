@@ -10,7 +10,14 @@ import {
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
-import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
+import {
+  parseBlockItemAddress,
+  parseBlockRects,
+  parseFont,
+  parseItemRects,
+  parseRect,
+} from "./blockPreviewRects";
+import type { BlockItemAddress } from "./blockItems";
 import {
   isPreviewFixtureBatch,
   type PreviewFixtureBatch,
@@ -197,11 +204,20 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
+  /** The item of the block's static items the click landed in; absent for a click on the block itself. */
+  item?: BlockItemAddress;
 }
 
 /** Where one block of the preview sits. */
 export interface PreviewBlockRect {
   /** Layout path of the block, as `select` names it. */
+  path: string;
+  rect: PreviewRect;
+}
+
+/** Where one static item of a list block sits. */
+export interface PreviewItemRect extends BlockItemAddress {
+  /** Layout path of the block that draws the item, as `select` names it. */
   path: string;
   rect: PreviewRect;
 }
@@ -215,6 +231,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** Where the static items of the list blocks sit; apart from `blocks`, which a drop lands among. Absent when no block draws one. */
+  items?: PreviewItemRect[];
   /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
   renderId?: number;
 }
@@ -440,18 +458,28 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  item?: BlockItemAddress,
+): PreviewSelectMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "select",
+    path,
+    ...(item && { item }),
+  };
 }
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
   renderId?: number,
+  items?: PreviewItemRect[],
 ): PreviewLayoutMessage {
   return {
     channel: PREVIEW_CHANNEL,
     type: "layout",
     blocks,
+    ...(items !== undefined && items.length > 0 && { items }),
     ...(renderId !== undefined && { renderId }),
   };
 }
@@ -530,7 +558,9 @@ interface PostedFields {
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
+  item?: JsonValue;
   blocks?: JsonValue;
+  items?: JsonValue;
   text?: JsonValue;
   rect?: JsonValue;
   font?: JsonValue;
@@ -568,14 +598,19 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
-  layout: ({ blocks, renderId }) => {
+  select: ({ path, item }) => {
+    if (!isString(path)) return undefined;
+    if (item === undefined) return previewSelectMessage(path);
+    const address = parseBlockItemAddress(item);
+    return address ? previewSelectMessage(path, address) : undefined;
+  },
+  layout: ({ blocks, renderId, items }) => {
     const parsed = parseBlockRects(blocks);
-    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+    const boxes = parseItemRects(items);
+    if (!parsed || !boxes || (renderId !== undefined && !isNumber(renderId))) {
       return undefined;
     }
-    return previewLayoutMessage(parsed, renderId);
+    return previewLayoutMessage(parsed, renderId, boxes);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);

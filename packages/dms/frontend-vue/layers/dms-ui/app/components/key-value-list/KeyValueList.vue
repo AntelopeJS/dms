@@ -57,6 +57,8 @@ interface KeyValueListProps {
   skeletonCount?: number;
   /** Default ISO 4217 code of `money` values. */
   currency?: string;
+  /** Attributes the row at an index carries on its root element. */
+  itemAttrs?: (index: number) => Record<string, string> | undefined;
 }
 
 interface KeyValueListSlots {
@@ -74,6 +76,7 @@ const props = withDefaults(defineProps<KeyValueListProps>(), {
   loading: false,
   skeletonCount: 3,
   currency: "EUR",
+  itemAttrs: undefined,
 });
 const slots = defineSlots<KeyValueListSlots>();
 
@@ -232,6 +235,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           v-for="(item, index) in props.items"
           :key="keyOf(item, index)"
           :class="rowClass(index, item.fullWidth)"
+          v-bind="props.itemAttrs?.(index)"
         >
           <dt class="text-muted min-w-[120px] flex-none">{{ item.label }}</dt>
           <dd
