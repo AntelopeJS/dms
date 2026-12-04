@@ -1,6 +1,9 @@
 import { computed, ref, watch, type Ref } from "vue";
 import { useEventListener } from "@vueuse/core";
-import { isFieldKey } from "../../utils/mockupShortcuts";
+import {
+  isControlKey,
+  isFieldKey,
+} from "../../../components/flow-canvas/canvasKeys";
 
 /** The toolbar's tools a left click on the canvas uses: Select picks and edits, Hand drags the view. The Comment tool is the pins' own `isPlacing`. */
 export type MockupViewerTool = "pointer" | "hand";
@@ -17,13 +20,6 @@ interface ScrollDrag {
   pointerId: number;
   x: number;
   y: number;
-}
-
-/** Whether a key pressed on `target` is a button's or a link's own, which Space presses. */
-function isControlKey(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element && target.closest("button, a[href]") !== null
-  );
 }
 
 /**

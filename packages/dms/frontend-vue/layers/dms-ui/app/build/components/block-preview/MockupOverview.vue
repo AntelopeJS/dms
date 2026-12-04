@@ -37,7 +37,7 @@ import {
 import { shownCapture } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
 import { currentSketchScheme } from "../../utils/sketch";
-import { isFieldKey } from "../../utils/mockupShortcuts";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";

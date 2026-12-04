@@ -1,3 +1,9 @@
+import {
+  CANVAS_KEYS,
+  matchesCombo,
+  type KeyCombos,
+} from "../../components/flow-canvas/canvasKeys";
+
 /** How the viewer's shortcuts are grouped in the sheet, in the order the sheet lists them. */
 export const MOCKUP_SHORTCUT_GROUPS = [
   "tools",
@@ -10,24 +16,6 @@ export const MOCKUP_SHORTCUT_GROUPS = [
 ] as const;
 
 export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
-
-/**
- * One key combination. `key` is `KeyboardEvent.key`, lower-cased. A combination
- * needs `command` (Ctrl, or ⌘ on macOS) and `alt` only when it says so, and
- * `shift` only when it says so either way. A `typed` one is a character the
- * layout produces, with whatever modifiers it takes (AltGr on an AZERTY
- * keyboard is Ctrl+Alt): only ⌘ rules it out. A combination with a `code`,
- * `KeyboardEvent.code`, is the key at that place on any layout, which `key`
- * only names: Shift+1 types `!` on a US keyboard and `1` on a French one.
- */
-export interface MockupCombo {
-  key: string;
-  code?: string;
-  command?: boolean;
-  alt?: boolean;
-  shift?: boolean;
-  typed?: boolean;
-}
 
 /**
  * What the canvas shows: one page of the mockup as it is now, or of a past
@@ -55,7 +43,7 @@ const EVERY_VIEW: readonly MockupView[] = [...PAGE_VIEWS, ...OVERVIEW_VIEWS];
  */
 export interface MockupShortcut {
   group: MockupShortcutGroup;
-  combos: readonly [MockupCombo, ...MockupCombo[]];
+  combos: KeyCombos;
   views?: readonly MockupView[];
 }
 
@@ -69,12 +57,12 @@ export interface MockupShortcut {
 export const MOCKUP_SHORTCUTS = {
   pointer_tool: {
     group: "tools",
-    combos: [{ key: "v" }],
+    combos: CANVAS_KEYS.pointer_tool,
     views: [...EVERY_VIEW, "preview"],
   },
   hand_tool: {
     group: "tools",
-    combos: [{ key: "h" }],
+    combos: CANVAS_KEYS.hand_tool,
     views: [...EVERY_VIEW, "preview"],
   },
   left_panel: {
@@ -112,17 +100,8 @@ export const MOCKUP_SHORTCUTS = {
     combos: [{ key: "c" }],
     views: ["current", "overview", "preview"],
   },
-  undo: {
-    group: "history",
-    combos: [{ key: "z", command: true, shift: false }],
-  },
-  redo: {
-    group: "history",
-    combos: [
-      { key: "z", command: true, shift: true },
-      { key: "y", command: true },
-    ],
-  },
+  undo: { group: "history", combos: CANVAS_KEYS.undo },
+  redo: { group: "history", combos: CANVAS_KEYS.redo },
   back_to_current: {
     group: "history",
     combos: [{ key: "escape" }],
@@ -134,7 +113,7 @@ export const MOCKUP_SHORTCUTS = {
   },
   fit_all: {
     group: "overview",
-    combos: [{ key: "1", code: "Digit1", shift: true }],
+    combos: CANVAS_KEYS.fit_all,
     views: [...EVERY_VIEW, "preview"],
   },
   preview: {
@@ -156,30 +135,6 @@ export const MOCKUP_SHORTCUTS = {
 
 export type MockupShortcutId = keyof typeof MOCKUP_SHORTCUTS;
 
-const KEY_NAMES: ReadonlyMap<string, string> = new Map([
-  ["arrowup", "↑"],
-  ["arrowdown", "↓"],
-  ["escape", "Esc"],
-  ["delete", "Delete"],
-  ["backspace", "Backspace"],
-  ["enter", "Enter"],
-]);
-
-function matches(combo: MockupCombo, event: KeyboardEvent): boolean {
-  const isKey = combo.code
-    ? event.code === combo.code
-    : event.key.toLowerCase() === combo.key;
-  if (!isKey) return false;
-  if (event.metaKey && !combo.command) return false;
-  if (combo.typed) return true;
-  const isCommand = event.metaKey || event.ctrlKey;
-  return (
-    isCommand === (combo.command ?? false) &&
-    event.altKey === (combo.alt ?? false) &&
-    (combo.shift === undefined || event.shiftKey === combo.shift)
-  );
-}
-
 function isShortcutId(value: string): value is MockupShortcutId {
   return Object.hasOwn(MOCKUP_SHORTCUTS, value);
 }
@@ -189,18 +144,6 @@ const SHORTCUT_IDS: readonly MockupShortcutId[] =
 
 function firesIn(shortcut: MockupShortcut, view: MockupView): boolean {
   return (shortcut.views ?? ["current"]).includes(view);
-}
-
-const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
-
-/** Whether a key pressed on `target` belongs to it: a field, or a dialog over the viewer. */
-export function isFieldKey(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      EDITABLE_TAGS.has(target.tagName) ||
-      target.closest("[role=dialog]") !== null)
-  );
 }
 
 /** Marks the inspector, whose fields leave an Escape they did not take to the viewer. */
@@ -237,21 +180,8 @@ export function matchShortcuts(
   return SHORTCUT_IDS.filter(
     (id) =>
       firesIn(MOCKUP_SHORTCUTS[id], view) &&
-      MOCKUP_SHORTCUTS[id].combos.some((combo) => matches(combo, event)),
+      MOCKUP_SHORTCUTS[id].combos.some((combo) => matchesCombo(combo, event)),
   );
-}
-
-/**
- * The keys of one combination as a keyboard prints them: `meta` is ⌘ on macOS
- * and Ctrl elsewhere, `alt` is ⌥ or Alt, which `keyLabel` resolves.
- */
-export function comboKeys(combo: MockupCombo): string[] {
-  return [
-    ...(combo.command ? ["meta"] : []),
-    ...(combo.alt ? ["alt"] : []),
-    ...(combo.shift ? ["Shift"] : []),
-    KEY_NAMES.get(combo.key) ?? combo.key,
-  ];
 }
 
 /** The shortcuts of a group, in the sheet's order. */

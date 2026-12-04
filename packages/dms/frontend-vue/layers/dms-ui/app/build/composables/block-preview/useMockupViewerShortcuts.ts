@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, type Ref } from "vue";
+import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import {
-  isFieldKey,
   isInspectorEscape,
   matchShortcuts,
   type MockupShortcutId,
