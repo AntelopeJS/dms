@@ -333,6 +333,34 @@ function useDesignHistory() {
   };
 }
 
+function historyMoves(
+  history: ReturnType<typeof useDesignHistory>,
+  write: (
+    change: DesignChange,
+    patch: DesignPatch,
+    undone: boolean,
+  ) => Promise<DesignEntry | undefined>,
+  queued: (task: () => Promise<void>) => Promise<void>,
+) {
+  return {
+    undo: () =>
+      queued(async () => {
+        const entry = history.lastUndo();
+        if (entry && (await write(entry.change, entry.inverse, true))) {
+          history.undone(entry);
+        }
+      }),
+    redo: () =>
+      queued(async () => {
+        const entry = history.lastRedo();
+        const written =
+          entry && (await write(entry.change, entry.forward, false));
+        if (entry && written)
+          history.redone({ ...entry, inverse: written.inverse });
+      }),
+  };
+}
+
 /**
  * The project's design system in the mockup editor: what `design/` holds and
  * compiles to, its changes written through design_update in turn, each
@@ -460,21 +488,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),
-    undo: () =>
-      queued(async () => {
-        const entry = history.lastUndo();
-        if (entry && (await write(entry.change, entry.inverse, true))) {
-          history.undone(entry);
-        }
-      }),
-    redo: () =>
-      queued(async () => {
-        const entry = history.lastRedo();
-        const written =
-          entry && (await write(entry.change, entry.forward, false));
-        if (entry && written)
-          history.redone({ ...entry, inverse: written.inverse });
-      }),
+    ...historyMoves(history, write, queued),
   };
 }
 
