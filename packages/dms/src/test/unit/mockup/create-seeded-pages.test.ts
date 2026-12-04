@@ -14,6 +14,7 @@ import {
   mockupNameSchema,
   parseSpec,
   type MockupSpec,
+  seedOwnedPages,
   specSchema,
 } from "../../../mockup";
 import {
@@ -21,7 +22,6 @@ import {
   stubPages,
   structureOf,
 } from "../../helpers/live-page";
-import { seedOwnedPages } from "../../../mockup/seed-pages";
 import { shippedExampleSpec } from "../../helpers/mockup";
 import {
   MOCKUP_API,

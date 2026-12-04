@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { syncFromBuild } from "../layers/dms-ui/app/build/mockups/resync";
+import { syncFromBuild } from "../layers/dms-ui/app/entries/mockups/resync";
 
 const ENDPOINT = "/api/mockup/from-page";
 const UNEXPECTED = "Unexpected answer from the mockup API";
