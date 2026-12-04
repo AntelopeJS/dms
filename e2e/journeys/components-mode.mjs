@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
+import { selectOnCanvas } from "./design-system/canvas.mjs";
 import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
@@ -111,7 +112,7 @@ export const journeys = [
         const lanes = await tab.page.evaluate(() => [...document.querySelectorAll("[data-dms-components-lane]")].map((lane) => lane.getAttribute("data-dms-components-lane")));
         await ctx.verify("the Components mode draws its lanes", [ctx.equal("lanes", lanes.join(), "atom,molecule,organism,project")], { critical: true });
 
-        await tab.page.locator("[data-dms-workshop-sample='button:neutral-outline:rest']").click();
+        await selectOnCanvas(tab.page, "[data-dms-workshop-sample='button:neutral-outline:rest']");
         await tab.page.locator("[data-dms-tuner-rung=role]").hover();
         await tab.page.waitForSelector("[data-dms-canvas-mark=reach]", { timeout: MODE_TIMEOUT_MS });
         const marks = await reachMarks(tab.page);
@@ -164,7 +165,7 @@ export const journeys = [
         await tab.signIn("admin");
         await tab.goto(`/mockup?name=${name}&page=home`);
         await openComponentsMode(tab.page);
-        await tab.page.locator("[data-dms-design-variant='card:default']").click({ force: true });
+        await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
         const controls = await tab.page.evaluate(() => ["spacing", "text", "radius"].filter((key) => document.querySelector(`[data-dms-tuner-${key}]`) !== null));
         await ctx.verify("the card's shape offers its corner alone, the one setting a card takes", [ctx.equal("controls", controls.join(), "radius")]);
 
@@ -238,7 +239,7 @@ export const journeys = [
           writeCardRadius(root, rem, cardRadius);
           await tab.goto(`/mockup?name=${name}&page=home`);
           await openComponentsMode(tab.page);
-          await tab.page.locator("[data-dms-design-variant='card:default']").click({ force: true });
+          await selectOnCanvas(tab.page, "[data-dms-design-variant='card:default']");
           await tab.page.waitForSelector("[data-dms-design-variant='card:default'][aria-current]", { timeout: MODE_TIMEOUT_MS });
           const drawn = await tab.page.evaluate(selectionOutlines);
           const outlined = (/** @type {ReturnType<typeof selectionOutlines>["card"]} */ part) => part !== null && part.outline === "solid" && part.width > 0 && part.offset > 0;
