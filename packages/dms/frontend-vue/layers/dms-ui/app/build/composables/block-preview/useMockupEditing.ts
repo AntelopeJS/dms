@@ -105,6 +105,8 @@ export interface MockupEditing {
   settle: () => void;
   /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. */
   selectPath: (layoutPath: string, item?: BlockItemAddress) => void;
+  /** Selects the node at `pointer` alone, its selected item dropped even when it was already selected. */
+  selectBlock: (pointer: string) => void;
   moveBy: (delta: number) => void;
   /** Selects the block `delta` places along its siblings; stays put at either end. */
   selectSibling: (delta: number) => void;
@@ -513,6 +515,10 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     markMoved,
     settle: layout.settle,
     selectPath,
+    selectBlock: (pointer) => {
+      selection.value = pointer;
+      layout.selectItem(undefined);
+    },
     ...nodeActions,
     ...placement,
     replaceWith: (pointer, type) =>

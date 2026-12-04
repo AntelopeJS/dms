@@ -196,7 +196,7 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
-  /** The item of the block's static items the click landed in; absent for a click on the block itself. */
+  /** The static item the click landed in, none for a click on the block itself. */
   item?: BlockItemAddress;
 }
 
@@ -209,7 +209,7 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
-  /** Where the static items of the list blocks sit; apart from `blocks`, which a drop lands among. Absent when no block draws one. */
+  /** Where the static items of list blocks sit, apart from `blocks`, which a drop lands among. */
   items?: PreviewItemRect[];
   /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
   renderId?: number;
