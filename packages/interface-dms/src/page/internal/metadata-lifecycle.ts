@@ -12,6 +12,7 @@ import { takenComponentKeys } from "./metadata-extensions";
 import { metadataOwner } from "./metadata-owner";
 import { registerPagePermission } from "./metadata-registration";
 import { pageMetadataByFullId } from "./registry";
+import { applyTableViewCaptions } from "./table-view-caption";
 
 export { HasPermission } from "../../permissions";
 export { ResolveComponentSlots } from "../../internal/component-slots";
@@ -31,7 +32,6 @@ export {
   ownRouteProperties,
 } from "./metadata-registration";
 export { extensionComponentPath } from "./metadata-extensions";
-export { applyTableViewCaptions } from "./table-view-caption";
 export { actionPermissions } from "./metadata-components";
 export {
   prepareUploadOptions,
@@ -124,6 +124,22 @@ export function registerPermission(page: PageMetadata, info: PageInfo): string {
     (registered) => {
       owner.registeredPagePermission = registered;
     },
+  );
+}
+
+/**
+ * Prepare every component the page declares. A table view takes its page's
+ * title first, so the permission each component registers carries the name
+ * the page serves.
+ *
+ * @internal
+ */
+export function prepareOwnComponents(
+  page: PageMetadata,
+): Array<ReturnType<typeof prepareComponent>> {
+  applyTableViewCaptions(page.components, page.pageInfo?.displayName);
+  return Object.entries(page.components).map(([key, component]) =>
+    prepareComponent(page, component, key),
   );
 }
 
