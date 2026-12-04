@@ -445,17 +445,26 @@ defineExpose(flow);
   stroke-width: 2;
 }
 
-/* Overview minimap on the DMS card surface. */
+/* Minimap on the card surface, drawn like the shared one: a rectangle for
+   each node, and the viewport as a window in the primary accent. */
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
   border: 1px solid var(--ui-border);
   border-radius: 0.5rem;
+  box-shadow: var(--shadow-md);
   overflow: hidden;
+}
+
+.dms-flow-canvas .vue-flow__minimap-node {
+  fill: var(--ui-bg-accented);
+  stroke: none;
 }
 
 .dms-flow-canvas .vue-flow__minimap-mask {
   fill: var(--ui-bg-muted);
-  fill-opacity: 0.55;
+  fill-opacity: 0.7;
+  stroke: var(--ui-primary);
+  stroke-width: 1.5;
 }
 
 /* On a phone the 200px overview would cover most of the canvas it maps:
