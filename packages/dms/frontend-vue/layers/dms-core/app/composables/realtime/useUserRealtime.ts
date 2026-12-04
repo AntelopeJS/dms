@@ -8,8 +8,7 @@ import {
 import { isPreviewFrame } from "../../build/utils/previewFrame";
 import {
   createRealtimeFeeds,
-  type FollowedFeed,
-  type RealtimeFeed,
+  type FeedFollower,
   type RealtimeFeeds,
 } from "../../build/utils/realtimeFeeds";
 import { HTTP_UNAUTHORIZED } from "../../utils/http-status";
@@ -68,7 +67,7 @@ export type RealtimeTopicHandler = (
   event: RealtimeEvent | RealtimeSnapshotEvent,
 ) => void;
 
-export interface UserRealtimeApi {
+export interface UserRealtimeApi extends FeedFollower {
   subscribe(topic: string, handler: RealtimeTopicHandler): () => void;
   setPage(pageId: string | null): Promise<void>;
   sessionId: Ref<string | undefined>;
@@ -91,12 +90,6 @@ export interface UserRealtimeApi {
    * production.
    */
   devReloadTopic: Ref<string | undefined>;
-  /**
-   * Follows a feed a backend route attaches to this tab's session, on every
-   * session the tab opens, until stopped: its events ride the connection the
-   * browser's tabs share.
-   */
-  follow(feed: RealtimeFeed): FollowedFeed;
 }
 
 interface UserRealtimeState {

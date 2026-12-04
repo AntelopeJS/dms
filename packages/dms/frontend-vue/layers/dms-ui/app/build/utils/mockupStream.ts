@@ -1,7 +1,6 @@
 import type {
+  FeedFollower,
   FeedPayload,
-  FollowedFeed,
-  RealtimeFeed,
 } from "../../../../dms-core/app/entries/utils/realtimeFeeds";
 import {
   MOCKUP_ANNOTATIONS_EVENT,
@@ -34,11 +33,6 @@ export interface MockupStream {
   close: () => void;
   /** Asks for the events again at once: the server sends the state whole on attach. */
   reopen: () => void;
-}
-
-/** What a mockup stream follows its feed with: the tab's realtime engine. */
-export interface MockupFeedFollower {
-  follow: (feed: RealtimeFeed) => FollowedFeed;
 }
 
 function dispatch(
@@ -81,7 +75,7 @@ function dispatch(
  * opens. Events that are not valid are ignored.
  */
 export function openMockupStream(
-  realtime: MockupFeedFollower,
+  realtime: FeedFollower,
   endpoint: string,
   viewer: string,
   handlers: MockupStreamHandlers,

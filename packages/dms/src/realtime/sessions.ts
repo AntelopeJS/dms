@@ -1,3 +1,4 @@
+import type { RequestContext } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { z } from "zod";
 import type { Unsubscribe } from "./broker";
@@ -122,16 +123,29 @@ export interface FeedTarget {
   send: FeedSend;
 }
 
+/** The header a tab names its realtime session in. */
+export const SESSION_HEADER = "x-realtime-session";
+
 /**
- * The feed `feed` on the session a request's `x-realtime-session` header
- * names: undefined when the header is missing or the session is not
- * `userId`'s.
+ * The tab's session named in the `x-realtime-session` header, read as
+ * `@Parameter(SESSION_HEADER, "header")` reads it: the first value of a
+ * repeated header.
+ */
+export function requestSessionId(context: RequestContext): string | undefined {
+  const value = context.rawRequest.headers[SESSION_HEADER];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * The feed `feed` on the session the request names: undefined when it names
+ * none, or the session is not `userId`'s.
  */
 export function feedTargetOf(
-  sessionId: string | undefined,
+  context: RequestContext,
   feed: string,
   userId: string,
 ): FeedTarget | undefined {
+  const sessionId = requestSessionId(context);
   const info = sessionId ? getSessionInfo(sessionId) : undefined;
   if (!sessionId || !info || info.user?._id !== userId) return undefined;
   return { sessionId, feed, send: feedSender(info, feed) };

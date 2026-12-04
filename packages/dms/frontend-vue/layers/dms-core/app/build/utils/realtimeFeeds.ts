@@ -31,6 +31,12 @@ export interface FollowedFeed {
   stop: () => void;
 }
 
+/** What follows a feed: the tab's realtime engine. */
+export interface FeedFollower {
+  /** Follows `feed` on every session the tab opens, until stopped: its events ride the connection the browser's tabs share. */
+  follow: (feed: RealtimeFeed) => FollowedFeed;
+}
+
 /** A feed's frame, as the topic handlers of the realtime engine receive it. */
 interface FeedFrame {
   topic: string;
@@ -44,8 +50,7 @@ export interface RealtimeFeedsOptions {
   subscribe: (topic: string, handler: (frame: FeedFrame) => void) => () => void;
 }
 
-export interface RealtimeFeeds {
-  follow: (feed: RealtimeFeed) => FollowedFeed;
+export interface RealtimeFeeds extends FeedFollower {
   /** Attaches every followed feed to `sessionId`, the tab's new session. */
   attachAll: (sessionId: string) => void;
   /** The tab's session went: every feed waits for the next one. */

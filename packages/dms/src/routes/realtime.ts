@@ -25,6 +25,8 @@ import {
   detachSessionFeed,
   feedRequestSchema,
   feedTargetOf,
+  requestSessionId,
+  SESSION_HEADER,
   buildMemberMenuTopic,
   buildMenuTopic,
   buildUserNotificationTopic,
@@ -55,19 +57,8 @@ const SNAPSHOT_EVENT = "snapshot";
 const SESSION_EVENT = "session";
 /** Tells a tab its session on a shared connection was ended. */
 const SESSION_ENDED_EVENT = "session-ended";
-const SESSION_HEADER = "x-realtime-session";
 /** The browser connection a tab opens its session on. */
 const CONNECTION_HEADER = "x-realtime-connection";
-
-/**
- * The tab's session named in the `x-realtime-session` header, read as
- * `@Parameter(SESSION_HEADER, "header")` reads it: the first value of a
- * repeated header.
- */
-const sessionHeader = (ctx: RequestContext): string | undefined => {
-  const value = ctx.rawRequest.headers[SESSION_HEADER];
-  return Array.isArray(value) ? value[0] : value;
-};
 
 type RealtimeAck = { ok: boolean };
 
@@ -348,8 +339,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
   ): RealtimeAck {
     const request = feedRequestSchema.safeParse(body);
     const target =
-      request.success &&
-      feedTargetOf(sessionHeader(ctx), request.data.feed, user._id);
+      request.success && feedTargetOf(ctx, request.data.feed, user._id);
     return { ok: !!target && detachSessionFeed(target.sessionId, target.feed) };
   }
 
@@ -361,7 +351,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     @TenantScopedModel(TenantMemberModel) memberModel: TenantMemberModel,
     @AuthRawUser() user: User,
   ): Promise<PageSubscriptionAck> {
-    const sessionId = sessionHeader(ctx);
+    const sessionId = requestSessionId(ctx);
     if (!sessionId || !getSessionInfo(sessionId)) {
       return { ok: false, topics: [] };
     }
@@ -407,7 +397,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     @TenantScopedModel(TenantMemberModel) memberModel: TenantMemberModel,
     @AuthRawUser() user: User,
   ): Promise<RealtimeAck> {
-    const sessionId = sessionHeader(ctx);
+    const sessionId = requestSessionId(ctx);
     if (!sessionId || !isValidPresenceBody(body)) return { ok: false };
     if (!getPageTopics(body.pageId).has(body.topic)) return { ok: false };
     const tenantId = getRequestTenantId(ctx);
@@ -442,7 +432,7 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     @TenantScopedModel(TenantMemberModel) memberModel: TenantMemberModel,
     @AuthRawUser() user: User,
   ): Promise<RealtimeAck> {
-    const sessionId = sessionHeader(ctx);
+    const sessionId = requestSessionId(ctx);
     if (!sessionId || !isValidPresenceBody(body)) return { ok: false };
     if (!getPageTopics(body.pageId).has(body.topic)) return { ok: false };
     const canAccess = await userCanAccessPage(

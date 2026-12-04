@@ -1,7 +1,6 @@
 import type {
+  FeedFollower,
   FeedPayload,
-  FollowedFeed,
-  RealtimeFeed,
 } from "#dms-core/app/entries/utils/realtimeFeeds";
 import { isString } from "#dms-core/app/utils/type-check";
 
@@ -75,11 +74,6 @@ export function reactionTo(
 
 export interface CreatedStream {
   close: () => void;
-}
-
-/** What a created-mockups stream follows its feed with: the tab's realtime engine. */
-export interface FeedFollower {
-  follow: (feed: RealtimeFeed) => FollowedFeed;
 }
 
 /**

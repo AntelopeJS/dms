@@ -103,14 +103,6 @@ interface FeedAck {
   ok: boolean;
 }
 
-const SESSION_HEADER = "x-realtime-session";
-
-/** The realtime session a request names, the first value of a repeated header. */
-function sessionHeaderOf(context: RequestContext): string | undefined {
-  const value = context.rawRequest.headers[SESSION_HEADER];
-  return Array.isArray(value) ? value[0] : value;
-}
-
 /** The body of `POST :name/events/feed`: the feed, and the viewer `?viewer=` names on the stream. */
 const mockupFeedRequestSchema = feedRequestSchema.extend({
   viewer: z.string().optional(),
@@ -246,11 +238,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const request = mockupFeedRequestSchema.safeParse(body);
       const target =
         request.success &&
-        feedTargetOf(
-          sessionHeaderOf(this.requestContext),
-          request.data.feed,
-          owner.userId,
-        );
+        feedTargetOf(this.requestContext, request.data.feed, owner.userId);
       if (!target) return { ok: false };
       const id = parseViewerId(request.data.viewer);
       const stop = await followMockup(
@@ -336,11 +324,7 @@ function registerCreatedRoute(engine: MockupEngine) {
       const request = feedRequestSchema.safeParse(body);
       const target =
         request.success &&
-        feedTargetOf(
-          sessionHeaderOf(this.requestContext),
-          request.data.feed,
-          owner.userId,
-        );
+        feedTargetOf(this.requestContext, request.data.feed, owner.userId);
       if (!target) return { ok: false };
       const stop = await store.subscribeCreated((created) =>
         target.send(CREATED_EVENT, created),
