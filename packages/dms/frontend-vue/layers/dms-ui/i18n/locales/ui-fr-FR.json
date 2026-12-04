@@ -880,7 +880,6 @@
       "problems": "Problèmes",
       "problems_errors": "{count} erreur | {count} erreurs",
       "problems_warnings": "{count} avertissement | {count} avertissements",
-      "warning_fix": "Correctif : {fix}",
       "disconnected": "Déconnecté. Reconnexion…",
       "waiting": "En attente du spec…",
       "writing": "L’IA écrit la maquette…",

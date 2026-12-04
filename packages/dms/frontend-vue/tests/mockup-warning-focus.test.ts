@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { warnedNode } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import { humanFix } from "../layers/dms-ui/app/build/utils/mockupProblems";
 import type { MockupWarning } from "../layers/dms-ui/app/entries/utils/mockup";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import {
@@ -140,18 +141,9 @@ describe("the Problems group of the menu", () => {
     ]);
 
     expect(rows).toEqual([
-      [
-        DESCRIPTION.message,
-        `Customers · dms.mockup.warning_fix ${DESCRIPTION.fix}`,
-      ],
-      [
-        FIXTURE.message,
-        `Customers › Churn · dms.mockup.warning_fix ${FIXTURE.fix}`,
-      ],
-      [
-        MARGIN.message,
-        `Orders › Margin · dms.mockup.warning_fix ${MARGIN.fix}`,
-      ],
+      [DESCRIPTION.message, "Customers · Add one sentence"],
+      [FIXTURE.message, `Customers › Churn · ${humanFix(FIXTURE.fix)}`],
+      [MARGIN.message, `Orders › Margin · ${humanFix(MARGIN.fix)}`],
     ]);
   });
 

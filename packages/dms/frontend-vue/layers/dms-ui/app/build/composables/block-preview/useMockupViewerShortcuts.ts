@@ -89,6 +89,7 @@ export function useMockupViewerShortcuts(
     if (editing.cancelPlacing() || pins.cancel()) return true;
     if (editing.itemSelection.value !== undefined) {
       editing.itemSelection.value = undefined;
+      panels.reveal("right");
       return true;
     }
     const hasSelection = editing.selection.value !== undefined;

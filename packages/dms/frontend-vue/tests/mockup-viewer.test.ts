@@ -321,8 +321,9 @@ describe("issues", () => {
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
     expect(dot()).toBe("warning");
-    expect(group()?.textContent).toBe(
-      "dms.mockup.problems · dms.mockup.problems_warnings 2",
+    expect(group()?.textContent).toBe("dms.mockup.problems");
+    expect(group()?.getAttribute("data-menu-badge")).toBe(
+      "dms.mockup.problems_warnings 2",
     );
 
     await viewer.publish(

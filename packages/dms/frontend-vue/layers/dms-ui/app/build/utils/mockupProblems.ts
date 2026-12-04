@@ -20,6 +20,18 @@ export interface MockupProblem {
   target: MockupWarning;
 }
 
+/**
+ * A fix as the menu shows it: the backend's sentence up to the JSON patch it
+ * quotes, which an author cannot read, with its first letter capitalised.
+ */
+export function humanFix(fix: string): string {
+  const quoted = fix.search(/\{\s*"op"/);
+  const sentence = (quoted < 0 ? fix : fix.slice(0, quoted))
+    .replace(/(?:[\s,:;]|such as|for example|e\.g\.)+$/, "")
+    .trim();
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
 const PATH_SEPARATOR = " › ";
 
 function whereOf(
@@ -56,7 +68,7 @@ export function mockupProblems(
     severity: "warning",
     message: warning.message,
     where: whereOf(warning.block ?? warning.path, spec, catalog),
-    fix: warning.fix,
+    fix: warning.fix === undefined ? undefined : humanFix(warning.fix),
     target: warning,
   }));
   return [...issueRows, ...warningRows];
