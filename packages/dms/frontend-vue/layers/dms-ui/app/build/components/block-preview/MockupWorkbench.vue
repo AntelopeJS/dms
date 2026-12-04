@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -8,6 +8,7 @@ import { useMockupGridLayout } from "../../composables/block-preview/useMockupGr
 import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
+import { useMockupPanelReveal } from "../../composables/block-preview/useMockupPanelReveal";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
 import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
@@ -27,13 +28,8 @@ import {
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
 import { dotGridStyle } from "../../utils/dotGrid";
-import type {
-  MockupDataMode,
-  MockupWarning,
-  MockupWidth,
-} from "../../utils/mockup";
+import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
-import { mockupProblems } from "../../utils/mockupProblems";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
@@ -209,29 +205,6 @@ const editing = useMockupEditing({
   isHeld: locks.isHeld,
   holders: locks.holders,
 });
-watch(editing.selection, (pointer) => {
-  if (pointer !== undefined) panels.reveal("right");
-});
-
-function focusProblem(target: MockupWarning): void {
-  database.close();
-  focusWarning(target);
-  panels.reveal("right");
-}
-
-function selectFromPanel(pointer: string): void {
-  editing.selection.value = pointer;
-  panels.reveal("right");
-}
-
-const problems = computed(() =>
-  mockupProblems(
-    issues.value,
-    warnings.value,
-    spec.value,
-    catalog.byType.value,
-  ),
-);
 const overview = useMockupOverview({
   name: props.name,
   isOpen: isOverview,
@@ -374,6 +347,16 @@ const {
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
 });
 
+const { problems, focusProblem, selectFromPanel } = useMockupPanelReveal({
+  panels,
+  selection: editing.selection,
+  issues,
+  warnings,
+  spec,
+  catalog: catalog.byType,
+  focusWarning,
+  closeDatabase: database.close,
+});
 const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
   panels,
   canEdit,
