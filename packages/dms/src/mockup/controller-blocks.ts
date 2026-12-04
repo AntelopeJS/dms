@@ -395,7 +395,7 @@ const tableView: ControllerBlock = {
       type: "string",
       optional: true,
       description:
-        'The title of the table, such as "Orders". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them.',
+        'The title of the table, such as "Orders". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them.',
     },
     fetchUrl: {
       type: "string",

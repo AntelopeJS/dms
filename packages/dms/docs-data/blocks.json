@@ -13273,7 +13273,7 @@
         "caption": {
           "type": "string",
           "optional": true,
-          "description": "Heading above the table.",
+          "description": "Heading above the table. Unset, the page's only table takes the page's title; \"\" keeps it without a heading.",
           "ui": {
             "label": "Table title",
             "order": 1,
@@ -14180,7 +14180,7 @@
         "archivedCountLabel": {
           "type": "string",
           "optional": true,
-          "description": "Count shown while the archive is listed, with {count} (\"13 archived invoices\").",
+          "description": "Count shown after the heading while the archive is listed, with {count}. Unset, it reads \"{count} archived\" (\"Invoices 13 archived\"); a text such as \"{count} archived invoices\" names the rows.",
           "ui": {
             "label": "Archived count",
             "group": "content"

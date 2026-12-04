@@ -59,6 +59,7 @@ interface ComponentRegistrationContext {
   registersComponentPermissions(): boolean;
   actionPermissions(component: Component): Permission[];
   notify(node: ComponentTreeNode): void;
+  title(node: ComponentTreeNode): string;
 }
 
 /** @internal */
@@ -74,7 +75,7 @@ export function registerComponentNode(
   if (context.registersComponentPermissions() && node.access === "own") {
     RegisterPermission(permissionId, {
       id: permissionId,
-      title: component.metadata.name,
+      title: context.title(node),
       icon: component.metadata.icon,
       description: component.metadata.description,
       defaultGranted: opensToMembers(context.pageInfo()?.memberAccess),

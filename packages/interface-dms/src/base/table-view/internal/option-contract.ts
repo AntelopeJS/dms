@@ -113,6 +113,14 @@ export interface TableViewOptions<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > {
+  /**
+   * Heading above the table: a text, or an i18n key with `$`. A table view
+   * that sets none takes its page's title when it is the only table view
+   * anywhere in the page's blocks, nested containers included; a page with
+   * two or more gives none of them a caption. `""` keeps the table without a
+   * caption. The roles editor lists the table under the same text.
+   * @example "Invoices"
+   */
   caption?: string;
   /**
    * Row density the table opens with: "compact" gives 36px rows under a 32px
@@ -207,11 +215,11 @@ export interface TableViewOptions<
    */
   archiveMode?: boolean;
   /**
-   * The count the caption shows while the archived rows are listed, naming
-   * them: an i18n key with `$` receiving `{ count }` and pluralized on it
-   * ("13 factures archivées"), or a text with `{count}`. Defaults to
-   * "Archived: {count}" ("Archives : {count}" in French), which agrees with
-   * no noun.
+   * The count shown after the caption while the archived rows are listed,
+   * naming them: an i18n key with `$` receiving `{ count }` and pluralized on
+   * it ("13 factures archivées"), or a text with `{count}`. Defaults to
+   * "{count} archived" ("{count} aux archives" in French), so the heading
+   * reads "Invoices 13 archived".
    * @example "$invoices.archived_count"
    */
   archivedCountLabel?: string;

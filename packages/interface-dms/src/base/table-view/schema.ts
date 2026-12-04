@@ -259,11 +259,19 @@ const displayIdOption = (label: string, description?: string) =>
 
 /** The options `TableView` accepts, after its controller argument. */
 export const TableViewSchema = z.object({
-  caption: ui(z.string().optional().describe("Heading above the table."), {
-    label: "Table title",
-    order: 1,
-    group: "content",
-  }),
+  caption: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "Heading above the table. Unset, the page's only table takes the page's title; \"\" keeps it without a heading.",
+      ),
+    {
+      label: "Table title",
+      order: 1,
+      group: "content",
+    },
+  ),
   density: ui(z.enum(["default", "compact"]).optional(), {
     label: "Density",
     group: "appearance",
@@ -379,7 +387,7 @@ export const TableViewSchema = z.object({
       .string()
       .optional()
       .describe(
-        'Count shown while the archive is listed, with {count} ("13 archived invoices").',
+        'Count shown after the heading while the archive is listed, with {count}. Unset, it reads "{count} archived" ("Invoices 13 archived"); a text such as "{count} archived invoices" names the rows.',
       ),
     { label: "Archived count", group: "content" },
   ),
