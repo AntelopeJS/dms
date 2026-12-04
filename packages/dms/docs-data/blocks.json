@@ -8215,98 +8215,7 @@
                 "type": "string"
               },
               "values": {
-                "type": "union",
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "unknown"
-                  },
-                  {
-                    "type": "array",
-                    "items": {
-                      "type": "union",
-                      "oneOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "unknown"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": "union",
-                            "truncated": true
-                          }
-                        },
-                        {
-                          "type": "record",
-                          "keys": {
-                            "type": "string"
-                          },
-                          "values": {
-                            "type": "union",
-                            "truncated": true
-                          }
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "type": "record",
-                    "keys": {
-                      "type": "string"
-                    },
-                    "values": {
-                      "type": "union",
-                      "oneOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "unknown"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": "union",
-                            "truncated": true
-                          }
-                        },
-                        {
-                          "type": "record",
-                          "keys": {
-                            "type": "string"
-                          },
-                          "values": {
-                            "type": "union",
-                            "truncated": true
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
+                "type": "unknown"
               },
               "optional": true
             },
@@ -8330,29 +8239,7 @@
                           "type": "string"
                         },
                         "values": {
-                          "type": "union",
-                          "oneOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "number"
-                            },
-                            {
-                              "type": "boolean"
-                            },
-                            {
-                              "type": "unknown"
-                            },
-                            {
-                              "type": "array",
-                              "truncated": true
-                            },
-                            {
-                              "type": "record",
-                              "truncated": true
-                            }
-                          ]
+                          "type": "unknown"
                         },
                         "optional": true
                       },
@@ -8417,8 +8304,7 @@
                             "type": "string"
                           },
                           "values": {
-                            "type": "union",
-                            "truncated": true
+                            "type": "unknown"
                           },
                           "optional": true
                         },
