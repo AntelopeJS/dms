@@ -6,7 +6,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/dms": "workspace:*",
-    "@antelopejs/tooling-configs": "~0.10.20",
+    "@antelopejs/tooling-configs": "~0.10.21",
     "@playwright/test": "~1.65.0",
     "dependency-cruiser": "^18.7.0",
     "fast-check": "^4.10.2",
