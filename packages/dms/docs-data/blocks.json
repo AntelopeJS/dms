@@ -14161,6 +14161,7 @@
           ],
           "discriminator": "type",
           "optional": true,
+          "description": "Where the add, edit and details forms open: a modal when left out, a drawer, or a page of their own.",
           "ui": {
             "label": "Form container",
             "group": "advanced"

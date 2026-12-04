@@ -82,12 +82,18 @@ export class DerivedNoteController extends DataController(
 export class BaseNotesPage extends RootPageController("base-notes", {
   displayName: "Notes",
 }) {
-  static content = TableView(BaseNoteController, { realtime: false });
+  static content = TableView(BaseNoteController, {
+    realtime: false,
+    formContainer: { type: "page" },
+  });
 }
 
 @RegisterPage()
 export class DerivedNotesPage extends RootPageController("derived-notes", {
   displayName: "Notes, second screen",
 }) {
-  static content = TableView(DerivedNoteController, { realtime: false });
+  static content = TableView(DerivedNoteController, {
+    realtime: false,
+    formContainer: { type: "page" },
+  });
 }

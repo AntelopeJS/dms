@@ -128,9 +128,7 @@ export function TableView<T extends ControllerClass>(
     isExportEnabled,
   });
 
-  const isPageMode =
-    options.formContainer === undefined ||
-    options.formContainer.type === "page";
+  const isPageMode = options.formContainer?.type === "page";
   const builder = new ComponentBuilder<TableViewOptionsSerialized>(
     TABLE_VIEW_COMPONENT_NAME,
   );
