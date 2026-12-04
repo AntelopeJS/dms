@@ -56,10 +56,11 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * live. Every frame draws its pins, over its image or its live drawing,
  * and the Comment tool adds to them. Nothing is edited
  * here. While the Hand is on, a click picks and opens nothing. A frame
- * hovered, or picked with a click, is outlined and, from
- * the zoom {@link showsOpenButton} allows, shows Open in its bottom
- * right corner, which opens its page, as a double-click on it or Enter on it
- * focused do at every zoom.
+ * hovered, or picked with a click, is outlined. The picked frame shows Open
+ * in its bottom right corner at every zoom, and a hovered one that is not
+ * picked shows it from the zoom {@link showsOpenButton} allows. Open opens
+ * the page, as a double-click on a frame or Enter on it focused do at every
+ * zoom; a single click only picks.
  * One arrow joins two pages that link, with a head at each end when they
  * link both ways, and a dotted one joins a parent to a sub-page it does not
  * link to. Every arrow shows at all times, quiet and dashed under the frames
@@ -98,7 +99,7 @@ const viewport = useTemplateRef<HTMLElement>("viewport");
 const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
 const panning = ref<{ pointerId: number; x: number; y: number }>();
-/** Whether the frames are large enough for Open: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. */
+/** Whether the frames are large enough for Open to show on a hovered frame: it changes only as the zoom crosses the threshold, so a zoom redraws no frame otherwise. The picked frame shows Open at any zoom. */
 const isOpenShown = computed(() =>
   showsOpenButton(props.overview.camera.value.zoom),
 );
@@ -382,7 +383,7 @@ onBeforeUnmount(() => {
           :icon="pageById.get(frame.id)?.icon"
         />
         <div
-          v-if="isOpenShown && (hovered === frame.id || picked === frame.id)"
+          v-if="picked === frame.id || (isOpenShown && hovered === frame.id)"
           class="dms-overview-open-corner pointer-events-none absolute inset-0 z-20 flex items-end justify-end"
         >
           <UButton

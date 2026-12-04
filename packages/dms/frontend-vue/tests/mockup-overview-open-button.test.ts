@@ -67,16 +67,51 @@ describe("the Open button's zoom threshold", () => {
 });
 
 describe("Open on a frame of the Overview", () => {
-  it("shows no Open on a frame hovered or picked below 40% (fails when Open shows at every zoom)", async () => {
+  it("shows Open on the picked frame at 25% and on no other frame, and none on a hovered frame that is not picked (fails when Open follows the zoom threshold for the picked frame, shows on every frame once one is picked, or shows on hover below 40%)", async () => {
     await mountHome();
     expect(camera().zoom).toBeLessThan(0.395);
 
     await hover("p2");
+    expect(openButton("p2")).toBeNull();
+
     await click('[data-dms-mockup-overview-frame="p3"]');
 
     expect(frame("p3")?.hasAttribute("data-picked")).toBe(true);
+    expect(openButton("p3")).not.toBeNull();
     expect(openButton("p2")).toBeNull();
-    expect(openButton("p3")).toBeNull();
+    expect(openButton("p1")).toBeNull();
+  });
+
+  it("selects a frame with a single click without opening its page, and opens it with its Open button (fails when a click opens the page, or the always-visible Open does nothing)", async () => {
+    await mountHome();
+    expect(camera().zoom).toBeLessThan(0.395);
+
+    await click('[data-dms-mockup-overview-frame="p3"]');
+
+    expect(overview()).not.toBeNull();
+    expect(runtime.pushes).toEqual([]);
+
+    await click(
+      '[data-dms-mockup-overview-frame="p3"] [data-dms-mockup-overview-open]',
+    );
+    await mounted().say({ type: "ready" });
+
+    expect(overview()).toBeNull();
+    expect(shownPage()).toBe("p3");
+  });
+
+  it("shows Open on a hovered frame that is not picked at 100% and drops it when the pointer leaves (fails when a hovered frame never shows Open, or keeps it after the pointer left)", async () => {
+    await mountHome();
+    await zoomInTo(100);
+    await click('[data-dms-mockup-overview-frame="p3"]');
+
+    await hover("p2");
+    expect(openButton("p2")).not.toBeNull();
+
+    frame("p2")?.dispatchEvent(new PointerEvent("pointerleave"));
+    await flush();
+    expect(openButton("p2")).toBeNull();
+    expect(openButton("p3")).not.toBeNull();
   });
 
   it("shows Open from 40%, in the frame's bottom right corner and named by its label (fails when it shows centred or stays hidden at 40%)", async () => {

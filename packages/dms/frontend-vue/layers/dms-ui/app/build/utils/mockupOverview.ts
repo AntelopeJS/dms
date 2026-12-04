@@ -29,8 +29,9 @@ export const ZOOM_STEP = 1.5;
 
 /**
  * The least zoom, in the percent the zoom control shows, at which a frame
- * hovered or picked shows its Open button: below it the frames are too small
- * for the button, and a double-click or Enter opens the page instead.
+ * that is only hovered shows its Open button: below it the frames are too
+ * small for the button on hover. The picked frame shows Open at every zoom,
+ * and a double-click or Enter opens a page at any zoom.
  */
 export const OVERVIEW_OPEN_BUTTON_MIN_PERCENT = 40;
 
@@ -39,7 +40,7 @@ export function zoomPercent(zoom: number): number {
   return Math.round(zoom * 100);
 }
 
-/** Whether a frame drawn at `zoom` is large enough to show its Open button. */
+/** Whether a frame drawn at `zoom` is large enough to show its Open button on hover. */
 export function showsOpenButton(zoom: number): boolean {
   return zoomPercent(zoom) >= OVERVIEW_OPEN_BUTTON_MIN_PERCENT;
 }
