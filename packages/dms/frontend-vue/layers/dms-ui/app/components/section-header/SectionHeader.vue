@@ -2,6 +2,7 @@
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import DmsEyebrowLabel from "./EyebrowLabel.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 export type SectionHeaderSize = "section" | "card";
 
@@ -18,7 +19,7 @@ interface SectionHeaderProps {
    */
   size?: SectionHeaderSize;
   /** Heading element of the title. */
-  as?: string;
+  as?: SafeTag;
   /** Destructive section: the title turns to the error color. */
   danger?: boolean;
 }
@@ -78,7 +79,7 @@ const theme = tv({
 
 const ui = computed(() => theme({ size: props.size, danger: props.danger }));
 const isCard = computed(() => props.size === "card");
-const headingTag = computed(() => props.as ?? (isCard.value ? "p" : "h2"));
+const headingTag = computed(() => safeTag(props.as, isCard.value ? "p" : "h2"));
 const hasCount = computed(
   () => props.count !== undefined && props.count !== null,
 );

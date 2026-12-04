@@ -9,8 +9,14 @@ import {
   type GridDeclaredColumns,
 } from "./grid/constants";
 import DmsPermissionVeil from "../build/components/permission/PermissionVeil.vue";
+import BlockPreviewIssue from "../build/components/block-preview/BlockPreviewIssue.vue";
 import { registerBlockAnchor } from "../build/composables/page/blockAnchors";
 import { BLOCK_PATH_KEY } from "../build/composables/blocks/blockDataState";
+import type { PreviewIssue } from "../build/utils/blockPreview";
+import {
+  isComponentCode,
+  isUnsafeOptionKey,
+} from "../build/utils/renderSafety";
 
 interface Props {
   component: ResolvedComponentInfo;
@@ -33,6 +39,31 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+function unsafeKeyOf<Bound extends object>(
+  bound: Bound | undefined,
+): string | undefined {
+  return bound && Object.keys(bound).find(isUnsafeOptionKey);
+}
+
+function refusal(): PreviewIssue | undefined {
+  const name = props.component.componentName ?? "";
+  if (!isComponentCode(props.component.component)) {
+    return { key: "unknown_component", name };
+  }
+  const option =
+    unsafeKeyOf(props.component.options) ?? unsafeKeyOf(props.rootProps);
+  return option ? { key: "unsafe_option", name, value: option } : undefined;
+}
+
+function drawnProps() {
+  const issue = refusal();
+  if (issue) return { issue };
+  return {
+    ...JSON.parse(JSON.stringify(props.component.options || {})),
+    ...props.rootProps,
+  };
+}
 
 let anchored: ComponentPublicInstance | null = null;
 function anchorBlock(instance: ComponentPublicInstance | null): void {
@@ -113,12 +144,9 @@ provide<GridDeclaredColumns>(GRID_DECLARED_COLUMNS, {
     :persistent="preview.isActive.value"
   >
     <Component
-      :is="component.component"
+      :is="refusal() ? BlockPreviewIssue : component.component"
       :ref="anchorBlock"
-      v-bind="{
-        ...JSON.parse(JSON.stringify(component.options || {})),
-        ...rootProps,
-      }"
+      v-bind="drawnProps()"
       :page-id="pageId"
       :component-id="componentId"
       :child-count="columnCount"

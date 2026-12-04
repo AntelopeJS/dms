@@ -17,7 +17,7 @@ import { previewSketchesFramed } from "../layers/dms-ui/app/entries/composables/
 import BlockPreviewSketch from "../layers/dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
 
 const BLOCK_TYPES: PreviewBlockTypes = {
-  Card: { componentName: "dms-card-block" },
+  Card: { componentName: "dms-card-block", slots: ["actions", "footer"] },
 };
 
 describe("sketch nodes", () => {

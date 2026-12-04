@@ -2,9 +2,10 @@
 import type { Slot } from "vue";
 
 import DmsEyebrowLabel from "../section-header/EyebrowLabel.vue";
+import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 
 interface Props {
-  as?: string;
+  as?: SafeTag;
   padded?: boolean;
   variant?: "default" | "elevated";
   interactive?: boolean;
@@ -56,7 +57,7 @@ const cardClass = computed(() => [
 </script>
 
 <template>
-  <component :is="as" :class="cardClass">
+  <component :is="safeTag(as, 'div')" :class="cardClass">
     <template v-if="isSectioned">
       <div
         v-if="hasHead"
