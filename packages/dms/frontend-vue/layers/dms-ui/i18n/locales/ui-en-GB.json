@@ -720,7 +720,8 @@
       "zoom_out": "Zoom out",
       "zoom_in": "Zoom in",
       "zoom_reset": "Reset the zoom to 100%",
-      "fit": "Fit the view"
+      "fit": "Fit the view",
+      "minimap": "Minimap"
     },
     "password_rules": {
       "head": "{met} of {total} met",
