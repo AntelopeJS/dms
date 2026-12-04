@@ -14,6 +14,7 @@ import type { StatusPillVariant } from "../../../components/status-pill/StatusPi
 import { isDmsTone } from "../../utils/tone";
 import { CELL_PILL } from "../../atoms/badge";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import IdentityCell from "../../components/table-view/IdentityCell.vue";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
@@ -170,9 +171,11 @@ function pillsOf(
 function renderPill(pill: PillItem) {
   if (!pill.tone && !pill.variant) {
     const ui = atomTheme("badge", CELL_PILL)({ variant: "outline" });
-    return h("span", { class: ui.base() }, [
-      h("span", { class: ui.label() }, pill.label),
-    ]);
+    return h(
+      "span",
+      { class: ui.base(), ...atomMarker({ badge: "outline" }) },
+      [h("span", { class: ui.label() }, pill.label)],
+    );
   }
   return h(publicComponent("DmsStatusPill"), {
     label: pill.label,
@@ -197,7 +200,7 @@ export function renderPills(value: CellValue, options: CellOptions, row: Row) {
   const opts: PillsOptions = options ?? {};
   if (opts.exclusive && isSet(readRowField(row, opts.exclusive.field))) {
     const ui = atomTheme("badge", CELL_PILL)({ variant: "solid" });
-    return h("span", { class: ui.base() }, [
+    return h("span", { class: ui.base(), ...atomMarker({ badge: "solid" }) }, [
       opts.exclusive.icon
         ? h(UIcon, { name: opts.exclusive.icon, class: ui.leadingIcon() })
         : null,

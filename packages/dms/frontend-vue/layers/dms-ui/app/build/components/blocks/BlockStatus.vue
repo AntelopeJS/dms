@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { DMS_CARD } from "../../atoms/card";
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import DmsBlockActions from "./BlockActions.vue";
 import { type FetchNotFound, notFoundTexts } from "../../utils/fetchNotFound";
 
@@ -82,7 +83,10 @@ const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
-  <div :class="props.card && cardUi.root()">
+  <div
+    :class="props.card && cardUi.root()"
+    v-bind="props.card ? atomMarker({ card: 'default' }) : {}"
+  >
     <DmsEmptyState
       size="sm"
       :variant="VARIANTS[props.state]"

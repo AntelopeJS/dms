@@ -2,6 +2,7 @@
 import { type Slot, computed, useSlots } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
+import { atomMarker } from "../../build/atoms/marker";
 import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 import { safeLinkTarget } from "../../build/utils/link";
@@ -252,7 +253,12 @@ const unreadText = computed(
 </script>
 
 <template>
-  <component :is="rootTag" :to="linkTo" :class="ui.root()">
+  <component
+    :is="rootTag"
+    :to="linkTo"
+    :class="ui.root()"
+    v-bind="atomMarker({ listRow: 'default' })"
+  >
     <div :class="props.bare ? 'contents' : ui.lead()">
       <span
         v-if="hasLeadingMarker"

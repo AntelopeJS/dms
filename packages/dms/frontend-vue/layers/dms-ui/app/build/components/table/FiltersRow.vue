@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends Data">
 import { atomTheme } from "../../atoms/themeOverride";
+import { atomMarker } from "../../atoms/marker";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
 import { injectLocal } from "@vueuse/core";
 import { tv } from "tailwind-variants";
@@ -226,7 +227,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
 </script>
 
 <template>
-  <div :class="ui.root()">
+  <div :class="ui.root()" v-bind="atomMarker({ tableFiltersRow: 'default' })">
     <ul :class="ui.list()">
       <li
         v-for="filter in urlFilters"
