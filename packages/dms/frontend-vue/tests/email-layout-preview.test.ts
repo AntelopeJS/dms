@@ -1,13 +1,11 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import EmailLayout from "../layers/dms-layout/app/emails/components/EmailLayout.vue";
-
-vi.mock("virtual:dms-design", () => ({
-  default: { uiColors: {}, inputRoles: {}, brand: {}, preview: true },
-}));
+import { renderAsPreview } from "./fixtures/dms-design";
 
 it("draws, in a preview, the logo the local dashboard serves under publicLogoOnly; a layout that ignores the preview fails it", async () => {
+  onTestFinished(renderAsPreview());
   vi.stubGlobal("useDmsAppConfig", () => ({
     branding: { logo: { email: { light: "/assets/logo-email.png" } } },
   }));

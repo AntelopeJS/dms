@@ -26,7 +26,13 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { normalizePath, searchForWorkspaceRoot } from "vite";
+import {
+  normalizePath,
+  searchForWorkspaceRoot,
+  type EnvironmentModuleGraph,
+  type EnvironmentModuleNode,
+  type UserConfig,
+} from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -51,15 +57,15 @@ const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const UNSERVABLE = /["#?\\\p{Cc}]/u;
 const INLINE_LOGO_LIMIT = 512 * 1024;
-const IMAGE_TYPES: Readonly<Record<string, string>> = {
-  ".avif": "image/avif",
-  ".gif": "image/gif",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-};
+const IMAGE_TYPES = new Map([
+  [".avif", "image/avif"],
+  [".gif", "image/gif"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".png", "image/png"],
+  [".svg", "image/svg+xml"],
+  [".webp", "image/webp"],
+]);
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -201,7 +207,7 @@ function textCode(text: string | undefined): string | undefined {
 }
 
 function inlined(file: string): string | undefined {
-  const type = IMAGE_TYPES[extname(file).toLowerCase()];
+  const type = IMAGE_TYPES.get(extname(file).toLowerCase());
   if (type === undefined) return undefined;
   const { size } = statSync(file);
   if (size > INLINE_LOGO_LIMIT) {
@@ -312,6 +318,60 @@ function designFiles(directory: string): string[] {
   });
 }
 
+/**
+ * The folders of `design/` the development server may serve, and the
+ * workspace root when the config allows nothing else, as Vite would.
+ */
+function servedAllowList(
+  config: UserConfig,
+  directory: string,
+  projectRoot: string,
+): string[] {
+  const root = existsSync(directory)
+    ? realpathSync(directory)
+    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
+  const served = SERVED_FOLDERS.map((folder) => join(root, folder));
+  return config.server?.fs?.allow === undefined
+    ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
+    : served;
+}
+
+/** The layout's `main.css` with the import of `tokensFile` at its marker. */
+function stylesheetWithTokens(tokensFile: string) {
+  const source = readFileSync(STYLESHEET, "utf8");
+  if (!source.includes(TOKENS_MARKER)) {
+    throw new Error(
+      `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,
+    );
+  }
+  const tokens = `@import ${JSON.stringify(tokensFile)};`;
+  return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
+}
+
+/** `file` relative to the `design/` folder at `designPath`, or undefined outside it. */
+function designFile(designPath: string, file: string): string | undefined {
+  const path = normalizePath(file);
+  return path.startsWith(`${designPath}/`)
+    ? path.slice(designPath.length + 1)
+    : undefined;
+}
+
+/** The modules of `graph` that read one of the `changed` outputs. */
+function staleModules(
+  graph: EnvironmentModuleGraph,
+  changed: readonly Output[],
+): EnvironmentModuleNode[] {
+  return changed.flatMap((output) =>
+    output === "stylesheet"
+      ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
+      : [
+          graph.getModuleById(
+            `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
+          ),
+        ].filter((module) => module !== undefined),
+  );
+}
+
 function compiledCode(compiled: Compiled | undefined, output: Output) {
   return compiled instanceof Error
     ? `error: ${compiled.message}`
@@ -388,12 +448,6 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     }
     return tokensFile;
   };
-  const designFile = (file: string): string | undefined => {
-    const path = normalizePath(file);
-    return path.startsWith(`${designPath}/`)
-      ? path.slice(designPath.length + 1)
-      : undefined;
-  };
 
   return {
     name: "dms-design",
@@ -401,15 +455,11 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     config(config, { command }) {
       building = command === "build";
       if (command !== "serve") return;
-      const root = existsSync(directory)
-        ? realpathSync(directory)
-        : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-      const served = SERVED_FOLDERS.map((folder) => join(root, folder));
-      const allow =
-        config.server?.fs?.allow === undefined
-          ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
-          : served;
-      return { server: { fs: { allow } } };
+      return {
+        server: {
+          fs: { allow: servedAllowList(config, directory, projectRoot) },
+        },
+      };
     },
     buildStart() {
       watching = this.meta.watchMode;
@@ -442,22 +492,14 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       }
       if (id === `\0${DESIGN_MODULE}`) return code("design");
       if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
-      if (!reads) return undefined;
-      const source = readFileSync(STYLESHEET, "utf8");
-      if (!source.includes(TOKENS_MARKER)) {
-        throw new Error(
-          `${STYLESHEET} has no ${TOKENS_MARKER}, where the design tokens go`,
-        );
-      }
-      const tokens = `@import ${JSON.stringify(writeTokens())};`;
-      return { code: source.replace(TOKENS_MARKER, () => tokens), map: null };
+      return reads ? stylesheetWithTokens(writeTokens()) : undefined;
     },
     watchChange(id) {
-      if (building && watching && designFile(id) !== undefined)
+      if (building && watching && designFile(designPath, id) !== undefined)
         compiled = undefined;
     },
     hotUpdate({ file, timestamp, modules }) {
-      const changedFile = designFile(file);
+      const changedFile = designFile(designPath, file);
       if (changedFile === undefined) return undefined;
       if (compiledAt !== timestamp) {
         const before = compiled;
@@ -469,15 +511,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         );
       }
       const graph = this.environment.moduleGraph;
-      const stale = changed.flatMap((output) =>
-        output === "stylesheet"
-          ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
-          : [
-              graph.getModuleById(
-                `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
-              ),
-            ].filter((module) => module !== undefined),
-      );
+      const stale = staleModules(graph, changed);
       for (const module of stale) graph.invalidateModule(module);
       if (this.environment.name === "client") {
         this.environment.hot.send({

@@ -221,7 +221,11 @@ export async function watchEmail(
   let failure: unknown;
   const waiting: (() => void)[] = [];
   watcher.on("event", (event) => {
-    if (event.code === "BUNDLE_END") void event.result.close();
+    if (event.code === "BUNDLE_END") {
+      event.result.close().then(undefined, (error: unknown) => {
+        failure = error;
+      });
+    }
     if (event.code === "ERROR") failure = event.error;
     if (event.code !== "END") return;
     ended += 1;
