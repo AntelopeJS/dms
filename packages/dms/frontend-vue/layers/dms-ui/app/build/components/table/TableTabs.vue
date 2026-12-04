@@ -2,10 +2,12 @@
 import { themeOverride } from "./tableComponentTheme";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { MONO_CHIP_CLASS } from "../../utils/monoChip";
-import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
-import { toneTextClass } from "../../utils/tone";
+import { toneTextClass, uiColorVar } from "../../utils/tone";
+import { safeLinkTarget } from "../../utils/link";
+import DmsAutoLink from "../../../components/link/AutoLink.vue";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
 
 export interface TableTabItem {
@@ -100,7 +102,9 @@ const uiVariant = tv({
 
 const ui = computed(() => uiVariant({ inline: props.inline }));
 
-const DmsLink = resolveComponent("DmsLink");
+const renderedTabs = computed(() =>
+  props.tabs.map((tab) => ({ tab, link: safeLinkTarget(tab.to) })),
+);
 
 const isActive = (tab: TableTabItem): boolean =>
   !tab.to && tab.id === activeId.value;
@@ -149,10 +153,10 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="tab.to ? DmsLink : 'button'"
-      v-for="tab in props.tabs"
+      :is="link ? DmsAutoLink : 'button'"
+      v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
-      v-bind="tab.to ? { to: tab.to } : { type: 'button' }"
+      v-bind="link ? { to: link } : { type: 'button' }"
       :class="
         ui.tab({
           active: isActive(tab),
@@ -174,7 +178,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="tab.tone && !isActive(tab) ? toneTextClass(tab.tone) : ''"
         :style="
           tab.iconColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.iconColor})` }
+            ? { color: uiColorVar(tab.iconColor) }
             : undefined
         "
       />
@@ -182,7 +186,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
         :class="ui.label()"
         :style="
           tab.textColor && !isActive(tab)
-            ? { color: `var(--ui-${tab.textColor})` }
+            ? { color: uiColorVar(tab.textColor) }
             : undefined
         "
       >

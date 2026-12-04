@@ -153,6 +153,81 @@ export const journeys = [
     },
   },
   {
+    id: "preview-refuses-unsafe-option-values",
+    title: "a tree whose block options carry markup, style declarations or script links draws the blocks and runs nothing",
+    entryPoint: "/dms-preview?state=<tree whose options carry the values>",
+    onboard: false,
+    async run(/** @type {Ctx} */ ctx) {
+      const tab = await previewTab(ctx);
+      const xss = '<img src="x" onerror="document.body.dataset.pwn = \'ran\'"><b id="injected">pwn</b>';
+      const leak = "0;background:url(https://example.invalid/leak)";
+      const script = "javascript:document.body.dataset.pwn = 'clicked'";
+      const tree = [
+        {
+          type: "Grid",
+          options: { gap: `1px} </style>${xss}<style> {`, minColumnWidth: leak },
+          children: [{ type: "GridRow", children: [KPI, KPI, KPI] }],
+        },
+        { type: "Placeholder", options: { label: "Sized", height: leak, width: leak } },
+        {
+          type: "KeyValueList",
+          options: {
+            items: [
+              { label: "Status", value: "Paid", type: "status", tone: "x);background:url(https://example.invalid/leak);--y:(" },
+              { label: "Docs", value: "Read the docs", to: script },
+            ],
+          },
+        },
+        {
+          type: "EmptyState",
+          options: {
+            title: "No orders",
+            actions: [
+              { label: "Run", onclick: "document.body.dataset.pwn = 'ran'" },
+              { label: "Open orders", to: script },
+            ],
+          },
+        },
+      ];
+      /** @type {string[]} */
+      const warnings = [];
+      tab.page.on("console", (message) => {
+        if (/hydrat/i.test(message.text())) warnings.push(message.text());
+      });
+      /** @type {string[]} */
+      const requests = [];
+      tab.page.on("request", (request) => requests.push(request.url()));
+      await tab.goto(`/dms-preview?state=${stateParam({ tree })}`);
+      await ctx.verify("the blocks draw with what their options may hold", [
+        tab.shows(/48\.2K/),
+        tab.shows(/Sized/),
+        tab.shows(/Paid/),
+        tab.shows(/Read the docs/),
+        tab.shows(/Open orders/),
+      ]);
+      await tab.page.getByText("Read the docs").click();
+      await tab.page.getByText("Open orders").click();
+      const page = await tab.page.evaluate(() => ({
+        handled: document.body.dataset.pwn ?? "none",
+        injected: document.querySelectorAll("#injected, img[onerror], [onclick]").length,
+        schemes: [...document.body.querySelectorAll("a[href]")]
+          .map((node) => new URL(node.getAttribute("href") ?? "", location.href).protocol)
+          .filter((scheme) => !["http:", "https:", "mailto:", "tel:"].includes(scheme)),
+        leaks: [...document.body.querySelectorAll("[style], style")].filter((node) =>
+          /example\.invalid/.test(node.getAttribute("style") ?? node.textContent ?? ""),
+        ).length,
+      }));
+      await ctx.verify("nothing the options carried runs, loads or styles the page", [
+        ctx.holds("no handler ran", page.handled === "none", page.handled),
+        ctx.holds("no injected element or handler attribute", page.injected === 0, page.injected),
+        ctx.holds("no link opens another scheme", page.schemes.length === 0, page.schemes.join(", ") || "none"),
+        ctx.holds("no style carries a second declaration", page.leaks === 0, page.leaks),
+        ctx.holds("no request to example.invalid", !requests.some((url) => url.includes("example.invalid")), requests.filter((url) => url.includes("example.invalid")).join(", ") || "none"),
+        ctx.holds("no hydration warning", warnings.length === 0, warnings.join(" | ") || "none"),
+      ]);
+    },
+  },
+  {
     id: "preview-empty-and-unreadable",
     title: "no state says there is nothing to preview, and an unreadable state says so",
     entryPoint: "/dms-preview with no or a malformed ?state=",

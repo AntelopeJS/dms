@@ -7,6 +7,7 @@ import type {
 import type { TableViewColumn } from "../../../../composables/table-view/types/column";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import { isNull, isObject, isString } from "#dms-core/app/utils/type-check";
+import { cssLength } from "../../../utils/renderSafety";
 
 const FALLBACK_CARD_FIELD_COUNT = 4;
 
@@ -190,7 +191,7 @@ export function cardGridStyle(
   minWidth: string | undefined,
   count: number,
 ): CSSProperties {
-  const width = minWidth || DEFAULT_CARD_MIN_WIDTH;
+  const width = cssLength(minWidth) ?? DEFAULT_CARD_MIN_WIDTH;
   const cards = Math.max(1, count);
   return {
     "--dms-card-min-width": width,

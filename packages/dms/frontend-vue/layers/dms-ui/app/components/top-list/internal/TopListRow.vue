@@ -5,6 +5,8 @@ import { useComposedText } from "../../../../../dms-core/app/composables/transla
 
 import DmsTrendBadge from "../../chart/internal/TrendBadge.vue";
 import DmsSparklineChart from "../../chart/internal/SparklineChart.vue";
+import DmsAutoLink from "../../link/AutoLink.vue";
+import { safeLinkTarget } from "../../../build/utils/link";
 
 interface Props {
   item: TopListItem;
@@ -41,6 +43,7 @@ const hasSparklineData = computed(
   () => (props.item.sparkline?.length ?? 0) > 0,
 );
 const deltaForBadge = computed(() => props.item.delta ?? null);
+const link = computed(() => safeLinkTarget(props.item.to));
 const barStyle = computed(() => ({
   width: `${props.barPercent ?? 0}${PERCENT_UNIT}`,
 }));
@@ -54,9 +57,9 @@ const barStyle = computed(() => ({
       barPercent === null ? 'h-14' : 'h-[60px]',
     ]"
   >
-    <DmsLink
-      v-if="item.to"
-      :to="item.to"
+    <DmsAutoLink
+      v-if="link"
+      :to="link"
       class="absolute inset-0 z-10"
       :aria-label="titleDisplay"
     />

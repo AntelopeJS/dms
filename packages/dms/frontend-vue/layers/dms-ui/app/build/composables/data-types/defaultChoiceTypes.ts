@@ -6,6 +6,7 @@ import type {
 import { isString } from "#dms-core/app/utils/type-check";
 import UIcon from "@nuxt/ui/runtime/vue/components/Icon.vue";
 import { childOf, isSet, toneClass } from "./cellHelpers";
+import { uiColorVar } from "../../utils/tone";
 import StatusPill from "../../../components/status-pill/StatusPill.vue";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 
@@ -68,9 +69,7 @@ function renderSelectItem(item: SelectItem) {
       h(UIcon, {
         name: item.icon,
         class: "size-4 shrink-0",
-        style: item.iconColor
-          ? { color: `var(--ui-${item.iconColor})` }
-          : undefined,
+        style: { color: uiColorVar(item.iconColor) },
       }),
     );
   }
@@ -78,9 +77,7 @@ function renderSelectItem(item: SelectItem) {
     h(
       "span",
       {
-        style: item.textColor
-          ? { color: `var(--ui-${item.textColor})` }
-          : undefined,
+        style: { color: uiColorVar(item.textColor) },
       },
       label,
     ),

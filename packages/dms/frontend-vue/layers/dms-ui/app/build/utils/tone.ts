@@ -83,6 +83,23 @@ export function toneTextClass(tone: string | undefined): string {
     : "";
 }
 
+const UI_COLOR_NAME = /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/i;
+
+/**
+ * The CSS variable of the Nuxt UI colour `name` (`var(--ui-primary)`), or
+ * undefined when `name` is no colour name.
+ */
+export function uiColorVar(name: string | undefined): string | undefined {
+  return name && UI_COLOR_NAME.test(name) ? `var(--ui-${name})` : undefined;
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** `value` when it is a colour field's value (`#1f6feb`), else undefined. */
+export function hexColor(value: string | null | undefined): string | undefined {
+  return value && HEX_COLOR.test(value) ? value : undefined;
+}
+
 /**
  * A tone drawn as an icon well's: neutral, or no tone, is the quiet `muted`
  * well. A summary row coloured by a navigation badge's tone reads it so.

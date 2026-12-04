@@ -13,6 +13,7 @@ import type {
   TableViewEmptyStatesConfig,
 } from "../../../composables/table-view/types";
 import { buttonLinkProps } from "../../utils/link";
+import { resolveDataComponent } from "../../utils/dataComponent";
 import { interpolateLiteral } from "../../utils/literalText";
 import { readTranslationKey } from "#dms-core/app/composables/translation/useTranslation";
 
@@ -68,10 +69,9 @@ const declaredText = (text: string | undefined) => {
     ? processI18n(text, params)
     : interpolateLiteral(text, params);
 };
-const customComponent = computed(() => {
-  const name = declared.value?.component?.componentName;
-  return name ? resolveDmsComponent(name) || name : undefined;
-});
+const customComponent = computed(() =>
+  resolveDataComponent(declared.value?.component, resolveDmsComponent),
+);
 const refresh = () => tableSharedData.value?.emits("refresh");
 
 const clearSearch = computed(() =>

@@ -2,6 +2,9 @@ import { h, type FunctionalComponent } from "vue";
 
 const SINGLE_COLUMN = 1;
 
+/** Space between a grid's rows and columns, as a CSS length. */
+export const GRID_DEFAULT_GAP = "1rem";
+
 /** Track floor below which a column stops being usable, as a CSS length. */
 export const GRID_DEFAULT_MIN_COLUMN_WIDTH = "240px";
 

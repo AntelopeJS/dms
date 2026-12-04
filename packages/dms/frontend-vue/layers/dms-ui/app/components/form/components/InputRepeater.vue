@@ -11,6 +11,7 @@ import {
 } from "@nuxt/ui/composables/useFormField";
 import { fieldErrorPattern } from "../../../build/composables/form/formEntryContext";
 import { resolveDmsComponent } from "../../../composables/resolveDmsComponent";
+import { resolveDataComponent } from "../../../build/utils/dataComponent";
 import DmsRepeaterTable from "./RepeaterTable.vue";
 import type { DataTypeFormatter } from "#dms-core/app/composables/data-types/useDataType";
 import type { FormFieldValue } from "../../../composables/form/types/value";
@@ -233,10 +234,11 @@ watch(
 );
 onBeforeUnmount(() => unregisterInputs(registered));
 
-function cellComponent(column: RepeaterColumn) {
-  const name = column.component.componentName;
-  return name ? resolveDmsComponent(name) || name : null;
-}
+const cellComponents = computed(() =>
+  props.columns.map((column) =>
+    resolveDataComponent(column.component, resolveDmsComponent),
+  ),
+);
 
 const hasHeaders = computed(() => props.columns.some((column) => column.label));
 </script>
@@ -294,7 +296,7 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
       </button>
       <div :class="STACKED_ROW_CLASSES.cells">
         <div
-          v-for="column in props.columns"
+          v-for="(column, columnIndex) in props.columns"
           :key="column.id"
           :class="STACKED_ROW_CLASSES.cell"
         >
@@ -306,7 +308,7 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
             {{ column.label }}
           </span>
           <Component
-            :is="cellComponent(column)"
+            :is="cellComponents[columnIndex]"
             :id="cellName(index, column.id)"
             :model-value="row[column.id]"
             size="sm"

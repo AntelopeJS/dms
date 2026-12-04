@@ -11,6 +11,7 @@ import DmsBlockActions, {
 } from "../../build/components/blocks/BlockActions.vue";
 
 import DmsTopListRow from "./internal/TopListRow.vue";
+import { cssLength } from "../../build/utils/renderSafety";
 import { useChartFetch } from "../../composables/chart/useChartFetch";
 import { readFetchNotFound } from "../../build/utils/fetchNotFound";
 import DmsBlockInlineStatus from "../../build/components/blocks/BlockInlineStatus.vue";
@@ -249,7 +250,9 @@ const emptyLabelDisplay = computed(() =>
     : t(EMPTY_LABEL_FALLBACK_KEY, EMPTY_LABEL_FALLBACK_TEXT),
 );
 
-const maxHeightStyle = computed(() => ({ maxHeight: props.maxHeight }));
+const maxHeightStyle = computed(() => ({
+  maxHeight: cssLength(props.maxHeight) ?? DEFAULT_MAX_HEIGHT,
+}));
 
 const EDGE_COLUMN_WIDTH = "6px";
 const RANK_COLUMN_WIDTH = "26px";
