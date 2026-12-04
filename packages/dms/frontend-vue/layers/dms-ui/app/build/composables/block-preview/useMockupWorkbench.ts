@@ -1,4 +1,5 @@
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import type { MockupMode } from "../../utils/mockupModes";
@@ -152,6 +153,7 @@ function useWorkbenchEditing(
     isHeld: locks.isHeld,
     holders: locks.holders,
   });
+  const previewVariables = shallowRef<PreviewVariables>({});
   const overview = useMockupOverview({
     name: options.name,
     isOpen: mockup.isOverview,
@@ -161,8 +163,9 @@ function useWorkbenchEditing(
     modules: mockup.modules,
     isReadOnly: mockup.isReadOnly,
     state,
+    variables: previewVariables,
   });
-  return { locks, editing, overview };
+  return { locks, editing, overview, previewVariables };
 }
 
 type WorkbenchEditing = ReturnType<typeof useWorkbenchEditing>;
@@ -189,7 +192,7 @@ function workbenchNavigation(mockup: WorkbenchMockup, editable: boolean) {
 
 function useWorkbenchActivation(
   mockup: WorkbenchMockup,
-  overview: WorkbenchEditing["overview"],
+  { overview, previewVariables }: WorkbenchEditing,
 ) {
   return useMockupViewerActivation({
     name: mockup.name,
@@ -201,13 +204,12 @@ function useWorkbenchActivation(
     document: mockup.previewSrc,
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
     isSettled: overview.isSettled,
+    variables: previewVariables,
   });
 }
 
-function useWorkbenchCanvas(
-  mockup: WorkbenchMockup,
-  { editing, overview }: WorkbenchEditing,
-) {
+function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
+  const { editing, overview, previewVariables } = edits;
   const {
     spec,
     history,
@@ -278,7 +280,7 @@ function useWorkbenchCanvas(
     fitPage: () => frame.pageZoom.fit(),
   });
 
-  const activation = useWorkbenchActivation(mockup, overview);
+  const activation = useWorkbenchActivation(mockup, edits);
 
   const frame = useMockupPageFrame({
     name: mockup.name,
@@ -296,6 +298,7 @@ function useWorkbenchCanvas(
     navigation,
     isStoreOpen: mockup.isStoreOpen,
     isPreviewing,
+    variables: previewVariables,
     openPage: mockup.openPage,
     onDrawn: activation.acknowledge,
     onPosted: activation.posted,
@@ -321,6 +324,8 @@ function useWorkbenchCanvas(
     sections,
     shortcuts,
     frame,
+    /** The CSS variables every preview of the mockup draws with, over the stylesheet's: a design system the editor has not written yet. */
+    previewVariables,
     showsLeft,
     showsInspector,
     gridClass,

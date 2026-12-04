@@ -52,7 +52,7 @@ async function openBoardOf(pages: MockupPageState[]): Promise<void> {
     pages.map((page) => [
       page.id,
       {
-        key: captureKey(page, readsRealData(page, undefined), VIEWER_LOCALE),
+        key: captureKey(page, readsRealData(page, undefined), VIEWER_LOCALE, {}),
         src: "data:image/webp;base64,AAAA",
         height: 900,
       },

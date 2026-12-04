@@ -3,7 +3,10 @@ import { computed, ref, useTemplateRef } from "vue";
 import { useCanvasGestures } from "../../composables/block-preview/useCanvasGestures";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPins } from "../../composables/block-preview/useMockupPins";
-import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import type {
+  PreviewRect,
+  PreviewVariables,
+} from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
   MockupDataMode,
@@ -71,6 +74,8 @@ const props = defineProps<{
   navigationTitle: string;
   /** The developer's Real data choice, if any: each page draws by it. */
   dataMode?: MockupDataMode;
+  /** The CSS variables each live frame draws its page with. */
+  variables: PreviewVariables;
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
@@ -332,6 +337,7 @@ function onPointerDown(event: PointerEvent): void {
             :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
             :wants-capture="wantsCapture(slot.page.id)"
             :is-moving="overview.isMoving"
+            :variables="variables"
             :is-active="overview.isOpen.value"
             @report="overview.report"
             @booted="overview.booted(slot.index)"

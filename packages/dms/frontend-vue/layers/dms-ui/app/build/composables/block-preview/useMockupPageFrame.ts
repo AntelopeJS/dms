@@ -1,8 +1,10 @@
-import { shallowRef, watch, type Ref } from "vue";
+import { shallowRef, watch, type Ref, type WatchSource } from "vue";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
   type PreviewNavigation,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type {
   MockupPageState,
@@ -48,6 +50,8 @@ interface PageFrameOptions {
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's. */
+  variables: Readonly<Ref<PreviewVariables>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -63,6 +67,29 @@ interface PageFrameOptions {
   onEscape: () => void;
 }
 
+/** Draws the page again whenever what it draws from changes, the CSS variables aside, which are posted alone. */
+function watchDrawnInputs(
+  options: PageFrameOptions,
+  storeHeader: WatchSource,
+  sync: () => Promise<void>,
+): void {
+  watch(
+    [
+      options.shown,
+      () => options.currentPage.value?.id,
+      options.realData,
+      options.tenant,
+      options.navigation,
+      options.isStoreOpen,
+      storeHeader,
+      options.record,
+      options.query,
+      currentSketchScheme,
+    ],
+    sync,
+  );
+}
+
 /**
  * The page view's frame: the preview iframe the page view binds as its
  * `preview` element, drawn at the size the canvas and the zoom give it, which
@@ -71,7 +98,8 @@ interface PageFrameOptions {
  * edited, a zoom turned over it. The sketch states picked in the inspector are
  * drawn through it too, so a pick redraws. While Preview is on the frame
  * reports no block layout, so the layout of the page left behind is dropped
- * when the page changes.
+ * when the page changes. A change of the CSS variables is posted alone: the
+ * page is not drawn again.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
   const elements = {
@@ -97,6 +125,11 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     bridge.post(previewMinHeightMessage(size.fillHeight.value));
   }
 
+  function startDrawing(): Promise<void> {
+    bridge.post(previewVariablesMessage(options.variables.value));
+    return sync();
+  }
+
   function focusCanvas(): void {
     elements.canvas.value?.focus({ preventScroll: true });
   }
@@ -108,7 +141,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
 
   const bridge = usePreviewFrame({
     frame: elements.preview,
-    onReady: () => void sync(),
+    onReady: () => void startDrawing(),
     onDrawn: acks.drawn,
     onSelect: (layoutPath) => {
       options.editing.selectPath(layoutPath);
@@ -146,20 +179,9 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     fitScale: size.fitScale,
   });
 
-  watch(
-    [
-      options.shown,
-      () => options.currentPage.value?.id,
-      options.realData,
-      options.tenant,
-      options.navigation,
-      options.isStoreOpen,
-      frames.storeHeader,
-      options.record,
-      options.query,
-      currentSketchScheme,
-    ],
-    sync,
+  watchDrawnInputs(options, frames.storeHeader, sync);
+  watch(options.variables, (variables) =>
+    bridge.post(previewVariablesMessage(variables)),
   );
   watch(size.fillHeight, (height) =>
     bridge.post(previewMinHeightMessage(height)),

@@ -29,7 +29,7 @@ const keyOf = (
   page: MockupPageState,
   realData: boolean,
   locale = VIEWER_LOCALE,
-) => captureKey(page, realData, locale);
+) => captureKey(page, realData, locale, {});
 
 afterEach(() => {
   document.documentElement.classList.remove("dark");
@@ -40,7 +40,7 @@ afterEach(() => {
 describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
-  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme or Real data keeps the old image current)", () => {
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme, Real data or the CSS variables keeps the old image current)", () => {
     const key = keyOf(page, false);
 
     expect(keyOf({ ...page }, false)).toBe(key);
@@ -55,6 +55,9 @@ describe("the key of a page's capture", () => {
     ).not.toBe(key);
     expect(keyOf({ ...page, title: "Renamed" }, false)).not.toBe(key);
     expect(keyOf(page, true)).not.toBe(key);
+    expect(
+      captureKey(page, false, VIEWER_LOCALE, { light: { "--ui-bg": "#000" } }),
+    ).not.toBe(key);
   });
 
   it("follows the dashboard's color mode for a page that names no theme, in a computed that read it, so a capture of the other theme is never current (fails when the scheme is read once and the key stays the light one after the switch to dark)", async () => {
