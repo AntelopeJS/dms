@@ -13,6 +13,7 @@ import { useMockupPins } from "../../composables/block-preview/useMockupPins";
 import { useMockupRealData } from "../../composables/block-preview/useMockupRealData";
 import { useMockupSectionWrites } from "../../composables/block-preview/useMockupSectionWrites";
 import { useMockupSession } from "../../composables/block-preview/useMockupSession";
+import { useMockupSyncFromBuild } from "../../composables/block-preview/useMockupSyncFromBuild";
 import { useMockupTenancy } from "../../composables/block-preview/useMockupTenancy";
 import { useMockupToolModes } from "../../composables/block-preview/useMockupToolModes";
 import { useMockupViewerActivation } from "../../composables/block-preview/useMockupViewerActivation";
@@ -75,7 +76,9 @@ import MockupToolbar from "./MockupToolbar.vue";
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
- * `mockup_export_pdf` does.
+ * `mockup_export_pdf` does. A page linked to a built page shows Sync from
+ * build in the top bar, which converts that page from the built page again
+ * (`useMockupSyncFromBuild`).
  */
 const props = defineProps<{
   name: string;
@@ -155,6 +158,14 @@ const { tenant, pickTenant } = useMockupTenancy(
   props.initialTenant,
 );
 const pdf = useMockupViewerExport(props.name, tenant);
+const syncBuild = useMockupSyncFromBuild({
+  name: props.name,
+  pageRef: computed(() =>
+    isOverview.value || database.isOpen.value || isReadOnly.value
+      ? undefined
+      : viewedPage.value?.livePage?.ref,
+  ),
+});
 const { handoff, runs, handOff, build, resolveComments } =
   useMockupViewerHandoff({
     name: props.name,
@@ -359,10 +370,13 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :is-building="runs.isRunning('build')"
       :is-exporting="pdf.isExporting.value"
       :export-progress="pdf.progress.value"
+      :can-sync="syncBuild.canSync.value"
+      :is-syncing="syncBuild.isSyncing.value"
       @history="history.toggle"
       @database="database.toggle"
       @build="build"
       @export="pdf.run"
+      @sync="syncBuild.sync"
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"

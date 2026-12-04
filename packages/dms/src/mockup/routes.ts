@@ -196,7 +196,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerSpecRoutes(store.mockupsDir, engine.presence);
   registerPresenceRoutes(engine.presence, store.mockupsDir);
   registerHistoryRoutes(store.mockupsDir, engine.presence);
-  registerManageRoutes(store.mockupsDir, engine.captures);
+  registerManageRoutes(store.mockupsDir, engine.captures, engine.pages);
   registerCaptureRoutes(store);
   registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);

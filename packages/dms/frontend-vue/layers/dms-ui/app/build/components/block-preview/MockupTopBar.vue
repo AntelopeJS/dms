@@ -51,6 +51,10 @@ const props = defineProps<{
   isExporting: boolean;
   /** How far the running PDF export is, once its job answered. */
   exportProgress?: PdfProgress;
+  /** Whether the open page links to a built page: Sync from build shows only then. */
+  canSync: boolean;
+  /** Whether the open page is being synced from its built page now. */
+  isSyncing: boolean;
 }>();
 const width = defineModel<MockupWidth>("width", { required: true });
 const realData = defineModel<boolean>("realData", { required: true });
@@ -58,6 +62,7 @@ const isPreviewing = defineModel<boolean>("previewing", { required: true });
 const emit = defineEmits<{
   build: [];
   export: [];
+  sync: [];
   panel: [side: MockupPanelSide];
   rename: [title: string];
   shortcuts: [];
@@ -244,6 +249,20 @@ function panelItem(
           @click="emit('export')"
         >
           {{ exportLabel }}
+        </UButton>
+      </MockupShortcutTip>
+      <MockupShortcutTip v-if="canSync" :label="t('dms.mockup.resync_hint')">
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-arrows-clockwise"
+          :disabled="isSyncing"
+          :loading="isSyncing"
+          data-dms-mockup-sync-build
+          @click="emit('sync')"
+        >
+          {{ t("dms.mockup.resync") }}
         </UButton>
       </MockupShortcutTip>
       <MockupShortcutTip

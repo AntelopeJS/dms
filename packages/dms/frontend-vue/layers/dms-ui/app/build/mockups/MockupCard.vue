@@ -11,11 +11,12 @@ import MockupThumbnail from "./MockupThumbnail.vue";
  * stage over the image, its title with a menu to open, rename, copy or delete
  * it, where it came from, its open comments, and when it last changed. The
  * whole card opens the viewer, and a built mockup lists the real pages it
- * made, each a link of its own.
+ * made, each a link of its own. Each of them that a mockup page links to also
+ * offers Sync from build, in the warning tone once the built page changed.
  */
 const props = defineProps<{
   mockup: MockupSummary;
-  /** The path of the page being turned back into its mockup, while it is. */
+  /** The path of the built page being synced into its mockup, while it is. */
   resyncing?: string;
 }>();
 
@@ -184,9 +185,10 @@ const menu = computed(() => [
             {{ page.title }}
           </DmsLink>
           <button
-            v-if="page.changed && page.pageId"
+            v-if="page.pageId"
             type="button"
-            class="text-warning relative text-xs hover:underline disabled:opacity-50"
+            class="relative text-xs hover:underline disabled:opacity-50"
+            :class="page.changed ? 'text-warning' : 'text-muted'"
             :disabled="resyncing !== undefined"
             :title="t('dms.mockup.resync_hint')"
             data-dms-mockup-resync
