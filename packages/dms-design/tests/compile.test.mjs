@@ -7,6 +7,7 @@ import {
   fixtureFolder,
   fixtureText,
   issuesOf,
+  palette,
   sorted,
   srgb,
   tokensDesign,
@@ -241,15 +242,22 @@ await test("two token paths that make the same CSS variable are an error; a comp
 });
 
 await test("roles merge per role, the later source winning; a compiler that keeps one source's roles whole fails it", () => {
-  const dms = designOf({
-    "theme.json": {
+  const dms = tokensDesign({
+    theme: {
       roles: { primary: "dms", secondary: "violet", neutral: "neutral" },
     },
+    base: {
+      color: {
+        dms: palette(() => "#4dd9e6"),
+        violet: palette(() => "#8e51ff"),
+        "old-neutral": palette(() => "#737373"),
+      },
+    },
   });
-  const project = designOf({
-    "theme.json": { roles: { primary: "terracotta" } },
+  const project = tokensDesign({
+    theme: { roles: { primary: "terracotta" } },
+    base: { color: { terracotta: palette(() => "#e07a4f") } },
   });
-  assert.ok(dms !== undefined && project !== undefined);
   assert.deepEqual(compileDesign([dms, project]).uiColors, {
     primary: "terracotta",
     secondary: "violet",

@@ -17,6 +17,7 @@ export {
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export type { DmsLayer, Formulas } from "./formulas";
+export type { OnColour } from "./on-colours";
 export { DesignError, type DesignIssue } from "./design-error";
 export type { StylesheetPackage } from "./dms-extension";
 export { type DesignEnvelope, THEME_FILE, VISION_MAX_LENGTH } from "./envelope";
