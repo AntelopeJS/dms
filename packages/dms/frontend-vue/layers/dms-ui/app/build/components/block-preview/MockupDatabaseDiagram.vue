@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Node, NodeMouseEvent, VueFlowStore } from "@vue-flow/core";
 import { computed, provide } from "vue";
-import FlowCanvas from "../../../components/flow-canvas/FlowCanvas.vue";
 import {
   layOutTables,
   positionOf,
@@ -56,7 +55,7 @@ function open({ node }: NodeMouseEvent): void {
 <template>
   <div class="relative min-h-0 flex-1" data-dms-mockup-database-diagram>
     <div class="absolute inset-0">
-      <FlowCanvas
+      <DmsFlowCanvas
         :nodes="nodes"
         :edges="edges"
         :node-types="NODE_TYPES"
@@ -85,7 +84,7 @@ function open({ node }: NodeMouseEvent): void {
             </span>
           </div>
         </template>
-      </FlowCanvas>
+      </DmsFlowCanvas>
     </div>
   </div>
 </template>
