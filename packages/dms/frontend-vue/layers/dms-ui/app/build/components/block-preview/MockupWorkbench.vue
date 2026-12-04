@@ -38,17 +38,13 @@ import MockupHistoryPanel from "./MockupHistoryPanel.vue";
 import MockupInspector from "./MockupInspector.vue";
 import MockupOverview from "./MockupOverview.vue";
 import MockupPinLayer from "./MockupPinLayer.vue";
-import MockupPlacementChip from "./MockupPlacementChip.vue";
-import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
-import MockupReplaceModal from "./MockupReplaceModal.vue";
-import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
-import MockupShortcutsModal from "./MockupShortcutsModal.vue";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
 import MockupDatabase from "./MockupDatabase.vue";
 import MockupStatusBanners from "./MockupStatusBanners.vue";
 import MockupTopBar from "./MockupTopBar.vue";
 import MockupToolbar from "./MockupToolbar.vue";
+import MockupViewerDialogs from "./MockupViewerDialogs.vue";
 
 /**
  * One mockup, live. A click selects a block to edit the spec in place:
@@ -444,15 +440,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                   ref="preview"
                   :key="previewSrc"
                   class="bg-default ring-default relative block rounded-md ring-1"
-                  :class="
-                    activation.isFrameShown.value
-                      ? [
-                          'opacity-100 transition-opacity duration-150 motion-reduce:transition-none',
-                          !activation.isFrameInteractive.value &&
-                            'pointer-events-none',
-                        ]
-                      : 'pointer-events-none opacity-0'
-                  "
+                  :class="activation.frameClass.value"
                   :src="activation.isBooted.value ? previewSrc : undefined"
                   :title="t('dms.mockup.frame_title')"
                   :style="previewStyle"
@@ -558,20 +546,15 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         />
       </div>
     </div>
-    <MockupPlacementChip
-      v-if="editing.placing.value"
-      :name="editing.placing.value.name"
-    />
-    <MockupPromptModal v-model:prompt="handoff.fallback.value" />
-    <MockupShortcutsModal v-model:open="showsShortcuts" />
-    <MockupSectionDeleteModal
+    <MockupViewerDialogs
+      v-model:prompt="handoff.fallback.value"
+      v-model:shortcuts="showsShortcuts"
+      v-model:replacing="replacing"
+      :placing="editing.placing.value?.name"
+      :blocks="catalog.blocks.value"
       :removing="sections.removing.value"
       @cancel="sections.cancel"
       @confirm="sections.confirm"
-    />
-    <MockupReplaceModal
-      v-model:pointer="replacing"
-      :blocks="catalog.blocks.value"
       @pick="editing.replaceWith"
     />
   </div>
