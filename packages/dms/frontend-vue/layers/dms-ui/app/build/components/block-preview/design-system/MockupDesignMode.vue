@@ -104,8 +104,8 @@ const logos = computed(() => {
       <MockupCanvasTools :workbench="workbench" />
     </div>
     <DesignInspector
-      :canvas-values="canvasValues"
       v-model:scheme="canvasScheme"
+      :canvas-values="canvasValues"
       :design="design"
       :logos="logos"
     />
