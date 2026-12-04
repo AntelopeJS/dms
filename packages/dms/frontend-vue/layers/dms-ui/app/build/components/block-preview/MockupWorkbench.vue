@@ -496,25 +496,20 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :has-minimap="!database.isOpen.value"
             @open="openPage"
           />
-          <div
+          <MockupToolbar
             v-if="pages.length && !database.isOpen.value"
-            class="pointer-events-none absolute inset-x-4 bottom-4 z-40 flex justify-center"
-          >
-            <MockupToolbar
-              v-model:placing="pins.isPlacing.value"
-              class="pointer-events-auto"
-              :can-undo="editor.canUndo.value && canEdit"
-              :can-redo="editor.canRedo.value && canEdit"
-              :is-overview="isOverview"
-              :overview="overview"
-              :page="pageCamera"
-              :tool="viewerTool.tool.value"
-              :is-hand="viewerTool.isHand.value"
-              @choose="viewerTool.choose"
-              @undo="shortcuts.undo"
-              @redo="shortcuts.redo"
-            />
-          </div>
+            v-model:placing="pins.isPlacing.value"
+            :can-undo="editor.canUndo.value && canEdit"
+            :can-redo="editor.canRedo.value && canEdit"
+            :is-overview="isOverview"
+            :overview="overview"
+            :page="pageCamera"
+            :tool="viewerTool.tool.value"
+            :is-hand="viewerTool.isHand.value"
+            @choose="viewerTool.choose"
+            @undo="shortcuts.undo"
+            @redo="shortcuts.redo"
+          />
           <MockupDatabase
             v-if="database.isOpen.value"
             class="absolute inset-0 z-40"

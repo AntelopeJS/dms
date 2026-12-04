@@ -43,6 +43,8 @@ const emit = defineEmits<{
   choose: [tool: MockupViewerTool];
 }>();
 
+defineOptions({ inheritAttrs: false });
+
 const { t } = useI18n();
 const { store: colorMode } = useColorMode();
 const overviewControls = overviewCamera(props.overview);
@@ -66,51 +68,60 @@ function toggleTheme(): void {
 </script>
 
 <template>
-  <CanvasToolbar
-    :camera="camera"
-    :tool="isPlacing ? undefined : tool"
-    :is-hand="isHand"
-    :can-undo="canUndo"
-    :can-redo="canRedo"
-    :fit-label="fitLabel"
-    :data-dms-mockup-zoom-scope="isOverview ? 'overview' : 'page'"
-    @update:tool="choose"
-    @undo="emit('undo')"
-    @redo="emit('redo')"
-    @wheel.prevent
-    @gesturestart.prevent
-    @gesturechange.prevent
+  <div
+    class="pointer-events-none absolute inset-x-4 bottom-4 z-40 flex justify-center"
   >
-    <MockupShortcutTip :label="t('dms.mockup.comment_hint')" shortcut="comment">
-      <UButton
-        size="sm"
-        color="neutral"
-        :variant="isPlacing ? 'soft' : 'ghost'"
-        icon="i-ph-chat-circle-dots"
-        class="rounded-full"
-        :aria-label="t('dms.mockup.comment')"
-        :aria-pressed="isPlacing"
-        data-dms-mockup-comment
-        @click="isPlacing = !isPlacing"
+    <CanvasToolbar
+      v-bind="$attrs"
+      class="pointer-events-auto"
+      :camera="camera"
+      :tool="isPlacing ? undefined : tool"
+      :is-hand="isHand"
+      :can-undo="canUndo"
+      :can-redo="canRedo"
+      :fit-label="fitLabel"
+      :data-dms-mockup-zoom-scope="isOverview ? 'overview' : 'page'"
+      @update:tool="choose"
+      @undo="emit('undo')"
+      @redo="emit('redo')"
+      @wheel.prevent
+      @gesturestart.prevent
+      @gesturechange.prevent
+    >
+      <MockupShortcutTip
+        :label="t('dms.mockup.comment_hint')"
+        shortcut="comment"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isPlacing ? 'soft' : 'ghost'"
+          icon="i-ph-chat-circle-dots"
+          class="rounded-full"
+          :aria-label="t('dms.mockup.comment')"
+          :aria-pressed="isPlacing"
+          data-dms-mockup-comment
+          @click="isPlacing = !isPlacing"
+        />
+      </MockupShortcutTip>
+      <div
+        class="bg-accented h-5 w-px"
+        role="separator"
+        aria-orientation="vertical"
       />
-    </MockupShortcutTip>
-    <div
-      class="bg-accented h-5 w-px"
-      role="separator"
-      aria-orientation="vertical"
-    />
-    <MockupShortcutTip :label="t('dms.mockup.theme_dark')">
-      <UButton
-        size="sm"
-        color="neutral"
-        :variant="isDark ? 'soft' : 'ghost'"
-        icon="i-ph-moon"
-        class="rounded-full"
-        :aria-label="t('dms.mockup.theme_dark')"
-        :aria-pressed="isDark"
-        data-dms-mockup-theme
-        @click="toggleTheme"
-      />
-    </MockupShortcutTip>
-  </CanvasToolbar>
+      <MockupShortcutTip :label="t('dms.mockup.theme_dark')">
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isDark ? 'soft' : 'ghost'"
+          icon="i-ph-moon"
+          class="rounded-full"
+          :aria-label="t('dms.mockup.theme_dark')"
+          :aria-pressed="isDark"
+          data-dms-mockup-theme
+          @click="toggleTheme"
+        />
+      </MockupShortcutTip>
+    </CanvasToolbar>
+  </div>
 </template>
