@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useSidePanelRoom } from "../../composables/layout/sidePanelState";
 import type { DesignHealth } from "../../composables/block-preview/useDesignHealth";
 import {
   AA_CONTRAST,
@@ -17,6 +18,10 @@ const props = defineProps<{ health: DesignHealth }>();
 const { t } = useI18n();
 const K = "dms.mockup.health";
 const { findings, count, isOpen, goTo } = props.health;
+/** The panel stops short of the assistant's folded bar and of a docked side panel, as the editor's frame does, so neither covers its right edge. */
+const room = useSidePanelRoom(
+  "right-[var(--dms-side-rail-width,0px)] lg:right-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]",
+);
 const rows = computed(() =>
   findings.value.map((finding, index) => ({
     finding,
@@ -52,7 +57,7 @@ function message(finding: HealthFinding): string {
     return t(`${K}.design_problem`, { message: finding.message });
   }
   if (finding.kind !== "contrast") {
-    return `${finding.path || "/"} · ${finding.message}`;
+    return `${(finding.block ?? finding.path) || "/"} · ${finding.message}`;
   }
   const values = {
     ratio: finding.ratio,
@@ -81,8 +86,12 @@ function message(finding: HealthFinding): string {
     v-model:open="isOpen"
     :title="t(`${K}.title`, { count })"
     :description="t(`${K}.description`)"
-    :ui="{ content: 'max-w-md' }"
-    :content="{ 'data-dms-mockup-health-panel': '', 'data-dms-chrome': '' }"
+    :ui="{ content: ['max-w-md', room.class] }"
+    :content="{
+      'data-dms-mockup-health-panel': '',
+      'data-dms-chrome': '',
+      style: room.style,
+    }"
   >
     <template #body>
       <p v-if="!findings.length" class="text-muted text-sm">
@@ -115,6 +124,13 @@ function message(finding: HealthFinding): string {
             </p>
             <p class="text-default mt-0.5 text-sm break-words">
               {{ message(finding) }}
+            </p>
+            <p
+              v-if="finding.kind === 'spec-warning' && finding.fix"
+              class="text-muted mt-0.5 text-xs break-words"
+              data-dms-health-fix
+            >
+              {{ t("dms.mockup.warning_fix", { fix: finding.fix }) }}
             </p>
             <UButton
               v-if="place"

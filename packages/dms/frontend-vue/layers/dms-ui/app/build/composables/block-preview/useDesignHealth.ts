@@ -1,11 +1,4 @@
-import {
-  computed,
-  type Ref,
-  ref,
-  shallowRef,
-  watch,
-  type WatchStopHandle,
-} from "vue";
+import { computed, type Ref, ref, shallowRef, watch } from "vue";
 import type {
   CompiledValues,
   DesignRole,
@@ -24,9 +17,8 @@ import {
   type HealthFinding,
   type HealthPlace,
 } from "../../utils/designHealth";
-import type { MockupIssue } from "../../utils/mockup";
+import type { MockupIssue, MockupWarning } from "../../utils/mockup";
 import type { MockupMode } from "../../utils/mockupModes";
-import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import type { DesignSystem } from "./useDesignSystem";
 
 const INK_TOKEN = /^ui\.(on-[a-z]+)$/;
@@ -64,21 +56,18 @@ interface DesignHealthOptions {
   /** Every variable the board draws in each scheme. */
   canvasValues: Readonly<Ref<DesignValues | undefined>>;
   issues: Readonly<Ref<readonly MockupIssue[]>>;
-  warnings: Readonly<Ref<readonly MockupIssue[]>>;
+  warnings: Readonly<Ref<readonly MockupWarning[]>>;
   mode: Ref<MockupMode>;
   canvasScheme: Ref<DesignScheme>;
-  spec: Readonly<Ref<MockupSpecDocument | undefined>>;
-  /** The id of the page the URL asks for. */
-  requestedPage: Readonly<Ref<string | undefined>>;
-  openPage: (id: string) => void;
-  selection: Ref<string | undefined>;
+  /** Leads the Pages mode to a pointer of the spec: opens the page it is on, selects its block and scrolls to it. */
+  focusSpec: (pointer: string) => void;
 }
 
 /**
  * The health of the mockup and its design system (D42), never blocking:
  * what {@link designHealth} finds, counted in the top bar and listed in a
- * side panel whose "Go to" opens the role card in its scheme, or the page
- * and block of a spec finding. For a label the project sets itself, the
+ * side panel whose "Go to" opens the role card in its scheme, or leads the
+ * Pages mode to the block or page of a spec finding. For a label the project sets itself, the
  * dev server compiles the design without it once per version, so the
  * finding says what the compiler would choose.
  */
@@ -87,7 +76,6 @@ export function useDesignHealth(options: DesignHealthOptions) {
   const isOpen = ref(false);
   const focus = shallowRef<HealthFocus>();
   const computedInks = shallowRef<CompiledValues>();
-  let pending: WatchStopHandle | undefined;
 
   const inks = computed(() => {
     const snapshot = design.snapshot.value;
@@ -120,25 +108,8 @@ export function useDesignHealth(options: DesignHealthOptions) {
     }),
   );
 
-  function selectOnPage(id: string, pointer: string): void {
-    if (options.requestedPage.value === id) {
-      options.selection.value = pointer;
-      return;
-    }
-    pending = watch(
-      options.requestedPage,
-      (shown) => {
-        if (shown !== id) return;
-        options.selection.value = pointer;
-        pending?.();
-      },
-      { flush: "post" },
-    );
-  }
-
   function goTo(place: HealthPlace): void {
     isOpen.value = false;
-    pending?.();
     if (place.mode === "design") {
       options.mode.value = "design";
       if (place.scheme) options.canvasScheme.value = place.scheme;
@@ -146,10 +117,7 @@ export function useDesignHealth(options: DesignHealthOptions) {
       return;
     }
     options.mode.value = "pages";
-    const id = options.spec.value?.pages[place.page]?.id;
-    if (id === undefined) return;
-    if (place.pointer !== undefined) selectOnPage(id, place.pointer);
-    options.openPage(id);
+    options.focusSpec(place.pointer ?? `/pages/${place.page}`);
   }
 
   return {

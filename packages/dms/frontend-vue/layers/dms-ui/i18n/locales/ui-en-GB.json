@@ -866,7 +866,6 @@
       "issues": "Issues: {count}",
       "issues_none": "The spec has no issues.",
       "warnings": "Warnings: {count}",
-      "warnings_hint": "The mockup is done once no warning is left. Pick one to go to its block.",
       "warning_fix": "Fix: {fix}",
       "disconnected": "Disconnected. Reconnecting…",
       "waiting": "Waiting for the spec…",

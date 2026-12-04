@@ -6,7 +6,7 @@ import {
   type DesignValues,
 } from "./designSystem";
 import { contrastRatio, onFill } from "./designSystemView";
-import type { MockupIssue } from "./mockup";
+import type { MockupIssue, MockupWarning } from "./mockup";
 
 /** An error reads badly or not at all; a warning reads worse than it should. Neither blocks anything. */
 export type HealthSeverity = "error" | "warning";
@@ -44,6 +44,10 @@ export interface SpecFinding {
   severity: HealthSeverity;
   path: string;
   message: string;
+  /** For a warning: the change to the spec that clears it. */
+  fix?: string;
+  /** For a warning: the pointer of the block it concerns, when `path` is elsewhere, such as the fixture the block reads. */
+  block?: string;
 }
 
 export interface DesignFinding {
@@ -70,7 +74,7 @@ export interface HealthInput {
   /** The compiled values with the project's own inks taken out: what the compiler would choose. */
   computedInks: CompiledValues | undefined;
   issues: readonly MockupIssue[];
-  warnings: readonly MockupIssue[];
+  warnings: readonly MockupWarning[];
   /** Why the design system did not load, when it did not. */
   designProblem: string | undefined;
 }
@@ -249,7 +253,8 @@ export function healthPlace(finding: HealthFinding): HealthPlace | undefined {
     return { mode: "design", role: finding.role, scheme: finding.scheme };
   }
   if (finding.kind === "design-problem") return { mode: "design" };
-  const [matched, page, node] = SPEC_PAGE.exec(finding.path) ?? [];
+  const [matched, page, node] =
+    SPEC_PAGE.exec(finding.block ?? finding.path) ?? [];
   if (matched === undefined) return undefined;
   const index = Number(page);
   return node === undefined
