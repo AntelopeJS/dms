@@ -938,6 +938,7 @@
       "shortcut_back_to_current": "Leave the previewed version and go back to the current one",
       "shortcut_close_page": "Close the page and go back to the Overview",
       "shortcut_fit_all": "Fit the page to the canvas, or every page in the Overview",
+      "shortcut_reset_zoom": "Reset the zoom to 100%",
       "banner_comment": "Click to place a comment",
       "banner_place": "Click on the page to place {name}",
       "banner_cancel": "to cancel",

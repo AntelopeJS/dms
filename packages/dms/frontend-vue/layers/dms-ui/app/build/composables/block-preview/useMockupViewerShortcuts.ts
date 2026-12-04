@@ -129,6 +129,9 @@ export function useMockupViewerShortcuts(
     fit_all: always(() =>
       options.isOverview.value ? overview.fitAll() : options.page().fit(),
     ),
+    reset_zoom: always(() =>
+      options.isOverview.value ? overview.reset() : options.page().reset(),
+    ),
     preview: always(
       () => (options.isPreviewing.value = !options.isPreviewing.value),
     ),

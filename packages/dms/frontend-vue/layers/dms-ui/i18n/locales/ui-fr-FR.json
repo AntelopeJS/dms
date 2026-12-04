@@ -938,6 +938,7 @@
       "shortcut_back_to_current": "Quitter la version affichée et revenir à l’actuelle",
       "shortcut_close_page": "Fermer la page et revenir à la vue d’ensemble",
       "shortcut_fit_all": "Ajuster la page au canevas, ou toutes les pages dans la vue d’ensemble",
+      "shortcut_reset_zoom": "Revenir à un zoom de 100 %",
       "banner_comment": "Cliquez pour placer un commentaire",
       "banner_place": "Cliquez sur la page pour placer {name}",
       "banner_cancel": "pour annuler",

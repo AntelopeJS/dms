@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 import { defined } from "./helpers/defined";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 import { flush, type MountedViewer } from "./helpers/mockup-runtime";
@@ -15,6 +16,7 @@ afterEach(() => {
 });
 
 const FIT = { key: "!", code: "Digit1", shiftKey: true } as const;
+const RESET = { key: ")", code: "Digit0", shiftKey: true } as const;
 const SPACE = { key: " ", code: "Space" } as const;
 
 const level = () =>
@@ -94,13 +96,18 @@ describe.each(VIEWS)("the keys of the canvas on $name", (view) => {
     expect(chosen()).toEqual(["canvas-tool-pointer"]);
   });
 
-  it("fit on Shift+1 (fails when a view does not fit, or a key reaches the other view's camera)", async () => {
+  it("fit on Shift+1 and reset the zoom to 100% on Shift+0 (fails when Shift+0 fits, or a key reaches the other view's camera)", async () => {
     await view.mount();
     const fitted = level();
     expect(fitted).not.toBe("100%");
 
     await click("[data-dms-canvas-zoom-in]");
     expect(level()).not.toBe(fitted);
+    await press("!", FIT);
+    expect(level()).toBe(fitted);
+
+    await press(")", RESET);
+    expect(level()).toBe("100%");
     await press("!", FIT);
     expect(level()).toBe(fitted);
   });
@@ -130,6 +137,7 @@ describe.each(VIEWS)("the keys of the canvas on $name", (view) => {
     const events = [
       { key: "h" },
       { key: "!", code: "Digit1", shiftKey: true },
+      { key: ")", code: "Digit0", shiftKey: true },
       SPACE,
     ].map(
       (init) =>
@@ -148,6 +156,7 @@ describe.each(VIEWS)("the keys of the canvas on $name", (view) => {
       false,
       false,
       false,
+      false,
     ]);
     field.remove();
   });
@@ -163,5 +172,34 @@ describe("the history keys", () => {
     expect(undo).toBe(false);
     expect(redo).toBe(false);
     expect(find("[data-dms-canvas-undo]")?.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("the reset key in the shortcuts table", () => {
+  const fired = (
+    view: Parameters<typeof matchShortcuts>[1],
+    key: string,
+    init: KeyboardEventInit,
+  ) => matchShortcuts(new KeyboardEvent("keydown", { key, ...init }), view);
+
+  it("resets the zoom on Shift and the 0 key in every view of the canvas and not in the DB explorer, whatever the layout types (fails when Shift+0 is read as the `)` a US keyboard types, a French one's `0` is missed, or the key reaches the explorer)", () => {
+    for (const view of [
+      "current",
+      "version",
+      "overview",
+      "overview_version",
+      "preview",
+    ] as const) {
+      for (const key of [")", "0"]) {
+        expect(
+          fired(view, key, { code: "Digit0", shiftKey: true }),
+          `${view} ${key}`,
+        ).toEqual(["reset_zoom"]);
+      }
+    }
+    expect(fired("overview", "0", { code: "Digit0" })).toEqual([]);
+    expect(fired("database", ")", { code: "Digit0", shiftKey: true })).toEqual(
+      [],
+    );
   });
 });

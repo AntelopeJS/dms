@@ -116,6 +116,11 @@ export const MOCKUP_SHORTCUTS = {
     combos: CANVAS_KEYS.fit_all,
     views: [...EVERY_VIEW, "preview"],
   },
+  reset_zoom: {
+    group: "overview",
+    combos: CANVAS_KEYS.reset_zoom,
+    views: [...EVERY_VIEW, "preview"],
+  },
   preview: {
     group: "preview",
     combos: [{ key: "p" }],
