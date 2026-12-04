@@ -16,6 +16,17 @@ import {
   parseFont,
   parseItemRects,
   parseRect,
+  type PreviewBlockRect,
+  type PreviewFont,
+  type PreviewItemRect,
+  type PreviewRect,
+} from "./blockPreviewRects";
+
+export type {
+  PreviewBlockRect,
+  PreviewFont,
+  PreviewItemRect,
+  PreviewRect,
 } from "./blockPreviewRects";
 import type { BlockItemAddress } from "./blockItems";
 import {
@@ -60,25 +71,6 @@ export type {
   PreviewStoreSetting,
   PreviewWorkspace,
 } from "./blockPreviewNavigation";
-
-/** A box in the preview's document, in CSS pixels from its top-left corner. */
-export interface PreviewRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** How a text is drawn, so an input laid over it reads the same. */
-export interface PreviewFont {
-  family: string;
-  size: string;
-  weight: string;
-  lineHeight: string;
-  letterSpacing: string;
-  color: string;
-  align: string;
-}
 
 /** Parent → iframe: draw this tree. */
 export interface PreviewRenderMessage {
@@ -206,20 +198,6 @@ export interface PreviewSelectMessage {
   path: string;
   /** The item of the block's static items the click landed in; absent for a click on the block itself. */
   item?: BlockItemAddress;
-}
-
-/** Where one block of the preview sits. */
-export interface PreviewBlockRect {
-  /** Layout path of the block, as `select` names it. */
-  path: string;
-  rect: PreviewRect;
-}
-
-/** Where one static item of a list block sits. */
-export interface PreviewItemRect extends BlockItemAddress {
-  /** Layout path of the block that draws the item, as `select` names it. */
-  path: string;
-  rect: PreviewRect;
 }
 
 /**

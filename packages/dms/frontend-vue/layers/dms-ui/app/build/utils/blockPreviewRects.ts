@@ -1,13 +1,40 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
-import type {
-  PreviewBlockRect,
-  PreviewFont,
-  PreviewItemRect,
-  PreviewRect,
-} from "./blockPreviewMessages";
 import type { BlockItemAddress } from "./blockItems";
 import { isObjectValue } from "./json";
+
+/** A box in the preview's document, in CSS pixels from its top-left corner. */
+export interface PreviewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** How a text is drawn, so an input laid over it reads the same. */
+export interface PreviewFont {
+  family: string;
+  size: string;
+  weight: string;
+  lineHeight: string;
+  letterSpacing: string;
+  color: string;
+  align: string;
+}
+
+/** Where one block of the preview sits. */
+export interface PreviewBlockRect {
+  /** Layout path of the block, as `select` names it. */
+  path: string;
+  rect: PreviewRect;
+}
+
+/** Where one static item of a list block sits. */
+export interface PreviewItemRect extends BlockItemAddress {
+  /** Layout path of the block that draws the item, as `select` names it. */
+  path: string;
+  rect: PreviewRect;
+}
 
 function isFiniteNumber(value: JsonValue | undefined): value is number {
   return isNumber(value) && Number.isFinite(value);
