@@ -710,7 +710,17 @@
       }
     },
     "flow_canvas": {
-      "delete_node": "Supprimer le nœud"
+      "delete_node": "Supprimer le nœud",
+      "toolbar": "Outils du canevas",
+      "tool_pointer": "Sélectionner",
+      "tool_hand": "Main",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "zoom": "Zoom",
+      "zoom_out": "Zoom arrière",
+      "zoom_in": "Zoom avant",
+      "zoom_reset": "Revenir à un zoom de 100 %",
+      "fit": "Ajuster la vue"
     },
     "password_rules": {
       "head": "{met} sur {total} respectées",

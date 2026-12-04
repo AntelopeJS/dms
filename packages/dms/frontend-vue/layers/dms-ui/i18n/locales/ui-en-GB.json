@@ -710,7 +710,17 @@
       }
     },
     "flow_canvas": {
-      "delete_node": "Delete node"
+      "delete_node": "Delete node",
+      "toolbar": "Canvas tools",
+      "tool_pointer": "Select",
+      "tool_hand": "Hand",
+      "undo": "Undo",
+      "redo": "Redo",
+      "zoom": "Zoom",
+      "zoom_out": "Zoom out",
+      "zoom_in": "Zoom in",
+      "zoom_reset": "Reset the zoom to 100%",
+      "fit": "Fit the view"
     },
     "password_rules": {
       "head": "{met} of {total} met",
