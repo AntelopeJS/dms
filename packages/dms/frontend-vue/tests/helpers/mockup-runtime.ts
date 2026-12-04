@@ -48,6 +48,12 @@ import {
   type FakeRequest,
 } from "./mockup-notes-backend";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
+import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
+import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
+import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
+
+/** The layer's public components the editor renders by their registered names, registered as the dashboard does. */
+const PUBLIC_COMPONENTS = { DmsCardPanel, DmsSegmentedControl, DmsStatusPill };
 
 export { annotation };
 
@@ -377,7 +383,10 @@ export async function mountViewer(): Promise<MountedViewer> {
   const host = document.createElement("div");
   document.body.append(host);
   const app: App = createApp(MockupViewer);
-  for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
+  for (const [name, component] of Object.entries({
+    ...PUBLIC_COMPONENTS,
+    ...MOCKUP_UI_STUBS,
+  })) {
     app.component(name, component);
   }
   app.mount(host);
