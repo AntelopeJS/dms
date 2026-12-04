@@ -22,6 +22,9 @@ import {
   isDevReloadEnabled,
 } from "../store/frontend";
 import {
+  detachSessionFeed,
+  feedRequestSchema,
+  feedTargetOf,
   buildMemberMenuTopic,
   buildMenuTopic,
   buildUserNotificationTopic,
@@ -330,6 +333,24 @@ export class RealtimeController extends Controller(REALTIME_BASE) {
     }
     await cleanupSession(sessionId);
     return { ok: true };
+  }
+
+  /**
+   * Ends a feed a route attached to the tab's session (see
+   * `attachSessionFeed`): its tab no longer follows it. The session and its
+   * other feeds stay.
+   */
+  @Post("/feed/close")
+  closeFeed(
+    @Context() ctx: RequestContext,
+    @JSONBody() body: unknown,
+    @AuthRawUser() user: User,
+  ): RealtimeAck {
+    const request = feedRequestSchema.safeParse(body);
+    const target =
+      request.success &&
+      feedTargetOf(sessionHeader(ctx), request.data.feed, user._id);
+    return { ok: !!target && detachSessionFeed(target.sessionId, target.feed) };
   }
 
   @Post("/subscribe/:pageId")

@@ -16,7 +16,7 @@ import {
   installRealtimeFetch,
 } from "./fixtures/realtimeServer";
 
-const CREATED_STREAM = `${BASE_URL}/api/mockup/events/created`;
+const CREATED_FEED = `${BASE_URL}/api/mockup/events/created/feed`;
 const SETTLE_ROUNDS = 6;
 
 /** Counts the streams the dashboard opens: none of them ever answers. */
@@ -118,11 +118,13 @@ it("opens no stream from a preview frame (fails when a frame opens the dev reloa
 
   expect(FakeEventSource.opened).toEqual([]);
   expect(server.connections).toEqual([]);
+  expect(server.feedCalls).toEqual([]);
 });
 
-it("opens its streams on a dashboard page (fails when the guard holds every document back)", async () => {
+it("follows the created mockups on its one realtime connection on a dashboard page (fails when the guard holds every document back, or the created-mockups stream opens a connection of its own)", async () => {
   const server = await openDocument("/mockups");
 
-  expect(FakeEventSource.opened).toContain(CREATED_STREAM);
+  expect(FakeEventSource.opened).toEqual([]);
   expect(server.connections).toHaveLength(1);
+  expect(server.feedCalls.map((call) => call.url)).toEqual([CREATED_FEED]);
 });

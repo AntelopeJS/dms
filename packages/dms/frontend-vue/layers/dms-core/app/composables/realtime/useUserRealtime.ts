@@ -6,6 +6,12 @@ import {
   type StreamRecovery,
 } from "../../build/utils/sharedRealtimeConnection";
 import { isPreviewFrame } from "../../build/utils/previewFrame";
+import {
+  createRealtimeFeeds,
+  type FollowedFeed,
+  type RealtimeFeed,
+  type RealtimeFeeds,
+} from "../../build/utils/realtimeFeeds";
 import { HTTP_UNAUTHORIZED } from "../../utils/http-status";
 import {
   isNumber,
@@ -85,6 +91,12 @@ export interface UserRealtimeApi {
    * production.
    */
   devReloadTopic: Ref<string | undefined>;
+  /**
+   * Follows a feed a backend route attaches to this tab's session, on every
+   * session the tab opens, until stopped: its events ride the connection the
+   * browser's tabs share.
+   */
+  follow(feed: RealtimeFeed): FollowedFeed;
 }
 
 interface UserRealtimeState {
@@ -97,6 +109,7 @@ interface UserRealtimeState {
   handlers: Map<string, Set<RealtimeTopicHandler>>;
   snapshots: Map<string, RealtimeSnapshotEvent>;
   reconciling: Promise<void>;
+  feeds: RealtimeFeeds;
   connection?: TabConnection;
 }
 
@@ -457,6 +470,7 @@ const resetSession = (state: UserRealtimeState): void => {
   state.pageTopics.value = [];
   state.devReloadTopic.value = undefined;
   state.snapshots.clear();
+  state.feeds.detachAll();
 };
 
 const buildApi = (): UserRealtimeApi => {
@@ -469,6 +483,31 @@ const buildApi = (): UserRealtimeApi => {
   const pageId = ref<string | undefined>(undefined);
   const pageTopics = ref<string[]>([]);
   const devReloadTopic = ref<string | undefined>(undefined);
+  const config = useDmsRuntimeConfig();
+  const baseUrl = config.public.dms.baseURL;
+  const handlers = new Map<string, Set<RealtimeTopicHandler>>();
+  const snapshots = new Map<string, RealtimeSnapshotEvent>();
+
+  const subscribe = (topic: string, handler: RealtimeTopicHandler) => {
+    let topicHandlers = handlers.get(topic);
+    if (!topicHandlers) {
+      topicHandlers = new Set();
+      handlers.set(topic, topicHandlers);
+    }
+    topicHandlers.add(handler);
+    if (snapshots.has(topic)) {
+      setTimeout(() => {
+        if (!topicHandlers?.has(handler)) return;
+        const latest = snapshots.get(topic);
+        if (latest) handler(latest);
+      }, 0);
+    }
+    return () => {
+      topicHandlers?.delete(handler);
+      if (topicHandlers && topicHandlers.size === 0) handlers.delete(topic);
+    };
+  };
+
   const state: UserRealtimeState = {
     sessionId,
     pageId,
@@ -476,18 +515,17 @@ const buildApi = (): UserRealtimeApi => {
     pageTopics,
     devReloadTopic,
     appliedPageId,
-    handlers: new Map(),
-    snapshots: new Map(),
+    handlers,
+    snapshots,
     reconciling: Promise.resolve(),
+    feeds: createRealtimeFeeds({ baseUrl, subscribe }),
   };
 
-  const config = useDmsRuntimeConfig();
   const { loggedIn, user, session } = useDmsUserSession<
     ConnectionUser,
     SessionScopeFields
   >();
   const { refreshSession, redirectToAuth } = useSessionRecovery();
-  const baseUrl = config.public.dms.baseURL;
 
   if (!import.meta.env.SSR && !isPreviewFrame()) {
     watch(
@@ -500,6 +538,9 @@ const buildApi = (): UserRealtimeApi => {
         if (userKey === undefined) return;
         state.connection = connectTab(state, baseUrl, userKey, {
           onConnected: async () => {
+            if (state.sessionId.value) {
+              state.feeds.attachAll(state.sessionId.value);
+            }
             await reconcilePage(state, baseUrl);
           },
           onDisconnected: () => resetSession(state),
@@ -518,26 +559,6 @@ const buildApi = (): UserRealtimeApi => {
     );
   }
 
-  const subscribe = (topic: string, handler: RealtimeTopicHandler) => {
-    let handlers = state.handlers.get(topic);
-    if (!handlers) {
-      handlers = new Set();
-      state.handlers.set(topic, handlers);
-    }
-    handlers.add(handler);
-    if (state.snapshots.has(topic)) {
-      setTimeout(() => {
-        if (!handlers?.has(handler)) return;
-        const latest = state.snapshots.get(topic);
-        if (latest) handler(latest);
-      }, 0);
-    }
-    return () => {
-      handlers?.delete(handler);
-      if (handlers && handlers.size === 0) state.handlers.delete(topic);
-    };
-  };
-
   const setPage = async (next: string | null): Promise<void> => {
     state.pageId.value = next ?? undefined;
     if (import.meta.env.SSR) return;
@@ -552,6 +573,7 @@ const buildApi = (): UserRealtimeApi => {
     menuTopics,
     pageTopics,
     devReloadTopic,
+    follow: state.feeds.follow,
   };
 };
 

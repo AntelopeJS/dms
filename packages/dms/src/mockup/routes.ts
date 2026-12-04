@@ -12,6 +12,7 @@ import {
   Route,
   WriteStream,
 } from "@antelopejs/interface-api";
+import { z } from "zod";
 import { ListBlockTypes } from "@antelopejs/interface-dms/base/block-types";
 import {
   annotationDraftSchema,
@@ -27,14 +28,19 @@ import { registerDatabaseRoutes } from "./database-routes";
 import { registerFixtureRoutes } from "./fixture-routes";
 import { MOCKUP_API } from "./fixtures";
 import { startKeepalive } from "../utils/sse-keepalive";
+import {
+  attachSessionFeed,
+  feedRequestSchema,
+  feedTargetOf,
+} from "../realtime/sessions";
 import { readExampleSpec } from "./example";
 import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";
-import type { JsonObject, MockupState } from "./model";
+import type { JsonObject, MockupName, MockupState } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { nameOf, notFound } from "./refusals";
 import { parseViewerId } from "./presence";
-import { PresenceBoard } from "./presence-board";
+import { PresenceBoard, type PresenceViewer } from "./presence-board";
 import { registerPresenceRoutes } from "./presence-routes";
 import { annotationIdSchema } from "./model";
 import { registerFromPageRoute } from "./from-page-routes";
@@ -86,8 +92,50 @@ function formatEvent(event: MockupEvent): string {
   return `event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`;
 }
 
+const CREATED_EVENT = "created";
+
 function formatCreated(created: MockupCreated): string {
-  return `event: created\ndata: ${JSON.stringify(created)}\n\n`;
+  return `event: ${CREATED_EVENT}\ndata: ${JSON.stringify(created)}\n\n`;
+}
+
+/** The answer of a feed route: whether the feed is attached to the session. */
+interface FeedAck {
+  ok: boolean;
+}
+
+const SESSION_HEADER = "x-realtime-session";
+
+/** The realtime session a request names, the first value of a repeated header. */
+function sessionHeaderOf(context: RequestContext): string | undefined {
+  const value = context.rawRequest.headers[SESSION_HEADER];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** The body of `POST :name/events/feed`: the feed, and the viewer `?viewer=` names on the stream. */
+const mockupFeedRequestSchema = feedRequestSchema.extend({
+  viewer: z.string().optional(),
+});
+
+/**
+ * Sends `send` the events of `name`: its state whole, then its patches and
+ * annotations, and who is on it, with `viewer` on it until the returned
+ * function is called. Undefined when the mockup has no spec.
+ */
+async function followMockup(
+  engine: MockupEngine,
+  name: MockupName,
+  viewer: PresenceViewer | undefined,
+  send: (event: MockupEvent) => void,
+): Promise<(() => void) | undefined> {
+  const unsubscribe = await engine.store.subscribe(name, send);
+  if (!unsubscribe) return undefined;
+  const leave = engine.presence.open(name, viewer, (presence) =>
+    send({ event: "presence", data: presence }),
+  );
+  return () => {
+    unsubscribe();
+    leave();
+  };
 }
 
 function write(out: PassThrough, payload: string): void {
@@ -149,8 +197,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
       const owner = await this.owner();
       const name = nameOf(rawName);
       const id = parseViewerId(context.url.searchParams.get("viewer"));
-      let unsubscribe: (() => void) | undefined;
-      let leave: (() => void) | undefined;
+      let stop: (() => void) | undefined;
       let keepalive: NodeJS.Timeout | undefined;
       let open = !context.rawRequest.socket.destroyed;
       const drop = () => {
@@ -158,8 +205,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
         open = false;
         clearInterval(keepalive);
         engine.streams.delete(out);
-        unsubscribe?.();
-        leave?.();
+        stop?.();
         out.end();
       };
       context.rawRequest.once("close", drop);
@@ -177,16 +223,44 @@ export function registerMockupRoutes(engine: MockupEngine) {
       engine.streams.add(out);
       write(out, SSE_HELLO);
       keepalive = startKeepalive(out);
-      unsubscribe = await store.subscribe(name, (event) =>
+      stop = await followMockup(engine, name, id && { id, ...owner }, (event) =>
         write(out, formatEvent(event)),
       );
-      if (!unsubscribe) out.end();
-      else if (!open) unsubscribe();
-      else {
-        leave = engine.presence.open(name, id && { id, ...owner }, (presence) =>
-          write(out, formatEvent({ event: "presence", data: presence })),
+      if (!stop) out.end();
+      else if (!open) stop();
+    }
+
+    /**
+     * The events `GET :name/events` streams, sent instead on a feed of the
+     * caller's realtime session (`feed` in the body, the session in
+     * `x-realtime-session`), which rides the connection the browser's tabs
+     * share. `viewer` in the body names the viewer as `?viewer=` does.
+     */
+    @Post(":name/events/feed")
+    async eventsFeed(
+      @Parameter("name") rawName: string,
+      @JSONBody() body: unknown,
+    ): Promise<FeedAck> {
+      const owner = await this.owner();
+      const name = nameOf(rawName);
+      const request = mockupFeedRequestSchema.safeParse(body);
+      const target =
+        request.success &&
+        feedTargetOf(
+          sessionHeaderOf(this.requestContext),
+          request.data.feed,
+          owner.userId,
         );
-      }
+      if (!target) return { ok: false };
+      const id = parseViewerId(request.data.viewer);
+      const stop = await followMockup(
+        engine,
+        name,
+        id && { id, ...owner },
+        (event) => target.send(event.event, event.data),
+      );
+      if (!stop) throw notFound("mockup");
+      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
     }
   }
   registerCreatedRoute(engine);
@@ -249,6 +323,29 @@ function registerCreatedRoute(engine: MockupEngine) {
         write(out, SSE_HELLO);
         keepalive = startKeepalive(out);
       }
+    }
+
+    /**
+     * The `created` events `GET events/created` streams, sent instead on a
+     * feed of the caller's realtime session, as `POST :name/events/feed`
+     * does. Its answer comes once the mockups there are known.
+     */
+    @Post("events/created/feed")
+    async createdFeed(@JSONBody() body: unknown): Promise<FeedAck> {
+      const owner = await this.owner();
+      const request = feedRequestSchema.safeParse(body);
+      const target =
+        request.success &&
+        feedTargetOf(
+          sessionHeaderOf(this.requestContext),
+          request.data.feed,
+          owner.userId,
+        );
+      if (!target) return { ok: false };
+      const stop = await store.subscribeCreated((created) =>
+        target.send(CREATED_EVENT, created),
+      );
+      return { ok: attachSessionFeed(target.sessionId, target.feed, stop) };
     }
   }
   return MockupCreatedController;

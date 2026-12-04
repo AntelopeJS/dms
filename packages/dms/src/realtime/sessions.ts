@@ -1,4 +1,5 @@
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { z } from "zod";
 import type { Unsubscribe } from "./broker";
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Session transport serializes arbitrary event data; narrowing it would restrict the existing transport API.
@@ -40,6 +41,7 @@ export interface ConnectionInfo {
 interface SessionState {
   info: SessionInfo;
   subscriptions: Map<string, Unsubscribe>;
+  feeds: Map<string, Unsubscribe>;
 }
 
 interface ConnectionState {
@@ -51,16 +53,98 @@ const sessions = new Map<string, SessionState>();
 const connections = new Map<string, ConnectionState>();
 
 export function registerSession(sessionId: string, info: SessionInfo): void {
-  sessions.set(sessionId, { info, subscriptions: new Map() });
+  sessions.set(sessionId, {
+    info,
+    subscriptions: new Map(),
+    feeds: new Map(),
+  });
   connections.get(info.connectionId)?.sessionIds.add(sessionId);
 }
 
 export function unregisterSession(sessionId: string): Map<string, Unsubscribe> {
   const state = sessions.get(sessionId);
   sessions.delete(sessionId);
-  if (state)
+  if (state) {
     connections.get(state.info.connectionId)?.sessionIds.delete(sessionId);
+    for (const stop of state.feeds.values()) stop();
+  }
   return state?.subscriptions ?? new Map<string, Unsubscribe>();
+}
+
+/** The frame a session feed sends: a realtime event under the feed's id. */
+const FEED_EVENT = "feed";
+
+/**
+ * What a route sends the session's tab on a feed it attached: `type` and
+ * `payload` arrive as a realtime event whose topic is the feed's id.
+ */
+export type FeedSend = (
+  type: string,
+  payload: Parameters<SessionSend>[1],
+) => void;
+
+/** Sends on `feed` of the session `info`, as {@link FeedSend} says. */
+function feedSender(info: SessionInfo, feed: string): FeedSend {
+  return (type, payload) =>
+    info.send(FEED_EVENT, { topic: feed, type, payload, ts: Date.now() });
+}
+
+/**
+ * Keeps a feed open on the session under `feed` until the session ends or
+ * {@link detachSessionFeed} ends it: `stop` then ends it. A feed attached
+ * again under the same id ends the one it replaces. Answers false, and stops
+ * the feed, when the session has gone meanwhile.
+ */
+export function attachSessionFeed(
+  sessionId: string,
+  feed: string,
+  stop: Unsubscribe,
+): boolean {
+  const state = sessions.get(sessionId);
+  if (!state) {
+    stop();
+    return false;
+  }
+  state.feeds.get(feed)?.();
+  state.feeds.set(feed, stop);
+  return true;
+}
+
+/** The body of a request that attaches or closes a feed: the feed's id, chosen by the tab. */
+export const feedRequestSchema = z.object({
+  feed: z.string().regex(/^[\w:-]{1,128}$/),
+});
+
+/** A feed a request names on one of its user's sessions. */
+export interface FeedTarget {
+  sessionId: string;
+  feed: string;
+  send: FeedSend;
+}
+
+/**
+ * The feed `feed` on the session a request's `x-realtime-session` header
+ * names: undefined when the header is missing or the session is not
+ * `userId`'s.
+ */
+export function feedTargetOf(
+  sessionId: string | undefined,
+  feed: string,
+  userId: string,
+): FeedTarget | undefined {
+  const info = sessionId ? getSessionInfo(sessionId) : undefined;
+  if (!sessionId || !info || info.user?._id !== userId) return undefined;
+  return { sessionId, feed, send: feedSender(info, feed) };
+}
+
+/** Ends the feed `feed` of the session; false when it has none. */
+export function detachSessionFeed(sessionId: string, feed: string): boolean {
+  const state = sessions.get(sessionId);
+  const stop = state?.feeds.get(feed);
+  if (!state || !stop) return false;
+  state.feeds.delete(feed);
+  stop();
+  return true;
 }
 
 export function getSessionInfo(sessionId: string): SessionInfo | undefined {
