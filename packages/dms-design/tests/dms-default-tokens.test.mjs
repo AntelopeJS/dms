@@ -119,6 +119,7 @@ const PUBLIC_CONTRACT = [
   "--ui-on-warning",
   "--ui-primary",
   "--ui-radius",
+  "--ui-secondary",
   "--ui-success",
   "--ui-text",
   "--ui-text-dimmed",

@@ -51,6 +51,8 @@
     --ui-error: var(--ui-color-error-700);
     --ui-info: var(--ui-color-info-700);
 
+    --ui-secondary: var(--ui-color-secondary-600);
+
     /* Nuxt UI derives its radius scale from this value (sm 1x, md 1.5x,
      lg 2x, xl 3x): a third of 1rem gives the v2 8px buttons, inputs and nav
      items, ~10px menus and 16px modals. */
@@ -202,6 +204,7 @@
 
   .dark {
     --ui-primary: var(--ui-color-primary-400);
+    --ui-secondary: var(--ui-color-secondary-400);
     --ui-success: var(--ui-color-success-400);
     --ui-warning: var(--ui-color-warning-400);
     --ui-error: var(--ui-color-error-400);
