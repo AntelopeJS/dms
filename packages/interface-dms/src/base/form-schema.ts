@@ -277,8 +277,8 @@ export namespace FormComponents {
     suffix?: string;
     /**
      * ISO 4217 code ("USD") of the amount a price field holds; read where
-     * the value is written, never by the input. Unset, amounts are in EUR
-     * or the DMS config's `currency`.
+     * the value is written, never by the input. Unset, the DMS config's
+     * `currency`, else EUR.
      */
     currency?: string;
     /**

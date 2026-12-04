@@ -1,7 +1,7 @@
 import { useDmsRuntimeConfig } from "#dms/frontend-module";
 
 /** What a project that sets no `currency` writes its amounts in. */
-export const FALLBACK_CURRENCY = "EUR";
+const FALLBACK_CURRENCY = "EUR";
 
 /**
  * The ISO 4217 code a block writes an amount in when it names none: the

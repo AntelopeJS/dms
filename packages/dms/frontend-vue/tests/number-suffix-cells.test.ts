@@ -98,16 +98,14 @@ describe("the numeric data types", () => {
   });
 
   it("write a price with no currency in the project's, and keep a price's own", () => {
-    engine.useDmsRuntimeConfig().public = {
-      dms: { baseURL: "https://api.test", currency: "USD" },
-    };
+    const config = engine.useDmsRuntimeConfig();
+    const previous = config.public;
+    config.public = { dms: { ...previous.dms, currency: "USD" } };
     try {
       expect(draw("price", 120, {})).toBe("$120.00");
       expect(draw("price", 120, { currency: "GBP" })).toBe("£120.00");
     } finally {
-      engine.useDmsRuntimeConfig().public = {
-        dms: { baseURL: "https://api.test" },
-      };
+      config.public = previous;
     }
   });
 });
