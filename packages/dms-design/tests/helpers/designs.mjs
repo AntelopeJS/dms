@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -33,6 +34,28 @@ export const fixtureFolder = (name) => join(fixtures, name);
  * @returns {string}
  */
 export const fixtureText = (path) => readFileSync(join(fixtures, path), "utf8");
+
+/**
+ * @param {string} name
+ * @returns {(file: string) => string | undefined}
+ */
+export const fixtureReader = (name) => (file) => {
+  try {
+    return readFileSync(join(fixtures, name, file), "utf8");
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * @param {string} folder
+ * @returns {{ name: string, text: string }[]}
+ */
+export const fixtureFiles = (folder) =>
+  readdirSync(join(fixtures, folder))
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => ({ name, text: fixtureText(`${folder}/${name}`) }));
 
 /**
  * @param {unknown} value

@@ -32,6 +32,7 @@ jobs:
         packages/dms/README.md
         packages/dms/docs
         packages/dms-design/README.md
+        packages/dms-design/docs
         packages/interface-dms/README.md
         packages/interface-dms/docs
         packages/interface-dms-builder/README.md
