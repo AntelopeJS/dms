@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import DmsSegmentedControl from "../../../../components/segmented/SegmentedControl.vue";
 import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
 import { brandName } from "../../../utils/designSystemView";
