@@ -140,18 +140,12 @@ describe("the Problems group of the menu", () => {
     ]);
 
     expect(rows).toEqual([
-      [
-        DESCRIPTION.message,
-        `Customers · dms.mockup.warning_fix ${DESCRIPTION.fix}`,
-      ],
+      [DESCRIPTION.message, "Customers · Add one sentence"],
       [
         FIXTURE.message,
-        `Customers › Churn · dms.mockup.warning_fix ${FIXTURE.fix}`,
+        "Customers › Churn · Rewrite the fixture at /pages/1/fixtures/churn as KpiCard reads it: { value, delta? }",
       ],
-      [
-        MARGIN.message,
-        `Orders › Margin · dms.mockup.warning_fix ${MARGIN.fix}`,
-      ],
+      [MARGIN.message, "Orders › Margin · Remove the key"],
     ]);
   });
 

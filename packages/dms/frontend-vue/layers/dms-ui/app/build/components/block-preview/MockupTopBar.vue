@@ -136,17 +136,14 @@ function problemsGroup(): DropdownMenuItem[] {
   return [
     {
       type: "label",
-      label: `${t("dms.mockup.problems")} · ${counts.join(" · ")}`,
+      label: t("dms.mockup.problems"),
+      badge: counts.join(" · "),
+      slot: "problems-heading",
       "data-dms-mockup-problems": "",
     },
     ...props.problems.map((problem): DropdownMenuItem => ({
       label: problem.message,
-      description: [
-        problem.where,
-        problem.fix && t("dms.mockup.warning_fix", { fix: problem.fix }),
-      ]
-        .filter(Boolean)
-        .join(" · "),
+      description: [problem.where, problem.fix].filter(Boolean).join(" · "),
       slot: "problem",
       ui: PROBLEM_ROW_UI,
       severity: problem.severity,
@@ -341,6 +338,16 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
               :aria-label="t('dms.mockup.more')"
               data-dms-mockup-more
             />
+            <template #problems-heading-label="{ item }">
+              <span class="flex w-full items-center justify-between gap-3">
+                <span>{{ item.label }}</span>
+                <span
+                  class="bg-elevated text-muted rounded-full px-2 py-0.5 text-xs font-normal"
+                >
+                  {{ item.badge }}
+                </span>
+              </span>
+            </template>
             <template #problem-leading="{ item }">
               <span
                 class="mt-1.5 size-2 shrink-0 self-start rounded-full"

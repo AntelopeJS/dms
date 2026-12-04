@@ -880,7 +880,6 @@
       "problems": "Problems",
       "problems_errors": "{count} error | {count} errors",
       "problems_warnings": "{count} warning | {count} warnings",
-      "warning_fix": "Fix: {fix}",
       "disconnected": "Disconnected. Reconnecting…",
       "waiting": "Waiting for the spec…",
       "writing": "The AI is writing the mockup…",

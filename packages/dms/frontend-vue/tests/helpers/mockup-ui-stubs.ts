@@ -130,6 +130,7 @@ interface MenuItem extends Partial<
   Record<(typeof PASSED_ATTRIBUTES)[number], string>
 > {
   label?: string;
+  badge?: string;
   description?: string;
   type?: string;
   checked?: boolean;
@@ -160,7 +161,11 @@ export const UDropdownMenu: FunctionalComponent<{
     slots.default?.(),
     ...items.map((item) =>
       item.type === "label"
-        ? h("div", { "data-menu-label": item.label }, item.label)
+        ? h(
+            "div",
+            { "data-menu-label": item.label, "data-menu-badge": item.badge },
+            item.label,
+          )
         : h(
             "button",
             {
