@@ -384,28 +384,7 @@ pnpm --dir packages/dms docs:screenshots [--base-url <url>] [--only <id,...>] [-
 | `--only` | Comma-separated example IDs | All examples |
 | `--concurrency` | Captures in flight on the one browser, each in its own context | `DMS_SCREENSHOT_CONCURRENCY`, then 4 |
 
-### Check realtime connections across tabs
-
-`realtime:tabs-check` signs in and opens several tabs in one browser profile. It counts
-the long-lived streams to the dashboard's origin, then times a request from each tab.
-HTTP/1.1 browsers allow at most six connections per host; streams that hold all of
-them leave ordinary requests waiting.
-
-```bash
-pnpm --dir packages/dms realtime:tabs-check --email <email> --password <password> [--base-url <url>] [--tabs <n>] [--path </page>] [--channel <chrome|msedge>] [--max-streams <n>] [--timeout <ms>] [--legacy-streams <n>]
-```
-
-| Flag | Meaning | Default |
-| --- | --- | --- |
-| `--email` | Sign-in email | `DMS_CHECK_EMAIL`; required if unset |
-| `--password` | Sign-in password | `DMS_CHECK_PASSWORD`; required if unset |
-| `--base-url` | DMS frontend URL | `http://localhost:3001` |
-| `--tabs` | Tabs in the shared profile | `8` |
-| `--path` | Page to open in each tab | `/` |
-| `--channel` | Browser channel | `chrome` |
-| `--max-streams` | Maximum shared long-lived streams | `2`: realtime and the development reload stream |
-| `--timeout` | Per-tab request deadline in milliseconds | `5000` |
-| `--legacy-streams` | Extra connection streams per tab to demonstrate the check failing | `0` |
+The `realtime:tabs-check` script, which counts a browser's long-lived streams across tabs, is described in [TESTING.md](packages/dms/TESTING.md#check-realtime-connections-across-tabs).
 
 ### Run the demo application
 
