@@ -189,8 +189,8 @@ const hasFixedNodes = computed(
 const panOnDrag = computed(() =>
   canvasTool.isHand.value ? true : MIDDLE_AND_RIGHT_BUTTONS,
 );
-const nodesDraggable = computed(() =>
-  canvasTool.isHand.value || hasFixedNodes.value ? false : undefined,
+const nodesDraggable = computed(
+  () => !canvasTool.isHand.value && !hasFixedNodes.value,
 );
 
 const isPanelSlot = (name: string): name is PanelPosition => {
