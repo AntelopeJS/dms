@@ -31,10 +31,20 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   host.remove();
+  document.documentElement.removeAttribute("style");
   vi.unstubAllGlobals();
 });
 
 const find = (selector: string) => host.querySelector<HTMLElement>(selector);
+
+const railWidth = () =>
+  document.documentElement.style.getPropertyValue("--dms-side-rail-width");
+
+/** Lets the rail observer run, then the head's debounced write to `<html>`. */
+async function settleHead(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => setTimeout(resolve));
+}
 
 async function mountSidebar(
   props: Parameters<typeof mountSidebarIn>[1],
@@ -160,26 +170,22 @@ describe("the dashboard's sidebar around a mockup", () => {
     expect(find("[data-group][data-dms-docks-side-panel]")).not.toBeNull();
   });
 
-  it("stops its group short of the assistant's folded bar, from the moment the bar is drawn until it goes, so the bar and the docked panel stay above the viewer (fails when the workbench covers the assistant)", async () => {
+  it("keeps its group full width and publishes a module's rail on <html>, from the moment the rail is drawn until it goes, for the viewer below the top bar to keep clear of (fails when the group shrinks, top bar included, or the rail's width never reaches the viewer)", async () => {
     stubSidebarRuntime();
     await mountSidebar({ inMockupLayout: true });
     const group = find("[data-group]");
-    expect(group?.hasAttribute("data-dms-docks-side-panel")).toBe(true);
-    expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
+    await settleHead();
+    expect(railWidth()).toBe("0px");
 
     const { remove } = mountFoldedRail();
-    await flush();
-    expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe(
-      `${FOLD_RAIL_WIDTH}px`,
-    );
-    expect(group?.className).toContain("end-[var(--dms-side-rail-width,0px)]");
-    expect(group?.className).toContain(
-      "lg:end-[calc(min(var(--dms-side-panel-width,0px),60vw)+var(--dms-side-rail-width,0px))]",
-    );
+    await settleHead();
+    expect(railWidth()).toBe(`${FOLD_RAIL_WIDTH}px`);
+    expect(group?.getAttribute("class")).toBeNull();
+    expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
 
     remove();
-    await flush();
-    expect(group?.style.getPropertyValue("--dms-side-rail-width")).toBe("");
+    await settleHead();
+    expect(railWidth()).toBe("0px");
   });
 });
 

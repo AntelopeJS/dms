@@ -23,6 +23,8 @@ const IDLE_BOOT_FALLBACK_MS = 300;
 
 /** How long the frame has, from the moment it was handed the render of the page opened, to acknowledge it drawn before it is shown anyway: a frame that failed to draw it never does. */
 const DRAWN_ACK_TIMEOUT_MS = 2_000;
+const FRAME_SHOWN_CLASS =
+  "opacity-100 transition-opacity duration-150 motion-reduce:transition-none";
 
 /** What the page view's activation is driven by. */
 interface ActivationOptions {
@@ -169,6 +171,14 @@ export function useMockupActivation(options: ActivationOptions) {
     ),
     /** Whether the frame takes clicks: only once it drew the page open, never while it still shows the page before. */
     isFrameInteractive: computed(() => state.value.phase === "drawn"),
+    /** The classes of the frame: opaque once shown, and deaf to the pointer until it takes clicks. */
+    frameClass: computed(() => {
+      const phase = state.value.phase;
+      if (phase === "drawn") return FRAME_SHOWN_CLASS;
+      if (phase === "swapping")
+        return `${FRAME_SHOWN_CLASS} pointer-events-none`;
+      return "pointer-events-none opacity-0";
+    }),
     /** The image shown in the frame's place: while the page renders, and until the frame is opaque over it. */
     image: computed(() =>
       isCovered.value ? options.capture.value : undefined,

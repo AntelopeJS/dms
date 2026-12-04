@@ -1,8 +1,11 @@
+import { useHead } from "@unhead/vue";
+import { createHead } from "@unhead/vue/client";
 import {
   computed,
   createApp,
   defineComponent,
   h,
+  provide,
   reactive,
   ref,
   shallowRef,
@@ -63,6 +66,8 @@ export function stubSidebarRuntime(
     isDmsHydrating: () => false,
     useDmsUserSession: () => ({ loggedIn: ref(true) }),
     shallowRef,
+    provide,
+    useHead,
     useDmsCookie: <T>(_key: string, options: { default: () => T }) =>
       ref(options.default()),
     useSiteLayout: () => ({
@@ -150,6 +155,7 @@ export async function mountSidebar(
           }),
   });
   registerMenu(app);
+  app.use(createHead());
   app.component(
     "UDashboardGroup",
     defineComponent({

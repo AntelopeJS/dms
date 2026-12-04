@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createHead } from "@unhead/vue/client";
 import {
   createApp,
   createSSRApp,
@@ -32,6 +33,7 @@ let disposeRuntime: () => void;
 
 function withUi(target: App): App {
   registerShellUi(target);
+  target.use(createHead());
   target.component("UDashboardGroup", (_, { attrs, slots }) =>
     h("div", attrs, slots.default?.()),
   );
