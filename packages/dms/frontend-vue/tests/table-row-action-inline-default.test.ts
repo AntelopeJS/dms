@@ -250,7 +250,7 @@ it("sizes the actions column by the icons it holds, so the defaults and isVisibl
   expect(actionsColumnSize({ details: true, edit: { isVisible: false } })).toBe(
     menuOnly + ICON_STEP,
   );
-  expect(actionsColumnSize({ details: true, edit: true })).toBe(
+  expect(actionsColumnSize({ details: true, edit: true, delete: true })).toBe(
     menuOnly + 2 * ICON_STEP,
   );
   expect(

@@ -52,6 +52,29 @@ const countConfiguredVisibleActions = <T extends Data>(
   return count;
 };
 
+/** Whether an enabled built-in or custom action is configured into the row's ⋯ menu, so the row draws the ⋯ button. */
+const hasConfiguredMenuAction = <T extends Data>(
+  context: TableColumnContext<T>,
+): boolean => {
+  const { config } = context;
+
+  const inMenu = BUILTIN_ROW_ACTION_KEYS.some((key) => {
+    const declared = config.rowActions?.[key];
+    const restoredByButton = key === "restore" && !!config.showArchived;
+    return (
+      isActionEnabled(declared) &&
+      !isBuiltInActionInline(key, declared) &&
+      !restoredByButton
+    );
+  });
+  return (
+    inMenu ||
+    (config.rowActions?.custom || []).some(
+      (action) => !isCustomActionInline(action),
+    )
+  );
+};
+
 const inlineButtonSize = (descriptor: RowActionDescriptor): number => {
   return descriptor.showLabel
     ? ACTIONS_LABEL_PADDING +
@@ -140,7 +163,9 @@ export const addRowActionsColumn = <T extends Data>(
   const columnSize =
     (hasLabelledInlineActions(context)
       ? labelledActionsColumnSize(context)
-      : ACTIONS_COLUMN_BASE_SIZE +
+      : (hasConfiguredMenuAction(context)
+          ? ACTIONS_COLUMN_BASE_SIZE
+          : ACTIONS_CELL_GUTTERS) +
         visibleActionCount * ACTIONS_COLUMN_BUTTON_SIZE) + restoreRoom;
 
   columns.push({

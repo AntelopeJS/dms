@@ -8,6 +8,7 @@ import {
   compareDrawn,
   listFailures,
   pickMember,
+  openers,
   type PageProbe,
   type PageReport,
   pairBlocks,
@@ -189,6 +190,35 @@ function namesSourcesAndJudgesOpeners(): void {
         },
       ],
     });
+  });
+
+  it("opens each form once: the Edit icon every table row draws is one opener, not one per row (fails when it takes every button named like an opener, so a submit rewrites several rows)", async () => {
+    const button = (name: string, visible = true) => ({
+      getAttribute: async (attribute: string) =>
+        attribute === "aria-label" ? name : null,
+      innerText: async () => "",
+      isVisible: async () => visible,
+    });
+    const buttons = [
+      button("New order"),
+      button("Edit"),
+      button("Edit"),
+      button("Edit"),
+      button("Export"),
+      button("Add line", false),
+      button("edit"),
+      button("Add line"),
+    ];
+    const page = {
+      locator: () => ({
+        count: async () => buttons.length,
+        nth: (index: number) => buttons[index] ?? button(""),
+      }),
+    };
+
+    const found = await openers(page);
+
+    expect(found).to.deep.equal([buttons[0], buttons[1], buttons[7]]);
   });
 
   it("reads an opener that opened a dropdown menu as acting, and one with no effect as broken", () => {
