@@ -9,11 +9,10 @@
  * @packageDocumentation
  */
 import {
-  createApp,
-  defineComponent,
   nextTick,
   reactive,
   ref,
+  shallowRef,
   watch,
   type Ref,
   type ShallowRef,
@@ -92,8 +91,8 @@ const send = (call: FeedCall, type: string, payload: FeedPayload): void =>
 
 /**
  * A dashboard tab on the editor of the mockup `desk`: its realtime engine,
- * the created-mockups plugin every dashboard page runs, and the editor's
- * session, each module its own instance as a tab's are.
+ * the created-mockups plugin every dashboard page runs, and the stream the
+ * editor follows the mockup with, each module its own instance as a tab's are.
  */
 const openEditorTab = async (): Promise<EditorTab> => {
   const browserTab = browser.openTab();
@@ -115,31 +114,36 @@ const openEditorTab = async (): Promise<EditorTab> => {
   const { default: createdToast } =
     await import("../layers/dms-layout/app/entries/mockups/created-toast");
   await createdToast(dmsAppContext(emptyApp()));
-  const { useMockupSession } =
-    await import("../layers/dms-ui/app/build/composables/block-preview/useMockupSession");
-  let session: ReturnType<typeof useMockupSession> | undefined;
-  const app = createApp(
-    defineComponent({
-      setup() {
-        session = useMockupSession({
-          name: MOCKUP,
-          baseURL: BASE_URL,
-          authFetch: vi.fn(async () => ({ annotations: [] })),
-        });
-        return () => null;
-      },
-    }),
-  );
-  app.mount(document.createElement("div"));
+  const { openMockupStream } =
+    await import("../layers/dms-ui/app/build/utils/mockupStream");
+  const { applyStatePatch } =
+    await import("../layers/dms-ui/app/build/utils/mockupStatePatch");
+  const state = shallowRef<MockupState>();
+  const presence = shallowRef<MockupPresence>({ viewers: [], locks: [] });
+  const isConnected = ref(false);
+  const stream = openMockupStream(api, MOCKUP_FEED, `viewer-${tabs.length}`, {
+    onState: (next) => {
+      state.value = next;
+    },
+    onPatch: (patch) => {
+      state.value = state.value && applyStatePatch(state.value, patch);
+    },
+    onAnnotations: () => undefined,
+    onPresence: (next) => {
+      presence.value = next;
+    },
+    onConnection: (connected) => {
+      isConnected.value = connected;
+    },
+  });
   await settle();
-  const live = defined(session);
   const tab: EditorTab = {
     sessionId: () => defined(api.sessionId.value),
-    state: live.state,
-    presence: live.presence,
-    isConnected: live.isConnected,
+    state,
+    presence,
+    isConnected,
     toasts,
-    unmount: () => app.unmount(),
+    unmount: () => stream.close(),
     loggedIn,
   };
   tabs.push(tab);

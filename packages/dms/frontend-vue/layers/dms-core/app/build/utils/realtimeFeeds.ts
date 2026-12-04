@@ -1,4 +1,4 @@
-import type { JsonObject } from "./json";
+import { isJsonObject, type JsonObject } from "./json";
 import { isRecord } from "./record";
 import { isString } from "../../utils/type-check";
 
@@ -135,7 +135,7 @@ export function createRealtimeFeeds(
   const follow = (feed: RealtimeFeed): FollowedFeed => {
     const entry: FeedEntry = { id: createFeedId(), feed, attempt: 0 };
     const unsubscribe = options.subscribe(entry.id, ({ type, payload }) => {
-      if (isString(type) && isRecord(payload)) feed.onEvent(type, payload);
+      if (isString(type) && isJsonObject(payload)) feed.onEvent(type, payload);
     });
     entries.set(entry.id, entry);
     if (sessionId) attach(entry, sessionId);
