@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import DmsCardPanel from "../../../../components/card/CardPanel.vue";
-import DmsSegmentedControl from "../../../../components/segmented/SegmentedControl.vue";
-import DmsStatusPill from "../../../../components/status-pill/StatusPill.vue";
 import { DESIGN_ROLES } from "../../../utils/designSystem";
 
 /** The real atoms of the DMS drawn in the design: buttons, badges and statuses, then fields. */

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
-import SegmentedControl from "../../../components/segmented/SegmentedControl.vue";
 import type { MockupPanelSide } from "../../composables/block-preview/useMockupPanels";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
@@ -205,7 +204,7 @@ function panelItem(
       </span>
     </div>
     <div data-dms-mockup-view>
-      <SegmentedControl
+      <DmsSegmentedControl
         v-model="view"
         :items="viewItems"
         :aria-label="t('dms.mockup.view')"
