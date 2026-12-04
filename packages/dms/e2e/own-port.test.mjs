@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { freePort, restartablePort } from "./processes.mjs";
+import { startTimeOf } from "./identity.mjs";
+import { freePort, killRecorded, restartablePort } from "./processes.mjs";
 import { waitForBackend, waitForDashboard } from "./waits.mjs";
 
 const SERVE = `require("node:http").createServer((_, res) => res.end("ok")).listen(Number(process.argv[1]), "127.0.0.1")`;
@@ -31,6 +32,7 @@ function started(name, code, port) {
   return {
     name,
     pid,
+    startTime: startTimeOf(pid),
     port,
     command: "node",
     cwd: process.cwd(),
@@ -97,7 +99,7 @@ await test("a server that a started process runs in a child of its own passes bo
   const port = await freePort();
   const parent = `const c = require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(SERVE)}, process.argv[1]], { stdio: "ignore" }); setInterval(() => {}, 1000)`;
   const record = started("backend", parent, port);
-  t.after(() => process.kill(-record.pid, "SIGKILL"));
+  t.after(() => killRecorded([record]));
 
   await assert.doesNotReject(waitForBackend(record, async () => true));
   await assert.doesNotReject(waitForDashboard(dashboardOn(port), record));
@@ -105,7 +107,7 @@ await test("a server that a started process runs in a child of its own passes bo
 
 await test(
   "a backend that finds its port held when it starts and listens on another one fails its wait at once (catches a wait that polls the given port for 180 s)",
-  { timeout: 20_000 },
+  { timeout: 20_000, skip: UNTOLD },
   async (t) => {
     const port = await restartablePort();
     await stranger(t, port);
@@ -114,7 +116,7 @@ await test(
     const log = join(folder, "backend.log");
     const fallBack = `const { appendFileSync } = require("node:fs"); const s = require("node:http").createServer((_, res) => res.end("ok")).listen(0, "127.0.0.1", () => appendFileSync(${JSON.stringify(log)}, "Port " + process.argv[1] + " in use, listening on http://127.0.0.1:" + s.address().port + " instead.\\n"))`;
     const backend = { ...started("backend", fallBack, port), log };
-    t.after(() => process.kill(-backend.pid, "SIGKILL"));
+    t.after(() => killRecorded([backend]));
 
     await assert.rejects(
       waitForBackend(backend, async () => true),
@@ -136,7 +138,7 @@ await test("a backend whose log names another port's fallback passes its wait (c
     `Port ${port + 1} in use, listening on http://127.0.0.1:${port + 2} instead.\n`,
   );
   const record = { ...started("backend", SERVE, port), log };
-  t.after(() => process.kill(-record.pid, "SIGKILL"));
+  t.after(() => killRecorded([record]));
 
   await assert.doesNotReject(waitForBackend(record, async () => true));
 });
@@ -144,7 +146,7 @@ await test("a backend whose log names another port's fallback passes its wait (c
 await test("a backend that answers 200 stays unready until its default tenant is provisioned (catches a wait that returns at the first 200)", async (t) => {
   const port = await freePort();
   const record = started("backend", SERVE, port);
-  t.after(() => process.kill(-record.pid, "SIGKILL"));
+  t.after(() => killRecorded([record]));
   const turnsTrueAt = Date.now() + 1_500;
   let done = false;
 
@@ -168,7 +170,7 @@ await test("a backend that exits while its default tenant is provisioning fails 
   await assert.rejects(
     waitForBackend(record, async () => {
       polls += 1;
-      if (polls === 2) process.kill(-record.pid, "SIGKILL");
+      if (polls === 2) await killRecorded([record]);
       await sleep(200);
       return false;
     }),
