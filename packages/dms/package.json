@@ -147,7 +147,7 @@
     "@antelopejs/mysql": "~0.2.7",
     "@antelopejs/postgres": "~0.4.3",
     "@antelopejs/rethinkdb": "~1.10.6",
-    "@antelopejs/tooling-configs": "~0.10.20",
+    "@antelopejs/tooling-configs": "~0.10.21",
     "@playwright/test": "~1.65.0",
     "@types/archiver": "^6.0.4",
     "@types/chai": "^5.0.0",
