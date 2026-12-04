@@ -450,7 +450,7 @@ importers:
         specifier: 0.11.17-next.361.g259e039
         version: 0.11.17-next.361.g259e039(@antelopejs/core@1.25.2(mocha@12.0.3))
       '@antelopejs/tooling-configs':
-        specifier: ~0.10.15
+        specifier: ~0.10.20
         version: 0.10.20(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.68.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(mongodb-memory-server@11.4.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.1)(sharp@0.35.5(@types/node@26.6.11))
       '@inertiajs/vue3':
         specifier: ^3.7.0
