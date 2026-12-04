@@ -79,7 +79,6 @@ describe("opening a page", () => {
       document: PAGE_DOCUMENT,
     });
   });
-
 });
 
 describe("swapping and reopening a page", () => {
