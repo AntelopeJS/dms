@@ -425,7 +425,7 @@ function describesNameChecks(): void {
 }
 
 function describesSafeMode(): void {
-  describe("Safe mode", () => {
+  describe("MCP mode", () => {
     it("lists all four tools, because none changes the project past what the builder edits", async () => {
       const listed = z
         .object({
