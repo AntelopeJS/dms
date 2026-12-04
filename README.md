@@ -332,6 +332,14 @@ pnpm typecheck
 pnpm test
 ```
 
+### Windows
+
+The scripts are POSIX shell, which `cmd.exe` cannot run. Before installing, point pnpm at Git Bash, as CI does:
+
+```powershell
+pnpm config set script-shell "C:\Program Files\Git\bin\bash.exe"
+```
+
 ### Recover an outdated playground installation
 
 Use the Node.js release in `.nvmrc` and run these commands from the repository root. The playground's dependency ranges are in `packages/dms/playground/package.json`, and the lockfile installs compatible releases together. Run the CLI with `pnpm exec ajs`, not with a separately installed global `ajs`: an older global CLI can bring its own copy of `interface-core`.
