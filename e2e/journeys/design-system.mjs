@@ -293,7 +293,7 @@ export const journeys = [
           { critical: true },
         );
 
-        await tab.page.locator('[data-dms-health-finding="spec-warning"] [data-dms-health-go]').click();
+        await tab.page.locator('[data-dms-health-finding="spec-warning"]', { hasText: 'key "to"' }).locator("[data-dms-health-go]").click();
         const opened = await tab.page
           .waitForFunction(() => new URL(location.href).searchParams.get("page") === "clients" && !!document.querySelector("[data-dms-mockup-inspector] h2"), undefined, {
             timeout: MODE_TIMEOUT_MS,
@@ -302,9 +302,15 @@ export const journeys = [
             () => true,
             () => false,
           );
+        const closed = await tab.page
+          .waitForSelector("[data-dms-mockup-health-panel]", { state: "detached", timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
         await ctx.verify("Go to on the warning opens its page with its block selected", [
           ctx.holds("page=clients and the inspector shows the block", opened, tab.page.url()),
-          ctx.equal("the panel closed", await tab.page.locator("[data-dms-mockup-health-panel]").count(), 0),
+          ctx.holds("the panel closed", closed, "health panel"),
         ]);
 
         await openHealth(tab.page);
