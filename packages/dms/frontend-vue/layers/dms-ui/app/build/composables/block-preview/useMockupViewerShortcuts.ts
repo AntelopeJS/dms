@@ -57,8 +57,11 @@ function always(act: () => void): () => boolean {
  * canvas shows, fired by the window's key presses outside a field, by an
  * Escape a field of the inspector left, and by an Escape the preview frame
  * reports. Escape steps back from the innermost
- * thing going on: an armed block, the comment tool, a pin, the selection, and
- * in Preview, the comment tool or a pin before Preview itself.
+ * thing going on: an armed block, the comment tool, a pin, a selected item
+ * (its block stays selected), the selection, and in Preview, the comment tool
+ * or a pin before Preview itself. The actions on a block, moving, duplicating,
+ * removing and stepping to a neighbour, wait while one of its items is
+ * selected: what the canvas outlines is the item.
  *
  * A key pressed outside a field is read in the capture phase, before the
  * page's other listeners, and none of them sees one a shortcut acted on; a
@@ -83,6 +86,10 @@ export function useMockupViewerShortcuts(
 
   function stepBack(): boolean {
     if (editing.cancelPlacing() || pins.cancel()) return true;
+    if (editing.itemSelection.value !== undefined) {
+      editing.itemSelection.value = undefined;
+      return true;
+    }
     const hasSelection = editing.selection.value !== undefined;
     editing.selection.value = undefined;
     return hasSelection;
@@ -90,7 +97,10 @@ export function useMockupViewerShortcuts(
 
   function onSelection(act: () => void): () => boolean {
     return () => {
-      if (editing.selection.value === undefined) return false;
+      const isBlockSelected =
+        editing.selection.value !== undefined &&
+        editing.itemSelection.value === undefined;
+      if (!isBlockSelected) return false;
       act();
       return true;
     };

@@ -15,13 +15,14 @@ interface InlineText {
 
 /**
  * What edit mode draws over the preview, from the boxes the preview reports:
- * the selected block's outline and toolbar, the drop line of a drag or of a
+ * the selected block's outline and toolbar, or the outline alone of a selected
+ * item, whose block's actions are not its own, the drop line of a drag or of a
  * block armed from the catalog (which also takes the click that drops it),
  * and the input a double-clicked text is edited in. The frame is sized to its
  * content, so its boxes are this layer's coordinates as they are.
  */
 const props = defineProps<{
-  selected?: { rect: PreviewRect; label: string };
+  selected?: { rect: PreviewRect; label: string; isItem?: boolean };
   canMoveUp: boolean;
   canMoveDown: boolean;
   isDragging: boolean;
@@ -182,6 +183,7 @@ function settle(commit: boolean): void {
         data-dms-mockup-selection
       />
       <div
+        v-if="!selected.isItem"
         class="border-primary/50 bg-default text-default absolute z-10 flex h-7 items-center gap-0.5 rounded-md border px-1 shadow-sm"
         :class="
           isDragging ? 'pointer-events-none opacity-0' : 'pointer-events-auto'

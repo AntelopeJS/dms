@@ -205,6 +205,11 @@ const editing = useMockupEditing({
   isHeld: locks.isHeld,
   holders: locks.holders,
 });
+function selectLayer(pointer: string): void {
+  editing.itemSelection.value = undefined;
+  selectFromPanel(pointer);
+}
+
 const overview = useMockupOverview({
   name: props.name,
   isOpen: isOverview,
@@ -414,7 +419,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @arm="editing.armPlacing"
           @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
           @drag-end="editing.drag.value = undefined"
-          @select="selectFromPanel"
+          @select="selectLayer"
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
@@ -539,6 +544,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :spec="spec"
           :page="pageIndex"
           :selection="editing.selection.value"
+          :item="editing.itemSelection.value"
           :catalog="catalog.byType.value"
           :issues="issues"
           :warnings="warnings"

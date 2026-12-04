@@ -109,12 +109,12 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     frame: previewElement,
     onReady: () => void sync(),
     onDrawn: acks.drawn,
-    onSelect: (layoutPath) => {
-      editing.selectPath(layoutPath);
+    onSelect: (layoutPath, item) => {
+      editing.selectPath(layoutPath, item);
       focusCanvas();
     },
     onSelectPage: deselect,
-    onLayout: (blocks) => editing.setLayout(blocks),
+    onLayout: (blocks, _renderId, items) => editing.setLayout(blocks, items),
     onText: (message) => editing.openText(message),
     onNavigate: (id, linked) =>
       options.openPage(

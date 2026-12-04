@@ -13,10 +13,12 @@ import {
   previewDismissMessage,
   type PreviewBlockRect,
   type PreviewInboundMessage,
+  type PreviewItemRect,
   type PreviewOutboundMessage,
   type PreviewTextMessage,
   type PreviewZoomMessage,
 } from "../../utils/blockPreviewMessages";
+import type { BlockItemAddress } from "../../utils/blockItems";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
 interface PreviewFrameOptions {
@@ -25,12 +27,16 @@ interface PreviewFrameOptions {
   onReady: () => void;
   /** The preview drew the render that named this scope, whether it inspects or not, and the `renderId` that render carried. */
   onDrawn?: (scope: string, renderId?: number) => void;
-  /** A block of the preview was picked, by its layout path. */
-  onSelect: (path: string) => void;
+  /** A block of the preview was picked, by its layout path, or an item of its static items. */
+  onSelect: (path: string, item?: BlockItemAddress) => void;
   /** The preview's page header was picked: the page itself. */
   onSelectPage?: () => void;
-  /** Where each block now sits, while inspecting. */
-  onLayout?: (blocks: PreviewBlockRect[], renderId?: number) => void;
+  /** Where each block, and each static item of a list block, now sits, while inspecting. */
+  onLayout?: (
+    blocks: PreviewBlockRect[],
+    renderId?: number,
+    items?: PreviewItemRect[],
+  ) => void;
   /** A text of a block was double-clicked, while inspecting. */
   onText?: (text: PreviewTextMessage) => void;
   /** An entry of the preview's sidebar, or a link to a page of the mockup, was picked: the page's id, and the row a link from a row passes. */
@@ -137,12 +143,14 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       else waiting?.reject(new Error(message.error));
     },
     select: (message) => {
-      if (message.type === "select") options.onSelect(message.path);
+      if (message.type === "select") {
+        options.onSelect(message.path, message.item);
+      }
     },
     "select-page": () => options.onSelectPage?.(),
     layout: (message) => {
       if (message.type === "layout")
-        options.onLayout?.(message.blocks, message.renderId);
+        options.onLayout?.(message.blocks, message.renderId, message.items);
     },
     text: (message) => {
       if (message.type === "text") options.onText?.(message);
