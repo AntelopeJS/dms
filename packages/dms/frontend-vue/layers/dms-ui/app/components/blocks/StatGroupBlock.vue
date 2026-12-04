@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import DmsStatGroup, {
-  type StatGroupColumnsFrom,
-  type StatGroupItem,
-  type StatGroupLayout,
+import type {
+  StatGroupColumnsFrom,
+  StatGroupItem,
+  StatGroupLayout,
 } from "../stat-group/StatGroup.vue";
 import DmsBlockStatus, {
   type BlockEmptyText,

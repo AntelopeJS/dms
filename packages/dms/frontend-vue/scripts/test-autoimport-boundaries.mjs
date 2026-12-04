@@ -104,7 +104,7 @@ try {
     'build.registerAutoImports(["layers/*/app/composables", "layers/*/app/utils", "layers/*/app/types"]);',
   );
   write(
-    "dms.frontend.ts",
+    "layer-components.ts",
     'import { buildComponents } from "./layers/dms-layout/app/entries/component-registry"; const components = { ...import.meta.glob("./layers/*/app/components/**/*.vue"), ...buildComponents };',
   );
   write(
@@ -148,7 +148,7 @@ try {
   rmSync(join(pkg, "layers"), { recursive: true, force: true });
   mkdirSync(join(pkg, app), { recursive: true });
   write(
-    "dms.frontend.ts",
+    "layer-components.ts",
     'const components = import.meta.glob("./layers/*/app/components/**/*.vue");',
   );
   write(

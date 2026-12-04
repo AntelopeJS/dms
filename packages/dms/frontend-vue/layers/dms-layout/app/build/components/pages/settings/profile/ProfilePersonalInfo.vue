@@ -6,7 +6,6 @@ import {
 } from "../../../../composables/settings/profile/useProfileAvatar";
 import { SECURITY_PAGE_PATH } from "../../../../composables/settings/security/useSecurityOverview";
 import ProfileAvatar from "./ProfileAvatar.vue";
-import DmsFieldError from "#dms-ui/app/components/field-error/FieldError.vue";
 import { useFieldErrors } from "#dms-core/app/composables/useFieldErrors";
 import { REQUIRED_MESSAGE } from "#dms-core/app/composables/useFormValidation";
 import { useUnsavedChanges } from "#dms-ui/app/composables/unsaved-changes/useUnsavedChanges";

@@ -3,7 +3,6 @@ import { isString } from "#dms-core/app/utils/type-check";
 import StepIndicator from "../build/components/onboarding/StepIndicator.vue";
 import Platform from "../build/components/onboarding/steps/StepPlatform.vue";
 import Ready from "../build/components/onboarding/steps/StepReady.vue";
-import Register from "../components/onboarding/steps/StepRegister.vue";
 import {
   ONBOARDING_STEPS,
   type OnboardingAdministrator,
@@ -64,7 +63,7 @@ function onRegistered(owner: OnboardingAdministrator) {
       v-model="platform"
       @next="step = 'administrator'"
     />
-    <Register
+    <DmsStepRegister
       v-else-if="step === 'administrator'"
       :platform="platform"
       :setup-token="setupToken"

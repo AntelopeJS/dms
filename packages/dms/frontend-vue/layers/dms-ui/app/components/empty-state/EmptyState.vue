@@ -2,7 +2,7 @@
 import { type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import type { ButtonProps } from "@nuxt/ui";
-import DmsIconWell, { type IconWellSize } from "../icon-well/IconWell.vue";
+import type { IconWellSize } from "../icon-well/IconWell.vue";
 import { boundButtons } from "../../build/utils/boundOptions";
 import type { Tone } from "#dms-core/app/types/tone";
 

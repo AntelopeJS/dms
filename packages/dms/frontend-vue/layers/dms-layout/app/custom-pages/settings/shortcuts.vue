@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
+import { publicComponent } from "#dms-ui/app/entries/utils/publicComponent";
+import { monoBadgeClass } from "#dms-ui/app/entries/utils/atoms";
 import { useShortcutRegistry } from "#dms-ui/app/entries/composables/shortcuts/useShortcutRegistry";
 import KeyboardShortcut from "../../build/components/pages/settings/shortcut/KeyboardShortcut.vue";
-import DmsSegmentedControl from "#dms-ui/app/components/segmented/SegmentedControl.vue";
 import { usePageHeaderActions } from "#dms-ui/app/composables/layout/usePageHeaderActions";
 import DmsSearchInput from "#dms-ui/app/entries/components/form/SearchInput";
 import {
@@ -49,7 +49,7 @@ const platformItems = computed(() => [
 ]);
 
 usePageHeaderActions(() =>
-  h(DmsSegmentedControl, {
+  h(publicComponent("DmsSegmentedControl"), {
     items: platformItems.value,
     modelValue: platform.value,
     size: "xs",
@@ -122,6 +122,11 @@ const detectedLabel = computed(() =>
     ? t("page.settings.shortcuts.os_mac")
     : t("page.settings.shortcuts.os_other"),
 );
+
+const countClass = monoBadgeClass(
+  "chip",
+  "bg-elevated text-dimmed text-[10.5px] font-semibold",
+);
 </script>
 
 <!-- Rendered on the server too: the list is static, and the platform comes
@@ -160,12 +165,7 @@ const detectedLabel = computed(() =>
       :description="group.description"
     >
       <template #badge>
-        <span
-          :class="[
-            MONO_CHIP_CLASS,
-            'bg-elevated text-dimmed text-[10.5px] font-semibold',
-          ]"
-        >
+        <span :class="countClass">
           {{ group.shortcuts.length }}
         </span>
       </template>

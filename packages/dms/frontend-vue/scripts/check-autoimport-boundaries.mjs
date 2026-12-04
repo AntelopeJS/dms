@@ -166,7 +166,7 @@ for (const message of unresolved) {
 for (const item of scanned) own(item.as ?? item.name, item.from);
 const registry = ts.createSourceFile(
   "registry.ts",
-  readFileSync(join(frontend, "dms.frontend.ts"), "utf8"),
+  readFileSync(join(frontend, "layer-components.ts"), "utf8"),
   ts.ScriptTarget.Latest,
   true,
 );
@@ -262,7 +262,7 @@ function registered(node) {
   ts.forEachChild(node, registered);
 }
 registered(registry);
-registryBinding(join(frontend, "dms.frontend.ts"), "components");
+registryBinding(join(frontend, "layer-components.ts"), "components");
 if (!componentGlobs.length)
   throw new Error("No component discovery globs found");
 for (const { base, patterns } of componentGlobs)

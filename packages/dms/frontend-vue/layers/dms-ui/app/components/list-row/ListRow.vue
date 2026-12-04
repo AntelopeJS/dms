@@ -2,13 +2,10 @@
 import { type Slot, computed, useSlots } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
-import DmsIconWell, {
-  type IconWellSize,
-  type IconWellTone,
-} from "../icon-well/IconWell.vue";
+import type { IconWellSize, IconWellTone } from "../icon-well/IconWell.vue";
 import { safeTag, type SafeTag } from "../../build/utils/renderSafety";
 import { safeLinkTarget } from "../../build/utils/link";
-import DmsAutoLink from "../link/AutoLink.vue";
+import { publicComponent } from "../../build/registry/publicComponent";
 
 export type ListRowSize = "sm" | "md";
 export type ListRowMarker = "leading" | "trailing";
@@ -247,7 +244,7 @@ const linkTo = computed(() =>
   props.bare ? undefined : safeLinkTarget(props.to),
 );
 const rootTag = computed(() =>
-  linkTo.value ? DmsAutoLink : safeTag(props.as, "div"),
+  linkTo.value ? publicComponent("DmsAutoLink") : safeTag(props.as, "div"),
 );
 const unreadText = computed(
   () => props.unreadLabel ?? t("dms.list_row.unread"),

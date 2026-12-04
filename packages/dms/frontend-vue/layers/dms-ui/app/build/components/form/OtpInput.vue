@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, useId, useTemplateRef } from "vue";
-import DmsFieldError from "../../../components/field-error/FieldError.vue";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { focusFirstEmptyCell } from "../../utils/codeCells";
 

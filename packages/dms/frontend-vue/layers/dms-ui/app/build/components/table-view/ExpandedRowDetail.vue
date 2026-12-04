@@ -2,10 +2,7 @@
 import { computed, type VNodeChild } from "vue";
 import { get } from "@nuxt/ui/runtime/utils/index.js";
 import { isObject } from "#dms-core/app/utils/type-check";
-import DmsKeyValueList, {
-  type KeyValueItem,
-} from "../../../components/key-value-list/KeyValueList.vue";
-import DmsEyebrowLabel from "../../../components/section-header/EyebrowLabel.vue";
+import type { KeyValueItem } from "../../../components/key-value-list/KeyValueList.vue";
 import { resolveDataComponent } from "../../utils/dataComponent";
 import { useColumnValueRenderer } from "../../composables/data-types/useColumnValueRenderer";
 import type {

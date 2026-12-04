@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, watch } from "vue";
-import DmsCopyButton from "../copy/CopyButton.vue";
 import { cssLength } from "../../build/utils/renderSafety";
 import {
   codeLanguageLabel,

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DmsFieldError from "../../field-error/FieldError.vue";
 import { failureLabelKey, itemMeta } from "./imageItems";
 import type { ImagePresentationState } from "./imagePresentation";
 

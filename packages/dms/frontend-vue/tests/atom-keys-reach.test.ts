@@ -32,9 +32,11 @@ import CopyButton from "../layers/dms-ui/app/components/copy/CopyButton.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
 import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
 import FormSectionNav from "../layers/dms-ui/app/entries/components/form/FormSectionNav";
+import TableTabs from "../layers/dms-ui/app/entries/components/table/TableTabs";
 import {
   DMS_ATOMS,
   type DmsAtomKey,
+  monoBadgeClass,
 } from "../layers/dms-ui/app/entries/utils/atoms";
 
 interface AtomRendering {
@@ -64,7 +66,13 @@ const grandChildren = (host: HTMLElement) => [
   ...(host.firstElementChild?.children ?? []),
 ];
 
+const withText = (text: string) => (host: HTMLElement) =>
+  [...host.querySelectorAll("span, code")].filter(
+    (element) => element.textContent?.trim() === text,
+  );
+
 const PILL_VARIANTS = ["soft", "outline", "text"] as const;
+const MONO_BADGES = ["chip", "tag", "pill"] as const;
 const PILL_SIZES = ["sm", "md"] as const;
 const SAVE_STATES = ["idle", "saving", "saved", "error"] as const;
 
@@ -119,6 +127,43 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
         name: `DmsInstantSaveBadge ${state}`,
         render: () => h(InstantSaveBadge, { state }),
         roots: firstChild,
+      })),
+      ...MONO_BADGES.map((variant) => ({
+        name: `a mono ${variant}: a session's IP, a notification's source, the modules page's owner pill`,
+        render: () => h("code", { class: monoBadgeClass(variant) }, "10.0.0.1"),
+        roots: firstChild,
+      })),
+      {
+        name: "DmsSegmentedControl's count",
+        render: () =>
+          h(SegmentedControl, {
+            items: [{ value: "30d", label: "30D", count: 3 }],
+            modelValue: "30d",
+          }),
+        roots: withText("3"),
+      },
+      {
+        name: "DmsNavCard's module tag",
+        render: () =>
+          h(NavCard, {
+            title: "Plans",
+            to: "/plans",
+            icon: "i-ph-tag",
+            tag: "SaaS",
+          }),
+        roots: withText("SaaS"),
+      },
+      ...[true, false].map((active) => ({
+        name: `a table tab's count, ${active ? "active" : "idle"}`,
+        render: () =>
+          h(TableTabs, {
+            tabs: [
+              { id: "all", label: "All", count: 7 },
+              { id: "open", label: "Open", count: 5 },
+            ],
+            modelValue: active ? "all" : "open",
+          }),
+        roots: withText("7"),
       })),
     ],
   },
@@ -310,7 +355,10 @@ beforeAll(async () => {
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("onMounted", onMounted);
   vi.stubGlobal("onUnmounted", onUnmounted);
-  vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("useI18n", () => ({
+    t: (key: string) => key,
+    locale: { value: "en" },
+  }));
   vi.stubGlobal("useDefinedFunctions", () => ({
     getFunction: () => undefined,
   }));

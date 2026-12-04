@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
-import DmsEmptyStateBlock from "../blocks/EmptyStateBlock.vue";
 import BlockPreviewIssue from "../../build/components/block-preview/BlockPreviewIssue.vue";
 import { unsafeOptionKey } from "../../build/utils/boundOptions";
 import {
