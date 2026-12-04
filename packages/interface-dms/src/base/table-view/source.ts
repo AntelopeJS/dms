@@ -23,6 +23,7 @@ import {
 } from "./internal/request-filter";
 import { resolveTableViewTabs, serializeTableViewTabs } from "./internal/tabs";
 import { registerTableViewCustomTopics } from "./internal/realtime";
+import { declareDefaultCaption } from "./internal/default-caption";
 import { serializeEmptyStates } from "./internal/footer";
 import {
   assertTabTargets,
@@ -342,6 +343,7 @@ export function tableViewFromSource(
     { columns: options.columns },
     options.expandable,
   );
+  declareDefaultCaption(builder, options.caption);
   return builder
     .options({
       ...config,

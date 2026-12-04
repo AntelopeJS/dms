@@ -9,6 +9,7 @@ import { applyArchiveModeDefaultRules } from "../helpers/archive-mode-helpers";
 import { type TableViewAccess, TableViewMeta } from "./meta";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { assertArchiveFieldFilter } from "./internal/archive-filter";
+import { declareDefaultCaption } from "./internal/default-caption";
 import type { TableViewOptions, TableViewOptionsSerialized } from "./options";
 import { resourceForm, stampAttachmentFields } from "./internal/resource-form";
 import { TableViewRoutes } from "./routes";
@@ -220,7 +221,9 @@ function buildTableViewForms<T extends ControllerClass>(
 /**
  * Record a table view on its controller. The writing one's options and rules,
  * archive-mode defaults included, are the ones the data routes apply to every
- * write; a read-only one's options stand in only while none writes.
+ * write; a read-only one's options stand in only while none writes. It is
+ * recorded with the pages too, so the one that mounts it can count it and give
+ * a captionless one its title.
  */
 function recordTableView<T extends ControllerClass>(
   meta: TableViewMeta,
@@ -228,6 +231,7 @@ function recordTableView<T extends ControllerClass>(
   access: TableViewAccess,
   options: TableViewOptions<InstanceType<T>>,
 ): void {
+  declareDefaultCaption(builder, options.caption);
   meta.addComponentBuilder(builder, access);
   if (access === "write") {
     meta.setControllerRowActionRules(options.rowActions ?? {});

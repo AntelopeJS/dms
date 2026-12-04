@@ -201,6 +201,7 @@ export class PageMetadata {
 
     try {
       this.publish(pageInfo);
+      metadata.applyTableViewCaptions(this.components, pageInfo.displayName);
 
       const prepared = Object.entries(this.components).map(([key, component]) =>
         this.prepareComponent(component, key),

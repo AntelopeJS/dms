@@ -31,6 +31,7 @@ export {
   ownRouteProperties,
 } from "./metadata-registration";
 export { extensionComponentPath } from "./metadata-extensions";
+export { applyTableViewCaptions } from "./table-view-caption";
 export { actionPermissions } from "./metadata-components";
 export {
   prepareUploadOptions,

@@ -9,8 +9,13 @@ import type { ComponentAccess, ComponentTreeNode } from "../component-tree";
  * the two share one namespace. A child colliding with an action is withheld
  * rather than registered: the action's grant would otherwise serve it, and
  * either registration would take the other's entry down.
+ *
+ * @internal
  */
-function childAccess(parent: Component, childId: string): ComponentAccess {
+export function childAccess(
+  parent: Component,
+  childId: string,
+): ComponentAccess {
   if (ownEntry(parent.actions, childId)) return "withheld";
   return "own";
 }
