@@ -31,7 +31,7 @@ function isControlKey(target: EventTarget | null): boolean {
  * switches between them. Select, Hand and Comment are one exclusive set.
  * On the Overview, holding Space outside a field, a button or a link turns
  * the Hand on while it is held, whatever the tool. On the page, the Hand's left drag scrolls the canvas through
- * `scrollDrag`, bound on the scroll container; the Overview pans its camera
+ * `canvasBindings`, bound on the scroll container; the Overview pans its camera
  * itself, reading `isHand`.
  */
 export function useMockupViewerTool(options: ViewerToolOptions) {
@@ -62,43 +62,52 @@ export function useMockupViewerTool(options: ViewerToolOptions) {
   useEventListener(window, "keyup", onSpace);
   useEventListener(window, "blur", () => (isSpaceHeld.value = false));
 
+  const scrollDrag = {
+    down: (event: PointerEvent): void => {
+      if (!isHand.value || event.button !== 0) return;
+      if (!(event.currentTarget instanceof HTMLElement)) return;
+      event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true });
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      drag.value = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+      };
+    },
+    move: (event: PointerEvent): void => {
+      const from = drag.value;
+      if (!from || from.pointerId !== event.pointerId) return;
+      if (!(event.currentTarget instanceof HTMLElement)) return;
+      event.currentTarget.scrollLeft -= event.clientX - from.x;
+      event.currentTarget.scrollTop -= event.clientY - from.y;
+      drag.value = { ...from, x: event.clientX, y: event.clientY };
+    },
+    up: (event: PointerEvent): void => {
+      if (drag.value?.pointerId === event.pointerId) drag.value = undefined;
+    },
+  };
+
   return {
     tool,
     isSpaceHeld,
     /** Whether a left drag pans: the Hand is chosen, or Space is held. */
     isHand,
-    /** Whether the Hand drags the page now. */
-    isDragging: computed(() => drag.value !== undefined),
     /** Chooses Select or Hand, which disarms the Comment tool. */
     choose(next: MockupViewerTool): void {
       tool.value = next;
       options.isPlacing.value = false;
     },
-    /** The pointer handlers of the scroll container the Hand drags. */
-    scrollDrag: {
-      down(event: PointerEvent): void {
-        if (!isHand.value || event.button !== 0) return;
-        if (!(event.currentTarget instanceof HTMLElement)) return;
-        event.preventDefault();
-        event.currentTarget.focus({ preventScroll: true });
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-        drag.value = {
-          pointerId: event.pointerId,
-          x: event.clientX,
-          y: event.clientY,
-        };
-      },
-      move(event: PointerEvent): void {
-        const from = drag.value;
-        if (!from || from.pointerId !== event.pointerId) return;
-        if (!(event.currentTarget instanceof HTMLElement)) return;
-        event.currentTarget.scrollLeft -= event.clientX - from.x;
-        event.currentTarget.scrollTop -= event.clientY - from.y;
-        drag.value = { ...from, x: event.clientX, y: event.clientY };
-      },
-      up(event: PointerEvent): void {
-        if (drag.value?.pointerId === event.pointerId) drag.value = undefined;
-      },
-    },
+    /** The cursor and the pointer handlers to bind on the scroll container the Hand drags. */
+    canvasBindings: computed(() => {
+      const cursor = drag.value ? "cursor-grabbing select-none" : "cursor-grab";
+      return {
+        class: isHand.value ? cursor : undefined,
+        onPointerdown: scrollDrag.down,
+        onPointermove: scrollDrag.move,
+        onPointerup: scrollDrag.up,
+        onPointercancel: scrollDrag.up,
+      };
+    }),
   };
 }

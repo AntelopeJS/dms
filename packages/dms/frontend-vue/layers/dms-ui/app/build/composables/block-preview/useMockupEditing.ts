@@ -103,6 +103,8 @@ export interface MockupEditing {
   settle: () => void;
   selectPath: (layoutPath: string) => void;
   moveBy: (delta: number) => void;
+  /** Starts dragging the selected block, which a drop moves. */
+  dragSelection: () => void;
   /** Selects the block `delta` places along its siblings; stays put at either end. */
   selectSibling: (delta: number) => void;
   duplicate: () => void;
@@ -374,6 +376,14 @@ function selectedBlock(
   return { rect, label: node.type ?? node.componentName ?? "" };
 }
 
+/** The drag that moves the block at `pointer`, labelled `label`: none without a selection. */
+function selectionDrag(
+  pointer: string | undefined,
+  label: string | undefined,
+): MockupDrag | undefined {
+  return pointer ? { kind: "move", pointer, type: label ?? "" } : undefined;
+}
+
 /** The actions on the selected block: move it, select its neighbour, duplicate it, remove it. */
 function useNodeActions(
   core: EditingCore,
@@ -515,6 +525,9 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
 
   return {
     selection,
+    dragSelection: () => {
+      drag.value = selectionDrag(selection.value, selected.value?.label);
+    },
     rows: computed(() =>
       spec.value
         ? outlineRows(

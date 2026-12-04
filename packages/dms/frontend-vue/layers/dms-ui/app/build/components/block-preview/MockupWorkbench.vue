@@ -6,6 +6,7 @@ import { useMockupDocument } from "../../composables/block-preview/useMockupDocu
 import { useMockupEditing } from "../../composables/block-preview/useMockupEditing";
 import { useMockupGridLayout } from "../../composables/block-preview/useMockupGridLayout";
 import { useMockupLocks } from "../../composables/block-preview/useMockupLocks";
+import { useMockupNavigation } from "../../composables/block-preview/useMockupNavigation";
 import { useMockupOverview } from "../../composables/block-preview/useMockupOverview";
 import { useMockupPageFrame } from "../../composables/block-preview/useMockupPageFrame";
 import { useMockupPanels } from "../../composables/block-preview/useMockupPanels";
@@ -23,8 +24,6 @@ import { useMockupViewerShortcuts } from "../../composables/block-preview/useMoc
 import { useMockupViewerTool } from "../../composables/block-preview/useMockupViewerTool";
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { mockupNavigation } from "../../utils/mockupFrame";
-import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -69,10 +68,9 @@ import MockupToolbar from "./MockupToolbar.vue";
  * else takes it, goes back to it; each page opened is a new entry of the
  * browser's history. A page fits the canvas's width until it is zoomed, with
  * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
- * never pans sideways. The toolbar's Hand drags the page's scroll, or the
- * Overview's camera, as Space held does on the Overview, and keeps clicks from picking anything;
- * the tool stays when the canvas switches between them. Preview hands every
- * click to the page (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * never pans sideways. Preview hands every click to the page
+ * (`useMockupToolModes`); the toolbar's Hand drags the view instead
+ * (`useMockupViewerTool`). The top bar's Database switch puts the DB explorer
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
@@ -112,6 +110,12 @@ const replacing = ref<string>();
 const showsShortcuts = ref(false);
 
 const spec = editor.spec;
+const viewed = useMockupViewerPages({
+  name: props.name,
+  state,
+  history,
+  spec,
+});
 const {
   shown,
   isReadOnly,
@@ -135,7 +139,7 @@ const {
   pageIndex,
   isVirtual,
   close: closePage,
-} = useMockupViewerPages({ name: props.name, state, history, spec });
+} = viewed;
 const database = useMockupDatabase({
   name: props.name,
   shown,
@@ -245,20 +249,7 @@ const canEdit = computed(
     !isPreviewing.value &&
     !isVirtual.value,
 );
-const navigation = computed(() =>
-  mockupNavigation({
-    title: title.value,
-    categories: categories.value,
-    pages: pages.value,
-    active: currentPage.value?.id,
-    editable: canEdit.value,
-    widgets: shown.value?.sidebar?.widgets,
-    modules: modules.value,
-    settings: settings.value,
-    isStoreOpen: isStoreOpen.value,
-    workspace: mockupWorkspace(shown.value, tenant.value, viewedPage.value?.id),
-  }),
-);
+const navigation = useMockupNavigation({ ...viewed, canEdit, tenant });
 const sections = useMockupSectionWrites({
   spec,
   canEdit,
@@ -399,19 +390,10 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           ref="canvas"
           tabindex="-1"
           class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
-          :class="
-            viewerTool.isHand.value &&
-            (viewerTool.isDragging.value
-              ? 'cursor-grabbing select-none'
-              : 'cursor-grab')
-          "
+          v-bind="viewerTool.canvasBindings.value"
           :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="onCanvasClick"
-          @pointerdown="viewerTool.scrollDrag.down"
-          @pointermove="viewerTool.scrollDrag.move"
-          @pointerup="viewerTool.scrollDrag.up"
-          @pointercancel="viewerTool.scrollDrag.up"
         >
           <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
           <div v-show="pages.length" class="mx-auto" :style="boxStyle">
@@ -463,15 +445,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 @move-down="editing.moveBy(1)"
                 @duplicate="editing.duplicate"
                 @remove="editing.remove"
-                @drag-start="
-                  editing.drag.value = editing.selection.value
-                    ? {
-                        kind: 'move',
-                        pointer: editing.selection.value,
-                        type: editing.selected.value?.label ?? '',
-                      }
-                    : undefined
-                "
+                @drag-start="editing.dragSelection"
                 @drag-end="editing.drag.value = undefined"
                 @drag-over="editing.dragOver"
                 @drag-leave="editing.drop.value = undefined"
