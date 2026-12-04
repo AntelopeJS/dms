@@ -45,9 +45,9 @@ import MockupPinLayer from "./MockupPinLayer.vue";
 /**
  * The Overview: every page of the mockup side by side, each a frame at its
  * real size with its title and its open comments above it, on a canvas that
- * pans with Space and a drag, a middle-button drag, the wheel or the arrow
- * keys, and zooms around the pointer with Ctrl or ⌘ and the wheel, or a
- * pinch. A mockup with sections lays each section's frames out in rows of
+ * pans with a left drag while the toolbar's Hand is chosen or Space is held,
+ * a middle-button drag, the wheel or the arrow keys, and zooms around the
+ * pointer with Ctrl or ⌘ and the wheel, or a pinch. A mockup with sections lays each section's frames out in rows of
  * their own, under the section's title. Each page is drawn live once and
  * captured as an image, which its frame shows from then on, so no page ever
  * goes blank: a frame shows the page's image until its live drawing covers it,
@@ -55,7 +55,8 @@ import MockupPinLayer from "./MockupPinLayer.vue";
  * page, and the frames in view while they are wide enough to read, are drawn
  * live. Every frame draws its pins, over its image or its live drawing,
  * and the Comment tool adds to them. Nothing is edited
- * here. A frame hovered, or picked with a click, is outlined and, from
+ * here. While the Hand is on, a click picks and opens nothing. A frame
+ * hovered, or picked with a click, is outlined and, from
  * the zoom {@link showsOpenButton} allows, shows Open in its bottom
  * right corner, which opens its page, as a double-click on it or Enter on it
  * focused do at every zoom.
@@ -86,13 +87,14 @@ const props = defineProps<{
   navigationTitle: string;
   /** The developer's Real data choice, if any: each page draws by it. */
   dataMode?: MockupDataMode;
+  /** Whether a left drag pans: the toolbar's Hand is chosen, or Space is held. */
+  isHand: boolean;
 }>();
 
 const emit = defineEmits<{ open: [page: string] }>();
 
 const { t } = useI18n();
 const viewport = useTemplateRef<HTMLElement>("viewport");
-const isSpaceHeld = ref(false);
 const hovered = ref<string>();
 const picked = computed(() => props.overview.picked.value);
 const panning = ref<{ pointerId: number; x: number; y: number }>();
@@ -264,7 +266,7 @@ function onPointerDown(event: PointerEvent): void {
   if (isOnCanvas(event.target)) viewport.value?.focus({ preventScroll: true });
   if (event.target === viewport.value) props.overview.pick(undefined);
   const isPan =
-    event.button === MIDDLE_BUTTON || (event.button === 0 && isSpaceHeld.value);
+    event.button === MIDDLE_BUTTON || (event.button === 0 && props.isHand);
   if (!isPan) return;
   event.preventDefault();
   viewport.value?.setPointerCapture?.(event.pointerId);
@@ -294,17 +296,6 @@ function onKeydown(event: KeyboardEvent): void {
   props.overview.panBy(direction[0] * distance, direction[1] * distance);
 }
 
-function onSpace(event: KeyboardEvent): void {
-  if (!props.overview.isOpen.value) return;
-  if (event.code !== "Space" || isFieldKey(event.target)) return;
-  event.preventDefault();
-  isSpaceHeld.value = event.type === "keydown";
-}
-
-function releaseSpace(): void {
-  isSpaceHeld.value = false;
-}
-
 watch(viewport, (element) => props.overview.attach(element), {
   immediate: true,
 });
@@ -323,17 +314,11 @@ watch([() => props.overview.camera.value, viewport, world], drawCamera, {
 
 onMounted(() => {
   viewport.value?.addEventListener("wheel", onWheel, { passive: false });
-  window.addEventListener("keydown", onSpace);
-  window.addEventListener("keyup", onSpace);
-  window.addEventListener("blur", releaseSpace);
   viewport.value?.focus({ preventScroll: true });
 });
 
 onBeforeUnmount(() => {
   viewport.value?.removeEventListener("wheel", onWheel);
-  window.removeEventListener("keydown", onSpace);
-  window.removeEventListener("keyup", onSpace);
-  window.removeEventListener("blur", releaseSpace);
   props.overview.attach(null);
 });
 </script>
@@ -469,7 +454,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div
-      v-if="isSpaceHeld || panning"
+      v-if="isHand || panning"
       class="absolute inset-0 z-40"
       :class="panning ? 'cursor-grabbing' : 'cursor-grab'"
       data-dms-mockup-overview-pan

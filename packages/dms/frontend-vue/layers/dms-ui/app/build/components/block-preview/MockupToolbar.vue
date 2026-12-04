@@ -3,19 +3,23 @@ import { computed } from "vue";
 import { useColorMode } from "@vueuse/core";
 import type { MockupOverview } from "../../composables/block-preview/useMockupOverview";
 import type { MockupPageZoom } from "../../composables/block-preview/useMockupPageZoom";
+import type { MockupViewerTool } from "../../composables/block-preview/useMockupViewerTool";
 import { zoomPercent } from "../../utils/mockupOverview";
 import { currentSketchScheme } from "../../utils/sketch";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 
 /**
  * The viewer's floating toolbar, centered at the bottom of the canvas, the
- * same in the Overview and on a page: undo and redo, comment, the color mode,
+ * same in the Overview and on a page: the Select and Hand tools, undo and
+ * redo, comment, the color mode,
  * the zoom out, its level and in, and fit, of the Overview's camera while it
  * shows and of the page's zoom otherwise. This component reads the zoom on
  * every change, through `pageScale` for a page, so a zoom redraws these
  * buttons: the Overview's frames redraw only when the zoom crosses the Open
  * button's threshold, and the CSS custom property `--dms-zoom` keeps their
- * pieces at their screen size.
+ * pieces at their screen size. Select, Hand and Comment are one exclusive
+ * set: choosing Select or Hand disarms Comment, and the Hand shows as chosen
+ * while Space is held.
  */
 const props = defineProps<{
   canUndo: boolean;
@@ -26,8 +30,11 @@ const props = defineProps<{
   page: MockupPageZoom;
   /** The open page's zoom now, 1 being 100%. */
   pageScale: () => number;
+  /** Whether Space is held, which turns the Hand on for that time. */
+  isSpaceHeld: boolean;
 }>();
 const isPlacing = defineModel<boolean>("placing", { required: true });
+const tool = defineModel<MockupViewerTool>("tool", { required: true });
 const emit = defineEmits<{
   undo: [];
   redo: [];
@@ -54,6 +61,13 @@ function fit(): void {
   else props.page.fit();
 }
 const isDark = computed(() => currentSketchScheme() === "dark");
+const isHand = computed(() => tool.value === "hand" || props.isSpaceHeld);
+const isPointer = computed(() => !isHand.value && !isPlacing.value);
+
+function choose(next: MockupViewerTool): void {
+  tool.value = next;
+  isPlacing.value = false;
+}
 
 /** Switches the dashboard's color mode through the color-mode store Nuxt UI shares, which the dashboard keeps as the user's preference, and which redraws the page in the other theme. */
 function toggleTheme(): void {
@@ -69,6 +83,45 @@ function toggleTheme(): void {
     :data-dms-mockup-zoom-scope="isOverview ? 'overview' : 'page'"
     data-dms-mockup-viewer-toolbar
   >
+    <div class="flex items-center gap-0.5">
+      <MockupShortcutTip
+        :label="t('dms.mockup.tool_pointer')"
+        shortcut="pointer_tool"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isPointer ? 'soft' : 'ghost'"
+          icon="i-ph-cursor"
+          class="rounded-full"
+          :aria-label="t('dms.mockup.tool_pointer')"
+          :aria-pressed="isPointer"
+          data-dms-mockup-tool-pointer
+          @click="choose('pointer')"
+        />
+      </MockupShortcutTip>
+      <MockupShortcutTip
+        :label="t('dms.mockup.tool_hand')"
+        shortcut="hand_tool"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isHand ? 'soft' : 'ghost'"
+          icon="i-ph-hand"
+          class="rounded-full"
+          :aria-label="t('dms.mockup.tool_hand')"
+          :aria-pressed="isHand"
+          data-dms-mockup-tool-hand
+          @click="choose('hand')"
+        />
+      </MockupShortcutTip>
+    </div>
+    <div
+      class="bg-accented h-5 w-px"
+      role="separator"
+      aria-orientation="vertical"
+    />
     <div class="flex items-center gap-0.5">
       <MockupShortcutTip :label="t('dms.mockup.undo')" shortcut="undo">
         <UButton
