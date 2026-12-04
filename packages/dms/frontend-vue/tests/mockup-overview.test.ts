@@ -537,7 +537,7 @@ describe("a version previewed", () => {
         params ? `${key} ${Object.values(params).join(",")}` : key,
     }));
     await click("[data-dms-mockup-history]");
-    await click('[data-dms-mockup-version="1"]');
+    await click('[data-dms-mockup-version-preview="1"]');
   }
 
   it("lays out the version's pages, read-only: no Comment tool, and Escape leaves the version for the current one, on the Overview (fails when the overview shows the current pages or takes a pin)", async () => {

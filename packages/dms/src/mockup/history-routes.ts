@@ -331,12 +331,13 @@ export function registerHistoryRoutes(
     ): Promise<MockupVersionAnswer> {
       await this.assertOwner();
       const { version, state } = await compiledOf(rawName, rawSeq);
-      const { seq, at, by, summary, spec } = version;
+      const { seq, at, by, summary, pages, spec } = version;
       return {
         seq,
         at,
         by,
         summary,
+        ...(pages && { pages }),
         spec,
         state,
         annotations:

@@ -83,7 +83,7 @@ async function click(selector: string): Promise<void> {
 
 async function previewPastVersion(): Promise<void> {
   await click("[data-dms-mockup-history]");
-  await click('[data-dms-mockup-version="1"]');
+  await click('[data-dms-mockup-version-preview="1"]');
   await vi.waitFor(() =>
     expect(find("[data-dms-mockup-version-banner]")).not.toBeNull(),
   );
