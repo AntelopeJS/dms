@@ -61,16 +61,14 @@ function open({ node }: NodeMouseEvent): void {
         :edges="edges"
         :node-types="NODE_TYPES"
         :edge-types="EDGE_TYPES"
-        :min-zoom="0.05"
         :fit-view-on-init="false"
         :nodes-connectable="false"
         :elements-selectable="false"
-        minimap
         @pane-ready="fit"
         @node-click="open"
         @pane-click="table = undefined"
       >
-        <template #bottom-center>
+        <template #bottom-left>
           <div
             class="border-default bg-elevated/90 text-muted flex gap-3 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-medium"
             data-dms-mockup-database-legend

@@ -20,7 +20,8 @@ import { useCanvasInput } from "../../layers/dms-ui/app/components/flow-canvas/u
 import { useCanvasTool } from "../../layers/dms-ui/app/components/flow-canvas/useCanvasTool";
 import { LINE_PX, type Box, type CanvasHarness } from "./canvas-input";
 import { defined } from "./defined";
-import { flush } from "./mockup-runtime";
+import { flush, stubMockupRuntime } from "./mockup-runtime";
+import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
 import {
   mountOverviewViewer,
   overviewDriver,
@@ -31,7 +32,6 @@ import {
 const CHROME = [
   "[data-dms-canvas-chrome]",
   "[data-dms-mockup-viewer-toolbar]",
-  ".vue-flow__controls",
   ".vue-flow__minimap",
 ].join(", ");
 
@@ -47,6 +47,12 @@ function wheelEvent(init: WheelEventInit): WheelEvent {
 /** A mounted canvas, driven through its harness. */
 export interface MountedCanvas {
   harness: CanvasHarness;
+}
+
+/** A mounted Vue Flow canvas: its element, the host around it, and the harness. */
+export interface MountedFlowCanvas extends MountedCanvas {
+  host: HTMLElement;
+  canvasRoot: HTMLElement;
 }
 
 /** The zoom the mockup's canvases and the Vue Flow canvases may be at. */
@@ -216,11 +222,16 @@ const FLOW_BOX: Box = { left: 0, top: 0, width: 1200, height: 800 };
 /**
  * `FlowCanvas` as the mockup's DB diagram uses it, with its viewport read
  * through `useVueFlow`'s store; on a Mac's user agent when `isMac`, which
- * Vue Flow reads to scale a pinch.
+ * Vue Flow reads to scale a pinch. The component's `ref` is the way in for a
+ * test that drives its toolbar and keys, and `host` its chrome.
  */
 export async function mountFlowCanvas(
-  options: { isMac?: boolean } = {},
-): Promise<MountedCanvas> {
+  options: {
+    isMac?: boolean;
+    props?: Partial<InstanceType<typeof FlowCanvas>["$props"]>;
+  } = {},
+): Promise<MountedFlowCanvas> {
+  stubMockupRuntime();
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -245,28 +256,40 @@ export async function mountFlowCanvas(
           { id: "users", position: { x: 40, y: 40 }, data: {} },
           { id: "orders", position: { x: 400, y: 200 }, data: {} },
         ],
-        minZoom: 0.05,
         fitViewOnInit: false,
         nodesConnectable: false,
         elementsSelectable: false,
-        minimap: true,
+        ...options.props,
       }),
   });
   app.config.globalProperties.$t = (key: string) => key;
+  for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
+    app.component(name, component);
+  }
   const host = document.createElement("div");
   document.body.append(host);
   app.mount(host);
   await nextTick();
-  const pane = defined(host.querySelector<HTMLElement>(".vue-flow__viewport"));
-  pane.getBoundingClientRect = () =>
-    new DOMRect(FLOW_BOX.left, FLOW_BOX.top, FLOW_BOX.width, FLOW_BOX.height);
+  const canvasRoot = defined(
+    host.querySelector<HTMLElement>(".dms-flow-canvas"),
+  );
+  for (const element of [
+    canvasRoot,
+    defined(host.querySelector<HTMLElement>(".vue-flow")),
+    defined(host.querySelector<HTMLElement>(".vue-flow__viewport")),
+  ]) {
+    element.getBoundingClientRect = () =>
+      new DOMRect(FLOW_BOX.left, FLOW_BOX.top, FLOW_BOX.width, FLOW_BOX.height);
+  }
   await nextTick();
   const surface = defined(host.querySelector<HTMLElement>(".vue-flow__pane"));
   return {
+    host,
+    canvasRoot,
     harness: {
       name: options.isMac === true ? "vue-flow (macOS)" : "vue-flow",
       box: FLOW_BOX,
-      bounds: { min: 0.05, max: 2 },
+      bounds: ZOOM_BOUNDS,
       chrome: () => chromeOf(host),
       wheel: async (init, target = surface) => {
         const event = wheelEvent(init);

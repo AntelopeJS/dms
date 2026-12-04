@@ -112,7 +112,6 @@ const edges = ref<DemoEdge[]>([
   },
 ]);
 
-const canvas = ref<{ fitView: () => void } | null>(null);
 const deleteBadge = ref(true);
 const grid = ref<GridVariant>("dots");
 const hasControls = ref(true);
@@ -172,24 +171,17 @@ function cycleGrid() {
   const next = (GRID_VARIANTS.indexOf(grid.value) + 1) % GRID_VARIANTS.length;
   grid.value = GRID_VARIANTS[next];
 }
-
-function fitView() {
-  canvas.value?.fitView();
-}
 </script>
 
 <template>
   <div class="min-h-0 flex-1 overflow-hidden rounded-lg border border-default">
     <DmsFlowCanvas
-      ref="canvas"
       :nodes="nodes"
       :edges="edges"
-      minimap
       deletable-nodes
       :delete-badge="deleteBadge"
       :grid="grid"
       :controls="hasControls"
-      zoom-readout
       @connect="onConnect"
       @node-drag-stop="onNodeDragStop"
       @delete-nodes="onDeleteNodes"
@@ -203,26 +195,20 @@ function fitView() {
         </div>
       </template>
 
+      <template #toolbar>
+        <UButton
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          icon="i-ph-plus"
+          class="rounded-full"
+          aria-label="Add node"
+          @click="addNode"
+        />
+      </template>
+
       <template #top-right>
         <div class="demo-toolbar">
-          <UButton
-            size="sm"
-            variant="ghost"
-            color="neutral"
-            icon="i-ph-plus"
-            label="Add node"
-            @click="addNode"
-          />
-          <div class="demo-toolbar__divider" />
-          <UButton
-            size="sm"
-            variant="ghost"
-            color="neutral"
-            icon="i-ph-arrows-out"
-            label="Fit view"
-            @click="fitView"
-          />
-          <div class="demo-toolbar__divider" />
           <UButton
             size="sm"
             variant="ghost"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Background } from "@vue-flow/background";
-import { ControlButton, Controls } from "@vue-flow/controls";
 import {
   type Edge,
   type GraphEdge,
@@ -13,21 +12,29 @@ import {
 } from "@vue-flow/core";
 import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
-import { computed, useId, useSlots } from "vue";
+import { computed, ref, useAttrs, useId, useSlots } from "vue";
 import { isString } from "#dms-core/app/utils/type-check";
 import { DOT_GRID } from "../../build/utils/dotGrid";
+import { CANVAS_ZOOM } from "./canvasCamera";
+import { isControlKey, isFieldKey } from "./canvasKeys";
+import CanvasToolbar from "./CanvasToolbar.vue";
+import { useCanvasInput } from "./useCanvasInput";
+import { useCanvasTool, type CanvasToolName } from "./useCanvasTool";
+import { useVueFlowCamera } from "./useVueFlowCamera";
 
+const MIDDLE_AND_RIGHT_BUTTONS = [1, 2];
 const ZOOM_RESET_LEVEL = 1;
-const ZOOM_TRANSITION_MS = 200;
 const DEFAULT_DELETE_KEYS: readonly string[] = ["Delete", "Backspace"];
 const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+/** The slots Vue Flow never receives: the default one is placed by the template, the others belong to the toolbar. */
+const UNFORWARDED_SLOTS = new Set(["default", "toolbar", "bottom-center"]);
 
 const PANEL_POSITIONS: readonly PanelPosition[] = [
   PanelPosition.TopLeft,
   PanelPosition.TopCenter,
   PanelPosition.TopRight,
   PanelPosition.BottomLeft,
-  PanelPosition.BottomCenter,
   PanelPosition.BottomRight,
 ];
 
@@ -46,6 +53,24 @@ interface DeleteAffordance {
   y: number;
 }
 
+/**
+ * The flow canvas every DMS graph view draws: Vue Flow with the DMS skin and
+ * the one chrome every DMS canvas shares. The shared input handler is the only
+ * one to read the wheel: two fingers or a wheel pan, a pinch or Ctrl/⌘ and a
+ * wheel zoom around the pointer, and the browser's own page never zooms or
+ * scrolls under the canvas. V and H pick the Select and Hand tools, Space
+ * holds the Hand, Shift+1 fits, Shift+0 zooms to 100%, and ⌘Z and ⌘⇧Z emit
+ * `undo` and `redo` when `canUndo` or `canRedo` is given. Select does not pan
+ * on a left drag, the middle and the right button do; Hand and Space pan on a
+ * left drag and nodes do not move. Vue Flow's own wheel, pinch, double-click
+ * zoom and Space pan are off unless the consumer passes them as attributes,
+ * and its zoom bounds default to the shared ones.
+ *
+ * Slots: `top-left`, `top-center`, `top-right`, `bottom-left` and
+ * `bottom-right` are Vue Flow panels. `bottom-center` is the toolbar's and is
+ * not rendered: the `toolbar` slot adds the view's own controls to it. Every
+ * other slot is Vue Flow's (`node-<type>`, `edge-<type>`, the default one).
+ */
 interface Props {
   /** Flow nodes (forwarded to VueFlow; kept in sync by its store). */
   nodes?: FlowNode[];
@@ -63,10 +88,14 @@ interface Props {
   gridSize?: number;
   /** Background pattern color. */
   gridColor?: string;
-  /** Show the DMS zoom/fit control bar. */
+  /** Show the shared toolbar, bottom centre: tools, zoom and fit. */
   controls?: boolean;
-  /** Show the overview minimap. */
+  /** Show the minimap, bottom right. */
   minimap?: boolean;
+  /** Whether there is something to undo. Undo and redo show in the toolbar only when this or `canRedo` is given. */
+  canUndo?: boolean;
+  /** Whether there is something to redo. */
+  canRedo?: boolean;
   /** Fit all nodes into view on first render. */
   fitViewOnInit?: boolean;
   /** Height of the canvas container (CSS length). */
@@ -88,11 +117,6 @@ interface Props {
    * `false` leaves the keyboard path alone. Defaults to `true`.
    */
   deleteBadge?: boolean;
-  /**
-   * Add a live zoom percentage / reset-to-100% control to the control bar.
-   * It renders inside the bar, so it requires `controls` to be enabled.
-   */
-  zoomReadout?: boolean;
 }
 
 /** Undeclared VueFlow props and events pass through `$attrs`. */
@@ -106,18 +130,23 @@ const props = withDefaults(defineProps<Props>(), {
   gridSize: DOT_GRID.size,
   gridColor: DOT_GRID.color,
   controls: true,
-  minimap: false,
+  minimap: true,
+  canUndo: undefined,
+  canRedo: undefined,
   fitViewOnInit: true,
   height: "100%",
   deletableNodes: false,
   deleteKeyCode: undefined,
   deleteBadge: true,
-  zoomReadout: false,
 });
 
 const emit = defineEmits<{
   /** Deletion intent only. The consumer removes nodes and edges. */
   "delete-nodes": [ids: string[]];
+  /** The toolbar's undo or ⌘Z, while `canUndo` is true. */
+  undo: [];
+  /** The toolbar's redo or ⌘⇧Z, while `canRedo` is true. */
+  redo: [];
 }>();
 
 defineOptions({ inheritAttrs: false });
@@ -126,6 +155,43 @@ const flowId = useId();
 const flow = useVueFlow(flowId);
 
 const slots = useSlots();
+const attrs = useAttrs();
+const root = ref<HTMLElement>();
+const canvasTool = useCanvasTool();
+const camera = useVueFlowCamera(flow);
+
+useCanvasInput({
+  target: root,
+  camera,
+  tool: canvasTool,
+  pansItself: true,
+  onUndo: () => {
+    if (props.canUndo === true) emit("undo");
+  },
+  onRedo: () => {
+    if (props.canRedo === true) emit("redo");
+  },
+});
+
+/** Vue Flow's pane is not focusable, so a press on the canvas focuses its root, where the keys are read. */
+function focusRoot(event: PointerEvent): void {
+  if (isFieldKey(event.target) || isControlKey(event.target)) return;
+  root.value?.focus({ preventScroll: true });
+}
+
+function chooseTool(next: CanvasToolName | undefined): void {
+  if (next !== undefined) canvasTool.choose(next);
+}
+
+const hasFixedNodes = computed(
+  () => attrs.nodesDraggable === false || attrs["nodes-draggable"] === false,
+);
+const panOnDrag = computed(() =>
+  canvasTool.isHand.value ? true : MIDDLE_AND_RIGHT_BUTTONS,
+);
+const nodesDraggable = computed(() =>
+  canvasTool.isHand.value || hasFixedNodes.value ? false : undefined,
+);
 
 const isPanelSlot = (name: string): name is PanelPosition => {
   const positions: readonly string[] = PANEL_POSITIONS;
@@ -137,7 +203,9 @@ const activePanelPositions = computed(() =>
 );
 
 const forwardedSlotNames = computed(() =>
-  Object.keys(slots).filter((name) => name !== "default" && !isPanelSlot(name)),
+  Object.keys(slots).filter(
+    (name) => !UNFORWARDED_SLOTS.has(name) && !isPanelSlot(name),
+  ),
 );
 
 const deleteKeys = computed<Set<string>>(() => {
@@ -152,10 +220,6 @@ const deleteKeys = computed<Set<string>>(() => {
 
 const resolvedDeleteKeyCode = computed<DeleteKeyCode | undefined>(() =>
   props.deletableNodes ? null : undefined,
-);
-
-const zoomPercent = computed(() =>
-  Math.round((flow.viewport.value?.zoom ?? ZOOM_RESET_LEVEL) * 100),
 );
 
 const deleteAffordances = computed<DeleteAffordance[]>(() => {
@@ -197,15 +261,18 @@ function onKeydown(event: KeyboardEvent) {
   deleteSelection();
 }
 
-function resetZoom() {
-  flow.zoomTo(ZOOM_RESET_LEVEL, { duration: ZOOM_TRANSITION_MS });
-}
-
 defineExpose(flow);
 </script>
 
 <template>
-  <div class="dms-flow-canvas" :style="{ height }" @keydown="onKeydown">
+  <div
+    ref="root"
+    class="dms-flow-canvas"
+    tabindex="-1"
+    :style="{ height }"
+    @keydown="onKeydown"
+    @pointerdown="focusRoot"
+  >
     <VueFlow
       :id="flowId"
       :nodes="nodes"
@@ -213,7 +280,16 @@ defineExpose(flow);
       :node-types="nodeTypes"
       :edge-types="edgeTypes"
       :fit-view-on-init="fitViewOnInit"
+      :min-zoom="CANVAS_ZOOM.min"
+      :max-zoom="CANVAS_ZOOM.max"
+      :zoom-on-scroll="false"
+      :zoom-on-pinch="false"
+      :pan-on-scroll="false"
+      :zoom-on-double-click="false"
+      :pan-activation-key-code="null"
       v-bind="$attrs"
+      :pan-on-drag="panOnDrag"
+      :nodes-draggable="nodesDraggable"
       :delete-key-code="resolvedDeleteKeyCode"
     >
       <template
@@ -232,18 +308,29 @@ defineExpose(flow);
         :color="gridColor"
       />
 
-      <Controls v-if="controls">
-        <ControlButton
-          v-if="zoomReadout"
-          class="dms-flow-canvas__zoom-readout"
-          :title="`Zoom ${zoomPercent}% — click to reset to 100%`"
-          @click="resetZoom"
+      <Panel v-if="controls" :position="PanelPosition.BottomCenter">
+        <CanvasToolbar
+          :camera="camera"
+          :tool="canvasTool.tool.value"
+          :is-space-held="canvasTool.isSpaceHeld.value"
+          :can-undo="canUndo"
+          :can-redo="canRedo"
+          @update:tool="chooseTool"
+          @undo="emit('undo')"
+          @redo="emit('redo')"
         >
-          {{ zoomPercent }}%
-        </ControlButton>
-      </Controls>
+          <template v-if="slots.toolbar" #default>
+            <slot name="toolbar" />
+          </template>
+        </CanvasToolbar>
+      </Panel>
 
-      <MiniMap v-if="minimap" pannable zoomable />
+      <MiniMap
+        v-if="minimap"
+        pannable
+        :zoomable="false"
+        data-dms-canvas-chrome
+      />
 
       <Panel
         v-for="position in activePanelPositions"
@@ -295,13 +382,13 @@ defineExpose(flow);
 <style>
 @import "@vue-flow/core/dist/style.css";
 @import "@vue-flow/core/dist/theme-default.css";
-@import "@vue-flow/controls/dist/style.css";
 @import "@vue-flow/minimap/dist/style.css";
 
 .dms-flow-canvas {
   position: relative;
   width: 100%;
   height: 100%;
+  outline: none;
 }
 
 .dms-flow-canvas .vue-flow {
@@ -356,51 +443,6 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__connection-path {
   stroke: var(--ui-color-primary-500);
   stroke-width: 2;
-}
-
-/* Zoom/fit control bar, skinned onto the DMS card surface. */
-.dms-flow-canvas .vue-flow__controls {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-}
-
-.dms-flow-canvas .vue-flow__controls-button {
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  border: none;
-  background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
-  transition: background-color var(--dur-fast, 150ms) ease;
-}
-
-.dms-flow-canvas .vue-flow__controls-button:hover {
-  background: var(--ui-bg-elevated);
-  color: var(--ui-text-highlighted, inherit);
-}
-
-.dms-flow-canvas .vue-flow__controls-button svg {
-  fill: currentColor;
-  max-width: 14px;
-  max-height: 14px;
-}
-
-/* Live zoom readout doubling as a reset-to-100% button: wider than the icon
-   buttons and using tabular figures so the percentage doesn't jitter. */
-.dms-flow-canvas .vue-flow__controls-button.dms-flow-canvas__zoom-readout {
-  width: auto;
-  min-width: 28px;
-  padding: 4px 6px;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
 }
 
 /* Overview minimap on the DMS card surface. */
