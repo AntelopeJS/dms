@@ -203,9 +203,16 @@ describe("the catalog", () => {
       },
       defaults: {},
     };
-    const broken = structuredClone(group);
-    broken.type = "Broken";
-    broken.config.items.items.properties.tone = { type: 3 };
+    const broken = {
+      ...group,
+      type: "Broken",
+      config: {
+        items: {
+          ...group.config.items,
+          items: { type: "object", properties: { tone: { type: 3 } } },
+        },
+      },
+    };
 
     const parsed = parseBlockCatalog({ blocks: [group, broken] });
 

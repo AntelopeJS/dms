@@ -101,7 +101,11 @@ describe("the fields of an item", () => {
 
 describe("the item at an address", () => {
   it("is the object at that place of that option, nothing for another kind of entry, a missing option or a position past the end", () => {
-    expect(itemAt(NODE, AT(0))).toEqual(NODE.options?.entries?.[0]);
+    expect(itemAt(NODE, AT(0))).toEqual({
+      title: "One",
+      kind: "a",
+      link: "/one",
+    });
     expect(itemAt(NODE, AT(2))).toBeUndefined();
     expect(itemAt(NODE, AT(3))).toBeUndefined();
     expect(itemAt(NODE, { option: "flat", index: 0 })).toBeUndefined();

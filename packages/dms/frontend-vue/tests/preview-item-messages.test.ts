@@ -45,7 +45,7 @@ describe("the select message", () => {
       item: { option: "items", index: 2 },
     });
     expect(
-      read("select", { path: "block-0", item: message.item ?? null }),
+      read("select", { path: "block-0", item: { option: "items", index: 2 } }),
     ).toEqual(message);
   });
 

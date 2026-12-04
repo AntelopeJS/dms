@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
+import type { JsonObject } from "../layers/dms-ui/app/build/utils/json";
 import {
   flush,
   mockupPage,
@@ -115,7 +116,7 @@ const KEY_VALUE_LIST: MockupBlockType = {
   defaults: {},
 };
 
-const CELLS = [
+const CELLS: JsonObject[] = [
   { eyebrow: "Members", value: 8, detail: "2 pending", to: "/members" },
   {
     icon: "i-ph-warning",
@@ -312,11 +313,13 @@ describe("picking an item of a list block", () => {
     ]);
   });
 
-  it("selects the block alone when its option holds no list of items the editor can address (fails when the inspector shows an empty item)", async () => {
+  it("selects the block alone when its option holds no list of items the editor can address, also when the block is selected already (fails when the inspector shows an empty item, or the outline goes with the item that is not there)", async () => {
+    await pick("block-2");
     await pick("block-2", { option: "items", index: 0 });
 
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(fieldKeys()).toEqual(["label"]);
+    expect(outline()).toEqual(["0px", "280px", "400px", "100px"]);
   });
 });
 
@@ -360,6 +363,55 @@ describe("stepping back from a picked item", () => {
 
     expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
     expect(fieldKeys()).toEqual(["title"]);
+  });
+
+  it("takes the block's own selection when a text of another block is double-clicked, though that block holds an item at the same place (fails when the item of the first block stays picked in the second)", async () => {
+    await pick("block-0", { option: "items", index: 1 });
+
+    await viewer.say({
+      type: "text",
+      path: "block-1",
+      text: "Facts",
+      rect: { x: 0, y: 160, width: 50, height: 20 },
+      font: {
+        family: "Geist",
+        size: "14px",
+        weight: "600",
+        lineHeight: "20px",
+        letterSpacing: "normal",
+        color: "rgb(0, 0, 0)",
+        align: "start",
+      },
+    });
+
+    expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
+    expect(fieldKeys()).toEqual(["title"]);
+  });
+
+  it("drops the item when the spec changes under it and its block no longer holds it (fails when the inspector goes on editing an item that is gone)", async () => {
+    await pick("block-0", { option: "items", index: 2 });
+    const changed = spec();
+    const group = changed.pages[0]?.tree[0];
+    if (!group?.options) throw new Error("no group");
+    group.options.items = CELLS.slice(0, 2);
+    runtime.file.spec = changed;
+    runtime.file.version += 1;
+
+    await viewer.publish("state", {
+      ...STATE,
+      revision: runtime.file.version,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await flush();
+    await viewer.say({
+      type: "layout",
+      blocks: BLOCK_RECTS,
+      items: ITEM_RECTS.filter((box) => box.index !== 2),
+    });
+
+    expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
+    expect(fieldKeys()).toEqual(["label"]);
+    expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
   });
 
   it("selects the block on a click of its row in the Layers panel (fails when the row of the block whose item is picked leaves the item picked)", async () => {

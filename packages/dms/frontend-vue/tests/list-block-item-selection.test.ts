@@ -20,11 +20,14 @@ import {
   type VNode,
 } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useRealDataEngine } from "./fixtures/dataEngine";
 import { createI18n } from "vue-i18n";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import type { ApiAnswer } from "./helpers/api-data-runtime";
-import { stubBlockRuntime } from "./helpers/block-runtime";
+import { engine, type ApiAnswer } from "./helpers/api-data-runtime";
+import {
+  extraRuntime,
+  provideExtraRuntime,
+  registerTextBoundaries,
+} from "./helpers/chart-extra-runtime";
 import { defined } from "./helpers/defined";
 import { BLOCK_ITEM_ATTRIBUTE } from "../layers/dms-ui/app/build/utils/blockItems";
 import type { BlockItemAddress } from "../layers/dms-ui/app/build/utils/blockItems";
@@ -38,9 +41,10 @@ import { useBlockInspector } from "../layers/dms-ui/app/entries/composables/bloc
 const i18n = createI18n({
   legacy: false,
   locale: "en",
+  fallbackLocale: "en",
   missingWarn: false,
   fallbackWarn: false,
-  messages: { en: {} },
+  messages: {},
 });
 
 const StatGroupBlock = (
@@ -48,6 +52,12 @@ const StatGroupBlock = (
 ).default;
 const KeyValueListBlock = (
   await import("../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue")
+).default;
+const ActivityFeed = (
+  await import("../layers/dms-ui/app/components/activity-feed/ActivityFeed.vue")
+).default;
+const NavCardGridBlock = (
+  await import("../layers/dms-ui/app/components/blocks/NavCardGridBlock.vue")
 ).default;
 
 interface Selection {
@@ -93,7 +103,7 @@ function anchored(
 }
 
 /** Mounts `content` as the page and starts inspecting it. */
-function inspectPage(content: () => VNode[]): HTMLElement {
+async function inspectPage(content: () => VNode[]): Promise<HTMLElement> {
   const enabled = ref(false);
   const Page = defineComponent({
     setup() {
@@ -107,8 +117,11 @@ function inspectPage(content: () => VNode[]): HTMLElement {
   const root = document.createElement("div");
   document.body.append(root);
   const app = createApp(Page);
-  app.component("UIcon", defineComponent({ render: () => h("i") }));
-  app.component("USkeleton", defineComponent({ render: () => h("span") }));
+  const runtime = provideExtraRuntime(app);
+  await engine.installDmsPlugins(app, i18n.global, runtime, async () => ({}), [
+    "en",
+  ]);
+  registerTextBoundaries(app);
   app.mount(root);
   mounted.push({
     unmount: () => {
@@ -143,9 +156,8 @@ const listRows = (root: HTMLElement) => [...root.querySelectorAll("dl > div")];
 const ITEMS = (index: number): BlockItemAddress => ({ option: "items", index });
 
 beforeEach(async () => {
-  useRealDataEngine();
   fetchedItems = [];
-  await stubBlockRuntime(async () => ({ items: fetchedItems }));
+  await extraRuntime(async () => ({ items: fetchedItems }));
   vi.stubGlobal("useI18n", () => ({
     t: i18n.global.t,
     locale: i18n.global.locale,
@@ -160,8 +172,8 @@ afterEach(() => {
 });
 
 describe("a click in a StatGroup", () => {
-  it("picks the cell it landed in, by the cell's place among the group's items (fails when the click picks the whole group)", () => {
-    const root = inspectPage(() => [
+  it("picks the cell it landed in, by the cell's place among the group's items (fails when the click picks the whole group)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", StatGroupBlock, { items: CELLS }),
     ]);
 
@@ -175,8 +187,8 @@ describe("a click in a StatGroup", () => {
     ]);
   });
 
-  it("picks the group alone on a click that lands on its chrome, outside every cell (fails when any click inside the group picks a cell)", () => {
-    const root = inspectPage(() => [
+  it("picks the group alone on a click that lands on its chrome, outside every cell (fails when any click inside the group picks a cell)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", StatGroupBlock, { items: CELLS }),
     ]);
 
@@ -194,7 +206,7 @@ describe("a click in a StatGroup", () => {
       { eyebrow: "Live", value: 1 },
       { eyebrow: "Late", value: 2 },
     ];
-    const root = inspectPage(() => [
+    const root = await inspectPage(() => [
       anchored("block-0", StatGroupBlock, { fetchUrl: "/api/stats" }),
     ]);
     await settle();
@@ -207,8 +219,8 @@ describe("a click in a StatGroup", () => {
 });
 
 describe("a click in a KeyValueList", () => {
-  it("picks the row it landed in and nothing but the list on its chrome, through the same attribute as a StatGroup (fails when only StatGroup cells are addressed)", () => {
-    const root = inspectPage(() => [
+  it("picks the row it landed in and nothing but the list on its chrome, through the same attribute as a StatGroup (fails when only StatGroup cells are addressed)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", KeyValueListBlock, { items: ROWS, card: false }),
     ]);
 
@@ -240,8 +252,8 @@ describe("a click where a block sits inside a block's item or beside a block's i
         h("section", { class: "frame" }, [slots.default?.()]),
   });
 
-  it("picks the inner block's own item, under the inner block's path, and the frame alone on the frame's chrome (fails when the item resolves against the outer block)", () => {
-    const root = inspectPage(() => [
+  it("picks the inner block's own item, under the inner block's path, and the frame alone on the frame's chrome (fails when the item resolves against the outer block)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", Frame, {}, () => [
         anchored("block-0.inner", StatGroupBlock, { items: CELLS }),
       ]),
@@ -256,8 +268,8 @@ describe("a click where a block sits inside a block's item or beside a block's i
     ]);
   });
 
-  it("gives the item an inner block sits in to the block that drew it, never to the inner block (fails when the nearest item around the click is taken whoever drew it)", () => {
-    const root = inspectPage(() => [
+  it("gives the item an inner block sits in to the block that drew it, never to the inner block (fails when the nearest item around the click is taken whoever drew it)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", ItemHost, {}, () => [
         anchored("block-0.inner", Frame, {}),
       ]),
@@ -273,9 +285,52 @@ describe("a click where a block sits inside a block's item or beside a block's i
   });
 });
 
+describe("a click in an ActivityFeed or a NavCardGrid", () => {
+  const ENTRIES = [
+    { title: "Second day, early", date: "2026-11-02T08:00:00Z" },
+    { title: "First day", date: "2026-11-01T08:00:00Z" },
+    { title: "Second day, late", date: "2026-11-02T20:00:00Z" },
+  ];
+
+  it("picks an entry by its place in the feed's items, not by its place under its day (fails when the feed addresses the entries in the order the days group them)", async () => {
+    const root = await inspectPage(() => [
+      anchored("block-0", ActivityFeed, { items: ENTRIES, card: false }),
+    ]);
+    const entry = (title: string) =>
+      defined(
+        [...root.querySelectorAll("span")].find(
+          (element) => element.textContent === title,
+        ),
+      );
+
+    click(entry("Second day, late"));
+    click(entry("First day"));
+
+    expect(selections).toEqual([
+      { path: "block-0", item: ITEMS(2) },
+      { path: "block-0", item: ITEMS(1) },
+    ]);
+  });
+
+  it("picks a card by its place among the grid's items (fails when the cards carry no address)", async () => {
+    const root = await inspectPage(() => [
+      anchored("block-0", NavCardGridBlock, {
+        items: [
+          { title: "Members", icon: "i-ph-users", to: "/members" },
+          { title: "Billing", icon: "i-ph-wallet", to: "/billing" },
+        ],
+      }),
+    ]);
+
+    click(defined(root.querySelectorAll("h3")[1]));
+
+    expect(selections).toEqual([{ path: "block-0", item: ITEMS(1) }]);
+  });
+});
+
 describe("hovering a list block while inspecting", () => {
-  it("outlines the item under the pointer in place of the block, and the block again on its chrome (fails when the whole block stays outlined over an item)", () => {
-    const root = inspectPage(() => [
+  it("outlines the item under the pointer in place of the block, and the block again on its chrome (fails when the whole block stays outlined over an item)", async () => {
+    const root = await inspectPage(() => [
       anchored("block-0", StatGroupBlock, { items: CELLS }),
     ]);
     const cells = gridCells(root);
@@ -307,7 +362,7 @@ describe("the geometry a preview reports", () => {
           : new DOMRect(10 * Number(place), 5, 100, 20);
       },
     );
-    inspectPage(() => [
+    await inspectPage(() => [
       anchored("block-0", StatGroupBlock, { items: CELLS }),
       anchored("block-1", KeyValueListBlock, { items: ROWS, card: false }),
       anchored("block-2", StatGroupBlock, { fetchUrl: "/api/stats" }),
