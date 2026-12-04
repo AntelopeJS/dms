@@ -332,6 +332,16 @@ pnpm typecheck
 pnpm test
 ```
 
+### Windows
+
+The workspace scripts are POSIX shell, and pnpm runs scripts with `cmd.exe` on Windows, where `pnpm install` already fails in the root `prepare` script. Before you install, point pnpm at the Git Bash that [Git for Windows](https://gitforwindows.org) installs, as CI does:
+
+```powershell
+pnpm config set script-shell "C:\Program Files\Git\bin\bash.exe"
+```
+
+The setting applies to every project of your Windows user. To keep it to one terminal, set the `npm_config_script_shell` environment variable to the same path instead. Run the commands above from any terminal afterwards: PowerShell, `cmd.exe` or Git Bash.
+
 ### Recover an outdated playground installation
 
 Use the Node.js release in `.nvmrc` and run these commands from the repository root. The playground's dependency ranges are in `packages/dms/playground/package.json`, and the lockfile installs compatible releases together. Run the CLI with `pnpm exec ajs`, not with a separately installed global `ajs`: an older global CLI can bring its own copy of `interface-core`.
