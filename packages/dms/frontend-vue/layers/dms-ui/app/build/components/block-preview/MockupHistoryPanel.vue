@@ -114,7 +114,7 @@ function pageCounts(version: MockupVersionListEntry) {
           <li
             v-for="version in day.versions"
             :key="version.seq"
-            class="relative flex gap-2.5 pb-3.5 before:absolute before:start-[5px] before:top-3.5 before:bottom-0 before:w-px before:bg-[var(--ui-border)] last:before:hidden"
+            class="relative flex gap-2.5 pb-3.5 before:absolute before:start-[5px] before:top-3.5 before:bottom-0 before:w-px before:bg-[var(--ui-border-accented)] last:before:hidden"
             :data-dms-mockup-version="version.seq"
             :data-dms-mockup-version-previewing="
               version.seq === previewing || undefined
@@ -125,7 +125,9 @@ function pageCounts(version: MockupVersionListEntry) {
               :class="
                 version.seq === newest
                   ? 'border-info bg-info ring-info/25 ring-[3px]'
-                  : 'border-muted bg-default'
+                  : version.seq === previewing
+                    ? 'border-primary bg-primary/30'
+                    : 'bg-default border-[var(--ui-text-muted)]'
               "
               aria-hidden="true"
               :data-dms-mockup-version-dot="
@@ -184,8 +186,8 @@ function pageCounts(version: MockupVersionListEntry) {
               <div v-if="version.seq !== newest" class="mt-1.5 flex gap-1.5">
                 <UButton
                   size="xs"
-                  color="neutral"
-                  variant="outline"
+                  :color="version.seq === previewing ? 'primary' : 'neutral'"
+                  :variant="version.seq === previewing ? 'soft' : 'outline'"
                   icon="i-ph-eye"
                   :aria-pressed="version.seq === previewing"
                   :data-dms-mockup-version-preview="version.seq"
