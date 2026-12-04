@@ -4,7 +4,7 @@ import {
   checkboxGroupTheme,
   switchTheme,
 } from "./choice-controls";
-import { atomClassOf } from "#dms-ui/app/entries/utils/atoms";
+import { atomClassOf, leadingMarker } from "#dms-ui/app/entries/utils/atoms";
 import { pinInputTheme } from "./pin-input";
 
 /**
@@ -372,6 +372,7 @@ export const formControlsTheme = {
   input: {
     ...inputTheme,
     slots: { ...inputTheme.slots, root: atomClassOf("input") },
+    compoundVariants: [...inputTheme.compoundVariants, leadingMarker("root")],
   },
   textarea: {
     ...inputTheme,

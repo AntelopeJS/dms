@@ -331,6 +331,8 @@ function updatedResult(
 export interface DesignPreview {
   values: CompiledDesignValues["values"];
   publicVariables: readonly PublicVariable[];
+  /** The rules of the atom settings for the mockup editor's design surfaces. */
+  componentsCss: string;
 }
 
 /**
@@ -355,6 +357,7 @@ export function previewDesign(update: DesignUpdate): OpResult<DesignPreview> {
     data: {
       values: compiledValues(compiled).values,
       publicVariables: compiled.publicVariables,
+      componentsCss: compiled.componentsCss,
     },
     changes: [],
   };
