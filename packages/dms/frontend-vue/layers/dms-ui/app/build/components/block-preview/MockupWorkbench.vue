@@ -26,7 +26,7 @@ import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
-import MockupEditOverlay from "./MockupEditOverlay.vue";
+import MockupEditLayer from "./MockupEditLayer.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
 import MockupEmptyState from "./MockupEmptyState.vue";
 import MockupHistoryPanel from "./MockupHistoryPanel.vue";
@@ -69,10 +69,9 @@ import MockupToolbar from "./MockupToolbar.vue";
  * else takes it, goes back to it; each page opened is a new entry of the
  * browser's history. A page fits the canvas's width until it is zoomed, with
  * Ctrl or ⌘ and the wheel, a pinch, or the toolbar, around the pointer; it
- * never pans sideways. The toolbar's Hand drags the page's scroll, or the
- * Overview's camera, as Space held does on the Overview, and keeps clicks from picking anything;
- * the tool stays when the canvas switches between them. Preview hands every
- * click to the page (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
+ * never pans sideways. The toolbar's Hand drags the view and picks nothing
+ * (`useMockupViewerTool`). Preview hands every click to the page
+ * (`useMockupToolModes`). The top bar's Database switch puts the DB explorer
  * over the canvas. The sidebar's Modules button opens the module store. A
  * module with tenancy, such as `saas`, puts the mockup in SaaS mode, on the
  * first tenant until another is picked. Export PDF prints the mockup as
@@ -398,19 +397,10 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           ref="canvas"
           tabindex="-1"
           class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
-          :class="
-            viewerTool.isHand.value &&
-            (viewerTool.isDragging.value
-              ? 'cursor-grabbing select-none'
-              : 'cursor-grab')
-          "
+          v-bind="viewerTool.canvasBindings.value"
           :style="dotGridStyle()"
           data-dms-mockup-canvas
           @click="viewerTool.isHand.value || onCanvasClick($event)"
-          @pointerdown="viewerTool.scrollDrag.down"
-          @pointermove="viewerTool.scrollDrag.move"
-          @pointerup="viewerTool.scrollDrag.up"
-          @pointercancel="viewerTool.scrollDrag.up"
         >
           <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
           <div v-show="pages.length" class="mx-auto" :style="boxStyle">
@@ -446,39 +436,11 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
                 :title="t('dms.mockup.frame_title')"
                 :style="previewStyle"
               />
-              <MockupEditOverlay
+              <MockupEditLayer
                 v-if="spec && !isReadOnly && !isPreviewing && !isVirtual"
-                :selected="
-                  locks.blocker.value ? undefined : editing.selected.value
-                "
-                :can-move-up="editing.canMoveUp.value"
-                :can-move-down="editing.canMoveDown.value"
-                :is-dragging="!!editing.drag.value"
-                :is-placing="!!editing.placing.value"
-                :drop-line="editing.drop.value?.line"
-                :text="editing.text.value"
+                :editing="editing"
+                :is-blocked="!!locks.blocker.value"
                 :scale="scale"
-                @move-up="editing.moveBy(-1)"
-                @move-down="editing.moveBy(1)"
-                @duplicate="editing.duplicate"
-                @remove="editing.remove"
-                @drag-start="
-                  editing.drag.value = editing.selection.value
-                    ? {
-                        kind: 'move',
-                        pointer: editing.selection.value,
-                        type: editing.selected.value?.label ?? '',
-                      }
-                    : undefined
-                "
-                @drag-end="editing.drag.value = undefined"
-                @drag-over="editing.dragOver"
-                @drag-leave="editing.drop.value = undefined"
-                @drop="editing.dropAt"
-                @place-hover="editing.hoverPlacing"
-                @place="editing.placeAt"
-                @text-commit="editing.commitText"
-                @text-cancel="editing.text.value = undefined"
               />
               <MockupPinLayer
                 v-if="currentPage && !isVirtual && !isOverview"
