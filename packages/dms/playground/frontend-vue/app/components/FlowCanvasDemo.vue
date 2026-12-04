@@ -200,7 +200,7 @@ function cycleGrid() {
           size="sm"
           variant="ghost"
           color="neutral"
-          icon="i-ph-plus"
+          icon="i-ph-selection-plus"
           class="rounded-full"
           aria-label="Add node"
           @click="addNode"
