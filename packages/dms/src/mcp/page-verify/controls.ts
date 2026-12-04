@@ -3,8 +3,12 @@ import type { BrowserContext, Locator, Page, Route } from "./playwright";
 /** The region every dashboard layout draws the page in. */
 export const CONTENT = "[data-dms-page-content]";
 const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
-/** Writes a page makes to stay signed in and live, which change no data. */
-const HARMLESS_WRITES = [/\/api\/realtime\//, /\/api\/_auth\//];
+/** Writes a page makes to stay signed in and live, which change no data: the mockup viewer follows its mockup on a feed of the realtime session. */
+const HARMLESS_WRITES = [
+  /\/api\/realtime\//,
+  /\/api\/_auth\//,
+  /\/api\/mockup\/(?:[^/]+\/events|events\/created)\/feed$/,
+];
 export const REACTION_TIMEOUT_MS = 3_000;
 export const CLICK_TIMEOUT_MS = 5_000;
 export const NAME_CHARS = 80;
