@@ -2,7 +2,9 @@ import {
   computed,
   shallowRef,
   toValue,
+  unref,
   type ComputedRef,
+  type MaybeRef,
   type MaybeRefOrGetter,
 } from "vue";
 import { useEventListener } from "@vueuse/core";
@@ -35,10 +37,10 @@ export interface CanvasInputOptions {
   pansItself?: boolean;
   /** Whether the keys are read, Space included: false for a canvas whose owner has a key handler of its own. Default true. */
   hasKeys?: boolean;
-  /** What ⌘Z does; the key is left alone without it. */
-  onUndo?: () => void;
-  /** What ⌘⇧Z and Ctrl+Y do; the key is left alone without it. */
-  onRedo?: () => void;
+  /** What ⌘Z does; the key is left alone while there is none. Read at every key press, so a ref may hold it back until the owner has a history. */
+  onUndo?: MaybeRef<(() => void) | undefined>;
+  /** What ⌘⇧Z and Ctrl+Y do; the key is left alone while there is none. Read at every key press. */
+  onRedo?: MaybeRef<(() => void) | undefined>;
 }
 
 /** What the input handler lets the canvas show. */
@@ -137,6 +139,7 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
       (event.button === 0 && tool.isHand.value);
     if (!isPan) return;
     event.preventDefault();
+    element.focus({ preventScroll: true });
     element.setPointerCapture?.(event.pointerId);
     drag.value = {
       pointerId: event.pointerId,
@@ -156,14 +159,14 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
     if (drag.value?.pointerId === event.pointerId) drag.value = undefined;
   }
 
-  const actions: Record<CanvasKeyId, (() => void) | undefined> = {
+  const actions = (): Record<CanvasKeyId, (() => void) | undefined> => ({
     pointer_tool: () => tool.choose("pointer"),
     hand_tool: () => tool.choose("hand"),
     fit_all: () => camera.fit(),
     reset_zoom: () => camera.reset(),
-    undo: options.onUndo,
-    redo: options.onRedo,
-  };
+    undo: unref(options.onUndo),
+    redo: unref(options.onRedo),
+  });
 
   function onKeydown(event: KeyboardEvent): void {
     if (options.hasKeys === false) return;
@@ -174,8 +177,9 @@ export function useCanvasInput(options: CanvasInputOptions): CanvasInput {
       return;
     }
     if (isFieldKey(event.target)) return;
+    const table = actions();
     const act = matchCanvasKeys(event)
-      .map((id) => actions[id])
+      .map((id) => table[id])
       .find((candidate) => candidate !== undefined);
     if (!act) return;
     event.preventDefault();

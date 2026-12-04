@@ -2,6 +2,7 @@
 import { computed, shallowRef, useTemplateRef } from "vue";
 import type { CanvasCamera, CanvasView, ViewportSize } from "./canvasCamera";
 import {
+  MINIMAP_SIZE,
   minimapLayout,
   minimapToWorld,
   panToCenter,
@@ -27,15 +28,23 @@ const props = withDefaults(
     /** The size of the minimap, in CSS pixels. */
     size?: ViewportSize;
   }>(),
-  { size: () => ({ width: 200, height: 140 }) },
+  { size: () => MINIMAP_SIZE },
 );
 
 const { t } = useI18n();
 const surface = useTemplateRef<SVGSVGElement>("surface");
 const dragging = shallowRef<number>();
+/** The view a drag began from, which the minimap keeps its extent for until the pointer is up. */
+const dragStart = shallowRef<CanvasView>();
 
 const layout = computed(() =>
-  minimapLayout(props.frames, props.view, props.viewport, props.size),
+  minimapLayout(
+    props.frames,
+    props.view,
+    props.viewport,
+    props.size,
+    dragStart.value,
+  ),
 );
 
 function centerOn(event: PointerEvent): void {
@@ -57,6 +66,7 @@ function onPointerDown(event: PointerEvent): void {
   event.preventDefault();
   surface.value?.setPointerCapture?.(event.pointerId);
   dragging.value = event.pointerId;
+  dragStart.value = props.view;
   centerOn(event);
 }
 
@@ -65,7 +75,9 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerEnd(event: PointerEvent): void {
-  if (dragging.value === event.pointerId) dragging.value = undefined;
+  if (dragging.value !== event.pointerId) return;
+  dragging.value = undefined;
+  dragStart.value = undefined;
 }
 </script>
 

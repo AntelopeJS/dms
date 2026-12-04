@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createApp, h, nextTick, type App } from "vue";
+import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CanvasMinimap from "../layers/dms-ui/app/components/flow-canvas/CanvasMinimap.vue";
 import {
@@ -198,5 +198,51 @@ describe("the minimap", () => {
       moveFor({ x: 130, y: 75 }).x,
       moveFor({ x: 130, y: 75 }).y,
     );
+  });
+  it("keeps the view where a held pointer put it while the canvas pans under it (fails when the minimap's extent follows the view during a drag, so the same pointer position drifts the view)", async () => {
+    vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+    const view = shallowRef<CanvasView>({ x: 0, y: 0, zoom: 0.3 });
+    app = createApp({
+      render: () =>
+        h(CanvasMinimap, {
+          frames: FRAMES,
+          view: view.value,
+          viewport: VIEWPORT,
+          camera: {
+            panBy: (dx: number, dy: number) => {
+              view.value = {
+                ...view.value,
+                x: view.value.x + dx,
+                y: view.value.y + dy,
+              };
+            },
+          },
+          size: SIZE,
+        }),
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    app.mount(host);
+    await nextTick();
+    const surface = defined(host.querySelector<SVGSVGElement>("svg"));
+    surface.getBoundingClientRect = () => new DOMRect(30, 40, 200, 140);
+    const press = async (type: string) => {
+      const event = new MouseEvent(type, {
+        clientX: 30 + 130,
+        clientY: 40 + 70,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "pointerId", { value: 1 });
+      surface.dispatchEvent(event);
+      await nextTick();
+    };
+
+    await press("pointerdown");
+    const placed = view.value;
+    for (let move = 0; move < 4; move += 1) await press("pointermove");
+
+    expect(view.value.x).toBeCloseTo(placed.x);
+    expect(view.value.y).toBeCloseTo(placed.y);
   });
 });

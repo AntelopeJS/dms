@@ -19,6 +19,9 @@ export interface MinimapFrame {
   rect: MinimapRect;
 }
 
+/** The minimap's outer size in CSS pixels, border included, which every canvas draws it at. */
+export const MINIMAP_SIZE: ViewportSize = { width: 200, height: 140 };
+
 /** The room kept between the minimap's edge and what it draws, in minimap pixels. */
 export const MINIMAP_PADDING_PX = 8;
 
@@ -57,16 +60,23 @@ function visibleWorld(view: CanvasView, viewport: ViewportSize): MinimapRect {
  * Lays the frames and the canvas's view out on a minimap of `size`: every
  * frame and the view, together, scaled to fit it with
  * {@link MINIMAP_PADDING_PX} around and centred, so the view stays on the
- * minimap however far the canvas is panned from its frames.
+ * minimap however far the canvas is panned from its frames. The extent takes
+ * the view of `extentView`, the canvas's own by default: a drag holds the view
+ * it began from, so the same pointer position keeps naming the same world
+ * point while the canvas pans under it.
  */
 export function minimapLayout(
   frames: readonly MinimapFrame[],
   view: CanvasView,
   viewport: ViewportSize,
   size: ViewportSize,
+  extentView: CanvasView = view,
 ): MinimapLayout {
   const seen = visibleWorld(view, viewport);
-  const extent = union([seen, ...frames.map(({ rect }) => rect)]);
+  const extent = union([
+    visibleWorld(extentView, viewport),
+    ...frames.map(({ rect }) => rect),
+  ]);
   const room = {
     width: Math.max(1, size.width - MINIMAP_PADDING_PX * 2),
     height: Math.max(1, size.height - MINIMAP_PADDING_PX * 2),

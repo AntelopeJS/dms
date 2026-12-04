@@ -83,6 +83,18 @@ describe("the chrome of a flow canvas", () => {
     ).not.toBeNull();
   });
 
+  it("draws the bottom-center slot as a panel while the controls are off, so a consumer's own toolbar stays (fails when bottom-center is dropped with the toolbar off)", async () => {
+    const { host } = await mount({
+      props: { controls: false },
+      slots: ["bottom-center"],
+    });
+
+    expect(
+      find(host, "[data-test-bottom-center]").closest(".vue-flow__panel"),
+    ).not.toBeNull();
+    expect(host.querySelector("[data-dms-canvas-toolbar]")).toBeNull();
+  });
+
   it("shows undo and redo only when the owner gives a history, and emits them (fails when they always show or never reach the owner)", async () => {
     const plain = await mount();
     expect(plain.host.querySelector("[data-dms-canvas-undo]")).toBeNull();
@@ -225,6 +237,23 @@ describe("the keys of a flow canvas", () => {
     expect(undo).not.toHaveBeenCalled();
   });
 
+  it("leaves ⌘Z and ⌘⇧Z alone when the owner gives no history, so its own handler gets them (fails when the canvas prevents the key with canUndo unset)", async () => {
+    const { canvasRoot } = await mount();
+
+    const undo = press(canvasRoot, { key: "z", code: "KeyZ", metaKey: true });
+    const redo = press(canvasRoot, {
+      key: "z",
+      code: "KeyZ",
+      metaKey: true,
+      shiftKey: true,
+    });
+
+    expect([undo.defaultPrevented, redo.defaultPrevented]).toEqual([
+      false,
+      false,
+    ]);
+  });
+
   it("takes no key typed in a field (fails when H in a name field switches the tool)", async () => {
     const { host, canvasRoot } = await mount();
     const field = document.createElement("input");
@@ -293,6 +322,24 @@ describe("a drag on the pane of a flow canvas", () => {
 
   it("does not move the view with Select, the default tool (fails when a left drag pans with Select)", async () => {
     expect(await dragged(() => undefined)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("lets the consumer's pan-on-drag decide the Select drag, and the Hand pan anyway (fails when the canvas overwrites the consumer's value)", async () => {
+    const open = await mount({ props: { panOnDrag: true } });
+    await flush();
+    const before = open.harness.camera();
+    await drag(find(open.host, ".vue-flow__viewport"), 0, 300, 80);
+    await flush();
+    expect(open.harness.camera().x - before.x).toBe(80);
+    open.harness.unmount();
+
+    const shut = await mount({ props: { panOnDrag: false } });
+    find(shut.host, HAND_TOOL).click();
+    await flush();
+    const rest = shut.harness.camera();
+    await drag(find(shut.host, ".vue-flow__viewport"), 0, 300, 80);
+    await flush();
+    expect(shut.harness.camera().x - rest.x).toBe(80);
   });
 
   it("moves the view with the middle button whatever the tool (fails when only the Hand pans on a middle drag)", async () => {

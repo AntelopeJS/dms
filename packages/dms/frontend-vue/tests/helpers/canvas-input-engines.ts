@@ -62,7 +62,12 @@ export interface MountedFlowCanvas extends MountedCanvas {
 
 /** What a test sets on the canvas, with the Vue Flow attributes it passes through. */
 type FlowCanvasProps = Partial<InstanceType<typeof FlowCanvas>["$props"]> &
-  Readonly<{ minZoom?: number; maxZoom?: number; nodesDraggable?: boolean }>;
+  Readonly<{
+    minZoom?: number;
+    maxZoom?: number;
+    nodesDraggable?: boolean;
+    panOnDrag?: boolean;
+  }>;
 
 /** The slots a test fills, each with a marker element. */
 type FlowCanvasSlot = "toolbar" | "bottom-center" | "bottom-left";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createApp, defineComponent, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useMockupViewerTool } from "../layers/dms-ui/app/build/composables/block-preview/useMockupViewerTool";
+import { useMockupViewerTool } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupViewerTool";
 import { matchShortcuts } from "../layers/dms-ui/app/entries/utils/mockupShortcuts";
 import { defined } from "./helpers/defined";
 import {

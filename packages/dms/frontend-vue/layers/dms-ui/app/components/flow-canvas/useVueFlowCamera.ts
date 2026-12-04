@@ -9,7 +9,7 @@ import {
 } from "./canvasCamera";
 
 /** The padding and the ceiling of the fit, which opens a small graph at its true size. */
-const FIT_OPTIONS = { maxZoom: 1, padding: 0.15 } as const;
+export const FLOW_FIT_OPTIONS = { maxZoom: 1, padding: 0.15 } as const;
 
 /**
  * The camera of a Vue Flow canvas, which the shared input handler and the
@@ -64,7 +64,7 @@ export function useVueFlowCamera(store: VueFlowStore): CanvasCamera {
     step: (direction) =>
       zoomAround(view().zoom * ZOOM_STEP ** direction, middle()),
     fit: () => {
-      void store.fitView(FIT_OPTIONS).catch(() => undefined);
+      void store.fitView(FLOW_FIT_OPTIONS).catch(() => undefined);
     },
     reset: () => zoomAround(1, middle()),
   };

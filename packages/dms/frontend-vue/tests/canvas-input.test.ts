@@ -320,6 +320,16 @@ describe("dragging the view", () => {
     ]);
   });
 
+  it("focuses the canvas when a drag begins, so the keys of the page read there after it (fails when a Hand drag leaves the focus where it was)", async () => {
+    const { surface, tool } = await mountCanvas();
+    tool.choose("hand");
+    expect(document.activeElement).not.toBe(surface);
+
+    pointer(surface, "pointerdown", { button: 0, clientX: 0, clientY: 0 });
+
+    expect(document.activeElement).toBe(surface);
+  });
+
   it("binds no drag for an engine that pans itself (fails when Vue Flow would pan twice)", async () => {
     const { surface, camera, tool } = await mountCanvas({ pansItself: true });
     tool.choose("hand");
@@ -389,6 +399,39 @@ describe("the keys", () => {
     expect(
       key(withoutOwner, { key: "z", metaKey: true }).defaultPrevented,
     ).toBe(false);
+  });
+
+  it("read the owner's undo at every press, so a history that comes later is taken from then on (fails when the owner's undo is read once at setup)", async () => {
+    const undo = ref<(() => void) | undefined>();
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp({
+      setup() {
+        const target = ref<HTMLElement>();
+        useCanvasInput({
+          target,
+          camera: recordingCamera(),
+          tool: useCanvasTool(),
+          onUndo: undo,
+        });
+        return () => h("div", { ref: target, tabindex: 0 });
+      },
+    });
+    apps.push(app);
+    app.mount(host);
+    await nextTick();
+    const surface = defined(host.querySelector<HTMLElement>("div"));
+
+    const before = key(surface, { key: "z", metaKey: true });
+    const called = vi.fn<() => void>();
+    undo.value = called;
+    const after = key(surface, { key: "z", metaKey: true });
+
+    expect([before.defaultPrevented, after.defaultPrevented]).toEqual([
+      false,
+      true,
+    ]);
+    expect(called).toHaveBeenCalledOnce();
   });
 
   it("are not read at all for a canvas whose owner has its own handler (fails when hasKeys false still switches the tool or holds Space)", async () => {

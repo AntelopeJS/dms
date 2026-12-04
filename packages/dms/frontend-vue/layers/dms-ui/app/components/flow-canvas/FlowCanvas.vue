@@ -13,28 +13,30 @@ import {
 import { MiniMap } from "@vue-flow/minimap";
 import type { Component } from "vue";
 import { computed, ref, useAttrs, useId, useSlots } from "vue";
-import { isString } from "#dms-core/app/utils/type-check";
+import { isBoolean, isNumber, isString } from "#dms-core/app/utils/type-check";
 import { DOT_GRID } from "../../build/utils/dotGrid";
 import { CANVAS_ZOOM } from "./canvasCamera";
 import { isControlKey, isFieldKey } from "./canvasKeys";
+import { MINIMAP_SIZE } from "./canvasMinimap";
 import CanvasToolbar from "./CanvasToolbar.vue";
 import { useCanvasInput } from "./useCanvasInput";
 import { useCanvasTool, type CanvasToolName } from "./useCanvasTool";
 import { useVueFlowCamera } from "./useVueFlowCamera";
 
 const MIDDLE_AND_RIGHT_BUTTONS = [1, 2];
+const MINIMAP_BORDER_PX = 1;
 const ZOOM_RESET_LEVEL = 1;
 const DEFAULT_DELETE_KEYS: readonly string[] = ["Delete", "Backspace"];
-const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
-/** The slots Vue Flow never receives: the default one is placed by the template, the others belong to the toolbar. */
-const UNFORWARDED_SLOTS = new Set(["default", "toolbar", "bottom-center"]);
+/** The slots Vue Flow never receives: the default one is placed by the template, `toolbar` belongs to the toolbar. */
+const UNFORWARDED_SLOTS = new Set(["default", "toolbar"]);
 
 const PANEL_POSITIONS: readonly PanelPosition[] = [
   PanelPosition.TopLeft,
   PanelPosition.TopCenter,
   PanelPosition.TopRight,
   PanelPosition.BottomLeft,
+  PanelPosition.BottomCenter,
   PanelPosition.BottomRight,
 ];
 
@@ -67,9 +69,11 @@ interface DeleteAffordance {
  * and its zoom bounds default to the shared ones.
  *
  * Slots: `top-left`, `top-center`, `top-right`, `bottom-left` and
- * `bottom-right` are Vue Flow panels. `bottom-center` is the toolbar's and is
- * not rendered: the `toolbar` slot adds the view's own controls to it. Every
- * other slot is Vue Flow's (`node-<type>`, `edge-<type>`, the default one).
+ * `bottom-right` are Vue Flow panels. `bottom-center` is one too, while
+ * `controls` is off: with it on, the toolbar takes that place, and the
+ * `toolbar` slot adds the view's own controls to it. Every other slot is Vue
+ * Flow's (`node-<type>`, `edge-<type>`, the default one). With the Select
+ * tool, a `pan-on-drag` the consumer passes decides which buttons pan.
  */
 interface Props {
   /** Flow nodes (forwarded to VueFlow; kept in sync by its store). */
@@ -160,17 +164,28 @@ const root = ref<HTMLElement>();
 const canvasTool = useCanvasTool();
 const camera = useVueFlowCamera(flow);
 
+const undoKey = computed(() =>
+  props.canUndo === undefined
+    ? undefined
+    : () => {
+        if (props.canUndo) emit("undo");
+      },
+);
+const redoKey = computed(() =>
+  props.canRedo === undefined
+    ? undefined
+    : () => {
+        if (props.canRedo) emit("redo");
+      },
+);
+
 useCanvasInput({
   target: root,
   camera,
   tool: canvasTool,
   pansItself: true,
-  onUndo: () => {
-    if (props.canUndo === true) emit("undo");
-  },
-  onRedo: () => {
-    if (props.canRedo === true) emit("redo");
-  },
+  onUndo: undoKey,
+  onRedo: redoKey,
 });
 
 /** Vue Flow's pane is not focusable, so a press on the canvas focuses its root, where the keys are read. */
@@ -186,8 +201,15 @@ function chooseTool(next: CanvasToolName | undefined): void {
 const hasFixedNodes = computed(
   () => attrs.nodesDraggable === false || attrs["nodes-draggable"] === false,
 );
+const consumerPanOnDrag = computed(() => {
+  const given = attrs.panOnDrag ?? attrs["pan-on-drag"];
+  if (isBoolean(given)) return given;
+  return Array.isArray(given) && given.every(isNumber) ? given : undefined;
+});
 const panOnDrag = computed(() =>
-  canvasTool.isHand.value ? true : MIDDLE_AND_RIGHT_BUTTONS,
+  canvasTool.isHand.value
+    ? true
+    : (consumerPanOnDrag.value ?? MIDDLE_AND_RIGHT_BUTTONS),
 );
 const nodesDraggable = computed(
   () => !canvasTool.isHand.value && !hasFixedNodes.value,
@@ -199,7 +221,11 @@ const isPanelSlot = (name: string): name is PanelPosition => {
 };
 
 const activePanelPositions = computed(() =>
-  PANEL_POSITIONS.filter((position) => slots[position]),
+  PANEL_POSITIONS.filter(
+    (position) =>
+      slots[position] &&
+      (position !== PanelPosition.BottomCenter || !props.controls),
+  ),
 );
 
 const forwardedSlotNames = computed(() =>
@@ -248,14 +274,9 @@ function deleteSelection() {
   emitDelete(flow.getSelectedNodes.value.map((node) => node.id));
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return EDITABLE_TAGS.has(target.tagName) || target.isContentEditable;
-}
-
 function onKeydown(event: KeyboardEvent) {
   if (!deleteKeys.value.has(event.key)) return;
-  if (isEditableTarget(event.target)) return;
+  if (isFieldKey(event.target)) return;
   if (!flow.getSelectedNodes.value.length) return;
   event.preventDefault();
   deleteSelection();
@@ -327,6 +348,8 @@ defineExpose(flow);
 
       <MiniMap
         v-if="minimap"
+        :width="MINIMAP_SIZE.width - MINIMAP_BORDER_PX * 2"
+        :height="MINIMAP_SIZE.height - MINIMAP_BORDER_PX * 2"
         pannable
         :zoomable="false"
         data-dms-canvas-chrome
@@ -445,8 +468,6 @@ defineExpose(flow);
   stroke-width: 2;
 }
 
-/* Minimap on the card surface, drawn like the shared one: a rectangle for
-   each node, and the viewport as a window in the primary accent. */
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
   border: 1px solid var(--ui-border);
@@ -477,7 +498,11 @@ defineExpose(flow);
 
 /* Panels (toolbar/inspector slots) inherit the app typography. */
 .dms-flow-canvas .vue-flow__panel {
-  margin: 12px;
+  margin: 16px;
+}
+
+.dms-flow-canvas .vue-flow__panel.center {
+  margin-inline: 0;
 }
 
 /* Delete affordance: a screen-space overlay (pointer-events pass through so
