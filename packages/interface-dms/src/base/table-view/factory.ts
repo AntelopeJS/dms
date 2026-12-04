@@ -7,9 +7,11 @@ import { StampUploadFieldTokens } from "../../uploads";
 import type { FormBuilder } from "../form-types";
 import { applyArchiveModeDefaultRules } from "../helpers/archive-mode-helpers";
 import { type TableViewAccess, TableViewMeta } from "./meta";
-import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
+import {
+  TABLE_VIEW_COMPONENT_NAME,
+  UNTITLED_TABLE_VIEW_NAME,
+} from "./internal/options";
 import { assertArchiveFieldFilter } from "./internal/archive-filter";
-import { declareDefaultCaption } from "./internal/default-caption";
 import type { TableViewOptions, TableViewOptionsSerialized } from "./options";
 import { resourceForm, stampAttachmentFields } from "./internal/resource-form";
 import { TableViewRoutes } from "./routes";
@@ -152,7 +154,7 @@ export function TableView<T extends ControllerClass>(
   builder
     .options(served.options)
     .meta({
-      name: options.caption || "TableView",
+      name: options.caption || UNTITLED_TABLE_VIEW_NAME,
       icon: "i-ph-table",
     })
     .onCreated((parentPage) => {
@@ -221,9 +223,7 @@ function buildTableViewForms<T extends ControllerClass>(
 /**
  * Record a table view on its controller. The writing one's options and rules,
  * archive-mode defaults included, are the ones the data routes apply to every
- * write; a read-only one's options stand in only while none writes. It is
- * recorded with the pages too, so the one that mounts it can count it and give
- * a captionless one its title.
+ * write; a read-only one's options stand in only while none writes.
  */
 function recordTableView<T extends ControllerClass>(
   meta: TableViewMeta,
@@ -231,7 +231,6 @@ function recordTableView<T extends ControllerClass>(
   access: TableViewAccess,
   options: TableViewOptions<InstanceType<T>>,
 ): void {
-  declareDefaultCaption(builder, options.caption);
   meta.addComponentBuilder(builder, access);
   if (access === "write") {
     meta.setControllerRowActionRules(options.rowActions ?? {});

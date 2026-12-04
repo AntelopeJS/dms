@@ -1,70 +1,114 @@
-import type { Component } from "../../component";
-import { childAccess } from "./component-tree";
-import { getDeclaredComponentChildren } from "./component-target";
+import {
+  TABLE_VIEW_COMPONENT_NAME,
+  UNTITLED_TABLE_VIEW_NAME,
+} from "../../component-options/internal/page-layout";
+import type {
+  ChildSerialized,
+  Component,
+  ComponentInfoSerialized,
+} from "../../component";
+import { isObject, isString } from "../../utils/internal/type-check";
+import { getDeclaredComponentInfo } from "./component-target";
+import { collectComponentTree } from "./component-tree";
 
 /**
- * Sets or clears the caption a table view takes from its page. Handed the
- * page's title when the table is the only one on its page, `undefined`
- * otherwise.
- */
-type AdoptPageTitle = (title: string | undefined) => void;
-
-/**
- * Every table view a factory built. One that declares its own caption has no
- * `adopt`, so it counts toward its page's tables without taking a title.
- */
-const declaredTableViews = new WeakMap<Component, { adopt?: AdoptPageTitle }>();
-
-/**
- * Record a table view, so the page that mounts it counts it among its tables.
- *
- * @param adopt Given only when the table declares no caption: sets the
- * caption and the name the roles editor lists the table under.
+ * The page title one registration gives the table views that declare no
+ * caption, by the permission id of the position each one holds.
  *
  * @internal
  */
-export function declareTableView(
-  component: Component,
-  adopt?: AdoptPageTitle,
-): void {
-  declaredTableViews.set(component, { adopt });
+export type TableViewTitles = ReadonlyMap<string, string>;
+
+/** No table view of the page takes its title. */
+export const NO_TABLE_VIEW_TITLES: TableViewTitles = new Map();
+
+function declaresCaption(component: Component): boolean {
+  const { options } = getDeclaredComponentInfo(component);
+  return isObject(options) && "caption" in options && isString(options.caption);
 }
 
-function collectTableViews(
-  component: Component,
-  found: Component[],
-  ancestors: Set<Component>,
-): void {
-  if (ancestors.has(component)) return;
-  if (declaredTableViews.has(component)) found.push(component);
-  ancestors.add(component);
-  for (const child of getDeclaredComponentChildren(component)) {
-    if (childAccess(component, child.id) === "own") {
-      collectTableViews(child.component, found, ancestors);
-    }
-  }
-  ancestors.delete(component);
+function isTableView(component: Component): boolean {
+  return (
+    getDeclaredComponentInfo(component).componentName ===
+    TABLE_VIEW_COMPONENT_NAME
+  );
 }
 
 /**
- * Give the only table view of a page, nested containers included, the page's
- * title as its caption when it declares none; give every table of a page with
- * two or more none. Runs when the page registers, before its components'
- * permissions are registered, so the caption served and the name the roles
- * editor lists agree. A table opts out with `caption: ""`.
+ * The titles one registration of a page gives its table views: the page's
+ * title to its only table view, nested containers included, when that table
+ * declares no caption, and nothing when the page carries two or more. A caption
+ * a table declares, `""` included, is never replaced. Resolved from the
+ * components the page holds as it registers, so a table view shared by several
+ * pages takes the title of each one it is served on.
+ *
+ * @param roots The page's components by key.
+ * @param permissionId The permission id a root component's key stands for.
+ * @param title The page's `displayName`.
  *
  * @internal
  */
-export function applyTableViewCaptions(
-  components: Record<string, Component>,
+export function resolveTableViewTitles(
+  roots: Record<string, Component>,
+  permissionId: (key: string) => string,
   title: string | undefined,
-): void {
-  const tables: Component[] = [];
-  for (const component of Object.values(components)) {
-    collectTableViews(component, tables, new Set());
+): TableViewTitles {
+  const tables = Object.entries(roots).flatMap(([key, root]) =>
+    collectComponentTree(root, permissionId(key)).filter(
+      (node) => node.access === "own" && isTableView(node.component),
+    ),
+  );
+  const only = tables.length === 1 ? tables[0] : undefined;
+  if (!title || !only || declaresCaption(only.component)) {
+    return NO_TABLE_VIEW_TITLES;
   }
-  const adopted = tables.length === 1 && title ? title : undefined;
-  for (const table of tables) {
-    declaredTableViews.get(table)?.adopt?.(adopted);
-  }
+  return new Map([[only.permissionId, title]]);
+}
+
+/**
+ * The name the roles editor lists a component under at a position: the page
+ * title for a table view that takes it and has no name of its own.
+ *
+ * @internal
+ */
+export function titledName(
+  titles: TableViewTitles,
+  permissionId: string,
+  component: Component,
+): string {
+  const title = titles.get(permissionId);
+  return title !== undefined &&
+    component.metadata.name === UNTITLED_TABLE_VIEW_NAME
+    ? title
+    : component.metadata.name;
+}
+
+/**
+ * The serialization of a page component with each table view that takes the
+ * page's title carrying it as its caption. Copies what it changes: the
+ * serialization of a component shared with other pages is never written to.
+ *
+ * @param permissionId The permission id of the position `component` holds.
+ *
+ * @internal
+ */
+export function withTableViewTitles(
+  component: ComponentInfoSerialized,
+  permissionId: string,
+  titles: TableViewTitles,
+): ComponentInfoSerialized {
+  if (titles.size === 0) return component;
+  const children = component.children?.map((child): ChildSerialized => ({
+    ...child,
+    component: withTableViewTitles(
+      child.component,
+      `${permissionId}.${child.id}`,
+      titles,
+    ),
+  }));
+  const titled = children ? { ...component, children } : component;
+  const title = titles.get(permissionId);
+  if (title === undefined) return titled;
+  const declared = isObject(component.options) ? component.options : undefined;
+  return { ...titled, options: { ...declared, caption: title } };
 }

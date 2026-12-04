@@ -10,7 +10,10 @@ import {
   serializeTableViewDisplays,
 } from "./internal/factory-helpers";
 import type { ColumnOptions } from "./meta";
-import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
+import {
+  TABLE_VIEW_COMPONENT_NAME,
+  UNTITLED_TABLE_VIEW_NAME,
+} from "./internal/options";
 import type {
   TableViewFooterOptions,
   TableViewOptions,
@@ -23,7 +26,6 @@ import {
 } from "./internal/request-filter";
 import { resolveTableViewTabs, serializeTableViewTabs } from "./internal/tabs";
 import { registerTableViewCustomTopics } from "./internal/realtime";
-import { declareDefaultCaption } from "./internal/default-caption";
 import { serializeEmptyStates } from "./internal/footer";
 import {
   assertTabTargets,
@@ -343,7 +345,6 @@ export function tableViewFromSource(
     { columns: options.columns },
     options.expandable,
   );
-  declareDefaultCaption(builder, options.caption);
   return builder
     .options({
       ...config,
@@ -379,7 +380,10 @@ export function tableViewFromSource(
       liveHold: options.liveHold,
       formComponents: {},
     })
-    .meta({ name: options.caption || "TableView", icon: "i-ph-table" })
+    .meta({
+      name: options.caption || UNTITLED_TABLE_VIEW_NAME,
+      icon: "i-ph-table",
+    })
     .onCreated((parentPage) => {
       const parentInfo = parentPage.pageInfo;
       if (!parentInfo) return;

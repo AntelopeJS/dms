@@ -19,6 +19,20 @@ export interface ResolvedComponentTarget {
 }
 
 /**
+ * Read the info a component declares synchronously during page registration;
+ * empty for one built from a promise.
+ *
+ * @internal
+ */
+export function getDeclaredComponentInfo(
+  component: Component,
+): Partial<Awaited<Component["componentInfo"]>> {
+  const info: Partial<Awaited<Component["componentInfo"]>> &
+    Partial<Promise<unknown>> = component.componentInfo;
+  return !info || isFunction(info.then) ? {} : info;
+}
+
+/**
  * Read children that are available synchronously during page registration.
  *
  * @internal
@@ -26,10 +40,7 @@ export interface ResolvedComponentTarget {
 export function getDeclaredComponentChildren(
   component: Component,
 ): BaseComponentChild[] {
-  const info: Partial<Awaited<Component["componentInfo"]>> &
-    Partial<Promise<unknown>> = component.componentInfo;
-  if (!info || isFunction(info.then)) return [];
-  return info.children ?? [];
+  return getDeclaredComponentInfo(component).children ?? [];
 }
 
 function targetParts(target: ComponentTargetInput): ComponentTarget {

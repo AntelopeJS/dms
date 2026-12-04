@@ -12,7 +12,13 @@ import { takenComponentKeys } from "./metadata-extensions";
 import { metadataOwner } from "./metadata-owner";
 import { registerPagePermission } from "./metadata-registration";
 import { pageMetadataByFullId } from "./registry";
-import { applyTableViewCaptions } from "./table-view-caption";
+import {
+  NO_TABLE_VIEW_TITLES,
+  resolveTableViewTitles,
+  type TableViewTitles,
+  titledName,
+  withTableViewTitles,
+} from "./table-view-caption";
 
 export { HasPermission } from "../../permissions";
 export { ResolveComponentSlots } from "../../internal/component-slots";
@@ -127,20 +133,41 @@ export function registerPermission(page: PageMetadata, info: PageInfo): string {
   );
 }
 
+/** What each page's current registration gives its table views as a title. */
+const tableViewTitles = new WeakMap<PageMetadata, TableViewTitles>();
+
 /**
- * Prepare every component the page declares. A table view takes its page's
- * title first, so the permission each component registers carries the name
- * the page serves.
+ * Prepare every component the page declares. The page's title is resolved for
+ * its table views first, so the permission each component registers and the
+ * serialization it serves carry the same text, and only for this page: the
+ * components themselves are never written to.
  *
  * @internal
  */
 export function prepareOwnComponents(
   page: PageMetadata,
 ): Array<ReturnType<typeof prepareComponent>> {
-  applyTableViewCaptions(page.components, page.pageInfo?.displayName);
-  return Object.entries(page.components).map(([key, component]) =>
-    prepareComponent(page, component, key),
+  const owner = metadataOwner(page);
+  const titles = resolveTableViewTitles(
+    page.components,
+    (key) => owner.permissionId(key),
+    page.pageInfo?.displayName,
   );
+  tableViewTitles.set(page, titles);
+  return Object.entries(page.components).map(([key, component]) => {
+    const prepare = prepareComponent(page, component, key);
+    return async () => {
+      const prepared = await prepare();
+      return {
+        key: prepared.key,
+        serialized: withTableViewTitles(
+          prepared.serialized,
+          owner.permissionId(key),
+          titles,
+        ),
+      };
+    };
+  });
 }
 
 /** @internal */
@@ -173,6 +200,12 @@ export function registerComponentNode(
     registersComponentPermissions: () => owner.registersPermissions(),
     actionPermissions: (component) => owner.actions(component),
     notify: (node) => owner.notify(node),
+    title: ({ permissionId, component }) =>
+      titledName(
+        tableViewTitles.get(page) ?? NO_TABLE_VIEW_TITLES,
+        permissionId,
+        component,
+      ),
   });
 }
 
