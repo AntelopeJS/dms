@@ -66,9 +66,11 @@ export function readGroupOrder(
   const raw = reqCtx.url.searchParams.get(GROUP_ORDER_KEY);
   if (raw === null) return undefined;
   const field = params.sortKey;
-  if (
-    !(field && meta.fields[field]?.sortable && (!pluck || pluck.has(field)))
-  ) {
+  if (!(
+    field &&
+    meta.fields[field]?.sortable &&
+    (!pluck || pluck.has(field))
+  )) {
     throw new HTTPResult(HTTP_BAD_REQUEST, {
       message: "$dms.refusals.table.group_order_needs_sortable_field",
       params: { key: GROUP_ORDER_KEY },

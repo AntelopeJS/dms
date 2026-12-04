@@ -20,25 +20,45 @@ function after(events: ActivationEvent[], from: Activation = IDLE): Activation {
 
 describe("opening a page", () => {
   it("renders the scope it was opened with until the frame acknowledged that scope, then is drawn, and idle once the Overview shows again (fails when a page is drawn as it opens, or stays drawn under the Overview)", () => {
-    const opened = after([{ type: "open", scope: "orders", document: PAGE_DOCUMENT }]);
+    const opened = after([
+      { type: "open", scope: "orders", document: PAGE_DOCUMENT },
+    ]);
     const drawn = after([{ type: "drawn", scope: "orders" }], opened);
 
-    expect(opened).toEqual({ phase: "rendering", scope: "orders", document: PAGE_DOCUMENT });
-    expect(drawn).toEqual({ phase: "drawn", scope: "orders", document: PAGE_DOCUMENT });
+    expect(opened).toEqual({
+      phase: "rendering",
+      scope: "orders",
+      document: PAGE_DOCUMENT,
+    });
+    expect(drawn).toEqual({
+      phase: "drawn",
+      scope: "orders",
+      document: PAGE_DOCUMENT,
+    });
     expect(after([{ type: "close" }], drawn)).toEqual(IDLE);
     expect(after([{ type: "close" }], opened)).toEqual(IDLE);
   });
 
   it("leaves a scope that is already open as it is, so a render of the same page is no new fade (fails when every render starts the page over)", () => {
-    const rendering = after([{ type: "open", scope: "orders", document: PAGE_DOCUMENT }]);
+    const rendering = after([
+      { type: "open", scope: "orders", document: PAGE_DOCUMENT },
+    ]);
     const drawn = after([{ type: "drawn", scope: "orders" }], rendering);
 
-    expect(nextActivation(rendering, { type: "open", scope: "orders", document: PAGE_DOCUMENT })).toBe(
-      rendering,
-    );
-    expect(nextActivation(drawn, { type: "open", scope: "orders", document: PAGE_DOCUMENT })).toBe(
-      drawn,
-    );
+    expect(
+      nextActivation(rendering, {
+        type: "open",
+        scope: "orders",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toBe(rendering);
+    expect(
+      nextActivation(drawn, {
+        type: "open",
+        scope: "orders",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toBe(drawn);
   });
 
   it("opens another scope from a drawn page as a swap, so the page on screen stays until the new one is drawn (fails when a drawn page is sent to rendering and hidden as another opens)", () => {
@@ -47,13 +67,22 @@ describe("opening a page", () => {
       { type: "drawn", scope: "orders" },
     ]);
 
-    expect(nextActivation(drawn, { type: "open", scope: "stock", document: PAGE_DOCUMENT })).toEqual({
+    expect(
+      nextActivation(drawn, {
+        type: "open",
+        scope: "stock",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toEqual({
       phase: "swapping",
       scope: "stock",
       document: PAGE_DOCUMENT,
     });
   });
 
+});
+
+describe("swapping and reopening a page", () => {
   it("draws a swap on the acknowledgment of the new scope alone, and an acknowledgment of the page it replaces changes nothing (fails when the old page's late acknowledgment ends the swap)", () => {
     const swapping = after([
       { type: "open", scope: "orders", document: PAGE_DOCUMENT },
@@ -78,10 +107,20 @@ describe("opening a page", () => {
       { type: "open", scope: "stock", document: PAGE_DOCUMENT },
     ]);
 
-    expect(nextActivation(swapping, { type: "open", scope: "stock", document: PAGE_DOCUMENT })).toBe(
-      swapping,
-    );
-    expect(nextActivation(swapping, { type: "open", scope: "users", document: PAGE_DOCUMENT })).toEqual({
+    expect(
+      nextActivation(swapping, {
+        type: "open",
+        scope: "stock",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toBe(swapping);
+    expect(
+      nextActivation(swapping, {
+        type: "open",
+        scope: "users",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toEqual({
       phase: "swapping",
       scope: "users",
       document: PAGE_DOCUMENT,
@@ -95,7 +134,13 @@ describe("opening a page", () => {
       { type: "close" },
     ]);
 
-    expect(nextActivation(closed, { type: "open", scope: "stock", document: PAGE_DOCUMENT })).toEqual({
+    expect(
+      nextActivation(closed, {
+        type: "open",
+        scope: "stock",
+        document: PAGE_DOCUMENT,
+      }),
+    ).toEqual({
       phase: "rendering",
       scope: "stock",
       document: PAGE_DOCUMENT,
@@ -146,7 +191,11 @@ describe("opening a page", () => {
   });
 
   it("ignores an acknowledgment while nothing renders, so one that arrives late draws no page (fails when an acknowledgment turns the idle frame into a drawn one)", () => {
-    const drawn: Activation = { phase: "drawn", scope: "orders", document: PAGE_DOCUMENT };
+    const drawn: Activation = {
+      phase: "drawn",
+      scope: "orders",
+      document: PAGE_DOCUMENT,
+    };
 
     expect(nextActivation(IDLE, { type: "drawn", scope: "orders" })).toBe(IDLE);
     expect(nextActivation(drawn, { type: "drawn", scope: "stock" })).toBe(
