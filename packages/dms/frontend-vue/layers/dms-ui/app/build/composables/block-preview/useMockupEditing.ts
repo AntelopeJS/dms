@@ -105,7 +105,7 @@ export interface MockupEditing {
   settle: () => void;
   /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. */
   selectPath: (layoutPath: string, item?: BlockItemAddress) => void;
-  /** Selects the node at `pointer` alone, its selected item dropped even when it was already selected. */
+  /** Selects the node at `pointer` alone and reveals its panel, its selected item dropped even when it was already selected. */
   selectBlock: (pointer: string) => void;
   moveBy: (delta: number) => void;
   /** Selects the block `delta` places along its siblings; stays put at either end. */
@@ -518,6 +518,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     selectBlock: (pointer) => {
       selection.value = pointer;
       layout.selectItem(undefined);
+      options.onSelect?.();
     },
     ...nodeActions,
     ...placement,

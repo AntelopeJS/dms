@@ -43,10 +43,5 @@ export function useMockupPanelReveal(options: PanelRevealOptions) {
     panels.reveal("right");
   }
 
-  function selectFromPanel(pointer: string): void {
-    selection.value = pointer;
-    panels.reveal("right");
-  }
-
-  return { problems, focusProblem, selectFromPanel };
+  return { problems, focusProblem };
 }

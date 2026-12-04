@@ -56,14 +56,14 @@ import MockupViewerDialogs from "./MockupViewerDialogs.vue";
  * the assistant. The page is drawn by the real block preview in an iframe,
  * inside the sidebar of the mockup's pages; data wiring is never edited here,
  * but handed to the AI. A page converted from a live page reads its live
- * routes while Real data is on, the default; any other page reads its
- * fixtures alone. Only the open comments show on the current spec. The
+ * routes while Real data is on, the default; any other reads its
+ * fixtures alone. Only the open comments show on the spec. The
  * History panel lists the versions of the spec, with how many comments were
- * pinned on each; one picked is drawn read-only in place of the current
+ * pinned on each; one picked is drawn read-only in place of the open
  * spec, with the comments pinned on it, until the viewer goes back to it or
  * restores it. The Overview is the mockup's home, to look at and comment on,
  * never to edit: it shows while no page is open, and stays mounted, hidden,
- * while one is, so coming back to it boots nothing. The page's own frame
+ * while one is, so returning to it boots nothing. The page's own frame
  * boots once the Overview settled and stays; a page opened from the Overview
  * shows its capture until the frame drew it, and one opened from another
  * page keeps that page on screen until then (`useMockupViewerActivation`).
@@ -85,7 +85,7 @@ const props = defineProps<{
   name: string;
   initialWidth?: MockupWidth;
   initialData?: MockupDataMode;
-  /** The tenant SaaS mode starts on, when the page's query names one. */
+  /** The tenant SaaS mode starts on, as the page's query names it. */
   initialTenant?: string;
 }>();
 
@@ -248,7 +248,7 @@ const { isPreviewing, mode } = useMockupToolModes({
   focusCanvas: () => focusCanvas(),
 });
 
-/** The editing panels show on the current spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
+/** The editing panels show on the spec's page view alone: the Overview, Preview, a past version and a generated form page edit nothing. */
 const canEdit = computed(
   () =>
     !!spec.value &&
@@ -347,7 +347,7 @@ const {
     shortcuts.run(new KeyboardEvent("keydown", { key: "Escape" })),
 });
 
-const { problems, focusProblem, selectFromPanel } = useMockupPanelReveal({
+const { problems, focusProblem } = useMockupPanelReveal({
   panels,
   selection: editing.selection,
   issues,
@@ -414,12 +414,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @arm="editing.armPlacing"
           @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
           @drag-end="editing.drag.value = undefined"
-          @select="
-            (pointer) => (
-              editing.selectBlock(pointer),
-              selectFromPanel(pointer)
-            )
-          "
+          @select="editing.selectBlock"
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"
