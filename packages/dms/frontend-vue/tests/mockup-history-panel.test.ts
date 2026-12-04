@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createApp, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import MockupHistoryPanel from "../layers/dms-ui/app/build/components/block-preview/MockupHistoryPanel.vue";
+import MockupHistoryPanel from "../layers/dms-ui/app/entries/components/block-preview/MockupHistoryPanel";
 import type { MockupVersionListEntry } from "../layers/dms-ui/app/entries/utils/mockupVersions";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 

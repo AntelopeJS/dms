@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupVersionsByDay } from "../layers/dms-ui/app/build/utils/mockupVersionDays";
+import { groupVersionsByDay } from "../layers/dms-ui/app/entries/utils/mockupVersionDays";
 import { defined } from "./helpers/defined";
 
 const NOW = new Date(2026, 11, 4, 12, 0);
