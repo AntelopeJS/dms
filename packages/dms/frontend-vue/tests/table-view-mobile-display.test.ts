@@ -2,8 +2,9 @@
 /**
  * A table view declaring `mobileDisplay` opens a phone on it once mounted —
  * cards rather than a grid cut after its first columns — unless a display was
- * chosen. The phone's display becomes the default the preference compares
- * with, so it is never saved as the user's choice.
+ * chosen; one that offers `cards` and sets none opens a phone on the cards. The
+ * phone's display becomes the default the preference compares with, so it is
+ * never saved as the user's choice.
  *
  * @packageDocumentation
  */
@@ -34,6 +35,7 @@ function mountTable(
   mobileDisplay: string | undefined,
   isDisplayChosen = false,
   activeView?: TableViewViewStateConfig,
+  offered: ReadonlySet<string> = OFFERED,
 ) {
   const display = ref("table");
   const displayDefault = ref("table");
@@ -42,7 +44,7 @@ function mountTable(
       useMobileDisplay({
         mobileDisplay,
         defaultDisplay: displayDefault,
-        offered: OFFERED,
+        offered,
         display,
         activeView: ref(activeView),
         isDisplayChosen: () => isDisplayChosen,
@@ -93,9 +95,58 @@ describe("a table view's display on phones", () => {
     ).toBe("cards");
   });
 
-  it("ignores a display the table does not offer, or none", () => {
+  it("ignores a display the table does not offer", () => {
     setViewport(true);
     expect(mountTable("kanban").display.value).toBe("table");
-    expect(mountTable(undefined).display.value).toBe("table");
+  });
+});
+
+describe("the cards default of a table view's display on phones", () => {
+  it("opens a phone on its cards display, which becomes the default", () => {
+    setViewport(true);
+    const { display, displayDefault } = mountTable(undefined);
+    expect(display.value).toBe("cards");
+    expect(displayDefault.value).toBe("cards");
+  });
+
+  it("keeps the grid on a phone when mobileDisplay names it", () => {
+    setViewport(true);
+    const { display, displayDefault } = mountTable("table");
+    expect(display.value).toBe("table");
+    expect(displayDefault.value).toBe("table");
+  });
+
+  it("keeps the default display of a table that offers no cards", () => {
+    setViewport(true);
+    const { display, displayDefault } = mountTable(
+      undefined,
+      false,
+      undefined,
+      new Set(["table", "kanban"]),
+    );
+    expect(display.value).toBe("table");
+    expect(displayDefault.value).toBe("table");
+  });
+
+  it("keeps the default display on a wide screen", () => {
+    setViewport(false);
+    const { display, displayDefault } = mountTable(undefined);
+    expect(display.value).toBe("table");
+    expect(displayDefault.value).toBe("table");
+  });
+
+  it("keeps a display someone chose", () => {
+    setViewport(true);
+    expect(mountTable(undefined, true).display.value).toBe("table");
+  });
+
+  it("keeps the display an open view fixes", () => {
+    setViewport(true);
+    expect(
+      mountTable(undefined, false, { display: "table" }).display.value,
+    ).toBe("table");
+    expect(mountTable(undefined, false, { search: "x" }).display.value).toBe(
+      "cards",
+    );
   });
 });

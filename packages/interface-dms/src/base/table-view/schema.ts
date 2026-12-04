@@ -249,8 +249,13 @@ const expandableSchema = z.union([
 ]) satisfies BlockOptionsFor<TableViewExpandableOptions>;
 
 /** An option naming one of the displays offered. */
-const displayIdOption = (label: string) =>
-  ui(z.string().optional(), { label, group: "advanced" });
+const displayIdOption = (label: string, description?: string) =>
+  ui(
+    description
+      ? z.string().optional().describe(description)
+      : z.string().optional(),
+    { label, group: "advanced" },
+  );
 
 /** The options `TableView` accepts, after its controller argument. */
 export const TableViewSchema = z.object({
@@ -463,7 +468,10 @@ export const TableViewSchema = z.object({
     group: "advanced",
   }),
   defaultDisplay: displayIdOption("Default display"),
-  mobileDisplay: displayIdOption("Display on phones"),
+  mobileDisplay: displayIdOption(
+    "Display on phones",
+    'Display a phone opens on. Defaults to cards when the table offers it; "table" keeps phones on the grid.',
+  ),
   guards: ui(opaqueOption<TableViewGuards>().optional(), {
     label: "Guards",
     hidden: true,
