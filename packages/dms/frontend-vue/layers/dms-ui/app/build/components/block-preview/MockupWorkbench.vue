@@ -523,7 +523,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         :is-loading="history.isLoading.value"
         :has-failed="history.hasFailed.value"
         @preview="history.preview"
-        @current="history.backToCurrent"
+        @restore="history.confirming.value = $event"
         @close="history.close"
       />
       <MockupInspector
