@@ -16,9 +16,9 @@ export {
 } from "./color";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
 export {
-  type AtomCompound,
   type AtomSettingKey,
   type AtomSettings,
+  ATOM_MARKERS,
   type AtomUi,
   CHROME_ATTRIBUTE,
   type ComponentAtom,
@@ -29,9 +29,9 @@ export {
   type ComponentUi,
   EVERY_INSTANCE,
   SETTING_STEPS,
+  type SettingsPlacement,
   type SteppedKey,
   SURFACE_ATTRIBUTE,
-  tuneClass,
 } from "./components";
 export { parseCssColor } from "./css-color";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";

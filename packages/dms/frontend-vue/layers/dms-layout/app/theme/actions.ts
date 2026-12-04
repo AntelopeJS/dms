@@ -1,4 +1,9 @@
-import { atomClassOf, variantMarkers } from "#dms-ui/app/entries/utils/atoms";
+import {
+  atomClassOf,
+  colorMarkers,
+  squareMarker,
+  variantMarkers,
+} from "#dms-ui/app/entries/utils/atoms";
 import {
   BADGE_UI,
   SOLID_FILL_COMPOUNDS,
@@ -115,6 +120,8 @@ const buttonTheme = {
         "h-auto p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
     },
     ...variantMarkers("base", [...FILLED_VARIANTS, "link"]),
+    ...colorMarkers("base"),
+    squareMarker("base"),
   ],
 };
 

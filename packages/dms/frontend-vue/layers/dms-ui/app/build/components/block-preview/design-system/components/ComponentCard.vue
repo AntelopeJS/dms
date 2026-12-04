@@ -18,8 +18,10 @@ import ReachTint from "./ReachTint.vue";
  * design, light or dark with the canvas. The page count shows while the card
  * is hovered, focused or selected. A click on a sample picks its variant and
  * state, anywhere else the card. The only ring is the card's own, for its
- * selection, its chain or the pointer; what a hovered "Apply to" choice
- * reaches is tinted inside, and the card's name takes the accent.
+ * selection, its chain or the pointer, an outline of its surface that
+ * follows the surface's corner at a fixed distance, whatever the project's
+ * radius; what a hovered "Apply to" choice reaches is tinted inside, and the
+ * card's name takes the accent.
  */
 const props = defineProps<{
   card: ComponentCard;
@@ -95,12 +97,8 @@ const isAtom = computed(
         </span>
       </div>
     </div>
-    <span
-      class="dms-component-card-ring pointer-events-none absolute"
-      aria-hidden="true"
-    />
     <div
-      class="bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
+      class="dms-component-card-body bg-default text-default ring-default relative isolate overflow-hidden rounded-2xl shadow-sm ring-1 transition-colors duration-300"
       :class="isAtom ? 'p-3' : 'p-5'"
       data-dms-component-card-body
     >
@@ -125,24 +123,22 @@ const isAtom = computed(
   transform: scale(calc(1 / var(--dms-zoom, 1)));
 }
 
-.dms-component-card-ring {
-  inset: calc(var(--dms-line, 1px) * -6);
-  border-radius: calc(1rem + var(--dms-line, 1px) * 6);
-  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2) transparent;
-  transition: box-shadow 0.2s;
+.dms-component-card-body {
+  outline: calc(var(--dms-line, 1px) * 2) solid transparent;
+  outline-offset: calc(var(--dms-line, 1px) * 6);
 }
 
-.dms-component-card:hover .dms-component-card-ring {
-  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2) var(--ui-border-accented);
+.dms-component-card:hover .dms-component-card-body {
+  outline-color: var(--ui-border-accented);
 }
 
-.dms-component-card[data-linked] .dms-component-card-ring {
-  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2)
-    color-mix(in oklab, var(--ui-primary) 45%, transparent);
+.dms-component-card[data-linked] .dms-component-card-body {
+  outline-color: color-mix(in oklab, var(--ui-primary) 45%, transparent);
 }
 
-.dms-component-card[data-selected] .dms-component-card-ring {
-  box-shadow: 0 0 0 calc(var(--dms-line, 1px) * 2.5) var(--ui-primary);
+.dms-component-card[data-selected] .dms-component-card-body {
+  outline-width: calc(var(--dms-line, 1px) * 2.5);
+  outline-color: var(--ui-primary);
 }
 
 .dms-component-card:hover [data-dms-component-card-pages] {

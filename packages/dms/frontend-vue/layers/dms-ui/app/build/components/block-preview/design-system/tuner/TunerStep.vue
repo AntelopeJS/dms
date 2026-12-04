@@ -29,6 +29,17 @@ const fill = computed(
   () => `${((props.index + 1) / Math.max(1, props.count)) * 100}%`,
 );
 
+function press(): void {
+  emit("start");
+  const release = () => {
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+    emit("end");
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+}
+
 function input(event: Event): void {
   if (!(event.target instanceof HTMLInputElement)) return;
   emit("change", Number(event.target.value));
@@ -64,8 +75,7 @@ function input(event: Event): void {
       :value="index"
       :aria-label="label"
       :aria-valuetext="readout"
-      @pointerdown="emit('start')"
-      @pointerup="emit('end')"
+      @pointerdown="press"
       @keydown="emit('start')"
       @keyup="emit('end')"
       @input="input"
