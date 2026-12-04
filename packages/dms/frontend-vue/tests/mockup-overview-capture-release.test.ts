@@ -103,7 +103,7 @@ describe("storing the image of the first page of a past version", () => {
       return (await served?.(url, init)) ?? {};
     });
     await click("[data-dms-mockup-history]");
-    await click('[data-dms-mockup-version="1"]');
+    await click('[data-dms-mockup-version-preview="1"]');
     await measure();
     await bootLive();
 
