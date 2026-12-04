@@ -26,13 +26,7 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import {
-  normalizePath,
-  searchForWorkspaceRoot,
-  type EnvironmentModuleGraph,
-  type EnvironmentModuleNode,
-  type UserConfig,
-} from "vite";
+import { normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -323,7 +317,10 @@ function designFiles(directory: string): string[] {
  * workspace root when the config allows nothing else, as Vite would.
  */
 function servedAllowList(
-  config: UserConfig,
+  config: {
+    readonly root?: string;
+    readonly server?: { readonly fs?: { readonly allow?: readonly string[] } };
+  },
   directory: string,
   projectRoot: string,
 ): string[] {
@@ -356,11 +353,17 @@ function designFile(designPath: string, file: string): string | undefined {
     : undefined;
 }
 
+/** The module lookups of a Vite environment's module graph that {@link staleModules} reads. */
+interface ModuleLookup<Module> {
+  getModulesByFile(file: string): Set<Module> | undefined;
+  getModuleById(id: string): Module | undefined;
+}
+
 /** The modules of `graph` that read one of the `changed` outputs. */
-function staleModules(
-  graph: EnvironmentModuleGraph,
+function staleModules<Module>(
+  graph: ModuleLookup<Module>,
   changed: readonly Output[],
-): EnvironmentModuleNode[] {
+): Module[] {
   return changed.flatMap((output) =>
     output === "stylesheet"
       ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]

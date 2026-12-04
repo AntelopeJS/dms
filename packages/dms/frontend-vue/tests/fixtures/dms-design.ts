@@ -1,6 +1,4 @@
-import type { DmsDesign } from "../../layers/dms-layout/app/build/types/dms-design";
-
-const PRODUCTION: DmsDesign = {
+const PRODUCTION = {
   uiColors: {},
   inputRoles: {},
   brand: {},
