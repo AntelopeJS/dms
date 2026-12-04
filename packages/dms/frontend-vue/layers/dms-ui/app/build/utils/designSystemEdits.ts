@@ -42,6 +42,22 @@ export interface DesignPatch {
   uploads?: DesignUpload[];
 }
 
+/** One atom setting at a scope, a null value giving it back to its default. */
+export interface AtomChange {
+  kind: "atom";
+  atom: ComponentAtomName;
+  /** `*` for every instance, a role, or a role and a fill: `primary-solid`. */
+  scope: string;
+  key: AtomSettingKey;
+  value: string | null;
+}
+
+/** Several atom settings made by one gesture, written as one change. */
+interface AtomsChange {
+  kind: "atoms";
+  changes: readonly AtomChange[];
+}
+
 /** One change of the Design system inspector. */
 export type DesignChange =
   | { kind: "role"; role: DesignRole; palette: string }
@@ -58,14 +74,8 @@ export type DesignChange =
       value: DesignJson | null;
     }
   | { kind: "vision"; text: string | null }
-  | {
-      kind: "atom";
-      atom: ComponentAtomName;
-      /** `*` for every instance, a role, or a role and a fill: `primary-solid`. */
-      scope: string;
-      key: AtomSettingKey;
-      value: string | null;
-    }
+  | AtomChange
+  | AtomsChange
   | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null };
 
 const rem = (value: number): DesignJsonObject => ({
@@ -199,6 +209,10 @@ export function patchOf(change: DesignChange): DesignPatch {
           },
         },
       };
+    case "atoms":
+      return change.changes
+        .map(patchOf)
+        .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
     case "role":
       return { theme: { roles: { [change.role]: change.palette } } };
     case "neutral":

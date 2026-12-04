@@ -30,13 +30,17 @@ function described(change: DesignChange): string {
       return change.value === null
         ? `Give the ${change.key} of ${change.atom} ${change.scope} back to its default`
         : `Set the ${change.key} of ${change.atom} ${change.scope} to ${change.value}`;
+    case "atoms":
+      return change.changes.map(described).join("; ");
   }
 }
 
 /** The action design_update logs for `change`, written from the mockup editor's Design system mode, or its undo. */
 export function designAction(change: DesignChange, undone: boolean): string {
   const mode =
-    change.kind === "atom" ? "Components mode" : "Design system mode";
+    change.kind === "atom" || change.kind === "atoms"
+      ? "Components mode"
+      : "Design system mode";
   const action = `${mode}: ${described(change)}`;
   return undone ? `Undo: ${action}` : action;
 }
