@@ -44,13 +44,18 @@ export function useMockupViewerTool(options: ViewerToolOptions) {
     if (isArmed) tool.value = "pointer";
   });
 
+  watch(options.isActive, (isActive) => {
+    if (!isActive) isSpaceHeld.value = false;
+  });
+
   function onSpace(event: KeyboardEvent): void {
-    if (!options.isActive.value) return;
     if (event.code !== "Space") return;
-    if (event.type === "keyup") isSpaceHeld.value = false;
+    const isRelease = event.type === "keyup";
+    if (isRelease) isSpaceHeld.value = false;
+    if (!options.isActive.value) return;
     if (isFieldKey(event.target) || isControlKey(event.target)) return;
     event.preventDefault();
-    isSpaceHeld.value = event.type === "keydown";
+    isSpaceHeld.value = !isRelease;
   }
 
   useEventListener(window, "keydown", onSpace);
@@ -97,5 +102,3 @@ export function useMockupViewerTool(options: ViewerToolOptions) {
     },
   };
 }
-
-export type MockupViewerToolState = ReturnType<typeof useMockupViewerTool>;

@@ -30,14 +30,14 @@ const props = defineProps<{
   page: MockupPageZoom;
   /** The open page's zoom now, 1 being 100%. */
   pageScale: () => number;
-  /** Whether Space is held, which turns the Hand on for that time. */
-  isSpaceHeld: boolean;
+  /** Whether the Hand is on: chosen, or Space held. */
+  isHand: boolean;
 }>();
 const isPlacing = defineModel<boolean>("placing", { required: true });
-const tool = defineModel<MockupViewerTool>("tool", { required: true });
 const emit = defineEmits<{
   undo: [];
   redo: [];
+  choose: [tool: MockupViewerTool];
 }>();
 
 const { t } = useI18n();
@@ -61,13 +61,7 @@ function fit(): void {
   else props.page.fit();
 }
 const isDark = computed(() => currentSketchScheme() === "dark");
-const isHand = computed(() => tool.value === "hand" || props.isSpaceHeld);
-const isPointer = computed(() => !isHand.value && !isPlacing.value);
-
-function choose(next: MockupViewerTool): void {
-  tool.value = next;
-  isPlacing.value = false;
-}
+const isPointer = computed(() => !props.isHand && !isPlacing.value);
 
 /** Switches the dashboard's color mode through the color-mode store Nuxt UI shares, which the dashboard keeps as the user's preference, and which redraws the page in the other theme. */
 function toggleTheme(): void {
@@ -97,7 +91,7 @@ function toggleTheme(): void {
           :aria-label="t('dms.mockup.tool_pointer')"
           :aria-pressed="isPointer"
           data-dms-mockup-tool-pointer
-          @click="choose('pointer')"
+          @click="emit('choose', 'pointer')"
         />
       </MockupShortcutTip>
       <MockupShortcutTip
@@ -107,13 +101,13 @@ function toggleTheme(): void {
         <UButton
           size="sm"
           color="neutral"
-          :variant="isHand ? 'soft' : 'ghost'"
+          :variant="props.isHand ? 'soft' : 'ghost'"
           icon="i-ph-hand"
           class="rounded-full"
           :aria-label="t('dms.mockup.tool_hand')"
-          :aria-pressed="isHand"
+          :aria-pressed="props.isHand"
           data-dms-mockup-tool-hand
-          @click="choose('hand')"
+          @click="emit('choose', 'hand')"
         />
       </MockupShortcutTip>
     </div>

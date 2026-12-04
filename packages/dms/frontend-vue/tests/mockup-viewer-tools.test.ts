@@ -10,7 +10,12 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
-import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
+import { CUSTOMERS } from "./helpers/mockup-entities";
+import {
+  mountOverviewViewer,
+  overviewDriver,
+  overviewPages,
+} from "./helpers/mockup-overview";
 
 let viewer: MountedViewer;
 
@@ -147,6 +152,41 @@ describe("the Hand in the Overview", () => {
       new KeyboardEvent("keyup", { key: " ", code: "Space" }),
     );
     await flush();
+    expect(chosen()).toEqual(["tool-pointer"]);
+  });
+
+  it("drops the Hand when Space is released after a page or the DB explorer took the Overview's place (fails when the release is ignored while the Overview is hidden, so the Hand sticks on)", async () => {
+    const release = async () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", { key: " ", code: "Space" }),
+      );
+      await flush();
+    };
+    await mountOverview();
+
+    await press(" ", { code: "Space" });
+    find('[data-dms-mockup-overview-frame="p2"]')?.dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await flush();
+    expect(overview()).toBeNull();
+    await release();
+    await press("Escape");
+    expect(overview()).not.toBeNull();
+    expect(chosen()).toEqual(["tool-pointer"]);
+
+    await viewer.publish(
+      "state",
+      mockupState({ pages: overviewPages(5), entities: [CUSTOMERS] }),
+    );
+    await press(" ", { code: "Space" });
+    await click(
+      '[data-dms-mockup-view] [aria-label="dms.mockup.view_database"]',
+    );
+    expect(find("[data-dms-mockup-database]")).not.toBeNull();
+    await release();
+    await press("Escape");
+    expect(find("[data-dms-mockup-database]")).toBeNull();
     expect(chosen()).toEqual(["tool-pointer"]);
   });
 

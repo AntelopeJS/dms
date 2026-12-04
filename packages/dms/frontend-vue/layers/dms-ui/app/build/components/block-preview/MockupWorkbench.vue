@@ -324,6 +324,7 @@ const {
   navigation,
   isStoreOpen,
   isPreviewing,
+  isHand: viewerTool.isHand,
   openPage,
   onDrawn: activation.acknowledge,
   onPosted: activation.posted,
@@ -406,7 +407,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           "
           :style="dotGridStyle()"
           data-dms-mockup-canvas
-          @click="viewerTool.isHand.value || onCanvasClick($event)"
+          @click="onCanvasClick"
           @pointerdown="viewerTool.scrollDrag.down"
           @pointermove="viewerTool.scrollDrag.move"
           @pointerup="viewerTool.scrollDrag.up"
@@ -512,7 +513,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
         <MockupToolbar
           v-if="pages.length && !database.isOpen.value"
           v-model:placing="pins.isPlacing.value"
-          v-model:tool="viewerTool.tool.value"
           class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
           :can-undo="editor.canUndo.value && canEdit"
           :can-redo="editor.canRedo.value && canEdit"
@@ -520,7 +520,8 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           :overview="overview"
           :page="pageZoom"
           :page-scale="() => scale"
-          :is-space-held="viewerTool.isSpaceHeld.value"
+          :is-hand="viewerTool.isHand.value"
+          @choose="viewerTool.choose"
           @undo="shortcuts.undo"
           @redo="shortcuts.redo"
         />

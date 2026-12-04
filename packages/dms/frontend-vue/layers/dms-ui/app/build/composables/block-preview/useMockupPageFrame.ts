@@ -48,6 +48,8 @@ interface PageFrameOptions {
   /** Whether the module store is drawn in place of the page. */
   isStoreOpen: Readonly<Ref<boolean>>;
   isPreviewing: Readonly<Ref<boolean>>;
+  /** Whether the Hand is on, which a click on the canvas leaves alone: it drags the view. */
+  isHand: Readonly<Ref<boolean>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -74,7 +76,7 @@ interface PageFrameOptions {
  * page changes.
  */
 export function useMockupPageFrame(options: PageFrameOptions) {
-  const { editing } = options;
+  const { editing, isHand } = options;
   const previewElement = useTemplateRef<HTMLIFrameElement>("preview");
   const canvasElement = useTemplateRef<HTMLElement>("canvas");
   const stageElement = useTemplateRef<HTMLElement>("stage");
@@ -188,9 +190,9 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     focusCanvas,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
-    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */
+    /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that, and every click to the Hand. */
     onCanvasClick(event: MouseEvent): void {
-      if (event.target === event.currentTarget) deselect();
+      if (!isHand.value && event.target === event.currentTarget) deselect();
     },
     ...size,
     /** The page in view, and the point of its frame's document, under a point of the screen. */
