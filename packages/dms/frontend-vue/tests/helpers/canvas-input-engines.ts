@@ -6,7 +6,9 @@ import {
   ref,
   shallowRef,
   type App,
+  type ShallowUnwrapRef,
 } from "vue";
+import type { VueFlowStore } from "@vue-flow/core";
 import { vi } from "vitest";
 import {
   CANVAS_ZOOM,
@@ -49,11 +51,22 @@ export interface MountedCanvas {
   harness: CanvasHarness;
 }
 
+type ExposedFlowStore = ShallowUnwrapRef<VueFlowStore>;
+
 /** A mounted Vue Flow canvas: its element, the host around it, and the harness. */
 export interface MountedFlowCanvas extends MountedCanvas {
   host: HTMLElement;
   canvasRoot: HTMLElement;
+  /** What the component exposes: Vue Flow's store, as a component's `ref` reads it, its refs unwrapped. */
+  store: () => ExposedFlowStore;
 }
+
+/** What a test sets on the canvas, with the Vue Flow attributes it passes through. */
+type FlowCanvasProps = Partial<InstanceType<typeof FlowCanvas>["$props"]> &
+  Readonly<{ minZoom?: number; maxZoom?: number; nodesDraggable?: boolean }>;
+
+/** The slots a test fills, each with a marker element. */
+type FlowCanvasSlot = "toolbar" | "bottom-center" | "bottom-left";
 
 /** The zoom the mockup's canvases and the Vue Flow canvases may be at. */
 const ZOOM_BOUNDS = { min: 0.02, max: 2 } as const;
@@ -228,7 +241,8 @@ const FLOW_BOX: Box = { left: 0, top: 0, width: 1200, height: 800 };
 export async function mountFlowCanvas(
   options: {
     isMac?: boolean;
-    props?: Partial<InstanceType<typeof FlowCanvas>["$props"]>;
+    props?: FlowCanvasProps;
+    slots?: readonly FlowCanvasSlot[];
   } = {},
 ): Promise<MountedFlowCanvas> {
   stubMockupRuntime();
@@ -245,22 +259,29 @@ export async function mountFlowCanvas(
       MAC_USER_AGENT,
     );
   }
-  const canvasRef = shallowRef<{
-    viewport: { x: number; y: number; zoom: number };
-  }>();
+  const canvasRef = shallowRef<ExposedFlowStore>();
   const app: App = createApp({
     render: () =>
-      h(FlowCanvas, {
-        ref: canvasRef,
-        nodes: [
-          { id: "users", position: { x: 40, y: 40 }, data: {} },
-          { id: "orders", position: { x: 400, y: 200 }, data: {} },
-        ],
-        fitViewOnInit: false,
-        nodesConnectable: false,
-        elementsSelectable: false,
-        ...options.props,
-      }),
+      h(
+        FlowCanvas,
+        {
+          ref: canvasRef,
+          nodes: [
+            { id: "users", position: { x: 40, y: 40 }, data: {} },
+            { id: "orders", position: { x: 400, y: 200 }, data: {} },
+          ],
+          fitViewOnInit: false,
+          nodesConnectable: false,
+          elementsSelectable: false,
+          ...options.props,
+        },
+        Object.fromEntries(
+          (options.slots ?? []).map((name) => [
+            name,
+            () => h("span", { [`data-test-${name}`]: "" }),
+          ]),
+        ),
+      ),
   });
   app.config.globalProperties.$t = (key: string) => key;
   for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
@@ -286,6 +307,7 @@ export async function mountFlowCanvas(
   return {
     host,
     canvasRoot,
+    store: () => defined(canvasRef.value),
     harness: {
       name: options.isMac === true ? "vue-flow (macOS)" : "vue-flow",
       box: FLOW_BOX,
