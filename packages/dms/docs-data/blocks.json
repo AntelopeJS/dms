@@ -11836,8 +11836,7 @@
               "last-30-days"
             ],
             "defaultPreset": "last-24h",
-            "comparisonControl": "menu",
-            "defaultComparison": "previous-period"
+            "comparisonControl": "menu"
           }
         }
       ],
@@ -11959,6 +11958,7 @@
             "custom"
           ],
           "optional": true,
+          "description": "The comparison the selector starts on. Unset, the first available comparison besides none; set none to start without one.",
           "ui": {
             "label": "Default comparison",
             "group": "behavior",
@@ -12013,7 +12013,7 @@
             }
           },
           "optional": true,
-          "description": "The periods people can pick from.",
+          "description": "The periods people can pick from. Unset, the usual ranges and a custom range; a list offers a custom range only when it names it.",
           "ui": {
             "label": "Available ranges",
             "group": "behavior"
@@ -12039,6 +12039,7 @@
             }
           },
           "optional": true,
+          "description": "The comparisons people can pick from. Unset, none, previous period and previous year.",
           "ui": {
             "label": "Available comparisons",
             "group": "behavior"

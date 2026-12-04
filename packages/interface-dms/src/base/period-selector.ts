@@ -97,14 +97,28 @@ export interface PeriodSelectorProps extends BaseComponentProps {
   id?: string;
   /** The range when neither the URL nor the user's last choice gives one. */
   defaultPreset?: PeriodPreset;
-  /** The comparison when neither the URL nor the user's last choice gives one. */
+  /**
+   * The comparison when neither the URL nor the user's last choice gives one.
+   * Defaults to the first comparison `comparisons` offers besides `none`
+   * (`previous-period` with the default comparisons), whatever
+   * `comparisonControl` is: the selector starts compared. Set `none` to start
+   * without a comparison.
+   */
   defaultComparison?: PeriodComparison;
   /**
    * The presets offered. With `custom`, the user can type a start and an end
    * date or pick them in the calendar; without it, the popover's date fields
-   * and calendar only show the selected preset's range.
+   * and calendar only show the selected preset's range. Defaults to this
+   * month, last month, this quarter, last quarter, year to date, last year,
+   * the last 7 days, the last 30 days and `custom`; a list you give offers
+   * `custom` only when it names it.
    */
   presets?: PeriodPreset[];
+  /**
+   * The comparisons offered. Defaults to `none`, `previous-period` and
+   * `previous-year`. A list with no comparison besides `none` draws no
+   * comparison control and the selector starts on `none`.
+   */
   comparisons?: PeriodComparison[];
   presetLabels?: Partial<Record<PeriodPreset, string>>;
   comparisonLabels?: Partial<Record<PeriodComparison, string>>;
@@ -128,8 +142,10 @@ export interface PeriodSelectorProps extends BaseComponentProps {
    * besides `none`, `menu` otherwise. The menu's trigger names the compared
    * window ("vs 16 – 17 Oct", the option's name in its tooltip), and the
    * window beside it then leaves its "vs …" part out. The toggle switches
-   * between that comparison and `none`; `hidden` keeps the comparison on
-   * (`defaultComparison`, else the first one offered besides `none`).
+   * between that comparison and `none`, starting on the comparison
+   * `defaultComparison` gives (switched on unless it is `none`); `hidden`
+   * keeps the comparison on (`defaultComparison`, else the first one offered
+   * besides `none`).
    */
   comparisonControl?: PeriodComparisonControl;
   /**
@@ -229,25 +245,42 @@ export const PeriodSelectorSchema = z.object({
     group: "behavior",
     widget: "select",
   }),
-  defaultComparison: ui(comparisonSchema.optional(), {
-    label: "Default comparison",
-    group: "behavior",
-    widget: "select",
-  }),
+  defaultComparison: ui(
+    comparisonSchema
+      .optional()
+      .describe(
+        "The comparison the selector starts on. Unset, the first available comparison besides none; set none to start without one.",
+      ),
+    {
+      label: "Default comparison",
+      group: "behavior",
+      widget: "select",
+    },
+  ),
   presets: ui(
     z
       .array(presetSchema)
       .optional()
-      .describe("The periods people can pick from."),
+      .describe(
+        "The periods people can pick from. Unset, the usual ranges and a custom range; a list offers a custom range only when it names it.",
+      ),
     {
       label: "Available ranges",
       group: "behavior",
     },
   ),
-  comparisons: ui(z.array(comparisonSchema).optional(), {
-    label: "Available comparisons",
-    group: "behavior",
-  }),
+  comparisons: ui(
+    z
+      .array(comparisonSchema)
+      .optional()
+      .describe(
+        "The comparisons people can pick from. Unset, none, previous period and previous year.",
+      ),
+    {
+      label: "Available comparisons",
+      group: "behavior",
+    },
+  ),
   presetLabels: ui(z.partialRecord(presetSchema, z.string()).optional(), {
     label: "Range labels",
     group: "content",

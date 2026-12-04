@@ -9739,6 +9739,7 @@
                 },
                 "defaultComparison": {
                   "type": "string",
+                  "description": "The comparison the selector starts on. Unset, the first available comparison besides none; set none to start without one.",
                   "enum": [
                     "none",
                     "previous-period",
@@ -9768,7 +9769,7 @@
                       "custom"
                     ]
                   },
-                  "description": "The periods people can pick from."
+                  "description": "The periods people can pick from. Unset, the usual ranges and a custom range; a list offers a custom range only when it names it."
                 },
                 "comparisons": {
                   "type": "array",
@@ -9780,7 +9781,8 @@
                       "previous-year",
                       "custom"
                     ]
-                  }
+                  },
+                  "description": "The comparisons people can pick from. Unset, none, previous period and previous year."
                 },
                 "presetLabels": {
                   "type": "object",
