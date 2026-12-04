@@ -15,7 +15,11 @@ export const ACTIVATION_FADE_MS = 150;
  */
 export type Activation =
   | { phase: "idle" }
-  | { phase: "rendering" | "swapping" | "drawn"; scope: string; document: string };
+  | {
+      phase: "rendering" | "swapping" | "drawn";
+      scope: string;
+      document: string;
+    };
 
 /**
  * What moves the page view from one {@link Activation} to the next: a page is

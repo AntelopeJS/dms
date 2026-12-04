@@ -53,8 +53,8 @@
     "knip:all": "knip"
   },
   "devDependencies": {
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
-    "@antelopejs/tooling-configs": ">=0.10.15 <0.11.0",
+    "@antelopejs/interface-core": "~0.5.2",
+    "@antelopejs/tooling-configs": "~0.10.20",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^21.0.0",
@@ -63,7 +63,7 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0"
+    "@antelopejs/interface-core": "~0.5.2"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
