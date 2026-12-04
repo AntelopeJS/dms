@@ -156,7 +156,7 @@ await test("a stylesheet change the DMS default does not follow, or an added var
         "var(--ui-color-primary-600)",
       ),
       finding:
-        "main.css light --ui-primary: the stylesheet declares var(--ui-color-primary-600), the DMS default compiles var(--ui-color-primary-700)",
+        "main.css light --ui-primary: the stylesheet declares var(--ui-color-primary-600), the DMS default compiles var(--ui-color-primary-800)",
     },
     {
       declarations: declarations.filter(
