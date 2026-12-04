@@ -48,13 +48,9 @@ async function mount(query: Record<string, string>): Promise<MountedViewer> {
 
 const button = () => viewer?.host.querySelector<HTMLButtonElement>(SYNC);
 
-/** How long a step may take on a loaded CI runner before the viewer's answer counts as missing. */
-const SLOW_RUNNER_MS = 10_000;
-
 async function clickWhenShown(selector: string): Promise<void> {
-  await vi.waitFor(
-    () => expect(viewer?.host.querySelector(selector)).not.toBeNull(),
-    { timeout: SLOW_RUNNER_MS },
+  await vi.waitFor(() =>
+    expect(viewer?.host.querySelector(selector)).not.toBeNull(),
   );
   viewer?.host.querySelector<HTMLElement>(selector)?.click();
   await flush();
@@ -113,14 +109,12 @@ describe("Sync from build in the viewer's top bar", () => {
     expect(button()).not.toBeNull();
 
     await clickWhenShown("[data-dms-mockup-history]");
-    await clickWhenShown('[data-dms-mockup-version="1"]');
+    await clickWhenShown('[data-dms-mockup-version-preview="1"]');
 
-    await vi.waitFor(
-      () =>
-        expect(
-          viewer?.host.querySelector("[data-dms-mockup-version-banner]"),
-        ).not.toBeNull(),
-      { timeout: SLOW_RUNNER_MS },
+    await vi.waitFor(() =>
+      expect(
+        viewer?.host.querySelector("[data-dms-mockup-version-banner]"),
+      ).not.toBeNull(),
     );
     expect(button()).toBeNull();
   });
