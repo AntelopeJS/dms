@@ -38,3 +38,64 @@ export function wheelZoomFactor(pixels: number): number {
   );
   return Math.exp(-turned / WHEEL_PIXELS_PER_ZOOM);
 }
+
+/** What a wheel event does to a canvas, the same on every engine. */
+export type WheelIntent =
+  | {
+      kind: "pan";
+      /** Screen pixels to hand `panBy`: the content follows the fingers. */
+      dx: number;
+      dy: number;
+    }
+  | {
+      kind: "zoom";
+      /** What to multiply the zoom by: up zooms in. */
+      factor: number;
+      /** The client point to zoom around: the pointer. */
+      at: ViewportPoint;
+    };
+
+/** The parts of a wheel event {@link wheelIntent} reads. */
+export type WheelInput = Pick<
+  WheelEvent,
+  | "deltaX"
+  | "deltaY"
+  | "deltaMode"
+  | "shiftKey"
+  | "ctrlKey"
+  | "metaKey"
+  | "clientX"
+  | "clientY"
+>;
+
+/**
+ * Reads a wheel event the one way every canvas does. Ctrl or ⌘ zooms, which a
+ * pinch reports as Ctrl: by `exp(-pixels / 100)` of the vertical delta, one
+ * event's delta capped, so the zoom follows the fingers and a mouse notch is a
+ * step, around the pointer. Anything else pans by the delta in pixels, a
+ * line counting 16, a page the viewport's height; Shift turns a vertical
+ * delta sideways.
+ */
+export function wheelIntent(
+  event: WheelInput,
+  viewport: ViewportSize,
+): WheelIntent {
+  if (event.ctrlKey || event.metaKey) {
+    const moved = wheelPixels(
+      {
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        shiftKey: false,
+      },
+      viewport,
+    );
+    return {
+      kind: "zoom",
+      factor: wheelZoomFactor(moved.y),
+      at: { x: event.clientX, y: event.clientY },
+    };
+  }
+  const moved = wheelPixels(event, viewport);
+  return { kind: "pan", dx: 0 - moved.x, dy: 0 - moved.y };
+}

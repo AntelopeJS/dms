@@ -28,7 +28,6 @@ import { overviewSectionKey } from "../../utils/mockupOverviewSections";
 import {
   ARROW_PAN_FAST_PX,
   ARROW_PAN_PX,
-  MIDDLE_BUTTON,
   OVERVIEW_FRAME_WIDTH,
   PAN_DIRECTIONS,
   sectionLabelScale,
@@ -38,6 +37,7 @@ import { shownCapture } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
 import { currentSketchScheme } from "../../utils/sketch";
 import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
+import { MIDDLE_BUTTON } from "../../../components/flow-canvas/useCanvasInput";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
 import MockupOverviewFrameImage from "./MockupOverviewFrameImage.vue";

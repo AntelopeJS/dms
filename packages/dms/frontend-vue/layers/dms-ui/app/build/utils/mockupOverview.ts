@@ -359,6 +359,3 @@ export const PAN_DIRECTIONS = new Map<string, readonly [number, number]>([
   ["ArrowUp", [0, 1]],
   ["ArrowDown", [0, -1]],
 ]);
-
-/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
-export const MIDDLE_BUTTON = 1;
