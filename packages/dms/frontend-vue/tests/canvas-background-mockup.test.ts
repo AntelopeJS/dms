@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DOT_GRID,
   dotGridStyle,
-} from "../layers/dms-ui/app/build/utils/dotGrid";
+} from "../layers/dms-ui/app/entries/utils/dotGrid";
 import { canvasColours } from "./helpers/dashboard-canvas-colours";
 import { defined } from "./helpers/defined";
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";

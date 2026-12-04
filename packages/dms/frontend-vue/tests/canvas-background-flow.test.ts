@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { dotGridStyle } from "../layers/dms-ui/app/build/utils/dotGrid";
+import { dotGridStyle } from "../layers/dms-ui/app/entries/utils/dotGrid";
 import { pointerOn } from "./helpers/canvas-input";
 import {
   mountFlowCanvas,
