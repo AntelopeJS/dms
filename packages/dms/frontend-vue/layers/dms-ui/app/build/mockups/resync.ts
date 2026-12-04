@@ -7,6 +7,7 @@ type FromPageRequest = SyncTarget & {
   mockup: string;
   replace?: boolean;
   digest?: string;
+  viewer?: string;
 };
 
 type Fetch = (
@@ -42,12 +43,14 @@ export type SyncTarget = { path: string } | { pageRef: string };
  * Converts the built page `target` names again over its linked page of
  * `mockup`, whether or not the built page changed since, and answers the
  * viewer URL of that page. Only that page of the mockup changes. A refusal
- * of the replace, such as a block another viewer holds, is thrown.
+ * of the replace, such as a block another viewer holds, is thrown. A `viewer`
+ * names the session converting, whose own block locks do not refuse the replace.
  */
 export async function syncFromBuild(
   fetch: Fetch,
   mockup: string,
   target: SyncTarget,
+  viewer?: string,
 ): Promise<string> {
   const opened = parseAnswer(
     await fetch(FROM_PAGE_ENDPOINT, {
@@ -61,7 +64,13 @@ export async function syncFromBuild(
   const replaced = parseAnswer(
     await fetch(FROM_PAGE_ENDPOINT, {
       method: "POST",
-      body: { ...target, mockup, replace: true, digest: opened.digest },
+      body: {
+        ...target,
+        mockup,
+        replace: true,
+        digest: opened.digest,
+        viewer,
+      },
     }),
   );
   if (!replaced) throw new Error("Unexpected answer from the mockup API");

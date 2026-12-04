@@ -37,6 +37,7 @@ afterEach(() => {
   clearMockupCaptures("demo");
   document.documentElement.classList.remove("dark");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -144,9 +145,15 @@ describe("the idle capture of the theme the dashboard is not in", () => {
     expect(livePages().sort()).toEqual(["p1", "p2", "p3"]);
     for (const iframe of findAll("[data-dms-mockup-overview-preview]")) {
       expect(iframe.classList.contains("invisible")).toBe(true);
+      expect(iframe.hasAttribute("data-background")).toBe(true);
     }
     for (const page of PAGES) {
       await drawFrom(page.id, LAYOUT);
+      const iframe = find(
+        `[data-dms-mockup-overview-slot="${page.id}"] [data-dms-mockup-overview-preview]`,
+      );
+      expect(iframe?.getAttribute("data-drawn")).toBe(page.id);
+      expect(iframe?.classList.contains("invisible")).toBe(true);
       expect(await answerCapture(page.id, webp(page.id))).toBe(true);
     }
     await vi.waitFor(() =>
@@ -178,6 +185,35 @@ describe("the idle capture of the theme the dashboard is not in", () => {
     });
 
     expect(livePages()).toEqual(["p1"]);
+  });
+
+  it("draws nothing for the other theme while the tab is hidden, and starts once it is shown (fails when the idle capture ignores document.visibilityState, so a background tab keeps drawing frames)", async () => {
+    const setVisibility = (state: "visible" | "hidden") => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    setVisibility("hidden");
+    await openBoard({ stored: inScheme("light") });
+
+    expect(livePages()).toEqual([]);
+
+    setVisibility("visible");
+    await flush();
+    await measure();
+    await bootLive();
+
+    expect(livePages().sort()).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("gives no slot to a generated page, which has no frame to draw it in, so the pages with frames still draw (fails when the prefetch hands its slots to pages that have no frame, which no iframe can draw)", async () => {
+    const generated = {
+      ...defined(PAGES[0]),
+      id: "g1",
+      generated: true as const,
+    };
+    await openBoard({ stored: inScheme("light") }, [generated, ...PAGES]);
+
+    expect(livePages().sort()).toEqual(["p1", "p2", "p3"]);
   });
 
   it("draws no frame for a page that names its own theme, which looks the same in both (fails when a pinned page is captured twice)", async () => {

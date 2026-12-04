@@ -11,6 +11,7 @@ import { buildCatalog } from "./catalog";
 import { importedName, unwrapExpression } from "./expression";
 import { type LiteralObject, type LiteralValue } from "./guards";
 import { findResourceBySymbol } from "./resource-index";
+import { isString } from "./scalar-guards";
 
 export interface LiteralResult {
   value: LiteralValue;
@@ -510,6 +511,12 @@ export function optionValue(
   if (!node) return undefined;
   const read = literalToValue(node);
   return read.fullyLiteral ? read.value : undefined;
+}
+
+/** The string `node` holds: a literal, a `const` of one, or a template of such constants; undefined for any other code. */
+export function stringConstant(node: Node | undefined): string | undefined {
+  const read = literalToValue(node);
+  return read.fullyLiteral && isString(read.value) ? read.value : undefined;
 }
 
 /** Top-level options are the edit boundary; nested code locks its whole option. */

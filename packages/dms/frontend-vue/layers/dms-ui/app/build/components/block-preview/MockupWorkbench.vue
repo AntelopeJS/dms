@@ -162,6 +162,7 @@ const pdf = useMockupViewerExport(props.name, tenant);
 const { sidebars, sidebarOf } = useMockupSidebars(shown, tenant, pages);
 const syncBuild = useMockupSyncFromBuild({
   name: props.name,
+  viewer: session.viewer,
   pageRef: computed(() =>
     isOverview.value || database.isOpen.value || isReadOnly.value
       ? undefined

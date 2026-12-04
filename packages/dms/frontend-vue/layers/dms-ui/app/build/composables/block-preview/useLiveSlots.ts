@@ -1,3 +1,4 @@
+import { useDocumentVisibility } from "@vueuse/core";
 import { ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
 import type {
   CanvasView,
@@ -44,10 +45,11 @@ interface LiveSlotPages {
  * overview draws no boot; they follow the camera again once it opens.
  *
  * Once no page needs an image in the scheme the dashboard is in, and the
- * camera rests, the slots the pages above leave free draw the pages with no
- * image in the other scheme, hidden, and capture them
+ * camera rests, and the tab is not hidden, the slots the pages above leave free
+ * draw the pages with no image in the other scheme, hidden, and capture them
  * ({@link OverviewCaptures.prefetch}), so that switching the scheme shows
- * every image at once. They come before the pages in view, which show the
+ * every image at once; a page with no frame, which no iframe could draw, is
+ * left out. They come before the pages in view, which show the
  * same image the live frame would, and after the picked page.
  */
 export function useLiveSlots(
@@ -60,6 +62,7 @@ export function useLiveSlots(
   const slots = ref<(string | undefined)[]>([]);
   const background = shallowRef<ReadonlySet<string>>(new Set());
   const booted = shallowRef<ReadonlySet<number>>(new Set());
+  const visibility = useDocumentVisibility();
   watch(
     [
       isOpen,
@@ -74,6 +77,7 @@ export function useLiveSlots(
       captured.otherKeys,
       captured.failed,
       captured.isSettled,
+      visibility,
     ],
     () => {
       if (!isOpen.value) return;
@@ -93,9 +97,13 @@ export function useLiveSlots(
         const key = captured.keys.value.get(id);
         return key !== undefined && captured.needsCapture(id, key);
       });
-      const prefetched = isIdle
-        ? captured.prefetch.value.filter((id) => id !== picked.value)
-        : [];
+      const framed = new Set(frames.value.map(({ id }) => id));
+      const prefetched =
+        isIdle && visibility.value !== "hidden"
+          ? captured.prefetch.value.filter(
+              (id) => id !== picked.value && framed.has(id),
+            )
+          : [];
       const capacity = Math.min(LIVE_FRAMES, booted.value.size + 1);
       const next = assignSlots(
         slots.value,

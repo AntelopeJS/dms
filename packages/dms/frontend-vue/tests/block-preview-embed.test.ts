@@ -419,7 +419,9 @@ describe("the render an embedded preview says it drew", () => {
     host.setAttribute("data-dms-preview-frame", "");
 
     render("home", 4);
-    await vi.waitFor(() => expect(held.settle).toHaveBeenCalledWith(host));
+    await vi.waitFor(() =>
+      expect(held.settle).toHaveBeenCalledWith(host, expect.any(AbortSignal)),
+    );
     await idle();
 
     expect(sent()).not.toContainEqual(drawn("home"));
@@ -498,7 +500,7 @@ describe("the render an embedded preview says it drew", () => {
     expect(sent()).not.toContainEqual(drawn("home"));
   });
 
-  it("says nothing once the preview is gone (fails when a settle that ends after the unmount still posts)", async () => {
+  it("says nothing once the preview is gone, and aborts the wait still polling (fails when a settle that ends after the unmount still posts, or the wait has no cancel and runs on until its own timeout)", async () => {
     const held = heldSettle();
     mount(undefined, undefined, { settle: held.settle });
     render("home");
@@ -510,6 +512,7 @@ describe("the render an embedded preview says it drew", () => {
     await idle();
 
     expect(sent()).not.toContainEqual(drawn("home"));
+    expect(held.settle.mock.calls[0]?.[1]?.aborted).toBe(true);
   });
 });
 

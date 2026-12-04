@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   flush,
   mockupPage,
@@ -17,6 +18,7 @@ interface FromPageAnswer {
 
 const FROM_PAGE = "/api/mockup/from-page";
 const SYNC = "[data-dms-mockup-sync-build]";
+const sentViewerSchema = z.object({ viewer: z.string().uuid() });
 const pages = () => [
   mockupPage({ id: "home", title: "Home", livePage: { ref: "home" } }),
   mockupPage({ id: "notes", title: "Notes" }),
@@ -119,7 +121,7 @@ describe("Sync from build in the viewer's top bar", () => {
     expect(button()).toBeNull();
   });
 
-  it("posts the page's reference, the mockup and the first answer's digest with replace, and a second click while it runs posts nothing more (fails on posting the path, replacing without the digest, or running twice at once)", async () => {
+  it("posts the page's reference, the mockup and the first answer's digest with replace, and a second click while it runs posts nothing more (fails on posting the path, replacing without the digest or without the session's viewer, or running twice at once)", async () => {
     await mount({ name: "demo", page: "home" });
 
     await click();
@@ -128,11 +130,13 @@ describe("Sync from build in the viewer's top bar", () => {
     ]);
     posts[0]?.answer({ url: "/mockup?name=demo", stale: false, digest: "d1" });
     await vi.waitFor(() => expect(posts).toHaveLength(2));
+    const { viewer: sentViewer } = sentViewerSchema.parse(posts[1]?.body);
     expect(posts[1]?.body).toEqual({
       pageRef: "home",
       mockup: "demo",
       replace: true,
       digest: "d1",
+      viewer: sentViewer,
     });
     expect(button()?.hasAttribute("disabled")).toBe(true);
 

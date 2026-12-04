@@ -14,6 +14,7 @@ import {
 } from "./live-page";
 import { mockupNameSchema } from "./model";
 import { MockupOwnerController } from "./owner-controller";
+import { viewerIdSchema } from "./presence";
 import type { PresenceBoard } from "./presence-board";
 
 const HTTP_BAD_REQUEST = 400;
@@ -36,6 +37,8 @@ const replacing = {
   digest: z.string().optional(),
   /** Converts into the page of this mockup linked to the live page, never another mockup. */
   mockup: mockupNameSchema.optional(),
+  /** The viewer converting, whose own lock does not refuse the replace. */
+  viewer: viewerIdSchema.optional(),
 };
 
 const fromPageBodySchema = z
@@ -53,7 +56,8 @@ const fromPageBodySchema = z
  * path it shows (`{ path }`); a tool may send a builder ref (`{ pageRef }`).
  * Development only, and platform owners only, like the rest of the mockup API.
  * A replace never overwrites a block another viewer holds, as `PUT /spec`
- * would not: it answers 409 with the blocks held.
+ * would not: it answers 409 with the blocks held. The caller's own locks, as
+ * the viewer it names, do not refuse it.
  */
 export function registerFromPageRoute(
   mockupsDir: string,
@@ -66,14 +70,14 @@ export function registerFromPageRoute(
   ) {
     @Post("from-page")
     async fromPage(@JSONBody() body: unknown): Promise<EditAsMockupAnswer> {
-      await this.assertOwner();
+      const owner = await this.owner();
       const parsed = fromPageBodySchema.safeParse(body);
       if (!parsed.success) {
         throw new HTTPResult(HTTP_BAD_REQUEST, {
           message: parsed.error.message,
         });
       }
-      const { replace, digest, mockup, ...target } = parsed.data;
+      const { replace, digest, mockup, viewer, ...target } = parsed.data;
       const answer = await editPageAsMockup(
         mockupsDir,
         target,
@@ -82,7 +86,14 @@ export function registerFromPageRoute(
           digest,
           mockup,
           refusals: (held, current, next) =>
-            presence.refusals(held, undefined, current, next),
+            presence.refusals(
+              held,
+              viewer && presence.viewerOf(held, viewer, owner.userId)
+                ? viewer
+                : undefined,
+              current,
+              next,
+            ),
         },
         pages,
       );

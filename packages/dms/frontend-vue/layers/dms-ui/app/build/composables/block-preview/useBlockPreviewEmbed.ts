@@ -117,8 +117,11 @@ interface EmbedOptions {
 /** Draws a frame to an image. */
 export type FrameCapture = (frame: HTMLElement) => Promise<Blob>;
 
-/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are. */
-export type FrameSettle = (frame: HTMLElement) => Promise<void>;
+/** Resolves once a frame's blocks have loaded and its fonts are ready, and rejects when they never are or when `signal` aborts. */
+export type FrameSettle = (
+  frame: HTMLElement,
+  signal?: AbortSignal,
+) => Promise<void>;
 
 function postToParent(message: PreviewOutboundMessage): void {
   if (window.parent === window) return;
@@ -191,7 +194,7 @@ function createDrawnReport(
   onDrawn: () => void,
 ) {
   let latest = 0;
-  let isStopped = false;
+  const stopped = new AbortController();
   async function report(
     scope: string,
     renderId: number | undefined,
@@ -201,11 +204,11 @@ function createDrawnReport(
     const frame = root.value ? frameOf(root.value) : undefined;
     if (!frame) return;
     try {
-      await settle(frame);
+      await settle(frame, stopped.signal);
     } catch {
       return;
     }
-    if (turn === latest && !isStopped) {
+    if (turn === latest && !stopped.signal.aborted) {
       postToParent(previewDrawnMessage(scope, renderId));
       onDrawn();
     }
@@ -219,7 +222,7 @@ function createDrawnReport(
       }
     },
     stop(): void {
-      isStopped = true;
+      stopped.abort();
     },
   };
 }
