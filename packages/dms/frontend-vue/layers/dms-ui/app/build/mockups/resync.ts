@@ -2,13 +2,12 @@ import { isObject, isString } from "#dms-core/app/utils/type-check";
 
 const FROM_PAGE_ENDPOINT = "/api/mockup/from-page";
 
-/** What `POST /api/mockup/from-page` reads: the page, its mockup, and whether to replace a stale one. */
-interface FromPageRequest {
-  path: string;
+/** What `POST /api/mockup/from-page` reads: the page, its mockup, and whether to replace the mockup's page. */
+type FromPageRequest = SyncTarget & {
   mockup: string;
   replace?: boolean;
   digest?: string;
-}
+};
 
 type Fetch = (
   url: string,
@@ -36,27 +35,33 @@ function parseAnswer(
   };
 }
 
+/** The built page to read again: by its route path, or by the reference its mockup page links to. */
+export type SyncTarget = { path: string } | { pageRef: string };
+
 /**
- * Converts the page at `path` again over its linked page of `mockup`, and
- * answers the viewer URL of that page. Only that page of the mockup changes.
+ * Converts the built page `target` names again over its linked page of
+ * `mockup`, whether or not the built page changed since, and answers the
+ * viewer URL of that page. Only that page of the mockup changes. A refusal
+ * of the replace, such as a block another viewer holds, is thrown.
  */
-export async function resyncFromPage(
+export async function syncFromBuild(
   fetch: Fetch,
   mockup: string,
-  path: string,
+  target: SyncTarget,
 ): Promise<string> {
   const opened = parseAnswer(
     await fetch(FROM_PAGE_ENDPOINT, {
       method: "POST",
-      body: { path, mockup },
+      body: { ...target, mockup },
     }),
   );
-  if (!opened) throw new Error("Unexpected answer from the mockup API");
-  if (!opened.stale || opened.digest === undefined) return opened.url;
+  if (opened?.digest === undefined) {
+    throw new Error("Unexpected answer from the mockup API");
+  }
   const replaced = parseAnswer(
     await fetch(FROM_PAGE_ENDPOINT, {
       method: "POST",
-      body: { path, mockup, replace: true, digest: opened.digest },
+      body: { ...target, mockup, replace: true, digest: opened.digest },
     }),
   );
   if (!replaced) throw new Error("Unexpected answer from the mockup API");
