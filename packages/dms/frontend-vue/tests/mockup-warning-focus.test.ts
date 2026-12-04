@@ -166,6 +166,21 @@ describe("the Problems group of the menu", () => {
     expect(lastScroll()).not.toMatchObject({ top: 0 });
   });
 
+  it("reopens a closed Inspector on a click, also when the block is the one already selected (fails when only a change of selection reopens it)", async () => {
+    const inspector = () => find("[data-dms-mockup-inspector]");
+    items()[1]?.click();
+    await flush();
+    await viewer.say({ type: "layout", blocks: RECTS });
+    find('[data-dms-mockup-panel-toggle="right"]')?.click();
+    await flush();
+    expect(inspector()).toBeNull();
+
+    items()[1]?.click();
+    await flush();
+
+    expect(inspector()).not.toBeNull();
+  });
+
   it("opens a page-level warning's page at its top with nothing selected (fails when the last selection stays)", async () => {
     items()[1]?.click();
     await flush();

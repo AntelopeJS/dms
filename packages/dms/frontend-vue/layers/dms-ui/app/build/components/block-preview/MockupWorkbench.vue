@@ -27,7 +27,11 @@ import {
   useSidePanelHeaderRef,
 } from "../../composables/layout/sidePanelState";
 import { dotGridStyle } from "../../utils/dotGrid";
-import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
+import type {
+  MockupDataMode,
+  MockupWarning,
+  MockupWidth,
+} from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupProblems } from "../../utils/mockupProblems";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
@@ -208,6 +212,12 @@ const editing = useMockupEditing({
 watch(editing.selection, (pointer) => {
   if (pointer !== undefined) panels.reveal("right");
 });
+
+function focusProblem(target: MockupWarning): void {
+  database.close();
+  focusWarning(target);
+  panels.reveal("right");
+}
 
 function selectFromPanel(pointer: string): void {
   editing.selection.value = pointer;
@@ -400,7 +410,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
-      @problem="(target) => (database.close(), focusWarning(target))"
+      @problem="focusProblem"
     />
     <div class="flex min-h-0 flex-1 flex-col" :class="SIDE_PANEL_ROOM_CLASS">
       <MockupStatusBanners

@@ -118,6 +118,12 @@ function isPanelOpen(side: MockupPanelSide): boolean {
   return props.panels[side] && !isPageHidden.value;
 }
 
+/** A problem row wraps its message and its location, which a long fix would stretch the menu for. */
+const PROBLEM_ROW_UI = {
+  itemLabel: "whitespace-normal",
+  itemDescription: "whitespace-normal line-clamp-3",
+} as const;
+
 function problemsGroup(): DropdownMenuItem[] {
   const errors = props.problems.filter((p) => p.severity === "error").length;
   const warnings = props.problems.length - errors;
@@ -142,6 +148,7 @@ function problemsGroup(): DropdownMenuItem[] {
         .filter(Boolean)
         .join(" · "),
       slot: "problem",
+      ui: PROBLEM_ROW_UI,
       severity: problem.severity,
       "data-dms-mockup-problem": problem.severity,
       onSelect: () => emit("problem", problem.target),
@@ -321,7 +328,11 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           inset
           :data-dms-mockup-problem-dot="problemDot"
         >
-          <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+          <UDropdownMenu
+            :items="menuItems"
+            :content="{ align: 'end' }"
+            :ui="{ content: 'max-h-[70vh] w-96 overflow-y-auto' }"
+          >
             <UButton
               size="sm"
               color="neutral"
