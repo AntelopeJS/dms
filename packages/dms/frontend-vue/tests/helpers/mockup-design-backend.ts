@@ -263,6 +263,14 @@ export function fakeValues(document: DesignDocument): DesignValues {
   };
 }
 
+/** The surface rules a document compiles to here: its atom settings, named so a test can tell which design they hold. */
+export function fakeComponentsCss(document: DesignDocument): string {
+  const components = document.theme.components;
+  return components === undefined
+    ? ""
+    : `/* components ${JSON.stringify(components)} */`;
+}
+
 function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
   const { vision, ...rest } = document;
   const written = body.vision === undefined ? vision : body.vision;
@@ -381,6 +389,7 @@ function snapshotAnswer(design: FakeDesign) {
           .map((role) => ({ name: `--ui-on-${role}` })),
       ],
       hostedFonts: ["Inter"],
+      componentsCss: fakeComponentsCss(design.document),
     },
   };
 }
@@ -432,8 +441,16 @@ export function fakeDesign(
       }
       if (url === `${DESIGN_API}/preview`) {
         design.previews.push(body);
-        const values = fakeValues(merged(design.document, body));
-        return { ok: true, data: { values, increasedContrast: values } };
+        const previewed = merged(design.document, body);
+        const values = fakeValues(previewed);
+        return {
+          ok: true,
+          data: {
+            values,
+            increasedContrast: values,
+            componentsCss: fakeComponentsCss(previewed),
+          },
+        };
       }
       if (url !== DESIGN_API || init?.method !== "PATCH")
         return snapshotAnswer(design);

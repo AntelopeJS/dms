@@ -29,7 +29,8 @@ import TunerStep from "./TunerStep.vue";
 
 /**
  * The shape of the selected scope: the spacing pad (inline across, block
- * up), the text size and the corner radius, each on its closed scale. A
+ * up), the text size and the corner radius, each on its closed scale and
+ * only those the atom takes (a card takes its corner alone). A
  * control with no value of the design system sits on the step nearest what
  * the instance draws; the readouts are what it draws now. A control the
  * design system sets at this reach carries a changed mark that resets it,
@@ -64,6 +65,11 @@ const steps = computed(() => {
     radius: of("radius"),
   };
 });
+const offers = computed(() => ({
+  spacing: steps.value.padX.length > 0 && steps.value.padY.length > 0,
+  text: steps.value.text.length > 0,
+  radius: steps.value.radius.length > 0,
+}));
 const measured = ref<TunerMetrics>({ padX: 0, padY: 0, text: 0, radius: 0 });
 const scales = ref<Record<MetricKey, number[]>>({
   padX: [],
@@ -208,74 +214,80 @@ watch(props.tuning.revision, () => {
         @click="reset()"
       />
     </div>
-    <div class="flex items-center justify-between gap-2 text-xs">
-      <span class="text-muted inline-flex items-center gap-1 font-medium">
-        {{ t(`${K}.spacing`) }}
-        <TunerChanged
-          v-if="isSet('padX') || isSet('padY')"
-          :label="t(`${K}.spacing`)"
-          @reset="reset(['padX', 'padY'])"
-        />
-      </span>
-      <span class="text-dimmed font-mono tabular-nums" data-dms-tuner-spacing>
-        {{ readout }}
-      </span>
-    </div>
-    <TunerInherited
-      v-if="inherited.spacing"
-      :reach="inherited.spacing.short"
-      @jump="inherited.spacing && emit('reach', inherited.spacing.id)"
-    />
-    <p
-      v-if="isIconOnly"
-      class="text-dimmed text-[11px]"
-      data-dms-tuner-icon-only
-    >
-      {{ t(`${K}.icon_only`) }}
-    </p>
-    <TunerPad
-      :columns="steps.padX.length"
-      :rows="steps.padY.length"
-      :x="index('padX')"
-      :y="index('padY')"
-      :label="readout"
-      @start="writer.begin"
-      @end="writer.end"
-      @change="moveTo"
-    />
-    <TunerStep
-      :label="t(`${K}.text`)"
-      :count="steps.text.length"
-      :index="index('text')"
-      :readout="pixels(measured.text)"
-      :is-set="isSet('text')"
-      data-dms-tuner-text
-      @start="writer.begin"
-      @end="writer.end"
-      @change="set('text', $event)"
-      @reset="reset(['text'])"
-    />
-    <TunerInherited
-      v-if="inherited.text"
-      :reach="inherited.text.short"
-      @jump="inherited.text && emit('reach', inherited.text.id)"
-    />
-    <TunerStep
-      :label="t(`${K}.radius`)"
-      :count="steps.radius.length"
-      :index="index('radius')"
-      :readout="pixels(measured.radius)"
-      :is-set="isSet('radius')"
-      data-dms-tuner-radius
-      @start="writer.begin"
-      @end="writer.end"
-      @change="set('radius', $event)"
-      @reset="reset(['radius'])"
-    />
-    <TunerInherited
-      v-if="inherited.radius"
-      :reach="inherited.radius.short"
-      @jump="inherited.radius && emit('reach', inherited.radius.id)"
-    />
+    <template v-if="offers.spacing">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="text-muted inline-flex items-center gap-1 font-medium">
+          {{ t(`${K}.spacing`) }}
+          <TunerChanged
+            v-if="isSet('padX') || isSet('padY')"
+            :label="t(`${K}.spacing`)"
+            @reset="reset(['padX', 'padY'])"
+          />
+        </span>
+        <span class="text-dimmed font-mono tabular-nums" data-dms-tuner-spacing>
+          {{ readout }}
+        </span>
+      </div>
+      <TunerInherited
+        v-if="inherited.spacing"
+        :reach="inherited.spacing.short"
+        @jump="inherited.spacing && emit('reach', inherited.spacing.id)"
+      />
+      <p
+        v-if="isIconOnly"
+        class="text-dimmed text-[11px]"
+        data-dms-tuner-icon-only
+      >
+        {{ t(`${K}.icon_only`) }}
+      </p>
+      <TunerPad
+        :columns="steps.padX.length"
+        :rows="steps.padY.length"
+        :x="index('padX')"
+        :y="index('padY')"
+        :label="readout"
+        @start="writer.begin"
+        @end="writer.end"
+        @change="moveTo"
+      />
+    </template>
+    <template v-if="offers.text">
+      <TunerStep
+        :label="t(`${K}.text`)"
+        :count="steps.text.length"
+        :index="index('text')"
+        :readout="pixels(measured.text)"
+        :is-set="isSet('text')"
+        data-dms-tuner-text
+        @start="writer.begin"
+        @end="writer.end"
+        @change="set('text', $event)"
+        @reset="reset(['text'])"
+      />
+      <TunerInherited
+        v-if="inherited.text"
+        :reach="inherited.text.short"
+        @jump="inherited.text && emit('reach', inherited.text.id)"
+      />
+    </template>
+    <template v-if="offers.radius">
+      <TunerStep
+        :label="t(`${K}.radius`)"
+        :count="steps.radius.length"
+        :index="index('radius')"
+        :readout="pixels(measured.radius)"
+        :is-set="isSet('radius')"
+        data-dms-tuner-radius
+        @start="writer.begin"
+        @end="writer.end"
+        @change="set('radius', $event)"
+        @reset="reset(['radius'])"
+      />
+      <TunerInherited
+        v-if="inherited.radius"
+        :reach="inherited.radius.short"
+        @jump="inherited.radius && emit('reach', inherited.radius.id)"
+      />
+    </template>
   </div>
 </template>

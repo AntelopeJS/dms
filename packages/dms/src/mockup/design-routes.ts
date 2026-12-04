@@ -96,6 +96,8 @@ export interface MockupDesignAnswer {
   design: DesignStructure;
   publicVariables: DesignPreview["publicVariables"];
   hostedFonts: string[];
+  /** The rules of the design's atom settings for the editor's design surfaces, where it draws what it edits. */
+  componentsCss: DesignPreview["componentsCss"];
 }
 
 /**
@@ -189,6 +191,7 @@ export function registerDesignRoutes(
         data: {
           design: answer.data,
           publicVariables: compiled?.ok ? compiled.data.publicVariables : [],
+          componentsCss: compiled?.ok ? compiled.data.componentsCss : "",
           hostedFonts: HOSTED_FONTS.map(({ family }) => family),
         },
       };

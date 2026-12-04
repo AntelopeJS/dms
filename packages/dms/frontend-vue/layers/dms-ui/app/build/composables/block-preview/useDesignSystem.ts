@@ -144,18 +144,25 @@ function inverseOf(
   };
 }
 
-async function compile(
+async function compiled(
   options: DesignSystemOptions,
   patch: DesignPatch,
-): Promise<CompiledValues | undefined> {
+): Promise<{ values: CompiledValues; componentsCss: string } | undefined> {
   const answer = parsePreview(
     await options
       .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
       .catch(() => undefined),
   );
   if (!answer?.ok) return undefined;
-  const { values, increasedContrast = values } = answer.data;
-  return { ...values, increasedContrast };
+  const { values, increasedContrast = values, componentsCss } = answer.data;
+  return { values: { ...values, increasedContrast }, componentsCss };
+}
+
+async function compile(
+  options: DesignSystemOptions,
+  patch: DesignPatch,
+): Promise<CompiledValues | undefined> {
+  return (await compiled(options, patch))?.values;
 }
 
 async function exportedFiles(
@@ -171,21 +178,26 @@ async function exportedFiles(
 }
 
 /**
- * What a change being made draws, before it is written: `previewSeed` asks
- * the dev server for the palette and the compile, the latest drag step only,
+ * What a change being made draws, before it is written: `previewSeed` and
+ * `preview` ask the dev server for the compile, the latest drag step only,
  * and `previewVariables` is what the page previews need over their
  * stylesheet to draw it, in both schemes, until `dms:design-changed` says
- * the stylesheet holds the written design.
+ * the stylesheet holds the written design. `shownCss` is the rules of the
+ * atom settings the design surfaces draw: the change's, else the design's.
  */
 function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
   const draft = shallowRef<CompiledValues>();
+  const draftCss = shallowRef<string>();
   const drawn = shallowRef<DesignValues>();
   let generation = 0;
 
   const shown = computed(() => draft.value ?? snapshot.value?.values);
+  const shownCss = computed(
+    () => draftCss.value ?? snapshot.value?.componentsCss ?? "",
+  );
   const previewVariables = computed<PreviewVariables>(() => {
     if (!drawn.value || !shown.value) return {};
     const changed = changedValues(drawn.value, shown.value);
@@ -194,8 +206,11 @@ function useDesignDraft(
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
     async ({ patch, asked }) => {
-      const values = await compile(options, patch);
-      if (values && asked === generation) draft.value = values;
+      const result = await compiled(options, patch);
+      if (result && asked === generation) {
+        draft.value = result.values;
+        draftCss.value = result.componentsCss;
+      }
     },
   );
 
@@ -218,6 +233,14 @@ function useDesignDraft(
     });
   }
 
+  function preview(changes: readonly DesignChange[]): Promise<void> {
+    const asked = generation;
+    const patch = changes
+      .map(patchOf)
+      .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
+    return previewOne(() => Promise.resolve({ patch, asked }));
+  }
+
   function settle(): void {
     if (snapshot.value) drawn.value = snapshot.value.values;
   }
@@ -231,19 +254,24 @@ function useDesignDraft(
 
   return {
     shown,
+    shownCss,
     previewVariables,
     paletteOf,
     previewSeed,
+    /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
+    preview,
     /** Drops what a change being made drew, and any preview still on its way. */
     drop: () => {
       generation += 1;
       draft.value = undefined;
+      draftCss.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
     show: (
       values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
     ) => {
       generation += 1;
+      draftCss.value = undefined;
       draft.value = values && {
         ...values,
         increasedContrast: values.increasedContrast ?? values,
@@ -317,7 +345,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
   const last = shallowRef<{ change: DesignChange; undone: boolean }>();
-  const draft = useDesignDraft(options, snapshot);
+  const { paletteOf, drop, loaded, show, ...drawing } = useDesignDraft(
+    options,
+    snapshot,
+  );
   const history = useDesignHistory();
   let writes: Promise<void> = Promise.resolve();
 
@@ -338,7 +369,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
       return false;
     }
     snapshot.value = answer.data;
-    draft.loaded(answer.data.values);
+    loaded(answer.data.values);
     if (status.value === "loading") status.value = "ready";
     return true;
   }
@@ -386,7 +417,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
-      .finally(draft.drop);
+      .finally(drop);
     return writes;
   }
 
@@ -403,15 +434,13 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status,
     problem,
     last,
-    shown: draft.shown,
-    previewVariables: draft.previewVariables,
+    ...drawing,
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     load,
-    previewSeed: draft.previewSeed,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
-    showDraft: draft.show,
+    showDraft: show,
     /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
     compile: (patch: DesignPatch) => compile(options, patch),
     /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
@@ -424,7 +453,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
     applySeed: (hex: string) =>
       queued(async () => {
-        const palette = await draft.paletteOf(hex);
+        const palette = await paletteOf(hex);
         if (palette) await record({ kind: "seed", hex, palette });
         else fail(`${hex} is not a colour`);
       }),

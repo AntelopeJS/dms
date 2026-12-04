@@ -16,8 +16,9 @@ import DesignAtomSample from "./DesignAtomSample.vue";
 /**
  * An atom card's body: each variant drawn by the real atom in the project's
  * theme, side by side in the states it has. The variant the inspector tunes
- * is the selection, marked on its whole row or figure, since a change reaches
- * every state. While the keyboard walks the states, the column it is on has
+ * is the selection, marked on its whole row, since a change reaches every
+ * state, or, for an atom drawn in one state, by an outline of the sample
+ * that follows its corner at a fixed distance, whatever the radius tuned. While the keyboard walks the states, the column it is on has
  * its header in the editor's colour and a soft ground under its cell, never
  * a second ring. While a hovered "Apply to" choice reaches the card, its
  * tint shows through the selected row, which keeps its ring, drawn darker so
@@ -141,11 +142,12 @@ const forced = (state: SampleState): Record<string, string> =>
     <figure
       v-for="sample in family.variants"
       :key="atomKey(sample.atom, sample.variant)"
-      class="hover:bg-elevated/50 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-2.5 transition-colors duration-200"
+      class="dms-variant-figure hover:bg-elevated/50 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-2.5 transition-colors duration-200"
       :class="[
-        rowClass(sample),
+        { 'bg-elevated/70': isSelected(sample) && !isReached },
         family.variants.length === 1 ? 'col-span-full' : '',
       ]"
+      :data-reached="isReached || undefined"
       :data-dms-design-variant="atomKey(sample.atom, sample.variant)"
       :aria-current="isSelected(sample) || undefined"
       @click.stop="emit('pick', sample, 'rest')"
@@ -168,6 +170,16 @@ const forced = (state: SampleState): Record<string, string> =>
 </template>
 
 <style scoped>
+.dms-variant-figure[aria-current] :deep([data-dms-workshop-sample] > *) {
+  outline: calc(var(--dms-line, 1px) * 1.5) solid var(--ui-border-accented);
+  outline-offset: calc(var(--dms-line, 1px) * 4);
+}
+
+.dms-variant-figure[aria-current][data-reached]
+  :deep([data-dms-workshop-sample] > *) {
+  outline-color: var(--ui-text-muted);
+}
+
 .dms-cell-focus {
   inset: calc(var(--dms-line, 1px) * -4);
   border-radius: calc(var(--dms-line, 1px) * 10);

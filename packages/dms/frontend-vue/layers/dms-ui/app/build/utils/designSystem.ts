@@ -98,6 +98,7 @@ const answerSchema = z.object({
     }),
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
+    componentsCss: z.string(),
   }),
 });
 
@@ -125,6 +126,7 @@ const previewSchema = z.object({
     values: schemeValues,
     increasedContrast: schemeValues.optional(),
     colors: roleColors.optional(),
+    componentsCss: z.string(),
   }),
 });
 const paletteSchema = z.object({
@@ -149,6 +151,8 @@ export interface DesignSnapshot {
   values: CompiledValues;
   publicVariables: readonly DesignPublicVariable[];
   hostedFonts: readonly string[];
+  /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
+  componentsCss: string;
 }
 
 export type DesignAnswer<T> =
@@ -161,7 +165,8 @@ export function parseDesignAnswer(
   const parsed = z.union([answerSchema, designRefusalSchema]).safeParse(answer);
   if (!parsed.success) return undefined;
   if (!parsed.data.ok) return parsed.data;
-  const { design, publicVariables, hostedFonts } = parsed.data.data;
+  const { design, publicVariables, hostedFonts, componentsCss } =
+    parsed.data.data;
   return {
     ok: true,
     data: {
@@ -176,6 +181,7 @@ export function parseDesignAnswer(
       },
       publicVariables,
       hostedFonts,
+      componentsCss,
     },
   };
 }
@@ -196,9 +202,11 @@ export interface DesignPreview {
   /** The same values at increased contrast, when the route compiles them. */
   increasedContrast?: DesignValues;
   colors?: Partial<Record<DesignRole, string>>;
+  /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
+  componentsCss: string;
 }
 
-/** What a preview answered: the values the change compiles to, or why it was refused. */
+/** What a preview answered: the values and the surface rules the change compiles to, or why it was refused. */
 export function parsePreview(
   answer: unknown,
 ): DesignAnswer<DesignPreview> | undefined {
