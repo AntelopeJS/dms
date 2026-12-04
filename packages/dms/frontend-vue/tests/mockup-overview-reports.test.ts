@@ -57,6 +57,7 @@ function overviewComponent() {
         modules: computed(() => []),
         isReadOnly: ref(false),
         state: shallowRef(undefined),
+        variables: ref({}),
       });
       return () => null;
     },

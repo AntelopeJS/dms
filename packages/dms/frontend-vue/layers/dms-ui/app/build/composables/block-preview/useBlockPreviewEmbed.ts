@@ -21,13 +21,11 @@ import {
   previewDrawnMessage,
   previewErrorMessage,
   previewLayoutMessage,
-  previewPressMessage,
   previewReadyMessage,
   previewResizeMessage,
   previewSelectMessage,
   previewSelectPageMessage,
   previewTextMessage,
-  previewZoomMessage,
   type PreviewInboundMessage,
   type PreviewRenderMessage,
 } from "../../utils/blockPreviewMessages";
@@ -42,7 +40,13 @@ import {
   type PreviewColorMode,
 } from "./previewNavigation";
 import { postToParent } from "./previewParent";
+import {
+  onPress,
+  pressOutsideMenus,
+  useZoomForwarding,
+} from "./previewPointer";
 import { createSwapHold } from "./previewSwapHold";
+import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
 import { applyFixturesOnlyPolicy } from "../../utils/previewFixturesOnly";
@@ -392,50 +396,14 @@ function layoutReporter(
   };
 }
 
-/** Hands the embedding viewer a Ctrl or ⌘ wheel turn, and keeps the browser from zooming the page itself. */
-function forwardZoom(event: WheelEvent): void {
-  if (!event.ctrlKey && !event.metaKey) return;
-  event.preventDefault();
-  postToParent(
-    previewZoomMessage({
-      deltaX: event.deltaX,
-      deltaY: event.deltaY,
-      deltaMode: event.deltaMode,
-      x: event.pageX,
-      y: event.pageY,
-    }),
-  );
-}
-
-/** Forwards the zoom wheel while the preview is mounted, when `isEnabled`. */
-function useZoomForwarding(isEnabled: boolean): void {
-  const listener = { capture: true, passive: false } as const;
-  onMounted(() => {
-    if (isEnabled) window.addEventListener("wheel", forwardZoom, listener);
-  });
-  onBeforeUnmount(() => {
-    window.removeEventListener("wheel", forwardZoom, listener);
-  });
-}
-
-/** The presses `dismiss` makes, which are the parent's and not the frame's own. */
-const dismissPresses = new WeakSet<Event>();
-
-/** Presses the frame's document outside any menu, which closes the menus and popovers it holds. */
-function pressOutsideMenus(): void {
-  const press = new PointerEvent("pointerdown", { bubbles: true });
-  dismissPresses.add(press);
-  document.documentElement.dispatchEvent(press);
-}
-
 /**
  * The embed side of `/dms-preview`: reads `render` and `theme` messages from
- * the parent window, applies the theme and locale, and reports `ready`, each
- * height change and errors back to it. While inspecting, or always for the
- * mockup viewer's page frame, it also reports where each block sits; while inspecting,
- * the text a double-click lands on. A theme or a
- * language the preview's user menu picks ({@link previewPreferences}) wins
- * over the parent's, in the preview alone.
+ * the parent window, applies the theme, the locale and the CSS variables a
+ * `variables` message hands it, and reports `ready`, each height change and
+ * errors back to it. While inspecting, or always for the mockup viewer's page
+ * frame, it also reports where each block sits; while inspecting, the text a
+ * double-click lands on. A theme or a language the preview's user menu picks
+ * ({@link previewPreferences}) wins over the parent's, in the preview alone.
  *
  * Block positions post at the next frame, only when they differ from the last,
  * except after a render, which the parent waits to see drawn. A `capture`
@@ -510,16 +478,14 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       if (message.type === "capture") answerCapture(options, message.id);
     },
     hello: () => postToParent(previewReadyMessage()),
+    variables: (message) => {
+      if (message.type === "variables") applyVariables(message.variables);
+    },
   };
 
   function onObserved(): void {
     reportLayout();
   }
-
-  const onPress = (event: PointerEvent) => {
-    if (dismissPresses.has(event)) return;
-    postToParent(previewPressMessage(event.button));
-  };
 
   function onMessage(event: MessageEvent): void {
     if (event.source !== window.parent) return;

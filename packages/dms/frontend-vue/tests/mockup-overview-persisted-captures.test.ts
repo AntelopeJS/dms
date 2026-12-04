@@ -52,7 +52,7 @@ function held(
   overrides: Partial<StoredPageCapture> = {},
 ): StoredPageCapture {
   return {
-    key: captureKey(page, false, VIEWER_LOCALE),
+    key: captureKey(page, false, VIEWER_LOCALE, {}),
     src: SRC,
     height: 900,
     blocks: LAYOUT,
@@ -142,7 +142,7 @@ describe("the Overview of a mockup whose captures the server holds", () => {
       {
         stored: {
           p1: held(defined(unnamed[0]), {
-            key: captureKey(defined(unnamed[0]), false, "fr-FR"),
+            key: captureKey(defined(unnamed[0]), false, "fr-FR", {}),
           }),
           p2: held(defined(unnamed[1])),
           p3: held(defined(unnamed[2])),
@@ -174,7 +174,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
         {
           page: "p3",
           body: {
-            key: captureKey(defined(PAGES[2]), false, VIEWER_LOCALE),
+            key: captureKey(defined(PAGES[2]), false, VIEWER_LOCALE, {}),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,
           },

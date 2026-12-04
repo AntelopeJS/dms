@@ -1,4 +1,5 @@
 import { computed, type Ref } from "vue";
+import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
 import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
@@ -22,6 +23,8 @@ interface ViewerActivationOptions {
   isRequested: Readonly<Ref<boolean>>;
   /** Whether the Overview has every page drawn, or given up on it. */
   isSettled: Readonly<Ref<boolean>>;
+  /** The CSS variables the frames draw with, which a capture is current for. */
+  variables: Readonly<Ref<PreviewVariables>>;
 }
 
 /**
@@ -50,7 +53,12 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
       const capture = captures.value.get(page.id);
-      const key = captureKey(page, options.realData.value, locale.value);
+      const key = captureKey(
+        page,
+        options.realData.value,
+        locale.value,
+        options.variables.value,
+      );
       return capture?.key === key ? capture : undefined;
     }),
     isRequested: computed(

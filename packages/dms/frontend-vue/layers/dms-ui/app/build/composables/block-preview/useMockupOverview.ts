@@ -7,7 +7,10 @@ import {
   type Ref,
   type ShallowRef,
 } from "vue";
-import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
+import type {
+  PreviewBlockRect,
+  PreviewVariables,
+} from "../../utils/blockPreviewMessages";
 import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
@@ -81,6 +84,8 @@ interface OverviewOptions {
   isReadOnly: Readonly<Ref<boolean>>;
   /** The mockup's live state, which the captures are sent and released by. */
   state: Readonly<ShallowRef<MockupState | undefined>>;
+  /** The CSS variables the live frames draw with. */
+  variables: Readonly<Ref<PreviewVariables>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. Live frames neither change page nor are captured while its camera is moving. */

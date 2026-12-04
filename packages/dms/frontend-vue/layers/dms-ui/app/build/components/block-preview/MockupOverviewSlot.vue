@@ -13,6 +13,8 @@ import { usePreviewFrame } from "../../composables/block-preview/usePreviewFrame
 import {
   previewInspectMessage,
   previewMinHeightMessage,
+  previewVariablesMessage,
+  type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
@@ -82,6 +84,8 @@ const props = defineProps<{
   wantsCapture: boolean;
   /** Whether the camera is moving: a capture waits for it to rest. */
   isMoving: Readonly<Ref<boolean>>;
+  /** The CSS variables the page is drawn with, over the stylesheet's; a change is posted without drawing the page again. */
+  variables: PreviewVariables;
   /** Whether the Overview is on screen: while it is not, the slot keeps its iframe and the page it holds, and draws and captures nothing until it is. */
   isActive: boolean;
 }>();
@@ -175,6 +179,8 @@ const src = computed(() => mockupPreviewPath(props.realData, "overview"));
 const fallback = useTimeoutFn(() => emit("booted"), BOOT_TIMEOUT_MS);
 
 let isBehind = false;
+/** The variables the key was last read with: a key that moved with them alone draws nothing again, since the frame takes them by message. */
+let postedVariables = props.variables;
 
 /** Hands the preview its page now, or once the Overview is on screen again if it is not: a hidden Overview draws nothing. */
 function syncWhenActive(): void {
@@ -191,6 +197,7 @@ const bridge = usePreviewFrame({
   onReady: () => {
     fallback.stop();
     emit("booted");
+    bridge.post(previewVariablesMessage(props.variables));
     syncWhenActive();
   },
   onSelect: () => undefined,
@@ -238,13 +245,25 @@ function askCapture(): void {
 
 watch(
   [() => props.page, () => props.realData, () => props.captureKey, navigation],
-  syncWhenActive,
+  ([page, realData, , shown], [lastPage, lastRealData, , lastShown]) => {
+    const isVariablesOnly =
+      props.variables !== postedVariables &&
+      page === lastPage &&
+      realData === lastRealData &&
+      shown === lastShown;
+    postedVariables = props.variables;
+    if (!isVariablesOnly) syncWhenActive();
+  },
 );
 watch(
   () => props.isActive,
   (isActive) => {
     if (isActive && isBehind) syncWhenActive();
   },
+);
+watch(
+  () => props.variables,
+  (variables) => bridge.post(previewVariablesMessage(variables)),
 );
 watch(
   [

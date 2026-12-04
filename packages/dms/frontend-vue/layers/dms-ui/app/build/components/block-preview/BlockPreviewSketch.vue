@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { PREVIEW_VARIABLES_ATTRIBUTE } from "../../composables/block-preview/previewVariables";
 import type { PreviewSketch } from "../../utils/blockPreview";
 import { mockupLinkOf } from "../../utils/mockupLinks";
 import {
@@ -32,7 +33,7 @@ const props = defineProps<{
   routeParams?: Record<string, string>;
 }>();
 
-const OBSERVED_ATTRIBUTES = ["class", "style"];
+const OBSERVED_ATTRIBUTES = ["class", "style", PREVIEW_VARIABLES_ATTRIBUTE];
 
 const { t } = useI18n();
 const host = useTemplateRef<HTMLElement>("host");
