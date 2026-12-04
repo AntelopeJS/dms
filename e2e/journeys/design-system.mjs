@@ -209,6 +209,46 @@ function cardSampleCorner() {
   return sample ? Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) : Number.NaN;
 }
 
+/** The corner a card draws at the full radius step, `calc(infinity * 1px)`, which the browser clamps to a very large length. */
+const FULL_CORNER_PX = 1e6;
+const DISK_POLL_MS = 25;
+
+/**
+ * Waits until the card sample on the Components canvas draws the full corner, the last step of a drag across the
+ * radius slider: an earlier step drawn on the way does not count.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+const drawsFullCorner = (page) =>
+  page
+    .waitForFunction(
+      (least) => {
+        const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
+        return sample !== null && Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) >= least;
+      },
+      FULL_CORNER_PX,
+      { timeout: MODE_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+
+/**
+ * Waits until `read` answers `expected`, as a file the dev server writes after it answers can lag the answer.
+ *
+ * @param {() => unknown} read
+ * @param {unknown} expected
+ */
+async function settledOnDisk(read, expected) {
+  const deadline = Date.now() + MODE_TIMEOUT_MS;
+  while (read() !== expected) {
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, DISK_POLL_MS));
+  }
+  return true;
+}
+
 /** How the selection of the Components canvas is drawn: on the selected card's surface and on the selected variant's sample, each its own corner and its outline, in px. */
 function selectionOutlines() {
   /** @param {Element | null} element */
@@ -478,34 +518,31 @@ export const journeys = [
         await tab.page.mouse.move(box.x + 4, y);
         await tab.page.mouse.down();
         for (let step = 1; step <= 20; step += 1) await tab.page.mouse.move(box.x + 4 + ((box.width - 6) * step) / 20, y);
-        const drawn = await tab.page
-          .waitForFunction((from) => {
-            const sample = document.querySelector("[data-dms-design-variant='card:default'] [data-dms-workshop-sample] > *");
-            return sample !== null && Number.parseFloat(getComputedStyle(sample).borderTopLeftRadius) > from;
-          }, before, { timeout: MODE_TIMEOUT_MS })
-          .then(
-            () => true,
-            () => false,
-          );
+        const drawn = await drawsFullCorner(tab.page);
         const during = await tab.page.evaluate(cardSampleCorner);
         await ctx.verify("the canvas draws the card's corner while the drag lasts, before anything is written (a canvas that waits for design/ fails it)", [
           ctx.holds("the card sample takes the dragged corner", drawn, `${before}px → ${during}px`),
           ctx.equal("writes during the drag", writes.length, 0),
         ]);
 
+        const patched = tab.page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === "/api/mockup-design", { timeout: MODE_TIMEOUT_MS });
         await tab.page.mouse.up();
+        const answered = (await patched).ok();
+        const onDisk = await settledOnDisk(() => cardRadiusOnDisk(root), "full");
         const written = await tab.page
           .waitForFunction(() => document.querySelector("[data-dms-tuner-radius] [data-dms-tuner-changed]") !== null, undefined, { timeout: MODE_TIMEOUT_MS })
           .then(
             () => true,
             () => false,
           );
-        await tab.page.waitForTimeout(1_000);
+        const kept = await drawsFullCorner(tab.page);
         const after = await tab.page.evaluate(cardSampleCorner);
         await ctx.verify("the release writes the corner it ends on, once, and the canvas keeps it", [
+          ctx.holds("the write is answered", answered, "PATCH /api/mockup-design"),
+          ctx.holds("design/ holds the corner it ends on", onDisk, String(cardRadiusOnDisk(root))),
           ctx.holds("the radius control is marked as set", written, "changed mark"),
+          ctx.holds("the card sample keeps the full corner", kept, `${after}px`),
           ctx.equal("writes of the drag", writes.length, 1),
-          ctx.equal("components.card.*.radius", cardRadiusOnDisk(root), "full"),
           ctx.equal("the card sample's corner after the write", after, during),
         ]);
       } finally {
