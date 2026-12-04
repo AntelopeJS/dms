@@ -7,6 +7,10 @@ import {
   componentSettings,
   isTunedAtom,
 } from "../../utils/designComponents";
+import type {
+  AtomChange,
+  DesignChange,
+} from "../../utils/designSystemEdits";
 import type { DesignSystem } from "./useDesignSystem";
 
 /** One atom setting at a scope; a null value gives it back to its default. */
@@ -18,10 +22,10 @@ export interface AtomSetting {
   value: string | null;
 }
 
-function atomChange(setting: AtomSetting) {
+function atomChange(setting: AtomSetting): AtomChange | undefined {
   const { atom } = setting;
   return isTunedAtom(atom)
-    ? { kind: "atom" as const, ...setting, atom }
+    ? { kind: "atom", ...setting, atom }
     : undefined;
 }
 
@@ -49,10 +53,16 @@ export function useComponentsDesign(design: DesignSystem) {
     ink: (role: string): string | undefined => light.value[`--ui-on-${role}`],
     canUndo: design.canUndo,
     undo: () => design.undo(),
-    /** Writes one setting, in `gesture` when given: the writes of a gesture make one undo. */
-    write: (setting: AtomSetting, gesture?: string): Promise<void> => {
-      const change = atomChange(setting);
-      if (!change) return Promise.resolve();
+    /** Writes settings as one change, in `gesture` when given: the writes of a gesture make one undo. */
+    write: (
+      settings: readonly AtomSetting[],
+      gesture?: string,
+    ): Promise<void> => {
+      const changes = settings.flatMap((setting) => atomChange(setting) ?? []);
+      const [first] = changes;
+      if (!first) return Promise.resolve();
+      const change: DesignChange =
+        changes.length === 1 ? first : { kind: "atoms", changes };
       return gesture === undefined
         ? design.apply(change)
         : design.applyInGesture(change, gesture);
@@ -94,9 +104,7 @@ export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
     clearTimeout(timer);
     const sent = [...queued.values()];
     queued.clear();
-    for (const setting of sent) {
-      tuning.write(setting, id).catch(() => undefined);
-    }
+    if (sent.length > 0) tuning.write(sent, id).catch(() => undefined);
   }
 
   function rest(id?: string): void {
@@ -123,7 +131,7 @@ export function useTunerWriter(tuning: ComponentsDesign): TunerWriter {
       else tuning.preview([...queued.values()]).catch(() => undefined);
     },
     pick: (setting) => {
-      tuning.write(setting).catch(() => undefined);
+      tuning.write([setting]).catch(() => undefined);
     },
   };
 }

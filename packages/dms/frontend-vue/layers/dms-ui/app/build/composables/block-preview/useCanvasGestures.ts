@@ -30,6 +30,38 @@ interface CanvasGestureOptions {
   zoomProperties?: (zoom: number) => Record<string, string>;
 }
 
+const SPACE_TAKERS = [
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "a[href]",
+  "summary",
+  "[contenteditable]",
+  "[role=button]",
+  "[role=checkbox]",
+  "[role=radio]",
+  "[role=switch]",
+  "[role=tab]",
+  "[role=menuitem]",
+  "[role=option]",
+  "[role=slider]",
+  "[role=combobox]",
+  "[role=link]",
+  "[role=treeitem]",
+  "[data-dms-mockup-inspector]",
+  "[data-dms-components-inspector]",
+  "[data-dms-components-outline]",
+].join(", ");
+
+function pansOnSpace(
+  target: EventTarget | null,
+  canvas: HTMLElement | null,
+): boolean {
+  if (!(target instanceof Element) || target === canvas) return true;
+  return !isFieldKey(target) && target.closest(SPACE_TAKERS) === null;
+}
+
 /**
  * The gestures of a canvas that pans and zooms: Space and a drag, a
  * middle-button drag, the wheel or the arrow keys pan it, and Ctrl or ⌘ and
@@ -115,10 +147,16 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   function onSpace(event: KeyboardEvent): void {
-    if (!options.isOpen.value) return;
-    if (event.code !== "Space" || isFieldKey(event.target)) return;
+    if (!options.isOpen.value || event.code !== "Space") return;
+    if (event.type === "keyup") {
+      if (!isSpaceHeld.value) return;
+      event.preventDefault();
+      isSpaceHeld.value = false;
+      return;
+    }
+    if (!pansOnSpace(event.target, viewport.value)) return;
     event.preventDefault();
-    isSpaceHeld.value = event.type === "keydown";
+    isSpaceHeld.value = true;
   }
 
   function releaseSpace(): void {
