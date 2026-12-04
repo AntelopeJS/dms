@@ -23,6 +23,7 @@ import {
   type PreviewResolvedNode,
   type PreviewTree,
 } from "../../build/utils/blockPreview";
+import { whenSettled } from "../../build/composables/block-preview/previewCapture";
 import { previewFrameOf } from "../../build/utils/previewPageLayout";
 import {
   FIXTURES_ONLY_QUERY,
@@ -95,6 +96,7 @@ const switchLocale: PreviewLocaleSetter = (code, options) => {
 const isFixturesOnly = route.query[FIXTURES_ONLY_QUERY] === FIXTURES_ONLY_VALUE;
 const frameKind = route.query[MOCKUP_PAGE_FRAME_QUERY];
 const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
+const isOverviewFrame = frameKind === MOCKUP_OVERVIEW_FRAME_VALUE;
 
 const embed = props.embed
   ? useBlockPreviewEmbed({
@@ -103,7 +105,8 @@ const embed = props.embed
       setLocale: switchLocale,
       fixturesOnly: isFixturesOnly,
       isMockupPage,
-      isMockupFrame: isMockupPage || frameKind === MOCKUP_OVERVIEW_FRAME_VALUE,
+      isMockupFrame: isMockupPage || isOverviewFrame,
+      settle: isOverviewFrame ? whenSettled : undefined,
     })
   : undefined;
 

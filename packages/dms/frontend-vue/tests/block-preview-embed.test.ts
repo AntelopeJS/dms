@@ -394,12 +394,13 @@ describe("the render an embedded preview says it drew", () => {
     type: "drawn",
     scope,
   });
-  const render = (scope?: string) =>
+  const render = (scope?: string, renderId?: number) =>
     postFromParent({
       channel: PREVIEW_CHANNEL,
       type: "render",
       tree: [{ type: "Banner" }],
       ...(scope !== undefined && { scope }),
+      ...(renderId !== undefined && { renderId }),
     });
   const inspect = (enabled: boolean) =>
     postFromParent({ channel: PREVIEW_CHANNEL, type: "inspect", enabled });
@@ -412,12 +413,12 @@ describe("the render an embedded preview says it drew", () => {
   }
   const idle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it("names the scope of the render once the frame settled, and not as the render arrives, while its blocks still load (fails when a render is said to be drawn at once)", async () => {
+  it("names the scope and the renderId of the render once the frame settled, and not as the render arrives, while its blocks still load (fails when a render is said to be drawn at once, or a parent that rendered one scope twice cannot tell which render is answered)", async () => {
     const held = heldSettle();
     const host = mount(undefined, undefined, { settle: held.settle });
     host.setAttribute("data-dms-preview-frame", "");
 
-    render("home");
+    render("home", 4);
     await vi.waitFor(() => expect(held.settle).toHaveBeenCalledWith(host));
     await idle();
 
@@ -425,7 +426,9 @@ describe("the render an embedded preview says it drew", () => {
 
     held.release();
 
-    await vi.waitFor(() => expect(sent()).toContainEqual(drawn("home")));
+    await vi.waitFor(() =>
+      expect(sent()).toContainEqual({ ...drawn("home"), renderId: 4 }),
+    );
   });
 
   it("says so whether the preview inspects or not, since Preview mode reports no layout (fails when the acknowledgment waits on what only an inspecting preview posts)", async () => {

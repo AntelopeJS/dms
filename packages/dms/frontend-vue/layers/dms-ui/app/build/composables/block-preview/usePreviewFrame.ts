@@ -23,8 +23,8 @@ interface PreviewFrameOptions {
   frame: Readonly<ShallowRef<HTMLIFrameElement | null>>;
   /** The preview mounted and can be handed a tree: also after it reloaded. */
   onReady: () => void;
-  /** The preview drew the render that named this scope, whether it inspects or not. */
-  onDrawn?: (scope: string) => void;
+  /** The preview drew the render that named this scope, whether it inspects or not, and the `renderId` that render carried. */
+  onDrawn?: (scope: string, renderId?: number) => void;
   /** A block of the preview was picked, by its layout path. */
   onSelect: (path: string) => void;
   /** The preview's page header was picked: the page itself. */
@@ -121,7 +121,9 @@ export function usePreviewFrame(options: PreviewFrameOptions): PreviewFrame {
       options.onReady();
     },
     drawn: (message) => {
-      if (message.type === "drawn") options.onDrawn?.(message.scope);
+      if (message.type === "drawn") {
+        options.onDrawn?.(message.scope, message.renderId);
+      }
     },
     resize: (message) => {
       if (message.type === "resize") height.value = message.height;

@@ -32,4 +32,23 @@ describe("the message that says a render is drawn", () => {
       }),
     ).toBeUndefined();
   });
+
+  it("carries the render id when it names one, and is refused when the id is not a number (fails when two renders of one scope cannot be told apart, or a malformed id is read as an acknowledgment)", () => {
+    expect(
+      parsePreviewOutboundMessage({
+        channel: PREVIEW_CHANNEL,
+        type: "drawn",
+        scope: "orders",
+        renderId: 5,
+      }),
+    ).toEqual(previewDrawnMessage("orders", 5));
+    expect(
+      parsePreviewOutboundMessage({
+        channel: PREVIEW_CHANNEL,
+        type: "drawn",
+        scope: "orders",
+        renderId: "5",
+      }),
+    ).toBeUndefined();
+  });
 });

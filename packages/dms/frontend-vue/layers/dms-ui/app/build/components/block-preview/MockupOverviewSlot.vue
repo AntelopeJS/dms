@@ -47,10 +47,12 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
  * and says once it booted, which lets the next iframe of the Overview boot:
  * on its preview's first `ready`, or after a while without one, so a preview
  * that fails does not hold the others back. The iframe stays invisible until
- * its preview reported the page it was handed laid out, in a layout that
- * names the render it was last handed, so a slot that moves to another page
- * never shows a blank frame, or the page it drew before, over the new frame:
- * the frame's image shows meanwhile. Once the page is drawn for
+ * its preview said the page it was handed is drawn and final (its blocks have
+ * their data, nothing is busy, nothing moves), in a message that names the
+ * render it was last handed, so a slot that moves to another page never shows
+ * a blank frame, a half-drawn one, or the page it drew before, over the new
+ * frame: the frame's image shows meanwhile, and the live drawing that replaces
+ * it is the same page. Once the page is drawn for
  * `captureKey`, and while the camera rests, a page that `wantsCapture` has
  * its preview draw it to an image, which the slot hands up; a capture the
  * iframe was asked to draw another page during is dropped, since it may show
@@ -114,12 +116,14 @@ const navigation = computed(() =>
   }),
 );
 
-/** The page and key this slot last handed its preview to draw, and what its preview last reported laid out. */
+/** The page and key this slot last handed its preview to draw, and what its preview last reported drawn. */
 interface Drawing {
   page: string;
   key: string;
-  /** The render that asked for it: only a layout that names it answers it. */
+  /** The render that asked for it: only a layout or a `drawn` that names it answers it. */
   render: number;
+  /** The scope of that render, which the preview's `drawn` names too. */
+  scope: string;
 }
 
 const drawn = shallowRef<Drawing>();
@@ -153,15 +157,16 @@ async function sync(): Promise<void> {
   const { page } = props;
   renders += 1;
   const render = renders;
-  asked = { page: page.id, key: props.captureKey, render };
+  const tree = mockupDataTree(page, props.realData);
+  const scope = mockupRenderScope(page.id, undefined, props.realData, tree);
+  asked = { page: page.id, key: props.captureKey, render, scope };
   drawTimeout.start();
   const read = await fixturesForRender(batches, page, undefined, reportFailure);
   if (render !== renders || page !== props.page || !read) return;
   const { fixtures } = read;
-  const tree = mockupDataTree(page, props.realData);
   bridge.post({
     ...withRenderData(mockupPageRender(page, tree, navigation.value), {
-      scope: mockupRenderScope(page.id, undefined, props.realData, tree),
+      scope,
       fixtures,
     }),
     renderId: render,
@@ -197,10 +202,11 @@ const bridge = usePreviewFrame({
   onLayout: (blocks, renderId) => {
     if (asked && renderId !== asked.render) return;
     emit("report", props.page.id, { blocks, height: bridge.height.value });
-    if (asked) {
-      drawn.value = asked;
-      drawTimeout.stop();
-    }
+  },
+  onDrawn: (scope, renderId) => {
+    if (!asked || scope !== asked.scope || renderId !== asked.render) return;
+    drawn.value = asked;
+    drawTimeout.stop();
   },
 });
 

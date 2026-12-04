@@ -7,6 +7,7 @@ import {
   onMounted,
   Suspense,
   type App,
+  type Component,
 } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import { lazyComponent } from "../lazy-component";
@@ -53,5 +54,51 @@ describe("a registered lazy component", () => {
     window.history.replaceState(null, "", "/dms-preview");
 
     expect(await pageMountsWithUnarrivedBlock()).toBe(true);
+  });
+});
+
+/** Mounts a lazy block whose file arrives when `arrive` is called, in the document at `path`. */
+async function mountLazyBlock(path: string) {
+  window.history.replaceState(null, "", path);
+  let release: (module: { default: Component }) => void = () => undefined;
+  const Block = lazyComponent(
+    () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  );
+  host = document.createElement("div");
+  document.body.append(host);
+  app = createApp({ render: () => h("div", [h(Block)]) });
+  app.mount(host);
+  await nextTick();
+  const mounted = host;
+  return {
+    isBusy: () => mounted.querySelector('[aria-busy="true"]') !== null,
+    arrive: async () => {
+      release({ default: () => h("p", "Block") });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    },
+    text: () => mounted.textContent,
+  };
+}
+
+describe("the place of a lazy block whose file is still loading", () => {
+  it("is marked busy in a /dms-preview frame until the file arrives, so the capture of the frame waits for the block (fails when a frame is drawn without the blocks that were still loading)", async () => {
+    const block = await mountLazyBlock("/dms-preview");
+
+    expect(block.isBusy()).toBe(true);
+    expect(block.text()).toBe("");
+
+    await block.arrive();
+
+    expect(block.isBusy()).toBe(false);
+    expect(block.text()).toBe("Block");
+  });
+
+  it("is left unmarked in a dashboard page, which has no capture to hold (fails when a busy mark is added to every page of the dashboard)", async () => {
+    const block = await mountLazyBlock("/");
+
+    expect(block.isBusy()).toBe(false);
   });
 });

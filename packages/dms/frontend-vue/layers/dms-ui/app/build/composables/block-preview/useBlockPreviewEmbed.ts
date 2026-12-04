@@ -179,12 +179,13 @@ function answerCapture(
 
 /**
  * Tells the parent that a render it named a scope of is drawn, once its blocks
- * have their data and its fonts are ready ({@link whenDrawn}): not once the
- * frame is still, which a `capture` waits for and an animation delays. It
+ * have their data and its fonts are ready ({@link whenDrawn}), or, for a frame
+ * whose `settle` also waits for the frame to be still, once it is. It
  * tells so whether the preview inspects or not. A render that another
  * replaced before it was drawn is not told, nor is one whose blocks never
- * loaded: the parent bounds its wait for those. `onDrawn` is called once the
- * parent was told.
+ * loaded: the parent bounds its wait for those. The message names the render's
+ * `renderId`, so a parent that rendered the same scope again knows which
+ * render it answers. `onDrawn` is called once the parent was told.
  */
 function createDrawnReport(
   { root, settle = whenDrawn }: EmbedOptions,
@@ -192,7 +193,11 @@ function createDrawnReport(
 ) {
   let latest = 0;
   let isStopped = false;
-  async function report(scope: string, turn: number): Promise<void> {
+  async function report(
+    scope: string,
+    renderId: number | undefined,
+    turn: number,
+  ): Promise<void> {
     await nextTick();
     const frame = root.value ? frameOf(root.value) : undefined;
     if (!frame) return;
@@ -202,15 +207,17 @@ function createDrawnReport(
       return;
     }
     if (turn === latest && !isStopped) {
-      postToParent(previewDrawnMessage(scope));
+      postToParent(previewDrawnMessage(scope, renderId));
       onDrawn();
     }
   }
   return {
-    /** A render came, which names `scope` or none: it replaces the one before. */
-    after(scope: string | undefined): void {
+    /** A render came, which names `scope` or none and may carry a `renderId`: it replaces the one before. */
+    after(scope: string | undefined, renderId?: number): void {
       latest += 1;
-      if (scope !== undefined) report(scope, latest).catch(() => undefined);
+      if (scope !== undefined) {
+        report(scope, renderId, latest).catch(() => undefined);
+      }
     },
     stop(): void {
       isStopped = true;
@@ -495,7 +502,7 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       [params.value, query.value] = [message.params, message.query];
       renderId = message.renderId;
       renderScope.enter(message);
-      drawn.after(message.scope);
+      drawn.after(message.scope, message.renderId);
     },
     theme: (message) => {
       if (message.type !== "theme") return;

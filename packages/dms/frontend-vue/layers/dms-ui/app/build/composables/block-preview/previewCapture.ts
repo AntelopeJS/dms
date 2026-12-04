@@ -18,19 +18,24 @@ const FRAME_FALLBACK_MS = 100;
 /** How long the capture waits before it asks again whether the blocks have loaded. */
 const POLL_MS = 100;
 
-/** The properties of `<body>` the frame inherits from it, which the capture puts on the element it draws the frame in. */
+/** The properties of `<body>` the frame inherits from it, which the capture puts on the element it draws the frame in, but for its line height ({@link bodyLineHeight}). */
 const BODY_PROPERTIES = [
   "font-family",
   "color",
   "background-color",
   "font-size",
-  "line-height",
 ] as const;
+
+/** The font size, in pixels, of the element that tells whether `<body>`'s line height follows the font size. */
+const PROBE_FONT_SIZE_PX = 100;
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
 
 const LOADING_BLOCK = `[${BLOCK_ATTRIBUTES.state}="loading"]`;
+
+/** What an element says of itself while it draws a skeleton, a chart Apex has not drawn yet, or a block whose file is still loading. */
+const BUSY = '[aria-busy="true"]';
 
 /** The wrapper of each block of a page, which the preview draws whether the block has mounted or not. */
 const PAGE_BLOCK = "[data-dms-preview-block]";
@@ -53,14 +58,16 @@ function nextFrame(): Promise<void> {
 
 /**
  * Resolves once the fonts have loaded, no data block is still loading its
- * first answer, two frames have been drawn, and `frame` has kept its markup
- * and its height for {@link QUIET_MS}, since a block that mounts late has not
- * said it is loading yet. A frame that never stays still, such as one with a
- * running animation, is drawn as it is at {@link SETTLE_TIMEOUT_MS}; it
- * rejects when blocks are still loading then. The capture draws the frame
- * once it resolves.
+ * first answer, no element of `frame` says it is busy, two frames have been
+ * drawn, and `frame` has kept its markup and its height for {@link QUIET_MS},
+ * which is what a chart animating or a count-up delays. A frame that never
+ * stays still, or keeps an element busy, is drawn as it is at
+ * {@link SETTLE_TIMEOUT_MS}; it rejects when blocks are still loading then.
+ * It is the point where the page is final: the capture draws the frame once
+ * it resolves, and a frame of the Overview shows its live drawing from then
+ * on, so the image and the drawing that replaces it are the same.
  */
-async function whenSettled(frame: HTMLElement): Promise<void> {
+export async function whenSettled(frame: HTMLElement): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let changedAt = Date.now();
   let height = frame.getBoundingClientRect().height;
@@ -85,7 +92,8 @@ async function whenSettled(frame: HTMLElement): Promise<void> {
       }
       const isLoading =
         document.fonts.status === "loading" ||
-        document.querySelector(LOADING_BLOCK) !== null;
+        document.querySelector(LOADING_BLOCK) !== null ||
+        frame.querySelector(BUSY) !== null;
       if (!isLoading && Date.now() - changedAt >= QUIET_MS) return;
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     } while (Date.now() < deadline);
@@ -181,6 +189,26 @@ function rulesText(): string {
   return text.join("\n");
 }
 
+/**
+ * The line height `<body>` gives the frame. `getComputedStyle` answers with the
+ * pixels a unitless line height came to for `<body>` itself, which each
+ * element of another font size would then inherit as a fixed height, taller
+ * than the live page's. An element of a larger font size tells which it is:
+ * its line height is the number times its size when `<body>` declares a
+ * number, and `<body>`'s own height when it declares a length.
+ */
+function bodyLineHeight(): string {
+  const body = getComputedStyle(document.body).lineHeight;
+  const probe = document.createElement("span");
+  probe.style.fontSize = `${PROBE_FONT_SIZE_PX}px`;
+  document.body.append(probe);
+  const probed = Number.parseFloat(getComputedStyle(probe).lineHeight);
+  probe.remove();
+  return Number.isFinite(probed) && probed !== Number.parseFloat(body)
+    ? String(probed / PROBE_FONT_SIZE_PX)
+    : body;
+}
+
 /** What `<html>` and `<body>` give the frame, as the declarations of the element it is drawn in: the custom properties the theme sets on `<html>`, and the text and background of `<body>`. */
 function inheritedDeclarations(): string {
   const root = getComputedStyle(document.documentElement);
@@ -194,6 +222,7 @@ function inheritedDeclarations(): string {
   for (const name of BODY_PROPERTIES) {
     declarations.push(`${name}:${body.getPropertyValue(name)}`);
   }
+  declarations.push(`line-height:${bodyLineHeight()}`);
   return declarations.join(";");
 }
 
@@ -216,14 +245,71 @@ export function replaceCanvases(frame: Element, clone: Element): void {
   });
 }
 
-/** Replaces each iframe of `clone`, which an image never draws, with a box of its size and look. */
-function replaceFrames(clone: Element): void {
-  for (const iframe of clone.querySelectorAll("iframe")) {
-    const box = document.createElement("div");
-    box.className = iframe.className;
-    box.setAttribute("style", iframe.getAttribute("style") ?? "");
-    iframe.replaceWith(box);
+function isElement(node: Node): node is Element {
+  return node.nodeType === Node.ELEMENT_NODE;
+}
+
+/** The document `iframe` shows: the one its `srcdoc` holds, which a sandboxed frame keeps from the page, else the one it loaded when the page may read it. */
+function documentOf(iframe: HTMLIFrameElement): Document | undefined {
+  const source = iframe.getAttribute("srcdoc");
+  if (source !== null) {
+    return new DOMParser().parseFromString(source, "text/html");
   }
+  return iframe.contentDocument ?? undefined;
+}
+
+/**
+ * The document `iframe` shows, drawn the size of its box as an SVG image of its
+ * own, so its style sheets stay its own, as a data URL. Undefined for an
+ * iframe with no document the page can read, no size, or fully transparent,
+ * as the twin a sketch keeps only to measure its markup is.
+ */
+async function frameImage(
+  iframe: HTMLIFrameElement,
+): Promise<string | undefined> {
+  const shown = documentOf(iframe);
+  const { width, height } = iframe.getBoundingClientRect();
+  if (
+    !shown ||
+    width === 0 ||
+    height === 0 ||
+    getComputedStyle(iframe).opacity === "0"
+  ) {
+    return undefined;
+  }
+  const root = await standaloneClone(shown.documentElement);
+  for (const unread of root.querySelectorAll("base, meta")) unread.remove();
+  root.setAttribute(
+    "style",
+    `${root.getAttribute("style") ?? ""};min-height:${Math.ceil(height)}px`,
+  );
+  const markup = new XMLSerializer().serializeToString(root);
+  const svg = `<svg xmlns="${SVG}" width="${Math.ceil(width)}" height="${Math.ceil(height)}"><foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Replaces each iframe of `clone`, which an SVG image never draws, with an
+ * image of its document ({@link frameImage}) of its size and look, or, when
+ * there is none, with a box of its size and look.
+ */
+async function replaceFrames(frame: Element, clone: Element): Promise<void> {
+  const copies = clone.querySelectorAll("iframe");
+  await Promise.all(
+    [...frame.querySelectorAll("iframe")].map(async (iframe, index) => {
+      const copy = copies[index];
+      if (!copy) return;
+      const image = await frameImage(iframe);
+      const replacement = document.createElement(image ? "img" : "div");
+      replacement.className = iframe.className;
+      replacement.setAttribute("style", iframe.getAttribute("style") ?? "");
+      if (image) {
+        replacement.setAttribute("src", image);
+        replacement.setAttribute("alt", "");
+      }
+      copy.replaceWith(replacement);
+    }),
+  );
 }
 
 /** The ids of the elements the `<use>` of `root` point at, and those they point at in turn. */
@@ -259,16 +345,14 @@ function spriteOf(clone: Element): SVGSVGElement {
   return sprite;
 }
 
-/** `frame`'s markup as the image draws it: the elements as they are now, their canvases as images, their pictures and icons inside, nothing that runs or loads. */
-async function standaloneClone(frame: HTMLElement): Promise<Element> {
-  const clone = frame.cloneNode(true);
-  if (!(clone instanceof Element))
-    throw new TypeError("The frame is not an element");
+/** `root`'s markup as the image draws it: the elements as they are now, their canvases as images, their iframes as images of their documents, their pictures inside, nothing that runs or loads. */
+async function standaloneClone(root: Element): Promise<Element> {
+  const clone = root.cloneNode(true);
+  if (!isElement(clone)) throw new TypeError("The frame is not an element");
   for (const script of clone.querySelectorAll("script")) script.remove();
-  replaceCanvases(frame, clone);
-  replaceFrames(clone);
+  replaceCanvases(root, clone);
+  await replaceFrames(root, clone);
   await inlineImages(clone);
-  clone.prepend(spriteOf(clone));
   return clone;
 }
 
@@ -282,6 +366,7 @@ async function frameSvg(
     standaloneClone(frame),
     loadedFontCss(document.fonts, fontFaceRules(styleSheets())),
   ]);
+  clone.prepend(spriteOf(clone));
   const markup = new XMLSerializer().serializeToString(clone);
   const declarations = `${inheritedDeclarations()};width:${width}px;height:${height}px;overflow:hidden`;
   const html = `<div xmlns="${XHTML}" class="${escapeAttribute(document.documentElement.className)}" style="${escapeAttribute(declarations)}"><style>${escapeXml(`${rulesText()}\n${fontCss}`)}</style>${markup}</div>`;
@@ -297,8 +382,10 @@ async function frameSvg(
  * gives its text, the fonts and pictures it uses as data URLs and its icons
  * as an inline sprite, and has the browser draw that markup as an SVG
  * `<foreignObject>`. Capture libraries inline every computed style instead,
- * which takes seconds on a page of this size. A sketch's iframe is drawn as an
- * empty box of its size, and a picture or a style's `url()` that cannot be
+ * which takes seconds on a page of this size. A sketch's iframe is drawn as
+ * an image of its document, the markup its `srcdoc` holds, which keeps its
+ * own style sheets; an iframe whose document the page cannot read is drawn
+ * as an empty box of its size. A picture or a style's `url()` that cannot be
  * read is left out. The preview answers a `capture` message with it.
  */
 export async function capturePreviewFrame(

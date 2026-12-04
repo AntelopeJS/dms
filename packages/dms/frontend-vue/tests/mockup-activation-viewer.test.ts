@@ -25,8 +25,16 @@ import type { StoredPageCapture } from "./helpers/mockup-page-captures-backend";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, live, measure, bootLive, sayFrom, spyOn, openOverview } =
-  overviewDriver(() => viewer);
+const {
+  find,
+  findAll,
+  live,
+  measure,
+  bootLive,
+  drawFrom,
+  spyOn,
+  openOverview,
+} = overviewDriver(() => viewer);
 
 afterEach(() => {
   viewer.unmount();
@@ -414,7 +422,7 @@ describe("the Overview while a page is open", () => {
       "state",
       mockupState({ revision: 3, pages: overviewPages(3) }),
     );
-    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p1", LAYOUT);
 
     expect(posted).toEqual([]);
 
