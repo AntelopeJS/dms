@@ -37,7 +37,7 @@ export type PageCaptures = ReadonlyMap<string, PageCapture>;
 const NO_NAVIGATION: PreviewNavigation = { sections: [] };
 
 /** Changes with how a preview draws a capture, or with what the server keeps of one, so that every image taken before it is out of date. */
-const CAPTURE_VERSION = 1;
+const CAPTURE_VERSION = 2;
 
 /**
  * What draws `page` alone: a digest of its own state as the preview is sent

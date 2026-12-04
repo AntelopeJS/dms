@@ -17,7 +17,7 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, sayFrom, answerCapture, bootLive, measure, click } =
+const { find, findAll, drawFrom, answerCapture, bootLive, measure, click } =
   overviewDriver(() => viewer);
 
 const urls = stubObjectUrls();
@@ -70,7 +70,7 @@ const livePages = () =>
 async function captureEveryPage(count: number): Promise<void> {
   for (let round = 0; round < count; round += 1) {
     for (const page of livePages()) {
-      await sayFrom(page, { type: "layout", blocks: LAYOUT });
+      await drawFrom(page, LAYOUT);
       await answerCapture(
         page,
         new Blob([`${page}-${round}`], { type: "image/webp" }),

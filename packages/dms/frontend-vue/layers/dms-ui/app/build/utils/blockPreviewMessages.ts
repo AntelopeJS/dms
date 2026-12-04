@@ -173,6 +173,8 @@ export interface PreviewDrawnMessage {
   type: "drawn";
   /** The `scope` of the render this acknowledges. */
   scope: string;
+  /** The `renderId` the render carried, which tells two renders of one scope apart. */
+  renderId?: number;
 }
 
 /** Iframe → parent: the content is now this tall, in CSS pixels. */
@@ -414,8 +416,16 @@ export function previewReadyMessage(): PreviewReadyMessage {
   return { channel: PREVIEW_CHANNEL, type: "ready" };
 }
 
-export function previewDrawnMessage(scope: string): PreviewDrawnMessage {
-  return { channel: PREVIEW_CHANNEL, type: "drawn", scope };
+export function previewDrawnMessage(
+  scope: string,
+  renderId?: number,
+): PreviewDrawnMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "drawn",
+    scope,
+    ...(renderId !== undefined && { renderId }),
+  };
 }
 
 export function previewResizeMessage(height: number): PreviewResizeMessage {
@@ -548,8 +558,10 @@ const OUTBOUND_PARSERS: Record<
   (data: PostedFields) => PreviewOutboundMessage | undefined
 > = {
   ready: () => previewReadyMessage(),
-  drawn: ({ scope }) =>
-    isString(scope) ? previewDrawnMessage(scope) : undefined,
+  drawn: ({ scope, renderId }) =>
+    isString(scope) && (renderId === undefined || isNumber(renderId))
+      ? previewDrawnMessage(scope, renderId)
+      : undefined,
   resize: ({ height }) =>
     isNumber(height) && Number.isFinite(height)
       ? { channel: PREVIEW_CHANNEL, type: "resize", height }

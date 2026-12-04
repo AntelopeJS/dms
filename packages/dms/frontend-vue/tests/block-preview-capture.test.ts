@@ -15,20 +15,14 @@ import {
   type FontFaceRuleLike,
 } from "../layers/dms-ui/app/entries/composables/block-preview/previewCaptureAssets";
 import { defined } from "./helpers/defined";
-
-interface DrawnSvg {
-  svg: string;
-  width: number;
-  height: number;
-}
-
-const drawn: DrawnSvg[] = [];
-
-/** Stands in for the browser's drawing, which jsdom cannot do: it keeps the SVG the capture handed it. */
-async function keepSvg(svg: string, width: number, height: number) {
-  drawn.push({ svg, width, height });
-  return new Blob([svg], { type: "image/webp" });
-}
+import {
+  drawn,
+  fetched,
+  frameWith,
+  keepSvg,
+  stubBrowser,
+  stubFetch,
+} from "./helpers/preview-capture";
 
 describe("the capture request", () => {
   it("parses a capture request with an integer id and nothing else (fails when any capture message is taken for a request)", () => {
@@ -74,22 +68,6 @@ function face(loaded: Partial<FontFaceLike> = {}): FontFaceLike {
     status: "loaded",
     ...loaded,
   };
-}
-
-const fetched: string[] = [];
-
-function stubFetch(): void {
-  fetched.length = 0;
-  vi.stubGlobal("fetch", async (url: string) => {
-    fetched.push(url);
-    return {
-      ok: true,
-      blob: async () =>
-        new Blob([url], {
-          type: url.includes(".png") ? "image/png" : "font/woff2",
-        }),
-    };
-  });
 }
 
 describe("the fonts a capture carries", () => {
@@ -152,37 +130,6 @@ describe("the fonts a capture carries", () => {
     expect(fetched).toHaveLength(1);
   });
 });
-
-/** Gives jsdom what a browser has and a capture reads. */
-function stubBrowser(): void {
-  Object.defineProperty(document, "fonts", {
-    configurable: true,
-    value: {
-      ready: Promise.resolve(),
-      status: "loaded",
-      [Symbol.iterator]: () => [][Symbol.iterator](),
-    },
-  });
-  Object.defineProperty(document, "adoptedStyleSheets", {
-    configurable: true,
-    value: [],
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
-    "data:image/png;base64,CANVAS",
-  );
-}
-
-/** A frame of `markup`, 1440 by 800 as its page is drawn in the Overview. */
-function frameWith(markup: string): HTMLElement {
-  document.body.innerHTML = `<div data-dms-preview-frame>${markup}</div>`;
-  const frame = defined(
-    document.querySelector<HTMLElement>("[data-dms-preview-frame]"),
-  );
-  vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(
-    new DOMRect(0, 0, 1440, 800),
-  );
-  return frame;
-}
 
 describe("capturing a frame", () => {
   beforeEach(() => {
@@ -269,6 +216,27 @@ describe("capturing a frame", () => {
 
     expect(drawn).toHaveLength(1);
     expect(drawn[0]?.svg).toContain("Late table");
+  });
+
+  it("waits while an element of the frame says it is busy, such as a skeleton or a block whose file is loading, and draws it once it is not (fails when the capture draws a page whose blocks have not mounted)", async () => {
+    const frame = frameWith(
+      `<div data-dms-preview-block><span hidden aria-busy="true"></span></div>`,
+    );
+    let isDone = false;
+
+    const capture = capturePreviewFrame(frame, keepSvg).then((blob) => {
+      isDone = true;
+      return blob;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(isDone).toBe(false);
+
+    defined(frame.querySelector("[aria-busy]")).replaceWith("Chart");
+    await capture;
+
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]?.svg).toContain("Chart");
+    expect(drawn[0]?.svg).not.toContain("aria-busy");
   });
 
   it("rejects when the frame has no size (fails when an empty frame is drawn as a blank image)", async () => {

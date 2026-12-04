@@ -27,6 +27,7 @@ const {
   pointer,
   spyOn,
   sayFrom,
+  drawFrom,
   answerCapture,
   bootLive,
   click,
@@ -87,7 +88,7 @@ describe("the frames drawn live", () => {
       for (const frame of findAll("[data-dms-mockup-overview-slot]")) {
         const page = frame.getAttribute("data-dms-mockup-overview-slot");
         if (!page) continue;
-        await sayFrom(page, { type: "layout", blocks: [block] });
+        await drawFrom(page, [block]);
         await failCapture(page);
       }
       await bootLive();
@@ -186,7 +187,7 @@ const LAYOUT = [
 
 async function drawLive(page: string): Promise<void> {
   await sayFrom(page, { type: "ready" });
-  await sayFrom(page, { type: "layout", blocks: LAYOUT });
+  await drawFrom(page, LAYOUT);
 }
 
 describe("comments in the overview", () => {

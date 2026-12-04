@@ -28,7 +28,7 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, live, sayFrom, answerCapture, bootLive, measure } =
+const { find, findAll, live, drawFrom, answerCapture, bootLive, measure } =
   overviewDriver(() => viewer);
 
 stubObjectUrls();
@@ -166,7 +166,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     });
     expect(livePages()).toEqual(["p3"]);
 
-    await sayFrom("p3", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p3", LAYOUT);
     await answerCapture("p3", webp("p3"));
 
     await vi.waitFor(() =>
@@ -194,9 +194,9 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     const made = mockupPage({ id: "made", title: "Made" });
     await openBoard({}, [real, made]);
 
-    await sayFrom("live", { type: "layout", blocks: LAYOUT });
+    await drawFrom("live", LAYOUT);
     await answerCapture("live", webp("live"));
-    await sayFrom("made", { type: "layout", blocks: LAYOUT });
+    await drawFrom("made", LAYOUT);
     await answerCapture("made", webp("made"));
 
     await vi.waitFor(() =>
@@ -209,7 +209,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
   it("tries a failed send again with the next capture, and keeps the canvas drawn meanwhile (fails when a failure drops the image for good, or blocks the images behind it)", async () => {
     await openBoard({});
     runtime.pageCaptures.isFailing = true;
-    await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p1", LAYOUT);
     await answerCapture("p1", webp("p1"));
     await vi.waitFor(() => expect(runtime.authFetch).toHaveBeenCalled());
     await flush();
@@ -217,7 +217,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
     expect(runtime.pageCaptures.uploads).toEqual([]);
 
     runtime.pageCaptures.isFailing = false;
-    await sayFrom("p2", { type: "layout", blocks: LAYOUT });
+    await drawFrom("p2", LAYOUT);
     await answerCapture("p2", webp("p2"));
 
     await vi.waitFor(() =>
