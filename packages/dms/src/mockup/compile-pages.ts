@@ -91,7 +91,7 @@ function ancestorsOf(id: string, graph: PageGraph): string[] {
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
 export interface SpecScope extends Pick<
   PageScope,
-  "catalog" | "issues" | "warnings" | "answers"
+  "catalog" | "definitions" | "used" | "issues" | "warnings" | "answers"
 > {
   name: MockupName;
   /** The spec's custom layouts, by id. */
@@ -116,6 +116,8 @@ function scopeOf(
   const param = spec.graph.get(page.id)?.param;
   return {
     catalog: spec.catalog,
+    definitions: spec.definitions,
+    used: spec.used,
     issues,
     warnings,
     name: spec.name,

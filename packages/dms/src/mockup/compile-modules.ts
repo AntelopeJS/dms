@@ -1,3 +1,7 @@
+import {
+  type CompositionDefinitions,
+  NO_DEFINITIONS,
+} from "../utils/named-compositions";
 import { type CompiledSpec, compileSpec } from "./compile";
 import type {
   MockupName,
@@ -53,7 +57,8 @@ export const loadForViewer: ModuleLoader = (modules, targets) =>
  * read from the registries as the real dashboard serves them. `load` reads the
  * catalog, the runtime and the registries once, where the spec is read; by
  * default it leaves the real settings unread, which only a viewer's state
- * carries ({@link loadForViewer}).
+ * carries ({@link loadForViewer}). `definitions` holds the named
+ * compositions its Composition blocks may use.
  */
 export async function compileSpecWithModules(
   name: MockupName,
@@ -61,10 +66,11 @@ export async function compileSpecWithModules(
   now: number = Date.now(),
   load: ModuleLoader = (modules, targets) =>
     loadModuleContext(modules, { targets }),
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
 ): Promise<CompiledSpec> {
   const listed = spec.modules ?? [];
   const context = await load(listed, extensionTargets(spec.pages));
-  const compiled = compileSpec(name, spec, now, context.live);
+  const compiled = compileSpec(name, spec, now, context.live, definitions);
   const { modules, issues, warnings } = compileModules(listed, context);
   const missing = new Set(
     modules.flatMap((module) =>

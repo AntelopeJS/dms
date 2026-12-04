@@ -1,13 +1,11 @@
 import {
   COMPOSITION_ATOMS,
+  compositionNameSchema,
   MAX_COMPOSITION_NODES,
   MAX_COMPOSITION_TEXT,
 } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
 import { type JsonObject, jsonObjectSchema } from "./model";
-
-/** The block type a composition is written as. */
-export const COMPOSITION_TYPE = "Composition";
 
 const COMPOSITION_REF = { $ref: "#/$defs/composition" };
 
@@ -64,8 +62,7 @@ export const COMPOSITION_NODE: JsonObject = {
   ),
 };
 
-/** The options a spec writes for a Composition block. */
-export const COMPOSITION_OPTIONS: JsonObject = {
+const TREE_OPTIONS: JsonObject = {
   type: "object",
   required: ["tree"],
   additionalProperties: false,
@@ -75,4 +72,31 @@ export const COMPOSITION_OPTIONS: JsonObject = {
       description: `The atom the composition draws, with its children: at most ${MAX_COMPOSITION_NODES} atoms. A node out of its atom's contract is drawn as an issue in its place.`,
     },
   },
+};
+
+const { $schema: _draft, ...NAME } = jsonObjectSchema.parse(
+  z.toJSONSchema(compositionNameSchema, { target: "draft-2020-12" }),
+);
+
+const USE_OPTIONS: JsonObject = {
+  type: "object",
+  required: ["uses"],
+  additionalProperties: false,
+  properties: {
+    uses: {
+      ...NAME,
+      description:
+        "The named composition it draws: design/components/<uses>.json. Every instance follows an edit of it.",
+    },
+    props: {
+      type: "object",
+      description:
+        "The values this instance gives the props the named composition declares.",
+    },
+  },
+};
+
+/** The options a spec writes for a Composition block: a tree, or a named composition it uses. */
+export const COMPOSITION_OPTIONS: JsonObject = {
+  oneOf: [TREE_OPTIONS, USE_OPTIONS],
 };
