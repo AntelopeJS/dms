@@ -334,13 +334,11 @@ pnpm test
 
 ### Windows
 
-The workspace scripts are POSIX shell, and pnpm runs scripts with `cmd.exe` on Windows, where `pnpm install` already fails in the root `prepare` script. Before you install, point pnpm at the Git Bash that [Git for Windows](https://gitforwindows.org) installs, as CI does:
+The scripts are POSIX shell, which `cmd.exe` cannot run. Before installing, point pnpm at Git Bash, as CI does:
 
 ```powershell
 pnpm config set script-shell "C:\Program Files\Git\bin\bash.exe"
 ```
-
-The setting applies to every project of your Windows user. To keep it to one terminal, set the `npm_config_script_shell` environment variable to the same path instead. Run the commands above from any terminal afterwards: PowerShell, `cmd.exe` or Git Bash.
 
 ### Recover an outdated playground installation
 
