@@ -316,7 +316,7 @@ function categoryIdOf(id: string): string {
  * The mockup category of the live page's sidebar section, none for the
  * default Pages section, which a mockup draws for a page without category.
  */
-function sectionCategory(
+export function sectionCategory(
   structure: PageStructure,
   categories: readonly CategorySummary[],
 ): MockupCategory | undefined {
@@ -496,7 +496,7 @@ async function writeConverted(
 }
 
 /** A page id for `ref` that no page of `spec` has: its slug, suffixed when taken. */
-function freePageId(spec: MockupSpec, ref: string): string {
+export function freePageId(spec: MockupSpec, ref: string): string {
   const taken = new Set(spec.pages.map((page) => page.id));
   const base = slugOf(ref);
   let id = base;
