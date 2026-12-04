@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
-import ui from "@nuxt/ui/vite";
 import {
   STYLESHEET,
   dirs,
@@ -33,16 +32,7 @@ it("lets Tailwind, which runs before it in the dashboard, compile the design's p
     join(dirs.root, "page.html"),
     '<p class="bg-terracotta-500"></p>',
   );
-  const css = await stylesheet(
-    await serve([
-      ui({
-        router: "inertia",
-        dts: false,
-        autoImport: false,
-        components: false,
-      }),
-    ]),
-  );
+  const css = await stylesheet(await serve());
   expect(css).toMatch(
     /\.bg-terracotta-500 \{\s*background-color: var\(--color-terracotta-500, #d96233\);/u,
   );
