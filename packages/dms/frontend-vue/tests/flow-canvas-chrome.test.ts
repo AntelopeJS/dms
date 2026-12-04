@@ -171,6 +171,20 @@ describe("the zoom of a flow canvas's toolbar", () => {
   });
 });
 
+describe("the fit of a flow canvas the owner frames", () => {
+  it("runs the owner's fit on the Fit button and on Shift+1 in place of Vue Flow's (fails when the prop is ignored or Vue Flow's fit still runs)", async () => {
+    const ownFit = vi.fn<() => void>();
+    const { host, canvasRoot, store } = await mount({ props: { fit: ownFit } });
+    const stockFit = vi.spyOn(store(), "fitView").mockResolvedValue(true);
+
+    find(host, "[data-dms-canvas-fit]").click();
+    press(canvasRoot, { key: "&", code: "Digit1", shiftKey: true });
+
+    expect(ownFit).toHaveBeenCalledTimes(2);
+    expect(stockFit).not.toHaveBeenCalled();
+  });
+});
+
 describe("the keys of a flow canvas", () => {
   it("picks the tools with V and H and takes Space for the Hand while it is down (fails when the keys are not read on the canvas or Space sticks)", async () => {
     const { host, canvasRoot } = await mount();
