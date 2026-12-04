@@ -65,6 +65,8 @@ interface EditingOptions {
   revision: ComputedRef<number | undefined>;
   /** The selection to use, when the caller shares it. */
   selection?: Ref<string | undefined>;
+  /** Runs each time the user picks a block on the page, including the one already selected. */
+  onSelect?: () => void;
   /** Whether another viewer holds the block at a pointer, or one it sits in or holds: an edit of such a block changes nothing. */
   isHeld?: (pointer: string) => boolean;
   /** Who holds each block another viewer edits, by pointer, which the outline names. */
@@ -281,6 +283,7 @@ function useInlineText(core: EditingCore) {
     )?.[0];
     if (!pointer) return;
     selection.value = pointer;
+    options.onSelect?.();
     if (key === undefined) return;
     text.value = {
       pointer,
@@ -479,6 +482,7 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     if (editor.isPending.value) return;
     const page = options.page.value;
     selection.value = page ? specPointerFor(page, layoutPath) : undefined;
+    if (selection.value !== undefined) options.onSelect?.();
   }
 
   function newNode(type: string): MockupNewBlock {

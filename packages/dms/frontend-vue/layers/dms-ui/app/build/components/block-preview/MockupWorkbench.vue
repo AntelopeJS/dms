@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useMockupCatalog } from "../../composables/block-preview/useMockupCatalog";
 import { useMockupDatabase } from "../../composables/block-preview/useMockupDatabase";
 import { useMockupDocument } from "../../composables/block-preview/useMockupDocument";
@@ -29,6 +29,7 @@ import {
 import { dotGridStyle } from "../../utils/dotGrid";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
+import { mockupProblems } from "../../utils/mockupProblems";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { specCategories } from "../../utils/mockupSections";
 import MockupEditLayer from "./MockupEditLayer.vue";
@@ -200,9 +201,27 @@ const editing = useMockupEditing({
   openPage: (id) => (requestedPage.value = id),
   revision: computed(() => state.value?.revision),
   selection,
+  onSelect: () => panels.reveal("right"),
   isHeld: locks.isHeld,
   holders: locks.holders,
 });
+watch(editing.selection, (pointer) => {
+  if (pointer !== undefined) panels.reveal("right");
+});
+
+function selectFromPanel(pointer: string): void {
+  editing.selection.value = pointer;
+  panels.reveal("right");
+}
+
+const problems = computed(() =>
+  mockupProblems(
+    issues.value,
+    warnings.value,
+    spec.value,
+    catalog.byType.value,
+  ),
+);
 const overview = useMockupOverview({
   name: props.name,
   isOpen: isOverview,
@@ -364,8 +383,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       :is-overview="isOverview"
       :has-database="database.isAvailable.value"
       :is-database-open="database.isOpen.value"
-      :issue-count="issues.length"
-      :warnings="warnings"
+      :problems="problems"
       :is-connected="isConnected"
       :panels="panels.open.value"
       :is-history-open="history.isOpen.value"
@@ -382,7 +400,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
       @panel="panels.toggle"
       @rename="(next) => editing.edit({ kind: 'setTitle', title: next })"
       @shortcuts="showsShortcuts = true"
-      @warning="(database.close(), focusWarning($event))"
+      @problem="(target) => (database.close(), focusWarning(target))"
     />
     <div class="flex min-h-0 flex-1 flex-col" :class="SIDE_PANEL_ROOM_CLASS">
       <MockupStatusBanners
@@ -403,7 +421,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @arm="editing.armPlacing"
           @drag-start="(type) => (editing.drag.value = { kind: 'add', type })"
           @drag-end="editing.drag.value = undefined"
-          @select="(pointer) => (editing.selection.value = pointer)"
+          @select="selectFromPanel"
           @open="(id) => (requestedPage = id)"
           @edit="editing.edit"
           @section="sections.write"

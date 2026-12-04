@@ -482,8 +482,8 @@ describe("tooltips with the keys", () => {
 
   it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", () => {
     const shown = tips();
-    expect(menuKeys("dms.mockup.edit_panel")).toEqual(["["]);
-    expect(menuKeys("dms.mockup.inspector")).toEqual(["]"]);
+    expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
+    expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);
     expect(menuKeys("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(shown.get("dms.mockup.undo")).toEqual(["Ctrl", "Z"]);
     expect(shown.get("dms.mockup.redo")).toEqual(["Ctrl", "Shift", "Z"]);
