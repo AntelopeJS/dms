@@ -30,6 +30,7 @@ export interface ServedMockups {
   /** A client signed in as the platform owner, the one caller the routes serve. */
   owner: AxiosInstance;
   ownerToken: string;
+  ownerId: string;
 }
 
 function mockupRouteIds(): number[] {
@@ -53,7 +54,9 @@ export function serveMockupRoutes(
 
   before(async () => {
     expect(mockupRouteIds()).to.deep.equal([]);
-    const ownerToken = (await registerUser({ owner: true })).accessToken;
+    const { accessToken: ownerToken, userId: ownerId } = await registerUser({
+      owner: true,
+    });
     const dir = await mkdtemp(join(tmpdir(), "dms-mockup-routes-"));
     await mkdir(join(dir, "mockups", "desk"), { recursive: true });
     await writeFile(join(dir, "mockups", "desk", "spec.json"), spec);
@@ -64,7 +67,13 @@ export function serveMockupRoutes(
       pages,
     );
     registerMockupRoutes(engine);
-    served = { dir, engine, owner: authorizedClient(ownerToken), ownerToken };
+    served = {
+      dir,
+      engine,
+      owner: authorizedClient(ownerToken),
+      ownerToken,
+      ownerId,
+    };
   });
 
   after(async () => {

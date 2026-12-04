@@ -5,6 +5,13 @@ export const CONTENT = "[data-dms-page-content]";
 const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Writes a page makes to stay signed in and live, which change no data. */
 const HARMLESS_WRITES = [/\/api\/realtime\//, /\/api\/_auth\//];
+/**
+ * The paths, whole, of the routes that attach a mockup's events to the
+ * realtime session the viewer follows them on, which write nothing: a
+ * mockup's (its name a slug) and the created mockups'.
+ */
+const MOCKUP_FEED_PATH =
+  /^\/api\/mockup\/(?:[a-z0-9][a-z0-9-]{0,63}\/events|events\/created)\/feed$/;
 export const REACTION_TIMEOUT_MS = 3_000;
 export const CLICK_TIMEOUT_MS = 5_000;
 export const NAME_CHARS = 80;
@@ -27,11 +34,13 @@ export async function guardWrites(
 ): Promise<void> {
   await context.route("**/*", async (route: Route) => {
     const request = route.request();
+    const { pathname } = new URL(request.url());
     const harmless =
       SAFE_METHODS.has(request.method()) ||
-      HARMLESS_WRITES.some((pattern) => pattern.test(request.url()));
+      HARMLESS_WRITES.some((pattern) => pattern.test(request.url())) ||
+      MOCKUP_FEED_PATH.test(pathname);
     if (harmless) return route.continue();
-    guard.writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    guard.writes.push(`${request.method()} ${pathname}`);
     return guard.submit ? route.continue() : route.abort("blockedbyclient");
   });
 }

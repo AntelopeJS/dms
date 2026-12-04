@@ -3,7 +3,7 @@ import { isPreviewFrame } from "#dms-core/app/entries/utils/previewFrame";
 import { isString } from "#dms-core/app/utils/type-check";
 import { MOCKUPS_PATH } from "./header-action";
 import {
-  CREATED_ENDPOINT,
+  CREATED_FEED_ENDPOINT,
   type CreatedMockup,
   type CreatedStream,
   openCreatedStream,
@@ -28,6 +28,7 @@ export default defineDmsPlugin(() => {
   const isOwner = useIsOwner();
   const router = useDmsRouter();
   const toast = useToast();
+  const realtime = useUserRealtime();
   const { t } = getAppTranslation();
 
   async function handle(created: CreatedMockup): Promise<void> {
@@ -62,7 +63,8 @@ export default defineDmsPlugin(() => {
       stream?.close();
       stream = owner
         ? openCreatedStream(
-            `${baseURL}${CREATED_ENDPOINT}`,
+            realtime,
+            `${baseURL}${CREATED_FEED_ENDPOINT}`,
             (created) => void handle(created),
           )
         : undefined;

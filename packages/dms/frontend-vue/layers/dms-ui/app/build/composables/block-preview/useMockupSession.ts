@@ -27,7 +27,7 @@ type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
 
 interface MockupSessionOptions {
   name: string;
-  /** Where the backend lives, for the stream: `$authFetch` already knows it. */
+  /** Where the backend lives, for the feed: `$authFetch` already knows it. */
   baseURL: string;
   authFetch: AuthFetch;
 }
@@ -54,7 +54,7 @@ export interface MockupSession {
 }
 
 /**
- * Follows a mockup: opens its event stream while the component lives, naming
+ * Follows a mockup: follows its events while the component lives, naming
  * this browser session `viewer`, so each save of the spec lands in `state`,
  * each change of the notes in `annotations` and each change of who is on the
  * mockup in `presence`, and sends the viewer's annotation requests.
@@ -107,7 +107,9 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
 
   onMounted(() => {
     stream = openMockupStream(
-      `${options.baseURL}${mockupEndpoint(options.name, "/events")}?viewer=${viewer}`,
+      useUserRealtime(),
+      `${options.baseURL}${mockupEndpoint(options.name, "/events/feed")}`,
+      viewer,
       {
         onState: (next) => {
           state.value = next;

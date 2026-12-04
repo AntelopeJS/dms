@@ -133,7 +133,23 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <component :is="panelComponent" class="min-h-0 flex-1" />
+      <Suspense>
+        <component :is="panelComponent" class="min-h-0 flex-1" />
+        <template #fallback>
+          <div
+            role="status"
+            data-dms-side-panel-loading
+            class="flex min-h-0 flex-1 items-center justify-center"
+          >
+            <UIcon
+              name="i-lucide-loader-2"
+              aria-hidden="true"
+              class="text-dimmed size-5 animate-spin motion-reduce:animate-none"
+            />
+            <span class="sr-only">{{ t("dms.a11y.loading") }}</span>
+          </div>
+        </template>
+      </Suspense>
     </aside>
   </div>
 </template>
