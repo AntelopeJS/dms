@@ -10,6 +10,7 @@ import { assembleLayoutComponents } from "./extension-assembly";
 import * as components from "./metadata-components";
 import { takenComponentKeys } from "./metadata-extensions";
 import { metadataOwner } from "./metadata-owner";
+import { warnIfPageLacksDescription } from "./page-description";
 import { registerPagePermission } from "./metadata-registration";
 import { pageMetadataByFullId } from "./registry";
 
@@ -72,6 +73,7 @@ export function componentPermissionIds(
 
 /** @internal */
 export function publish(page: PageMetadata, pageInfo: PageInfo): void {
+  warnIfPageLacksDescription(pageInfo);
   const owner = metadataOwner(page);
   publishMetadata(page, pageInfo, {
     registration: () => owner.registration,
