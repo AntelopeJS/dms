@@ -3454,6 +3454,7 @@
         "currencyCode": {
           "type": "string",
           "optional": true,
+          "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency.",
           "ui": {
             "label": "Currency",
             "group": "appearance"
@@ -10118,7 +10119,7 @@
         "currency": {
           "type": "string",
           "optional": true,
-          "description": "The currency of amounts, as a three-letter code such as EUR.",
+          "description": "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency.",
           "ui": {
             "label": "Currency",
             "group": "appearance"
@@ -10369,7 +10370,7 @@
         "currencyCode": {
           "type": "string",
           "optional": true,
-          "description": "The currency, as a three-letter code such as EUR, when the value is an amount.",
+          "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency.",
           "ui": {
             "label": "Currency",
             "group": "appearance"
@@ -14801,6 +14802,7 @@
         "currencyCode": {
           "type": "string",
           "optional": true,
+          "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency.",
           "ui": {
             "label": "Currency",
             "group": "appearance"
