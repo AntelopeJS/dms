@@ -131,6 +131,8 @@ export interface MockupOverview {
   canvases: ComputedRef<PinCanvas[]>;
   /** Hands the overview the element its frames are drawn in, or null once it is gone. */
   attach: (element: Element | null) => void;
+  /** The size of that element, 0 by 0 until it is measured. */
+  viewport: Readonly<Ref<ViewportSize>>;
   /** The page, and the point of its frame, under a point of the screen. */
   toFrame: (client: ClientPoint) => PagePoint | undefined;
   /** Records what the live frame of `page` reported. */
@@ -142,6 +144,8 @@ export interface MockupOverview {
   zoomBy: (factor: number, client?: ClientPoint) => void;
   /** One step in or out, around the middle of the viewport. */
   step: (direction: 1 | -1) => void;
+  /** Zooms to 100%, around the middle of the viewport. */
+  reset: () => void;
   /** Shows every page, and keeps showing them all as their heights come in, until the camera is moved. */
   fitAll: () => void;
   /** Pans the least that shows the frame of `page`. */
@@ -395,6 +399,10 @@ function useCameraControls(
         true,
       );
     },
+    reset: () => {
+      const at = viewport.middle();
+      moved(zoomAt(camera.value, 1, at, zoomFloor(fitted())), true);
+    },
     fitAll: () => {
       const next = fitted();
       if (!next) return;
@@ -491,6 +499,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     canvases,
     booted,
     attach: viewport.attach,
+    viewport: viewport.size,
     toFrame: (client) =>
       pageAt(frames.value, camera.value, viewport.toViewport(client)),
     report,

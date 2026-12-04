@@ -46,7 +46,7 @@ async function hover(id: string): Promise<void> {
 /** Zooms in with the zoom control until it reads at least `percent`. */
 async function zoomInTo(percent: number): Promise<void> {
   while (Math.round(camera().zoom * 100) < percent) {
-    await click("[data-dms-mockup-overview-zoom-in]");
+    await click("[data-dms-canvas-zoom-in]");
   }
 }
 

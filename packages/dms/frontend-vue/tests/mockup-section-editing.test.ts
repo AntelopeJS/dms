@@ -100,7 +100,7 @@ describe("editing the sidebar's sections", () => {
       { id: "admin", title: "Admin" },
     ]);
 
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     await saved();
     expect(runtime.file.spec.categories).toEqual([SALES]);
   });
