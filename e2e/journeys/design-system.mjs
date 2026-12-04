@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
-import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
+import { colorToken, fieldOnDisk, writeLightToken, writeRadius, writeTokens } from "./design-system/disk.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -26,46 +26,6 @@ function cardSurface() {
   return getComputedStyle(document.documentElement)
     .getPropertyValue("--ui-bg")
     .trim();
-}
-
-/** @param {string} hex */
-function colorToken(hex) {
-  const components = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
-  return { $type: "color", $value: { colorSpace: "srgb", components, hex } };
-}
-
-/**
- * @param {string} root
- * @param {Record<string, unknown>} tokens
- */
-function writeTokens(root, tokens) {
-  /** @param {string} path @param {unknown} value */
-  const write = (path, value) => {
-    const file = join(root, "design", path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  };
-  write("theme.json", { resolver: "tokens/design.resolver.json" });
-  write("tokens/design.resolver.json", {
-    version: "2025.10",
-    modifiers: {
-      theme: {
-        default: "light",
-        contexts: { light: [{ $ref: "light.tokens.json" }], dark: [] },
-      },
-    },
-    resolutionOrder: [{ $ref: "#/modifiers/theme" }],
-  });
-  write("tokens/light.tokens.json", tokens);
-}
-
-/**
- * @param {string} root
- * @param {string} hex
- * @param {string} [token]
- */
-function writeLightToken(root, hex, token = "bg") {
-  writeTokens(root, { ui: { [token]: colorToken(hex) } });
 }
 
 /**

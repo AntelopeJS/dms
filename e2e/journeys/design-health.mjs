@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
+import { writeLightToken } from "./design-system/disk.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
