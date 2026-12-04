@@ -13,6 +13,8 @@ const STEP_STYLE: Record<keyof TunerMetrics, (step: string) => string> = {
   text: (step) => `font-size: var(--text-${step})`,
   radius: (step) => {
     if (step === "none") return "border-top-left-radius: 0";
+    if (step === "2xl")
+      return "border-top-left-radius: calc(var(--ui-radius) * 4)";
     if (step === "full") return "border-top-left-radius: 9999px";
     return `border-top-left-radius: var(--radius-${step})`;
   },

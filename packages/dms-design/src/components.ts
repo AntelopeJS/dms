@@ -273,10 +273,14 @@ export const SURFACE_ATTRIBUTE = "data-dms-design-surface";
 /** Where a settings rule applies: the dashboard outside the editor's chrome, or the editor's design surfaces. */
 export type SettingsPlacement = "dashboard" | "surfaces";
 
+const RADIUS_LITERALS = new Map([
+  ["none", "0"],
+  ["2xl", "calc(var(--ui-radius) * 4)"],
+  ["full", "calc(infinity * 1px)"],
+]);
+
 function radiusValue(step: string): string {
-  if (step === "none") return "0";
-  if (step === "full") return "calc(infinity * 1px)";
-  return `var(--radius-${step})`;
+  return RADIUS_LITERALS.get(step) ?? `var(--radius-${step})`;
 }
 
 function cornerDeclarations(own: AtomSettings): string[] {
