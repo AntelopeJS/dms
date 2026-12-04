@@ -8,7 +8,7 @@ import {
   specPointerFor,
 } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
-  FakeEventSource,
+  FakeMockupFeed,
   flush,
   mockupPage,
   mockupState,
@@ -46,11 +46,12 @@ describe("live render", () => {
     stubMockupRuntime();
   });
 
-  it("opens the mockup's event stream on the backend", async () => {
+  it("follows the mockup's events on a feed of the realtime connection, naming its viewer (fails when it opens a stream of its own)", async () => {
     viewer = await mountViewer();
-    expect(viewer.stream.url).toMatch(
-      /^http:\/\/backend\/api\/mockup\/demo\/events\?viewer=[0-9a-f-]{36}$/,
+    expect(viewer.stream.url).toBe(
+      "http://backend/api/mockup/demo/events/feed",
     );
+    expect(viewer.stream.viewer).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("posts the page's tree, theme and locale on each state, leaving the iframe alone", async () => {
@@ -141,7 +142,7 @@ describe("live render", () => {
     const { stream } = viewer;
     viewer.unmount();
     viewer = undefined;
-    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
+    expect(stream.isClosed).toBe(true);
   });
 });
 
@@ -372,7 +373,7 @@ describe("without a name", () => {
       ["Order desk", "/mockup?name=order-desk"],
       ["login", "/mockup?name=login"],
     ]);
-    expect(FakeEventSource.instances).toEqual([]);
+    expect(FakeMockupFeed.instances).toEqual([]);
   });
 });
 
@@ -523,8 +524,8 @@ describe("switching mockup", () => {
     const { stream } = viewer;
     route.query = { name: "other" };
     await flush();
-    expect(stream.readyState).toBe(FakeEventSource.CLOSED);
-    const urls = FakeEventSource.instances.map((source) => source.url);
-    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events/);
+    expect(stream.isClosed).toBe(true);
+    const urls = FakeMockupFeed.instances.map((source) => source.url);
+    expect(urls.at(-1)).toMatch(/\/api\/mockup\/other\/events\/feed$/);
   });
 });
