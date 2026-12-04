@@ -295,7 +295,7 @@ defineExpose(flow);
 <template>
   <div
     ref="root"
-    class="dms-flow-canvas"
+    class="dms-flow-canvas dms-canvas-container"
     tabindex="-1"
     :style="{ height }"
     @keydown="onKeydown"
@@ -413,6 +413,7 @@ defineExpose(flow);
 @import "@vue-flow/core/dist/style.css";
 @import "@vue-flow/core/dist/theme-default.css";
 @import "@vue-flow/minimap/dist/style.css";
+@import "./canvasChrome.css";
 
 .dms-flow-canvas {
   position: relative;
@@ -495,12 +496,20 @@ defineExpose(flow);
   stroke-width: 1.5;
 }
 
-/* On a phone the 200px overview would cover most of the canvas it maps:
-   it hides below the Nuxt UI `sm` breakpoint (fit view / zoom remain). */
-@media (max-width: 639.98px) {
-  .dms-flow-canvas .vue-flow__minimap {
-    display: none;
-  }
+/* The toolbar spans the canvas and wraps inside it; the corner panels and the
+   minimap lift above it where they would reach under it (canvasChrome.css). */
+.dms-flow-canvas .vue-flow__panel.bottom.center {
+  right: 16px;
+  left: 16px;
+  display: flex;
+  justify-content: center;
+  margin: 0 0 16px;
+  transform: none;
+  pointer-events: none;
+}
+
+.dms-flow-canvas .vue-flow__panel.bottom.center > * {
+  pointer-events: auto;
 }
 
 /* Panels (toolbar/inspector slots) inherit the app typography. */

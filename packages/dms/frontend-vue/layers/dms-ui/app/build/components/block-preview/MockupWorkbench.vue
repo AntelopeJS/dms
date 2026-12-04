@@ -421,7 +421,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @edit="editing.edit"
           @section="sections.write"
         />
-        <div class="relative min-h-0 min-w-0">
+        <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
             v-show="!isOverview || !pages.length"
             ref="canvas"
@@ -496,21 +496,25 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
             :has-minimap="!database.isOpen.value"
             @open="openPage"
           />
-          <MockupToolbar
+          <div
             v-if="pages.length && !database.isOpen.value"
-            v-model:placing="pins.isPlacing.value"
-            class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
-            :can-undo="editor.canUndo.value && canEdit"
-            :can-redo="editor.canRedo.value && canEdit"
-            :is-overview="isOverview"
-            :overview="overview"
-            :page="pageCamera"
-            :tool="viewerTool.tool.value"
-            :is-hand="viewerTool.isHand.value"
-            @choose="viewerTool.choose"
-            @undo="shortcuts.undo"
-            @redo="shortcuts.redo"
-          />
+            class="pointer-events-none absolute inset-x-4 bottom-4 z-40 flex justify-center"
+          >
+            <MockupToolbar
+              v-model:placing="pins.isPlacing.value"
+              class="pointer-events-auto"
+              :can-undo="editor.canUndo.value && canEdit"
+              :can-redo="editor.canRedo.value && canEdit"
+              :is-overview="isOverview"
+              :overview="overview"
+              :page="pageCamera"
+              :tool="viewerTool.tool.value"
+              :is-hand="viewerTool.isHand.value"
+              @choose="viewerTool.choose"
+              @undo="shortcuts.undo"
+              @redo="shortcuts.redo"
+            />
+          </div>
           <MockupDatabase
             v-if="database.isOpen.value"
             class="absolute inset-0 z-40"

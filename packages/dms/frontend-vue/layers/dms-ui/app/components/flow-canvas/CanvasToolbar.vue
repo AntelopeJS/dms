@@ -48,7 +48,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
 
 <template>
   <div
-    class="border-default bg-default flex items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg"
+    class="dms-canvas-toolbar border-default bg-default flex max-w-full flex-wrap items-center justify-center gap-1 rounded-3xl border px-2 py-1.5 shadow-lg"
     role="toolbar"
     :aria-label="t('dms.flow_canvas.toolbar')"
     data-dms-canvas-toolbar
@@ -162,7 +162,7 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
           size="sm"
           color="neutral"
           variant="ghost"
-          class="w-14 justify-center rounded-full text-xs tabular-nums"
+          class="dms-canvas-toolbar__level w-14 justify-center rounded-full text-xs tabular-nums"
           :aria-label="t('dms.flow_canvas.zoom_reset')"
           data-dms-canvas-zoom-level
           @click="camera.reset()"
@@ -202,3 +202,14 @@ const fitText = computed(() => props.fitLabel ?? t("dms.flow_canvas.fit"));
     </UTooltip>
   </div>
 </template>
+
+<style src="./canvasChrome.css" />
+
+<style>
+/* Under 30rem of canvas the zoom level, whose Shift+0 key still resets the zoom, makes room for the rest. */
+@container dms-canvas (max-width: 29.99rem) {
+  .dms-canvas-toolbar__level {
+    display: none;
+  }
+}
+</style>
