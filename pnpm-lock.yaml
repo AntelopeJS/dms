@@ -266,7 +266,7 @@ importers:
         version: 3.5.46(typescript@6.0.3)
     optionalDependencies:
       '@antelopejs/interface-database-catalog':
-        specifier: ~0.1.2
+        specifier: ~0.1.1
         version: 0.1.2(@antelopejs/interface-core@0.5.2)
       '@antelopejs/interface-dms-automation':
         specifier: ~0.7.0
