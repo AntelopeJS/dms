@@ -264,6 +264,58 @@ describe("a slider moved with the keys", () => {
   });
 });
 
+function space(target: Element | null | undefined): boolean {
+  const event = new KeyboardEvent("keydown", {
+    key: " ",
+    code: "Space",
+    bubbles: true,
+    cancelable: true,
+  });
+  target?.dispatchEvent(event);
+  target?.dispatchEvent(
+    new KeyboardEvent("keyup", { key: " ", code: "Space", bubbles: true }),
+  );
+  return event.defaultPrevented;
+}
+
+describe("Space on the Components mode", () => {
+  it("is left to a focused button of the inspector, which it presses, and pans only on the canvas itself (fails when Space-to-pan swallows the Space of a fill or role button)", () => {
+    expect(space(find("[data-dms-tuner-fill-value='ghost']"))).toBe(false);
+    expect(space(find("[data-dms-tuner-role-value='success']"))).toBe(false);
+    expect(space(find("[data-dms-components-viewport]"))).toBe(true);
+  });
+});
+
+describe("a drag on the spacing pad", () => {
+  it("writes both axes it moved as one change, one undo (fails when the pad's inline and block padding are written one after the other)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const pad = find("[data-dms-tuner-pad]");
+    if (!pad) throw new Error("no pad");
+    pad.setPointerCapture = () => undefined;
+    pad.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+    const pointer = (type: string, x: number, y: number) =>
+      pad.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, bubbles: true }),
+      );
+    pointer("pointerdown", 0, 100);
+    pointer("pointermove", 100, 0);
+    pointer("pointerup", 100, 0);
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await settle();
+
+    expect(design.writes).toHaveLength(1);
+    const written = JSON.stringify(design.writes[0]?.theme);
+    expect(written).toContain('"neutral-outline":{"padX"');
+    expect(written).toContain('"padY"');
+    expect(design.document.theme).toEqual(design.writes[0]?.theme);
+
+    find("[data-dms-mockup-undo]")?.click();
+    await settle();
+    expect(design.document.theme).toEqual({});
+  });
+});
+
 describe("the canvas's atom settings", () => {
   it("are the rules of the design the editor shows: a drag's preview while it lasts, then the design as written (fails when the canvas draws only what the dashboard's stylesheet holds)", async () => {
     expect(surfaceRules()).toBe("");
