@@ -43,6 +43,10 @@ function preferredComparison(
  * inline `toggle` switching one comparison on and off (the default when it
  * offers a single one besides `none`), or `hidden`, the comparison kept on.
  * A selector offering no comparison besides `none` draws nothing.
+ *
+ * The comparison it starts on, whatever its control, is the author's
+ * `defaultComparison` (`none` included), else the first comparison offered
+ * besides `none`, else `none`.
  */
 export function resolveComparisonControl(
   options: ComparisonControlOptions,
@@ -54,17 +58,13 @@ export function resolveComparisonControl(
     ? (options.comparisonControl ?? defaultControl(active.length))
     : "hidden";
   const isToggle = control === "toggle";
-  const isHidden = control === "hidden";
   return {
     control,
     comparisons:
       isToggle && !offered.includes(NO_COMPARISON)
         ? [NO_COMPARISON, ...offered]
         : [...offered],
-    defaultComparison:
-      isHidden && preferred
-        ? (options.defaultComparison ?? preferred)
-        : options.defaultComparison,
+    defaultComparison: options.defaultComparison ?? preferred ?? undefined,
     toggled: isToggle ? preferred : null,
   };
 }
