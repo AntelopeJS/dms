@@ -121,7 +121,7 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
     expect(theme).to.have.nested.property("brand.logo.alt", "Console");
   });
 
-  it("reports every value the moved palette and roles change, as design/ compiles it and Nuxt UI derives it", async () => {
+  it("reports every value the moved palette and roles change, as design/ compiles it and, for a role colour design/ leaves out, as Nuxt UI derives it", async () => {
     const { changed } = (await migrated(fixture("console"))).updated;
     const compiled = compiledDesign();
     for (const [mode, step] of [
@@ -140,7 +140,8 @@ describe("migrating the console's theme layer to design/ (V9 replayed)", functio
           : variable.replace("--ui-color-assistant-", "--ui-color-secondary-");
       for (const [variable, value] of Object.entries(changed[mode])) {
         expect(value, variable).to.equal(
-          compiled.resolved[mode][compiledAs(variable)],
+          compiled.resolved[mode][variable] ??
+            compiled.resolved[mode][compiledAs(variable)],
         );
       }
     }
