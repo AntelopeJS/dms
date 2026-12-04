@@ -3,6 +3,8 @@ import type { Slot } from "vue";
 
 import type { ButtonProps } from "@nuxt/ui";
 import { tv } from "tailwind-variants";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import DmsIconWell from "../icon-well/IconWell.vue";
 import DmsStatusPill from "../status-pill/StatusPill.vue";
 import type { Tone } from "#dms-core/app/types/tone";
@@ -67,7 +69,7 @@ const slots = defineSlots<RecordCardSlots>();
 
 const theme = tv({
   slots: {
-    root: "dms-card flex min-w-0 flex-col gap-3 p-[18px] text-start transition-colors",
+    root: "flex min-w-0 flex-col gap-3 p-[18px] text-start transition-colors",
     head: "flex min-w-0 items-start gap-3",
     identity: "flex min-w-0 flex-1 flex-col gap-0.5",
     title: "truncate font-mono text-[13.5px] font-semibold text-highlighted",
@@ -102,6 +104,7 @@ const ui = computed(() =>
     muted: props.muted,
   }),
 );
+const cardUi = atomTheme("card", DMS_CARD)();
 
 const hasFooter = computed(
   () =>
@@ -118,7 +121,7 @@ const open = () => {
 
 <template>
   <article
-    :class="ui.root()"
+    :class="cardUi.root({ class: ui.root() })"
     :tabindex="interactive ? 0 : undefined"
     :aria-selected="interactive ? selected : undefined"
     @click="open"

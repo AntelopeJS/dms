@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { type Slot, computed, resolveComponent, useSlots } from "vue";
 import { tv } from "tailwind-variants";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import DmsIconWell, {
   type IconWellSize,
   type IconWellTone,
@@ -224,8 +225,9 @@ const hasDescription = computed(
 );
 const hasMeta = computed(() => !!slots.meta || !!props.meta?.length);
 
+const listRow = atomTheme("listRow", theme);
 const ui = computed(() =>
-  theme({
+  listRow({
     size: props.size,
     readState: readState.value,
     mono: props.mono,

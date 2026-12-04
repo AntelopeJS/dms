@@ -1,4 +1,3 @@
-import { isNull, isObject } from "#dms-core/app/utils/type-check";
 import { REORDER_HANDLE_CLASS } from "../../composables/table-view/useReorderHandles";
 import { tv } from "tailwind-variants";
 import { EYEBROW_CLASS } from "../../utils/eyebrow";
@@ -32,7 +31,7 @@ const FIRST_ROW_CELL_GUTTER = "first:ps-[18px] [td:empty:first-child+&]:ps-4";
 
 const theme = tv({
   slots: {
-    root: "dms-card flow-root overflow-hidden",
+    root: "flow-root overflow-hidden",
     header:
       "flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 ps-[18px] pe-3.5",
     caption:
@@ -74,6 +73,14 @@ const theme = tv({
 
     headCell: `${HEADER_MATCH_BG} ${FIRST_HEAD_CELL_GUTTER} border-b-default text-dimmed group relative touch-none select-none overflow-hidden border-b h-9 px-3.5 py-0 ${EYEBROW_CLASS} last:pe-2.5`,
     headCellInternal: "flex w-full items-center justify-between gap-1",
+    headLabel: "truncate",
+    sortButton:
+      "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-[5px] px-1.5 py-[3px] uppercase transition-colors hover:bg-elevated hover:text-default",
+    sortIconBox: "inline-flex size-3 shrink-0",
+    sortIdleIcon:
+      "size-3 shrink-0 text-dimmed transition-colors group-hover/sort:text-highlighted",
+    sortDefaultIcon:
+      "size-3 shrink-0 text-muted transition-colors group-hover/sort:text-highlighted",
     colOptionsTrigger: "opacity-0 transition-opacity group-hover:opacity-100",
     colResizer:
       "bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none opacity-0 hover:opacity-100",
@@ -105,6 +112,16 @@ const theme = tv({
     handle: REORDER_HANDLE_CLASS,
   },
   variants: {
+    sortActive: {
+      true: { sortButton: "font-bold text-highlighted" },
+    },
+    alignEnd: {
+      true: {
+        headCellInternal: "flex-row-reverse",
+        sortButton: "flex-row-reverse",
+      },
+    },
+
     cellWrap: {
       true: {
         rowCell: "py-2.5",
@@ -225,18 +242,7 @@ const theme = tv({
   ],
 });
 
-/**
- * The `tailwind-variants` config an app sets under `ui[key]` of its app config
- * to restyle a table component, or none when it sets no object there.
- */
-function themeOverride(key: string) {
-  const ui = useDmsAppConfig().ui;
-  const override = ui && Object.hasOwn(ui, key) ? ui[key] : undefined;
-  return isObject(override) && !isNull(override) ? override : undefined;
-}
-
 export {
-  themeOverride,
   PANEL_MATCH_BG,
   HEADER_PLACEMENT,
   HEADER_MATCH_BG,

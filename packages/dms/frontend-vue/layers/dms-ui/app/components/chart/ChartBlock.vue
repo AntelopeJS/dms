@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue";
+import { DMS_CARD } from "../../build/atoms/card";
+import { atomTheme } from "../../build/atoms/themeOverride";
 import {
   isNull,
   isObject,
@@ -345,6 +347,8 @@ const isDrawn = ref(false);
 watch(hasData, (present) => {
   if (!present) isDrawn.value = false;
 });
+
+const cardUi = atomTheme("card", DMS_CARD)();
 </script>
 
 <template>
@@ -353,7 +357,9 @@ watch(hasData, (present) => {
   <div
     v-bind="blockAttributes"
     class="dms-chart"
-    :class="nestedContext ? undefined : 'dms-card p-3.5 sm:pr-[18px]'"
+    :class="
+      nestedContext ? undefined : cardUi.root({ class: 'p-3.5 sm:pr-[18px]' })
+    "
   >
     <div
       v-if="!nestedContext && (title || description)"
