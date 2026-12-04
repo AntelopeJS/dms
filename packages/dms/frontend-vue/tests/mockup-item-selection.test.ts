@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockupBlockType } from "../layers/dms-ui/app/entries/utils/mockupCatalog";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
-import type { JsonObject } from "../layers/dms-ui/app/build/utils/json";
+import type { JsonObject } from "../layers/dms-ui/app/entries/utils/json";
 import {
   flush,
   mockupPage,

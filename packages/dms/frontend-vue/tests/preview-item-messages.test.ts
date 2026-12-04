@@ -18,7 +18,7 @@ import type { JsonValue } from "../layers/dms-core/app/types/json";
 import {
   blockItemAttribute,
   parseBlockItemAttribute,
-} from "../layers/dms-ui/app/build/utils/blockItems";
+} from "../layers/dms-ui/app/entries/utils/blockItems";
 
 const RECT = { x: 1, y: 2, width: 30, height: 40 };
 const BLOCKS = [{ path: "block-0", rect: RECT }];

@@ -12,7 +12,7 @@ import {
   itemFields,
   itemLabel,
   withItemField,
-} from "../layers/dms-ui/app/build/utils/mockupItems";
+} from "../layers/dms-ui/app/entries/utils/mockupItems";
 import type { MockupSpecNode } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 
 const CARDS: MockupBlockType = {

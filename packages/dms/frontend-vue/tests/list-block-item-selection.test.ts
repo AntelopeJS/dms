@@ -29,13 +29,13 @@ import {
   registerTextBoundaries,
 } from "./helpers/chart-extra-runtime";
 import { defined } from "./helpers/defined";
-import { BLOCK_ITEM_ATTRIBUTE } from "../layers/dms-ui/app/build/utils/blockItems";
-import type { BlockItemAddress } from "../layers/dms-ui/app/build/utils/blockItems";
+import { BLOCK_ITEM_ATTRIBUTE } from "../layers/dms-ui/app/entries/utils/blockItems";
+import type { BlockItemAddress } from "../layers/dms-ui/app/entries/utils/blockItems";
 import { registerBlockAnchor } from "../layers/dms-ui/app/entries/composables/page/blockAnchors";
 import {
   blockRects,
   itemRects,
-} from "../layers/dms-ui/app/build/composables/block-preview/previewGeometry";
+} from "../layers/dms-ui/app/entries/composables/block-preview/previewGeometry";
 import { useBlockInspector } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockInspector";
 
 const i18n = createI18n({
