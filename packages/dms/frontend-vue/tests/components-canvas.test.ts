@@ -284,6 +284,15 @@ describe("Space on the Components mode", () => {
     expect(space(find("[data-dms-tuner-role-value='success']"))).toBe(false);
     expect(space(find("[data-dms-components-viewport]"))).toBe(true);
   });
+
+  it("pans when the focus is on a sample of the canvas, which a click leaves there, and neither presses it nor writes (fails when a sample's button inside the canvas keeps Space as a control of the inspector does)", () => {
+    const sample = find(
+      "[data-dms-workshop-sample='button:neutral-outline:rest'] button",
+    );
+    expect(sample).not.toBeNull();
+    expect(space(sample)).toBe(true);
+    expect(design.writes).toHaveLength(0);
+  });
 });
 
 describe("a drag on the spacing pad", () => {

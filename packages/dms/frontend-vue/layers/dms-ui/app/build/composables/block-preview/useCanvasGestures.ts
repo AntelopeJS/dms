@@ -51,15 +51,17 @@ const SPACE_TAKERS = [
   "[role=treeitem]",
   "[data-dms-mockup-inspector]",
   "[data-dms-components-inspector]",
-  "[data-dms-components-outline]",
 ].join(", ");
 
 function pansOnSpace(
   target: EventTarget | null,
   canvas: HTMLElement | null,
 ): boolean {
-  if (!(target instanceof Element) || target === canvas) return true;
-  return !isFieldKey(target) && target.closest(SPACE_TAKERS) === null;
+  if (!(target instanceof Element)) return true;
+  if (isFieldKey(target)) return false;
+  return (
+    canvas?.contains(target) === true || target.closest(SPACE_TAKERS) === null
+  );
 }
 
 /**
