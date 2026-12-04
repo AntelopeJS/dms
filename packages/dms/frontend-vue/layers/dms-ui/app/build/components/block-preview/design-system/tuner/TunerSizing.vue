@@ -157,7 +157,7 @@ function reset(keys: readonly MetricKey[] = METRIC_KEYS): void {
   picked.value = next;
   for (const key of keys) {
     if (!isSet(key)) continue;
-    props.writer.set({
+    props.writer.pick({
       atom: props.target.atom,
       scope: props.scope,
       key,

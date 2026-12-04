@@ -203,6 +203,67 @@ describe("a drag of a control", () => {
   });
 });
 
+describe("a pick of the fill or the role", () => {
+  it("is written after a Tab out of a slider, which moves the focus without a value (fails when Tab opens a gesture that never ends, holding every later write)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = radiusSlider();
+    slider.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+    );
+    find("[data-dms-tuner-fill-value='ghost']")?.click();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await settle();
+
+    expect(design.writes).toHaveLength(1);
+    expect(design.document.theme).toEqual({
+      components: { button: { "*": { fill: "ghost" } } },
+    });
+  });
+
+  it("is written on its own and at once while a slider's drag is still open, which writes when it ends (fails when a pick joins the gesture and waits for its release)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = radiusSlider();
+    await dragTo(slider, [Number(slider.max)]);
+    find("[data-dms-tuner-role-value='success']")?.click();
+    vi.runAllTimers();
+    await settle();
+    expect(design.writes).toHaveLength(1);
+    expect(design.document.theme).toEqual({
+      components: { button: { "*": { color: "success" } } },
+    });
+
+    await release(slider);
+    vi.useRealTimers();
+    await settle();
+    expect(design.writes).toHaveLength(2);
+  });
+});
+
+describe("a slider moved with the keys", () => {
+  it("writes its value once the focus leaves it, even with no keyup on it (fails when the keyboard's gesture ends only on the slider's own keyup)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const slider = radiusSlider();
+    slider.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    slider.value = String(Number(slider.max));
+    slider.dispatchEvent(new Event("input"));
+    vi.runAllTimers();
+    await settle();
+    expect(design.writes).toHaveLength(0);
+
+    slider.dispatchEvent(new FocusEvent("blur"));
+    vi.runAllTimers();
+    vi.useRealTimers();
+    await settle();
+    expect(design.writes).toHaveLength(1);
+    expect(design.document.theme).toEqual({
+      components: { button: { "neutral-outline": { radius: "full" } } },
+    });
+  });
+});
+
 describe("the canvas's atom settings", () => {
   it("are the rules of the design the editor shows: a drag's preview while it lasts, then the design as written (fails when the canvas draws only what the dashboard's stylesheet holds)", async () => {
     expect(surfaceRules()).toBe("");
