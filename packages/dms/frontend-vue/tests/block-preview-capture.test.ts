@@ -395,3 +395,31 @@ describe("when the blocks of a frame are drawn", () => {
     expect(isDone).toBe(true);
   });
 });
+
+describe("cancelling the wait for the blocks of a frame to be drawn", () => {
+  beforeEach(stubBrowser);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("rejects and stops looking at the page once its signal aborts while a block is still loading (fails when a wait with no cancel polls on until its own timeout)", async () => {
+    const frame = frameWith(
+      `<div data-dms-preview-block><div data-dms-block-state="loading">Wait</div></div>`,
+    );
+    const stop = new AbortController();
+    const outcome = whenDrawn(frame, stop.signal).then(
+      () => "resolved",
+      (error: unknown) => (error === stop.signal.reason ? "aborted" : "failed"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const look = vi.spyOn(document, "querySelector");
+
+    stop.abort();
+
+    expect(await outcome).toBe("aborted");
+    look.mockClear();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(look).not.toHaveBeenCalled();
+  });
+});

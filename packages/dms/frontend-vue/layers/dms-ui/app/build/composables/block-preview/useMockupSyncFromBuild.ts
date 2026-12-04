@@ -12,6 +12,8 @@ import { syncFromBuild } from "../../mockups/resync";
  */
 export function useMockupSyncFromBuild(options: {
   name: string;
+  /** This browser session's viewer id: the locks it holds do not refuse its own sync. */
+  viewer: string;
   pageRef: Readonly<Ref<string | undefined>>;
 }) {
   const { $authFetch } = useAuthFetch();
@@ -23,7 +25,12 @@ export function useMockupSyncFromBuild(options: {
     if (pageRef === undefined || isSyncing.value) return;
     isSyncing.value = true;
     try {
-      await syncFromBuild($authFetch, options.name, { pageRef });
+      await syncFromBuild(
+        $authFetch,
+        options.name,
+        { pageRef },
+        options.viewer,
+      );
     } catch (error) {
       presentError(error, { fallbackKey: "dms.mockup.resync_failed" });
     } finally {

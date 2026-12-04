@@ -49,7 +49,9 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
  * page's height and where its blocks sit, for the frame's size and its pins,
  * and says once it booted, which lets the next iframe of the Overview boot:
  * on its preview's first `ready`, or after a while without one, so a preview
- * that fails does not hold the others back. The iframe stays invisible until
+ * that fails does not hold the others back. The iframe says `data-drawn` once
+ * its page is drawn, and `data-background` while it draws the scheme the
+ * dashboard is not in, which it never shows. It stays invisible until
  * its preview said the page it was handed is drawn and final (its blocks have
  * their data, nothing is busy, nothing moves), in a message that names the
  * render it was last handed, so a slot that moves to another page never shows
@@ -298,7 +300,8 @@ watch(bridge.height, (height) => {
     :title="t('dms.mockup.thumbnail_title', { name: page.title })"
     tabindex="-1"
     aria-hidden="true"
-    :data-drawn="isDrawn && !drawing.isBackground ? page.id : undefined"
+    :data-drawn="isDrawn ? page.id : undefined"
+    :data-background="drawing.isBackground ? '' : undefined"
     data-dms-mockup-overview-preview
   />
 </template>

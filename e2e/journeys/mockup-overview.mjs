@@ -64,18 +64,21 @@ const FAITHFUL_LANDING = {
   height: 500,
 };
 
+/** A live frame that drew its page and shows it: the Overview also draws the other theme's page in hidden frames (`data-background`), which show nothing. */
+const SHOWN_LIVE_FRAME = "[data-dms-mockup-overview-preview][data-drawn]:not([data-background])";
+
 /**
- * Whether every frame of the Overview shows a current image, and `count` live frames drew their page.
+ * Whether every frame of the Overview shows a current image, and `count` live frames drew their page and show it.
  *
  * @param {import("playwright-core").Page} page
  * @param {number} count
  */
 function imagesAndLiveFramesReady(page, count) {
-  return page.evaluate((expected) => {
+  return page.evaluate(({ expected, selector }) => {
     const images = [...document.querySelectorAll("[data-dms-mockup-overview-capture]")];
     const isCurrent = (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && !image.hasAttribute("data-stale");
-    return images.length === expected && images.every(isCurrent) && document.querySelectorAll("[data-dms-mockup-overview-preview][data-drawn]").length === expected;
-  }, count);
+    return images.length === expected && images.every(isCurrent) && document.querySelectorAll(selector).length === expected;
+  }, { expected: count, selector: SHOWN_LIVE_FRAME });
 }
 
 /**
@@ -178,19 +181,19 @@ function shopPage(index, category) {
 /**
  * How many iframes the Overview has live, how many of its frames show a
  * page (a decoded capture image, or a live frame that drew its page), and
- * how many live frames drew their page show all `blocks` of it with data.
+ * how many live frames drew their page, hidden ones that draw the other theme included, show all `blocks` of it with data.
  *
  * @param {import("playwright-core").Page} page
  * @param {number} blocks
  */
 function overviewState(page, blocks) {
-  return page.evaluate((count) => {
+  return page.evaluate(({ count, shownLive }) => {
     const frames = [...document.querySelectorAll("[data-dms-mockup-overview-frame]")];
     const shown = frames.filter((frame) => {
       const image = frame.querySelector("[data-dms-mockup-overview-capture]");
       if (image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0) return true;
       const id = frame.getAttribute("data-dms-mockup-overview-frame");
-      return document.querySelector(`[data-dms-mockup-overview-slot="${id}"] [data-dms-mockup-overview-preview][data-drawn]`) !== null;
+      return document.querySelector(`[data-dms-mockup-overview-slot="${id}"] ${shownLive}`) !== null;
     });
     const drawn = [...document.querySelectorAll("[data-dms-mockup-overview-preview][data-drawn]")];
     const withData = drawn.filter((frame) => {
@@ -200,7 +203,7 @@ function overviewState(page, blocks) {
       return states.length === count && states.every((state) => state === "ok");
     });
     return { frames: frames.length, shown: shown.length, live: document.querySelectorAll("[data-dms-mockup-overview-preview]").length, drawn: drawn.length, withData: withData.length };
-  }, blocks);
+  }, { count: blocks, shownLive: SHOWN_LIVE_FRAME });
 }
 
 /** The Overview of a mockup with more pages than it draws live. */

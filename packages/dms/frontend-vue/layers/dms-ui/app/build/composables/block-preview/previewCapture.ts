@@ -62,12 +62,16 @@ function nextFrame(): Promise<void> {
  * drawn, and `frame` has kept its markup and its height for {@link QUIET_MS},
  * which is what a chart animating or a count-up delays. A frame that never
  * stays still, or keeps an element busy, is drawn as it is at
- * {@link SETTLE_TIMEOUT_MS}; it rejects when blocks are still loading then.
+ * {@link SETTLE_TIMEOUT_MS}; it rejects when blocks are still loading then,
+ * and when `signal` aborts, which ends its polling.
  * It is the point where the page is final: the capture draws the frame once
  * it resolves, and a frame of the Overview shows its live drawing from then
  * on, so the image and the drawing that replaces it are the same.
  */
-export async function whenSettled(frame: HTMLElement): Promise<void> {
+export async function whenSettled(
+  frame: HTMLElement,
+  signal?: AbortSignal,
+): Promise<void> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS;
   let changedAt = Date.now();
   let height = frame.getBoundingClientRect().height;
@@ -82,9 +86,11 @@ export async function whenSettled(frame: HTMLElement): Promise<void> {
   });
   try {
     do {
+      signal?.throwIfAborted();
       await document.fonts.ready;
       await nextFrame();
       await nextFrame();
+      signal?.throwIfAborted();
       const next = frame.getBoundingClientRect().height;
       if (next !== height) {
         height = next;
@@ -142,14 +148,20 @@ function whenBlocksChange(frame: HTMLElement): Promise<void> {
  * {@link whenSettled} waits for. It does not wait for the frame to keep
  * its markup and height, since a count-up or a chart animating restarts that
  * wait and keeps the page from being seen while it is ready to be. It rejects
- * when blocks are still loading at {@link SETTLE_TIMEOUT_MS}.
+ * when blocks are still loading at {@link SETTLE_TIMEOUT_MS}, and when
+ * `signal` aborts, which ends its polling.
  */
-export async function whenDrawn(frame: HTMLElement): Promise<void> {
+export async function whenDrawn(
+  frame: HTMLElement,
+  signal?: AbortSignal,
+): Promise<void> {
   const startedAt = Date.now();
   const deadline = startedAt + SETTLE_TIMEOUT_MS;
   for (;;) {
+    signal?.throwIfAborted();
     await document.fonts.ready;
     await nextFrame();
+    signal?.throwIfAborted();
     const isLoading =
       document.fonts.status === "loading" ||
       document.querySelector(LOADING_BLOCK) !== null;
