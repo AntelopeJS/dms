@@ -18,9 +18,9 @@ import {
   type ShallowRef,
 } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { FeedPayload } from "../layers/dms-core/app/build/utils/realtimeFeeds";
-import type { MockupState } from "../layers/dms-ui/app/build/utils/mockup";
-import type { MockupPresence } from "../layers/dms-ui/app/build/utils/mockupPresence";
+import type { FeedPayload } from "../layers/dms-core/app/entries/utils/realtimeFeeds";
+import type { MockupState } from "../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupPresence } from "../layers/dms-ui/app/entries/utils/mockupPresence";
 import { dmsAppContext, emptyApp } from "./fixtures/dmsAppContext";
 import { createFakeBrowser, type FakeBrowser } from "./fixtures/fakeBrowser";
 import {
@@ -115,9 +115,9 @@ const openEditorTab = async (): Promise<EditorTab> => {
     await import("../layers/dms-layout/app/entries/mockups/created-toast");
   await createdToast(dmsAppContext(emptyApp()));
   const { openMockupStream } =
-    await import("../layers/dms-ui/app/build/utils/mockupStream");
+    await import("../layers/dms-ui/app/entries/utils/mockupStream");
   const { applyStatePatch } =
-    await import("../layers/dms-ui/app/build/utils/mockupStatePatch");
+    await import("../layers/dms-ui/app/entries/utils/mockupStatePatch");
   const state = shallowRef<MockupState>();
   const presence = shallowRef<MockupPresence>({ viewers: [], locks: [] });
   const isConnected = ref(false);

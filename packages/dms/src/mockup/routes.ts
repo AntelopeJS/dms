@@ -32,7 +32,7 @@ import {
   attachSessionFeed,
   feedRequestSchema,
   feedTargetOf,
-} from "../realtime/sessions";
+} from "../realtime";
 import { readExampleSpec } from "./example";
 import { loadStoreCatalog } from "../store";
 import { buildMockupSchema } from "./json-schema";

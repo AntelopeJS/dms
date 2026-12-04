@@ -14,7 +14,7 @@ import { dmsAppContext, emptyApp } from "./fixtures/dmsAppContext";
 import type {
   FeedPayload,
   RealtimeFeed,
-} from "../layers/dms-core/app/build/utils/realtimeFeeds";
+} from "../layers/dms-core/app/entries/utils/realtimeFeeds";
 
 const BASE = "http://backend.test";
 

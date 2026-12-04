@@ -16,8 +16,8 @@ import {
 } from "vue";
 import { vi, type Mock } from "vitest";
 import type { JsonValue } from "../../layers/dms-core/app/types/json";
-import { isJsonObject } from "../../layers/dms-core/app/build/utils/json";
-import type { RealtimeFeed } from "../../layers/dms-core/app/build/utils/realtimeFeeds";
+import { isJsonObject } from "../../layers/dms-ui/app/entries/utils/json";
+import type { RealtimeFeed } from "../../layers/dms-core/app/entries/utils/realtimeFeeds";
 import type { Toast } from "@nuxt/ui/composables/useToast";
 import type {
   ApiErrorPresenter,

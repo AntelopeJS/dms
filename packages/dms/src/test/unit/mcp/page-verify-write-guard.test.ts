@@ -1,12 +1,10 @@
 import { expect } from "chai";
 import {
+  type BrowserContext,
   guardWrites,
+  type Route,
   type WriteGuard,
-} from "../../../mcp/page-verify/controls";
-import type {
-  BrowserContext,
-  Route,
-} from "../../../mcp/page-verify/playwright";
+} from "../../../mcp/page-verify";
 
 const ORIGIN = "http://127.0.0.1:3000";
 
