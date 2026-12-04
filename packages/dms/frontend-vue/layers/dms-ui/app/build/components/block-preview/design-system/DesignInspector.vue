@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import DmsSegmentedControl from "../../../../components/segmented/SegmentedControl.vue";
 import {
   logoUpload,
   type DesignSystem,
