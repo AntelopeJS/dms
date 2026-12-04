@@ -1,5 +1,6 @@
 import { type Catalog, descriptorOf } from "./block-catalog";
 import { CONTROLLER_BLOCKS } from "./controller-blocks";
+import { DMS_VERSION } from "./dms-version";
 import type { FixtureScope } from "./fixtures";
 import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
@@ -135,7 +136,7 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
   if (node.type !== undefined) {
     return {
       path: `${pointer}/type`,
-      message: `no block type is registered as "${node.type}"`,
+      message: `no block type is registered as "${node.type}" in DMS ${DMS_VERSION}: a spec that uses it needs the module that registers it, or a newer DMS`,
     };
   }
   if (node.componentName !== undefined) {

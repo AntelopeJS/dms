@@ -802,6 +802,10 @@
       "unsafe_option": "{name} was not drawn: its “{value}” option would write markup, a script or a style into the page.",
       "undeclared_slot": "A block was not drawn: {name} has no “{value}” slot.",
       "invalid_sketch": "A sketch was not drawn: its options need an html string.",
+      "invalid_prop": "{name} was not drawn: its “{value}” prop is outside what a composition may pass it.",
+      "invalid_node": "A composition node was not drawn: it is neither an atom nor a text.",
+      "too_many_nodes": "The composition was not drawn: it draws more than {value} atoms.",
+      "too_deep": "The composition was not drawn: it nests its atoms more than {value} levels deep.",
       "sketch_label": "Custom"
     },
     "mockup": {
