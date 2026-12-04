@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   flush,
   mockupPage,
+  mockupState,
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
@@ -69,6 +70,54 @@ describe("Sync from build in the viewer's top bar", () => {
 
     viewer?.unmount();
     await mount({ name: "demo" });
+    expect(button()).toBeNull();
+  });
+
+  it("is gone while a past version shows, which a sync would not rewrite (fails when it stays over a version, where a click would convert into the current spec instead of the version on screen)", async () => {
+    await mount({ name: "demo", page: "home" });
+    const past = mockupState({ revision: 0, pages: pages() });
+    const version = (seq: number, summary: string) => ({
+      seq,
+      by: "disk",
+      comments: 0,
+      summary,
+      at: new Date().toISOString(),
+    });
+    runtime.intercept((url) => {
+      if (url === "/api/mockup/demo/history") {
+        return Promise.resolve({
+          versions: [version(2, "Changed"), version(1, "Created")],
+        });
+      }
+      return url.endsWith("/history/1")
+        ? Promise.resolve({
+            ...version(1, "Created"),
+            spec: {},
+            state: past,
+            annotations: [],
+          })
+        : undefined;
+    });
+    expect(button()).not.toBeNull();
+
+    viewer?.host
+      .querySelector<HTMLElement>("[data-dms-mockup-history]")
+      ?.click();
+    await flush();
+    await vi.waitFor(() =>
+      expect(
+        viewer?.host.querySelector('[data-dms-mockup-version="1"]'),
+      ).not.toBeNull(),
+    );
+    viewer?.host
+      .querySelector<HTMLElement>('[data-dms-mockup-version="1"]')
+      ?.click();
+
+    await vi.waitFor(() =>
+      expect(
+        viewer?.host.querySelector("[data-dms-mockup-version-banner]"),
+      ).not.toBeNull(),
+    );
     expect(button()).toBeNull();
   });
 

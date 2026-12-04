@@ -161,7 +161,7 @@ const pdf = useMockupViewerExport(props.name, tenant);
 const syncBuild = useMockupSyncFromBuild({
   name: props.name,
   pageRef: computed(() =>
-    isOverview.value || database.isOpen.value
+    isOverview.value || database.isOpen.value || isReadOnly.value
       ? undefined
       : viewedPage.value?.livePage?.ref,
   ),
