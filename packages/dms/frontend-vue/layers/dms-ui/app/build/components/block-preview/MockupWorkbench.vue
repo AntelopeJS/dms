@@ -421,7 +421,7 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           @edit="editing.edit"
           @section="sections.write"
         />
-        <div class="relative min-h-0 min-w-0">
+        <div class="dms-canvas-container relative min-h-0 min-w-0">
           <main
             v-show="!isOverview || !pages.length"
             ref="canvas"
@@ -499,7 +499,6 @@ const { showsLeft, showsInspector, gridClass } = useMockupGridLayout({
           <MockupToolbar
             v-if="pages.length && !database.isOpen.value"
             v-model:placing="pins.isPlacing.value"
-            class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
             :can-undo="editor.canUndo.value && canEdit"
             :can-redo="editor.canRedo.value && canEdit"
             :is-overview="isOverview"

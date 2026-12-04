@@ -83,7 +83,7 @@ function onPointerEnd(event: PointerEvent): void {
 
 <template>
   <div
-    class="dms-canvas-minimap border-default bg-default overflow-hidden rounded-lg border shadow-md"
+    class="dms-canvas-minimap dms-canvas-corner dms-canvas-minimap-chrome border-default bg-default overflow-hidden rounded-lg border shadow-md"
     :style="{ width: `${size.width}px`, height: `${size.height}px` }"
     data-dms-canvas-minimap
     data-dms-canvas-chrome
@@ -133,3 +133,5 @@ function onPointerEnd(event: PointerEvent): void {
   stroke-width: 1.5;
 }
 </style>
+
+<style src="./canvasChrome.css" />

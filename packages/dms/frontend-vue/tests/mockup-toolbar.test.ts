@@ -73,17 +73,18 @@ async function mountBuilder(): Promise<void> {
 }
 
 describe("the toolbar of a page in builder mode", () => {
-  it("floats once, centered at the bottom of the canvas, with every control of the design in its groups (fails when the toolbar is drawn twice, sits in a corner, or lacks a control)", async () => {
+  it("floats once, centered at the bottom of the canvas inside the canvas margins, with every control of the design in its groups (fails when the toolbar is drawn twice, sits in a corner, or lacks a control)", async () => {
     await mountBuilder();
 
     const toolbars = viewer.host.querySelectorAll("[data-dms-canvas-toolbar]");
     expect(toolbars).toHaveLength(1);
-    const placed = defined(toolbars[0]);
+    const placed = defined(toolbars[0]?.parentElement);
     for (const centered of [
       "absolute",
       "bottom-4",
-      "left-1/2",
-      "-translate-x-1/2",
+      "inset-x-4",
+      "flex",
+      "justify-center",
     ])
       expect(placed.classList.contains(centered)).toBe(true);
     for (const control of [
@@ -259,7 +260,9 @@ describe("the toolbar of the explorer", () => {
       ),
     ).toBe("overview");
     expect(
-      find("[data-dms-canvas-toolbar]")?.classList.contains("bottom-4"),
+      find("[data-dms-canvas-toolbar]")?.parentElement?.classList.contains(
+        "bottom-4",
+      ),
     ).toBe(true);
   });
 
