@@ -44,6 +44,7 @@ const dataUrl = (bytes: Buffer, type = "image/webp") =>
   `data:${type};base64,${bytes.toString("base64")}`;
 
 interface CaptureBody {
+  scheme?: string;
   key: string;
   height?: number;
   blocks?: unknown[];
@@ -51,6 +52,7 @@ interface CaptureBody {
 }
 
 const capture = (overrides: Partial<CaptureBody> = {}): CaptureBody => ({
+  scheme: "light",
   key: "k1",
   height: 900,
   blocks: BLOCKS,
@@ -58,14 +60,21 @@ const capture = (overrides: Partial<CaptureBody> = {}): CaptureBody => ({
   ...overrides,
 });
 
+const viewSchema = z.object({
+  key: z.string(),
+  height: z.number().optional(),
+  blocks: z.array(z.unknown()).optional(),
+  src: z.string(),
+});
+
+/** The answer's shape for a capture of `key` taken in the light scheme, drawn as `bytes`. */
+const lightView = (key: string, bytes: Buffer) => ({
+  light: { key, height: 900, blocks: BLOCKS, src: dataUrl(bytes) },
+});
+
 const listedSchema = z.record(
   z.string(),
-  z.object({
-    key: z.string(),
-    height: z.number().optional(),
-    blocks: z.array(z.unknown()).optional(),
-    src: z.string(),
-  }),
+  z.object({ light: viewSchema.optional(), dark: viewSchema.optional() }),
 );
 
 /** The owner check of the mockup routes, as a property so a test can wrap it. */
@@ -127,13 +136,8 @@ describe("[unit] mockup routes: the captures of the pages", () => {
     const answer = await get();
 
     expect(listedSchema.parse(answer.data)).to.deep.equal({
-      home: { key: "k1", height: 900, blocks: BLOCKS, src: dataUrl(WEBP) },
-      orders: {
-        key: "k2",
-        height: 900,
-        blocks: BLOCKS,
-        src: dataUrl(WEBP_NEXT),
-      },
+      home: lightView("k1", WEBP),
+      orders: lightView("k2", WEBP_NEXT),
     });
   });
 
@@ -168,16 +172,16 @@ describe("[unit] mockup routes: the captures of the pages", () => {
 
     const answer = listedSchema.parse((await get()).data);
 
-    expect(answer.home?.key).to.equal("k4");
-    expect(answer.home?.src).to.equal(dataUrl(WEBP_NEXT));
+    expect(answer.home?.light?.key).to.equal("k4");
+    expect(answer.home?.light?.src).to.equal(dataUrl(WEBP_NEXT));
   });
 
   it("keeps the images in the project's dependency cache, and none beside the spec, which is committed (fails when an image is written into the mockup's own folder)", async () => {
     const files = (await readdir(cacheFolder())).sort();
 
     expect(files.filter((file) => file.endsWith(".json"))).to.deep.equal([
-      "home.json",
-      "orders.json",
+      "home.light.json",
+      "orders.light.json",
     ]);
     expect(files.filter((file) => file.endsWith(".img"))).to.have.length(2);
     expect(files.every((file) => /^(home|orders)\./.test(file))).to.equal(true);
@@ -274,6 +278,8 @@ describe("[unit] mockup routes: what the captures refuse", () => {
 
     const answers = await Promise.all([
       put("home", capture({ key: "../etc" })),
+      put("home", capture({ scheme: "sepia" })),
+      put("home", capture({ scheme: undefined })),
       put("home", capture({ image: dataUrl(svg, "image/svg+xml") })),
       put("home", capture({ image: dataUrl(svg) })),
       put("home", capture({ image: "not a data url" })),
@@ -283,7 +289,7 @@ describe("[unit] mockup routes: what the captures refuse", () => {
     ]);
 
     expect(answers.map(({ status }) => status)).to.deep.equal(
-      Array.from({ length: 7 }, () => 400),
+      Array.from({ length: 9 }, () => 400),
     );
     expect(await tag()).to.equal(before);
   });
@@ -472,7 +478,7 @@ describe("[unit] page capture store", () => {
 
     expect(isStopped).to.equal(true);
     expect(JSON.parse(restarted.json)).to.deep.equal({
-      home: { key: "k1", height: 900, blocks: BLOCKS, src: dataUrl(WEBP) },
+      home: lightView("k1", WEBP),
     });
     expect(await imagesOf()).to.have.length(1);
   });
@@ -521,12 +527,7 @@ describe("[unit] page capture store", () => {
     const answer = await store.view(desk(), HOME);
 
     expect(JSON.parse(answer.json)).to.deep.equal({
-      home: {
-        key: "k3",
-        height: 900,
-        blocks: BLOCKS,
-        src: dataUrl(WEBP_NEXT),
-      },
+      home: lightView("k3", WEBP_NEXT),
     });
   });
 

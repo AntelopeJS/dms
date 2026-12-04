@@ -1,7 +1,11 @@
 import { computed, type Ref } from "vue";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
-import { captureKey, mockupCaptures } from "../../utils/mockupCaptures";
+import {
+  captureKey,
+  findCapture,
+  mockupCaptures,
+} from "../../utils/mockupCaptures";
 import { useMockupActivation } from "./useMockupActivation";
 
 /** What opening a page, or the module store, in the page view is driven by. */
@@ -49,9 +53,8 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (!page || options.isStoreOpen.value) return undefined;
       if (options.width.value !== "desktop") return undefined;
       if (options.tenant.value !== undefined) return undefined;
-      const capture = captures.value.get(page.id);
       const key = captureKey(page, options.realData.value, locale.value);
-      return capture?.key === key ? capture : undefined;
+      return findCapture(captures.value, page.id, key);
     }),
     isRequested: computed(
       () => options.isRequested.value || options.isStoreOpen.value,

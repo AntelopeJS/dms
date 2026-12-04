@@ -32,7 +32,9 @@ import {
   wheelPixels,
   wheelZoomFactor,
 } from "../../utils/mockupOverview";
+import { shownCapture } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
+import { currentSketchScheme } from "../../utils/sketch";
 import { isFieldKey } from "../../utils/mockupShortcuts";
 import { overviewArrows, shownArrows } from "../../utils/mockupOverviewArrows";
 import MockupOverviewArrows from "./MockupOverviewArrows.vue";
@@ -180,12 +182,6 @@ const live = computed(
       ),
     ),
 );
-/** Whether the page `id` has no capture for the way it draws now, and no failed try for it. */
-function wantsCapture(id: string): boolean {
-  const key = props.overview.captureKeys.value.get(id);
-  return key !== undefined && props.overview.needsCapture(id, key);
-}
-
 /** The page of the pin being written or of the open card: its frame comes to the front, so the card shows over the frame beside it. */
 const raised = computed(
   () =>
@@ -377,7 +373,14 @@ onBeforeUnmount(() => {
           />
         </div>
         <MockupOverviewFrameImage
-          :capture="overview.captures.value.get(frame.id)"
+          :capture="
+            shownCapture(
+              overview.captures.value,
+              frame.id,
+              currentSketchScheme(),
+              overview.captureKeys.value.get(frame.id),
+            )
+          "
           :current-key="overview.captureKeys.value.get(frame.id)"
           :blocks="blocksById.get(frame.id) ?? []"
           :icon="pageById.get(frame.id)?.icon"
@@ -428,8 +431,7 @@ onBeforeUnmount(() => {
             :title="navigationTitle"
             :real-data="readsRealData(slot.page, dataMode)"
             :height="slot.frame.rect.height"
-            :capture-key="overview.captureKeys.value.get(slot.page.id) ?? ''"
-            :wants-capture="wantsCapture(slot.page.id)"
+            :drawing="overview.drawingOf(slot.page.id)"
             :is-moving="overview.isMoving"
             :is-active="overview.isOpen.value"
             @report="overview.report"

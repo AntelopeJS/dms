@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   captureKey,
   claimCaptureUpload,
+  findCapture,
   clearMockupCaptures,
   hasSeededCaptures,
   isCapturePersisted,
@@ -13,7 +14,9 @@ import {
   pageCapture,
   parseSeededCaptures,
   seedPageCaptures,
+  shownCapture,
   storePageCapture,
+  type PageCapture,
 } from "../layers/dms-ui/app/entries/utils/mockupCaptures";
 import {
   deleteMockup,
@@ -71,6 +74,21 @@ describe("the key of a page's capture", () => {
 
     expect(dark).not.toBe(light);
     expect(key.value).toBe(light);
+  });
+
+  it("keys a page that names no theme by the scheme it is asked for, whatever the dashboard shows, so the other scheme's key is known before the dashboard switches (fails when the key of the other scheme is the dashboard's own, or a page pinned to a theme still changes with the scheme)", () => {
+    const unthemed = { ...page, options: { locale: "fr" } };
+    const pinned = { ...page, options: { theme: "light" as const } };
+
+    expect(captureKey(unthemed, false, "en", "dark")).not.toBe(
+      captureKey(unthemed, false, "en", "light"),
+    );
+    expect(captureKey(unthemed, false, "en", "light")).toBe(
+      keyOf(unthemed, false),
+    );
+    expect(captureKey(pinned, false, "en", "dark")).toBe(
+      captureKey(pinned, false, "en", "light"),
+    );
   });
 
   it("keeps the page's own theme whatever the dashboard shows (fails when a page pinned to light is keyed by the dashboard's dark)", async () => {
@@ -142,58 +160,90 @@ describe("the captures the server held", () => {
   const SRC = "data:image/webp;base64,AAAA";
   const BLOCK = { path: "block-0", rect: { x: 0, y: 0, width: 4, height: 2 } };
 
-  it("reads each page's key, image, height and blocks as the server sent them (fails when a field is dropped or read from another one, which draws a page at the wrong height or without its pins)", () => {
+  it("reads each page's key, image, height and blocks in each scheme as the server sent them (fails when a field is dropped or read from another one, which draws a page at the wrong height or without its pins, or when the dark capture is read as the light one)", () => {
     const seeded = parseSeededCaptures({
-      home: { key: "k1", src: SRC, height: 900, blocks: [BLOCK] },
-      orders: { key: "k2", src: SRC },
+      home: {
+        light: { key: "k1", src: SRC, height: 900, blocks: [BLOCK] },
+        dark: { key: "k1d", src: SRC },
+      },
+      orders: { light: { key: "k2", src: SRC } },
     });
 
-    expect(seeded.get("home")).toEqual({
+    expect(shownCapture(seeded, "home", "light")).toEqual({
+      page: "home",
+      scheme: "light",
       key: "k1",
       url: SRC,
       height: 900,
       blocks: [BLOCK],
     });
-    expect(seeded.get("orders")).toEqual({ key: "k2", url: SRC });
+    expect(shownCapture(seeded, "home", "dark")).toEqual({
+      page: "home",
+      scheme: "dark",
+      key: "k1d",
+      url: SRC,
+    });
+    expect(seeded.size).toBe(3);
   });
 
   it("leaves out a page whose key, image or blocks are not what the server sends, so it is drawn live (fails when a guard checks the top level alone)", () => {
     const seeded = parseSeededCaptures({
-      noKey: { src: SRC },
-      numericKey: { key: 4, src: SRC },
-      remote: { key: "k", src: "https://example.test/a.webp" },
-      script: { key: "k", src: "javascript:alert(1)" },
-      svg: { key: "k", src: "data:image/svg+xml;base64,AAAA" },
-      badBlock: { key: "k", src: SRC, blocks: [{ path: "b", rect: { x: 0 } }] },
-      notAList: { key: "k", src: SRC, blocks: "none" },
-      good: { key: "k", src: SRC },
+      noKey: { light: { src: SRC } },
+      numericKey: { light: { key: 4, src: SRC } },
+      remote: { light: { key: "k", src: "https://example.test/a.webp" } },
+      script: { light: { key: "k", src: "javascript:alert(1)" } },
+      svg: { light: { key: "k", src: "data:image/svg+xml;base64,AAAA" } },
+      badBlock: {
+        light: { key: "k", src: SRC, blocks: [{ path: "b", rect: { x: 0 } }] },
+      },
+      notAList: { light: { key: "k", src: SRC, blocks: "none" } },
+      sepia: { sepia: { key: "k", src: SRC } },
+      flat: { key: "k", src: SRC },
+      good: { light: { key: "k", src: SRC } },
     });
 
-    expect([...seeded.keys()]).toEqual(["good"]);
+    expect([...seeded.values()].map(({ page }) => page)).toEqual(["good"]);
     expect(parseSeededCaptures("nothing").size).toBe(0);
     expect(parseSeededCaptures([]).size).toBe(0);
   });
 
   it("keeps a capture this browser took, which a read that comes later never replaces, and takes the server's for the other pages (fails when the seed overwrites the store)", () => {
-    storePageCapture("demo", "home", "mine", image("mine"));
+    storePageCapture("demo", {
+      page: "home",
+      scheme: "light",
+      key: "mine",
+      image: image("mine"),
+    });
 
     seedPageCaptures(
       "demo",
-      new Map([
-        ["home", { key: "theirs", url: SRC }],
-        ["orders", { key: "k2", url: SRC }],
-      ]),
+      parseSeededCaptures({
+        home: {
+          light: { key: "theirs", src: SRC },
+          dark: { key: "theirs-dark", src: SRC },
+        },
+        orders: { light: { key: "k2", src: SRC } },
+      }),
     );
 
-    expect(pageCapture("demo", "home")?.key).toBe("mine");
-    expect(pageCapture("demo", "orders")).toEqual({ key: "k2", url: SRC });
+    expect(pageCapture("demo", "home", "light")?.key).toBe("mine");
+    expect(pageCapture("demo", "home", "dark")?.key).toBe("theirs-dark");
+    expect(pageCapture("demo", "orders", "light")).toEqual({
+      page: "orders",
+      scheme: "light",
+      key: "k2",
+      url: SRC,
+    });
     expect(hasSeededCaptures("demo")).toBe(true);
     expect(isCapturePersisted("demo", "orders", "k2")).toBe(true);
     expect(isCapturePersisted("demo", "home", "mine")).toBe(false);
   });
 
   it("forgets what it held of a mockup when its captures are cleared, so the next viewer reads the server's again (fails when clearing keeps the seeded flag or the record of what the server holds)", () => {
-    seedPageCaptures("demo", new Map([["home", { key: "k", url: SRC }]]));
+    seedPageCaptures(
+      "demo",
+      parseSeededCaptures({ home: { light: { key: "k", src: SRC } } }),
+    );
 
     clearMockupCaptures("demo");
 
@@ -204,80 +254,201 @@ describe("the captures the server held", () => {
 
 describe("the captures of a mockup", () => {
   it("keeps the capture of a page by mockup and page id, a mockup's pages apart from another's (fails when two mockups share a page id's image)", () => {
-    storePageCapture("demo", "p1", "k1", image("demo"));
-    storePageCapture("other", "p1", "k9", image("other"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k1",
+      image: image("demo"),
+    });
+    storePageCapture("other", {
+      page: "p1",
+      scheme: "light",
+      key: "k9",
+      image: image("other"),
+    });
 
-    expect(pageCapture("demo", "p1")).toEqual({
+    expect(pageCapture("demo", "p1", "light")).toEqual({
+      page: "p1",
+      scheme: "light",
       key: "k1",
       url: "blob:test-1",
     });
-    expect(pageCapture("other", "p1")).toEqual({
+    expect(pageCapture("other", "p1", "light")).toEqual({
+      page: "p1",
+      scheme: "light",
       key: "k9",
       url: "blob:test-2",
     });
-    expect(pageCapture("demo", "p2")).toBeUndefined();
+    expect(pageCapture("demo", "p2", "light")).toBeUndefined();
   });
 
   it("releases the image a new capture replaces, and replaces the whole map so a reader sees the change (fails when the old URLs pile up or the map is edited in place)", () => {
     const store = mockupCaptures("demo");
-    storePageCapture("demo", "p1", "k1", image("first"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k1",
+      image: image("first"),
+    });
     const before = store.value;
 
-    storePageCapture("demo", "p1", "k2", image("second"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k2",
+      image: image("second"),
+    });
 
     expect(store.value).not.toBe(before);
-    expect(before.get("p1")?.key).toBe("k1");
-    expect(store.value.get("p1")).toEqual({ key: "k2", url: "blob:test-2" });
+    expect(before.get("light:p1")?.key).toBe("k1");
+    expect(store.value.get("light:p1")).toEqual({
+      page: "p1",
+      scheme: "light",
+      key: "k2",
+      url: "blob:test-2",
+    });
     expect(urls.revoked).toEqual(["blob:test-1"]);
   });
 
   it("releases every image of a mockup when it is cleared, and no other mockup's (fails when clearing leaks the URLs or reaches another mockup)", () => {
-    storePageCapture("demo", "p1", "k", image("a"));
-    storePageCapture("demo", "p2", "k", image("b"));
-    storePageCapture("other", "p1", "k", image("c"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("a"),
+    });
+    storePageCapture("demo", {
+      page: "p2",
+      scheme: "light",
+      key: "k",
+      image: image("b"),
+    });
+    storePageCapture("other", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("c"),
+    });
 
     clearMockupCaptures("demo");
 
     expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
-    expect(pageCapture("demo", "p1")).toBeUndefined();
-    expect(pageCapture("other", "p1")?.url).toBe("blob:test-3");
+    expect(pageCapture("demo", "p1", "light")).toBeUndefined();
+    expect(pageCapture("other", "p1", "light")?.url).toBe("blob:test-3");
+  });
+});
+
+describe("the capture a frame shows", () => {
+  const capture = (scheme: "light" | "dark", key: string): PageCapture => ({
+    page: "p1",
+    scheme,
+    key,
+    url: `blob:${scheme}`,
+  });
+  const held = new Map([
+    ["light:p1", capture("light", "kl")],
+    ["dark:p1", capture("dark", "kd")],
+  ]);
+
+  it("keeps a capture per scheme of a page, so a capture in one scheme replaces nothing of the other (fails when the dark capture overwrites the light one)", () => {
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "kl",
+      image: image("light"),
+    });
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "dark",
+      key: "kd",
+      image: image("dark"),
+    });
+
+    expect(pageCapture("demo", "p1", "light")?.key).toBe("kl");
+    expect(pageCapture("demo", "p1", "dark")?.key).toBe("kd");
+    expect(urls.revoked).toEqual([]);
+  });
+
+  it("finds the capture a key names in either scheme, and none for a key nothing was drawn from (fails when the lookup reads one scheme alone, so a switch re-captures what it holds)", () => {
+    expect(findCapture(held, "p1", "kl")?.url).toBe("blob:light");
+    expect(findCapture(held, "p1", "kd")?.url).toBe("blob:dark");
+    expect(findCapture(held, "p1", "other")).toBeUndefined();
+    expect(findCapture(held, "p2", "kl")).toBeUndefined();
+  });
+
+  it("shows the current key's capture, else the scheme's own, else the other's, out of date, so a frame is never blank while the other scheme has an image (fails when a switch to a scheme with no capture blanks the frame, or the current key loses to an old image)", () => {
+    expect(shownCapture(held, "p1", "dark", "kl")?.url).toBe("blob:light");
+    expect(shownCapture(held, "p1", "dark", "stale")?.url).toBe("blob:dark");
+    expect(
+      shownCapture(
+        new Map([["light:p1", capture("light", "kl")]]),
+        "p1",
+        "dark",
+      )?.url,
+    ).toBe("blob:light");
+    expect(shownCapture(new Map(), "p1", "dark")).toBeUndefined();
   });
 });
 
 describe("the captures of a mockup that is deleted or renamed", () => {
   it("are released with the mockup, and a rename of the title alone keeps them (fails when the images of a mockup that is gone stay in memory, or a title change drops them)", async () => {
-    storePageCapture("demo", "p1", "k", image("a"));
-    storePageCapture("other", "p1", "k", image("b"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("a"),
+    });
+    storePageCapture("other", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("b"),
+    });
 
     await renameMockup(async () => ({ name: "demo" }), "demo", {
       title: "Demo",
     });
-    expect(pageCapture("demo", "p1")?.url).toBe("blob:test-1");
+    expect(pageCapture("demo", "p1", "light")?.url).toBe("blob:test-1");
 
     await renameMockup(async () => ({ name: "demo-2" }), "demo", {
       name: "demo-2",
     });
-    expect(pageCapture("demo", "p1")).toBeUndefined();
+    expect(pageCapture("demo", "p1", "light")).toBeUndefined();
 
     await deleteMockup(async () => ({}), "other");
-    expect(pageCapture("other", "p1")).toBeUndefined();
+    expect(pageCapture("other", "p1", "light")).toBeUndefined();
     expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
   });
 });
 
 describe("the captures of the mockups a list still names", () => {
   it("releases the captures and the upload claim of every mockup the list leaves out, and keeps those it names (fails when a vanished mockup keeps its URLs, or a listed one loses them)", () => {
-    storePageCapture("demo", "p1", "k", image("a"));
-    storePageCapture("demo", "p2", "k", image("b"));
-    storePageCapture("other", "p1", "k", image("c"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("a"),
+    });
+    storePageCapture("demo", {
+      page: "p2",
+      scheme: "light",
+      key: "k",
+      image: image("b"),
+    });
+    storePageCapture("other", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("c"),
+    });
     claimCaptureUpload("demo", "p1", "k");
 
     keepMockupCaptures(["other"]);
 
     expect(urls.revoked.sort()).toEqual(["blob:test-1", "blob:test-2"]);
-    expect(pageCapture("demo", "p1")).toBeUndefined();
-    expect(pageCapture("demo", "p2")).toBeUndefined();
-    expect(pageCapture("other", "p1")?.url).toBe("blob:test-3");
+    expect(pageCapture("demo", "p1", "light")).toBeUndefined();
+    expect(pageCapture("demo", "p2", "light")).toBeUndefined();
+    expect(pageCapture("other", "p1", "light")?.url).toBe("blob:test-3");
     expect(claimCaptureUpload("demo", "p1", "k")).toBe(true);
   });
 
@@ -294,7 +465,12 @@ describe("the captures of the mockups a list still names", () => {
   it("tells whether this tab holds a capture of any mockup (fails when an empty store counts as holding, or a held one does not)", () => {
     expect(holdsMockupCaptures()).toBe(false);
 
-    storePageCapture("demo", "p1", "k", image("a"));
+    storePageCapture("demo", {
+      page: "p1",
+      scheme: "light",
+      key: "k",
+      image: image("a"),
+    });
     expect(holdsMockupCaptures()).toBe(true);
 
     clearMockupCaptures("demo");

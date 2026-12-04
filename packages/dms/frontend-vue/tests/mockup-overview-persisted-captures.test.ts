@@ -174,6 +174,7 @@ describe("the Overview of a mockup that takes captures the server lacks", () => 
         {
           page: "p3",
           body: {
+            scheme: "light",
             key: captureKey(defined(PAGES[2]), false, VIEWER_LOCALE),
             blocks: LAYOUT,
             image: `data:image/webp;base64,${btoa("p3")}`,

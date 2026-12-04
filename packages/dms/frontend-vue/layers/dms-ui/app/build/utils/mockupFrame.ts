@@ -25,7 +25,7 @@ import {
 import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
 import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
-import { currentSketchScheme } from "./sketch";
+import { currentSketchScheme, type SketchScheme } from "./sketch";
 
 const HOME_ICON = "i-ph-house-light";
 /** What the preview's sidebar draws for a page without an icon. */
@@ -242,6 +242,37 @@ export function withRenderData(
   };
 }
 
+/** The route values a page's blocks read in a render. */
+interface RenderRoute {
+  params?: Record<string, string>;
+  query?: Record<string, string>;
+}
+
+function renderIn(
+  scheme: SketchScheme,
+  page: MockupPageState,
+  tree: PreviewNode[],
+  navigation: PreviewNavigation,
+  { params, query }: RenderRoute,
+): PreviewRenderMessage {
+  return previewRenderMessage({
+    ...(params && { params }),
+    ...(query && { query }),
+    tree,
+    theme: isPreviewTheme(page.options.theme) ? page.options.theme : scheme,
+    locale: page.options.locale,
+    padding: page.options.padding ?? true,
+    navigation,
+    header: {
+      title: page.title,
+      icon: page.icon,
+      description: page.description,
+      actions: page.headerActions,
+    },
+    ...(page.layout && { pageLayout: page.layout }),
+  });
+}
+
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
  * its live one, in the page's theme, else the dashboard's, and its locale,
@@ -256,24 +287,20 @@ export function mockupPageRender(
   params?: Record<string, string>,
   query?: Record<string, string>,
 ): PreviewRenderMessage {
-  return previewRenderMessage({
-    ...(params && { params }),
-    ...(query && { query }),
-    tree,
-    theme: isPreviewTheme(page.options.theme)
-      ? page.options.theme
-      : currentSketchScheme(),
-    locale: page.options.locale,
-    padding: page.options.padding ?? true,
-    navigation,
-    header: {
-      title: page.title,
-      icon: page.icon,
-      description: page.description,
-      actions: page.headerActions,
-    },
-    ...(page.layout && { pageLayout: page.layout }),
+  return renderIn(currentSketchScheme(), page, tree, navigation, {
+    params,
+    query,
   });
+}
+
+/** What the preview draws for a page as {@link mockupPageRender} does, but in `scheme` where the page names no theme, whatever the dashboard shows. */
+export function mockupSchemeRender(
+  scheme: SketchScheme,
+  page: MockupPageState,
+  tree: PreviewNode[],
+  navigation: PreviewNavigation,
+): PreviewRenderMessage {
+  return renderIn(scheme, page, tree, navigation, {});
 }
 
 /**
