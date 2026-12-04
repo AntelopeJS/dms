@@ -53,9 +53,9 @@ export function useMockupViewerTool(options: ViewerToolOptions) {
     isSpaceHeld.value = event.type === "keydown";
   }
 
-  useEventListener(window, "keydown", onSpace);
-  useEventListener(window, "keyup", onSpace);
-  useEventListener(window, "blur", () => (isSpaceHeld.value = false));
+  useEventListener("keydown", onSpace);
+  useEventListener("keyup", onSpace);
+  useEventListener("blur", () => (isSpaceHeld.value = false));
 
   function onDown(event: PointerEvent): void {
     if (!isHand.value || event.button !== 0) return;

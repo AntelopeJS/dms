@@ -98,7 +98,7 @@ const find = (selector: string) =>
   viewer.host.querySelector<HTMLElement>(selector);
 const items = () => [
   ...viewer.host.querySelectorAll<HTMLElement>(
-    "[data-dms-mockup-warning-item]",
+    '[data-dms-mockup-problem="warning"]',
   ),
 ];
 
@@ -130,18 +130,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the warnings badge", () => {
+describe("the Problems group of the menu", () => {
   beforeEach(() => mount());
 
-  it("lists each warning with its fix (fails when the badge only counts them)", () => {
-    expect(find("[data-dms-mockup-warning-count]")?.textContent).toContain("3");
-    const texts = items().map((item) => item.textContent ?? "");
-    expect(texts).toHaveLength(3);
-    [DESCRIPTION, FIXTURE, MARGIN].forEach((warning, index) => {
-      expect(texts[index]).toContain(warning.message);
-      expect(texts[index]).toContain(warning.fix);
-      expect(texts[index]).toContain(warning.block ?? warning.path);
-    });
+  it("lists each warning with where it is, as page › block, and its fix (fails when a row only gives the message, or names the pointer instead of the page and block)", () => {
+    const rows = items().map((item) => [
+      item.getAttribute("data-menu-item"),
+      item.getAttribute("data-menu-description"),
+    ]);
+
+    expect(rows).toEqual([
+      [
+        DESCRIPTION.message,
+        `Customers · dms.mockup.warning_fix ${DESCRIPTION.fix}`,
+      ],
+      [
+        FIXTURE.message,
+        `Customers › Churn · dms.mockup.warning_fix ${FIXTURE.fix}`,
+      ],
+      [
+        MARGIN.message,
+        `Orders › Margin · dms.mockup.warning_fix ${MARGIN.fix}`,
+      ],
+    ]);
   });
 
   it("opens the page of the block a warning is about, selects the block and scrolls to it (fails when a warning leads nowhere, or to the fixture instead of its block)", async () => {
@@ -153,6 +164,21 @@ describe("the warnings badge", () => {
     expect(find("[data-dms-mockup-selection]")).not.toBeNull();
     expect(lastScroll()).toMatchObject({ behavior: "smooth" });
     expect(lastScroll()).not.toMatchObject({ top: 0 });
+  });
+
+  it("reopens a closed Inspector on a click, also when the block is the one already selected (fails when only a change of selection reopens it)", async () => {
+    const inspector = () => find("[data-dms-mockup-inspector]");
+    items()[1]?.click();
+    await flush();
+    await viewer.say({ type: "layout", blocks: RECTS });
+    find('[data-dms-mockup-panel-toggle="right"]')?.click();
+    await flush();
+    expect(inspector()).toBeNull();
+
+    items()[1]?.click();
+    await flush();
+
+    expect(inspector()).not.toBeNull();
   });
 
   it("opens a page-level warning's page at its top with nothing selected (fails when the last selection stays)", async () => {
@@ -179,7 +205,7 @@ describe("the warnings badge", () => {
   });
 });
 
-describe("the warnings badge on the Overview", () => {
+describe("the Problems group on the Overview", () => {
   beforeEach(() => mount({ name: "demo" }));
 
   it("opens the first page and selects its block (fails when the Overview counts as that page already open)", async () => {

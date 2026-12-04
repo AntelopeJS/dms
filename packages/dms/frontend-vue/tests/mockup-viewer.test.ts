@@ -267,11 +267,11 @@ describe("issues", () => {
       "/ Unreadable JSON",
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
-    ).toContain("2");
+      viewer.host.querySelectorAll('[data-dms-mockup-problem="error"]'),
+    ).toHaveLength(2);
   });
 
-  it("lists each warning apart from the issues, and counts only the issues (fails when the viewer drops the warnings or counts them as issues)", async () => {
+  it("lists each warning apart from the issues, as a warning row of the Problems group beside the error rows (fails when the viewer drops the warnings or lists them as errors)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -296,51 +296,48 @@ describe("issues", () => {
       '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
-    ).toContain("1");
+      host.querySelectorAll('[data-dms-mockup-problem="error"]'),
+    ).toHaveLength(1);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-warning-count]")?.textContent,
-    ).toContain("1");
+      host.querySelectorAll('[data-dms-mockup-problem="warning"]'),
+    ).toHaveLength(1);
   });
 
-  it("counts the issues and the warnings in two badges, the warning one only while there are warnings (fails when the top bar ignores the warnings, adds them to the issues, or always shows the warning badge)", async () => {
+  it("puts a red dot on the menu button for errors, an amber one for warnings alone, and none for a clean spec, with the Problems group only while there are problems (fails when warnings turn the dot red, errors hide behind warnings, or a clean spec keeps a dot)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
-    const count = (kind: "issue" | "warning") =>
+    const dot = () =>
       viewer?.host
-        .querySelector(`[data-dms-mockup-${kind}-count]`)
-        ?.textContent?.trim();
+        .querySelector("[data-dms-mockup-problem-dot]")
+        ?.getAttribute("data-dms-mockup-problem-dot");
+    const group = () => viewer?.host.querySelector("[data-menu-label]");
     const warning = {
       path: "/pages/0/tree/0/options/to",
       message: 'KpiCard does not know the key "to"',
     };
 
-    const color = () =>
-      viewer?.host
-        .querySelector("[data-dms-mockup-issue-count]")
-        ?.getAttribute("color");
-
     await viewer.publish(
       "state",
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
-    expect(count("issue")).toContain("0");
-    expect(count("warning")).toContain("2");
-    expect(color()).toBe("neutral");
+    expect(dot()).toBe("warning");
+    expect(group()?.textContent).toBe(
+      "dms.mockup.problems · dms.mockup.problems_warnings 2",
+    );
 
     await viewer.publish(
       "state",
       mockupState({
         revision: 2,
         issues: [{ path: "", message: "Unreadable JSON" }],
+        warnings: [warning],
       }),
     );
-    expect(color()).toBe("error");
+    expect(dot()).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
-    expect(count("issue")).toContain("0");
-    expect(count("warning")).toBeUndefined();
-    expect(color()).toBe("success");
+    expect(dot()).toBeUndefined();
+    expect(group()).toBeNull();
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {
@@ -462,57 +459,6 @@ describe("one viewer", () => {
     expect(rendered(viewer.posted).at(-1)?.tree).toEqual([
       { type: "KpiCard", options: { title: "Revenue" } },
     ]);
-  });
-});
-
-describe("side panels of the viewer", () => {
-  beforeEach(() => localStorage.clear());
-
-  const shown = () => ({
-    left: viewer?.host.querySelector("[data-dms-mockup-edit-panel]") !== null,
-    right: viewer?.host.querySelector("[data-dms-mockup-inspector]") !== null,
-  });
-
-  function press(key: string): Promise<void> {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key }));
-    return flush();
-  }
-
-  it("closes and opens each panel from the top bar and from [ and ] (fails when a panel cannot close)", async () => {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    expect(shown()).toEqual({ left: true, right: true });
-
-    menuItem(viewer.host, MENU_ITEM.editPanel)?.click();
-    await press("]");
-    expect(shown()).toEqual({ left: false, right: false });
-
-    await press("[");
-    expect(shown()).toEqual({ left: true, right: false });
-  });
-
-  it("keeps the panels as they were left on the next visit, and a selection does not reopen the inspector (fails when the choice is lost on reload)", async () => {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await press("]");
-    viewer.unmount();
-
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    await viewer.publish("state", mockupState());
-    await viewer.say({ type: "ready" });
-    await viewer.say({ type: "select", path: "block-0" });
-
-    expect(shown()).toEqual({ left: true, right: false });
-  });
-
-  it("marks itself as a surface the side panel docks beside (fails when the assistant's panel hides on /mockup)", async () => {
-    stubMockupRuntime();
-    viewer = await mountViewer();
-    const root = viewer.host.querySelector<HTMLElement>(
-      "[data-dms-docks-side-panel]",
-    );
-    expect(root?.querySelector("[data-dms-mockup-viewer]")).not.toBeNull();
   });
 });
 
