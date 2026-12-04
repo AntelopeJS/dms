@@ -7,6 +7,7 @@ import type {
 } from "./tableColumnTypes";
 
 import {
+  isBuiltInActionInline,
   isCustomActionInline,
   isOffMode,
   isOffered,
@@ -41,7 +42,9 @@ const countConfiguredVisibleActions = <T extends Data>(
 
   let count = 0;
   for (const key of BUILTIN_ROW_ACTION_KEYS) {
-    if (isActionVisible(config.rowActions?.[key])) count++;
+    const declared = config.rowActions?.[key];
+    if (isActionEnabled(declared) && isBuiltInActionInline(key, declared))
+      count++;
   }
   for (const action of config.rowActions?.custom || []) {
     if (isCustomActionInline(action)) count++;
