@@ -262,8 +262,8 @@ await test("resolved values hold every token variable in light and in dark; a co
   assert.equal(resolved.light["--ui-bg"], "#ffffff");
   assert.equal(resolved.dark["--ui-bg"], "#1d1814");
   assert.equal(resolved.dark["--color-terracotta-500"], "#d96233");
-  assert.equal(Object.keys(resolved.light).length, 41);
-  assert.equal(Object.keys(resolved.dark).length, 41);
+  assert.equal(Object.keys(resolved.light).length, 41 + 11);
+  assert.equal(Object.keys(resolved.dark).length, 41 + 11);
 });
 
 await test("the agent context holds the brand, the vision in a fence and the roles; a context that lets the vision close its fence fails it", () => {

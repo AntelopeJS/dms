@@ -1,11 +1,18 @@
 import type { DesignIssue } from "./design-error";
 import {
+  DMS_EXTENSION,
+  dmsExtensionSchema,
+  type DmsMetadata,
+  type StylesheetPackage,
+} from "./dms-extension";
+import {
   isJsonObject,
   isString,
   type JsonObject,
   type JsonValue,
   property,
 } from "./json";
+import type { Pointer } from "./json-pointer";
 import {
   ALIAS,
   LITERAL_SCHEMAS,
@@ -38,6 +45,19 @@ export interface SourceToken {
   /** The file that declares it, relative to the design directory. */
   readonly file: string;
   readonly value: AliasValue | LiteralValue;
+  /** Its `$description`, or that of the nearest group that has one. */
+  readonly description: string | undefined;
+  /**
+   * Whether `$extensions` `com.antelopejs.dms` `public`, on the token or the
+   * nearest group that sets it, puts the token in the contract the DMS gives
+   * agents and sketches.
+   */
+  readonly public: boolean;
+  /**
+   * The package whose stylesheet already declares the token's variable, from
+   * `com.antelopejs.dms` `declaredBy`: the compiled CSS leaves the token out.
+   */
+  readonly declaredBy: StylesheetPackage | undefined;
 }
 
 const NAME = /^[\w-]+$/u;
@@ -61,15 +81,40 @@ const UNSUPPORTED_PROPERTIES = new Map([
   ],
 ]);
 
-interface Overrides {
+interface DocumentPlace {
   readonly file: string;
-  readonly keys: ReadonlySet<string>;
+  readonly at: Pointer;
+  readonly overrides: {
+    readonly file: string;
+    readonly homes: ReadonlyMap<string, Pointer>;
+  };
 }
 
 interface Walk {
   readonly fileOf: (path: readonly string[]) => string;
+  readonly placeOf: (path: readonly string[]) => Pointer;
   readonly issues: DesignIssue[];
   readonly tokens: SourceToken[];
+}
+
+interface Inherited extends DmsMetadata {
+  readonly type: TokenType | undefined;
+  readonly description: string | undefined;
+}
+
+const ROOT: Inherited = {
+  type: undefined,
+  description: undefined,
+  public: false,
+  declaredBy: undefined,
+};
+
+function descriptionOf(
+  node: JsonObject,
+  inherited: Inherited,
+): string | undefined {
+  const own = property(node, "$description");
+  return isString(own) ? own : inherited.description;
 }
 
 function isTokenType(value: JsonValue): value is TokenType {
@@ -81,7 +126,11 @@ function isAlias(value: JsonValue): value is string {
 }
 
 function report(walk: Walk, path: readonly string[], message: string): void {
-  walk.issues.push({ file: walk.fileOf(path), path: path.join("."), message });
+  walk.issues.push({
+    file: walk.fileOf(path),
+    path: walk.placeOf(path).join("."),
+    message,
+  });
 }
 
 function reportType(
@@ -146,11 +195,35 @@ function literalOf<T extends TokenType>(
   return undefined;
 }
 
+function dmsMetadata(
+  walk: Walk,
+  node: JsonObject,
+  path: readonly string[],
+  inherited: DmsMetadata,
+): DmsMetadata {
+  const extensions = property(node, "$extensions");
+  const own =
+    extensions !== undefined && isJsonObject(extensions)
+      ? property(extensions, DMS_EXTENSION)
+      : undefined;
+  const parsed = dmsExtensionSchema.safeParse(own ?? {});
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const where = [DMS_EXTENSION, ...issue.path.map(String)].join(" ");
+      report(walk, [...path, "$extensions"], `${where}: ${issue.message}`);
+    }
+  }
+  return {
+    public: parsed.data?.public ?? inherited.public,
+    declaredBy: parsed.data?.declaredBy ?? inherited.declaredBy,
+  };
+}
+
 function visitToken(
   walk: Walk,
   token: JsonObject,
   path: readonly string[],
-  inherited: TokenType | undefined,
+  inherited: Inherited,
 ): void {
   checkProperties(walk, token, path, TOKEN_PROPERTIES);
   for (const key of Object.keys(token)) {
@@ -162,17 +235,19 @@ function visitToken(
     reportType(walk, declared, path);
     return;
   }
-  const type = declared ?? inherited;
+  const type = declared ?? inherited.type;
   const raw = property(token, "$value");
   const file = walk.fileOf(path);
   if (raw === undefined) return;
+  const facts = {
+    path: path.join("."),
+    file,
+    description: descriptionOf(token, inherited),
+    ...dmsMetadata(walk, token, path, inherited),
+  };
   if (isAlias(raw)) {
     const target = raw.slice(1, -1);
-    walk.tokens.push({
-      path: path.join("."),
-      file,
-      value: { kind: "alias", type, target },
-    });
+    walk.tokens.push({ ...facts, value: { kind: "alias", type, target } });
     return;
   }
   if (type === undefined) {
@@ -186,15 +261,14 @@ function visitToken(
   const value = literalOf(type, raw, (where, message) =>
     report(walk, [...path, "$value", ...where.map(String)], message),
   );
-  if (value !== undefined)
-    walk.tokens.push({ path: path.join("."), file, value });
+  if (value !== undefined) walk.tokens.push({ ...facts, value });
 }
 
 function visitGroup(
   walk: Walk,
   group: JsonObject,
   path: readonly string[],
-  inherited: TokenType | undefined,
+  inherited: Inherited,
 ): void {
   checkProperties(
     walk,
@@ -207,7 +281,11 @@ function visitGroup(
     reportType(walk, declared, path);
     return;
   }
-  const type = declared ?? inherited;
+  const scope: Inherited = {
+    type: declared ?? inherited.type,
+    description: descriptionOf(group, inherited),
+    ...dmsMetadata(walk, group, path, inherited),
+  };
   for (const [key, child] of Object.entries(group)) {
     if (key.startsWith("$")) continue;
     const childPath = [...path, key];
@@ -224,18 +302,17 @@ function visitGroup(
         "must be a token (an object with $value) or a group (an object)",
       );
     } else if (Object.hasOwn(child, "$value")) {
-      visitToken(walk, child, childPath, type);
+      visitToken(walk, child, childPath, scope);
     } else {
-      visitGroup(walk, child, childPath, type);
+      visitGroup(walk, child, childPath, scope);
     }
   }
 }
 
 export function readTokens(
   document: JsonValue,
-  file: string,
   issues: DesignIssue[],
-  overrides: Overrides = { file, keys: new Set() },
+  { file, at, overrides }: DocumentPlace,
 ): SourceToken[] {
   if (!isJsonObject(document)) {
     issues.push({
@@ -245,10 +322,15 @@ export function readTokens(
     return [];
   }
   const walk: Walk = {
-    fileOf: ([key]) => (overrides.keys.has(key) ? overrides.file : file),
+    fileOf: ([key]) => (overrides.homes.has(key) ? overrides.file : file),
+    placeOf: (path) => {
+      const [key, ...rest] = path;
+      const home = overrides.homes.get(key);
+      return home === undefined ? [...at, ...path] : [...home, ...rest];
+    },
     issues,
     tokens: [],
   };
-  visitGroup(walk, document, [], undefined);
+  visitGroup(walk, document, [], ROOT);
   return walk.tokens;
 }

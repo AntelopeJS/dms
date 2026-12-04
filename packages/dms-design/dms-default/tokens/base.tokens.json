@@ -2,6 +2,11 @@
   "font": {
     "$description": "Geist for display and body, Geist Mono for code, self-hosted by the DMS; Inter and the system stack are fallbacks.",
     "$type": "fontFamily",
+    "$extensions": {
+      "com.antelopejs.dms": {
+        "public": true
+      }
+    },
     "sans": {
       "$value": [
         "Geist",
@@ -14,6 +19,141 @@
     },
     "mono": {
       "$value": ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+    }
+  },
+  "text": {
+    "$description": "The DMS text scale: each step a size in rem and its line height as a ratio, so both follow the interface scale. xs, sm and base are Tailwind's own; 3xs, 2xs and md are the DMS's.",
+    "$extensions": {
+      "com.antelopejs.dms": {
+        "public": true
+      }
+    },
+    "3xs": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.625,
+        "unit": "rem"
+      },
+      "$description": "10 px at the default interface scale."
+    },
+    "3xs--line-height": {
+      "$type": "number",
+      "$value": 1.4,
+      "$description": "14 px at 10 px."
+    },
+    "2xs": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.6875,
+        "unit": "rem"
+      },
+      "$description": "11 px at the default interface scale."
+    },
+    "2xs--line-height": {
+      "$type": "number",
+      "$value": 1.4545454545454546,
+      "$description": "16 px at 11 px."
+    },
+    "xs": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.75,
+        "unit": "rem"
+      },
+      "$description": "12 px at the default interface scale.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    },
+    "xs--line-height": {
+      "$type": "number",
+      "$value": 1.3333333333333333,
+      "$description": "16 px at 12 px.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.8125,
+        "unit": "rem"
+      },
+      "$description": "13 px at the default interface scale: the text of tables, lists, menus and tabs."
+    },
+    "md--line-height": {
+      "$type": "number",
+      "$value": 1.5384615384615385,
+      "$description": "20 px at 13 px."
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0.875,
+        "unit": "rem"
+      },
+      "$description": "14 px at the default interface scale.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    },
+    "sm--line-height": {
+      "$type": "number",
+      "$value": 1.4285714285714286,
+      "$description": "20 px at 14 px.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    },
+    "base": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1,
+        "unit": "rem"
+      },
+      "$description": "16 px at the default interface scale.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    },
+    "base--line-height": {
+      "$type": "number",
+      "$value": 1.5,
+      "$description": "24 px at 16 px.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "declaredBy": "tailwindcss"
+        }
+      }
+    }
+  },
+  "font-weight": {
+    "$type": "fontWeight",
+    "$description": "The DMS weights: text, labels, titles. Tailwind's own.",
+    "$extensions": {
+      "com.antelopejs.dms": {
+        "public": true,
+        "declaredBy": "tailwindcss"
+      }
+    },
+    "normal": {
+      "$value": 400
+    },
+    "medium": {
+      "$value": 500
+    },
+    "semibold": {
+      "$value": 600
     }
   },
   "color": {
@@ -177,6 +317,77 @@
         }
       },
       "$description": "The v2 cool slate: its steps are the surfaces, borders and text colors of both themes."
+    }
+  },
+  "dms": {
+    "scrim": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.6,
+        "hex": "#000000"
+      },
+      "$description": "A dark veil over an image or a video, behind the labels and icons placed on it. The same in light and dark, since a picture is.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "scrim-strong": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.8,
+        "hex": "#000000"
+      },
+      "$description": "The dark veil under the pointer, and the opaque end of a caption gradient over an image.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "on-scrim": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Text and icons on dms.scrim and dms.scrim-strong.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "scrim-light": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 0.9,
+        "hex": "#ffffff"
+      },
+      "$description": "A light veil behind controls placed on an image.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "on-scrim-light": {
+      "$type": "color",
+      "$value": "{color.neutral.600}",
+      "$description": "Text and icons on dms.scrim-light.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
     }
   }
 }

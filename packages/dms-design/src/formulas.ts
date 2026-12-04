@@ -29,6 +29,12 @@ export interface DmsLayer {
    * an input role where it reads a role, `var(--ui-color-assistant-600)`.
    */
   readonly inputRoles?: Readonly<Record<string, Role>>;
+  /**
+   * The formula variables in the contract the DMS gives agents and sketches,
+   * each with what it is for. A token joins the contract through
+   * `$extensions` `com.antelopejs.dms` `public`.
+   */
+  readonly publicFormulas?: Readonly<Record<string, string>>;
 }
 
 const BLOCK_NAMES: readonly CssBlock[] = [

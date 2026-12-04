@@ -20,6 +20,8 @@ export interface DmsDefaultDesign extends DmsLayer {
   readonly formulas: Formulas;
   /** The input roles the formulas read, each with the role it follows by default. */
   readonly inputRoles: Readonly<Record<string, Role>>;
+  /** The formulas in the contract the DMS gives agents and sketches, each with what it is for. */
+  readonly publicFormulas: Readonly<Record<string, string>>;
 }
 
 const FORMULAS: Formulas = {
@@ -57,6 +59,11 @@ const FORMULAS: Formulas = {
     "--ui-error": "var(--ui-color-error-700)",
     "--ui-info": "var(--ui-color-info-700)",
     "--ui-radius": "calc(0.5rem / 1.5)",
+    "--radius-xs": "calc(var(--ui-radius) * 0.5)",
+    "--radius-sm": "var(--ui-radius)",
+    "--radius-md": "calc(var(--ui-radius) * 1.5)",
+    "--radius-lg": "calc(var(--ui-radius) * 2)",
+    "--radius-xl": "calc(var(--ui-radius) * 3)",
     "--dms-radius-tab-list": "calc(var(--ui-radius) * 1.875)",
     "--dms-radius-tab": "calc(var(--ui-radius) * 1.3125)",
     "--dms-radius-tab-badge": "calc(var(--ui-radius) * 0.75)",
@@ -69,6 +76,8 @@ const FORMULAS: Formulas = {
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-600) 55%, transparent)",
     "--dms-halo-accent":
       "0 0 0 6px color-mix(in srgb, var(--ui-color-primary-600) 12%, transparent)",
+    "--dms-halo-accent-sm": "0 0 0 3px var(--dms-accent-tint)",
+    "--dms-halo-error-sm": "0 0 0 3px var(--dms-error-tint)",
     "--dms-assistant-halo":
       "0 0 0 6px color-mix(in srgb, var(--ui-color-assistant-600) 10%, transparent)",
     "--dms-assistant-tint":
@@ -128,6 +137,8 @@ const FORMULAS: Formulas = {
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-400) 60%, transparent)",
     "--dms-halo-accent":
       "0 0 0 8px color-mix(in srgb, var(--ui-color-primary-400) 7%, transparent)",
+    "--dms-halo-accent-sm": "0 0 0 3px var(--dms-accent-tint)",
+    "--dms-halo-error-sm": "0 0 0 3px var(--dms-error-tint)",
     "--dms-assistant-halo":
       "0 0 0 8px color-mix(in srgb, var(--ui-color-assistant-400) 9%, transparent)",
     "--dms-assistant-tint":
@@ -176,6 +187,46 @@ const FORMULAS: Formulas = {
   },
 };
 
+const PUBLIC_FORMULAS = {
+  "--ui-primary":
+    "Text, icons and rings in the primary color on the default surfaces.",
+  "--ui-success": "Text and icons that say success.",
+  "--ui-warning": "Text and icons that warn.",
+  "--ui-error": "Text and icons that say error.",
+  "--ui-info": "Text and icons that inform.",
+  "--ui-radius":
+    "The radius unit: --radius-xs to --radius-xl, as rounded-xs to rounded-xl, are 0.5, 1, 1.5, 2 and 3 times it.",
+  "--radius-xs": "Half the radius unit: badges, chips, small marks.",
+  "--radius-sm": "The radius unit: small controls.",
+  "--radius-md": "1.5 times the radius unit: buttons, fields, menus.",
+  "--radius-lg": "2 times the radius unit: panels and popovers.",
+  "--radius-xl": "3 times the radius unit: large panels and modals.",
+  "--dms-accent":
+    "The accent, the primary role's 500 in light and 400 in dark.",
+  "--dms-accent-fill":
+    "The fill of primary solid buttons and checked controls.",
+  "--dms-accent-fill-hover": "The accent fill under the pointer.",
+  "--dms-accent-on-fill": "Text and icons on the accent fill.",
+  "--dms-accent-tint":
+    "A translucent accent wash: selected rows, active items, hovered drop zones.",
+  "--dms-accent-tint-strong": "A stronger accent wash.",
+  "--dms-accent-line": "A translucent accent border.",
+  "--dms-success-tint": "The fill of success badges and callouts.",
+  "--dms-success-line": "The border of success badges and callouts.",
+  "--dms-warning-tint": "The fill of warning badges and callouts.",
+  "--dms-warning-line": "The border of warning badges and callouts.",
+  "--dms-error-tint": "The fill of error badges and callouts.",
+  "--dms-error-line": "The border of error badges and callouts.",
+  "--dms-info-tint": "The fill of info badges and callouts.",
+  "--dms-info-line": "The border of info badges and callouts.",
+  "--dms-surface-card": "The surface of cards.",
+  "--dms-halo-accent":
+    "A soft accent halo around a large target: a drop zone, a highlighted panel, the command palette.",
+  "--dms-halo-accent-sm":
+    "A small accent halo around a small selected or active element: a row marker, a tab, an open trigger.",
+  "--dms-halo-error-sm": "A small error halo around an invalid control.",
+} as const satisfies Readonly<Record<string, string>>;
+
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<
   string,
   Role
@@ -190,5 +241,10 @@ export function dmsDefaultDesign(): DmsDefaultDesign {
   if (source === undefined) {
     throw new Error("@antelopejs/dms-design is missing its dms-default folder");
   }
-  return { sources: [source], formulas: FORMULAS, inputRoles: INPUT_ROLES };
+  return {
+    sources: [source],
+    formulas: FORMULAS,
+    inputRoles: INPUT_ROLES,
+    publicFormulas: PUBLIC_FORMULAS,
+  };
 }
