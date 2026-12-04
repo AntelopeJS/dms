@@ -101,7 +101,7 @@ describe("a table view's display on phones", () => {
   });
 });
 
-describe("a table view that sets no mobileDisplay", () => {
+describe("the cards default of a table view's display on phones", () => {
   it("opens a phone on its cards display, which becomes the default", () => {
     setViewport(true);
     const { display, displayDefault } = mountTable(undefined);

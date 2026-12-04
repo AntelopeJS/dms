@@ -357,9 +357,8 @@ export interface TableViewOptions<
    * the table view offers the built-in `table` alone; listed, it offers
    * exactly these, so the grid is kept by listing `{ id: "table" }`. Offering
    * `{ id: "cards" }` also opens phones on the cards unless `mobileDisplay`
-   * names another display. The
-   * `kanban` and `grouped` options add their display after the list unless it
-   * places them. Each `component` is a frontend component resolved by name on
+   * names another display. The `kanban` and `grouped` options add their
+   * display after the list unless it places them. Each `component` is a frontend component resolved by name on
    * the client from the global registry (declare its directory with
    * `global: true`); it receives the normalized `context` prop.
    * `selfManagedData`/`capabilities` are the SSR source of truth for data
@@ -370,7 +369,8 @@ export interface TableViewOptions<
   displays?: TableViewDisplayOption[];
   /**
    * Display shown by default when the user has no saved preference. Defaults to
-   * the first display offered: `table` when `displays` is left out.
+   * the first display offered: `table` when `displays` is left out. A phone
+   * opens on `mobileDisplay` instead, `cards` when the table offers it.
    */
   defaultDisplay?: string;
   /**

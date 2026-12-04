@@ -470,7 +470,7 @@ export const TableViewSchema = z.object({
   defaultDisplay: displayIdOption("Default display"),
   mobileDisplay: displayIdOption(
     "Display on phones",
-    "Display a phone opens on. Defaults to cards when the table offers it; name the table's own display to keep phones on the grid.",
+    'Display a phone opens on. Defaults to cards when the table offers it; "table" keeps phones on the grid.',
   ),
   guards: ui(opaqueOption<TableViewGuards>().optional(), {
     label: "Guards",

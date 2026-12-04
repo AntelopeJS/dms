@@ -4,7 +4,7 @@ import {
   type TableViewViewStateConfig,
 } from "../../../composables/table-view/types";
 
-/** The viewports a table view opens on its `mobileDisplay`: a phone's. */
+/** The viewports a table view opens on its phone display: a phone's. */
 export const PHONE_VIEWPORT_QUERY = "(max-width: 767px)";
 
 export interface MobileDisplayOptions {
@@ -37,8 +37,9 @@ export interface MobileDisplayOptions {
 }
 
 /**
- * Opens a phone on the table view's `mobileDisplay` once mounted, the
- * server render having drawn the default display, when nobody chose one.
+ * Opens a phone on the table view's `mobileDisplay`, else on its `cards`
+ * display when it offers one, once mounted, the server render having drawn
+ * the default display, when nobody chose one.
  * Called after the table's views, so a view resolved once mounted is open.
  */
 export function useMobileDisplay(options: MobileDisplayOptions): void {
