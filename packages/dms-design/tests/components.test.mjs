@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileDesign } from "../dist/index.js";
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  SETTING_STEPS,
+} from "../dist/index.js";
 import { designOf, issuesOf } from "./helpers/designs.mjs";
 
 /**
@@ -92,6 +96,27 @@ await test("the editor's surfaces get rules of their own, which the dashboard's 
     `[data-dms-design-surface] ${BUTTON} { border-radius: calc(infinity * 1px); }`,
   ]);
   assert.doesNotMatch(css, /data-dms-design-surface/u);
+});
+
+await test("every corner step draws a value the page declares: xs to xl through the DMS's radius variables, 2xl as four radius units (fails when a step reads a variable nothing declares, as --radius-2xl, which Tailwind inlines into rounded-2xl)", () => {
+  const declared = new Set(
+    Object.values(dmsDefaultDesign().formulas).flatMap((block) =>
+      Object.keys(block ?? {}),
+    ),
+  );
+  for (const step of SETTING_STEPS.radius) {
+    const { componentsCss } = compiled({ card: { "*": { radius: step } } });
+    const read = [...componentsCss.matchAll(/var\((--[\w-]+)\)/gu)].map(
+      (match) => match[1],
+    );
+    for (const name of read) {
+      assert.ok(declared.has(name), `${step} reads ${name}`);
+    }
+  }
+  assert.match(
+    compiled({ card: { "*": { radius: "2xl" } } }).componentsCss,
+    /border-radius: calc\(var\(--ui-radius\) \* 4\);/u,
+  );
 });
 
 await test("only the closed list compiles: an unknown atom, a value off the steps or a scope a whole-atom atom lacks is refused (fails when theme.json takes any setting)", () => {

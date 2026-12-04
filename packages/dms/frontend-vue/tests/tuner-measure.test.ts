@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  measureSteps,
   readMetrics,
   showsNoLabel,
   tunedPart,
@@ -67,5 +68,22 @@ describe("what the Tuner reads of an instance", () => {
 
     expect(readMetrics(input).padX).toBe(12);
     expect(readMetrics(input).text).toBe(13);
+  });
+});
+
+describe("the corner steps the Tuner places its slider on", () => {
+  it("measures 2xl as four radius units, as rounded-2xl draws (fails when the step reads --radius-2xl, which no stylesheet declares, and every 2xl corner reads 0)", () => {
+    const element = draw("<div></div>");
+    const asked: string[] = [];
+    vi.spyOn(window, "getComputedStyle").mockImplementation((probe) => {
+      const corner = probe instanceof HTMLElement ? probe.style.cssText : "";
+      asked.push(corner);
+      return document.createElement("div").style;
+    });
+    measureSteps(element, "radius", ["xl", "2xl"]);
+    vi.restoreAllMocks();
+    expect(asked[0]).toContain("var(--radius-xl)");
+    expect(asked[1]).toContain("calc(var(--ui-radius) * 4)");
+    expect(asked[1]).not.toContain("--radius-2xl");
   });
 });
