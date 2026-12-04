@@ -250,7 +250,7 @@ function answerSpec(file: MockupRuntime["file"], init?: FakeRequest) {
 /** Stubs what the viewer reads from the dashboard and the browser. */
 export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   FakeEventSource.instances = [];
-  sessionStorage.clear();
+  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
   const notes: MockupAnnotation[] = [...(options.notes ?? [])];
   const toasts: RaisedToast[] = [];
   const file: MockupRuntime["file"] = {
@@ -340,7 +340,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     (key: string, options?: { default?: () => JsonValue }) =>
       shared(`cookie:${key}`, options?.default ?? (() => null)),
   );
-  document.documentElement.classList.remove("dark");
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.remove("dark");
+  }
   vi.stubGlobal("useDmsUserSession", () => ({ loggedIn: ref(true) }));
   vi.stubGlobal("isDmsHydrating", () => false);
   return {
