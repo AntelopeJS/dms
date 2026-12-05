@@ -140,7 +140,14 @@ describe("[unit] mockup state patches: what changed between two states", () => {
       ...stateOf([home], {
         title: "Desk, renamed",
         categories: [{ id: "a", title: "A" }],
-        issues: [{ path: "/pages/0", message: "wrong" }],
+        issues: [
+          {
+            path: "/pages/0",
+            message: "wrong",
+            title: "Wrong",
+            hint: "Fix it",
+          },
+        ],
       }),
       revision: 2,
     });
@@ -150,7 +157,14 @@ describe("[unit] mockup state patches: what changed between two states", () => {
       revision: 2,
       set: {
         title: "Desk, renamed",
-        issues: [{ path: "/pages/0", message: "wrong" }],
+        issues: [
+          {
+            path: "/pages/0",
+            message: "wrong",
+            title: "Wrong",
+            hint: "Fix it",
+          },
+        ],
       },
       unset: ["connection"],
     });

@@ -11,6 +11,7 @@ import {
   TABLE_CAPTION_MESSAGE,
   writeSpec,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const NAME = mockupNameSchema.parse("shop");
 
@@ -50,7 +51,7 @@ describe("[unit] mockup table caption", () => {
   it("reports a table without a caption, at its options, with the message that starts 'a table needs a caption: '", () => {
     const issues = issuesOf(specOf([table()]));
 
-    expect(issues).to.deep.equal([
+    expect(agentText(issues)).to.deep.equal([
       {
         path: "/pages/0/tree/0/options/caption",
         message: TABLE_CAPTION_MESSAGE,
@@ -105,7 +106,7 @@ describe("[unit] mockup table caption", () => {
       );
 
       expect(refused.ok).to.equal(false);
-      expect(refused.ok ? [] : refused.errors).to.deep.equal([
+      expect(agentText(refused.ok ? [] : refused.errors)).to.deep.equal([
         {
           path: "/pages/0/tree/0/options/caption",
           message: TABLE_CAPTION_MESSAGE,

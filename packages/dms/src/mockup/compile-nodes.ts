@@ -13,6 +13,7 @@ import {
   validateBlockChildren,
   validateBlockOptions,
 } from "./validate";
+import { userText } from "./warning-text";
 
 /** The page a node is compiled on. */
 export interface PageScope extends FixtureScope {
@@ -45,6 +46,7 @@ function compileChildren(
       scope.issues.push({
         path: child.id === undefined ? childPointer : `${childPointer}/id`,
         message: `another child of this block already has the id "${child.id ?? index}"`,
+        ...userText("Two children share an id", "Give one of them another id"),
       });
     }
     return compileNode(child, childPointer, childPath, scope);
@@ -84,6 +86,10 @@ const controllerKind: NodeKind = {
       scope.issues.push({
         path: pointer,
         message: `${descriptor.type} needs a controller class, which a mockup cannot build: draw it with a sketch`,
+        ...userText(
+          `${descriptor.type} cannot be built here`,
+          "Draw it with a sketch",
+        ),
       });
       return compileChildren(
         withOptions(node, pointer, scope),
@@ -136,15 +142,27 @@ function unknownIssue(node: MockupNode, pointer: string): MockupIssue {
     return {
       path: `${pointer}/type`,
       message: `no block type is registered as "${node.type}"`,
+      ...userText(
+        `Unknown block type "${node.type}"`,
+        "Use a registered block type",
+      ),
     };
   }
   if (node.componentName !== undefined) {
     return {
       path: `${pointer}/componentName`,
       message: `no registered block emits the component "${node.componentName}"`,
+      ...userText(
+        `Unknown component "${node.componentName}"`,
+        "Use a registered block's component",
+      ),
     };
   }
-  return { path: pointer, message: "a node needs a type or a componentName" };
+  return {
+    path: pointer,
+    message: "a node needs a type or a componentName",
+    ...userText("A block has no type", "Give it a type"),
+  };
 }
 
 /** Emitted as written: the preview draws its `unknown_block` notice. */

@@ -210,7 +210,7 @@ export function compileModules(
 ): CompiledModules {
   const states = moduleStates(modules, context);
   const issues = catalogModuleIssues(modules, context.catalog).map(
-    ({ path, message }) => ({ path: jsonPointer(path), message }),
+    ({ path, ...rest }) => ({ path: jsonPointer(path), ...rest }),
   );
   const warnings = modules.flatMap((entry, index): MockupWarning[] => {
     if (!isCatalogModule(entry)) return [];

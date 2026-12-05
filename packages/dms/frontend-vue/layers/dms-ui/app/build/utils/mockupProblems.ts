@@ -14,8 +14,8 @@ export interface MockupProblem {
   message: string;
   /** The page and the blocks it sits in, as `Orders › Stats › Revenue`; empty when it is on no page. */
   where: string;
-  /** The change that clears it, in a few words, when the row is a warning. */
-  fix?: string;
+  /** The change that clears it, in a few words. */
+  fix: string;
   /** What a click leads to: the page and block it is about. */
   target: MockupProblemTarget;
 }
@@ -48,8 +48,9 @@ export function mockupProblems(
 ): MockupProblem[] {
   const issueRows = issues.map((issue): MockupProblem => ({
     severity: "error",
-    message: issue.message,
+    message: issue.title,
     where: whereOf(issue.path, spec, catalog),
+    fix: issue.hint,
     target: issue,
   }));
   const warningRows = warnings.map((warning): MockupProblem => ({

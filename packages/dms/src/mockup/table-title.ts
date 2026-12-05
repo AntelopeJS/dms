@@ -5,6 +5,7 @@ import {
   type MockupNode,
   type MockupSpec,
 } from "./model";
+import { userText } from "./warning-text";
 
 const TABLE_TYPE = "TableView";
 
@@ -26,6 +27,10 @@ function captionIssues(
           {
             path: jsonPointer([...path, "options", "caption"]),
             message: TABLE_CAPTION_MESSAGE,
+            ...userText(
+              "The table has no caption",
+              "Set options.caption to its title",
+            ),
           },
         ]
       : [];

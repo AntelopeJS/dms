@@ -150,7 +150,14 @@ describe("the captures of a page or a mockup that is gone", () => {
       "state",
       mockupState({
         pages: overviewPages(3),
-        issues: [{ path: "", message: "Whatever the backend words it" }],
+        issues: [
+          {
+            path: "",
+            message: "Whatever the backend words it",
+            title: "The spec is not valid JSON",
+            hint: "Fix the syntax of the file",
+          },
+        ],
         specMissing: true,
       }),
     );

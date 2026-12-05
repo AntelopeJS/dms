@@ -246,6 +246,20 @@ describe("pages, width and size", () => {
   });
 });
 
+const UNREADABLE_JSON = {
+  path: "",
+  message: "Unreadable JSON",
+  title: "The spec is not valid JSON",
+  hint: "Fix the syntax of the file",
+};
+
+const REQUIRED_TITLE = {
+  path: "/pages/0/tree/1/options/title",
+  message: "Required",
+  title: 'Wrong kind of value for "title"',
+  hint: "Write the kind of value it takes",
+};
+
 describe("issues", () => {
   it("lists each issue with its path and message, and counts them", async () => {
     stubMockupRuntime();
@@ -253,10 +267,7 @@ describe("issues", () => {
     await viewer.publish(
       "state",
       mockupState({
-        issues: [
-          { path: "/pages/0/tree/1/options/title", message: "Required" },
-          { path: "", message: "Unreadable JSON" },
-        ],
+        issues: [REQUIRED_TITLE, UNREADABLE_JSON],
       }),
     );
     const rows = [
@@ -277,7 +288,7 @@ describe("issues", () => {
     await viewer.publish(
       "state",
       mockupState({
-        issues: [{ path: "", message: "Unreadable JSON" }],
+        issues: [UNREADABLE_JSON],
         warnings: [
           {
             path: "/pages/0/tree/0/options/to",
@@ -334,7 +345,7 @@ describe("issues", () => {
       "state",
       mockupState({
         revision: 2,
-        issues: [{ path: "", message: "Unreadable JSON" }],
+        issues: [UNREADABLE_JSON],
         warnings: [warning],
       }),
     );

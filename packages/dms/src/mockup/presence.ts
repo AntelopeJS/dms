@@ -9,6 +9,7 @@ import {
 } from "./anchor";
 import type { JsonObject, MockupIssue } from "./model";
 import { specValueAt } from "./model";
+import { userText } from "./warning-text";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -308,6 +309,15 @@ export function lockRefusals(
       return [];
     }
     const name = table.viewers.get(lock.viewer)?.name ?? "";
-    return [{ path: at.path, message: `${name} is editing this block` }];
+    return [
+      {
+        path: at.path,
+        message: `${name} is editing this block`,
+        ...userText(
+          `${name === "" ? "Someone" : name} is editing this block`,
+          "Wait for them to finish",
+        ),
+      },
+    ];
   });
 }

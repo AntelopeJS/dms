@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { entityRows } from "./entities";
 import type { Json, JsonObject, MockupName } from "./model";
+import { userText } from "./warning-text";
 
 /** The key of a fixture value that asks the server for rows. */
 export const GENERATE_KEY = "$generate";
@@ -61,7 +62,14 @@ const writtenKind = z.union([
 const kindSchema = z.unknown().transform((value, context): Kind => {
   const read = writtenKind.safeParse(value);
   if (!read.success) {
-    context.addIssue({ code: z.ZodIssueCode.custom, message: KIND_MESSAGE });
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: KIND_MESSAGE,
+      params: userText(
+        "The field kind is unknown",
+        "Write one of the field kinds",
+      ),
+    });
     return z.NEVER;
   }
   const { data } = read;
@@ -72,6 +80,10 @@ const kindSchema = z.unknown().transform((value, context): Kind => {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: "the minimum must not exceed the maximum",
+      params: userText(
+        "The range runs backwards",
+        "Put the smaller number first",
+      ),
     });
     return z.NEVER;
   }

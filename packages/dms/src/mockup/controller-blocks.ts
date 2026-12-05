@@ -166,6 +166,7 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: 'a mockup table reads its rows from "fixture:<key>"',
+      ...userText("Table reads no fixture", "Set fetchUrl to a fixture key"),
     });
     return undefined;
   }
@@ -180,6 +181,10 @@ function rowsOf(
     scope.issues.push({
       path: at,
       message: `the fixture "${key}" is not an array of row objects`,
+      ...userText(
+        `Fixture "${key}" is not table rows`,
+        "Make it an array of row objects",
+      ),
     });
     return undefined;
   }
@@ -379,6 +384,7 @@ function buildTable(
     scope.issues.push({
       path: pointer,
       message: error instanceof Error ? error.message : String(error),
+      ...userText("The table cannot be built", "Check the table's options"),
     });
     return undefined;
   }
@@ -513,12 +519,14 @@ const resourceForm: ControllerBlock = {
       scope.issues.push({
         path: `${optionsAt}/fetchUrl`,
         message: 'a mockup form reads its record from "fixture:<key>"',
+        ...userText("Form reads no fixture", "Set fetchUrl to a fixture key"),
       });
     }
     if (Object.hasOwn(written, "submitUrl")) {
       scope.issues.push({
         path: `${optionsAt}/submitUrl`,
         message: "a mockup form saves nowhere: leave submitUrl out",
+        ...userText("The form saves nowhere", "Remove submitUrl"),
       });
     }
     const options = rewriteObject(written, optionsAt, scope);

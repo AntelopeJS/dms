@@ -9,6 +9,7 @@ import type {
 } from "./model";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
+import { userText } from "./warning-text";
 
 /** Where the mockup API is served. */
 export const MOCKUP_API = "/api/mockup";
@@ -183,6 +184,10 @@ export function checkFixture(
     message: scope.ancestors.length
       ? `neither the page nor its parents have a fixture named "${key}"`
       : `the page has no fixture named "${key}"`,
+    ...userText(
+      `No fixture named "${key}"`,
+      "Add the fixture, or read another",
+    ),
   });
   return undefined;
 }
