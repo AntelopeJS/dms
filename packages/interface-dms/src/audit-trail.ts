@@ -40,11 +40,20 @@ export interface AuditOrigin {
   tokenId?: string;
 }
 
+/** The page whose table view made a write, as it was named then. */
+export interface AuditPage {
+  /** The page's `displayName`: a text, or an i18n key with `$`. */
+  title: string;
+  /** The page's path in the dashboard, such as `/contacts`; left out for a page whose path takes parameters. */
+  path?: string;
+}
+
 /**
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
  * option, never for a secret, hashed or encrypted field; `changedFields`
- * always names every field the write changed.
+ * always names every field the write changed. A `delete` changes no field:
+ * its `before` holds the opted-in values the record had.
  */
 export interface AuditEvent {
   tenantId: string;
@@ -58,6 +67,8 @@ export interface AuditEvent {
   after?: Record<string, JsonValue>;
   actor: AuditActor;
   origin: AuditOrigin;
+  /** The page whose table view made the write, when one did. */
+  page?: AuditPage;
   /** When the write was made; the DMS stamps its own clock when it is left out. */
   at?: Date;
 }
@@ -91,11 +102,20 @@ export interface AuditEventQuery {
   offset?: number;
 }
 
-/** One page of audit events and how many events the query matches in all. */
+/**
+ * One page of audit events and how many events the query matches, counted up
+ * to {@link AUDIT_EVENT_COUNT_LIMIT}.
+ */
 export interface AuditEventPage {
   events: StoredAuditEvent[];
+  /** How many events the query matches, at most {@link AUDIT_EVENT_COUNT_LIMIT}. */
   total: number;
+  /** More events match than `total` counts. */
+  totalCapped: boolean;
 }
+
+/** The most events {@link ListAuditEvents} counts for a query's `total`. */
+export const AUDIT_EVENT_COUNT_LIMIT = 10_000;
 
 /**
  * How a table view records its writes in the audit trail. Every write records
@@ -109,15 +129,46 @@ export interface TableViewAuditOptions {
 }
 
 /**
- * Records one write of one record in its tenant's audit trail. Table views
- * record their writes themselves: call it after a write a module makes
- * without one, once the write succeeded, and leave out the values of any
- * field that holds a secret.
+ * Records one write of one record in its tenant's audit trail.
+ *
+ * The routes of a table view (`new`, `edit`, `delete`, `archive`,
+ * `restore`) record their writes themselves. Call it for every other write a
+ * module makes that a member should find in the audit log: a custom route or
+ * row action that writes a record, a cron, an automation, or a business event
+ * on a record that is not a field write, such as an invoice sent. Call it once
+ * the write succeeded, with the member as the actor when one asked for it,
+ * and leave out the values of any field that holds a secret: the DMS cannot
+ * tell which of your fields do.
+ *
+ * @example
+ * ```ts
+ * await RecordAuditEvent({
+ *   tenantId,
+ *   table: "invoices",
+ *   recordId: invoice._id,
+ *   action: "update",
+ *   changedFields: ["status"],
+ *   before: { status: "draft" },
+ *   after: { status: "sent" },
+ *   actor: { kind: "user", id: user._id, name: user.name },
+ *   origin: { surface: "dashboard" },
+ * });
+ * ```
  *
  * @throws Error when the event cannot be stored
  */
 export const RecordAuditEvent =
   InterfaceFunction<(event: AuditEvent) => Promise<void>>();
+
+/**
+ * Records several writes at once, as {@link RecordAuditEvent} records one,
+ * in one database write per tenant: for a module writing many records in one
+ * go, such as an import or a bulk update.
+ *
+ * @throws Error when the events cannot be stored
+ */
+export const RecordAuditEvents =
+  InterfaceFunction<(events: AuditEvent[]) => Promise<void>>();
 
 /** Lists a tenant's audit events, newest first, narrowed by `query`. */
 export const ListAuditEvents =

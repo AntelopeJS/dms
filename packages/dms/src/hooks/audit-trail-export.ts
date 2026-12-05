@@ -2,7 +2,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { RegisterTenantDataExportContributor } from "@antelopejs/interface-dms/hooks";
 import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { AuditEventModel } from "../db/models";
+import { type AuditEventCursor, AuditEventModel } from "../db/models";
 
 /** The archive's namespace for the audit trail: `modules/dms-audit-trail/`. */
 export const AUDIT_TRAIL_EXPORT_MODULE_ID = "dms-audit-trail";
@@ -28,13 +28,18 @@ function eventJson(event: StoredAuditEvent): JsonValue {
       client: origin.client ?? null,
       tokenId: origin.tokenId ?? null,
     },
+    page: event.page
+      ? { title: event.page.title, path: event.page.path ?? null }
+      : null,
     at: event.at.toISOString(),
   };
 }
 
 /**
  * Writes the tenant's audit trail to its data export, newest first, as
- * `audit-events/<n>.json` entries of up to 1,000 events each.
+ * `audit-events/<n>.json` entries of up to 1,000 events each. Each entry
+ * reads on from the last event of the one before, so events recorded while
+ * the export runs neither shift nor repeat the ones it already wrote.
  */
 export async function exportAuditTrail(
   tenantId: string,
@@ -42,21 +47,15 @@ export async function exportAuditTrail(
   signal: AbortSignal,
 ): Promise<void> {
   const model = GetModel(AuditEventModel, tenantId);
-  const until = new Date(Date.now() + 1);
-  for (let part = 0; ; part += 1) {
+  let cursor: AuditEventCursor | undefined;
+  for (let part = 1; ; part += 1) {
     signal.throwIfAborted();
-    const { events } = await model.page({
-      tenantId,
-      to: until,
-      limit: EVENTS_PER_ENTRY,
-      offset: part * EVENTS_PER_ENTRY,
-    });
+    const events = await model.after(tenantId, cursor, EVENTS_PER_ENTRY);
     if (events.length === 0) return;
-    await archive.addJson(
-      `audit-events/${part + 1}.json`,
-      events.map(eventJson),
-    );
+    await archive.addJson(`audit-events/${part}.json`, events.map(eventJson));
     if (events.length < EVENTS_PER_ENTRY) return;
+    const last = events[events.length - 1];
+    cursor = { at: last.at, id: last.id };
   }
 }
 

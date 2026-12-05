@@ -52,6 +52,7 @@ import {
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
+  registerAuditTrailErasure,
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
@@ -121,6 +122,7 @@ export async function construct(config: Config): Promise<void> {
 
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();
+  registerAuditTrailErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 

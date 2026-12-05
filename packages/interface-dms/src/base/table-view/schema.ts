@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TableViewAuditSchema } from "./internal/audit-schema";
 import {
   type BlockOptionsFor,
   narrowString,
@@ -501,16 +502,7 @@ export const TableViewSchema = z.object({
     group: "advanced",
     widget: "switch",
   }),
-  audit: ui(
-    z
-      .object({
-        fields: z
-          .union([z.array(z.string()), z.enum(["all", "none"])])
-          .optional(),
-      })
-      .optional(),
-    { label: "Audit trail", group: "advanced" },
-  ),
+  audit: ui(TableViewAuditSchema, { label: "Audit trail", group: "advanced" }),
 }) satisfies BlockOptionsFor<TableViewOptions>;
 
 RegisterBlockType({

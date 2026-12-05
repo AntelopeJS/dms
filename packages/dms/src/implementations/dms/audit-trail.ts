@@ -10,6 +10,20 @@ export async function RecordAuditEvent(event: AuditEvent): Promise<void> {
   await GetModel(AuditEventModel, event.tenantId).append(event);
 }
 
+export async function RecordAuditEvents(events: AuditEvent[]): Promise<void> {
+  const byTenant = new Map<string, AuditEvent[]>();
+  for (const event of events) {
+    const tenantEvents = byTenant.get(event.tenantId) ?? [];
+    tenantEvents.push(event);
+    byTenant.set(event.tenantId, tenantEvents);
+  }
+  await Promise.all(
+    [...byTenant].map(([tenantId, tenantEvents]) =>
+      GetModel(AuditEventModel, tenantId).appendAll(tenantEvents),
+    ),
+  );
+}
+
 export function ListAuditEvents(
   query: AuditEventQuery,
 ): Promise<AuditEventPage> {
