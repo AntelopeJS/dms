@@ -21,7 +21,7 @@ import DesignSpecimenBoard from "./DesignSpecimenBoard.vue";
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { t } = useI18n();
-const { design, canvasScheme } = props.workbench;
+const { design, canvasScheme, health } = props.workbench;
 const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
@@ -54,6 +54,9 @@ const logos = useProjectLogos(designDocument);
           :roles="snapshot.colors"
           :radius="radiusChoice(designDocument)"
           :density="densityChoice(designDocument)"
+          :findings="health.findings.value"
+          :focus="health.focus.value"
+          @health="health.isOpen.value = true"
         />
         <div
           v-else

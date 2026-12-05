@@ -98,7 +98,7 @@ export function designIssues(
   }));
 }
 
-function fileProblem({ file, message }: FileProblem): OpResult<never> {
+export function fileProblem({ file, message }: FileProblem): OpResult<never> {
   return invalidConfig([{ pointer: issuePointer(file, undefined), message }]);
 }
 
@@ -131,6 +131,10 @@ export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
     values: {
       light: { ...compiled.resolved.light },
       dark: { ...compiled.resolved.dark },
+    },
+    increasedContrast: {
+      light: { ...compiled.increasedContrast.light },
+      dark: { ...compiled.increasedContrast.dark },
     },
   };
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { HealthFocus } from "../../../composables/block-preview/useDesignHealth";
+import { type HealthFinding, roleFindings } from "../../../utils/designHealth";
 import {
   DESIGN_ROLES,
   type DesignRole,
@@ -24,7 +26,8 @@ const SPACING_SAMPLES = [2, 4, 6, 8];
  * vision, the colour roles, the type, the shape, and real atoms drawn in it.
  * The board carries every variable of the design in its scheme on itself,
  * so a light board in a dark editor reads light values, and a change being
- * made draws here before it is written.
+ * made draws here before it is written. A role whose text reads below AA in
+ * the board's scheme carries the Health mark on its card.
  */
 const props = defineProps<{
   /** The design's values in each scheme, as compiled. */
@@ -38,7 +41,12 @@ const props = defineProps<{
   roles: Partial<Record<DesignRole, string>>;
   radius: RadiusChoice | "custom";
   density: DensityChoice | "custom";
+  /** The Health findings, whose contrast ones mark their role's card. */
+  findings: readonly HealthFinding[];
+  /** The role card a "Go to" of the Health panel brings into view. */
+  focus: HealthFocus | undefined;
 }>();
+const emit = defineEmits<{ health: [] }>();
 const { t } = useI18n();
 
 const variables = computed(() => props.drawn[props.scheme]);
@@ -108,6 +116,9 @@ const radiusAndDensity = computed(() =>
         :palette="roles[role]"
         :values="values"
         :scheme="scheme"
+        :findings="roleFindings(findings, role, scheme)"
+        :focused-at="focus?.role === role ? focus.focusedAt : undefined"
+        @health="emit('health')"
       />
       <section
         class="bg-elevated/60 flex flex-col justify-between gap-3 rounded-[calc(var(--ui-radius)*3)] p-3"

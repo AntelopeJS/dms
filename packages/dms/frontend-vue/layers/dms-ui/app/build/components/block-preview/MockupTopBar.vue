@@ -9,7 +9,6 @@ import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
-import MockupWarningsMenu from "./MockupWarningsMenu.vue";
 
 const MOCKUPS_PATH = "/mockups";
 
@@ -32,8 +31,8 @@ const {
   hasRealData,
   isPreviewing,
   title,
+  health,
   issues,
-  warnings,
   isConnected,
   isOverview,
   panels,
@@ -45,8 +44,17 @@ const {
   build,
   showsShortcuts,
 } = props.workbench;
-const { focusWarning } = props.workbench.frame;
 const isBuilding = computed(() => runs.isRunning("build"));
+const HEALTH_LOOK = {
+  error: { color: "error", icon: "i-ph-x-circle" },
+  warning: { color: "warning", icon: "i-ph-warning" },
+  success: { color: "success", icon: "i-ph-check-circle" },
+} as const;
+/** Issues are errors, which the compiler cannot build; any other finding is not clean yet either, so Health is not green. */
+const healthLook = computed(() => {
+  if (issues.value.length) return HEALTH_LOOK.error;
+  return health.count.value ? HEALTH_LOOK.warning : HEALTH_LOOK.success;
+});
 const exportLabel = computed(() => {
   const progress = pdf.progress.value;
   if (!pdf.isExporting.value) return t("dms.mockup.export_pdf");
@@ -59,11 +67,6 @@ const exportLabel = computed(() => {
 const isPageHidden = computed(
   () => isOverview.value || database.isOpen.value || mode.value !== "pages",
 );
-/** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
-const issueColor = computed(() => {
-  if (issues.value.length) return "error";
-  return warnings.value.length ? "neutral" : "success";
-});
 
 const viewItems = computed(() => [
   { label: t("dms.mockup.view_pages"), value: "pages" satisfies MockupView },
@@ -182,19 +185,20 @@ function panelItem(
         :title="title"
         @rename="editing.edit({ kind: 'setTitle', title: $event })"
       />
-      <UBadge
-        :color="issueColor"
-        variant="subtle"
-        size="sm"
-        data-dms-mockup-issue-count
-      >
-        {{ t("dms.mockup.issues", { count: issues.length }) }}
-      </UBadge>
-      <MockupWarningsMenu
-        v-if="warnings.length"
-        :warnings="warnings"
-        @select="(database.close(), focusWarning($event))"
-      />
+      <MockupShortcutTip :label="t('dms.mockup.health.hint')">
+        <UButton
+          size="sm"
+          :color="healthLook.color"
+          variant="subtle"
+          class="shrink-0"
+          :icon="healthLook.icon"
+          :aria-pressed="health.isOpen.value"
+          data-dms-mockup-health
+          @click="health.isOpen.value = !health.isOpen.value"
+        >
+          {{ t("dms.mockup.health.count", { count: health.count.value }) }}
+        </UButton>
+      </MockupShortcutTip>
       <span
         v-if="!isConnected"
         class="text-muted text-xs"

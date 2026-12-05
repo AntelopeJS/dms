@@ -79,6 +79,11 @@ export interface CompiledDesign {
     readonly light: Readonly<Record<string, string>>;
     readonly dark: Readonly<Record<string, string>>;
   };
+  /** The same values at increased contrast, in light and in dark, with the label inks the compiler chooses there. */
+  readonly increasedContrast: {
+    readonly light: Readonly<Record<string, string>>;
+    readonly dark: Readonly<Record<string, string>>;
+  };
   /** The design system as Markdown for an agent's design context. */
   readonly context: string;
   /**
@@ -416,6 +421,14 @@ export function compileDesign(
     resolved: {
       light: resolvedValues(contextValues(blockNamed("light"), formulas)),
       dark: resolvedValues(contextValues(DARK_BLOCK, formulas)),
+    },
+    increasedContrast: {
+      light: resolvedValues(
+        contextValues(blockNamed("light-increased-contrast"), formulas),
+      ),
+      dark: resolvedValues(
+        contextValues(blockNamed("dark-increased-contrast"), formulas),
+      ),
     },
     context: renderAgentContext({
       name: sources.findLast(

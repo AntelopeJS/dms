@@ -874,7 +874,6 @@
       "issues": "Problèmes : {count}",
       "issues_none": "Le spec ne contient aucun problème.",
       "warnings": "Avertissements : {count}",
-      "warnings_hint": "La maquette est terminée quand il ne reste aucun avertissement. Choisissez-en un pour aller à son bloc.",
       "warning_fix": "Correctif : {fix}",
       "disconnected": "Déconnecté. Reconnexion…",
       "waiting": "En attente du spec…",
@@ -1614,10 +1613,36 @@
         "to_create_empty": "Rien à créer : chaque partie de la maquette est dessinée par le design system.",
         "to_create_hint": "Les sketches dessinent ce que le design system n'a pas encore. Demandez à l'agent d'en faire des compositions.",
         "to_create_sketch": "Sketch",
-        "change_atom": "réglage de composant"
+        "change_atom": "réglage de composant",
+        "health_mark": "{count} alerte(s) de contraste, la plus basse {ratio}:1 : ouvrir la Santé",
+        "ratio": "{ratio}:1",
+        "export": "Exporter",
+        "export_dtcg": "Tokens DTCG (.tokens.json)",
+        "export_markdown": "DESIGN.md"
       },
       "shortcut_group_components_canvas": "Canevas Composants",
-      "shortcut_group_components_focus": "Focus des composants"
+      "shortcut_group_components_focus": "Focus des composants",
+      "health": {
+        "hint": "Contraste sous AA, erreurs et avertissements du spec ; jamais bloquant.",
+        "count": "Santé · {count}",
+        "title": "Santé · {count}",
+        "description": "Alertes, jamais bloquantes. Le contraste est mesuré sur les valeurs compilées du design system, en clair et en sombre, et le texte sur un aplat aussi en contraste renforcé.",
+        "scheme_increased": "{scheme}, contraste renforcé",
+        "none": "Rien à signaler.",
+        "go_to": "Aller à",
+        "kind_contrast": "Contraste",
+        "kind_on_fill": "Texte sur un fond plein",
+        "kind_spec_issue": "Erreur du spec",
+        "kind_spec_warning": "Avertissement du spec",
+        "kind_design_problem": "Design system",
+        "design_problem": "design/ ne se charge pas : {message}",
+        "contrast_on_fill": "{ratio}:1 — texte sur le fond plein {role} ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_own_ink": "Le texte du projet sur le fond plein {role} ({scheme}) lit {ratio}:1 ({text} sur {surface}). AA demande {aa}:1.",
+        "contrast_own_ink_computed": "Le texte du projet sur le fond plein {role} ({scheme}) lit {ratio}:1 ({text} sur {surface}) ; le calculé atteindrait {computed}:1. AA demande {aa}:1.",
+        "contrast_role_text": "{ratio}:1 — texte {role} sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_muted_text": "{ratio}:1 — texte atténué sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
+        "contrast_dimmed_text": "{ratio}:1 — texte estompé sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1."
+      }
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"
