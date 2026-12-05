@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import {
+  DESIGN_VARIABLES,
   RADIUS_STEPS_BY_USE,
   REM_PX,
   ROLE_OF_PALETTE,
 } from "@antelopejs/dms-eslint-plugin/vocabulary";
+import {
+  computeDesignVariables,
+  designVariablesDrift,
+} from "./design-variables.mjs";
 
 /**
  * @typedef {object} VocabularySources
@@ -116,16 +121,21 @@ const readIfPresent = (file) =>
 const LAYOUT = new URL("../layers/dms-layout/app/", import.meta.url);
 const DMS_DESIGN = new URL("../../../dms-design/", import.meta.url);
 
-export function assertDesignSystemVocabulary() {
+export async function assertDesignSystemVocabulary() {
   assert.deepEqual(
-    designSystemVocabularyDrift({
-      mainCss: readIfPresent(new URL("assets/css/main.css", LAYOUT)),
-      appConfig: readIfPresent(new URL("app.config.ts", LAYOUT)),
-      defaultTheme: readIfPresent(
-        new URL("dms-default/theme.json", DMS_DESIGN),
-      ),
-      defaultFormulas: readIfPresent(new URL("src/dms-default.ts", DMS_DESIGN)),
-    }),
+    [
+      ...designSystemVocabularyDrift({
+        mainCss: readIfPresent(new URL("assets/css/main.css", LAYOUT)),
+        appConfig: readIfPresent(new URL("app.config.ts", LAYOUT)),
+        defaultTheme: readIfPresent(
+          new URL("dms-default/theme.json", DMS_DESIGN),
+        ),
+        defaultFormulas: readIfPresent(
+          new URL("src/dms-default.ts", DMS_DESIGN),
+        ),
+      }),
+      ...designVariablesDrift(DESIGN_VARIABLES, await computeDesignVariables()),
+    ],
     [],
   );
 }

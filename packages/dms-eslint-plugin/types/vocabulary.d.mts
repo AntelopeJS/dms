@@ -35,3 +35,5 @@ export declare const WHITE_AND_BLACK_TOKENS: Readonly<
 export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;
 /** The CSS Color 4 named colours in lower case; `transparent`, `currentcolor` and the CSS-wide keywords are not colours to hard-code. */
 export declare const NAMED_COLOURS: readonly string[];
+/** The CSS variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-*` prefix; a trailing `*` matches a prefix. */
+export declare const DESIGN_VARIABLES: readonly string[];

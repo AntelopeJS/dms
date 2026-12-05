@@ -1,3 +1,5 @@
+export { DESIGN_VARIABLES } from "./design-variables.mjs";
+
 /**
  * @typedef {readonly [name: string, value: number]} Step
  */

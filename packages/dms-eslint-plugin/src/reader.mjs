@@ -1,6 +1,17 @@
-import { classDebt, colourValueDebt, declarationDebt } from "./debt.mjs";
+import {
+  classDebt,
+  colourValueDebt,
+  declarationDebt,
+  unknownVariableDebt,
+} from "./debt.mjs";
 import { parseStyleText } from "./declarations.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
+import { variableReferences } from "./values.mjs";
+import {
+  declaredVariables,
+  knownVariable,
+  variableSettings,
+} from "./variables.mjs";
 
 /**
  * @typedef {import("./debt.mjs").DesignRule} DesignRule
@@ -45,32 +56,48 @@ function offsetOf(sourceCode, node, text) {
 
 /**
  * @param {string} text
+ * @param {number | undefined} start The offset of `text` in the file.
+ * @param {(name: string) => boolean} known
+ * @returns {Finding[]} The debts of each variable `text` reads that nothing names.
+ */
+function unknownVariables(text, start, known) {
+  return variableReferences(text)
+    .filter(({ name }) => !known(name))
+    .map(({ name, index }) => ({
+      found: unknownVariableDebt(name),
+      start: start === undefined ? undefined : start + index,
+      length: name.length,
+    }));
+}
+
+/**
+ * @param {string} text
  * @param {number | undefined} base The offset of `text` in the file.
+ * @param {(name: string) => boolean} known
  * @returns {Finding[]} The class debts of `text`.
  */
-function classFindings(text, base) {
+function classFindings(text, base, known) {
   /** @type {Finding[]} */
   const findings = [];
   for (const match of text.matchAll(TOKEN)) {
+    const start = base === undefined ? undefined : base + match.index;
     const found = classDebt(match[0]);
-    if (found)
-      findings.push({
-        found,
-        start: base === undefined ? undefined : base + match.index,
-        length: match[0].length,
-      });
+    if (found) findings.push({ found, start, length: match[0].length });
+    findings.push(...unknownVariables(match[0], start, known));
   }
   return findings;
 }
 
 /**
  * @param {readonly Declared[]} declarations
+ * @param {(name: string) => boolean} known
  * @returns {Finding[]} The debts of `declarations`.
  */
-function declarationFindings(declarations) {
+function declarationFindings(declarations, known) {
   /** @type {Finding[]} */
   const findings = [];
   for (const { property, value, start } of declarations) {
+    findings.push(...unknownVariables(value, start, known));
     const found = declarationDebt(property, value);
     if (!found) continue;
     const { offset, length } = found.within ?? {
@@ -102,6 +129,15 @@ function declarationFindings(declarations) {
  */
 export function createReader(context, rule) {
   const { sourceCode } = context;
+  const fromSettings = knownVariable(variableSettings(context.settings));
+
+  /**
+   * @param {string} name
+   * @returns {boolean} Whether the design, the settings or the file itself names the variable.
+   */
+  const known = (name) =>
+    fromSettings(name) ||
+    declaredVariables(sourceCode, sourceCode.text).has(name);
 
   /**
    * @param {Spanned} node
@@ -149,6 +185,7 @@ export function createReader(context, rule) {
           ...declaration,
           start: base === undefined ? undefined : declaration.start,
         })),
+        known,
       );
     });
 
@@ -159,16 +196,19 @@ export function createReader(context, rule) {
    */
   const declared = (node, text, property) =>
     check("declarations", node, () =>
-      declarationFindings([
-        { property, value: text, start: offsetOf(sourceCode, node, text) },
-      ]),
+      declarationFindings(
+        [{ property, value: text, start: offsetOf(sourceCode, node, text) }],
+        known,
+      ),
     );
 
   return {
-    classes: (node, text) =>
+    classes: (node, text) => {
+      if (readAsDeclarations.has(node)) return;
       check("classes", node, () =>
-        classFindings(text, offsetOf(sourceCode, node, text)),
-      ),
+        classFindings(text, offsetOf(sourceCode, node, text), known),
+      );
+    },
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;
       check("colour", node, () => {
@@ -182,20 +222,23 @@ export function createReader(context, rule) {
       check("declarations", node, () => {
         const { declarations: written, applies } = parseStyleText(text, base);
         return [
-          ...declarationFindings(written),
+          ...declarationFindings(written, known),
           ...applies.flatMap(({ text: token, start }) =>
-            classFindings(token, start),
+            classFindings(token, start, known),
           ),
         ];
       }),
     cssDeclaration: (node) =>
       check("declarations", node, () =>
-        declarationFindings([
-          { property: node.property, value: node.value, start: node.start },
-        ]),
+        declarationFindings(
+          [{ property: node.property, value: node.value, start: node.start }],
+          known,
+        ),
       ),
     cssApply: (node) =>
-      check("classes", node, () => classFindings(node.token, node.range[0])),
+      check("classes", node, () =>
+        classFindings(node.token, node.range[0], known),
+      ),
     styleBinding: (container) =>
       styleStrings(
         container?.expression,

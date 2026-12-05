@@ -6,7 +6,8 @@ export type DesignSystemRule =
   | "no-off-scale-typography"
   | "no-off-scale-radius"
   | "no-raw-shadow"
-  | "no-off-scale-spacing";
+  | "no-off-scale-spacing"
+  | "no-unknown-variable";
 
 /**
  * One flat config object of `configs.recommended`: every design-system rule

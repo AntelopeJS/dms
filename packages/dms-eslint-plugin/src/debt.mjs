@@ -34,7 +34,7 @@ import {
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing"} DesignRule
+ * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
  * @typedef {{ prefix: string, negative: boolean, utility: string, suffix: string }} ClassParts
@@ -607,6 +607,17 @@ export function colourValueDebt(text) {
   return debt(
     "no-hard-colour",
     `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${THEME_VARIABLES}.`,
+  );
+}
+
+/**
+ * @param {string} name
+ * @returns {Debt} The debt of a CSS variable that the design, the settings and the file do not name.
+ */
+export function unknownVariableDebt(name) {
+  return debt(
+    "no-unknown-variable",
+    `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
   );
 }
 

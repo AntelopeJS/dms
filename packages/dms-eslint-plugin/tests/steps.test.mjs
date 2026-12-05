@@ -74,7 +74,7 @@ try {
   });
   const SOURCE = [
     "<template>",
-    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100 p-[7px]">',
+    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100 p-[7px] w-(--brand)">',
     "    <button>Save</button>",
     "  </div>",
     "</template>",
@@ -102,6 +102,7 @@ try {
       "dms/no-off-scale-typography",
       "dms/no-raw-control",
       "dms/no-raw-shadow",
+      "dms/no-unknown-variable",
     ],
     "appended to antelopeNuxtConfig, the preset runs every design-system rule on a layer's component",
   );
