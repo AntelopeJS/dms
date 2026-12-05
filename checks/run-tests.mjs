@@ -83,7 +83,7 @@ const STEPS = [
   {
     when: () => true,
     command:
-      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs",
+      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs checks/packed-files.test.mjs",
   },
   {
     when: (selected) => selected.has("agents"),
