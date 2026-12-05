@@ -63,7 +63,7 @@ export function atomKeys(source) {
 
 /**
  * @param {string[]} keys
- * @param {string} guide The text of the theming guide.
+ * @param {string} guide The text of the atom markers page.
  * @returns {string[]} The keys no row of the guide's tables names in its first column.
  */
 export function undocumentedAtomKeys(keys, guide) {
@@ -83,6 +83,6 @@ export function assertAtomKeysDocumented({ atoms, guide }) {
   assert.deepEqual(
     undocumentedAtomKeys(keys, readFileSync(guide, "utf8")),
     [],
-    "List every key of DMS_ATOMS in the table of the theming guide",
+    "List every key of DMS_ATOMS in the table of the atom markers page",
   );
 }

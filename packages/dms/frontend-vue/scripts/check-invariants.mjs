@@ -564,14 +564,11 @@ const CHECKS = [
     () => assertCardFrames({ layersDir: LAYERS_DIR, sources }),
   ],
   [
-    "atom keys in the theming guide",
+    "atom keys in the atom markers page",
     () =>
       assertAtomKeysDocumented({
         atoms: join(LAYERS_DIR, "dms-ui/app/build/atoms/atoms.ts"),
-        guide: join(
-          ROOT,
-          "../docs/05.extending-the-dashboard/04.theming-and-branding.md",
-        ),
+        guide: join(ROOT, "../docs/05.extending-the-dashboard/10.atom-markers.md"),
       }),
   ],
   ["public component contracts", assertPublicComponentsGenerated],
