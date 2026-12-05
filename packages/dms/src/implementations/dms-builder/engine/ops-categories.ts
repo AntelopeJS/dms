@@ -41,6 +41,7 @@ import { applyPatch, optionsPatch, pruningOrphans } from "./options-patch";
 import {
   commit,
   duplicate,
+  invalidConfig,
   moduleError,
   invalidValue,
   notFound,
@@ -98,6 +99,11 @@ export function createCategory(
   if (invalid) {
     return invalid;
   }
+  if (input.placement !== undefined && !input.section) {
+    return invalidConfig<{ ref: CategoryRef }>(
+      `placement "${input.placement}" pins a sidebar section: pass section: true, or leave placement out`,
+    );
+  }
   const placed = placementOf(input);
   if ("ok" in placed) {
     return placed;
@@ -148,6 +154,23 @@ function openCategoryDeclaration(category: CategoryRecord) {
   return { sourceFile, decl };
 }
 
+/**
+ * The refusal of a patch that pins the category `ref` in the footer while it
+ * is not a section. `written` is what the patch changes from what the file
+ * reads, so echoing a listing back is never refused.
+ */
+function placementRefusal(
+  written: Partial<EditableCategoryMeta>,
+  isSection: boolean,
+  ref: string,
+): OpResult<{ ref: CategoryRef }> | undefined {
+  return written.placement === "footer" && !isSection
+    ? invalidConfig<{ ref: CategoryRef }>(
+        `placement "footer" pins a sidebar section, and "${ref}" is not one: pass section: true with it, or leave placement out`,
+      )
+    : undefined;
+}
+
 export function configureCategory(
   ref: string,
   patch: Partial<EditableCategoryMeta>,
@@ -176,6 +199,15 @@ export function configureCategory(
   if ("ok" in target) {
     return target;
   }
+  const written = optionsPatch(optionsArg, scalar, category.id);
+  const misplaced = placementRefusal(
+    written,
+    switched ?? category.section,
+    ref,
+  );
+  if (misplaced) {
+    return misplaced;
+  }
   const transaction = new Transaction(opened.sourceFile.getProject());
   transaction.track(opened.sourceFile);
   const { ctx, imports } = createImportCollector({
@@ -183,12 +215,7 @@ export function configureCategory(
   });
   try {
     pruningOrphans(opened.sourceFile, () => {
-      applyPatch(
-        optionsArg,
-        optionsPatch(optionsArg, scalar, category.id),
-        false,
-        ctx,
-      );
+      applyPatch(optionsArg, written, false, ctx);
       if (switched !== undefined) {
         switchSection(
           { sourceFile: opened.sourceFile, call, options: optionsArg },

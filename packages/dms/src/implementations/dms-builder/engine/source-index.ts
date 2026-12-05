@@ -106,5 +106,6 @@ export function listCategorySummaries(): CategorySummary[] {
     icon: category.icon,
     order: category.order,
     section: category.section || undefined,
+    placement: category.placement,
   }));
 }
