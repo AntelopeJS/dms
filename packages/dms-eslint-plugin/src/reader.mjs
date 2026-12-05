@@ -58,11 +58,15 @@ function offsetOf(sourceCode, node, text) {
  * @param {string} text
  * @param {number | undefined} start The offset of `text` in the file.
  * @param {(name: string) => boolean} known
+ * @param {boolean} [open] Whether an expression of the template literal continues `text`, so a name that ends it is cut.
  * @returns {Finding[]} The debts of each variable `text` reads that nothing names.
  */
-function unknownVariables(text, start, known) {
+function unknownVariables(text, start, known, open = false) {
   return variableReferences(text)
-    .filter(({ name }) => !known(name))
+    .filter(
+      ({ name, index }) =>
+        !known(name) && !(open && index + name.length === text.length),
+    )
     .map(({ name, index }) => ({
       found: unknownVariableDebt(name),
       start: start === undefined ? undefined : start + index,
@@ -74,16 +78,24 @@ function unknownVariables(text, start, known) {
  * @param {string} text
  * @param {number | undefined} base The offset of `text` in the file.
  * @param {(name: string) => boolean} known
+ * @param {boolean} [open] Whether an expression of the template literal continues `text`.
  * @returns {Finding[]} The class debts of `text`.
  */
-function classFindings(text, base, known) {
+function classFindings(text, base, known, open = false) {
   /** @type {Finding[]} */
   const findings = [];
   for (const match of text.matchAll(TOKEN)) {
     const start = base === undefined ? undefined : base + match.index;
     const found = classDebt(match[0]);
     if (found) findings.push({ found, start, length: match[0].length });
-    findings.push(...unknownVariables(match[0], start, known));
+    findings.push(
+      ...unknownVariables(
+        match[0],
+        start,
+        known,
+        open && match.index + match[0].length === text.length,
+      ),
+    );
   }
   return findings;
 }
@@ -117,7 +129,7 @@ function declarationFindings(declarations, known) {
  * @param {RuleContext} context
  * @param {DesignRule} rule
  * @returns {{
- *   classes: (node: Spanned, text: string) => void,
+ *   classes: (node: Spanned, text: string, open?: boolean) => void,
  *   colour: (node: import("eslint").Rule.Node, text: string) => void,
  *   declarations: (node: Spanned, text: string) => void,
  *   declared: (node: Spanned, text: string, property: string) => void,
@@ -203,10 +215,10 @@ export function createReader(context, rule) {
     );
 
   return {
-    classes: (node, text) => {
+    classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
       check("classes", node, () =>
-        classFindings(text, offsetOf(sourceCode, node, text), known),
+        classFindings(text, offsetOf(sourceCode, node, text), known, open),
       );
     },
     colour: (node, text) => {

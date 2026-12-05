@@ -35,6 +35,15 @@ vue.run("no-unknown-variable in a template", rule, {
     ),
   ],
   invalid: [
+    {
+      name: "a template literal with no interpolation names a whole variable",
+      filename: "Card.vue",
+      code: '<script setup lang="ts">\nconst tone = `var(--missing)`;\nconst cut = (n: number) => `var(--missing-${n}) var(--other)`;\n</script>',
+      errors: [
+        { message: unknown("--missing"), line: 2, column: 19, endColumn: 28 },
+        { message: unknown("--other"), line: 3, column: 53, endColumn: 60 },
+      ],
+    },
     fails(
       "each class form that reads a variable the design does not name reports it",
       '<div class="bg-(--brand) text-(length:--tiny) bg-[var(--accent)] [color:var(--ink)] shadow-[var(--a),var(--b)] ring-(--ring)/50" />',

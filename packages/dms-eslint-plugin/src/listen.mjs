@@ -168,7 +168,7 @@ export function listen(context, rule) {
     },
     TemplateElement(node) {
       const text = node.value.cooked ?? node.value.raw;
-      reader.classes(node, text);
+      reader.classes(node, text, !node.tail);
       reader.colour(node, text);
     },
   };

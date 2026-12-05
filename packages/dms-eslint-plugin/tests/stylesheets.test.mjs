@@ -5,6 +5,7 @@ import {
   SPACING,
   TEXT,
   THEME_VARIABLE,
+  TYPE,
   VUE_OPTIONS,
   hardColour,
   use,
@@ -238,6 +239,41 @@ vue.run(
           { message: `'red' hard-codes a colour: ${THEME_VARIABLE}` },
         ],
       },
+    ],
+  },
+);
+
+css.run(
+  "no-off-scale-typography in a stylesheet",
+  dms.rules["no-off-scale-typography"],
+  {
+    valid: [
+      sheetPasses(
+        "a font face declares a weight range, which is no weight to measure",
+        '@font-face {\n  font-family: "Geist";\n  font-weight: 100 900;\n  src: url("../fonts/Geist.woff2") format("woff2");\n}\n@property --x { syntax: "<color>"; initial-value: #fff; inherits: false }\n',
+      ),
+      sheetPasses(
+        "a line height of 1 is leading-none's own value",
+        ".a { line-height: 1 }\n",
+      ),
+    ],
+    invalid: [
+      sheetFails(
+        "the same weight outside a font face reports",
+        "@font-face { font-weight: 100 900 }\n.a { font-weight: 650 }\n",
+        [
+          {
+            message: use(
+              "var(--font-weight-semibold) (600)",
+              "font-weight: 650",
+              TYPE,
+            ),
+            line: 2,
+            column: 19,
+            endColumn: 22,
+          },
+        ],
+      ),
     ],
   },
 );

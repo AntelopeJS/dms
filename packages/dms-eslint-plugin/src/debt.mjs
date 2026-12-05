@@ -74,6 +74,7 @@ const TYPE_HINT = /^([a-z-]+):(.*)$/s;
 const VAR_ONLY = /^var\((--[\w-]+)\)$/;
 const SHADOW_TOKEN = /^(?:inset-|drop-|text-)?shadow-\((--[\w-]+)\)$/;
 const HALO = /^(inset )?0 0 0 (\d+)px(?: (.+))?$/;
+const NO_SHADOW = /^(?:inset )?0(?:px)? 0(?:px)? 0(?:px)? 0(?:px)?(?: .+)?$/;
 const IMPORTANT = /\s*!important\s*$/i;
 const KEYWORDS = new Set([
   "currentcolor",
@@ -109,13 +110,15 @@ function debt(rule, message, within) {
  */
 function cssOf({ root, name, negative }) {
   const sign = negative ? "-" : "";
-  if (name === "0" || name === "none") return "0";
+  const theme = utilityOfRoot(root)?.theme ?? root;
+  if (name === "0" || (theme === "radius" && name === "none")) return "0";
   if (name === "px") return `${sign}1px`;
-  if (name === "full") return "calc(infinity * 1px)";
+  if (theme === "radius" && name === "full") return "calc(infinity * 1px)";
+  if (theme === "leading" && name === "none") return "1";
   if (/^\d+(?:\.\d+)?$/.test(name))
     return `calc(var(--spacing) * ${sign}${name})`;
   if (name.startsWith("(")) return `var(${name.slice(1, -1)})`;
-  return `var(--${utilityOfRoot(root)?.theme ?? root}-${name})`;
+  return `var(--${theme}-${name})`;
 }
 
 /**
@@ -264,6 +267,7 @@ function typographyDebt(scale, measureValue) {
         "no-off-scale-typography",
         `'${subject.quoted}' is off the type scale: ${TYPOGRAPHY_ADVICE[scale](subject)}.`,
       );
+    if (subject.fix(measured.fix) === value) return undefined;
     return debt(
       "no-off-scale-typography",
       subject.replace([{ text: value, fix: measured.fix }], TYPOGRAPHY_REASON),
@@ -333,7 +337,7 @@ function spacingDebt(subject, root, value) {
  * @returns {Debt | undefined} The shadow debt of `value`.
  */
 function shadowDebt(subject, root, value) {
-  if (isTokenReference(value)) return undefined;
+  if (isTokenReference(value) || NO_SHADOW.test(value)) return undefined;
   const halo = root === "shadow" ? HALO.exec(value) : null;
   if (!halo)
     return debt(

@@ -1,6 +1,6 @@
 import { DESIGN_VARIABLES } from "./design-variables.mjs";
 
-const DECLARED = /(--[\w-]+)['"]?\s*:/g;
+const DECLARED = /(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]/g;
 
 /** @type {WeakMap<readonly string[], (name: string) => boolean>} */
 const matchers = new WeakMap();
@@ -74,12 +74,14 @@ export function knownVariable(listed) {
 /**
  * @param {object} file The source of a file, as a key.
  * @param {string} text
- * @returns {ReadonlySet<string>} The custom properties `text` declares, in a style, a `<style>` block, a stylesheet, a `[--x:…]` class or a `:style` key.
+ * @returns {ReadonlySet<string>} The custom properties `text` declares, in a style, a `<style>` block, a stylesheet, a `[--x:…]` class or a `:style` key, or names in a string of its own, as `setProperty("--x", value)` does.
  */
 export function declaredVariables(file, text) {
   let declared = declaredByFile.get(file);
   if (!declared) {
-    declared = new Set([...text.matchAll(DECLARED)].map((match) => match[1]));
+    declared = new Set(
+      [...text.matchAll(DECLARED)].map((match) => match[1] ?? match[2]),
+    );
     declaredByFile.set(file, declared);
   }
   return declared;

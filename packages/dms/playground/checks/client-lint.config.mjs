@@ -99,5 +99,5 @@ export default [
       "vue/no-restricted-syntax": ["error", ...restrictions(DOCUMENT_FORMS)],
     },
   },
-  dms.configs.recommended,
+  ...dms.configs.recommended,
 ];

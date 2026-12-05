@@ -11,6 +11,7 @@ const SHIPPED = new URL(
 );
 const DECLARATION = /(--[\w-]+)\s*:/g;
 const PREFIXES = ["--tw-*"];
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
 export const REWRITE_COMMAND =
   "pnpm --dir packages/dms/frontend-vue run design-variables";
@@ -93,7 +94,18 @@ async function builtDesign() {
 }
 
 /**
- * @returns {Promise<string[]>} The variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, then the prefixes, sorted.
+ * @param {readonly string[]} roles
+ * @returns {string[]} The variables Nuxt UI declares at run time for each color role: `--ui-<role>` and its palette steps.
+ */
+function roleVariables(roles) {
+  return roles.flatMap((role) => [
+    `--ui-${role}`,
+    ...SHADES.map((shade) => `--ui-color-${role}-${shade}`),
+  ]);
+}
+
+/**
+ * @returns {Promise<string[]>} The variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, with the variables of each color role and input role, then the prefixes, sorted.
  */
 export async function computeDesignVariables() {
   const design = await builtDesign();
@@ -113,6 +125,10 @@ export async function computeDesignVariables() {
       readFileSync(require.resolve("tailwindcss/theme.css"), "utf8"),
     ),
     ...declaredNames(nuxtUiStylesheet()),
+    ...roleVariables([
+      ...Object.keys(compiled.uiColors),
+      ...Object.keys(compiled.inputRoles),
+    ]),
     ...PREFIXES,
   ]);
   return [...names].sort((left, right) =>

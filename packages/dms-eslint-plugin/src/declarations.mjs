@@ -7,6 +7,7 @@
 
 const PROPERTY = /^(?:--[\w-]+|-?[A-Za-z][\w-]*)$/;
 const APPLY = /^@apply\s+/;
+const DESCRIPTORS = /^@(?:font-face|property)\b/i;
 
 /**
  * @param {string} text
@@ -38,7 +39,8 @@ function blankComments(text) {
  * Reads the declarations and the `@apply` lines of a style attribute, a
  * `<style>` block or a stylesheet. A rule's prelude is dropped and its
  * declarations are read, so a nested rule and an at-rule are read like a flat
- * one.
+ * one. The descriptors of `@font-face` and `@property` are not styles, so
+ * they are left out.
  *
  * @param {string} text
  * @param {number} base The offset of `text` in its file.
@@ -50,6 +52,12 @@ export function parseStyleText(text, base) {
   const declarations = [];
   /** @type {ApplyToken[]} */
   const applies = [];
+  /**
+   * The preludes of the rules the text is inside of.
+   *
+   * @type {string[]}
+   */
+  const preludes = [];
   let depth = 0;
   let quote = "";
   let from = 0;
@@ -58,6 +66,7 @@ export function parseStyleText(text, base) {
    * @param {number} to
    */
   const statement = (to) => {
+    if (preludes.some((prelude) => DESCRIPTORS.test(prelude))) return;
     const raw = clean.slice(from, to);
     const lead = raw.length - raw.trimStart().length;
     const body = raw.trim();
@@ -96,7 +105,11 @@ export function parseStyleText(text, base) {
     else if (char === "(" || char === "[") depth++;
     else if (char === ")" || char === "]") depth = Math.max(0, depth - 1);
     else if (depth === 0 && (char === ";" || char === "}" || char === "{")) {
-      if (char !== "{") statement(index);
+      if (char === "{") preludes.push(clean.slice(from, index).trim());
+      else {
+        statement(index);
+        if (char === "}") preludes.pop();
+      }
       from = index + 1;
     }
   }

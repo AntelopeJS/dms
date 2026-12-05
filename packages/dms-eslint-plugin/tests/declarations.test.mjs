@@ -178,8 +178,8 @@ declarations.run(
 declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
   valid: [
     passes(
-      "tokens, variables and none pass",
-      '<p style="box-shadow: var(--shadow-sm); box-shadow: var(--a), var(--b); box-shadow: none" />',
+      "tokens, variables, none and a shadow that draws nothing pass",
+      '<p style="box-shadow: var(--shadow-sm); box-shadow: var(--a), var(--b); box-shadow: none; box-shadow: 0 0 0 0 transparent" class="shadow-[0_0_0_0_transparent]" />',
     ),
   ],
   invalid: [
