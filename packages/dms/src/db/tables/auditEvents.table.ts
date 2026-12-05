@@ -9,22 +9,26 @@ import type {
   AuditActor,
   AuditOrigin,
   AuditOutcome,
+  AuditPage,
 } from "@antelopejs/interface-dms/audit-trail";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 
 export const auditEventsTableName = "audit_events";
 
-/** Serves a record's history: its table and row id, by date. */
-const RECORD_HISTORY_INDEX = "table_recordId_at";
-/** Serves what one actor did, by date. */
+/** Serves a record's history: its table and row id. */
+export const RECORD_HISTORY_INDEX = "table_recordId";
+/** Serves what one actor did, by date: the actor's id leads it. */
 const ACTOR_HISTORY_INDEX = "actorId_at";
+/**
+ * Orders the whole trail by date, then by id, so a reader can page through
+ * it from the last event it read.
+ */
+export const AUDIT_EVENTS_ORDER_INDEX = "at_id";
 
 /** One write of one record, in the tenant's audit trail. */
 @RegisterTable(auditEventsTableName, TENANT_SCHEMA_NAME)
 export class AuditEventRow extends Table {
-  @Field("string") declare _id: string;
-
   @Index({ group: RECORD_HISTORY_INDEX })
   @Field("string")
   declare table: string;
@@ -53,9 +57,15 @@ export class AuditEventRow extends Table {
 
   @Field("any") declare origin: AuditOrigin;
 
+  @Field("any") declare page?: AuditPage;
+
   @Index()
-  @Index({ group: RECORD_HISTORY_INDEX })
   @Index({ group: ACTOR_HISTORY_INDEX })
+  @Index({ group: AUDIT_EVENTS_ORDER_INDEX })
   @Field("date")
   declare at: Date;
+
+  @Index({ group: AUDIT_EVENTS_ORDER_INDEX })
+  @Field("string")
+  declare _id: string;
 }

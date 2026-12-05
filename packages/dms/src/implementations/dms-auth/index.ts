@@ -276,8 +276,6 @@ function generateAgentAccessToken(
  * Sign the access token an agent holding the member token `principal` calls
  * the DMS's routes with: the member's, bound to their sign-in session, and
  * marked as the agent's with the member token's id and client.
- *
- * @throws Error when the member token is bound to no session
  */
 export function generateMemberAccessToken(
   principal: MemberPrincipal,

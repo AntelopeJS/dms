@@ -52,6 +52,7 @@ import {
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
+  registerAuditTrailErasure,
   registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
@@ -108,8 +109,8 @@ let mcp: typeof import("./mcp") | undefined;
 export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
 
-  assertAuditConfig(config);
   assertCurrencyCode(config.currency);
+  assertAuditConfig(config);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),
@@ -121,6 +122,7 @@ export async function construct(config: Config): Promise<void> {
 
   registerTenantDeletedCleanup(observeTenantDeletion);
   registerAuditTrailExport();
+  registerAuditTrailErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 

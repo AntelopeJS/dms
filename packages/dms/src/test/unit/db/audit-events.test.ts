@@ -1,9 +1,14 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { AuditEvent } from "@antelopejs/interface-dms/audit-trail";
+import {
+  AUDIT_EVENT_COUNT_LIMIT,
+  type AuditEvent,
+  RecordAuditEvents,
+} from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
+import { MongoClient } from "mongodb";
 import { assertAuditConfig, type Config, getConfig } from "../../../config";
 import { runPurgeAuditEvents } from "../../../crons";
 import { AuditEventModel } from "../../../db/models";
@@ -11,6 +16,11 @@ import { exportAuditTrail } from "../../../hooks";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TABLE = "audit-events-unit";
+const EVENTS_PER_EXPORT_ENTRY = 1000;
+const PROFILE_ALL = 2;
+const PROFILE_OFF = 0;
+const AUDIT_COLLECTION_SUFFIX = "audit_events";
+const OTHER_EVENTS = 300;
 
 function eventAt(tenantId: string, recordId: string, at: Date): AuditEvent {
   return {
@@ -120,5 +130,145 @@ describe("[unit] audit events — retention configuration", () => {
     expect(() =>
       assertAuditConfig({ audit: { retentionDays: 30 } }),
     ).not.to.throw();
+  });
+});
+
+describe("[unit] audit events — batches and counts", () => {
+  it("stores a batch spanning two tenants in each tenant's own trail", async () => {
+    const first = "audit-batch-first";
+    const second = "audit-batch-second";
+
+    await RecordAuditEvents([
+      eventAt(first, "one", new Date()),
+      eventAt(second, "two", new Date()),
+      eventAt(first, "three", new Date()),
+    ]);
+
+    expect(await recordIds(first)).to.deep.equal(["one", "three"]);
+    expect(await recordIds(second)).to.deep.equal(["two"]);
+  });
+
+  it("counts up to the limit and says when more events match", async () => {
+    const tenantId = "audit-count-tenant";
+    const model = GetModel(AuditEventModel, tenantId);
+    const at = new Date();
+    await model.appendAll(
+      Array.from({ length: AUDIT_EVENT_COUNT_LIMIT + 1 }, (_, index) =>
+        eventAt(tenantId, `r${index}`, at),
+      ),
+    );
+
+    const page = await model.page({ tenantId, limit: 1 });
+
+    expect(page.total).to.equal(AUDIT_EVENT_COUNT_LIMIT);
+    expect(page.totalCapped).to.equal(true);
+    expect(page.events).to.have.length(1);
+  });
+
+  it("exports every event once when more than an entry share one instant", async () => {
+    const tenantId = "audit-export-ties-tenant";
+    const at = new Date();
+    await GetModel(AuditEventModel, tenantId).appendAll(
+      Array.from({ length: EVENTS_PER_EXPORT_ENTRY + 1 }, (_, index) =>
+        eventAt(tenantId, `tie-${index}`, at),
+      ),
+    );
+    const entries = new Map<string, JsonValue>();
+
+    await exportAuditTrail(
+      tenantId,
+      {
+        addJson: async (path, data) => {
+          entries.set(path, data);
+        },
+      },
+      new AbortController().signal,
+    );
+
+    const ids = [...entries.values()].flatMap((entry) =>
+      Array.isArray(entry) ? entry.map((event) => JSON.stringify(event)) : [],
+    );
+    expect([...entries.keys()]).to.deep.equal([
+      "audit-events/1.json",
+      "audit-events/2.json",
+    ]);
+    expect(new Set(ids).size).to.equal(EVENTS_PER_EXPORT_ENTRY + 1);
+  });
+});
+
+describe("[unit] audit events — indexes", () => {
+  let client: MongoClient;
+
+  before(async () => {
+    const url = process.env.TEST_MONGO_URL;
+    if (!url) throw new Error("TEST_MONGO_URL is not set");
+    client = await MongoClient.connect(url);
+  });
+
+  after(async () => {
+    await client.close();
+  });
+
+  async function plansOf(read: () => Promise<void>): Promise<string[]> {
+    const { databases } = await client.db().admin().listDatabases();
+    const names = databases.map(({ name }) => name);
+    const setLevel = (level: number) =>
+      Promise.all(
+        names.map((name) => client.db(name).command({ profile: level })),
+      );
+    const since = new Date();
+    await setLevel(PROFILE_ALL);
+    try {
+      await read();
+    } finally {
+      await setLevel(PROFILE_OFF);
+    }
+    const plans = await Promise.all(
+      names.map((name) =>
+        client
+          .db(name)
+          .collection("system.profile")
+          .find({
+            ns: { $regex: `${AUDIT_COLLECTION_SUFFIX}$` },
+            ts: { $gte: since },
+          })
+          .toArray(),
+      ),
+    );
+    return plans.flat().map((entry) => String(entry.planSummary ?? ""));
+  }
+
+  it("reads one record's history and one member's activity through their own indexes", async () => {
+    const tenantId = "audit-index-tenant";
+    const model = GetModel(AuditEventModel, tenantId);
+    const now = Date.now();
+    await model.appendAll(
+      Array.from({ length: OTHER_EVENTS }, (_, index) => ({
+        ...eventAt(tenantId, `other-${index}`, new Date(now - index * 1000)),
+        actor: { kind: "user" as const, id: `other-${index}`, name: "Other" },
+      })),
+    );
+    await model.append(eventAt(tenantId, "indexed", new Date(now - DAY_MS)));
+
+    const recordPlans = await plansOf(async () => {
+      await model.page({
+        tenantId,
+        table: TABLE,
+        recordId: "indexed",
+        limit: 5,
+      });
+    });
+    const actorPlans = await plansOf(async () => {
+      await model.page({ tenantId, actorId: "audit-unit-user", limit: 5 });
+    });
+
+    expect(recordPlans, "record plans").to.have.length.above(0);
+    for (const plan of recordPlans) {
+      expect(plan).to.include("table: 1, recordId: 1");
+    }
+    expect(actorPlans, "actor plans").to.have.length.above(0);
+    for (const plan of actorPlans) {
+      expect(plan).to.include("actorId: 1, at: 1");
+    }
   });
 });

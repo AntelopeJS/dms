@@ -1,5 +1,4 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { StoredAuditEvent } from "@antelopejs/interface-dms/audit-trail";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel } from "@antelopejs/interface-dms/db/models";
 import { withPermissionAncestors } from "@antelopejs/interface-dms/internal/permission-ids";
@@ -13,7 +12,6 @@ import {
   AUDITED_CONTACTS_TABLE,
   AUDITED_LOCKED_NAME,
 } from "../attachment-host/audited";
-import { AuditEventModel } from "../../db/models";
 import {
   generateMemberAccessToken,
   issueMemberToken,
@@ -22,6 +20,7 @@ import {
 import { claimsOf } from "../helpers/data-tools";
 import { forge } from "../helpers/forged-tokens";
 import { authorizedClient, registerUser } from "../helpers/auth";
+import { auditEventsOf, waitForAuditEvents } from "../helpers/audit-events";
 import { resetDatabase } from "../helpers/db";
 
 const HTTP_OK = 200;
@@ -29,8 +28,6 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const AUDIT_PERMISSION = "settings.workspace.audit";
 const EVENTS_URL = pageRoutePath("/settings/workspace/audit", "/events");
-const WAIT_MS = 5000;
-const POLL_MS = 25;
 const SETTLE_MS = 200;
 const DAY_LENGTH = "YYYY-MM-DD".length;
 const AUDIT_COLLECTION_SUFFIX = "audit_events";
@@ -47,29 +44,10 @@ const AuditLogPage = z.object({
   ),
 });
 
-async function eventsOf(recordId: string): Promise<StoredAuditEvent[]> {
-  const { events } = await GetModel(AuditEventModel, DEFAULT_TENANT_ID).page({
-    tenantId: DEFAULT_TENANT_ID,
-    table: AUDITED_CONTACTS_TABLE,
-    recordId,
-    limit: 50,
-  });
-  return events.reverse();
-}
-
-async function waitForEvents(
-  recordId: string,
-  count: number,
-): Promise<StoredAuditEvent[]> {
-  const deadline = Date.now() + WAIT_MS;
-  let events = await eventsOf(recordId);
-  while (events.length < count && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    events = await eventsOf(recordId);
-  }
-  expect(events, `events of ${recordId}`).to.have.length(count);
-  return events;
-}
+const eventsOf = (recordId: string) =>
+  auditEventsOf(AUDITED_CONTACTS_TABLE, recordId);
+const waitForEvents = (recordId: string, count: number) =>
+  waitForAuditEvents(AUDITED_CONTACTS_TABLE, recordId, count);
 
 type CollectionValidator = Record<string, { $exists: boolean }>;
 

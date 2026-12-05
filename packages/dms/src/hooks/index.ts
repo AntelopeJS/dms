@@ -1,3 +1,4 @@
+export * from "./audit-trail-erasure";
 export * from "./audit-trail-export";
 export * from "./internal/sign-in-monitor";
 export * from "./internal/workspace-notifications";
