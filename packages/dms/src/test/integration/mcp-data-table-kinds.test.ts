@@ -114,7 +114,9 @@ async function rowsOf(token: string, pageId: string, args: RowsArgs = {}) {
 function valuesOf(rows: ToolAnswer, field: string): string[] {
   expect(rows.isError, rows.text).to.equal(false);
   return RowsAnswer.parse(rows.body)
-    .rows.map((row) => String(row[field]))
+    .rows.map((row) =>
+      String(Object.hasOwn(row, field) ? row[field] : undefined),
+    )
     .sort();
 }
 
