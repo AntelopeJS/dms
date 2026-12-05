@@ -24,10 +24,12 @@ interface CanvasGestureOptions {
   /** The element the camera moves. */
   world: Readonly<Ref<HTMLElement | null>>;
   camera: CanvasCamera;
-  /** Whether the canvas is on screen: it stays mounted while hidden, takes no Space meanwhile, and takes the focus again when it shows. */
+  /** Whether the canvas is on screen: it stays mounted while hidden, drops a held Space or pan when it hides, takes no Space meanwhile, and takes the focus again when it shows. */
   isOpen: Readonly<Ref<boolean>>;
   /** The CSS custom properties that follow the zoom besides `--dms-zoom`, written with it. */
   zoomProperties?: (zoom: number) => Record<string, string>;
+  /** Whether the canvas takes the keyboard itself when it mounts or shows; false when the view around it decides. */
+  takesFocus?: boolean;
 }
 
 const SPACE_TAKERS = [
@@ -64,6 +66,28 @@ function pansOnSpace(
   );
 }
 
+/** The wheel pans the canvas, and with Ctrl or ⌘, or as a pinch, zooms it around the pointer. */
+function wheelCamera(
+  event: WheelEvent,
+  canvas: HTMLElement | null,
+  camera: CanvasCamera,
+): void {
+  event.preventDefault();
+  const box = canvas?.getBoundingClientRect();
+  const moved = wheelPixels(event, {
+    width: box?.width ?? 0,
+    height: box?.height ?? 0,
+  });
+  if (event.ctrlKey || event.metaKey) {
+    camera.zoomBy(wheelZoomFactor(moved.y), {
+      x: event.clientX,
+      y: event.clientY,
+    });
+  } else {
+    camera.panBy(-moved.x, -moved.y);
+  }
+}
+
 /**
  * The gestures of a canvas that pans and zooms: Space and a drag, a
  * middle-button drag, the wheel or the arrow keys pan it, and Ctrl or ⌘ and
@@ -97,22 +121,8 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
     }
   }
 
-  function onWheel(event: WheelEvent): void {
-    event.preventDefault();
-    const box = viewport.value?.getBoundingClientRect();
-    const moved = wheelPixels(event, {
-      width: box?.width ?? 0,
-      height: box?.height ?? 0,
-    });
-    if (event.ctrlKey || event.metaKey) {
-      camera.zoomBy(wheelZoomFactor(moved.y), {
-        x: event.clientX,
-        y: event.clientY,
-      });
-    } else {
-      camera.panBy(-moved.x, -moved.y);
-    }
-  }
+  const onWheel = (event: WheelEvent) =>
+    wheelCamera(event, viewport.value, camera);
 
   function startPan(event: PointerEvent): boolean {
     const isPan =
@@ -149,27 +159,36 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
   }
 
   function onSpace(event: KeyboardEvent): void {
-    if (!options.isOpen.value || event.code !== "Space") return;
+    if (event.code !== "Space") return;
     if (event.type === "keyup") {
       if (!isSpaceHeld.value) return;
       event.preventDefault();
       isSpaceHeld.value = false;
       return;
     }
-    if (!pansOnSpace(event.target, viewport.value)) return;
+    if (!options.isOpen.value || !pansOnSpace(event.target, viewport.value))
+      return;
     event.preventDefault();
     isSpaceHeld.value = true;
   }
 
   function releaseSpace(): void {
     isSpaceHeld.value = false;
+    panning.value = undefined;
   }
 
   watch(viewport, (element) => camera.attach(element), { immediate: true });
-  watch(options.isOpen, async (isOpen) => {
-    if (!isOpen) return;
-    await nextTick();
+  const takeFocus = () => {
+    if (options.takesFocus === false) return;
     viewport.value?.focus({ preventScroll: true });
+  };
+  watch(options.isOpen, async (isOpen) => {
+    if (!isOpen) {
+      releaseSpace();
+      return;
+    }
+    await nextTick();
+    takeFocus();
   });
   watch([() => camera.camera.value, viewport, world], drawCamera, {
     flush: "post",
@@ -181,7 +200,7 @@ export function useCanvasGestures(options: CanvasGestureOptions) {
     window.addEventListener("keydown", onSpace);
     window.addEventListener("keyup", onSpace);
     window.addEventListener("blur", releaseSpace);
-    viewport.value?.focus({ preventScroll: true });
+    takeFocus();
   });
 
   onBeforeUnmount(() => {

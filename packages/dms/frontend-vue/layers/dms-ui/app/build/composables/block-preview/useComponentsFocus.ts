@@ -65,11 +65,12 @@ function fitTarget(
  * The Components canvas's focus: it measures the cards for the camera, pays
  * the fit each selection owes (a card up to 100%, a variant's row or a
  * figure's line up to the canvas's top zoom, clear of the toolbar), walks
- * the cards and their cells with the arrows, goes into a card with Enter and
- * back up with Escape, and finds what a hovered "Apply to" choice would
- * change, how much of it is off screen, and fits it on demand. The selection
- * is the variant's row: the cell, its state, is shown only while the
- * keyboard walks the cells.
+ * the cards and their cells with the arrows, goes into an atom's card with
+ * Enter and back up with Escape, opens Focus with Enter on any other card or
+ * on a cell, and finds what a hovered "Apply to" choice would change, how
+ * much of it is off screen, and fits it on demand. The selection is the
+ * variant's row: the cell, its state, is shown only while the keyboard walks
+ * the cells.
  */
 export function useComponentsFocus(options: {
   canvas: ComponentsCanvas;
@@ -77,6 +78,8 @@ export function useComponentsFocus(options: {
   reach: Readonly<Ref<ReachTest | undefined>>;
   /** The atom marks of a named composition, which its card is reached by. */
   marksOf: (composition: string) => readonly AtomMark[];
+  /** Opens Focus on a canvas card. */
+  open: (card: string) => void;
 }) {
   const { canvas, world } = options;
 
@@ -134,7 +137,7 @@ export function useComponentsFocus(options: {
 
   const { isKeyboard, onKey } = keyboardSelection(
     canvas,
-    canvasKeys(canvas, cellsOf),
+    canvasKeys(canvas, cellsOf, options.open),
   );
 
   const reached = shallowRef<CanvasReach>();
@@ -200,6 +203,7 @@ function keyboardSelection(
 function canvasKeys(
   canvas: ComponentsCanvas,
   cellsOf: (card: string) => CardFrame[],
+  open: (card: string) => void,
 ): (event: KeyboardEvent) => boolean {
   function selectSpot(spot: CanvasSpot): void {
     if (compositionOfCard(spot.card) !== undefined) {
@@ -242,10 +246,12 @@ function canvasKeys(
     canvas.fitAll();
   }
 
-  function enter(): void {
-    const selection = canvas.selected.value;
-    const card = selection && cardById(selection.card);
-    if (!selection || !hasCells(card)) return;
+  function enter(selection: ComponentsSelection): void {
+    const card = cardById(selection.card);
+    if (selection.state || !hasCells(card)) {
+      open(selectionCard(selection));
+      return;
+    }
     const variant = selection.variant ?? card?.family?.variants[0];
     canvas.select({
       card: selection.card,
@@ -262,7 +268,7 @@ function canvasKeys(
     const isClimb =
       event.key === "Escape" || (event.key === "Enter" && event.shiftKey);
     if (isClimb && selection) climb();
-    else if (event.key === "Enter" && selection && !selection.state) enter();
+    else if (event.key === "Enter" && selection) enter(selection);
     else if (isArrowKey(event.key) && !event.shiftKey && !event.altKey) {
       step(event.key);
     } else return false;

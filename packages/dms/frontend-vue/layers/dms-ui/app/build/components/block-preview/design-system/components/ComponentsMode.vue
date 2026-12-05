@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, provide, ref, shallowRef, useTemplateRef } from "vue";
+import {
+  computed,
+  nextTick,
+  provide,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from "vue";
 import type { JsonValue } from "../../../../../../../dms-core/app/types/json";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
+import { detach } from "../../../../composables/detach";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsages";
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
@@ -11,21 +20,26 @@ import {
   COMPOSITIONS_CARD,
   selectionCard,
   selectionOfCard,
+  type ComponentsSelection,
 } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGoTo";
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
 import { useOutlineFold } from "../../../../composables/block-preview/useOutlineFold";
 import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
+import { componentsGraph } from "../../../../utils/componentsGraph";
 import { outlineComposition } from "../../../../utils/componentsOutline";
+import { atomKey } from "../../../../utils/designComponents";
 import {
   type ProjectComposition,
   usedElsewhere,
 } from "../../../../utils/projectCompositions";
 import {
+  cardById,
   cardUsages,
   COMPONENT_CARDS,
   compositionChain,
+  compositionOfCard,
   type ComponentCard,
 } from "../../../../utils/designComposition";
 import {
@@ -38,6 +52,7 @@ import {
 } from "../../../../utils/mockupAtomUsage";
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
+import ComponentsFocusView from "./ComponentsFocusView.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
 import ComponentsOutline from "./ComponentsOutline.vue";
 import ComponentsQuickJump from "./ComponentsQuickJump.vue";
@@ -54,7 +69,12 @@ import ComponentsQuickJump from "./ComponentsQuickJump.vue";
  * update and each time the window takes the focus back. A request to the
  * agent is pinned as a note on the first place of the mockup it is about,
  * else on the first page. The project's named compositions are read again
- * each time the mode opens and the window takes the focus back.
+ * each time the mode opens and the window takes the focus back. Focus shows
+ * over the canvas, on the node the URL keeps: the card or composition in
+ * focus is the one selected, so the inspector follows it, and a card the
+ * inspector, the outline or the quick jump selects is taken into focus.
+ * Each time the mode shows, the keyboard goes to Focus when it is open, else
+ * to the canvas.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { components: canvas, design, spec, mode, session } = props.workbench;
@@ -68,6 +88,8 @@ const reach = shallowRef<ReachTest>();
 const offscreen = ref(0);
 const canvasView =
   useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
+const focusView =
+  useTemplateRef<InstanceType<typeof ComponentsFocusView>>("focusView");
 const isOpen = computed(() => mode.value === "components");
 const get = (url: string) => props.workbench.$authFetch<JsonValue>(url);
 const codeUsages = useCodeUsages(get, isOpen);
@@ -125,10 +147,28 @@ useQuickJumpKey(isOpen, () => {
   isJumping.value = true;
 });
 
-/** Selects the card the quick jump chose and gives the canvas the keyboard, so the arrows walk on from it. */
+async function giveKeyboard(byPointer = false): Promise<void> {
+  await nextTick();
+  (focusNode.value ? focusView.value : canvasView.value)?.focus(byPointer);
+}
+
+watch(
+  isOpen,
+  (isShown) => {
+    if (isShown) detach(giveKeyboard(true));
+  },
+  { immediate: true },
+);
+
+/** Selects the card the quick jump chose and gives the keyboard to Focus when it shows, else to the canvas, so the arrows walk on from it. */
 function jumpTo(id: string): void {
-  canvas.select(selectionOfCard(id));
-  canvasView.value?.focus();
+  selectCard(id);
+  detach(giveKeyboard());
+}
+
+function jumpInto(id: string): void {
+  openFocus(id);
+  detach(giveKeyboard());
 }
 provide(COMPONENTS_PROJECT, {
   compositions: compositions.list,
@@ -147,6 +187,56 @@ const focused = computed(
 const chain = computed(() =>
   focused.value ? compositionChain(focused.value) : undefined,
 );
+
+const graph = computed(() =>
+  componentsGraph({
+    compositions: compositions.list.value,
+    placesOf,
+    usages: usages.value,
+    openMockup: props.workbench.name,
+  }),
+);
+const focusNode = computed(() => {
+  const id = canvas.focusNode.value;
+  return id !== undefined && graph.value.node(id) ? id : undefined;
+});
+const isCanvasCard = (id: string) =>
+  !!cardById(id) || compositionOfCard(id) !== undefined;
+watch(
+  focusNode,
+  (id) => {
+    const selection = canvas.selected.value;
+    if (!id || !isCanvasCard(id)) return;
+    if (selection && selectionCard(selection) === id) return;
+    canvas.select(selectionOfCard(id));
+  },
+  { immediate: true },
+);
+const reached = computed(() => canvasView.value?.reached?.cards);
+const selectedVariant = computed(() => {
+  const variant = canvas.selected.value?.variant;
+  return variant && atomKey(variant.atom, variant.variant);
+});
+
+const isFocusByPointer = ref(false);
+
+function openFocus(id: string, byPointer = false): void {
+  if (!graph.value.node(id)) return;
+  isFocusByPointer.value = byPointer;
+  canvas.focusNode.value = id;
+}
+
+function leaveFocus(): void {
+  canvas.focusNode.value = undefined;
+  detach(giveKeyboard());
+}
+
+function select(next: ComponentsSelection | undefined): void {
+  canvas.select(next);
+  if (focusNode.value && next) openFocus(selectionCard(next));
+}
+
+const selectCard = (id: string) => select(selectionOfCard(id));
 
 function pagesOf(card: ComponentCard): number {
   return new Set(
@@ -177,14 +267,29 @@ async function ask(request: AgentRequest): Promise<void> {
       v-model:collapsed="isOutlineFolded"
       :compositions="outlineCompositions"
       :selected="selectedCard"
-      @select="canvas.select(selectionOfCard($event))"
+      @select="selectCard"
+      @focus="openFocus($event, true)"
     />
     <ComponentsQuickJump
       v-model:open="isJumping"
       :items="jumpItems"
       @select="jumpTo($event)"
+      @focus="jumpInto($event)"
     />
     <div class="relative min-h-0 min-w-0">
+      <ComponentsFocusView
+        v-if="focusNode"
+        ref="focusView"
+        :center="focusNode"
+        :graph="graph"
+        :compositions="compositions.list.value"
+        :reach="reach ? reached : undefined"
+        :variant="selectedVariant"
+        :by-pointer="isFocusByPointer"
+        @update:center="canvas.focusNode.value = $event"
+        @pick="(card, pick) => canvas.select({ card, ...pick })"
+        @exit="leaveFocus"
+      />
       <ComponentsCanvas
         ref="canvasView"
         v-model:hovered="hovered"
@@ -194,6 +299,8 @@ async function ask(request: AgentRequest): Promise<void> {
         :focused="focused"
         :pages-of="pagesOf"
         :reach="reach"
+        :is-covered="focusNode !== undefined"
+        @focus="openFocus"
       />
       <MockupCanvasTools :workbench="workbench" />
     </div>
@@ -202,11 +309,11 @@ async function ask(request: AgentRequest): Promise<void> {
       :tuning="tuning"
       :selected="canvas.selected.value"
       :usages="usages"
-      :offscreen="reach ? offscreen : 0"
+      :offscreen="reach && !focusNode ? offscreen : 0"
       :compositions="compositions"
       :places-of="placesOf"
       :elsewhere-of="elsewhereOf"
-      @select="canvas.select($event)"
+      @select="select"
       @preview="reach = $event"
       @fit-reach="canvasView?.fitReach()"
       @hover="linkHovered = $event"

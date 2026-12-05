@@ -11,6 +11,7 @@ import {
 import { readQueryValue } from "../../utils/mockup";
 import {
   COMPONENT_QUERY,
+  FOCUS_QUERY,
   MODE_QUERY,
   mockupPageQuery,
   RECORD_QUERY,
@@ -51,6 +52,8 @@ export interface MockupRoutePage {
   mode: WritableComputedRef<MockupMode>;
   /** What the Components mode has selected, `?component=`, as `componentKey` writes it. */
   component: WritableComputedRef<string | undefined>;
+  /** The node the Components mode's Focus is on, `?focus=`, none in the Overview. */
+  focus: WritableComputedRef<string | undefined>;
 }
 
 const MODE_NAMES: ReadonlySet<string> = new Set(MOCKUP_MODES);
@@ -72,27 +75,36 @@ function textQuery(
   );
 }
 
+const queryKey = (query: Query): string =>
+  JSON.stringify(Object.entries(query).sort(([a], [b]) => a.localeCompare(b)));
+
 /**
  * The page on screen and its row as the URL's `?page=` and `?record=`, and
  * whether the module store is open as its `?store=`: each page opened, the
  * store opened and each return to the Overview is a new entry of the
  * browser's history, so back and forward step through them, in the viewer on
  * screen: Inertia writes its page in each entry it moves to, and the viewer
- * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode and its
- * Components selection are `?mode=` and `?component=`, which a change
- * replaces, so a reload keeps them and back skips them. What one tick writes
- * composes: each navigation starts from the query the last one asked for,
- * not from the URL it has not reached yet. A server render reads what is
- * asked and writes no URL: the browser makes its changes once it hydrates.
+ * takes it out ({@link VIEWER_ENTRY_STATE}). The editor's mode, its
+ * Components selection and its Focus are `?mode=`, `?component=` and
+ * `?focus=`, which a change replaces, so a reload keeps them and back skips
+ * them. What one tick writes composes: each navigation starts from the query
+ * the last one asked for, not from the URL it has not reached yet, and the
+ * URL of a navigation that lands while a later one is on its way is not read
+ * back. A server render reads what is asked and writes no URL: the browser
+ * makes its changes once it hydrates.
  */
 export function useMockupRoutePage(): MockupRoutePage {
   const route = useDmsRoute();
   const router = useDmsRouter();
   const asked = shallowRef<Query>(textQuery(route.query));
+  let landing: string[] = [];
   watch(
     () => route.query,
     (query) => {
-      asked.value = textQuery(query);
+      const read = textQuery(query);
+      const at = landing.indexOf(queryKey(read));
+      landing = at === -1 ? [] : landing.slice(at + 1);
+      if (!landing.length) asked.value = read;
     },
   );
 
@@ -113,6 +125,7 @@ export function useMockupRoutePage(): MockupRoutePage {
     );
     asked.value = next;
     if (import.meta.env.SSR) return;
+    landing.push(queryKey(next));
     detach(router[how]({ query: next }).then(forgetInertiaPage));
   }
 
@@ -165,6 +178,10 @@ export function useMockupRoutePage(): MockupRoutePage {
     component: computed({
       get: () => asked.value[COMPONENT_QUERY],
       set: (key) => navigate({ [COMPONENT_QUERY]: key }, "replace"),
+    }),
+    focus: computed({
+      get: () => asked.value[FOCUS_QUERY],
+      set: (id) => navigate({ [FOCUS_QUERY]: id }, "replace"),
     }),
   };
 }

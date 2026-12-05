@@ -9,14 +9,15 @@ import {
  * The Components mode's quick jump, which Cmd or Ctrl and K opens from
  * anywhere in the mode: a field and the cards and compositions whose name
  * holds what is typed, the names that start with it first. The arrows move
- * through them, Enter selects one, which the canvas flies to, and Escape,
- * Tab or a click outside closes it and gives the focus back to where it was.
+ * through them, Enter selects one, which the canvas flies to, Shift and
+ * Enter opens Focus on it, and Escape, Tab or a click outside closes it and
+ * gives the focus back to where it was.
  */
 const props = defineProps<{
   items: readonly (OutlineItem & { kind: string })[];
 }>();
 const open = defineModel<boolean>("open", { required: true });
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; focus: [id: string] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -50,11 +51,12 @@ function close(): void {
   if (back?.isConnected) back.focus({ preventScroll: true });
 }
 
-function choose(id: string | undefined): void {
+function choose(id: string | undefined, isFocus = false): void {
   if (id === undefined) return;
   returnTo = undefined;
   open.value = false;
-  emit("select", id);
+  if (isFocus) emit("focus", id);
+  else emit("select", id);
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -64,7 +66,7 @@ function onKey(event: KeyboardEvent): void {
   } else if (event.key === "ArrowUp") {
     index.value = Math.max(0, index.value - 1);
   } else if (event.key === "Enter") {
-    choose(results.value[index.value]?.id);
+    choose(results.value[index.value]?.id, event.shiftKey);
   } else if (event.key === "Escape" || event.key === "Tab") {
     close();
   } else return;

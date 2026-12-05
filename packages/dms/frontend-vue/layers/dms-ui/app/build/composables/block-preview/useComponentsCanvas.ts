@@ -67,8 +67,10 @@ export interface ComponentsCanvas extends CanvasCamera {
   owed: Ref<ComponentsSelection | undefined>;
   /** Selects a card, a variant of an atom and a cell of it, and has the camera fit what is selected. */
   select: (next: ComponentsSelection | undefined) => void;
-  /** Opens the Components mode on the row of an atom's variant, selected and in focus: where Pages' "Tune" lands. */
+  /** Opens the Components mode on the row of an atom's variant, selected and in focus, in the Overview: where Pages' "Tune" lands. */
   land: (atom: AtomName, variant: string) => void;
+  /** The node Focus is on, none in the Overview. */
+  focusNode: Ref<string | undefined>;
 }
 
 const VARIANT_NAME = /^[\w?-]{1,80}$/;
@@ -177,7 +179,10 @@ export function useComponentsCanvas(options: {
   mode: Ref<MockupMode>;
   /** The selection kept in the URL, as {@link componentKey} names it. */
   component?: Ref<string | undefined>;
+  /** The node Focus is on, kept in the URL. */
+  focus?: Ref<string | undefined>;
 }): ComponentsCanvas {
+  const focusNode = options.focus ?? ref<string>();
   const frames = shallowRef<readonly CardFrame[]>([]);
   const isOpen = computed(() => options.mode.value === "components");
   const camera = useCanvasCamera({
@@ -218,6 +223,7 @@ export function useComponentsCanvas(options: {
     selected,
     owed,
     select,
+    focusNode,
     land: (atom, variant) => {
       const id = cardOfAtom(atom);
       const card = id ? cardById(id) : undefined;
@@ -226,6 +232,7 @@ export function useComponentsCanvas(options: {
         (entry) => entry.atom === atom && entry.variant === variant,
       );
       options.mode.value = "components";
+      focusNode.value = undefined;
       select({
         card: card.id,
         variant: sample ?? { atom, variant },

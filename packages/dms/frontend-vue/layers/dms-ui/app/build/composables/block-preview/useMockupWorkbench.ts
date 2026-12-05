@@ -161,8 +161,8 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
     canvasScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
   });
-  const { mode, component } = route;
-  const components = useComponentsCanvas({ name, mode, component });
+  const { mode, component, focus } = route;
+  const components = useComponentsCanvas({ name, mode, component, focus });
   return { mode, canvasScheme, design, components };
 }
 

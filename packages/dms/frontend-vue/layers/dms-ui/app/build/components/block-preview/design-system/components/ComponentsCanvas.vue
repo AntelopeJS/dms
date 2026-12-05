@@ -26,6 +26,7 @@ import type {
 } from "../../../../utils/designRegistry";
 import { atomKey } from "../../../../utils/designComponents";
 import { compositionMarks } from "../../../../utils/compositionMarks";
+import { focusByPointer } from "../../../../utils/pointerFocus";
 import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import ComponentCard from "./ComponentCard.vue";
 import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
@@ -36,11 +37,12 @@ import CompositionLinks from "./CompositionLinks.vue";
  * per level, atoms, molecules, organisms, then the project's own, each card
  * at its natural size. A click selects what it lands on and the camera fits
  * it: a card, or the row of the variant whose sample was clicked. The arrows
- * walk the cells of an atom card, then the cards; Enter goes into a card,
- * Escape climbs back to it, then to the whole canvas. While a choice of
- * "Apply to" is hovered, each card tints what it would change, in place of
- * the links of the chain, and how much of it is off screen is reported, for
- * the inspector to offer a fit.
+ * walk the cells of an atom card, then the cards; Enter goes into an atom's
+ * card, Escape climbs back to it, then to the whole canvas. Enter on any
+ * other card or on a cell, or a double click on a card, asks for Focus.
+ * While a choice of "Apply to" is hovered, each card tints what it would
+ * change, in place of the links of the chain, and how much of it is off
+ * screen is reported, for the inspector to offer a fit.
  */
 const props = defineProps<{
   canvas: ComponentsCanvas;
@@ -51,10 +53,13 @@ const props = defineProps<{
   pagesOf: (card: Card) => number;
   /** What a hovered "Apply to" choice would change, else none. */
   reach: ReachTest | undefined;
+  /** Focus shows over the canvas: the canvas takes no gesture meanwhile, Space included. */
+  isCovered: boolean;
 }>();
 const hovered = defineModel<string | undefined>("hovered");
 /** How many elements a hovered "Apply to" choice would change are off screen. */
 const offscreen = defineModel<number>("offscreen", { default: 0 });
+const emit = defineEmits<{ focus: [card: string, byPointer: boolean] }>();
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 const surface = injectDesignSurface();
@@ -107,6 +112,7 @@ const focus = useComponentsFocus({
   world,
   reach: toRef(props, "reach"),
   marksOf: (name) => marks.value.get(name) ?? [],
+  open: (card) => emit("focus", card, false),
 });
 const {
   isSpaceHeld,
@@ -119,7 +125,8 @@ const {
   viewport,
   world,
   camera: props.canvas,
-  isOpen: props.canvas.isOpen,
+  isOpen: computed(() => props.canvas.isOpen.value && !props.isCovered),
+  takesFocus: false,
 });
 
 const selected = computed(() => props.canvas.selected.value);
@@ -138,8 +145,12 @@ watch(
 );
 defineExpose({
   fitReach: focus.fitReach,
+  reached: focus.reached,
   /** Gives the canvas the keyboard, so the arrows walk its cards. */
-  focus: () => viewport.value?.focus({ preventScroll: true }),
+  focus: (byPointer = false) => {
+    if (byPointer) focusByPointer(viewport.value);
+    else viewport.value?.focus({ preventScroll: true });
+  },
 });
 
 const columnElements = useTemplateRef<HTMLElement[]>("column");
@@ -160,11 +171,20 @@ function onKey(event: KeyboardEvent): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-  viewport.value?.focus({ preventScroll: true });
+  focusByPointer(viewport.value);
   if (startPan(event)) return;
   if (event.target === viewport.value || event.target === world.value) {
     props.canvas.select(undefined);
   }
+}
+
+function onDoubleClick(event: MouseEvent): void {
+  const card =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-dms-component-card]")
+      : null;
+  const id = card?.dataset.dmsComponentCard;
+  if (id) emit("focus", id, true);
 }
 
 function isDimmed(card: Card): boolean {
@@ -195,6 +215,7 @@ function isDimmed(card: Card): boolean {
     @pointerup="stopPanning"
     @pointercancel="stopPanning"
     @keydown="onKey"
+    @dblclick="onDoubleClick"
   >
     <div
       ref="world"
