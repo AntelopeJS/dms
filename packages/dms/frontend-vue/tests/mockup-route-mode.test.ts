@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { reactive, ref } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import {
   componentKey,
   selectionOfKey,
@@ -28,6 +28,25 @@ function fakeRouter(query: Query) {
     replace: navigate("replace"),
   }));
   return navigations;
+}
+
+/** A router whose navigations land one by one, when the test lets each land, as the browser's do. */
+function slowRouter(query: Query) {
+  const route = reactive<{ path: string; query: Query }>({
+    path: "/mockup",
+    query,
+  });
+  const landings: (() => void)[] = [];
+  const navigate = (to: { query: Query }) =>
+    new Promise<void>((resolve) => {
+      landings.push(() => {
+        route.query = to.query;
+        resolve();
+      });
+    });
+  vi.stubGlobal("useDmsRoute", () => route);
+  vi.stubGlobal("useDmsRouter", () => ({ push: navigate, replace: navigate }));
+  return { route, landings };
 }
 
 afterEach(() => {
@@ -80,6 +99,75 @@ describe("the editor's mode in the URL", () => {
       mode: "components",
       component: "buttons/button:neutral-ghost",
     });
+  });
+});
+
+describe("the Components Focus in the URL", () => {
+  it("reads the node in focus and writes it by replacing the entry, the Overview leaving it out (fails when a reload loses Focus)", () => {
+    const navigations = fakeRouter({
+      name: "shop",
+      mode: "components",
+      focus: "composition:loyalty-banner",
+    });
+    const route = useMockupRoutePage();
+    expect(route.focus.value).toBe("composition:loyalty-banner");
+
+    route.focus.value = "table_view";
+    route.focus.value = undefined;
+
+    expect(navigations).toEqual([
+      {
+        how: "replace",
+        query: { name: "shop", mode: "components", focus: "table_view" },
+      },
+      { how: "replace", query: { name: "shop", mode: "components" } },
+    ]);
+  });
+
+  it("keeps what one tick wrote while the router lands the queries one by one (fails when an echo of the first navigation undoes the second)", async () => {
+    const { landings } = slowRouter({
+      name: "shop",
+      mode: "components",
+      focus: "form",
+    });
+    const page = useMockupRoutePage();
+
+    page.component.value = "kpi_row";
+    page.focus.value = "kpi_row";
+    landings.shift()?.();
+    await nextTick();
+
+    expect(page.focus.value).toBe("kpi_row");
+    expect(page.component.value).toBe("kpi_row");
+    landings.shift()?.();
+    await nextTick();
+    expect(page.focus.value).toBe("kpi_row");
+  });
+
+  it("follows a navigation it did not ask for, such as back (fails when the pending queries hide the browser's own)", async () => {
+    const { route } = slowRouter({ name: "shop", mode: "components" });
+    const page = useMockupRoutePage();
+
+    page.focus.value = "kpi_row";
+    route.query = { name: "shop", mode: "components", focus: "form" };
+    await nextTick();
+
+    expect(page.focus.value).toBe("form");
+  });
+
+  it("leaves Focus when Pages lands on an atom's card (fails when Tune opens behind Focus)", () => {
+    vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
+      ref(init()),
+    );
+    const mode = ref<MockupMode>("pages");
+    const focus = ref<string | undefined>("table_view");
+    const canvas = useComponentsCanvas({ name: "shop", mode, focus });
+
+    canvas.land("button", "neutral-ghost");
+
+    expect(mode.value).toBe("components");
+    expect(focus.value).toBeUndefined();
+    expect(canvas.selected.value?.card).toBe("buttons");
   });
 });
 

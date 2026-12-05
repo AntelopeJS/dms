@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPONENTS_CANVAS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsCanvasWalk";
+import { FOCUS_KEYS } from "../layers/dms-ui/app/entries/utils/componentsFocus";
 import {
   type FakeDesign,
   fakeComponentsCss,
@@ -379,7 +380,7 @@ describe("a dark canvas", () => {
 });
 
 describe("the shortcuts sheet", () => {
-  it("lists the Components canvas's keys, the ones its hint shows (fails when the canvas's keys are missing from the sheet)", async () => {
+  it("lists the Components canvas's keys, the ones its hint shows, then Focus's (fails when the canvas's keys are missing from the sheet)", async () => {
     window.dispatchEvent(
       new KeyboardEvent("keydown", { key: "?", shiftKey: true, bubbles: true }),
     );
@@ -389,6 +390,6 @@ describe("the shortcuts sheet", () => {
       [...viewer.host.querySelectorAll("[data-dms-components-key]")].map(
         (row) => row.getAttribute("data-dms-components-key"),
       ),
-    ).toEqual(COMPONENTS_CANVAS_KEYS.map((key) => key.id));
+    ).toEqual([...COMPONENTS_CANVAS_KEYS, ...FOCUS_KEYS].map((key) => key.id));
   });
 });

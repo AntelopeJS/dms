@@ -22,6 +22,9 @@ export const MODE_QUERY = "mode";
 /** The viewer's query naming what the Components mode has selected. */
 export const COMPONENT_QUERY = "component";
 
+/** The viewer's query naming the node the Components mode's Focus is on. */
+export const FOCUS_QUERY = "focus";
+
 /**
  * The query parameters the viewer and its preview read themselves: the
  * mockup, the page, the open module store, the canvas width, the data shown,
@@ -38,6 +41,7 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "fixtures",
   MODE_QUERY,
   COMPONENT_QUERY,
+  FOCUS_QUERY,
 ]);
 
 /**
