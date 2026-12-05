@@ -14,9 +14,9 @@
     "@antelopejs/dms-frontend": ">=0.11.18 <0.12.0"
   },
   "scripts": {
-    "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms",
+    "typecheck": "env -u npm_config_shamefully_hoist ajs dms verify-source --layer \"$PWD\" --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design",
     "test": "vitest run",
-    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms && vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
+    "typecheck:tests": "ajs dms prepare-types -q --out ../.frontend-vue-types --layer . --local-package @antelopejs/dms=.. --local-package @antelopejs/interface-dms=../../interface-dms --local-package @antelopejs/dms-design=../../dms-design && vue-tsc -p tests/tsconfig-typecheck.json --noEmit",
     "eslint-globals": "node scripts/eslint-globals.mjs",
     "public-components": "node scripts/public-components.mjs",
     "composition-atoms": "node scripts/composition-atoms.mjs",
@@ -25,6 +25,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@antelopejs/dms-design": "workspace:~",
     "@codemirror/autocomplete": "^6.18.6",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-html": "^6.4.12",

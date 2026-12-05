@@ -202,6 +202,10 @@ A few fixed values stay formulas, because no DTCG token holds them exactly: `--u
 
 `generatePalette(color)` returns the eleven steps of a palette, 50 to 950. The color goes unchanged on the step nearest its lightness, so a near-black color lands on 950 and keeps a full palette. The other steps are OKLCH colors with its hue, their chroma lowered where sRGB cannot show them. `parseCssColor(text)` reads a CSS color as a DTCG color.
 
+## Hosted fonts
+
+`HOSTED_FONTS` lists the fonts the DMS hosts with a design system: the family, its Fontsource package and release, the range of its variable `wght` axis, and whether it has italic files. A design system keeps their files in `design/fonts/`, one per subset and style, named `<packageName>-<version>-<subset>-wght-<style>.woff2`, beside the license `<packageName>-<version>-OFL.txt`. `FONT_SUBSETS` gives the `unicode-range` of each subset, `latin` and `latin-ext`.
+
 ## Same source, same bytes
 
 The CSS text is a function of the values:

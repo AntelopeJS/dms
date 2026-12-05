@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import vue from "@vitejs/plugin-vue";
 import ui from "@nuxt/ui/vite";
 import { defineConfig, runnerImport } from "vite";
+import { dmsDesign } from "../../../build/dms-design.ts";
 
 const alias = {
   "#dms-core": resolve(import.meta.dirname, "../../../layers/dms-core"),
@@ -24,6 +25,7 @@ export default defineConfig(async () => {
         : "consumer/public",
     ),
     plugins: [
+      dmsDesign(import.meta.dirname),
       vue(),
       ui({
         router: "inertia",
