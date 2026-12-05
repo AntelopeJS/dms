@@ -89,7 +89,7 @@ const stepperTheme = {
       color: "primary",
       class: {
         trigger:
-          "group-data-[state=active]:ring-4 group-data-[state=active]:ring-(--dms-accent-tint)",
+          "group-data-[state=active]:shadow-halo",
       },
     },
     {
@@ -97,7 +97,7 @@ const stepperTheme = {
       size: "xs",
       class: {
         trigger:
-          "group-data-[state=active]:ring-3 group-data-[state=active]:ring-(--dms-accent-tint)",
+          "group-data-[state=active]:shadow-halo-sm",
       },
     },
     {
