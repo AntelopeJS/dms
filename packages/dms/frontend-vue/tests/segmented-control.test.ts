@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import SegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 let app: App | undefined;
 
@@ -36,6 +37,7 @@ function mount(modelValue: string) {
         ),
     }),
   );
+  app.component("UButton", UButton);
   app.mount(host);
   return [...host.querySelectorAll<HTMLButtonElement>("button[role=radio]")];
 }
