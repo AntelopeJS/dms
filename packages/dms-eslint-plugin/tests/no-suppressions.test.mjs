@@ -21,6 +21,7 @@ const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = join(PACKAGE, "bin", "dms-no-suppressions.mjs");
 const root = mkdtempSync(join(tmpdir(), "dms-no-suppressions-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
+process.env.GIT_CEILING_DIRECTORIES = root;
 
 /**
  * @param {string} name
@@ -34,6 +35,20 @@ function tree(name, files) {
     writeFileSync(join(directory, file), "{}");
   }
   mkdirSync(directory, { recursive: true });
+  return directory;
+}
+
+/**
+ * @param {string} name
+ * @param {string[]} files Paths under the repository, each written as an empty JSON object.
+ * @param {string} ignored The repository's `.gitignore`.
+ * @returns {string} The repository's directory, a git work tree with nothing committed.
+ */
+function repository(name, files, ignored) {
+  const directory = tree(name, files);
+  writeFileSync(join(directory, ".gitignore"), ignored);
+  const init = spawnSync("git", ["init", "-q"], { cwd: directory });
+  assert.equal(init.status, 0, String(init.stderr));
   return directory;
 }
 
@@ -75,7 +90,7 @@ await test("a folder that the build or a dependency owns is not read; a check th
     ".output/eslint-suppressions.json",
     "src/node_modules/pkg/eslint-suppressions.json",
   ]);
-  assert.deepEqual(findSuppressionFiles([directory]), []);
+  assert.deepEqual(findSuppressionFiles(directory), []);
 });
 
 await test("a clean tree passes silently with exit code 0; a check that prints a summary on success fails", () => {
@@ -87,20 +102,38 @@ await test("a clean tree passes silently with exit code 0; a check that prints a
   );
 });
 
-await test("the given directories are the ones walked, each path prefixed with its directory; a check that ignores its arguments reads the working directory", () => {
-  const directory = tree("arguments", [
-    "a/eslint-suppressions.json",
-    "b/eslint-suppressions.json",
-  ]);
-  const result = run(directory, ["b"]);
+await test("in a git repository, every file of the repository is read from any folder of it, minus what git ignores; a check that reads only the folder it runs in passes the root and a sibling package", () => {
+  const directory = repository(
+    "repository",
+    [
+      "eslint-suppressions.json",
+      "sidecar/eslint-suppressions.json",
+      "frontend-vue/eslint-suppressions.json",
+      "frontend-vue/package.json",
+      "node_modules/pkg/eslint-suppressions.json",
+      "dist/eslint-suppressions.json",
+      "frontend-vue/.types/copy/eslint-suppressions.json",
+    ],
+    "node_modules\ndist\n.types\n",
+  );
+  const result = run(join(directory, "frontend-vue"), []);
   assert.equal(result.status, 1);
-  assert.equal(result.stdout.trim(), join("b", "eslint-suppressions.json"));
+  assert.equal(
+    result.stdout,
+    `${[
+      "eslint-suppressions.json",
+      join("frontend-vue", "eslint-suppressions.json"),
+      join("sidecar", "eslint-suppressions.json"),
+    ].join("\n")}\n`,
+  );
+  assert.equal(result.stderr, "");
 });
 
-await test("a directory that does not exist exits with 2 and a message; a check that treats it as clean passes a mistyped path", () => {
-  const result = run(root, ["no-such-folder"]);
+await test("a folder argument exits with 2 and a message; a check that reads only the folder it is given passes the rest of the repository", () => {
+  const directory = tree("arguments", ["eslint-suppressions.json"]);
+  const result = run(directory, ["frontend-vue"]);
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /^dms-no-suppressions: .*no-such-folder/);
+  assert.match(result.stderr, /^dms-no-suppressions: .*no argument/);
   assert.equal(result.stdout, "");
 });
 
@@ -109,11 +142,14 @@ await test("the check is a function with the bin's exit codes; a package that ex
   const found = [];
   const directory = tree("function", ["x/eslint-suppressions.json"]);
   assert.equal(
-    checkNoSuppressions([directory], (line) => found.push(line)),
+    checkNoSuppressions({
+      cwd: directory,
+      write: (line) => found.push(line),
+    }),
     1,
   );
-  assert.deepEqual(found, [join(directory, "x", "eslint-suppressions.json")]);
-  assert.equal(checkNoSuppressions([tree("function-clean", [])]), 0);
+  assert.deepEqual(found, [join("x", "eslint-suppressions.json")]);
+  assert.equal(checkNoSuppressions({ cwd: tree("function-clean", []) }), 0);
 });
 
 await test("the manifest ships the bins, the subpath and its types; a manifest whose files omit bin publishes commands that do not exist", () => {
