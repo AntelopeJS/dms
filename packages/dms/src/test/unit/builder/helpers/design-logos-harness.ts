@@ -17,12 +17,24 @@ export interface LogoProject {
   writeDesign: (relative: string, content: string | Buffer) => void;
   writePublic: (relative: string, content: string | Buffer) => void;
   linkOutOfDesign: (relative: string, content: string | Buffer) => void;
+  linkOutOfPublic: (relative: string, content: string | Buffer) => void;
   remove: () => void;
 }
 
 function writeFile(file: string, content: string | Buffer): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
+}
+
+function linkOutside(
+  root: string,
+  link: string,
+  content: string | Buffer,
+): void {
+  const outside = path.join(root, "outside", path.basename(link));
+  writeFile(outside, content);
+  fs.mkdirSync(path.dirname(link), { recursive: true });
+  fs.symlinkSync(outside, link);
 }
 
 export function createLogoProject(): LogoProject {
@@ -36,13 +48,10 @@ export function createLogoProject(): LogoProject {
       writeFile(path.join(designDirectory, relative), content),
     writePublic: (relative, content) =>
       writeFile(path.join(publicDirectory, relative), content),
-    linkOutOfDesign: (relative, content) => {
-      const outside = path.join(root, "outside", path.basename(relative));
-      writeFile(outside, content);
-      const link = path.join(designDirectory, relative);
-      fs.mkdirSync(path.dirname(link), { recursive: true });
-      fs.symlinkSync(outside, link);
-    },
+    linkOutOfDesign: (relative, content) =>
+      linkOutside(root, path.join(designDirectory, relative), content),
+    linkOutOfPublic: (relative, content) =>
+      linkOutside(root, path.join(publicDirectory, relative), content),
     remove: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }

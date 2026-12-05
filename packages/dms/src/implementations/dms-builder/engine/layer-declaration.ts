@@ -1,9 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type {
-  ThemeLayer,
-  ThemeLayerDeclaration,
-} from "@antelopejs/interface-dms-builder";
+import type { FrontendLayer } from "@antelopejs/interface-dms-builder";
 import { isString } from "./scalar-guards";
 import { isPlainObject } from "./plain-object";
 
@@ -47,23 +44,16 @@ export function readManifest(directory: string): PackageManifest | undefined {
 /**
  * Whether the package that ships the layer, the one above its source
  * directory as the frontend loader reads it, names a frontend module.
+ * `ajs dms dev`, `build` and `start` read a project's frontend modules from
+ * that field, not from what the backend registers at run time.
  */
-export function layerDeclaration(layer: ThemeLayer): ThemeLayerDeclaration {
-  const owner = path.dirname(layer.sourcePath);
-  const declared = readManifest(owner)?.[DECLARATION_FIELD];
-  return {
-    declared: isString(declared) && declared !== "",
-    manifest: manifestPath(owner),
-  };
+export function isLayerDeclared(layer: FrontendLayer): boolean {
+  const declared = readManifest(path.dirname(layer.sourcePath))?.[
+    DECLARATION_FIELD
+  ];
+  return isString(declared) && declared !== "";
 }
 
-/**
- * Where the declared file is once the project is built: `main` names the
- * compiled entry, and the frontend module compiles beside it.
- *
- * @param main The project's `main`, such as `dist/index.js`
- * @param sourceFromEntry The frontend module's TypeScript source, relative to the entry's source directory
- */
 export function compiledModulePath(
   main: string,
   sourceFromEntry: string,
@@ -76,11 +66,6 @@ export function compiledModulePath(
   return path.posix.join(compiledDirectory, compiled);
 }
 
-/**
- * The directory's `package.json` with the declaration added, its other
- * fields, their order and its indentation kept. Undefined when it cannot be
- * read.
- */
 export function manifestWithDeclaration(
   directory: string,
   compiledPath: string,
