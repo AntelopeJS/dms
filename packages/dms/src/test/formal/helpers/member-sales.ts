@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { saveAiExclusion } from "../../../db/models/aiExclusions.model";
+import { saveAiExclusion } from "../../../db";
 import { verifyMemberToken } from "../../../implementations/dms-auth/services";
 import { DATA_ROW_CAP } from "../../../mcp/data";
 import type { McpTool } from "../../../mcp/tool";

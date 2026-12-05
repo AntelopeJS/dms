@@ -1,6 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { Logging } from "@antelopejs/interface-core/logging";
 import {
   Context,
   Controller,
@@ -19,12 +18,10 @@ import {
   MCP_SESSION_HEADER,
   McpClientSchema,
 } from "./bridge";
-import { getConfig } from "../config";
 import {
   DatabaseUnavailable,
   memberTokenAuthenticator,
 } from "../implementations/dms-auth/services";
-import { isLoopbackUrl } from "./backend-url";
 import {
   CallLimiter,
   MEMBER_CALL_BURST,
@@ -33,8 +30,11 @@ import {
 } from "./data";
 import { JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
+import { receivingOrigin } from "./origin";
 import { answerMcpMessage, type McpSession } from "./protocol";
 import { DATA_TOOLS } from "./tools/data";
+
+export { receivingOrigin } from "./origin";
 
 const CONTROLLER_LOCATION = "/dms";
 const HANDLER_LOCATION = "mcp";
@@ -44,7 +44,6 @@ export const MCP_ROUTE_PATH = `${CONTROLLER_LOCATION}/${HANDLER_LOCATION}`;
 const MAX_BODY_BYTES = 1024 * 1024;
 const TOKEN_BYTES = 32;
 const BEARER_SCHEME = /^Bearer\s+(\S+)$/i;
-const IPV4_MAPPED_PREFIX = "::ffff:";
 const LOOPBACK_IPV6 = "::1";
 /** The whole `127.0.0.0/8` range, plain or IPv4-mapped (Debian names the host `127.0.1.1`). */
 const LOOPBACK_IPV4_PREFIXES = ["127.", "::ffff:127."];
@@ -79,7 +78,6 @@ interface ServedSession {
 }
 
 let served: ServedSession | undefined;
-let warnedBackendUrl: string | undefined;
 
 const memberCalls = new CallLimiter({
   burst: MEMBER_CALL_BURST,
@@ -120,44 +118,6 @@ function holdsToken(bearer: string | undefined, token: Buffer): boolean {
   if (bearer === undefined) return false;
   const presented = Buffer.from(bearer);
   return presented.length === token.length && timingSafeEqual(presented, token);
-}
-
-function warnIgnoredBackendUrl(backendUrl: string): void {
-  if (warnedBackendUrl === backendUrl) return;
-  warnedBackendUrl = backendUrl;
-  Logging.Warn(
-    `[DMS] mcp.backendUrl (${backendUrl}) is not on this machine, so the MCP data tools ignore it and call the DMS on the address each member call arrives on: they send a member's credential only to this machine. Set it to a loopback URL, or remove it.`,
-  );
-}
-
-function configuredBackendOrigin(): string | undefined {
-  const backendUrl = getConfig().mcp?.backendUrl;
-  if (backendUrl === undefined) return undefined;
-  if (isLoopbackUrl(backendUrl)) return new URL(backendUrl).origin;
-  warnIgnoredBackendUrl(backendUrl);
-  return undefined;
-}
-
-/**
- * The origin of the backend a member's tools call the DMS's routes on, and the
- * only one the member's credential is sent to: `mcp.backendUrl` when it is set
- * on this machine, else the address of the socket that received the request,
- * with one warning per value that names a `mcp.backendUrl` it ignores. None
- * for a request that arrived on no TCP address, such as a unix socket,
- * without `mcp.backendUrl`.
- */
-export function receivingOrigin(request: IncomingMessage): string | undefined {
-  const configured = configuredBackendOrigin();
-  if (configured !== undefined) return configured;
-  const { localAddress, localPort } = request.socket;
-  if (localAddress === undefined || localPort === undefined) return undefined;
-  const protocol =
-    "encrypted" in request.socket && request.socket.encrypted === true
-      ? "https"
-      : "http";
-  const address = localAddress.replace(IPV4_MAPPED_PREFIX, "");
-  const host = address.includes(":") ? `[${address}]` : address;
-  return `${protocol}://${host}:${localPort}`;
 }
 
 /**

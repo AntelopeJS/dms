@@ -16,6 +16,7 @@ import {
 } from "./realtime";
 import "./implementations/dms-auth/email-templates";
 import "./pages";
+import "./mcp/exclusions";
 import "./routes";
 import {
   Hook,

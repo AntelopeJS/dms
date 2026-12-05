@@ -1,15 +1,15 @@
 import { expect } from "chai";
 import {
   canStillRead,
+  DataRefusal,
   type DataTable,
   describePage,
   EXCLUSIONS_UNAVAILABLE,
   type MemberReader,
   readExcludedFields,
+  rowsRequest,
   withExclusions,
 } from "../../../mcp/data";
-import { DataRefusal } from "../../../mcp/data/refusal";
-import { rowsRequest } from "../../../mcp/data/rows-request";
 
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const PAGE = "/sales";

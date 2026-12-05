@@ -1,5 +1,5 @@
 import { Logging } from "@antelopejs/interface-core/logging";
-import { readAiExclusions } from "../../db/models/aiExclusions.model";
+import { readAiExclusions } from "../../db";
 import { type DataTable, redactedColumn } from "./layouts";
 import { DataRefusal } from "./refusal";
 

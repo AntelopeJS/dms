@@ -40,7 +40,8 @@
       "modules": "Modules",
       "settings": "Settings"
     },
-    "security": "Security"
+    "security": "Security",
+    "ai_exclusions": "Hide fields from AI"
   },
   "footer": {
     "french": "French",
@@ -123,7 +124,8 @@
         "region": "The language the dashboard speaks to you in, your time zone and how dates and times are written. Follows you on every device.",
         "preset_store": "Discover available presets",
         "module_store": "Discover available modules",
-        "component_store": "Discover available components"
+        "component_store": "Discover available components",
+        "ai_exclusions": "Fields of this workspace's data that no AI agent reads, in any table that shows them."
       },
       "region": {
         "invalid_time_zone": "This time zone isn’t recognised. Pick one from the list.",
@@ -703,6 +705,58 @@
         "roles": "Roles",
         "member": "Member",
         "two_factor_on_short": "On"
+      },
+      "ai_exclusions": {
+        "caption": "Fields hidden from AI",
+        "column": {
+          "tables": "Tables",
+          "fields": "Hidden fields",
+          "route": "Data route",
+          "status": "Status"
+        },
+        "status": {
+          "active": "Active",
+          "not_found": "Not found"
+        },
+        "no_table": "No table you can see",
+        "editor": {
+          "name": "Hidden fields editor",
+          "description": "Pick a table, then check the fields no AI agent may read"
+        },
+        "add": "Hide fields",
+        "add_title": "Hide fields from AI",
+        "add_description": "AI agents never read a checked field: it is left out of every row they read, and they cannot filter, sort or search on it.",
+        "edit": "Edit",
+        "edit_title": "Edit hidden fields",
+        "remove": "Show to AI again",
+        "remove_confirm": {
+          "title": "Show these fields to AI again?",
+          "description": "AI agents will read every field of this data route again."
+        },
+        "removed": "The fields are shown to AI again",
+        "count": "No data route | {count} data route | {count} data routes",
+        "empty": {
+          "title": "AI reads every field",
+          "description": "Hide the fields AI agents must never read, such as personal data. Fields the project hides in its code stay hidden in every workspace."
+        },
+        "error": {
+          "title": "The hidden fields could not be loaded",
+          "description": "Reload the page. The fields stay hidden from AI meanwhile."
+        },
+        "invalid": "Pick a data route and its fields.",
+        "not_found": "This data route hides no field.",
+        "editor_ui": {
+          "page": "Page",
+          "table": "Table",
+          "route": "Data route",
+          "existing": "This data route already hides fields: you are editing them.",
+          "not_found": "Not found",
+          "in_code": "Hidden in code",
+          "save": "Save",
+          "failed": "The hidden fields were not saved",
+          "none": "No page you can open shows a table.",
+          "load_failed": "The pages and tables could not be read, so nothing can be saved."
+        }
       }
     },
     "dms_preview": {
