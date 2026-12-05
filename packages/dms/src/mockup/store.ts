@@ -1,5 +1,5 @@
 import { type FSWatcher, watch } from "node:fs";
-import type { RegularFileRead } from "../utils/regular-file";
+import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";

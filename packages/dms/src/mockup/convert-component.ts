@@ -9,7 +9,7 @@ import {
   compositionsDirectory,
   readDefinition,
 } from "../utils/named-compositions";
-import { isInside } from "../utils/regular-file";
+import { isInside } from "../utils";
 import { COMPOSITION_TYPE, compositionUseOf } from "./compositions";
 import { type JsonObject, jsonObjectSchema } from "./model";
 import { SKETCH_TYPE } from "./sketch";

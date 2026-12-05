@@ -17,7 +17,7 @@ import {
 } from "./files";
 import { type MockupName, type MockupSource, parseMockupName } from "./model";
 import { readSummaryFields } from "./summary-fields";
-import type { RegularFileRead } from "../utils/regular-file";
+import type { RegularFileRead } from "../utils";
 
 /** What `GET /api/mockup` lists of every mockup, drafts and built ones alike. */
 interface MockupSummaryBase {

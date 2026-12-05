@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { IdStamp } from "./anchor";
 import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
-import { type RegularFileRead, readRegularFile } from "../utils/regular-file";
+import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
 import {
   type CompositionDefinitions,

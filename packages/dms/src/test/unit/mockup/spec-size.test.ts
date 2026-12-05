@@ -14,9 +14,9 @@ import { join } from "node:path";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
-import { saveSpec } from "../../../mcp/tools/mockup-support";
-import { parseMockupName } from "../../../mockup/model";
-import { readRegularFile } from "../../../utils/regular-file";
+import { saveSpec } from "../../../mcp/tools";
+import { parseMockupName } from "../../../mockup";
+import { readRegularFile } from "../../../utils";
 import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const SPEC_LIMIT = 8 * 1024 * 1024;
