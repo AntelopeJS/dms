@@ -2,6 +2,7 @@ import {
   classDebt,
   colourValueDebt,
   declarationDebts,
+  ringHaloDebts,
   unknownVariableDebt,
 } from "./debt.mjs";
 import { parseStyleText } from "./declarations.mjs";
@@ -84,8 +85,19 @@ function unknownVariables(text, start, known, open = false) {
 function classFindings(text, base, known, open = false) {
   /** @type {Finding[]} */
   const findings = [];
-  for (const match of text.matchAll(TOKEN)) {
-    const start = base === undefined ? undefined : base + match.index;
+  const matches = [...text.matchAll(TOKEN)];
+  const startOf = (/** @type {RegExpMatchArray} */ match) =>
+    base === undefined ? undefined : base + (match.index ?? 0);
+  for (const { index, found } of ringHaloDebts(
+    matches.map((match) => match[0]),
+  ))
+    findings.push({
+      found,
+      start: startOf(matches[index]),
+      length: matches[index][0].length,
+    });
+  for (const match of matches) {
+    const start = startOf(match);
     const found = classDebt(match[0]);
     if (found) findings.push({ found, start, length: match[0].length });
     findings.push(

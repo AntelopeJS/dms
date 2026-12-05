@@ -6,6 +6,7 @@ import {
 } from "./css-language.mjs";
 import { scaleOfProperty } from "./properties.mjs";
 import { createReader } from "./reader.mjs";
+import { styleStrings } from "./style-expressions.mjs";
 
 /**
  * @typedef {import("./debt.mjs").DesignRule} DesignRule
@@ -130,6 +131,40 @@ function styleBlocks(services, reader, source) {
 }
 
 /**
+ * @param {TemplateAttribute | TemplateDirective} attribute
+ * @returns {string[]} The elements a `<component>`'s static `is` or bound `:is` names.
+ */
+function namedElements(attribute) {
+  if (!attribute.directive)
+    return attribute.key.name === "is" && attribute.value
+      ? [attribute.value.value]
+      : [];
+  const { name, argument } = attribute.key;
+  if (
+    name.name !== "bind" ||
+    argument?.type !== "VIdentifier" ||
+    argument.name !== "is"
+  )
+    return [];
+  /** @type {string[]} */
+  const named = [];
+  styleStrings(attribute.value?.expression, undefined, (_, value) =>
+    named.push(value),
+  );
+  return named;
+}
+
+/**
+ * @param {TemplateElement} node
+ * @returns {Set<string>} The HTML elements `node` renders: itself, or for `<component>` each element its `is` names.
+ */
+function renderedElements(node) {
+  if (node.name === "component")
+    return new Set(node.startTag.attributes.flatMap(namedElements));
+  return new Set(node.rawName === node.name ? [node.rawName] : []);
+}
+
+/**
  * @param {RuleContext} context
  * @param {TemplateServices | undefined} services
  * @returns {RuleListener} The visitors that report each raw control of a template.
@@ -140,19 +175,19 @@ function controlListener(context, services) {
     {
       /** @param {TemplateElement} node */
       VElement(node) {
-        if (node.namespace !== HTML_NAMESPACE || node.rawName !== node.name)
-          return;
-        const type =
-          node.startTag.attributes.find(isTypeAttribute)?.value?.value;
-        const marker =
-          node.startTag.attributes.find(isAtomMarker)?.value?.value;
-        const found = controlDebt(node.rawName, type, marker);
-        if (found && node.startTag.loc)
-          context.report({
-            loc: node.startTag.loc,
-            messageId: "debt",
-            data: { message: found.message },
-          });
+        if (node.namespace !== HTML_NAMESPACE) return;
+        const { attributes, loc } = node.startTag;
+        const type = attributes.find(isTypeAttribute)?.value?.value;
+        const marker = attributes.find(isAtomMarker)?.value?.value;
+        for (const element of renderedElements(node)) {
+          const found = controlDebt(element, type, marker);
+          if (found && loc)
+            context.report({
+              loc,
+              messageId: "debt",
+              data: { message: found.message },
+            });
+        }
       },
     },
     {},
