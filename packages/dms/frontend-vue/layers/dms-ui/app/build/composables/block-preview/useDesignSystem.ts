@@ -261,6 +261,21 @@ function startChange(
   return { kind: "start", start, patch };
 }
 
+/** What `PATCH /api/mockup-design` answered to `patch` made against `version`. */
+async function patched(
+  authFetch: AuthFetch,
+  patch: DesignPatch,
+  action: string,
+  version: string,
+) {
+  return parseWritten(
+    await authFetch(DESIGN_API, {
+      method: "PATCH",
+      body: { action, ...patch, expectedVersion: version },
+    }),
+  );
+}
+
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
 function useDesignHistory() {
   const undoStack = shallowRef<readonly DesignEntry[]>([]);
@@ -333,12 +348,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
   }
 
   async function send(patch: DesignPatch, action: string, version: string) {
-    const answer = parseWritten(
-      await options.authFetch(DESIGN_API, {
-        method: "PATCH",
-        body: { action, ...patch, expectedVersion: version },
-      }),
-    );
+    const answer = await patched(options.authFetch, patch, action, version);
     if (answer?.ok) return true;
     if (answer?.error.code === "stale") {
       history.clear();

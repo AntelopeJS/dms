@@ -52,7 +52,7 @@ describe("the answers the start screen reads", () => {
     (_case, extra, expected) => {
       const answer = parsePreview({
         ok: true,
-        data: { values: VALUES, ...extra },
+        data: { values: VALUES, componentsCss: "", ...extra },
       });
 
       expect(answer?.ok).toBe(true);

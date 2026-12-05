@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
 import {
   previewDesign,
   previewDocument,
@@ -24,6 +25,7 @@ const ENGINE: DesignOperations = {
   get: GetDesign,
   update: UpdateDesign,
   preview: previewDesign,
+  usages: projectCodeUsages,
   compile: previewDocument,
 };
 
