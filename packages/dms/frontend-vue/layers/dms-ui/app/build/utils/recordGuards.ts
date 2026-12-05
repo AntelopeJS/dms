@@ -7,6 +7,13 @@ export function isRecord(
   return isObject(value) && value !== null && !Array.isArray(value);
 }
 
+/** Whether `value` is absent or `"footer"`, the one placement a category has. */
+export function isOptionalFooterPlacement(
+  value: Parameters<typeof isString>[0],
+): boolean {
+  return value === undefined || value === "footer";
+}
+
 /** Whether `value` is absent or a string. */
 export function isOptionalString(
   value: Parameters<typeof isString>[0],

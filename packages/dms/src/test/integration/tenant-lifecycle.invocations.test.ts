@@ -136,7 +136,7 @@ describe("Tenant lifecycle admission (MongoDB adapter), failed invocations", () 
   it("releases an invocation a hook refused before any effect", async () => {
     let refusal: unknown;
     const refuse = () => {
-      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "seat limit reached");
+      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$test.seat_limit_reached");
     };
     RegisterHook(Hook.INVITE_BEING_CREATED, refuse);
     try {

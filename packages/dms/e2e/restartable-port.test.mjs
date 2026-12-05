@@ -63,10 +63,11 @@ function restartOn(portSource) {
   const imports = (file) =>
     JSON.stringify(join(E2E, file).replaceAll("\\", "/"));
   return {
-    "restart.mjs": `import { freePort, restartablePort } from ${imports("processes.mjs")};
+    "restart.mjs": `import { restartablePort } from ${imports("processes.mjs")};
+import { reservedPorts } from ${imports("reserved-ports.mjs")};
 import { startMongod } from ${imports("mongo.mjs")};
-void freePort;
 void restartablePort;
+void reservedPorts;
 await startMongod({ mongo: "m", logs: "l" }, [], ${portSource});
 `,
   };
@@ -74,13 +75,13 @@ await startMongod({ mongo: "m", logs: "l" }, [], ${portSource});
 
 await test("a port from restartablePort types as the port of a mongod restart", (t) => {
   assert.deepEqual(
-    portDiagnostics(t, restartOn("await restartablePort()")),
+    portDiagnostics(t, restartOn("await restartablePort(reservedPorts({}))")),
     [],
   );
 });
 
-await test("a port from freePort does not type as the port of a mongod restart; a version that takes a number compiles it", (t) => {
-  const diagnostics = portDiagnostics(t, restartOn("await freePort()"));
+await test("a plain number does not type as the port of a mongod restart; a version that takes a number compiles it", (t) => {
+  const diagnostics = portDiagnostics(t, restartOn("3000"));
   assert.match(diagnostics[0], /restart\.mjs.*TS2345.*RestartablePort/u);
 });
 

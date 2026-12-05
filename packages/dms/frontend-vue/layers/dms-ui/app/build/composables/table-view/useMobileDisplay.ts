@@ -1,11 +1,18 @@
 import { onMounted, type Ref } from "vue";
-import type { TableViewViewStateConfig } from "../../../composables/table-view/types";
+import {
+  CARDS_DISPLAY_ID,
+  type TableViewViewStateConfig,
+} from "../../../composables/table-view/types";
 
-/** The viewports a table view opens on its `mobileDisplay`: a phone's. */
+/** The viewports a table view opens on its phone display: a phone's. */
 export const PHONE_VIEWPORT_QUERY = "(max-width: 767px)";
 
 export interface MobileDisplayOptions {
-  /** The table view's `mobileDisplay`, if any. */
+  /**
+   * The table view's `mobileDisplay`, if any. Left out, a table that offers
+   * the `cards` display opens phones on it; naming another display, such as
+   * the table's own, keeps phones there.
+   */
   mobileDisplay: string | undefined;
   /**
    * The display the table counts as its default, starting at its resolved
@@ -30,13 +37,17 @@ export interface MobileDisplayOptions {
 }
 
 /**
- * Opens a phone on the table view's `mobileDisplay` once mounted, the
- * server render having drawn the default display, when nobody chose one.
+ * Opens a phone on the table view's `mobileDisplay`, else on its `cards`
+ * display when it offers one, once mounted, the server render having drawn
+ * the default display, when nobody chose one.
  * Called after the table's views, so a view resolved once mounted is open.
  */
 export function useMobileDisplay(options: MobileDisplayOptions): void {
   onMounted(() => {
-    const { mobileDisplay, offered } = options;
+    const { offered } = options;
+    const mobileDisplay =
+      options.mobileDisplay ??
+      (offered.has(CARDS_DISPLAY_ID) ? CARDS_DISPLAY_ID : undefined);
     if (!mobileDisplay || !offered.has(mobileDisplay)) return;
     if (options.isDisplayChosen()) return;
     const viewDisplay = options.activeView.value?.display;

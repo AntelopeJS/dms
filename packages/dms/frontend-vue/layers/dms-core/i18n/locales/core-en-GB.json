@@ -696,6 +696,10 @@
         "type_not_allowed": "Upload rejected: type \"{mimetype}\" is not allowed for this field (allowed: {allowed}).",
         "file_not_stored": "A submitted file was never stored. Upload it again."
       },
+      "profile": {
+        "invalid": "The profile is invalid.",
+        "invalid_field": "The {field} field is invalid."
+      },
       "body": {
         "too_deep": "The JSON body nests more than {maxDepth} levels deep.",
         "invalid_json": "The request body is not valid JSON.",

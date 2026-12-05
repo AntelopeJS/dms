@@ -278,8 +278,10 @@ export namespace DefaultDisplays {
   export interface StatusPillDisplayOptions {
     /**
      * Tone of the pill for each value of the column; a value left out takes
-     * its select item's `textColor`, else `iconColor`, else neutral. A select
-     * column's item labels and icons name the pill.
+     * its select item's `textColor`, else `iconColor`. A value the select
+     * lists, `tones` names or `liveValues` names, with neither, is refused when
+     * the page registers (a pill with a `toneField` is exempt: the server
+     * tones each row). A select column's item labels and icons name the pill.
      * @example { healthy: "success", degraded: "warning", failing: "error" }
      */
     tones?: Record<string, Tone>;

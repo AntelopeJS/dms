@@ -239,6 +239,13 @@
           "icon": {
             "type": "string",
             "description": "An icon name, e.g. i-ph-shopping-cart."
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "footer"
+            ],
+            "description": "The section is pinned in the sidebar footer, above Modules, as RootCategory's placement: \"footer\". Left out, it sits in the scrolling menu."
           }
         }
       }
@@ -3742,7 +3749,8 @@
                   ]
                 },
                 "currencyCode": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "showDelta": {
                   "type": "boolean",
@@ -8415,7 +8423,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "The currency of amounts, as a three-letter code such as EUR."
+                  "description": "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency."
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -8569,7 +8577,7 @@
                 },
                 "currencyCode": {
                   "type": "string",
-                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount."
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "showDelta": {
                   "type": "boolean"
@@ -9739,6 +9747,7 @@
                 },
                 "defaultComparison": {
                   "type": "string",
+                  "description": "The comparison the selector starts on. Unset, the first available comparison besides none; set none to start without one.",
                   "enum": [
                     "none",
                     "previous-period",
@@ -9768,7 +9777,7 @@
                       "custom"
                     ]
                   },
-                  "description": "The periods people can pick from."
+                  "description": "The periods people can pick from. Unset, the usual ranges and a custom range; a list offers a custom range only when it names it."
                 },
                 "comparisons": {
                   "type": "array",
@@ -9780,7 +9789,8 @@
                       "previous-year",
                       "custom"
                     ]
-                  }
+                  },
+                  "description": "The comparisons people can pick from. Unset, none, previous period and previous year."
                 },
                 "presetLabels": {
                   "type": "object",
@@ -10938,7 +10948,7 @@
               "properties": {
                 "caption": {
                   "type": "string",
-                  "description": "The title of the table, such as \"Orders\". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them."
+                  "description": "The title of the table, such as \"Orders\". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them."
                 },
                 "density": {
                   "type": "string",
@@ -11296,7 +11306,7 @@
                 },
                 "archivedCountLabel": {
                   "type": "string",
-                  "description": "Count shown while the archive is listed, with {count} (\"13 archived invoices\")."
+                  "description": "Count shown after the heading while the archive is listed, with {count}. Unset, it reads \"{count} archived\" (\"Invoices 13 archived\"); a text such as \"{count} archived invoices\" names the rows."
                 },
                 "defaultSort": {
                   "type": "object",
@@ -11539,7 +11549,8 @@
                   "type": "string"
                 },
                 "mobileDisplay": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Display a phone opens on. Defaults to cards when the table offers it; \"table\" keeps phones on the grid."
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -12214,7 +12225,8 @@
                   ]
                 },
                 "currencyCode": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "valueSuffix": {
                   "type": "string",

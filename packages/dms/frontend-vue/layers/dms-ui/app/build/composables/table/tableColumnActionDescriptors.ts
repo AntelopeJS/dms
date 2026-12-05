@@ -28,6 +28,34 @@ export const BUILTIN_ROW_ACTION_KEYS = [
 
 const DESTRUCTIVE_ROW_ACTION_KEYS = new Set(["delete", "archive", "restore"]);
 
+type BuiltInRowActionKey = (typeof BUILTIN_ROW_ACTION_KEYS)[number];
+
+/** Whether a built-in action is an icon on the row when its `isVisible` is unset; the rest sit in the ⋯ menu. */
+export const BUILTIN_ROW_ACTION_INLINE_DEFAULTS: Record<
+  BuiltInRowActionKey,
+  boolean
+> = {
+  copyLink: false,
+  details: true,
+  edit: true,
+  duplicate: false,
+  delete: false,
+  archive: false,
+  restore: false,
+};
+
+/** Custom action target types drawn as an icon on the row when `isVisible` is unset. */
+const INLINE_CUSTOM_TARGET_TYPES: readonly CustomRowAction["target"]["type"][] =
+  ["download"];
+
+/** Whether a built-in action is an icon on the row: its `isVisible`, else its default. */
+export const isBuiltInActionInline = (
+  key: BuiltInRowActionKey,
+  value: boolean | RowActionConfig | undefined,
+): boolean =>
+  normalizeActionConfig(value).isVisible ??
+  BUILTIN_ROW_ACTION_INLINE_DEFAULTS[key];
+
 export const isShowingArchived = <T extends Data>(
   context: TableColumnContext<T>,
 ) => {
@@ -35,8 +63,11 @@ export const isShowingArchived = <T extends Data>(
   return config.showArchived?.value === true;
 };
 
+/** Whether a custom action is an icon on the row: its `isVisible`, else whether its target type is drawn inline. */
 export const isCustomActionInline = (action: CustomRowAction): boolean => {
-  return action.isVisible === true;
+  return (
+    action.isVisible ?? INLINE_CUSTOM_TARGET_TYPES.includes(action.target.type)
+  );
 };
 
 const normalizedConfigOf = <T extends Data>(
@@ -243,7 +274,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
       icon: builtInIcon(context, "copyLink", "i-ph-link"),
       onSelect: onRow(rowData, (row) => copyLinkAfterConfirm(context, row)),
       ...actionAvailability(context, config.rowActions?.copyLink, shown),
-      visible: isActionVisible(config.rowActions?.copyLink),
+      visible: isBuiltInActionInline("copyLink", config.rowActions?.copyLink),
     },
     {
       key: "details",
@@ -251,7 +282,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
       icon: builtInIcon(context, "details", "i-ph-info"),
       onSelect: onRow(rowData, (row) => config.emits("details", row)),
       ...actionAvailability(context, config.rowActions?.details, shown),
-      visible: isActionVisible(config.rowActions?.details),
+      visible: isBuiltInActionInline("details", config.rowActions?.details),
     },
     {
       key: "edit",
@@ -259,7 +290,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
       icon: builtInIcon(context, "edit", "i-ph-pencil"),
       onSelect: onRow(rowData, (row) => config.emits("edit", row)),
       ...actionAvailability(context, config.rowActions?.edit, shown),
-      visible: isActionVisible(config.rowActions?.edit),
+      visible: isBuiltInActionInline("edit", config.rowActions?.edit),
     },
     {
       key: "duplicate",
@@ -269,7 +300,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
         config.emits("duplicate", rowIdOf(row, config.rowIdKey)),
       ),
       ...actionAvailability(context, config.rowActions?.duplicate, shown),
-      visible: isActionVisible(config.rowActions?.duplicate),
+      visible: isBuiltInActionInline("duplicate", config.rowActions?.duplicate),
     },
     {
       key: "delete",
@@ -279,7 +310,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
         config.emits("delete", [rowIdOf(row, config.rowIdKey)]),
       ),
       ...actionAvailability(context, config.rowActions?.delete, shown),
-      visible: isActionVisible(config.rowActions?.delete),
+      visible: isBuiltInActionInline("delete", config.rowActions?.delete),
       color: Color.error,
     },
     {
@@ -290,7 +321,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
         config.emits("archive", [rowIdOf(row, config.rowIdKey)]),
       ),
       ...actionAvailability(context, config.rowActions?.archive, shown),
-      visible: isActionVisible(config.rowActions?.archive),
+      visible: isBuiltInActionInline("archive", config.rowActions?.archive),
     },
     {
       key: "restore",
@@ -300,7 +331,7 @@ const buildBuiltInActionDescriptors = <T extends Data>(
         config.emits("restore", [rowIdOf(row, config.rowIdKey)]),
       ),
       ...actionAvailability(context, config.rowActions?.restore, shown),
-      visible: isActionVisible(config.rowActions?.restore),
+      visible: isBuiltInActionInline("restore", config.rowActions?.restore),
     },
   ];
 };

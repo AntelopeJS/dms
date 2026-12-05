@@ -78,6 +78,7 @@ import {
 import { deriveOAuthRelaySecret } from "./routes/oauth";
 import { frontendModule } from "./frontend-module";
 import {
+  assertCurrencyCode,
   assertProductionSecrets,
   resolveClientBaseUrl,
 } from "./config/startup-config";
@@ -100,6 +101,7 @@ let globalRealtimeConfig: RealtimeConfig | undefined;
 export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
 
+  assertCurrencyCode(config.currency);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),

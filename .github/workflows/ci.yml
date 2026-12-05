@@ -302,8 +302,6 @@ jobs:
       github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write
-      actions: write
-      statuses: write
     uses: AntelopeJS/.github/.github/workflows/ci-renovate-sync.yml@v2
     secrets:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
@@ -334,16 +332,9 @@ jobs:
       - renovate-sync
       - module-locks
     if: ${{ !cancelled() }}
-    runs-on: ${{ needs.select.outputs.runner-linux }}
-    timeout-minutes: 5
     permissions: {}
-    steps:
-      - name: Fail when a job failed or was cancelled
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$NEEDS")
-          if [ -n "$failed" ]; then
-            echo "$failed"
-            exit 1
-          fi
+    uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
+    with:
+      needs: ${{ toJSON(needs) }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}{6}{7}]', (contains(fromJSON(needs.select.outputs.jobs), 'backend')) && ',"backend"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-test')) && ',"frontend-test"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'frontend-verify')) && ',"frontend-verify"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'dependents')) && ',"dependents"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'docs-playground')) && ',"docs-playground"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'e2e')) && ',"e2e"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal')) && ',"formal"' || '', (contains(fromJSON(needs.select.outputs.jobs), 'formal-generated')) && ',"formal-generated"' || '') }}
+      draft: ${{ needs.select.outputs.tier == 'draft' }}

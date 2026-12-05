@@ -10,6 +10,7 @@ import {
   numberFilterEditorValue,
 } from "../table/utils/filterEditorValue";
 import { formatDuration } from "#dms-core/app/utils/formatter";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { withNumberSuffix } from "./numberSuffix";
 import { formatPhone } from "../../utils/phoneNumber";
 import {
@@ -161,7 +162,11 @@ export const registerPrimitiveTypes = (
   }
   registerDataType({
     id: "price",
-    formatter: { default: withNumberSuffix(formatPrice) },
+    formatter: {
+      default: withNumberSuffix((value, locale, options) =>
+        formatPrice(value, locale, options, useDefaultCurrency()),
+      ),
+    },
     filterEditorValue: numberFilterEditorValue,
   });
   registerDataType({

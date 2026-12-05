@@ -68,6 +68,7 @@ export interface RowActionConfig<
   >,
 > {
   isEnabled?: boolean;
+  /** An icon on the row (`true`) or an entry of its ⋯ menu (`false`). Unset: `details` and `edit` are icons, every other built-in action is in the menu. */
   isVisible?: boolean;
   rule?: RowActionRule<T>;
   /** Shown on a row `rule` keeps the action off, which then stays disabled (`$`: i18n key). */

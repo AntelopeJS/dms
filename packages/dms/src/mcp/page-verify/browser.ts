@@ -73,9 +73,9 @@ export async function launchBrowser(): Promise<Browser> {
   try {
     return await chromium.launch({ headless: true });
   } catch (error) {
-    if (
-      !(error instanceof Error && error.message.includes(MISSING_EXECUTABLE))
-    ) {
+    if (!(
+      error instanceof Error && error.message.includes(MISSING_EXECUTABLE)
+    )) {
       throw error;
     }
   }

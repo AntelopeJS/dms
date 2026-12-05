@@ -7,7 +7,10 @@ import { StampUploadFieldTokens } from "../../uploads";
 import type { FormBuilder } from "../form-types";
 import { applyArchiveModeDefaultRules } from "../helpers/archive-mode-helpers";
 import { type TableViewAccess, TableViewMeta } from "./meta";
-import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
+import {
+  TABLE_VIEW_COMPONENT_NAME,
+  UNTITLED_TABLE_VIEW_NAME,
+} from "./internal/options";
 import { assertArchiveFieldFilter } from "./internal/archive-filter";
 import type { TableViewOptions, TableViewOptionsSerialized } from "./options";
 import { resourceForm, stampAttachmentFields } from "./internal/resource-form";
@@ -125,9 +128,7 @@ export function TableView<T extends ControllerClass>(
     isExportEnabled,
   });
 
-  const isPageMode =
-    options.formContainer === undefined ||
-    options.formContainer.type === "page";
+  const isPageMode = options.formContainer?.type === "page";
   const builder = new ComponentBuilder<TableViewOptionsSerialized>(
     TABLE_VIEW_COMPONENT_NAME,
   );
@@ -151,7 +152,7 @@ export function TableView<T extends ControllerClass>(
   builder
     .options(served.options)
     .meta({
-      name: options.caption || "TableView",
+      name: options.caption || UNTITLED_TABLE_VIEW_NAME,
       icon: "i-ph-table",
     })
     .onCreated((parentPage) => {
