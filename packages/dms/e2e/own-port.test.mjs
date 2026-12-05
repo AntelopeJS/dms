@@ -143,23 +143,26 @@ await test("a backend whose log names another port's fallback passes its wait (c
   await assert.doesNotReject(waitForBackend(record, async () => true));
 });
 
-await test("a backend that answers 200 stays unready until its default tenant is provisioned (catches a wait that returns at the first 200)", async (t) => {
+await test("a backend that answers 200 stays unready until its default tenant is provisioned (catches a wait that returns at the first 200 or after one unprovisioned poll)", async (t) => {
   const port = await freePort();
   const record = started("backend", SERVE, port);
   t.after(() => killRecorded([record]));
-  const turnsTrueAt = Date.now() + 1_500;
+  const secondPoll = Promise.withResolvers();
+  let polls = 0;
+  let provisioned = false;
   let done = false;
 
-  const wait = waitForBackend(
-    record,
-    async () => Date.now() >= turnsTrueAt,
-  ).then(() => {
+  const wait = waitForBackend(record, async () => {
+    polls += 1;
+    if (polls === 2) secondPoll.resolve();
+    return provisioned;
+  }).then(() => {
     done = true;
   });
-  await sleep(1_000);
+  await Promise.race([secondPoll.promise, wait]);
   assert.equal(done, false);
+  provisioned = true;
   await wait;
-  assert.ok(Date.now() >= turnsTrueAt);
 });
 
 await test("a backend that exits while its default tenant is provisioning fails its wait (catches a tenant poll that ignores the process)", async () => {
