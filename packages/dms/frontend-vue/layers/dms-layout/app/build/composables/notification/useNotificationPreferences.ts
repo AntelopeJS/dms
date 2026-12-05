@@ -56,18 +56,23 @@ export const useNotificationPreferences = (
     () => !(isStoredRead.value && catalog.isLoaded.value) && !loadFailed.value,
   );
 
-  const emailDefaults = computed<PreferenceMap>(() =>
-    Object.fromEntries(
-      catalog.subjects.value.flatMap((subject) =>
-        subject.email
-          ? [[emailPreferenceKey(subject), subject.email.defaultOn]]
-          : [],
+  const emailDefaults = computed(
+    () =>
+      new Map(
+        catalog.subjects.value.flatMap((subject) =>
+          subject.email
+            ? [[emailPreferenceKey(subject), subject.email.defaultOn] as const]
+            : [],
+        ),
       ),
-    ),
   );
 
   const read = (key: string) =>
-    preferences.value[key] ?? emailDefaults.value[key] ?? true;
+    (Object.hasOwn(preferences.value, key)
+      ? preferences.value[key]
+      : undefined) ??
+    emailDefaults.value.get(key) ??
+    true;
 
   const instant = useInstantSave<PreferenceMap>({
     read,

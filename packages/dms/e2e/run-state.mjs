@@ -101,6 +101,17 @@ export function databaseName(id) {
 }
 
 /**
+ * The database suffix of a run's `count`th journey on a fresh database:
+ * `j001` for the first.
+ *
+ * @param {number} count The journey's rank among the run's fresh databases, from 1
+ * @returns {string} The suffix
+ */
+export function journeySuffix(count) {
+  return `j${String(count).padStart(3, "0")}`;
+}
+
+/**
  * Creates the folders of a new run.
  *
  * @param {string} dir The run root

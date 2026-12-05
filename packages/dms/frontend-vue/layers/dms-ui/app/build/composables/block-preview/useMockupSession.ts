@@ -6,21 +6,21 @@ import {
   type Ref,
   type ShallowRef,
 } from "vue";
+import { mockupEndpoint, type MockupState } from "../../utils/mockup";
 import {
-  mockupEndpoint,
   parseAnnotation,
   parseAnnotations,
   upsertAnnotation,
   type MockupAnnotation,
   type MockupAnnotationDraft,
   type MockupAnnotationPatch,
-  type MockupState,
-} from "../../utils/mockup";
+} from "../../utils/mockupAnnotations";
 import {
   newViewerId,
   NO_PRESENCE,
   type MockupPresence,
 } from "../../utils/mockupPresence";
+import { applyStatePatch } from "../../utils/mockupStatePatch";
 import { openMockupStream, type MockupStream } from "../../utils/mockupStream";
 
 type AuthFetch = ReturnType<typeof useAuthFetch>["$authFetch"];
@@ -111,6 +111,11 @@ export function useMockupSession(options: MockupSessionOptions): MockupSession {
       {
         onState: (next) => {
           state.value = next;
+        },
+        onPatch: (patch) => {
+          const next = state.value && applyStatePatch(state.value, patch);
+          if (next) state.value = next;
+          else stream?.reopen();
         },
         onAnnotations: (next) => {
           annotations.value = next;

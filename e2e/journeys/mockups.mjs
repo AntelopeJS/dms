@@ -1,6 +1,7 @@
 import { fieldOf, itemsOf, parseJson } from "../mcp-bridge.mjs";
 import { createRole, joinedMember } from "./settings-members/steps.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
+import { PREVIEW_PATH, previewStates } from "./mockups/preview.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -27,10 +28,8 @@ const SAMPLE_RECORD = {
 };
 /** The file metadata route an image or file cell reads a key from. */
 const FILE_METADATA = "/api/files/metadata";
-const PREVIEW_PATH = "/dms-preview";
 const DRAW_TIMEOUT_MS = 30_000;
 const POLL_MS = 500;
-const SETTLE_MS = 3_000;
 /**
  * The dashboard's own API requests on any page, which read no block's data: its icons, its realtime session and
  * the page topics it subscribes to, and the onboarding and system state its shell checks.
@@ -88,29 +87,6 @@ async function compiledTree(ctx, count) {
   }
 }
 
-
-/**
- * The data state each block of the preview frame reports, once none is loading.
- *
- * @param {import("playwright-core").Page} page
- */
-async function previewStates(page) {
-  const deadline = Date.now() + DRAW_TIMEOUT_MS;
-  /** @type {string[]} */
-  let states = [];
-  while (Date.now() < deadline) {
-    const frame = page.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
-    states = frame
-      ? await frame
-          .evaluate(() => [...document.querySelectorAll("[data-dms-block-state]")].map((element) => element.getAttribute("data-dms-block-state") ?? ""))
-          .catch(() => [])
-      : [];
-    if (states.length >= Object.keys(LIVE).length && !states.includes("loading")) break;
-    await page.waitForTimeout(POLL_MS);
-  }
-  await page.waitForTimeout(SETTLE_MS);
-  return states;
-}
 
 /**
  * Where each Overview frame's label is painted at the current zoom: each part's box cut to the ancestors that clip
@@ -268,7 +244,7 @@ export const journeys = [
         requests.push({ entry: `${request.method()} ${new URL(request.url()).pathname}`, inPreview: request.frame().url().includes(PREVIEW_PATH) });
       });
       await viewer.goto(new URL(`/mockup?name=${SAMPLE_MOCKUP}&page=live&data=sample`, admin.page.url()).href);
-      const states = await previewStates(viewer);
+      const states = await previewStates(viewer, Object.keys(LIVE).length);
       const frame = viewer.frames().find((candidate) => candidate.url().includes(PREVIEW_PATH));
       const policy = await frame
         ?.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "")

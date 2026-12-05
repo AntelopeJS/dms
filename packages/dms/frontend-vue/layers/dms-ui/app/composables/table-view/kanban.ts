@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { InjectionKey, Ref } from "vue";
 import type { TableViewColumn } from "./types";
 
@@ -141,7 +142,7 @@ const getColumnTypeOptions = (
 ): KanbanColumnTypeOptions | undefined => column.type.inputComponent?.options;
 
 export const isEligibleKanbanColumn = (column: TableViewColumn): boolean => {
-  const handler = KANBAN_COLUMN_TYPE_HANDLERS[column.type.id];
+  const handler = ownValue(KANBAN_COLUMN_TYPE_HANDLERS, column.type.id);
   return !!handler?.isEligible(getColumnTypeOptions(column));
 };
 
@@ -149,7 +150,7 @@ export const buildKanbanColumns = (
   column: TableViewColumn,
   translate: KanbanLabelTranslator,
 ): KanbanColumnDef[] => {
-  const handler = KANBAN_COLUMN_TYPE_HANDLERS[column.type.id];
+  const handler = ownValue(KANBAN_COLUMN_TYPE_HANDLERS, column.type.id);
   if (!handler) return [];
   return handler.build({ options: getColumnTypeOptions(column), translate });
 };

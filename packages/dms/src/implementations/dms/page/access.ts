@@ -28,7 +28,7 @@ import type {
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
-const ERROR_UNAUTHENTICATED = "Authentication required";
+const ERROR_UNAUTHENTICATED = "$dms.refusals.auth.authentication_required";
 const ERROR_UNAUTHORIZED = "error.unauthorized";
 
 /**

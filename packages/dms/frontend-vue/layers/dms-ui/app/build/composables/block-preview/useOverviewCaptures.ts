@@ -1,9 +1,17 @@
-import { computed, onBeforeUnmount, shallowRef, watch, type Ref } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  shallowRef,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
   type MockupDataMode,
   type MockupPageState,
+  type MockupState,
 } from "../../utils/mockup";
 import {
   captureKey,
@@ -14,6 +22,8 @@ import {
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
 import { readsRealData } from "../../utils/mockupRealData";
+import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
+import { usePersistedCaptures } from "./usePersistedCaptures";
 
 /** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
 const CAPTURE_RETRY_MS = 60_000;
@@ -28,6 +38,10 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
+  isReadOnly: Readonly<Ref<boolean>>;
+  /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
+  state: Readonly<ShallowRef<MockupState | undefined>>;
 }
 
 /**
@@ -38,12 +52,20 @@ export interface OverviewCaptureOptions {
  * current while its key is the page's own, which leaves out the sidebar, so
  * changing one page recaptures that page alone. A page whose live frame could
  * not draw its image is not asked again for the same key until
- * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The capture
- * of the first page, once current and drawn from fixtures, is also sent to
- * the server, which keeps it beside the spec for the cards of the Mockups
- * page. A drawing of real rows is never sent, since `mockups/` is committed
- * and read by the AI. A newer capture cancels the send of an older one, a
- * failed send is dropped, and a send outlives the Overview.
+ * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The server
+ * keeps the captures too ({@link usePersistedCaptures}): a viewer built reads
+ * them all at once, so a page whose key they hold is not drawn live, and each
+ * capture a live frame takes is sent to it. The capture of the first page,
+ * once current and drawn from fixtures, is also sent to the server with the
+ * drawing it shows, which keeps it beside the spec for the cards of the
+ * Mockups page, and refuses it when the spec changed since. The same capture
+ * is sent again when the drawing moves without its key. A drawing of real
+ * rows is never sent, since a capture is kept on disk and `mockups/` is
+ * committed and read by the AI, nor is the drawing of a past version, which
+ * would replace the capture of the page it was before. A newer capture
+ * cancels the send of an older first-page one, a failed send is dropped, and
+ * a send outlives the Overview. The captures the live state no longer calls
+ * for are released ({@link useMockupCaptureRelease}).
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
@@ -51,6 +73,9 @@ export function useOverviewCaptures(
 ) {
   const captures = mockupCaptures(options.name);
   const { $authFetch } = useAuthFetch();
+  const { locale } = useI18n();
+  const persisted = usePersistedCaptures(options.name);
+  useMockupCaptureRelease(options.name, options.state);
   let upload: AbortController | undefined;
   const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
   const retries = new Set<ReturnType<typeof setTimeout>>();
@@ -71,23 +96,35 @@ export function useOverviewCaptures(
       new Map(
         options.pages.value.map((page) => [
           page.id,
-          captureKey(page, readsRealData(page, options.dataMode.value)),
+          captureKey(
+            page,
+            readsRealData(page, options.dataMode.value),
+            locale.value,
+          ),
         ]),
       ),
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
-    if (!first || readsRealData(first, options.dataMode.value))
+    const drawing = options.state.value?.firstPageDrawing;
+    if (
+      !first ||
+      !drawing ||
+      options.isReadOnly.value ||
+      readsRealData(first, options.dataMode.value)
+    ) {
       return undefined;
+    }
     const page = first.id;
     const key = keys.value.get(page);
     return key !== undefined && captures.value.get(page)?.key === key
-      ? { page, key }
+      ? { page, key, drawing }
       : undefined;
   });
-  function send(page: string, key: string): void {
+  function send(page: string, key: string, drawing: string): void {
     const url = captures.value.get(page)?.url;
-    if (!url || !claimCaptureUpload(options.name, page, key)) return;
+    const claim = JSON.stringify([key, drawing]);
+    if (!url || !claimCaptureUpload(options.name, page, claim)) return;
     upload?.abort();
     const current = new AbortController();
     upload = current;
@@ -96,21 +133,21 @@ export function useOverviewCaptures(
       .then((image) =>
         $authFetch(mockupEndpoint(options.name, MOCKUP_CAPTURE_SUFFIX), {
           method: "PUT",
-          query: { page },
+          query: { page, drawing },
           body: image,
           signal: current.signal,
         }),
       )
-      .catch(() => releaseCaptureUpload(options.name, page, key));
+      .catch(() => releaseCaptureUpload(options.name, page, claim));
   }
   watch(
     () => {
       const first = firstCapture.value;
-      return first && JSON.stringify([first.page, first.key]);
+      return first && JSON.stringify([first.page, first.key, first.drawing]);
     },
     () => {
       const first = firstCapture.value;
-      if (first) send(first.page, first.key);
+      if (first) send(first.page, first.key, first.drawing);
     },
     { immediate: true },
   );
@@ -120,8 +157,19 @@ export function useOverviewCaptures(
     keys,
     needsCapture: (page: string, key: string) =>
       captures.value.get(page)?.key !== key && failed.value.get(page) !== key,
-    capture: (page: string, key: string, image: Blob) =>
-      storePageCapture(options.name, page, key, image, drawnOf(page)),
+    isSettled: persisted.isSettled,
+    capture: (page: string, key: string, image: Blob) => {
+      const drawn = drawnOf(page);
+      storePageCapture(options.name, page, key, image, drawn);
+      const captured = options.pages.value.find((entry) => entry.id === page);
+      if (
+        captured &&
+        !options.isReadOnly.value &&
+        !readsRealData(captured, options.dataMode.value)
+      ) {
+        persisted.send(page, key, image, drawn);
+      }
+    },
     captureFailed: (page: string, key: string) => {
       failed.value = new Map(failed.value).set(page, key);
       const retry = setTimeout(() => {

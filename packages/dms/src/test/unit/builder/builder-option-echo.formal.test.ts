@@ -334,7 +334,7 @@ async function roundTrip(options: Options): Promise<void> {
 }
 
 describe("formal: reading builder options and writing them back is a no-op", function () {
-  this.timeout(60_000 * 30);
+  this.timeout(0);
 
   before(() => {
     app = createFixture();

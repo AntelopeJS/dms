@@ -1,6 +1,7 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
 import { expect } from "chai";
+import { ownValue } from "../../../../utils/own-value";
 import {
   buildPagePayload,
   internal as pageImplInternal,
@@ -51,7 +52,7 @@ async function pageAccess(
     roleModel,
     tenantId,
   );
-  return payload.siteLayout.pages[fullSlug]?.hasAccess;
+  return ownValue(payload.siteLayout.pages, fullSlug)?.hasAccess;
 }
 
 const suiteCleanups: Array<() => void> = [];

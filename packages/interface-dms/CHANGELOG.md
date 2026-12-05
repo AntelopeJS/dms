@@ -1,5 +1,51 @@
 # Changelog
 
+## v0.17.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.6...interface-v0.17.7)
+
+### 🩹 Fixes
+
+- **auth:** Accept any non-control character in passwords ([#1455](https://github.com/AntelopeJS/dms/pull/1455))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.5...interface-v0.17.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### 🩹 Fixes
+
+- **dms:** Send translation keys from the refusals the lint cannot read ([#1405](https://github.com/AntelopeJS/dms/pull/1405))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#1430](https://github.com/AntelopeJS/dms/pull/1430))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.4...interface-v0.17.5)
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.4
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.3...interface-v0.17.4)

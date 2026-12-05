@@ -68,6 +68,21 @@ export const SPEC_PAGE_KEYS: PageKeys<MockupSpecPage> = {
   parentOf: (page) => (isString(page.parent) ? page.parent : undefined),
 };
 
+/** Where a spec page says it lives beyond the app's menu: the module it is added to, or the existing page it extends. */
+export interface SpecPagePlace {
+  module?: string;
+  extends?: string;
+}
+
+/** The module and the extended page a spec page names, as written; neither for a page of the app. */
+export function specPagePlace(page: MockupSpecPage): SpecPagePlace {
+  const { module, extends: target } = page;
+  return {
+    ...(isString(module) && { module }),
+    ...(isString(target) && { extends: target }),
+  };
+}
+
 /** Whether the sidebar leaves the spec page out. */
 export function isHiddenPage(page: MockupSpecPage): boolean {
   return page.menu === false;

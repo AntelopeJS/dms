@@ -1,5 +1,4 @@
-import type { RequestContext } from "@antelopejs/interface-api";
-import { assert } from "@antelopejs/interface-api-util";
+import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import type { Parameters } from "@antelopejs/interface-data-api/components";
 import type {
   DataAPIMeta,
@@ -38,14 +37,18 @@ function parseGroupOrder(raw: string): GroupValue[] {
   try {
     json = JSON.parse(raw);
   } catch {
-    assert(false, HTTP_BAD_REQUEST, `${GROUP_ORDER_KEY} is not JSON.`);
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.group_order_not_json",
+      params: { key: GROUP_ORDER_KEY },
+    });
   }
   const parsed = groupOrderSchema.safeParse(json);
-  assert(
-    parsed.success,
-    HTTP_BAD_REQUEST,
-    `${GROUP_ORDER_KEY} must list 1 to ${MAX_GROUP_ORDER_VALUES} strings, numbers or booleans.`,
-  );
+  if (!parsed.success) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.group_order_invalid",
+      params: { key: GROUP_ORDER_KEY, max: MAX_GROUP_ORDER_VALUES },
+    });
+  }
   return parsed.data;
 }
 
@@ -63,11 +66,16 @@ export function readGroupOrder(
   const raw = reqCtx.url.searchParams.get(GROUP_ORDER_KEY);
   if (raw === null) return undefined;
   const field = params.sortKey;
-  assert(
-    field && meta.fields[field]?.sortable && (!pluck || pluck.has(field)),
-    HTTP_BAD_REQUEST,
-    `${GROUP_ORDER_KEY} orders the values of the sorted field: sort on a sortable, listed field.`,
-  );
+  if (!(
+    field &&
+    meta.fields[field]?.sortable &&
+    (!pluck || pluck.has(field))
+  )) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.group_order_needs_sortable_field",
+      params: { key: GROUP_ORDER_KEY },
+    });
+  }
   const values = parseGroupOrder(raw);
   return {
     field,

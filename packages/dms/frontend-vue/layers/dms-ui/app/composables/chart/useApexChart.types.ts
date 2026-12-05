@@ -52,7 +52,6 @@ export interface UseApexChartInput {
   donutData?: DonutRecord[];
   colors?: string[] | string;
   rawOptions?: Array<{ key: string; value: string }>;
-  themeRevision?: number;
   yRange?: { min: number; max: number };
   strokeWidth?: number;
   fillOpacity?: number;

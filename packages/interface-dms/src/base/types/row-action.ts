@@ -114,6 +114,11 @@ export interface CustomRowAction<
    * and shows this text; without it the row hides the action.
    */
   disabledReason?: string;
+  /**
+   * Whether the action is an icon on the row (`true`) or an entry of its ⋯
+   * menu (`false`). Unset, an action with a `download` target is an icon and
+   * every other action is in the menu.
+   */
   isVisible?: boolean;
   /**
    * Makes this action the target of a row click, ahead of the built-in
@@ -135,9 +140,9 @@ export interface CustomRowAction<
   permissionId?: string;
   /** Color of the action: an inline button, or a menu entry. */
   color?: ButtonColor;
-  /** Variant of an inline (`isVisible`) button. Defaults to `ghost`. */
+  /** Variant of an action drawn on the row (see `isVisible`). Defaults to `ghost`. */
   variant?: ButtonVariant;
-  /** An inline (`isVisible`) button shows its label next to its icon. */
+  /** An action drawn on the row (see `isVisible`) shows its label next to its icon. */
   showLabel?: boolean;
   /**
    * Offers the action on the selection bar, for the selected rows: an `api`

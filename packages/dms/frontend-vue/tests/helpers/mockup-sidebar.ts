@@ -17,7 +17,7 @@ import {
 import type { NavigationMenuItem } from "@nuxt/ui";
 import { vi } from "vitest";
 import { MENU_STATUS_TEXT_CLASSES } from "#dms-core/app/utils/menu";
-import { isString } from "#dms-core/app/utils/type-check";
+import { isObject, isString } from "#dms-core/app/utils/type-check";
 import NavigationMenu from "../../layers/dms-layout/app/components/navigation/NavigationMenu.vue";
 import type { PreviewNavigation } from "../../layers/dms-ui/app/entries/utils/blockPreview";
 import { stubDmsState } from "./dms-state-stub";
@@ -105,7 +105,7 @@ function textAttribute(
   item: NavigationMenuItem,
   name: string,
 ): string | undefined {
-  const value: unknown = item[name];
+  const value: unknown = Object.hasOwn(item, name) ? item[name] : undefined;
   return isString(value) ? value : undefined;
 }
 
@@ -128,6 +128,7 @@ const UNavigationMenu = defineComponent({
       if (whole) return [whole(scope)];
       return [
         itemSlot(slots, item, "-label")?.(scope) ?? item.label,
+        isObject(item.badge) ? ` ${String(item.badge.label)}` : "",
         itemSlot(slots, item, "-trailing")?.(scope),
       ];
     }
@@ -153,6 +154,14 @@ const UNavigationMenu = defineComponent({
                         "data-dms-preview-page": textAttribute(
                           item,
                           "data-dms-preview-page",
+                        ),
+                        "data-dms-preview-modules": textAttribute(
+                          item,
+                          "data-dms-preview-modules",
+                        ),
+                        "data-dms-preview-back": textAttribute(
+                          item,
+                          "data-dms-preview-back",
                         ),
                         onClick: () => item.onSelect?.(new Event("select")),
                       },

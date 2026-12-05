@@ -40,19 +40,19 @@ function writeStorage(key: string, value: string): boolean {
  * collapsible open on one side and folded on the other).
  */
 export const useNotificationGroupsOpen = () => {
-  const picked = ref<Record<string, boolean>>({});
+  const picked = ref(new Map<string, boolean>());
   const isMounted = ref(false);
   onMounted(() => {
     isMounted.value = true;
   });
 
   const isOpen = (categoryId: string): boolean =>
-    picked.value[categoryId] ??
+    picked.value.get(categoryId) ??
     (isMounted.value && readStorage(storageKey(categoryId)) === OPEN);
 
   const toggleOpen = (categoryId: string) => {
     const open = !isOpen(categoryId);
-    picked.value = { ...picked.value, [categoryId]: open };
+    picked.value = new Map(picked.value).set(categoryId, open);
     writeStorage(storageKey(categoryId), open ? OPEN : FOLDED);
   };
 

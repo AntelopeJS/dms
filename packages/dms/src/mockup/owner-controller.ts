@@ -41,7 +41,11 @@ export class MockupOwnerController extends Controller(MOCKUP_API) {
   async owner(): Promise<Who> {
     await this.assertOwner();
     const { user } = this;
-    assert(user, HTTP_UNAUTHORIZED, "Authentication required");
+    assert(
+      user,
+      HTTP_UNAUTHORIZED,
+      "$dms.refusals.auth.authentication_required",
+    );
     return { userId: user._id, name: user.name || user.email };
   }
 }

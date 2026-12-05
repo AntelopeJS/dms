@@ -137,8 +137,7 @@ const openActionError = () =>
       async onConfirm() {
         await wait(CONFIRM_DELAY_MS);
         throw new ConfirmActionError({
-          title: "The catalog is locked",
-          description: "Ada is importing products. Try again in a minute.",
+          fallbackKey: "Ada is importing products. Try again in a minute.",
         });
       },
     }),

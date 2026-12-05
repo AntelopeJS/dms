@@ -42,7 +42,6 @@
         "pages": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 50,
           "items": {
             "type": "object",
             "required": [
@@ -88,9 +87,139 @@
         }
       }
     },
+    "entities": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      },
+      "description": "The app's data model: its tables, by name. The viewer draws them as a diagram of their relations and a browser of their rows. A page fixture { \"entity\": \"<name>\", \"rows\": [...] } holds the rows of one, checked against its fields. Declare an entity before a fixture points at it.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tenantScoped": {
+            "type": "boolean",
+            "description": "true when each tenant has its own rows of this entity, as with a tenant-scoped DMS model. The entity then has a \"tenantId\" string field right after \"id\", declared or implied, and SaaS mode shows a tenant only the rows whose \"tenantId\" is its id."
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "description": "The columns of the entity, by name. \"id\" is the key of every row: leave it out and it is a string field; declare it to give it another type. The viewer draws \"id\" first, then the other fields in this order.",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A plain field. Types: string; number; price (an amount); boolean; date (a string \"Date.parse\" reads, such as 2026-11-13); email; url (an absolute URL).",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "string",
+                        "number",
+                        "price",
+                        "boolean",
+                        "date",
+                        "email",
+                        "url"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "values"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A field that takes one of a fixed list of values.",
+                  "properties": {
+                    "type": {
+                      "const": "enum"
+                    },
+                    "values": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The values it takes, at least one."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "to"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A field that holds the id of a row of another entity, drawn as a relation in the diagram.",
+                  "properties": {
+                    "type": {
+                      "const": "ref"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "description": "The entity it points to. It must be one of the spec's entities."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "object",
+      "required": [
+        "tenants"
+      ],
+      "additionalProperties": false,
+      "description": "Data the mockup itself draws, beside the data of its pages.",
+      "properties": {
+        "tenants": {
+          "type": "array",
+          "description": "The workspaces the viewer's SaaS mode lists in its switcher. A mockup that lists the \"saas\" module can be viewed as one of them: rows of a tenant-scoped entity whose \"tenantId\" is another tenant's are hidden.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The tenant's id, which \"tenantId\" holds in its rows. Unique."
+              },
+              "name": {
+                "type": "string",
+                "description": "The name the switcher shows."
+              },
+              "plan": {
+                "type": "string",
+                "description": "The plan, shown under the name in the switcher."
+              }
+            }
+          }
+        }
+      }
+    },
     "categories": {
       "type": "array",
-      "maxItems": 50,
       "description": "The sections of the sidebar, in the menu's order, as categories of the dashboard's menu (RootCategory). A page names one in its category.",
       "items": {
         "type": "object",
@@ -110,6 +239,13 @@
           "icon": {
             "type": "string",
             "description": "An icon name, e.g. i-ph-shopping-cart."
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "footer"
+            ],
+            "description": "The section is pinned in the sidebar footer, above Modules, as RootCategory's placement: \"footer\". Left out, it sits in the scrolling menu."
           }
         }
       }
@@ -156,7 +292,147 @@
                 "type": "integer",
                 "minimum": 80,
                 "maximum": 1200,
-                "default": 120
+                "default": 120,
+                "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
+              }
+            }
+          }
+        }
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Custom layouts a page names with layout: { \"type\": \"custom\", \"id\": <id> }, each drawn around the page from sketches: a header above it, an aside beside it and a footer under it. Each region follows the sketch rules: static HTML and CSS, drawn in a sandboxed frame. The build writes a layout as a layout of the project, never in the DMS.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Draws at least one of header, aside and footer.",
+        "anyOf": [
+          {
+            "required": [
+              "header"
+            ]
+          },
+          {
+            "required": [
+              "aside"
+            ]
+          },
+          {
+            "required": [
+              "footer"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "description": "Unique among the layouts."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dashboard": {
+            "type": "boolean",
+            "default": true,
+            "description": "true keeps the dashboard's sidebar, top bar and page header around the page; false leaves them out, as EmptyLayout does."
+          },
+          "header": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn above the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 64,
+                "description": "The sketch's frame height, in pixels."
+              }
+            }
+          },
+          "aside": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn beside the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 480,
+                "description": "The sketch's frame height, in pixels."
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 480,
+                "default": 280,
+                "description": "The aside's width, in pixels."
+              },
+              "side": {
+                "enum": [
+                  "start",
+                  "end"
+                ],
+                "default": "end",
+                "description": "The side of the page the aside is on: start is the left in a left-to-right language."
+              }
+            }
+          },
+          "footer": {
+            "type": "object",
+            "required": [
+              "html"
+            ],
+            "additionalProperties": false,
+            "description": "Drawn under the page.",
+            "properties": {
+              "html": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "css": {
+                "type": "string",
+                "maxLength": 524288
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 32,
+                "maximum": 1200,
+                "default": 48,
+                "description": "The sketch's frame height, in pixels."
               }
             }
           }
@@ -165,26 +441,55 @@
     },
     "modules": {
       "type": "array",
-      "maxItems": 50,
       "uniqueItems": true,
-      "description": "The DMS modules the app needs, by their ids in the module store catalog. Building the mockup installs each one (`ajs project modules add <package>`), and the viewer lists them.",
+      "description": "The DMS modules the app installs. A string is a catalog module's id in the module store catalog (the remote `store.catalogUrl` one when it answers, the bundled one otherwise; `mockup_module_catalog` lists it). A module the project does not run is a spec warning naming the command that adds it: the `mockup_install_modules` tool installs the spec's missing modules once the user approves. An installed module is never described in the spec: the viewer reads its root, pages, page extensions, settings pages and tenancy from the DMS runtime registries the real menu is built from, and lists it in the module store opened by the viewer's Modules button. The mockup draws only the pages it adds or extends. An object is a custom module, which a page joins with its `module`. A module that owns a tenant access gate, such as saas, makes the viewer show the mockup in SaaS mode, as the first of fixtures.tenants.",
       "items": {
-        "enum": [
-          "ai",
-          "api",
-          "automation",
-          "database",
-          "lang",
-          "mailing",
-          "marketing",
-          "media",
-          "saas"
+        "anyOf": [
+          {
+            "enum": [
+              "ai",
+              "api",
+              "automation",
+              "database",
+              "lang",
+              "mailing",
+              "marketing",
+              "media",
+              "saas"
+            ],
+            "description": "A catalog module's id."
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false,
+            "description": "A custom module, listed in the module store. Spec pages with its id as `module` sit at its owner-only root, /modules/<id>. Its id is no catalog id.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "description": "An icon name, e.g. i-ph-truck."
+              },
+              "description": {
+                "type": "string",
+                "description": "A line the module store shows on its card."
+              }
+            }
+          }
         ]
       }
     },
     "pages": {
       "type": "array",
-      "maxItems": 50,
       "description": "May be empty: create the mockup first and add its pages later.",
       "items": {
         "$ref": "#/$defs/page"
@@ -248,7 +553,7 @@
           "minimum": 80,
           "maximum": 3000,
           "default": 800,
-          "description": "A custom page's frame height, in pixels."
+          "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
         },
         "states": {
           "type": "object",
@@ -263,7 +568,7 @@
             "type": "string",
             "maxLength": 524288
           },
-          "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css."
+          "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
         },
         "id": {
           "type": "string",
@@ -275,7 +580,35 @@
         },
         "category": {
           "type": "string",
-          "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section."
+          "description": "The id of the categories entry the page is listed under in the sidebar. Left out, the page is in the default \"Pages\" section. A page with a module sits at its module's root: it sets no category."
+        },
+        "settings": {
+          "const": true,
+          "description": "true adds the page to the dashboard's Settings, under settingsCategory: its full id is settings.<id> and its path /settings/<id>. Without a layout of its own, it is drawn in the settings layout. Not with `category`, `module` or `extends`."
+        },
+        "module": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "The id of a module the spec's modules list, a catalog id or a custom one: the page is added to that module's owner-only root, /modules/<id>, as a page declared with `module` under RegisterModule. Not with `extends`."
+        },
+        "extends": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
+          "description": "The full dotted id of an existing page of the app or of an installed module, such as settings.workspace.members, saas.billing or orders.list. The page's blocks are the components a @RegisterPageExtension(<extends>) class injects into that page, and the mockup draws them among the page's real blocks, read from the project's registries. Several pages may extend one target. Not with `module`, and not a page of this spec."
+        },
+        "before": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
+          "description": "Needs `extends`. The anchor on the target page the blocks go before, a static field name or a dotted path such as table or content.tasks, as .before(anchor). Not with `after`."
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\\.[A-Za-z0-9][A-Za-z0-9_-]{0,63}){0,7}$",
+          "description": "Needs `extends`. The anchor on the target page the blocks go after, as .after(anchor). Not with `before`. With neither, the blocks are appended after the target's own."
+        },
+        "order": {
+          "type": "number",
+          "description": "Needs `extends`. Orders extensions that land at the same spot, as .order(n): the lower goes first, a missing one is 0, and equal orders fall back to the page id, then the spec's order."
         },
         "menu": {
           "type": "boolean",
@@ -443,7 +776,7 @@
           "description": "The buttons right of the title, in order, as DefaultLayout({ headerActions }) declares them."
         },
         "layout": {
-          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. Absent, the page takes the dashboard frame.",
+          "description": "The layout the page is drawn and built in: \"default\" (DefaultLayout, the dashboard frame), \"form-page\" (FormPageLayout, the frame with a readable column), \"settings\" (SettingsLayout, the frame with the settings navigation) or \"empty\" (EmptyLayout, no sidebar, no top bar and no page header). A name, or { type, options } with the layout's options. { type: \"custom\", id } draws the page in the custom layout of `layouts` with that id. Absent, the page takes the dashboard frame, and a settings page the settings layout.",
           "oneOf": [
             {
               "enum": [
@@ -452,6 +785,24 @@
                 "settings",
                 "empty"
               ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "custom"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "The id of an entry of the spec's `layouts`."
+                }
+              }
             },
             {
               "type": "object",
@@ -630,16 +981,29 @@
                 "$ref": "#/$defs/generate"
               },
               {
+                "$ref": "#/$defs/entityFixture"
+              },
+              {
                 "not": {
                   "type": "object",
-                  "required": [
-                    "$generate"
+                  "anyOf": [
+                    {
+                      "required": [
+                        "$generate"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "entity",
+                        "rows"
+                      ]
+                    }
                   ]
                 }
               }
             ]
           },
-          "description": "Data a block reads: an option \"fixture:<key>\" is served from here. A value { \"$generate\": { \"rows\", \"fields\" } } is replaced by generated rows."
+          "description": "Data a block reads: an option \"fixture:<key>\" is served from here. A value { \"$generate\": { \"rows\", \"fields\" } } is replaced by generated rows; a value { \"entity\", \"rows\" } holds the rows of an entity of the spec."
         },
         "tree": {
           "type": "array",
@@ -751,6 +1115,29 @@
               }
             }
           }
+        }
+      }
+    },
+    "entityFixture": {
+      "type": "object",
+      "required": [
+        "entity",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "description": "The rows of an entity, as a fixture. Read as an array of row objects, by a table's `fixture:<key>` as by any other block. Every row is checked against the entity: each key is one of its fields, each value fits the field's type (null always does), and a ref holds the id of a row of its target once the target has rows. The viewer lists them in the data browser.",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "The name of one of the spec's entities."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The rows, as objects keyed by field name. A row whose id an earlier row of the entity has is dropped."
         }
       }
     },
@@ -3362,7 +3749,8 @@
                   ]
                 },
                 "currencyCode": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "showDelta": {
                   "type": "boolean",
@@ -8035,7 +8423,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "The currency of amounts, as a three-letter code such as EUR."
+                  "description": "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency."
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -8189,7 +8577,7 @@
                 },
                 "currencyCode": {
                   "type": "string",
-                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount."
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "showDelta": {
                   "type": "boolean"
@@ -9359,6 +9747,7 @@
                 },
                 "defaultComparison": {
                   "type": "string",
+                  "description": "The comparison the selector starts on. Unset, the first available comparison besides none; set none to start without one.",
                   "enum": [
                     "none",
                     "previous-period",
@@ -9388,7 +9777,7 @@
                       "custom"
                     ]
                   },
-                  "description": "The periods people can pick from."
+                  "description": "The periods people can pick from. Unset, the usual ranges and a custom range; a list offers a custom range only when it names it."
                 },
                 "comparisons": {
                   "type": "array",
@@ -9400,7 +9789,8 @@
                       "previous-year",
                       "custom"
                     ]
-                  }
+                  },
+                  "description": "The comparisons people can pick from. Unset, none, previous period and previous year."
                 },
                 "presetLabels": {
                   "type": "object",
@@ -10558,7 +10948,7 @@
               "properties": {
                 "caption": {
                   "type": "string",
-                  "description": "The title of the table, such as \"Orders\". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them."
+                  "description": "The title of the table, such as \"Orders\". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them."
                 },
                 "density": {
                   "type": "string",
@@ -10916,7 +11306,7 @@
                 },
                 "archivedCountLabel": {
                   "type": "string",
-                  "description": "Count shown while the archive is listed, with {count} (\"13 archived invoices\")."
+                  "description": "Count shown after the heading while the archive is listed, with {count}. Unset, it reads \"{count} archived\" (\"Invoices 13 archived\"); a text such as \"{count} archived invoices\" names the rows."
                 },
                 "defaultSort": {
                   "type": "object",
@@ -10958,6 +11348,24 @@
                     ]
                   },
                   "description": "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters."
+                },
+                "routeParamFilters": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ]
+                  },
+                  "description": "Filters the rows by a route parameter of the page, as on a real TableView: { \"<param>\": { field, mode? } }, mode \"is\" by default. On a page with \"route\": \":id\", { \"id\": { \"field\": \"orderId\" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page's route parameter. A page converted from a live page, with no route of its own, takes any parameter of the live page's route, which the viewer leaves unfiltered."
                 },
                 "tabs": {
                   "type": "array",
@@ -11141,7 +11549,8 @@
                   "type": "string"
                 },
                 "mobileDisplay": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Display a phone opens on. Defaults to cards when the table offers it; \"table\" keeps phones on the grid."
                 },
                 "fetchUrl": {
                   "type": "string",
@@ -11298,24 +11707,6 @@
                   "type": "object",
                   "properties": {},
                   "description": "Defaults to search, sort, paginate and filter, all on: the rows route applies tabs, quick filters and column filters. A table that sets it keeps its own value, and tabs, quick filters, routeParamFilters and queryParamFilters need filter: true."
-                },
-                "routeParamFilters": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "object",
-                    "properties": {
-                      "field": {
-                        "type": "string"
-                      },
-                      "mode": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "field"
-                    ]
-                  },
-                  "description": "Filters the rows by a route parameter of the page, as on a real TableView: { \"<param>\": { field, mode? } }, mode \"is\" by default. On a page with \"route\": \":id\", { \"id\": { \"field\": \"orderId\" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page's route parameter."
                 },
                 "formContainer": {
                   "anyOf": [
@@ -11834,7 +12225,8 @@
                   ]
                 },
                 "currencyCode": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency."
                 },
                 "valueSuffix": {
                   "type": "string",
@@ -12227,7 +12619,8 @@
                   "type": "integer",
                   "minimum": 80,
                   "maximum": 3000,
-                  "default": 320
+                  "default": 320,
+                  "description": "The frame's height in pixels until the viewer has measured the markup, and the height viewport units (vh, height:100%) resolve against. The viewer then fits the frame to the markup of the state it shows, up to 3000 px, past which the frame scrolls. Size it for the default state."
                 },
                 "caption": {
                   "type": "string",
@@ -12246,7 +12639,7 @@
                     "type": "string",
                     "maxLength": 524288
                   },
-                  "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css."
+                  "description": "Named states drawn in place of html, such as empty, error or loading: each its own markup, checked as html is, drawn with the same css. The frame fits each state's markup."
                 }
               }
             },

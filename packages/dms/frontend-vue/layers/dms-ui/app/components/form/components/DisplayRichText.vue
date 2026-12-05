@@ -27,7 +27,7 @@ const renderRichText = () =>
   h(
     "div",
     { class: RICH_TEXT_PROSE_CLASSES },
-    sanitizedNodes(sanitizedFragment.value),
+    sanitizedFragment.value ? sanitizedNodes(sanitizedFragment.value) : [],
   );
 </script>
 

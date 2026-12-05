@@ -4,6 +4,12 @@ import type {
 } from "./tableViewTypes";
 import type { TableViewScope } from "./tableViewScope";
 
+const presenceOf = (
+  map: RealtimePresenceMap,
+  rowId: string,
+): RealtimePresenceActor[] | undefined =>
+  Object.hasOwn(map, rowId) ? map[rowId] : undefined;
+
 export function useTableViewPresenceState<T extends Data>(
   scope: Pick<TableViewScope<T>, "rowRealtime">,
 ) {
@@ -13,7 +19,7 @@ export function useTableViewPresenceState<T extends Data>(
   };
 
   const upsertPresence = (rowId: string, actor: RealtimePresenceActor) => {
-    const current = presenceByRow.value[rowId] ?? [];
+    const current = presenceOf(presenceByRow.value, rowId) ?? [];
     if (current.some((entry) => entry.sessionId === actor.sessionId)) return;
     replacePresenceMap({
       ...presenceByRow.value,
@@ -22,7 +28,7 @@ export function useTableViewPresenceState<T extends Data>(
   };
 
   const removePresence = (rowId: string, sessionId: string) => {
-    const current = presenceByRow.value[rowId];
+    const current = presenceOf(presenceByRow.value, rowId);
     if (!current) return;
     const next = current.filter((entry) => entry.sessionId !== sessionId);
     if (next.length === 0) {
@@ -43,7 +49,7 @@ export function useTableViewPresenceState<T extends Data>(
   ) => {
     const next: RealtimePresenceMap = {};
     for (const entry of entries) {
-      const list = next[entry.rowId] ?? [];
+      const list = presenceOf(next, entry.rowId) ?? [];
       list.push({
         ...entry.actor,
         sessionId: entry.sessionId,
@@ -105,7 +111,7 @@ export function useTableViewPresenceEvents<T extends Data>(
   };
 
   const otherEditorsForRow = (rowId: string): RealtimePresenceActor[] => {
-    return filterSelf(presenceByRow.value[rowId] ?? []);
+    return filterSelf(presenceOf(presenceByRow.value, rowId) ?? []);
   };
 
   const presenceByRowFiltered = computed<RealtimePresenceMap>(() => {

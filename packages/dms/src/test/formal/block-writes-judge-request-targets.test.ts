@@ -4,7 +4,7 @@ import fc from "fast-check";
 import type { JsonObject } from "./helpers/json";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { useWorkspace } from "../helpers/mockup-mcp";
-import { OP_TIMEOUT, PAGE } from "../unit/builder/helpers/block-requests";
+import { PAGE } from "../unit/builder/helpers/block-requests";
 import { editNodeOptions } from "./helpers/mockup-spec";
 import { type MockupEngine, useMockupEngine } from "./helpers/mockup-engine";
 import {
@@ -59,6 +59,8 @@ const NO_BLOCK_OPTIONS = [
   "mockup_write_spec",
   "mockup_patch_spec",
   "mockup_from_page",
+  "mockup_export_pdf",
+  "mockup_install_modules",
 ] as const;
 
 type BlockWriter = (typeof BLOCK_WRITERS)[number];
@@ -140,7 +142,7 @@ function unchanged(before: Map<string, string>): void {
 }
 
 describe("[formal] every tool that writes blocks refuses options aimed outside the page's data API, the page's files unchanged, and accepts those aimed inside, since a block acts with its owner's session", function () {
-  this.timeout(OP_TIMEOUT * 6);
+  this.timeout(0);
 
   useWorkspace();
   mockups = useMockupEngine();

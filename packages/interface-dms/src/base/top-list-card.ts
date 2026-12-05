@@ -78,6 +78,10 @@ export interface TopListCardProps extends BaseComponentProps {
    */
   realtimeTopic?: string | string[];
   valueFormat?: ValueFormat;
+  /**
+   * ISO 4217 code of the amount ("USD"). Defaults to the project's currency:
+   * `currency` of the DMS module config, EUR when it sets none.
+   */
   currencyCode?: string;
   valuePrecision?: ValuePrecision;
   /**
@@ -186,10 +190,15 @@ export const TopListCardSchema = z.object({
     group: "appearance",
     widget: "segmented",
   }),
-  currencyCode: ui(z.string().optional(), {
-    label: "Currency",
-    group: "appearance",
-  }),
+  currencyCode: ui(
+    z
+      .string()
+      .optional()
+      .describe(
+        "The currency, as a three-letter code such as EUR, when the value is an amount. Defaults to the project's currency.",
+      ),
+    { label: "Currency", group: "appearance" },
+  ),
   valueSuffix: ui(
     z
       .string()

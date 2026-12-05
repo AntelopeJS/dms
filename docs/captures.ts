@@ -226,6 +226,7 @@ export default defineScenes([
     id: "mockup-history",
     route: "/mockup?name=helio-ops&page=overview",
     steps: [
+      { action: "click", selector: "[data-dms-mockup-more]" },
       { action: "click", selector: "[data-dms-mockup-history]" },
       { action: "wait", selector: '[data-dms-mockup-version="1"]' },
     ],

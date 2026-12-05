@@ -27,6 +27,15 @@ import {
 import { MODULE, OP_TIMEOUT } from "./mapped-database";
 import { defined } from "../../helpers/defined";
 
+async function setOnTable(
+  patch: Parameters<typeof ConfigureBlock>[1],
+): Promise<void> {
+  expectOk(
+    await ConfigureBlock(`${(await ordersPage()).ref}#table`, patch),
+    "ConfigureBlock",
+  );
+}
+
 function setsTheDisplays(): void {
   it("offers a kanban grouped by a single-choice column", async () => {
     await configure({ kanban: { groupBy: "status" } });
@@ -123,6 +132,90 @@ function setsTheDisplays(): void {
         }),
       ),
     ).to.include("/cards/fields");
+  });
+}
+
+function keepsTheDisplayOptions(): void {
+  it("keeps a kanban's column height when it changes the kanban", async () => {
+    await setOnTable({
+      kanban: { groupByField: "status", columnMaxHeight: "32rem" },
+    });
+    await configure({ kanban: { groupBy: "status", draggable: false } });
+    expect(await pageSource()).to.include(
+      'kanban: { groupByField: "status", columnMaxHeight: "32rem", draggable: false }',
+    );
+  });
+
+  it("keeps the grouped order when it changes the grouped display on the same column", async () => {
+    await setOnTable({
+      grouped: { groupByField: "status", order: ["paid", "pending"] },
+    });
+    const result = await configure({
+      grouped: { groupBy: "status", count: true },
+    });
+    expect(result.warnings?.map((warning) => warning.code)).to.not.include(
+      "setting_dropped",
+    );
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "status", order: ["paid", "pending"], count: true }',
+    );
+  });
+
+  it("drops the grouped order, with a warning, when the rows group by day", async () => {
+    await setOnTable({
+      grouped: { groupByField: "created_at", order: ["2024-01-01"] },
+    });
+    const result = await configure({
+      grouped: { groupBy: "created_at", by: "day" },
+    });
+    expect(result.warnings?.map((warning) => warning.code)).to.include(
+      "setting_dropped",
+    );
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "created_at", by: "day" }',
+    );
+  });
+
+  it("groups by value on a new column instead of keeping the day grouping of the old one", async () => {
+    await configure({ grouped: { groupBy: "created_at", by: "day" } });
+    await configure({ grouped: { groupBy: "status" } });
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "status" }',
+    );
+  });
+
+  it("drops the grouped order, with a warning, when the grouped column changes", async () => {
+    await setOnTable({
+      grouped: { groupByField: "status", order: "items", collapsible: true },
+    });
+    const result = await configure({ grouped: { groupBy: "channel" } });
+    expect(result.warnings?.map((warning) => warning.code)).to.include(
+      "setting_dropped",
+    );
+    expect(await pageSource()).to.include(
+      'grouped: { groupByField: "channel", collapsible: true }',
+    );
+  });
+
+  it("keeps the grouped display's pinned group and its label when it changes the grouped display", async () => {
+    await setOnTable({
+      pinnedRows: { field: "status", in: ["pending"] },
+      grouped: {
+        groupByField: "status",
+        pinned: true,
+        pinnedLabel: "Waiting",
+      },
+    });
+    await configure({ grouped: { groupBy: "channel", collapsible: true } });
+    const source = await pageSource();
+    for (const option of [
+      'groupByField: "channel"',
+      "pinned: true",
+      'pinnedLabel: "Waiting"',
+      "collapsible: true",
+    ]) {
+      expect(source).to.include(option);
+    }
   });
 }
 
@@ -362,6 +455,10 @@ describe("setting displays, views and footer figures on a table page", function 
 
   describe("displays", () => {
     setsTheDisplays();
+  });
+
+  describe("display options the settings do not name", () => {
+    keepsTheDisplayOptions();
   });
 
   describe("views", () => {

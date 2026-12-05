@@ -159,18 +159,19 @@ describe("[unit] the builder tools over a module mapped before references hide t
     expect(code).to.include("JPY");
   });
 
-  it("keeps the values hidden on a mapped page moved into a project category", async () => {
+  it("keeps the values hidden on a mapped page moved into another category", async () => {
     const orders = await mapOrders();
     await writtenWithRowValues(orders);
     await valueFree("builder_create_category", {
       name: "ops",
       displayName: "Ops",
+      module: MODULE,
     });
     const moved = await valueFree("builder_configure_page", {
       pageRef: orders.page,
       patch: { category: "pages.ops" },
     });
-    expect(moved).to.include('"kind":"create"');
+    expect(moved).to.include('"ref":"/ops/erp-orders"');
     const page = await valueFree("builder_page_structure", {
       pageRef: "/ops/erp-orders",
     });

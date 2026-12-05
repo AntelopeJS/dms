@@ -322,7 +322,10 @@ function exactPageRoute(
   normalizedPath: string,
   layout: SiteLayout,
 ): MatchRouteResult<PageInfo> | null {
-  if (layout.pages[normalizedPath]) {
+  if (
+    Object.hasOwn(layout.pages, normalizedPath) &&
+    layout.pages[normalizedPath]
+  ) {
     return {
       pattern: normalizedPath,
       metadata: layout.pages[normalizedPath],
@@ -437,7 +440,7 @@ export const useSiteLayout = () => {
     query?: Record<string, string>,
     url = slug,
   ): Promise<PageLayout> => {
-    if (pageLayouts.value[slug]) {
+    if (Object.hasOwn(pageLayouts.value, slug) && pageLayouts.value[slug]) {
       return pageLayouts.value[slug];
     }
 

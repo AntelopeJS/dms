@@ -34,7 +34,9 @@ skill (shipped with `@antelopejs/core`).
   `pageRoutePath(slug, route)`); a plain `Controller` the frontend calls sits under
   `/api/<module>/`. A URL names the page's record with `{{params.id}}` /
   `{{query.X}}`; `periodScope` binds a block to a `PeriodSelector`, and its route reads the period with
-  `@Period()` (`/period-request`); `realtimeTopic` re-fetches on a
+  `@Period()` (`/period-request`). A `PeriodSelector` with no `presets` offers a custom range, and one
+  that offers a comparison starts on the first besides `none` (`previous-period` by default), so its cards
+  fetch and show a comparison; `defaultComparison: "none"` starts without one; `realtimeTopic` re-fetches on a
   `PublishMessage` (publish tenant data with `{ tenantId }`). Texts are `$` i18n keys or `ComposedText`, never formatted server-side, except a
   refusal's `text`: an `HTTPResult` 4xx body `{ field?, text }` shows that sentence as it is, under the field or in the toast. Write it in the signed-in user's `users.language` (never English only); a fixed wording stays a `$` key.
 - **It's interfaces all the way down.** Everything you consume is imported from an

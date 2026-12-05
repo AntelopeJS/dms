@@ -2,7 +2,6 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
 import {
-  MOCKUP_MAX_PAGES,
   freeId,
   slugify,
   type MockupSpecDocument,
@@ -100,6 +99,7 @@ export function specSections(
 function categoryJson(category: MockupCategory): JsonObject {
   const written: JsonObject = { id: category.id, title: category.title };
   if (category.icon) written.icon = category.icon;
+  if (category.placement) written.placement = category.placement;
   return written;
 }
 
@@ -147,7 +147,7 @@ function addCategory(
 ): MockupSpecDocument {
   const categories = specCategories(spec);
   const name = title.trim();
-  if (!name || categories.length >= MOCKUP_MAX_PAGES) return spec;
+  if (!name) return spec;
   const taken = new Set(categories.map((category) => category.id));
   const id = freeId(taken, slugify(name) || CATEGORY_ID_FALLBACK);
   return withCategories(spec, [...categories, { id, title: name }]);
@@ -165,7 +165,7 @@ function updateCategory(
   const icon = edit.icon === undefined ? category.icon : edit.icon || undefined;
   if (title === category.title && icon === category.icon) return spec;
   const next = categories.map((entry, at) =>
-    at === index ? { id: entry.id, title, icon } : entry,
+    at === index ? { ...entry, title, icon } : entry,
   );
   return withCategories(spec, next);
 }

@@ -298,6 +298,49 @@ describe("[unit] mockup apply: a table bound to a resource", () => {
     ]);
   });
 
+  it("writes the route parameter filters the mockup gives it (fails a plan that refuses them as a resource's option)", () => {
+    const routeParamFilters = { id: { field: "authorId" } };
+    const plan = planEdited(TABLE, (page) => {
+      const options = nodeAt(page, "table").options ?? {};
+      options.routeParamFilters = routeParamFilters;
+    });
+
+    expect(plan.draft.blocks).to.deep.equal([
+      {
+        name: "table",
+        type: "TableView",
+        config: {
+          caption: "Books",
+          pageSize: 20,
+          views: [{ id: "all" }],
+          routeParamFilters,
+        },
+        controller: "book",
+      },
+    ]);
+    expect(plan.wiring).to.deep.equal([]);
+  });
+
+  it("writes an option the mockup draws on a table that filters by a route parameter, keeping its filters (fails a plan that converts the table to a sketch and keeps it whole)", () => {
+    const routeParamFilters = { status: { field: "status" } };
+    const plan = planEdited(
+      [{ ...TABLE[0], config: { caption: "Books", routeParamFilters } }],
+      (page) => {
+        const options = nodeAt(page, "table").options ?? {};
+        options.caption = "All books";
+      },
+    );
+
+    expect(plan.draft.blocks).to.deep.equal([
+      {
+        name: "table",
+        type: "TableView",
+        config: { caption: "All books", routeParamFilters },
+        controller: "book",
+      },
+    ]);
+  });
+
   it("keeps it and lists it when its columns changed (fails a plan that writes mockup columns over the resource's)", () => {
     const plan = planEdited(TABLE, (page) => {
       const options = nodeAt(page, "table").options ?? {};

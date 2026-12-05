@@ -37,7 +37,11 @@ const ListAnswerSchema = z.object({
     z.object({ ref: z.string(), category: z.string(), section: z.string() }),
   ),
   categories: z.array(
-    z.object({ ref: z.string(), section: z.literal(true).optional() }),
+    z.object({
+      ref: z.string(),
+      section: z.literal(true).optional(),
+      placement: z.literal("footer").optional(),
+    }),
   ),
 });
 
@@ -276,5 +280,227 @@ describe("[unit] builder sidebar sections from categories: a category directly u
       await ConfigureCategory("pages.board.archive", { section: true }),
     );
     expect(refused.code).to.equal("unsupported");
+  });
+});
+
+describe('[unit] builder sidebar sections pinned in the footer: placement "footer" is written, listed, patched, cleared and dropped with the section', function () {
+  useFixture.call(this);
+
+  it("writes placement footer on a section and lists it", async () => {
+    expectOk(
+      await CreateCategory({
+        name: "help",
+        displayName: "Help",
+        section: true,
+        placement: "footer",
+      }),
+      "CreateCategory",
+    );
+
+    expect(app.read("help.category.ts")).to.include('placement: "footer",');
+    expect(await categoryOf("help")).to.deep.include({
+      section: true,
+      placement: "footer",
+    });
+    expect((await categoryOf("pages"))?.placement).to.equal(undefined);
+  });
+
+  it("writes no placement on a section made without one", async () => {
+    expectOk(
+      await CreateCategory({
+        name: "plain",
+        displayName: "Plain",
+        section: true,
+      }),
+      "CreateCategory",
+    );
+
+    expect(app.read("plain.category.ts")).to.not.include("placement");
+    expect((await categoryOf("plain"))?.placement).to.equal(undefined);
+  });
+
+  it("refuses a placement without section: true, and writes nothing", async () => {
+    const refused = refusalOf(
+      await CreateCategory({
+        name: "stray",
+        displayName: "Stray",
+        placement: "footer",
+      }),
+    );
+
+    expect(refused.code).to.equal("invalid_config");
+    expect(refused.issues?.[0]?.message).to.include("section: true");
+    expect(await categoryOf("pages.stray")).to.equal(undefined);
+  });
+
+  it("sets placement on a section with ConfigureCategory and clears it with null", async () => {
+    expectOk(
+      await ConfigureCategory("plain", { placement: "footer" }),
+      "ConfigureCategory",
+    );
+    expect(app.read("plain.category.ts")).to.include('placement: "footer"');
+    expect((await categoryOf("plain"))?.placement).to.equal("footer");
+
+    expectOk(
+      await ConfigureCategory("plain", { placement: null }),
+      "ConfigureCategory",
+    );
+    expect(app.read("plain.category.ts")).to.not.include("placement");
+    expect((await categoryOf("plain"))?.placement).to.equal(undefined);
+  });
+
+  it("leaves a footer section as written when its listing is echoed back", async () => {
+    const before = app.read("help.category.ts");
+    const listed = await categoryOf("help");
+
+    expectOk(
+      await ConfigureCategory("help", {
+        displayName: listed?.displayName ?? "",
+        placement: listed?.placement,
+      }),
+      "ConfigureCategory",
+    );
+
+    expect(app.read("help.category.ts")).to.equal(before);
+  });
+
+  it("drops placement when a footer section becomes a category under Pages", async () => {
+    const switched = expectOk(
+      await ConfigureCategory("help", { section: false }),
+      "ConfigureCategory",
+    );
+
+    expect(switched).to.deep.equal({ ref: "pages.help" });
+    expect(app.read("help.category.ts")).to.not.include("placement");
+    expect((await categoryOf("pages.help"))?.placement).to.equal(undefined);
+  });
+});
+
+describe("[unit] builder sidebar sections pinned in the footer: refusals and the tools", function () {
+  useFixture.call(this);
+
+  before(async () => {
+    expectOk(
+      await CreateCategory({
+        name: "plain",
+        displayName: "Plain",
+        section: true,
+      }),
+      "CreateCategory",
+    );
+    expectOk(
+      await CreateCategory({ name: "help", displayName: "Help" }),
+      "CreateCategory",
+    );
+  });
+
+  it("refuses placement footer on a category that is not a section, and leaves its file", async () => {
+    const before = app.read("help.category.ts");
+
+    const refused = refusalOf(
+      await ConfigureCategory("pages.help", { placement: "footer" }),
+    );
+
+    expect(refused.code).to.equal("invalid_config");
+    expect(refused.issues?.[0]?.message).to.include("not one");
+    expect(app.read("help.category.ts")).to.equal(before);
+  });
+
+  it("refuses placement footer set with section: false", async () => {
+    const refused = refusalOf(
+      await ConfigureCategory("plain", {
+        section: false,
+        placement: "footer",
+      }),
+    );
+
+    expect(refused.code).to.equal("invalid_config");
+    expect((await categoryOf("plain"))?.section).to.equal(true);
+  });
+
+  it("refuses placement footer set with section: false on a section already pinned, and leaves its file (fails when the check reads only what the patch changes)", async () => {
+    expectOk(
+      await CreateCategory({
+        name: "pinned",
+        displayName: "Pinned",
+        section: true,
+        placement: "footer",
+      }),
+      "CreateCategory",
+    );
+    const before = app.read("pinned.category.ts");
+
+    const refused = refusalOf(
+      await ConfigureCategory("pinned", {
+        section: false,
+        placement: "footer",
+      }),
+    );
+
+    expect(refused.code).to.equal("invalid_config");
+    expect(app.read("pinned.category.ts")).to.equal(before);
+  });
+
+  it("lists no placement on a category under Pages written with one by hand, which the sidebar never pins", async () => {
+    app.write(
+      "tips.category.ts",
+      'import { Category, pagesCategory } from "@antelopejs/interface-dms/page";\n\nexport const tipsCategory = Category("tips", {\n  displayName: "Tips",\n  category: pagesCategory,\n  placement: "footer",\n});\n',
+    );
+    app.write("index.ts", `${app.read("index.ts")}import "./tips.category";\n`);
+
+    const listed = await categoryOf("pages.tips");
+
+    expect(listed?.displayName).to.equal("Tips");
+    expect(listed?.placement).to.equal(undefined);
+  });
+
+  it("makes a footer section through the builder tools and lists it", async () => {
+    const created = await mockupTool("builder_create_category").call(
+      { name: "docs", displayName: "Docs", section: true, placement: "footer" },
+      SESSION,
+    );
+    expect(created.isError).to.not.equal(true);
+
+    const listed = ListAnswerSchema.parse(
+      JSON.parse(
+        (await mockupTool("builder_list_pages").call({}, SESSION)).content[0]
+          ?.text ?? "null",
+      ),
+    );
+    expect(
+      listed.categories.find((category) => category.ref === "docs")?.placement,
+    ).to.equal("footer");
+
+    const cleared = await mockupTool("builder_configure_category").call(
+      { ref: "docs", patch: { placement: null } },
+      SESSION,
+    );
+    expect(cleared.isError).to.not.equal(true);
+    expect((await categoryOf("docs"))?.placement).to.equal(undefined);
+  });
+
+  it("refuses a placement other than footer at the tools' input", async () => {
+    const created = await mockupTool("builder_create_category").call(
+      { name: "top", displayName: "Top", section: true, placement: "header" },
+      SESSION,
+    );
+    const patched = await mockupTool("builder_configure_category").call(
+      { ref: "docs", patch: { placement: "header" } },
+      SESSION,
+    );
+
+    expect(created.isError).to.equal(true);
+    expect(patched.isError).to.equal(true);
+    expect(await categoryOf("top")).to.equal(undefined);
+  });
+
+  it("refuses placement without section at the create tool", async () => {
+    const answer = await mockupTool("builder_create_category").call(
+      { name: "lost", displayName: "Lost", placement: "footer" },
+      SESSION,
+    );
+
+    expect(answer.isError).to.equal(true);
+    expect(await categoryOf("pages.lost")).to.equal(undefined);
   });
 });

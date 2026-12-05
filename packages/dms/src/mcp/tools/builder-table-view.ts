@@ -1,3 +1,4 @@
+import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { ConfigureTableView } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { defineTool } from "../tool";
@@ -26,6 +27,13 @@ const GROUPED = z.object({
     "A sortable column; `day` and `week` need a date column.",
   ),
   by: z.enum(["value", "day", "week"]).optional(),
+  order: z
+    .union([z.literal("items"), groupOrderSchema])
+    .nullable()
+    .optional()
+    .describe(
+      'The order of the groups, with `by: "value"` only: `"items"` follows the items of a single select column, a list names 1 to 50 values once each (rows holding another value or none follow); `null` removes it, left out keeps the page\'s while the grouped column stays.',
+    ),
   collapsible: z.boolean().optional(),
   count: z.boolean().optional().describe("Needs a filterable groupBy column."),
 });

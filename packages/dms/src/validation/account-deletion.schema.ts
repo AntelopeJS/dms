@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { normalizePassword } from "@antelopejs/interface-dms/auth/password";
 
 /** Longest current password accepted for verification; bounds hashing work. */
 const MAX_CURRENT_PASSWORD_LENGTH = 1024;
@@ -11,7 +12,12 @@ const MAX_EMAIL_LENGTH = 320;
  * e-mail, typed again.
  */
 export const accountDeletionSchema = z.object({
-  password: z.string().min(1).max(MAX_CURRENT_PASSWORD_LENGTH).optional(),
+  password: z
+    .string()
+    .min(1)
+    .max(MAX_CURRENT_PASSWORD_LENGTH)
+    .transform(normalizePassword)
+    .optional(),
   confirmation: z.string().min(1).max(MAX_EMAIL_LENGTH),
 });
 

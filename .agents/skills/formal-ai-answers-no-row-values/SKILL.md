@@ -10,7 +10,7 @@ The AI that drives the builder reads tool answers, and they end up at its provid
 Verification here is a generated-input test of the real code, not a hand model: no model checker runs on this TypeScript, and the property is about what the tools answer, not about an order of steps.
 
 - `packages/dms/src/test/formal/ai-answers-no-row-values.test.ts` holds the property.
-- `packages/dms/src/test/formal/helpers/schema-arbitrary.ts` turns a tool's own `inputSchema` into a fast-check arbitrary: every required property, each optional one when drawn, strings drawn from the project's real refs, paths, columns and names or invented, and a free-form position holding any JSON value. A tool that changes its schema changes what is generated.
+- `packages/dms/src/test/formal/helpers/schema-arbitrary.ts` turns a tool's own `inputSchema` into a fast-check arbitrary: every required property, each optional one when drawn, strings drawn from the project's real refs, paths, columns and names or invented, free keys beside an object's named ones when its schema allows them, and a free-form position holding any JSON value. A tool that changes its schema changes what is generated.
 - `packages/dms/src/test/formal/helpers/mapped-project.ts` connects the `erp` database, analyses it, maps `erp.orders` and keeps that state to restore after each write.
 - `packages/dms/src/test/unit/builder/helpers/row-values-database.ts` holds the canaries (`ROW_VALUES`: `zq_paid`, `JPY`, `4471.5`, `1987-03-14`, `2031-07`...) in the profile of the connected database, shared with `tool-row-values.test.ts`.
 - `packages/dms/src/test/formal/helpers/verify-reports.ts` generates `page_verify` reports whose every quoting place holds a canary.
@@ -24,7 +24,7 @@ Verification here is a generated-input test of the real code, not a hand model: 
 | `page_verify answers a report of a page no value of a row, whatever the page quoted` | `redactVerifyReport` leaves no canary of a generated report, which quotes them in targets, details, console text, request URLs, sources and notes. | The page check quotes what a page showed. |
 | `names every tool of the registry as driven here or driven apart` | `page_verify`, which needs a browser, is the only tool driven through its answer function. | A tool skips the check. |
 
-A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 17 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
+A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 20 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
 
 ## Run it
 

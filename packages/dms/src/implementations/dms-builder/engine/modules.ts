@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { TypecheckError } from "@antelopejs/interface-dms-builder";
 import {
   Node,
   type ObjectLiteralExpression,
@@ -285,4 +286,35 @@ export function moduleMismatch(
   return owner && owner.root !== target.root
     ? `${what} lives in module "${owner.id}", not "${module}"; a module can only use its own declarations`
     : undefined;
+}
+
+/**
+ * The relative imports of `file` that reach into another module's sources. The builder's shared
+ * project sets no `rootDir`, so they typecheck here, while a module compiles and loads only its own
+ * sources: the project's build fails with TS6059, or the module fails at startup.
+ */
+export function foreignImports(file: SourceFile): TypecheckError[] {
+  const own = moduleOfFile(file.getFilePath());
+  return [...file.getImportDeclarations(), ...file.getExportDeclarations()]
+    .filter((declaration) => declaration.isModuleSpecifierRelative())
+    .flatMap((declaration) => {
+      const target = declaration.getModuleSpecifierSourceFile();
+      const owner = target && moduleOfFile(target.getFilePath());
+      if (!own || !owner || owner.root === own.root) {
+        return [];
+      }
+      return [
+        {
+          file: file.getFilePath(),
+          line: declaration.getStartLineNumber(),
+          message: `"${declaration.getModuleSpecifierValue()}" belongs to module "${owner.id}" and ${moduleName(own)} cannot import it: a module compiles and loads only its own sources. Write it in module "${owner.id}": create the page or resource with \`module: "${owner.id}"\` and, for a page, a category that module declares or a built-in one such as \`pages\`.`,
+        },
+      ];
+    });
+}
+
+function moduleName(module: ModuleRoot): string {
+  return module.isProject
+    ? "the project's own module"
+    : `module "${module.id}"`;
 }
