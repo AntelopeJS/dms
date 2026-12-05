@@ -132,6 +132,7 @@ interface MenuItem extends Partial<
   Record<(typeof PASSED_ATTRIBUTES)[number], string>
 > {
   label?: string;
+  slot?: string;
   type?: string;
   checked?: boolean;
   disabled?: boolean;
@@ -185,7 +186,7 @@ export const UDropdownMenu: FunctionalComponent<{
             }
           },
         },
-        item.label,
+        slots[`${item.slot ?? "item"}-label`]?.({ item }) ?? item.label,
       ),
     ),
   ]);

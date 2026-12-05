@@ -20,6 +20,8 @@ export interface ComponentsProject {
   placesOf: (name: string) => CompositionPlace[];
   /** The other mockups that use a composition, the open one left out. */
   elsewhereOf: (name: string) => MockupUses[];
+  /** How many places of every mockup use a composition. */
+  usedOf: (composition: ProjectComposition) => number;
   selected: Readonly<Ref<string | undefined>>;
   select: (name: string) => void;
   sketches: Readonly<Ref<readonly MockupSketch[]>>;

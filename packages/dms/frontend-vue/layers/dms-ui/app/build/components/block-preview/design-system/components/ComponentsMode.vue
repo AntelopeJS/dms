@@ -7,13 +7,24 @@ import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsag
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import { useDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import { useForcedStates } from "../../../../composables/block-preview/useForcedStates";
-import { COMPOSITIONS_CARD } from "../../../../composables/block-preview/useComponentsCanvas";
+import {
+  COMPOSITIONS_CARD,
+  selectionCard,
+  selectionOfCard,
+} from "../../../../composables/block-preview/useComponentsCanvas";
 import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGoTo";
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
 import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
-import { usedElsewhere } from "../../../../utils/projectCompositions";
+import { useOutlineFold } from "../../../../composables/block-preview/useOutlineFold";
+import { useQuickJumpKey } from "../../../../composables/block-preview/useQuickJumpKey";
+import { outlineComposition } from "../../../../utils/componentsOutline";
+import {
+  type ProjectComposition,
+  usedElsewhere,
+} from "../../../../utils/projectCompositions";
 import {
   cardUsages,
+  COMPONENT_CARDS,
   compositionChain,
   type ComponentCard,
 } from "../../../../utils/designComposition";
@@ -28,6 +39,8 @@ import {
 import MockupCanvasTools from "../../MockupCanvasTools.vue";
 import ComponentsCanvas from "./ComponentsCanvas.vue";
 import ComponentsInspector from "./ComponentsInspector.vue";
+import ComponentsOutline from "./ComponentsOutline.vue";
+import ComponentsQuickJump from "./ComponentsQuickJump.vue";
 
 /**
  * The Components mode: a canvas of cards by level, linked by composition,
@@ -78,18 +91,56 @@ const elsewhereOf = (name: string) => {
   );
   return composition ? usedElsewhere(composition, props.workbench.name) : [];
 };
+const toast = useToast();
+const { t } = useI18n();
+const usedOf = (composition: ProjectComposition): number =>
+  placesOf(composition.name).length +
+  elsewhereOf(composition.name).reduce((sum, entry) => sum + entry.places, 0);
+const isOutlineFolded = useOutlineFold();
+const isJumping = ref(false);
+const outlineCompositions = computed(() =>
+  compositions.list.value.map((entry) => outlineComposition(entry, usedOf)),
+);
+const jumpItems = computed(() => [
+  ...COMPONENT_CARDS.flatMap((card) =>
+    card.lane === "project"
+      ? []
+      : [
+          {
+            id: card.id,
+            label: t(`dms.mockup.design_system.card_${card.id}`),
+            kind: card.lane,
+          },
+        ],
+  ),
+  ...outlineCompositions.value.map((entry) => ({
+    ...entry,
+    kind: "composition",
+  })),
+]);
+const selectedCard = computed(() =>
+  canvas.selected.value ? selectionCard(canvas.selected.value) : undefined,
+);
+useQuickJumpKey(isOpen, () => {
+  isJumping.value = true;
+});
+
+/** Selects the card the quick jump chose and gives the canvas the keyboard, so the arrows walk on from it. */
+function jumpTo(id: string): void {
+  canvas.select(selectionOfCard(id));
+  canvasView.value?.focus();
+}
 provide(COMPONENTS_PROJECT, {
   compositions: compositions.list,
   placesOf,
   elsewhereOf,
+  usedOf,
   selected: computed(() => canvas.selected.value?.composition),
   select: (composition) =>
     canvas.select({ card: COMPOSITIONS_CARD, composition }),
   sketches: computed(() => (spec.value ? mockupSketches(spec.value) : [])),
   goTo,
 });
-const toast = useToast();
-const { t } = useI18n();
 const focused = computed(
   () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
 );
@@ -119,9 +170,20 @@ async function ask(request: AgentRequest): Promise<void> {
 
 <template>
   <div
-    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_20rem]"
+    class="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_20rem]"
     data-dms-components-mode
   >
+    <ComponentsOutline
+      v-model:collapsed="isOutlineFolded"
+      :compositions="outlineCompositions"
+      :selected="selectedCard"
+      @select="canvas.select(selectionOfCard($event))"
+    />
+    <ComponentsQuickJump
+      v-model:open="isJumping"
+      :items="jumpItems"
+      @select="jumpTo($event)"
+    />
     <div class="relative min-h-0 min-w-0">
       <ComponentsCanvas
         ref="canvasView"

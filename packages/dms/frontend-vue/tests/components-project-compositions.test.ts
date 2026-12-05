@@ -141,6 +141,8 @@ function project(list: readonly ProjectComposition[]) {
   return {
     compositions,
     placesOf: (name: string) => compositionPlaces(SHOP, name),
+    usedOf: (composition: ProjectComposition) =>
+      composition.usedIn.reduce((sum, entry) => sum + entry.places, 0),
     elsewhereOf: (name: string) =>
       compositions.value
         .find((entry) => entry.name === name)
