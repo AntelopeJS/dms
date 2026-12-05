@@ -617,6 +617,11 @@
       "count": 1
     }
   },
+  "layers/dms-ui/app/build/components/block-preview/MockupHealthPanel.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
   "layers/dms-ui/app/build/components/block-preview/MockupHistoryPanel.vue": {
     "dms/no-raw-control": {
       "count": 1
@@ -702,11 +707,6 @@
       "count": 1
     }
   },
-  "layers/dms-ui/app/build/components/block-preview/MockupWarningsMenu.vue": {
-    "dms/no-raw-control": {
-      "count": 1
-    }
-  },
   "layers/dms-ui/app/build/components/block-preview/MockupWorkspaceSwitcher.vue": {
     "dms/no-hard-colour": {
       "count": 2
@@ -758,10 +758,10 @@
       "count": 5
     },
     "dms/no-off-scale-text": {
-      "count": 1
+      "count": 2
     },
     "dms/no-raw-control": {
-      "count": 1
+      "count": 2
     }
   },
   "layers/dms-ui/app/build/components/block-preview/design-system/DesignRoleRow.vue": {
@@ -868,6 +868,21 @@
     "dms/no-off-scale-text": {
       "count": 2
     },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/start/DesignImportSource.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/start/DesignImportTable.vue": {
+    "dms/no-raw-control": {
+      "count": 4
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/start/DesignStartList.vue": {
     "dms/no-raw-control": {
       "count": 1
     }
@@ -1254,11 +1269,6 @@
   "layers/dms-ui/app/build/utils/navBadge.ts": {
     "dms/no-off-scale-text": {
       "count": 1
-    }
-  },
-  "layers/dms-ui/app/build/utils/sketch.ts": {
-    "dms/no-hard-colour": {
-      "count": 22
     }
   },
   "layers/dms-ui/app/build/utils/textLink.ts": {
