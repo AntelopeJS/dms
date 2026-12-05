@@ -91,7 +91,7 @@ function box(rect: PreviewRect) {
   };
 }
 
-/** Above the block, kept at its true size however much the frame is shrunk, and pulled left of the layer's edge so its last button stays on screen. */
+/** Above the block, kept at its true size however much the frame is shrunk, pulled left of the layer's edge so its last button stays on screen, and no wider than the layer is on screen, its label giving way. */
 const toolbarStyle = computed(() => {
   const rect = props.selected?.rect;
   if (!rect) return {};
@@ -100,6 +100,10 @@ const toolbarStyle = computed(() => {
     layerWidth.value > 0 ? Math.max(0, Math.min(rect.x, reach)) : rect.x;
   return {
     left: `${left}px`,
+    maxWidth:
+      layerWidth.value > 0
+        ? `${layerWidth.value * (props.scale || 1)}px`
+        : undefined,
     top: `${rect.y - TOOLBAR_GAP_PX}px`,
     transform: `translateY(-100%) scale(${1 / (props.scale || 1)})`,
     transformOrigin: "bottom left",

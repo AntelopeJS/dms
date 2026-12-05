@@ -128,7 +128,7 @@ const PROBLEM_ROW_UI = {
 /** The group's heading in the menu's own type, 11px sans-serif as written, not the uppercase mono of an eyebrow. */
 const PROBLEMS_HEADING_UI = {
   label:
-    "px-2 pt-1.5 pb-0.5 font-sans text-[11px] font-normal tracking-normal normal-case text-muted",
+    "gap-0 px-2 pt-1.5 pb-0.5 font-sans text-[11px] font-normal tracking-normal normal-case text-muted",
 } as const;
 
 function problemsGroup(): DropdownMenuItem[] {

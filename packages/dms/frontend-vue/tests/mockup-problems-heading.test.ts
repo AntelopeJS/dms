@@ -34,7 +34,12 @@ describe("the Problems heading of the menu", () => {
     const badge = viewer.host.querySelector("[data-dms-mockup-problems-badge]");
 
     expect(heading?.getAttribute("data-menu-label-class")?.split(" ")).toEqual(
-      expect.arrayContaining(["text-[11px]", "font-sans", "normal-case"]),
+      expect.arrayContaining([
+        "text-[11px]",
+        "font-sans",
+        "normal-case",
+        "gap-0",
+      ]),
     );
     expect(heading?.getAttribute("data-menu-label-class")).not.toMatch(
       /uppercase|font-mono|font-semibold/,

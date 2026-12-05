@@ -48,6 +48,9 @@ const CANVAS_WIDTH = 264;
 const LAYER_WIDTH = MOCKUP_WIDTHS.desktop;
 const SCALE = CANVAS_WIDTH / LAYER_WIDTH;
 const TOOLBAR_WIDTH = 170;
+/** What the toolbar lays out to when its label is long: wider than the canvas. */
+const WIDE_TOOLBAR_WIDTH = 290;
+let toolbarWidth = TOOLBAR_WIDTH;
 
 /** A resize observer that reports the size of what it observes as it starts, as the browser does. */
 class ObserveOnce {
@@ -64,10 +67,11 @@ class ObserveOnce {
 let viewer: MountedViewer;
 
 beforeEach(async () => {
+  toolbarWidth = TOOLBAR_WIDTH;
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
     configurable: true,
     get(this: HTMLElement) {
-      if (this.hasAttribute("data-dms-mockup-toolbar")) return TOOLBAR_WIDTH;
+      if (this.hasAttribute("data-dms-mockup-toolbar")) return toolbarWidth;
       return this.hasAttribute("data-dms-mockup-overlay") ? LAYER_WIDTH : 0;
     },
   });
@@ -85,16 +89,18 @@ afterEach(() => {
 });
 
 /** The left of the toolbar of the block selected at `x`, as the editor draws it over a page 400px wide. */
-async function toolbarLeft(x: number): Promise<number> {
+async function toolbarOver(x: number): Promise<HTMLElement | null> {
   await viewer.say({ type: "select", path: "block-0" });
   await viewer.say({
     type: "layout",
     blocks: [{ path: "block-0", rect: { x, y: 100, width: 100, height: 60 } }],
   });
   await flush();
-  const toolbar = viewer.host.querySelector<HTMLElement>(
-    "[data-dms-mockup-toolbar]",
-  );
+  return viewer.host.querySelector<HTMLElement>("[data-dms-mockup-toolbar]");
+}
+
+async function toolbarLeft(x: number): Promise<number> {
+  const toolbar = await toolbarOver(x);
   return Number.parseFloat(toolbar?.style.left ?? "NaN");
 }
 
@@ -108,5 +114,14 @@ describe("the toolbar of the selected block", () => {
   it("stays over the block's own left edge where it fits (fails when every toolbar is pushed to the right edge or the left one)", async () => {
     expect(await toolbarLeft(120)).toBe(120);
     expect(await toolbarLeft(0)).toBe(0);
+  });
+
+  it("is held to the canvas's width, at the canvas's left edge, when it lays out wider than the canvas (fails when a long label pushes the Delete button past a 264px canvas)", async () => {
+    toolbarWidth = WIDE_TOOLBAR_WIDTH;
+
+    const toolbar = await toolbarOver(1000);
+
+    expect(toolbar?.style.maxWidth).toBe(`${CANVAS_WIDTH}px`);
+    expect(toolbar?.style.left).toBe("0px");
   });
 });

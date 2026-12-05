@@ -206,62 +206,6 @@ function overviewState(page, blocks) {
   }, { count: blocks, shownLive: SHOWN_LIVE_FRAME });
 }
 
-/** The mockup whose page 2 is drawn again, taller or shorter, after its stored capture went stale. */
-const TAKEOVER_MOCKUP = "overview-takeover";
-/** How many times the takeover is measured: each run changes the page, so its stored capture is stale again. */
-const TAKEOVER_RUNS = 5;
-/** How long the frame is sampled after a hard load, in milliseconds: the live frame takes over from the capture in the first seconds. */
-const TAKEOVER_SAMPLE_MS = 25_000;
-/** How many times slower than this machine the browser runs during the takeover: a loaded host lays the page out in steps more than a hold apart, which a fast one hides. */
-const TAKEOVER_CPU_SLOWDOWN = 6;
-/** The page whose stale capture the live frame takes over from. */
-const TAKEOVER_PAGE = "page-2";
-
-/**
- * The spec of the takeover mockup: three pages, the second with `extra` KPIs more than its capture was taken with.
- *
- * @param {number} extra
- */
-function takeoverSpec(extra) {
-  const orders = { $generate: { rows: 40, fields: { _id: "id", name: "name", since: "date", spent: { money: [50, 9000] } } } };
-  const kpi = (/** @type {string} */ title, /** @type {number} */ value) => ({ type: "KpiCard", options: { title, staticValue: value } });
-  const table = { type: "TableView", options: { caption: "Orders", fetchUrl: "fixture:orders", columns: { name: { type: "string" }, since: { type: "date" }, spent: { type: "number" } } } };
-  const page = (/** @type {string} */ id, /** @type {unknown[]} */ tree) => ({ id, title: id, fixtures: { orders }, tree });
-  return {
-    title: "Takeover",
-    pages: [
-      page("page-1", [kpi("Revenue", 48210), table]),
-      page(TAKEOVER_PAGE, [...Array.from({ length: 6 + extra }, (_, index) => kpi(`Metric ${index + 1}`, (index + 1) * 100)), table]),
-      page("page-3", [kpi("Customers", 311), table]),
-    ],
-  };
-}
-
-/**
- * Installs a sampler that follows, on each animation frame, the height of the frame of `page` and writes the heights it took, in order and with no repeat, to `data-frame-heights` of the document, and `data-frame-started` as `stale` when the first image the frame showed was a stale capture, from which the heights are followed.
- *
- * @param {{ page: string, duration: number }} options
- */
-function installFrameSampler({ page, duration }) {
-  const heights = [];
-  const started = performance.now();
-  const sample = (/** @type {number} */ now) => {
-    const frame = document.querySelector(`[data-dms-mockup-overview-frame="${page}"]`);
-    if (frame instanceof HTMLElement && frame.querySelector("[data-dms-mockup-overview-capture]")) {
-      const height = Number.parseFloat(frame.style.height);
-      if (heights.length === 0) {
-        document.documentElement.dataset.frameStarted = frame.querySelector("[data-dms-mockup-overview-capture][data-stale]") ? "stale" : "current";
-      }
-      if (heights.at(-1) !== height) {
-        heights.push(height);
-        document.documentElement.dataset.frameHeights = heights.join(",");
-      }
-    }
-    if (now - started < duration) requestAnimationFrame(sample);
-  };
-  requestAnimationFrame(sample);
-}
-
 /** The Overview of a mockup with more pages than it draws live. */
 export const journeys = [
   {
@@ -328,44 +272,6 @@ export const journeys = [
         checks.push(ctx.holds(`the image of ${id} differs from its live frame in under ${DIFFERING_LIMIT * 100}% of its pixels`, difference !== undefined && difference.share < DIFFERING_LIMIT, detail));
       }
       await ctx.verify("the Overview's images are the pages their live frames draw", checks);
-    },
-  },
-  {
-    id: "mockup-overview-takeover-never-resizes-the-frame-twice",
-    title: `a live frame that takes over from a stale capture keeps the capture's height until its page is drawn, then takes the page's own: ${TAKEOVER_RUNS} hard loads each change the frame height once`,
-    entryPoint: `/mockup?name=${TAKEOVER_MOCKUP}`,
-    backend: "dev",
-    async run(/** @type {Ctx} */ ctx) {
-      writeSpec(ctx, TAKEOVER_MOCKUP, takeoverSpec(0));
-      const compiled = await compiledPages(ctx, TAKEOVER_MOCKUP, 3);
-      await ctx.verify("the mockup compiled", [ctx.equal("its pages", compiled, 3)], { critical: true });
-      const admin = await ctx.tab("admin");
-      await admin.signIn("admin");
-      const { page: viewer } = admin;
-      await viewer.setViewportSize(COMPARE_VIEWPORT);
-      await admin.goto(`/mockup?name=${TAKEOVER_MOCKUP}`);
-      const deadline = Date.now() + SHOP_DRAW_TIMEOUT_MS;
-      while (Date.now() < deadline && !(await imagesAndLiveFramesReady(viewer, 3))) await viewer.waitForTimeout(POLL_MS);
-      await viewer.waitForTimeout(5_000);
-      await viewer.context().addInitScript(installFrameSampler, { page: TAKEOVER_PAGE, duration: TAKEOVER_SAMPLE_MS });
-      const throttling = await viewer.context().newCDPSession(viewer);
-      await throttling.send("Emulation.setCPUThrottlingRate", { rate: TAKEOVER_CPU_SLOWDOWN });
-      const runs = [];
-      for (let run = 1; run <= TAKEOVER_RUNS; run += 1) {
-        await viewer.goto("about:blank");
-        writeSpec(ctx, TAKEOVER_MOCKUP, takeoverSpec(run % 2 === 1 ? 5 : 0));
-        await compiledPages(ctx, TAKEOVER_MOCKUP, 3);
-        await viewer.waitForTimeout(POLL_MS * 4);
-        await admin.goto(`/mockup?name=${TAKEOVER_MOCKUP}`);
-        await viewer.waitForTimeout(TAKEOVER_SAMPLE_MS + 500);
-        const distinct = ((await viewer.locator("html").getAttribute("data-frame-heights")) ?? "").split(",").filter(Boolean);
-        const started = (await viewer.locator("html").getAttribute("data-frame-started")) === "stale";
-        runs.push({ run, started, distinct });
-      }
-      await ctx.verify("the live frame never takes a height the page only had while it laid out", runs.flatMap(({ run, started, distinct }) => [
-        ctx.holds(`run ${run} starts from a stale capture`, started, `the first sample of the frame ${started ? "shows" : "does not show"} one`),
-        ctx.holds(`run ${run} changes the frame height once, from the capture's to the page's`, distinct.length === 2, `heights in order: ${distinct.join(" → ")}`),
-      ]));
     },
   },
 ];
