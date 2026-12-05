@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import SegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
+import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
@@ -56,16 +57,19 @@ describe("DmsSegmentedControl", () => {
 
     expect(
       segments.map((segment) => {
-        const dot = segment.firstElementChild;
+        const dot = defined(segment.querySelector("[data-dot]"));
+        const label = segment.textContent?.trim() ?? "";
         return [
-          dot?.getAttribute("data-dot"),
-          dot?.getAttribute("data-active"),
-          segment.textContent?.trim(),
+          dot.getAttribute("data-dot"),
+          dot.getAttribute("data-active"),
+          label,
+          segment.innerHTML.indexOf("data-dot") <
+            segment.innerHTML.indexOf(label),
         ];
       }),
     ).toEqual([
-      ["en", "false", "English"],
-      ["fr", "true", "Français"],
+      ["en", "false", "English", true],
+      ["fr", "true", "Français", true],
     ]);
   });
 });

@@ -79,7 +79,8 @@ function mount({ table = {}, row = {}, thead = false, thClass }: GridMount) {
       setup: () => () =>
         h(GridTable, table, {
           thead: thead
-            ? () => h("tr", [h("th", { class: thClass }, "Name")])
+            ? () =>
+                h("tr", [h("th", { class: thClass }, "Name"), h("th", "Size")])
             : undefined,
           tbody: () => h("tr", row, [h("td", "photo.png")]),
         }),
@@ -180,13 +181,19 @@ describe("DmsGridTable", () => {
     expect(table.classList.contains("text-md")).toBe(false);
   });
 
-  it("lets a caller's alignment and weight on a header cell win over its own", async () => {
+  it("starts a header cell semibold at the start, and lets a caller's alignment and weight on it win", async () => {
     const host = mount({ thead: true, thClass: "text-end font-normal" });
-    const th = defined(host.querySelector("th"));
-    await applyTailwind([defined(host.querySelector("thead")), th]);
+    const [styled, plain] = [...host.querySelectorAll("th")].map(defined);
+    await applyTailwind([defined(host.querySelector("thead")), styled]);
 
-    expect(getComputedStyle(th).textAlign).toBe("end");
-    expect(getComputedStyle(th).fontWeight).toBe("var(--font-weight-normal)");
+    expect(getComputedStyle(plain).textAlign).toBe("start");
+    expect(getComputedStyle(plain).fontWeight).toBe(
+      "var(--font-weight-semibold)",
+    );
+    expect(getComputedStyle(styled).textAlign).toBe("end");
+    expect(getComputedStyle(styled).fontWeight).toBe(
+      "var(--font-weight-normal)",
+    );
   });
 
   it("styles its head and body through ui.gridTable", () => {

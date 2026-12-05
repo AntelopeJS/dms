@@ -22,7 +22,11 @@ interface SegItem {
 }
 
 interface SegmentedSlots {
-  /** Before a segment's icon and label: a status dot or a flag. */
+  /**
+   * Before a segment's icon and label: a status dot or a flag. The segment's
+   * accessible name is its `ariaLabel` or its label, so a slot that carries
+   * meaning, such as a status, says it in the item's `ariaLabel` too.
+   */
   leading?: (props: { item: SegItem; active: boolean }) => ReturnType<Slot>;
 }
 
