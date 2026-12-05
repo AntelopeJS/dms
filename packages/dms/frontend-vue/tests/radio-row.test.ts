@@ -6,7 +6,11 @@ import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
-function mount(initial: string | undefined, disabledValue?: string) {
+function mount(
+  initial: string | undefined,
+  disabledValue?: string,
+  takesPick = true,
+) {
   const model = ref(initial);
   const host = document.createElement("div");
   document.body.append(host);
@@ -20,7 +24,7 @@ function mount(initial: string | undefined, disabledValue?: string) {
               key: value,
               modelValue: model.value,
               "onUpdate:modelValue": (next: string | number | undefined) => {
-                model.value = String(next);
+                if (takesPick) model.value = String(next);
               },
               name: "group",
               value,
@@ -75,6 +79,15 @@ describe("DmsRadioRow", () => {
     expect(defined(labels()[0]).classList.contains("border-primary")).toBe(
       false,
     );
+  });
+
+  it("keeps the native checked state on the model when the parent refuses the pick", async () => {
+    const { model, inputs } = mount("a", undefined, false);
+    defined(inputs()[1]).click();
+    await nextTick();
+
+    expect(model.value).toBe("a");
+    expect(inputs().map((input) => input.checked)).toEqual([true, false]);
   });
 
   it("wraps a visually hidden radio the keyboard reaches", () => {
