@@ -38,7 +38,9 @@ const TablesAnswer = z.object({
   tables: z.array(
     z.object({
       id: z.string(),
-      columns: z.array(z.object({ field: z.string() })),
+      columns: z.array(
+        z.object({ field: z.string(), type: z.string().optional() }),
+      ),
     }),
   ),
 });
@@ -50,6 +52,24 @@ const LoadSummary = z.looseObject({
   isPartial: z.boolean(),
 });
 const Computed = z.object({ result: z.json() });
+const LoadAnswer = z.strictObject({
+  name: z.string(),
+  rowCount: z.number(),
+  total: z.number(),
+  isPartial: z.boolean(),
+  columns: z.array(
+    z.strictObject({
+      field: z.string(),
+      type: z.string().optional(),
+      valueTypes: z.array(z.string()),
+    }),
+  ),
+});
+const SALE_VALUES = SALES_A.flatMap((sale) => [
+  sale.label,
+  String(sale.amount),
+  String(sale.costPrice),
+]);
 
 interface People {
   ownerA: Person;
@@ -96,7 +116,7 @@ async function salesTables(token: string) {
 }
 
 function rowsOf(token: string, page: string, table: string) {
-  return callTool(token, "data_read_rows", { page, table, limit: 100 });
+  return callTool(token, "data_read_rows", { page, table });
 }
 
 async function readLabels(token: string): Promise<string[]> {
@@ -260,6 +280,31 @@ describe("[integration] data tools on /dms/mcp compute over the rows a session l
       byLabel: Object.fromEntries(SALES_A.map((s) => [s.label, s.amount])),
       total: SALES_A.reduce((sum, sale) => sum + sale.amount, 0),
     });
+  });
+
+  it("answers a load its counts and typed columns, and no value of a row", async () => {
+    const token = await memberTokenOf((await seeded()).ownerA);
+    const { page, tables } = await salesTables(token);
+    const loaded = await callTool(
+      token,
+      "data_load",
+      { name: "shape", page, table: tables[0]?.id ?? "" },
+      "load-shape",
+    );
+    expect(loaded.isError, loaded.text).to.equal(false);
+    const answer = LoadAnswer.parse(loaded.body);
+    expect(answer.rowCount).to.equal(SALES_A.length);
+    const declared = new Map(
+      (tables[0]?.columns ?? []).map((column) => [column.field, column.type]),
+    );
+    expect(answer.columns).to.deep.equal([
+      { field: "label", type: declared.get("label"), valueTypes: ["string"] },
+      { field: "amount", type: declared.get("amount"), valueTypes: ["number"] },
+      { field: "_id", valueTypes: ["string"] },
+    ]);
+    for (const value of SALE_VALUES) {
+      expect(loaded.text, `data_load answered ${value}`).to.not.include(value);
+    }
   });
 
   it("loads nothing for a member whose role does not list the table", async () => {

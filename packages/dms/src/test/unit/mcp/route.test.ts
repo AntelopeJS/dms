@@ -9,6 +9,7 @@ import {
   serveMcpSession,
 } from "../../../mcp/route";
 import { defineTool, textResult } from "../../../mcp/tool";
+import { captureWarnings } from "../../helpers/logging";
 import { requestContextFixture } from "../../helpers/request-context";
 
 const LOOPBACK = "127.0.0.1";
@@ -227,12 +228,35 @@ describe("[unit] mcp route member origin", () => {
 
     it("reads the socket when mcp.backendUrl is not on this machine", () => {
       getConfig().mcp = { backendUrl: "https://dms.example.com" };
-      expect(receivingOrigin(requestOn("10.0.0.4", 80))).to.equal(
-        "http://10.0.0.4:80",
-      );
-      expect(receivingOrigin(requestContextFixture().rawRequest)).to.equal(
-        undefined,
-      );
+      const warnings = captureWarnings();
+      try {
+        expect(receivingOrigin(requestOn("10.0.0.4", 80))).to.equal(
+          "http://10.0.0.4:80",
+        );
+        expect(receivingOrigin(requestContextFixture().rawRequest)).to.equal(
+          undefined,
+        );
+      } finally {
+        warnings.restore();
+      }
+    });
+
+    it("warns once per value that it ignores an mcp.backendUrl not on this machine, and never for a loopback one", () => {
+      const warnings = captureWarnings();
+      try {
+        getConfig().mcp = { backendUrl: "http://127.0.0.1:5999" };
+        receivingOrigin(requestOn("10.0.0.4", 80));
+        expect(warnings.messages).to.deep.equal([]);
+        getConfig().mcp = { backendUrl: "https://ignored-once.example.com" };
+        receivingOrigin(requestOn("10.0.0.4", 80));
+        receivingOrigin(requestOn("10.0.0.4", 80));
+        expect(warnings.messages).to.have.length(1);
+        expect(warnings.messages[0]).to.contain(
+          "mcp.backendUrl (https://ignored-once.example.com) is not on this machine",
+        );
+      } finally {
+        warnings.restore();
+      }
     });
   });
 });

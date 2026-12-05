@@ -32,6 +32,19 @@ export function isReservedDatasetName(name: string): boolean {
   );
 }
 
+/** The query of one page of rows, from `offset`, at most `limit` rows. */
+export type RowsQuery = (offset: number, limit: number) => URLSearchParams;
+
+/**
+ * Where a dataset's rows were read from, so the member's access to them can be
+ * checked again before a script reads them.
+ */
+export interface DatasetSource {
+  page: string;
+  table: string;
+  query: RowsQuery;
+}
+
 /** Rows and bytes of JSON, as a cap, a budget, or what datasets hold. */
 export interface DatasetSize {
   rows: number;
@@ -41,6 +54,7 @@ export interface DatasetSize {
 interface PooledDataset {
   owner: SessionDatasets;
   name: string;
+  source: DatasetSource;
   /** The rows as one JSON array, as the sandbox reads them. */
   json: string;
   size: DatasetSize;
@@ -91,10 +105,17 @@ export function createDatasetPool(
 export interface SessionDatasets {
   /** The rows and bytes a dataset named `name` may hold, were it loaded again. */
   room(name: string): DatasetSize;
-  /** Stores `rows` under `name`, cut to the room left; returns how many it kept. */
-  put(name: string, rows: readonly DataRow[]): number;
+  /**
+   * Stores `rows`, read from `source`, under `name`, cut to the room left;
+   * returns how many it kept.
+   */
+  put(name: string, rows: readonly DataRow[], source: DatasetSource): number;
   /** Each dataset still held as one JSON array, marked as just used. */
   all(): ReadonlyMap<string, string>;
+  /** Where each dataset still held was read from. */
+  sources(): ReadonlyMap<string, DatasetSource>;
+  /** Drops the datasets named, without naming them as evicted. */
+  drop(names: readonly string[]): void;
   /** Datasets evicted since they were loaded. */
   evicted(): string[];
   /** Whether the session holds any dataset. */
@@ -177,12 +198,18 @@ export function createSessionDatasets(
         bytes: Math.max(0, cap.bytes - held.bytes),
       };
     },
-    put(name, rows) {
+    put(name, rows, source) {
       const { json, size } = serialized(rows, datasets.room(name));
       pool.entries = pool.entries.filter(
         (entry) => entry.owner !== datasets || entry.name !== name,
       );
-      const entry: PooledDataset = { owner: datasets, name, json, size };
+      const entry: PooledDataset = {
+        owner: datasets,
+        name,
+        source,
+        json,
+        size,
+      };
       evictFor(pool, size, entry);
       pool.entries.push(entry);
       evicted.splice(0, evicted.length, ...evicted.filter((n) => n !== name));
@@ -195,6 +222,12 @@ export function createSessionDatasets(
         ...held,
       ];
       return new Map(held.map((entry) => [entry.name, entry.json]));
+    },
+    sources: () => new Map(mine().map((entry) => [entry.name, entry.source])),
+    drop(names) {
+      pool.entries = pool.entries.filter(
+        (entry) => entry.owner !== datasets || !names.includes(entry.name),
+      );
     },
     evicted: () => evicted,
     holdsAny: () => pool.entries.some((entry) => entry.owner === datasets),

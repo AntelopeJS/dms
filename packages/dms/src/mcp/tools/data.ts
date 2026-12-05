@@ -2,34 +2,35 @@ import { z } from "zod";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {
+  canStillRead,
   describePage,
   findTable,
   listPages,
   readRows,
-  type RowsQuery,
 } from "../data/catalog";
 import {
   COMPUTE_MEMORY_BYTES,
   COMPUTE_RESULT_CHARS,
   COMPUTE_TIMEOUT_MS,
   DATA_COMPUTE_TOOL_NAME,
-  DATA_DEFAULT_LIMIT,
   DATA_DESCRIBE_PAGE_TOOL_NAME,
   DATA_LIST_PAGES_TOOL_NAME,
   DATA_LOAD_TOOL_NAME,
   DATA_READ_ROWS_TOOL_NAME,
   DATA_ROW_CAP,
   DATASET_NAME_PATTERN,
-  DATASET_SAMPLE_ROWS,
   DATASET_SESSION_BYTE_CAP,
   DATASET_SESSION_IDLE_MS,
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
+  DATASETS_REVOKED_MESSAGE,
 } from "../data/constants";
 import {
   createDatasetRegistry,
+  type DatasetSource,
   type DataRow,
   isReservedDatasetName,
+  type RowsQuery,
   type SessionDatasets,
 } from "../data/datasets";
 import type { DataPage, DataTable } from "../data/layouts";
@@ -134,19 +135,34 @@ interface RowsAnswer {
   isPartial: boolean;
 }
 
+/**
+ * A loaded dataset's column: its field, the DMS type its table declares for
+ * it, and the JSON types its loaded values hold.
+ */
+interface LoadedColumn {
+  field: string;
+  type?: string;
+  valueTypes: JsonType[];
+}
+
+/** What data_load answers: the dataset's shape, and none of its values. */
 interface LoadAnswer {
   name: string;
   rowCount: number;
   total: number;
   isPartial: boolean;
-  columns: string[];
-  samples: DataRow[];
+  columns: LoadedColumn[];
 }
 
-interface ComputeAnswer {
-  result: JsonValue;
+/** The datasets a run could not read, and why. */
+interface DatasetNotices {
   evicted?: string[];
+  revoked?: string[];
   warning?: string;
+}
+
+interface ComputeAnswer extends DatasetNotices {
+  result: JsonValue;
 }
 
 /** What a data tool answers, as JSON whose `undefined` fields are left out. */
@@ -234,12 +250,47 @@ function describedTable({
   };
 }
 
-function columnsOf(rows: readonly DataRow[]): string[] {
-  const fields = new Set<string>();
+/** The JSON types a loaded value is told apart by, tried in order; anything else is an `object`. */
+const JSON_TYPES = [
+  ["null", z.null()],
+  ["array", z.array(z.unknown())],
+  ["string", z.string()],
+  ["number", z.number()],
+  ["boolean", z.boolean()],
+] as const;
+
+type JsonType = (typeof JSON_TYPES)[number][0] | "object";
+
+function jsonTypeOf(value: JsonValue): JsonType {
+  const found = JSON_TYPES.find(
+    ([, schema]) => schema.safeParse(value).success,
+  );
+  return found === undefined ? "object" : found[0];
+}
+
+/**
+ * The columns of a loaded dataset: the table's listed columns, then any other
+ * field its rows hold, each with the JSON types of its values. Never a value.
+ */
+function columnsOf(table: DataTable, rows: readonly DataRow[]): LoadedColumn[] {
+  const valueTypes = new Map<string, Set<JsonType>>(
+    table.columns.map((column) => [column.field, new Set()]),
+  );
   for (const row of rows) {
-    for (const field of Object.keys(row)) fields.add(field);
+    for (const [field, value] of Object.entries(row)) {
+      const types = valueTypes.get(field) ?? new Set();
+      types.add(jsonTypeOf(value));
+      valueTypes.set(field, types);
+    }
   }
-  return [...fields];
+  const declared = new Map(
+    table.columns.map((column) => [column.field, column.type]),
+  );
+  return [...valueTypes].map(([field, types]) => ({
+    field,
+    type: declared.get(field),
+    valueTypes: [...types].sort(),
+  }));
 }
 
 /** The datasets of the caller's MCP session, kept apart from every other member's. */
@@ -252,6 +303,41 @@ function datasetsOf(
       SESSION_KEY_SEPARATOR,
     ),
   );
+}
+
+/**
+ * Drops the datasets whose rows the member may no longer read, as the DMS
+ * answers now: their role, page or membership changed since they were loaded.
+ * Answers their names.
+ */
+async function dropRevoked(
+  reader: MemberReader,
+  datasets: SessionDatasets,
+): Promise<string[]> {
+  const revoked: string[] = [];
+  for (const [name, source] of datasets.sources()) {
+    if (!(await canStillRead(reader, source))) revoked.push(name);
+  }
+  datasets.drop(revoked);
+  return revoked;
+}
+
+function noticesOf(
+  evicted: readonly string[],
+  revoked: readonly string[],
+): DatasetNotices {
+  const notices: DatasetNotices = {};
+  const warnings: string[] = [];
+  if (evicted.length > 0) {
+    notices.evicted = [...evicted];
+    warnings.push(`${DATASETS_EVICTED_MESSAGE} ${evicted.join(", ")}`);
+  }
+  if (revoked.length > 0) {
+    notices.revoked = [...revoked];
+    warnings.push(`${DATASETS_REVOKED_MESSAGE} ${revoked.join(", ")}`);
+  }
+  if (warnings.length > 0) notices.warning = warnings.join(" ");
+  return notices;
 }
 
 const listPagesTool = defineTool({
@@ -291,7 +377,7 @@ const describePageTool = defineTool({
 const readRowsTool = defineTool({
   name: DATA_READ_ROWS_TOOL_NAME,
   title: "Read table rows",
-  description: `Shows a few rows of one table, exactly as the member sees them on that page: only its columns, and only the rows the member may list. Use it to look at examples, never to count, sum or average: load the rows with ${DATA_LOAD_TOOL_NAME} and compute with ${DATA_COMPUTE_TOOL_NAME} instead. Filter with \`filters\` ({ field, mode, value } using a mode the column accepts), search with \`search\`, sort on a sortable column; a filter, search or sort the table does not serve is refused. On a table with \`hasArchive\`, \`archived: "archived"\` reads the archived rows instead of the active ones. Up to ${DATA_ROW_CAP} rows per call, paged from \`offset\`; \`total\` is the number of matching rows.`,
+  description: `Shows the member rows they asked to see, exactly as the member sees them on that page: only its columns, and only the rows the member may list. Every row it returns leaves the DMS for the AI provider: call it only when the user asks to see specific rows, never to explore a table, look at examples, count, sum or average. For anything computed, load the rows with ${DATA_LOAD_TOOL_NAME} and compute with ${DATA_COMPUTE_TOOL_NAME} instead; ${DATA_DESCRIBE_PAGE_TOOL_NAME} and ${DATA_LOAD_TOOL_NAME} already give a table's columns and types. Filter with \`filters\` ({ field, mode, value } using a mode the column accepts), search with \`search\`, sort on a sortable column; a filter, search or sort the table does not serve is refused. On a table with \`hasArchive\`, \`archived: "archived"\` reads the archived rows instead of the active ones. Up to ${DATA_ROW_CAP} rows per call, paged from \`offset\`; \`total\` is the number of matching rows.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -303,7 +389,7 @@ const readRowsTool = defineTool({
     asMember(member, async (reader) => {
       const table = await findTable(reader, args.page, args.table);
       const start = args.offset ?? 0;
-      const wanted = Math.min(args.limit ?? DATA_DEFAULT_LIMIT, DATA_ROW_CAP);
+      const wanted = Math.min(args.limit ?? DATA_ROW_CAP, DATA_ROW_CAP);
       const read = await readRows(reader, table, rowsQuery(args), {
         start,
         wanted,
@@ -320,7 +406,7 @@ const readRowsTool = defineTool({
 const loadTool = defineTool({
   name: DATA_LOAD_TOOL_NAME,
   title: "Load a dataset",
-  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows are not shown: the answer gives the row count, the matching \`total\`, the column fields and at most ${DATASET_SAMPLE_ROWS} sample rows. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
+  description: `Loads the rows of one table, exactly as ${DATA_READ_ROWS_TOOL_NAME} reads them, into a dataset named \`name\` that ${DATA_COMPUTE_TOOL_NAME} scripts can use; loading a name again replaces that dataset. Filter, search, sort and pick \`archived\` rows as in ${DATA_READ_ROWS_TOOL_NAME}; \`limit\` caps the rows loaded. The rows stay in the DMS and are never shown: the answer gives the row count, the matching \`total\`, and each column's field, its DMS \`type\` and the JSON \`valueTypes\` its values hold, which is what a ${DATA_COMPUTE_TOOL_NAME} script needs. This session's datasets hold at most ${DATASET_SESSION_ROW_CAP} rows and ${megabytes(DATASET_SESSION_BYTE_CAP)} MB of JSON together; they are dropped after ${DATASET_SESSION_IDLE_MS / MILLISECONDS_PER_MINUTE} minutes unused, and a dataset unused for a while may be dropped sooner to free memory: a script then fails naming it, and it must be loaded again. When \`isPartial\` is true the dataset does not hold every matching row: say what the answer covers, or narrow the load.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -344,15 +430,19 @@ const loadTool = defineTool({
         start: 0,
         wanted,
       });
-      const rowCount = datasets.put(args.name, read.rows);
+      const source: DatasetSource = {
+        page: args.page,
+        table: args.table,
+        query: rowsQuery(args),
+      };
+      const rowCount = datasets.put(args.name, read.rows, source);
       const kept = read.rows.slice(0, rowCount);
       return {
         name: args.name,
         rowCount,
         total: read.total,
         isPartial: rowCount < read.total,
-        columns: columnsOf(kept),
-        samples: kept.slice(0, DATASET_SAMPLE_ROWS),
+        columns: columnsOf(table, kept),
       };
     }),
 });
@@ -360,7 +450,7 @@ const loadTool = defineTool({
 const computeTool = defineTool({
   name: DATA_COMPUTE_TOOL_NAME,
   title: "Compute over datasets",
-  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, so aggregate rather than return rows. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it.`,
+  description: `Runs JavaScript over the datasets loaded with ${DATA_LOAD_TOOL_NAME} and returns its result. \`code\` is the body of an async function: end it with \`return <value>\`; the value is returned as JSON, at most ${COMPUTE_RESULT_CHARS} characters, and leaves the DMS for the AI provider. Return the answer itself: an aggregate (a count, a sum, a grouping, a top few), or only the rows the user asked to see. Never return a whole dataset, nor rows to read or explore yourself: compute what you need in the script. Each dataset is a global array of plain row objects under its name, and \`datasets\` maps every name to its array; each run starts from a fresh copy. Pure computation only: no network, files, modules, timers or console. Limits: ${COMPUTE_TIMEOUT_MS / 1000} s, ${COMPUTE_MEMORY_BYTES / 1024 / 1024} MB. Never paste data into the script: load it.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -372,24 +462,17 @@ const computeTool = defineTool({
       ),
   }),
   run: ({ code }, sessionId, _client, member) =>
-    asMember(member, async (_reader, caller) => {
+    asMember(member, async (reader, caller) => {
       const datasets = datasetsOf(caller, sessionId);
+      const revoked = await dropRevoked(reader, datasets);
       const outcome = await runDataScript(datasets.all(), code);
-      const evicted = datasets.evicted();
-      if (outcome.ok) {
-        return evicted.length === 0
-          ? { result: outcome.value }
-          : {
-              result: outcome.value,
-              evicted: [...evicted],
-              warning: DATASETS_EVICTED_MESSAGE,
-            };
-      }
+      const notices = noticesOf(datasets.evicted(), revoked);
+      if (outcome.ok) return { result: outcome.value, ...notices };
       return failure(
         "script_failed",
-        evicted.length === 0
+        notices.warning === undefined
           ? outcome.error
-          : `${outcome.error} ${DATASETS_EVICTED_MESSAGE} ${evicted.join(", ")}`,
+          : `${outcome.error} ${notices.warning}`,
       );
     }),
 });

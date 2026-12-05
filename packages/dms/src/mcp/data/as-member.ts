@@ -7,7 +7,6 @@ import { DATA_FETCH_TIMEOUT_MS } from "./constants";
 import { DataRefusal } from "./refusal";
 
 const HTTP_BAD_REQUEST = 400;
-const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_GATEWAY_TIMEOUT = 504;
 
@@ -38,17 +37,8 @@ export interface MemberClient extends MemberReader {
  * member's, bound to their sign-in session, and signed as the agent's, with
  * the member token's id and client, so every write it makes is recorded as
  * the agent's.
- *
- * @throws DataRefusal 401 when the member token is bound to no session
  */
 function memberAccessToken(member: McpMember): string {
-  if (member.sessionId === undefined) {
-    throw new DataRefusal(
-      HTTP_UNAUTHORIZED,
-      "no_session",
-      "This member token is bound to no sign-in session, so it cannot read data as the member.",
-    );
-  }
   return generateMemberAccessToken(member).token;
 }
 

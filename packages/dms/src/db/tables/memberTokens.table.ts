@@ -34,7 +34,10 @@ export class MemberToken extends Table {
   @Field("date")
   declare expiresAt: Date;
 
-  /** The sign-in session the token ends with, when it is bound to one. */
+  /**
+   * The sign-in session the token ends with. Every token issued is bound to
+   * one; the verifier refuses a row without it.
+   */
   @Field("string") declare sessionId?: string;
 
   @Field("date") declare createdAt: Date;
