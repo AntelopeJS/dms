@@ -4,6 +4,8 @@ import {
   type DesignSource,
   dmsDefaultDesign,
   parseDesign,
+  generatePalette,
+  parseCssColor,
 } from "@antelopejs/dms-design";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Component, createSSRApp, defineComponent, h } from "vue";
@@ -67,6 +69,13 @@ function srgbToken(hex: string) {
   };
 }
 
+/** A complete role palette, as the compiler requires, around the brand's terracotta. */
+const TERRACOTTA = Object.fromEntries(
+  Object.entries(generatePalette(defined(parseCssColor("#e07a4f"))).steps).map(
+    ([step, $value]) => [step, { $type: "color", $value }],
+  ),
+);
+
 const BRANDED_FILES = new Map([
   [
     "theme.json",
@@ -87,7 +96,11 @@ const BRANDED_FILES = new Map([
     "base.tokens.json",
     JSON.stringify({
       color: {
-        terracotta: { 400: srgbToken("#e07a4f"), 950: srgbToken("#2a1006") },
+        terracotta: {
+          ...TERRACOTTA,
+          400: srgbToken("#e07a4f"),
+          950: srgbToken("#2a1006"),
+        },
       },
       ui: { "text-toned": srgbToken("#5c3a2e") },
     }),
