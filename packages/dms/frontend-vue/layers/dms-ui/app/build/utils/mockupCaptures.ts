@@ -7,6 +7,7 @@ import type {
   PreviewNavigation,
   PreviewVariables,
 } from "./blockPreviewMessages";
+import type { PreviewTheme } from "./blockPreview";
 import { parseBlockRects } from "./blockPreviewRects";
 import { isObjectValue } from "./json";
 import type { MockupPageState } from "./mockup";
@@ -45,11 +46,12 @@ const CAPTURE_VERSION = 1;
  * it, minus the sidebar, of the route of its fixture batch, which holds the
  * digest of the rows it draws, of whether it reads real data, of the
  * language it is drawn in: its own, else `locale`, the viewer's, which the
- * frame follows when the page names none, and of the CSS variables it is
- * drawn with. Another page changing, or the pages' order or titles, leaves
- * the key as it was; changing the page itself, its theme or locale, its
- * fixtures, Real data, the viewer's language for a page that names none, or
- * the variables, does not. It is short, and made of letters, digits and
+ * frame follows when the page names none, of the CSS variables it is drawn
+ * with, and of the canvas's `scheme`, for a page that names no theme.
+ * Another page changing, or the pages' order or titles, leaves the key as it
+ * was; changing the page itself, its theme or locale, its fixtures, Real
+ * data, the viewer's language for a page that names none, the variables or
+ * the scheme, does not. It is short, and made of letters, digits and
  * dashes, so the server keeps it as the name of what its image was drawn from.
  */
 export function captureKey(
@@ -57,13 +59,19 @@ export function captureKey(
   realData: boolean,
   locale: string,
   variables: PreviewVariables,
+  scheme: PreviewTheme,
 ): string {
   return `c${CAPTURE_VERSION}-${textDigest(
     JSON.stringify([
       realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupPageRender(page, mockupDataTree(page, realData), NO_NAVIGATION),
+      mockupPageRender(
+        page,
+        mockupDataTree(page, realData),
+        NO_NAVIGATION,
+        scheme,
+      ),
       variables,
     ]),
   )}`;

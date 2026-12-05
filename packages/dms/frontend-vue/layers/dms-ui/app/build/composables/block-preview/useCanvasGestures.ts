@@ -1,4 +1,11 @@
-import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type Ref,
+} from "vue";
 import { dotGridStyle } from "../../utils/dotGrid";
 import {
   ARROW_PAN_FAST_PX,

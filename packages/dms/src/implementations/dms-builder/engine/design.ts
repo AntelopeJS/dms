@@ -85,11 +85,13 @@ function escapePointerToken(token: string): string {
   return token.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
-function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
+export function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
   return { ok: false, error: { code: "invalid_config", issues } };
 }
 
-function designIssues(issues: readonly DesignIssue[]): ValidationIssue[] {
+export function designIssues(
+  issues: readonly DesignIssue[],
+): ValidationIssue[] {
   return issues.map(({ file, path: at, message }) => ({
     pointer: issuePointer(file, at),
     message,
@@ -100,7 +102,7 @@ function fileProblem({ file, message }: FileProblem): OpResult<never> {
   return invalidConfig([{ pointer: issuePointer(file, undefined), message }]);
 }
 
-function compileOver(
+export function compileOver(
   dms: DmsDefaultDesign,
   project: () => DesignSource | undefined,
 ): CompiledDesign | readonly DesignIssue[] {
@@ -116,13 +118,13 @@ function compileOver(
   }
 }
 
-function isCompiled(
+export function isCompiled(
   compiled: CompiledDesign | readonly DesignIssue[],
 ): compiled is CompiledDesign {
   return !Array.isArray(compiled);
 }
 
-function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
+export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   return {
     colors: { ...compiled.uiColors },
     inputRoles: { ...compiled.inputRoles },
@@ -202,7 +204,7 @@ function updateIssues(update: DesignUpdate): ValidationIssue[] {
   }));
 }
 
-function updatedDocument(
+export function updatedDocument(
   document: DesignDocument,
   update: DesignUpdate,
 ): DesignDocument {
@@ -223,7 +225,7 @@ function updatedDocument(
   return updated;
 }
 
-function parseTexts(
+export function parseTexts(
   texts: ReadonlyMap<string, string | null>,
 ): DesignSource | undefined {
   return parseDesign((file) => texts.get(file) ?? undefined);
@@ -304,7 +306,7 @@ interface OpenDesign {
   document: DesignDocument;
 }
 
-function openForUpdate(
+export function openForUpdate(
   directory: string,
   update: DesignUpdate,
   opts: MutationOpts | undefined,

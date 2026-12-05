@@ -11,6 +11,7 @@ import type {
   PreviewBlockRect,
   PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
@@ -86,6 +87,8 @@ interface OverviewOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   /** The CSS variables the live frames draw with. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /** The overview of every page of the mockup: where each frame sits, where the camera looks, and which frames are drawn live. Live frames neither change page nor are captured while its camera is moving. */

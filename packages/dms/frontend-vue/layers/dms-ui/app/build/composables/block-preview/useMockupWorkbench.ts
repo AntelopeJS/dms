@@ -1,9 +1,13 @@
-import { computed, ref, shallowRef } from "vue";
+import { watchDebounced } from "@vueuse/core";
+import { computed, onMounted, ref, shallowRef, type Ref } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
+import type { DesignScheme } from "../../utils/designSystem";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import type { MockupMode } from "../../utils/mockupModes";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
+import { currentSketchScheme } from "../../utils/sketch";
+import { useDesignSystem } from "./useDesignSystem";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupDatabase } from "./useMockupDatabase";
 import { useMockupDocument } from "./useMockupDocument";
@@ -24,6 +28,14 @@ import { useMockupViewerExport } from "./useMockupViewerExport";
 import { useMockupViewerHandoff } from "./useMockupViewerHandoff";
 import { useMockupViewerPages } from "./useMockupViewerPages";
 import { useMockupViewerShortcuts } from "./useMockupViewerShortcuts";
+
+/**
+ * How long the previews wait for a change being made to settle before they
+ * are posted its variables, and the longest they wait during a drag: each
+ * post draws every live frame again and re-keys the Overview's captures.
+ */
+export const PREVIEW_POST_DEBOUNCE_MS = 60;
+export const PREVIEW_POST_MAX_WAIT_MS = 150;
 
 interface WorkbenchOptions {
   name: string;
@@ -125,9 +137,28 @@ function useWorkbenchMockup(options: WorkbenchOptions, onNotice: () => void) {
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
+/** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
+function useWorkbenchDesign() {
+  const { $authFetch } = useAuthFetch();
+  const appConfig = useDmsAppConfig();
+  const design = useDesignSystem({
+    authFetch: $authFetch,
+    logoUrl: (scheme) => appConfig.branding?.logo?.default[scheme],
+  });
+  const canvasScheme = ref<DesignScheme>("light");
+  onMounted(() => {
+    canvasScheme.value = currentSketchScheme();
+    design.load().catch(() => undefined);
+  });
+  return { mode: ref<MockupMode>("pages"), canvasScheme, design };
+}
+
+type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;
+
 function useWorkbenchEditing(
   options: WorkbenchOptions,
   mockup: WorkbenchMockup,
+  { design, canvasScheme }: WorkbenchDesign,
 ) {
   const { state, editor, requestedPage } = mockup;
   const selection = ref<string>();
@@ -156,6 +187,17 @@ function useWorkbenchEditing(
     holders: locks.holders,
   });
   const previewVariables = shallowRef<PreviewVariables>({});
+  watchDebounced(
+    design.previewVariables,
+    (variables) => {
+      if (
+        JSON.stringify(variables) !== JSON.stringify(previewVariables.value)
+      ) {
+        previewVariables.value = variables;
+      }
+    },
+    { debounce: PREVIEW_POST_DEBOUNCE_MS, maxWait: PREVIEW_POST_MAX_WAIT_MS },
+  );
   const overview = useMockupOverview({
     name: options.name,
     isOpen: mockup.isOverview,
@@ -166,6 +208,7 @@ function useWorkbenchEditing(
     isReadOnly: mockup.isReadOnly,
     state,
     variables: previewVariables,
+    scheme: canvasScheme,
   });
   return { locks, editing, overview, previewVariables };
 }
@@ -195,6 +238,7 @@ function workbenchNavigation(mockup: WorkbenchMockup, editable: boolean) {
 function useWorkbenchActivation(
   mockup: WorkbenchMockup,
   { overview, previewVariables }: WorkbenchEditing,
+  { canvasScheme }: WorkbenchDesign,
 ) {
   return useMockupViewerActivation({
     name: mockup.name,
@@ -207,20 +251,34 @@ function useWorkbenchActivation(
     isRequested: computed(() => mockup.requestedPage.value !== undefined),
     isSettled: overview.isSettled,
     variables: previewVariables,
+    scheme: canvasScheme,
   });
 }
 
-function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
+/** The editing panels show on the current spec's page view alone: the Overview, the DB explorer, Preview, a past version and a generated form page edit nothing. */
+function canEditPage(
+  mockup: WorkbenchMockup,
+  isPreviewing: Readonly<Ref<boolean>>,
+) {
+  return computed(
+    () =>
+      !!mockup.spec.value &&
+      !mockup.isReadOnly.value &&
+      !mockup.isOverview.value &&
+      !mockup.database.isOpen.value &&
+      !isPreviewing.value &&
+      !mockup.isVirtual.value,
+  );
+}
+
+function useWorkbenchCanvas(
+  mockup: WorkbenchMockup,
+  edits: WorkbenchEditing,
+  studio: WorkbenchDesign,
+) {
   const { editing, overview, previewVariables } = edits;
-  const {
-    spec,
-    history,
-    viewedPage,
-    isOverview,
-    isReadOnly,
-    isVirtual,
-    database,
-  } = mockup;
+  const { spec, history, viewedPage, isOverview, isReadOnly, database } =
+    mockup;
   const pins = useMockupPins({
     session: mockup.session,
     canvases: computed(() => {
@@ -250,15 +308,7 @@ function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
     focusCanvas: () => frame.focusCanvas(),
   });
 
-  const canEdit = computed(
-    () =>
-      !!spec.value &&
-      !isReadOnly.value &&
-      !isOverview.value &&
-      !database.isOpen.value &&
-      !isPreviewing.value &&
-      !isVirtual.value,
-  );
+  const canEdit = canEditPage(mockup, isPreviewing);
   const navigation = computed(() => workbenchNavigation(mockup, canEdit.value));
   const sections = useMockupSectionWrites({
     spec,
@@ -280,9 +330,10 @@ function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
     closePage: mockup.closePage,
     closeDatabase: database.close,
     fitPage: () => frame.pageZoom.fit(),
+    ...studio,
   });
 
-  const activation = useWorkbenchActivation(mockup, edits);
+  const activation = useWorkbenchActivation(mockup, edits, studio);
 
   const frame = useMockupPageFrame({
     name: mockup.name,
@@ -301,6 +352,7 @@ function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
     isStoreOpen: mockup.isStoreOpen,
     isPreviewing,
     variables: previewVariables,
+    scheme: studio.canvasScheme,
     openPage: mockup.openPage,
     onDrawn: activation.acknowledge,
     onPosted: activation.posted,
@@ -334,15 +386,16 @@ function useWorkbenchCanvas(mockup: WorkbenchMockup, edits: WorkbenchEditing) {
   };
 }
 
-/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, and what the Pages mode edits and draws. */
+/** Everything the mockup editor's top bar and modes read: the mockup's session and spec, the current mode, the project's design system, and what the Pages mode edits and draws. */
 export function useMockupWorkbench(options: WorkbenchOptions) {
+  const studio = useWorkbenchDesign();
   const mockup = useWorkbenchMockup(options, () => edits.editing.settle());
-  const edits = useWorkbenchEditing(options, mockup);
+  const edits = useWorkbenchEditing(options, mockup, studio);
   return {
-    mode: ref<MockupMode>("pages"),
+    ...studio,
     ...mockup,
     ...edits,
-    ...useWorkbenchCanvas(mockup, edits),
+    ...useWorkbenchCanvas(mockup, edits, studio),
   };
 }
 

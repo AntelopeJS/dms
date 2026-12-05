@@ -93,6 +93,12 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
       isOverview.value ? undefined : currentPage.value,
     ),
     isOverview,
+    /** Whether the canvas shows the empty state: the mockup has no page of its own (settings pages are the project's), and no settings page is asked for. */
+    isEmpty: computed(
+      () =>
+        !shown.value?.pages.length &&
+        !pages.value.some((page) => page.id === requestedPage.value),
+    ),
     /** The index of the current page in the spec. */
     pageIndex: computed(() =>
       editedIndex(options.spec.value, currentPage.value?.id),

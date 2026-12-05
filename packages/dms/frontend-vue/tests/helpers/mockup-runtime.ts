@@ -37,6 +37,7 @@ import type {
 import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupBlockType } from "../../layers/dms-ui/app/entries/utils/mockupCatalog";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
+import { type FakeDesign, fakeDesign } from "./mockup-design-backend";
 import { FakeLocks, type LockRequest } from "./mockup-locks-backend";
 import {
   FakePageCaptures,
@@ -48,6 +49,12 @@ import {
   type FakeRequest,
 } from "./mockup-notes-backend";
 import { MOCKUP_UI_STUBS } from "./mockup-ui-stubs";
+import DmsCardPanel from "../../layers/dms-ui/app/components/card/CardPanel.vue";
+import DmsSegmentedControl from "../../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
+import DmsStatusPill from "../../layers/dms-ui/app/components/status-pill/StatusPill.vue";
+
+/** The layer's public components the editor renders by their registered names, registered as the dashboard does. */
+const PUBLIC_COMPONENTS = { DmsCardPanel, DmsSegmentedControl, DmsStatusPill };
 
 export { annotation };
 
@@ -164,6 +171,7 @@ interface RuntimeOptions {
   blocks?: MockupBlockType[];
   /** The notes the fake backend starts with. */
   notes?: MockupAnnotation[];
+  design?: FakeDesign;
   /** What the fake backend holds of the mockup's page captures when the viewer is built. */
   captures?: FakePageCapturesOptions;
 }
@@ -180,6 +188,7 @@ type RaisedToast = Toast | (PresentApiErrorOptions & Pick<Toast, "color">);
 
 export interface MockupRuntime {
   authFetch: Mock<(url: string, init?: FakeRequest) => Promise<object>>;
+  design: FakeDesign;
   /** The notes the fake backend holds. */
   notes: MockupAnnotation[];
   /** `spec.json` as the fake backend holds it, its digest, and the viewer of an editor that wrote this very file. */
@@ -280,6 +289,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   };
   const lockTable = new FakeLocks();
   const captureUploads: CaptureUpload[] = [];
+  const design = options.design ?? fakeDesign();
   const pageCaptures = new FakePageCaptures(
     PAGE_CAPTURES_URL,
     options.captures,
@@ -290,6 +300,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       const answered = intercept(url, init);
       if (answered) return answered;
     }
+    if (url.startsWith("/api/mockup-design")) return design.answer(url, init);
     if (pageCaptures.handles(url)) return pageCaptures.answer(url, init);
     if (url === CAPTURE_URL && init?.method === "PUT") {
       captureUploads.push(uploadOf(init));
@@ -345,6 +356,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
     public: { dms: { baseURL: "http://backend/" } },
   }));
   vi.stubGlobal("useAuthFetch", () => ({ $authFetch: authFetch }));
+  vi.stubGlobal("useDmsAppConfig", () => ({ branding: {} }));
   const presentError: ApiErrorPresenter["presentError"] = (_error, init) =>
     toasts.push({ color: "error", ...init });
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
@@ -365,6 +377,7 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
   vi.stubGlobal("isDmsHydrating", () => false);
   return {
     authFetch,
+    design,
     notes,
     file,
     locks: lockTable.requests,
@@ -418,7 +431,10 @@ export async function mountViewer(): Promise<MountedViewer> {
   const host = document.createElement("div");
   document.body.append(host);
   const app: App = createApp(MockupViewer);
-  for (const [name, component] of Object.entries(MOCKUP_UI_STUBS)) {
+  for (const [name, component] of Object.entries({
+    ...PUBLIC_COMPONENTS,
+    ...MOCKUP_UI_STUBS,
+  })) {
     app.component(name, component);
   }
   app.mount(host);

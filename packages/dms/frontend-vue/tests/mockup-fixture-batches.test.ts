@@ -191,7 +191,7 @@ describe("the render a mockup page posts to its frame", () => {
   });
 
   it("carries the scope and the fixtures it is given, and names none when it is given none (fails when a render with no scope names one, or the fixtures are dropped)", () => {
-    const bare = mockupPageRender(state, state.tree, navigation);
+    const bare = mockupPageRender(state, state.tree, navigation, "light");
     const scope = mockupRenderScope("home", "acme", false, state.tree);
     const scoped = withRenderData(bare, { scope, fixtures: BATCH });
 
