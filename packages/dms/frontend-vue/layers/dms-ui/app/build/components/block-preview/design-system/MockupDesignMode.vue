@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, watch } from "vue";
+import { computed } from "vue";
+import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
-import type { DesignValues } from "../../../utils/designSystem";
 import { dotGridStyle } from "../../../utils/dotGrid";
-import {
-  schemeDeclarations,
-  selfContained,
-} from "../../../utils/schemeDeclarations";
 import {
   brandName,
   densityChoice,
@@ -30,17 +26,7 @@ const { design, canvasScheme } = props.workbench;
 const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
-const declarations = shallowRef<DesignValues>({ light: {}, dark: {} });
-const canvasValues = computed(
-  () => shown.value && selfContained(declarations.value, shown.value),
-);
-
-function scanStylesheets(): void {
-  declarations.value = schemeDeclarations(globalThis.document.styleSheets);
-}
-
-onMounted(scanStylesheets);
-watch(snapshot, () => nextTick(scanStylesheets));
+const { values: canvasValues } = useDesignSurface(props.workbench);
 /** The project's logo as the dashboard serves it, the dark one falling back to light; none while the DMS logo stands in. */
 const logos = computed(() => {
   const logo = appConfig.branding?.logo?.default;

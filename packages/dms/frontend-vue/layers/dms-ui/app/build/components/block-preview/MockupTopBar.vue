@@ -5,6 +5,7 @@ import type { MockupPanelSide } from "../../composables/block-preview/useMockupP
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import { MOCKUP_WIDTH_OPTIONS, type MockupWidth } from "../../utils/mockup";
+import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
@@ -18,7 +19,7 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
 };
 
 /** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. */
-type MockupView = "pages" | "database" | "design";
+type MockupView = "pages" | "database" | MockupMode;
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -71,15 +72,18 @@ const viewItems = computed(() => [
     value: "database" satisfies MockupView,
     disabled: !database.isAvailable.value,
   },
-  { label: t("dms.mockup.mode_design"), value: "design" satisfies MockupView },
+  ...MOCKUP_MODES.filter((value) => value !== "pages").map((value) => ({
+    label: t(`dms.mockup.mode_${value}`),
+    value: value satisfies MockupView,
+  })),
 ]);
 const view = computed<MockupView>({
   get: () => {
-    if (mode.value === "design") return "design";
+    if (mode.value !== "pages") return mode.value;
     return database.isOpen.value ? "database" : "pages";
   },
   set: (next) => {
-    mode.value = next === "design" ? "design" : "pages";
+    mode.value = next === "database" ? "pages" : next;
     if ((next === "database") !== database.isOpen.value) database.toggle();
   },
 });

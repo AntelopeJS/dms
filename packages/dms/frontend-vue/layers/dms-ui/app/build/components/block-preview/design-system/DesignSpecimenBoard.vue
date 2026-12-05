@@ -56,6 +56,7 @@ const radiusAndDensity = computed(() =>
     :class="{ dark: scheme === 'dark' }"
     :style="variables"
     :data-dms-design-board="scheme"
+    data-dms-design-surface
   >
     <header
       class="flex min-h-9 items-center gap-3"

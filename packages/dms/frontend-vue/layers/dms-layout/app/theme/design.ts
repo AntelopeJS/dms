@@ -1,3 +1,8 @@
+import { isNull, isObject } from "#dms-core/app/utils/type-check";
+import type {
+  ConfigRecord,
+  ConfigValue,
+} from "#dms-ui/app/entries/utils/atoms";
 import type {
   DmsBrandingLogo,
   DmsLogoSources,
@@ -23,6 +28,32 @@ export function designUiColors({ uiColors, inputRoles }: DmsDesign) {
     }
   }
   return colors;
+}
+
+const isList = (value: ConfigValue): value is readonly ConfigValue[] =>
+  Array.isArray(value);
+
+const recordOf = (value: ConfigValue): ConfigRecord =>
+  isObject(value) && !isNull(value) && !isList(value) ? value : {};
+
+/**
+ * The DMS's own themes of the keys the atom settings touch, with the
+ * settings' default variants over the DMS's.
+ */
+export function designUi(
+  dms: Readonly<Record<string, ConfigRecord>>,
+  { ui }: DmsDesign,
+): Record<string, ConfigRecord> {
+  const themes = new Map<string, ConfigRecord>();
+  for (const [key, added] of Object.entries(ui)) {
+    const own: ConfigRecord = Object.hasOwn(dms, key) ? dms[key] : {};
+    const defaults = recordOf(own.defaultVariants);
+    themes.set(key, {
+      ...own,
+      defaultVariants: { ...defaults, ...added.defaultVariants },
+    });
+  }
+  return Object.fromEntries(themes);
 }
 
 function withDarkFallback({ light, dark }: DmsDesignLogo): DmsLogoSources {

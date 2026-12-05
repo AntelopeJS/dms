@@ -42,7 +42,10 @@ it("lets Tailwind, which runs before it in the dashboard, compile the design's p
 it("gives a project without design/ the DMS default design system; a plugin that needs design/ fails it", async () => {
   const server = await serve();
   expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;");
-  expect(await loadDesign(server)).toEqual({
+  const { atoms, settingSteps, ...loaded } = await loadDesign(server);
+  expect(Object.keys(atoms)).toEqual(["button", "badge", "input", "card"]);
+  expect(settingSteps.radius).toContain("full");
+  expect(loaded).toEqual({
     uiColors: {
       primary: "dms",
       secondary: "violet",
@@ -53,9 +56,19 @@ it("gives a project without design/ the DMS default design system; a plugin that
       neutral: "neutral",
     },
     inputRoles: { assistant: "secondary" },
+    ui: {},
     brand: {},
     preview: true,
   });
+});
+
+it("styles the atoms a project tunes in design/theme.json by their markers, outside the editor's chrome, with no ui to merge; a plugin that drops components fails it", async () => {
+  design({}, { components: { button: { primary: { radius: "full" } } } });
+  const server = await serve();
+  expect((await loadDesign(server)).ui).toEqual({});
+  expect(await stylesheet(server)).toMatch(
+    /:is\(\.dms-atom--button, \[data-dms-atom~="button"\]\)\.dms-atom-color--primary:not\(\[data-dms-chrome\] \*\) \{\s*border-radius: calc\(infinity \* 1px\);/u,
+  );
 });
 
 it("exports the resolved light and dark values with the project's tokens; a plugin that exports the DMS default only fails it", async () => {

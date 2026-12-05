@@ -21,6 +21,7 @@ import {
   documentHolds,
   documentPatch,
   isEmptyPatch,
+  mergedPatch,
   patchOf,
 } from "../../utils/designSystemEdits";
 import { designAction } from "../../utils/designSystemLabels";
@@ -36,6 +37,7 @@ interface DesignEntry {
   change: DesignChange;
   forward: DesignPatch;
   inverse: DesignPatch;
+  gesture?: string;
 }
 
 interface DesignSystemOptions {
@@ -140,21 +142,26 @@ function inverseOf(
 }
 
 /**
- * What a change being made draws, before it is written: `previewSeed` asks
- * the dev server for the palette and the compile, the latest drag step only,
+ * What a change being made draws, before it is written: `previewSeed` and
+ * `preview` ask the dev server for the compile, the latest drag step only,
  * and `previewVariables` is what the page previews need over their
  * stylesheet to draw it, in both schemes, until `dms:design-changed` says
- * the stylesheet holds the written design.
+ * the stylesheet holds the written design. `shownCss` is the rules of the
+ * atom settings the design surfaces draw: the change's, else the design's.
  */
 function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
   const draft = shallowRef<DesignValues>();
+  const draftCss = shallowRef<string>();
   const drawn = shallowRef<DesignValues>();
   let generation = 0;
 
   const shown = computed(() => draft.value ?? snapshot.value?.values);
+  const shownCss = computed(
+    () => draftCss.value ?? snapshot.value?.componentsCss ?? "",
+  );
   const previewVariables = computed<PreviewVariables>(() => {
     if (!drawn.value || !shown.value) return {};
     const changed = changedValues(drawn.value, shown.value);
@@ -168,7 +175,10 @@ function useDesignDraft(
           .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
           .catch(() => undefined),
       );
-      if (answer?.ok && asked === generation) draft.value = answer.data.values;
+      if (answer?.ok && asked === generation) {
+        draft.value = answer.data.values;
+        draftCss.value = answer.data.componentsCss;
+      }
     },
   );
 
@@ -191,6 +201,14 @@ function useDesignDraft(
     });
   }
 
+  function preview(changes: readonly DesignChange[]): Promise<void> {
+    const asked = generation;
+    const patch = changes
+      .map(patchOf)
+      .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
+    return previewOne(() => Promise.resolve({ patch, asked }));
+  }
+
   function settle(): void {
     if (snapshot.value) drawn.value = snapshot.value.values;
   }
@@ -204,16 +222,27 @@ function useDesignDraft(
 
   return {
     shown,
+    shownCss,
     previewVariables,
     paletteOf,
     previewSeed,
+    preview,
     /** Drops what a change being made drew, and any preview still on its way. */
     drop: () => {
       generation += 1;
       draft.value = undefined;
+      draftCss.value = undefined;
     },
     /** The first values read are what the stylesheets hold. */
     loaded: (values: DesignValues) => (drawn.value ??= values),
+  };
+}
+
+function joinedEntry(first: DesignEntry, next: DesignEntry): DesignEntry {
+  return {
+    ...next,
+    forward: mergedPatch(first.forward, next.forward),
+    inverse: mergedPatch(next.inverse, first.inverse),
   };
 }
 
@@ -227,7 +256,12 @@ function useDesignHistory() {
     lastUndo: () => undoStack.value.at(-1),
     lastRedo: () => redoStack.value.at(-1),
     done: (entry: DesignEntry) => {
-      undoStack.value = [...undoStack.value, entry];
+      const last = undoStack.value.at(-1);
+      const joins =
+        entry.gesture !== undefined && last?.gesture === entry.gesture;
+      undoStack.value = joins
+        ? [...undoStack.value.slice(0, -1), joinedEntry(last, entry)]
+        : [...undoStack.value, entry];
       redoStack.value = [];
     },
     undone: (entry: DesignEntry) => {
@@ -330,12 +364,12 @@ export function useDesignSystem(options: DesignSystemOptions) {
     return writes;
   }
 
-  async function record(change: DesignChange): Promise<void> {
+  async function record(change: DesignChange, gesture?: string): Promise<void> {
     const patch = patchOf(change);
     const document = snapshot.value?.document;
     if (document && documentHolds(document, patch)) return;
     const entry = await write(change, patch, false);
-    if (entry) history.done(entry);
+    if (entry) history.done({ ...entry, gesture });
   }
 
   return {
@@ -344,14 +378,20 @@ export function useDesignSystem(options: DesignSystemOptions) {
     problem,
     last,
     shown: draft.shown,
+    shownCss: draft.shownCss,
     previewVariables: draft.previewVariables,
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     load,
     previewSeed: draft.previewSeed,
+    /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
+    preview: draft.preview,
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
+    /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
+    applyInGesture: (change: DesignChange, gesture: string) =>
+      queued(() => record(change, gesture)),
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
     applySeed: (hex: string) =>
       queued(async () => {

@@ -11,6 +11,7 @@ import {
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  COMPONENT_ATOMS,
   compileDesign,
   type CompiledDesign,
   type DesignEnvelope,
@@ -27,6 +28,7 @@ import {
   HOSTED_FONTS,
   leadingFontFamilies,
   readDesign,
+  SETTING_STEPS,
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { normalizePath, searchForWorkspaceRoot } from "vite";
@@ -272,6 +274,9 @@ function designModule(
   const design = objectCode([
     ["uiColors", JSON.stringify(compiled.uiColors)],
     ["inputRoles", JSON.stringify(compiled.inputRoles)],
+    ["ui", JSON.stringify(compiled.ui)],
+    ["atoms", JSON.stringify(Object.fromEntries(COMPONENT_ATOMS))],
+    ["settingSteps", JSON.stringify(SETTING_STEPS)],
     ["brand", brandCode],
     ["preview", JSON.stringify(mode.preview)],
   ]);
@@ -413,8 +418,10 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  *   `@theme reference` block that gives the design's palettes, fonts and text
  *   steps their utility classes, and the compiled CSS. Tailwind, which runs
  *   first, compiles them, and compiles again when that file changes on disk.
- * - `virtual:dms-design` exports `{ uiColors, inputRoles, brand, preview }` by
- *   default, the brand's logos as URLs (inlined as `data:` URLs in a watching
+ * - `virtual:dms-design` exports `{ uiColors, inputRoles, ui, atoms,
+ *   settingSteps, brand, preview }` by default, the atoms a design system
+ *   tunes and their steps for the editor, which runs no package code of its
+ *   own, the brand's logos as URLs (inlined as `data:` URLs in a watching
  *   build, whose files no server serves), and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
  * - The development server serves the files of `design/brand/` and

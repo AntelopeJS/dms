@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef, useTemplateRef } from "vue";
+import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
+import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
+import { useDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
+import { useForcedStates } from "../../../../composables/block-preview/useForcedStates";
+import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
+import {
+  cardUsages,
+  compositionChain,
+  type ComponentCard,
+} from "../../../../utils/designComposition";
+import {
+  type AtomUsage,
+  mockupAtomUsages,
+} from "../../../../utils/mockupAtomUsage";
+import MockupCanvasTools from "../../MockupCanvasTools.vue";
+import ComponentsCanvas from "./ComponentsCanvas.vue";
+import ComponentsInspector from "./ComponentsInspector.vue";
+
+/**
+ * The Components mode: a canvas of cards by level, linked by composition,
+ * and the inspector at the right, where the Design system mode has its own.
+ * Atoms are tuned in the inspector and every card made of them follows. The
+ * chain of the card hovered, on the canvas or in the inspector, else of the
+ * one selected, lights up both ways; while a choice of "Apply to" is
+ * hovered, what it would change is tinted instead, and the inspector offers
+ * to fit what is off screen.
+ */
+const props = defineProps<{ workbench: MockupWorkbench }>();
+const { components: canvas, design, spec } = props.workbench;
+const tuning = useComponentsDesign(design);
+useDesignSurface(props.workbench);
+useForcedStates();
+
+const hovered = ref<string>();
+const linkHovered = ref<string>();
+const reach = shallowRef<ReachTest>();
+const offscreen = ref(0);
+const canvasView =
+  useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
+const usages = computed((): readonly AtomUsage[] =>
+  spec.value ? mockupAtomUsages(spec.value) : [],
+);
+const focused = computed(
+  () => linkHovered.value ?? hovered.value ?? canvas.selected.value?.card,
+);
+const chain = computed(() =>
+  focused.value ? compositionChain(focused.value) : undefined,
+);
+
+function pagesOf(card: ComponentCard): number {
+  return new Set(cardUsages(card, usages.value).map((usage) => usage.page))
+    .size;
+}
+</script>
+
+<template>
+  <div
+    class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_20rem]"
+    data-dms-components-mode
+  >
+    <div class="relative min-h-0 min-w-0">
+      <ComponentsCanvas
+        ref="canvasView"
+        v-model:hovered="hovered"
+        v-model:offscreen="offscreen"
+        :canvas="canvas"
+        :chain="chain"
+        :focused="focused"
+        :pages-of="pagesOf"
+        :reach="reach"
+      />
+      <MockupCanvasTools :workbench="workbench" />
+    </div>
+    <ComponentsInspector
+      :tuning="tuning"
+      :selected="canvas.selected.value"
+      :usages="usages"
+      :offscreen="reach ? offscreen : 0"
+      @select="canvas.select($event)"
+      @preview="reach = $event"
+      @fit-reach="canvasView?.fitReach()"
+      @hover="linkHovered = $event"
+    />
+  </div>
+</template>

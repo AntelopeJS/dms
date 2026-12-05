@@ -11,6 +11,7 @@ import {
   useTemplateRef,
   watch,
   type App,
+  type Component,
   type Ref,
   type ShallowRef,
 } from "vue";
@@ -425,7 +426,9 @@ export async function flush(): Promise<void> {
  * The spy follows the preview's current window, because switching Real data
  * replaces the frame.
  */
-export async function mountViewer(): Promise<MountedViewer> {
+export async function mountViewer(
+  standIns: Readonly<Record<string, Component>> = {},
+): Promise<MountedViewer> {
   const { default: MockupViewer } =
     await import("../../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
   const host = document.createElement("div");
@@ -437,6 +440,8 @@ export async function mountViewer(): Promise<MountedViewer> {
   })) {
     app.component(name, component);
   }
+  for (const [name, component] of Object.entries(standIns))
+    app.component(name, component);
   app.mount(host);
   await flush();
   const posted: PreviewInboundMessage[] = [];

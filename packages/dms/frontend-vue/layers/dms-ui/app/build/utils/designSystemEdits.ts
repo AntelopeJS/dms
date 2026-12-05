@@ -1,3 +1,4 @@
+import type { AtomSettingKey, ComponentAtomName } from "@antelopejs/dms-design";
 import {
   type DesignDocument,
   type DesignJson,
@@ -41,6 +42,22 @@ export interface DesignPatch {
   uploads?: DesignUpload[];
 }
 
+/** One atom setting at a scope, a null value giving it back to its default. */
+export interface AtomChange {
+  kind: "atom";
+  atom: ComponentAtomName;
+  /** `*` for every instance, a role, or a role and a fill: `primary-solid`. */
+  scope: string;
+  key: AtomSettingKey;
+  value: string | null;
+}
+
+/** Several atom settings made by one gesture, written as one change. */
+interface AtomsChange {
+  kind: "atoms";
+  changes: readonly AtomChange[];
+}
+
 /** One change of the Design system inspector. */
 export type DesignChange =
   | { kind: "role"; role: DesignRole; palette: string }
@@ -57,6 +74,8 @@ export type DesignChange =
       value: DesignJson | null;
     }
   | { kind: "vision"; text: string | null }
+  | AtomChange
+  | AtomsChange
   | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null };
 
 const rem = (value: number): DesignJsonObject => ({
@@ -182,6 +201,18 @@ function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
 /** The merge patches that make `change`. */
 export function patchOf(change: DesignChange): DesignPatch {
   switch (change.kind) {
+    case "atom":
+      return {
+        theme: {
+          components: {
+            [change.atom]: { [change.scope]: { [change.key]: change.value } },
+          },
+        },
+      };
+    case "atoms":
+      return change.changes
+        .map(patchOf)
+        .reduce<DesignPatch>((all, next) => mergedPatch(all, next), {});
     case "role":
       return { theme: { roles: { [change.role]: change.palette } } };
     case "neutral":
@@ -336,4 +367,38 @@ export function documentHolds(
 /** Whether `patch` changes nothing. */
 export function isEmptyPatch(patch: DesignPatch): boolean {
   return Object.values(patch).every((value) => value === undefined);
+}
+
+function mergedJson(
+  under: DesignJson | undefined,
+  over: DesignJson | undefined,
+): DesignJson | undefined {
+  if (over === undefined) return under;
+  if (!isObject(under) || !isObject(over)) return over;
+  const merged: DesignJsonObject = { ...under };
+  for (const [key, value] of Object.entries(over)) {
+    const inner = mergedJson(under[key], value);
+    if (inner !== undefined) merged[key] = inner;
+  }
+  return merged;
+}
+
+/** `under` with `over` merged on top, key by key: what applying both merge patches in turn does. */
+export function mergedPatch(
+  under: DesignPatch,
+  over: DesignPatch,
+): DesignPatch {
+  const theme = mergedJson(under.theme, over.theme);
+  const tokens = Object.fromEntries(
+    TOKEN_FILES.flatMap((file) => {
+      const merged = mergedJson(under.tokens?.[file], over.tokens?.[file]);
+      return isObject(merged) ? [[file, merged]] : [];
+    }),
+  );
+  return {
+    ...under,
+    ...over,
+    theme: isObject(theme) ? theme : undefined,
+    tokens: Object.keys(tokens).length > 0 ? tokens : undefined,
+  };
 }

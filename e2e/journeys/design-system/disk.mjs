@@ -1,0 +1,40 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fieldOf } from "../../mcp-bridge.mjs";
+
+/**
+ * @param {string} root
+ * @param {string} path
+ * @param {string} key
+ */
+export function fieldOnDisk(root, path, key) {
+  const file = join(root, "design", path);
+  return existsSync(file) ? fieldOf(JSON.parse(readFileSync(file, "utf8")), key) : undefined;
+}
+
+
+/**
+ * Writes a design/ laid out as the builder writes it, whose only token is the radius unit, in both schemes.
+ *
+ * @param {string} root
+ * @param {number} rem
+ */
+export function writeRadius(root, rem) {
+  /** @param {string} path @param {unknown} value */
+  const write = (path, value) => {
+    const file = join(root, "design", path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+  };
+  write("theme.json", { resolver: "tokens/design.resolver.json" });
+  write("tokens/design.resolver.json", {
+    $schema: "https://www.designtokens.org/schemas/2025.10/resolver.json",
+    version: "2025.10",
+    sets: { base: { sources: [{ $ref: "base.tokens.json" }] } },
+    modifiers: { theme: { default: "light", contexts: { light: [{ $ref: "light.tokens.json" }], dark: [{ $ref: "dark.tokens.json" }] } } },
+    resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
+  });
+  write("tokens/base.tokens.json", { ui: { radius: { $type: "dimension", $value: { value: rem, unit: "rem" } } } });
+  write("tokens/light.tokens.json", {});
+  write("tokens/dark.tokens.json", {});
+}

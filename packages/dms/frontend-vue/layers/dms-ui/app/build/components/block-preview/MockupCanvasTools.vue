@@ -150,6 +150,7 @@ function fit(): void {
       "
       data-dms-canvas-toolbar
       data-dms-mockup-viewer-toolbar
+      data-dms-canvas-cover
     >
       <template v-for="(group, index) in groups" :key="index">
         <span
