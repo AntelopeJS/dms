@@ -233,6 +233,11 @@ function useDesignDraft(
       draft.value = undefined;
       draftCss.value = undefined;
     },
+    /** Draws `values` as a change being made, or drops it with none. */
+    show: (values: DesignValues | undefined) => {
+      generation += 1;
+      draft.value = values;
+    },
     /** The first values read are what the stylesheets hold. */
     loaded: (values: DesignValues) => (drawn.value ??= values),
   };
@@ -244,6 +249,16 @@ function joinedEntry(first: DesignEntry, next: DesignEntry): DesignEntry {
     forward: mergedPatch(first.forward, next.forward),
     inverse: mergedPatch(next.inverse, first.inverse),
   };
+}
+
+/** The change that writes `document` in place of the design `now` holds; with nothing held, it changes nothing. */
+function startChange(
+  now: DesignSnapshot | undefined,
+  start: string,
+  document: DesignDocument,
+): DesignChange {
+  const patch = now?.document ? documentPatch(now.document, document) : {};
+  return { kind: "start", start, patch };
 }
 
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
@@ -387,6 +402,8 @@ export function useDesignSystem(options: DesignSystemOptions) {
     previewSeed: draft.previewSeed,
     /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
     preview: draft.preview,
+    /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
+    showDraft: draft.show,
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
@@ -399,6 +416,9 @@ export function useDesignSystem(options: DesignSystemOptions) {
         if (palette) await record({ kind: "seed", hex, palette });
         else fail(`${hex} is not a colour`);
       }),
+    /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
+    replace: (start: string, document: DesignDocument) =>
+      queued(() => record(startChange(snapshot.value, start, document))),
     undo: () =>
       queued(async () => {
         const entry = history.lastUndo();

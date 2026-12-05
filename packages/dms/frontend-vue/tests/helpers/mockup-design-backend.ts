@@ -30,6 +30,15 @@ const writeBody = z.object({
 /** One write, preview or palette request the editor sent the design routes, its body as parsed. */
 export type DesignWrite = z.infer<typeof writeBody>;
 
+const importBody = z.object({
+  format: z.string(),
+  files: z.array(z.object({ name: z.string(), text: z.string() })),
+  mapping: z.array(z.object({ row: z.string(), choice: z.string() })),
+});
+
+/** One import the editor asked the design routes to read, its body as parsed. */
+export type ImportRead = z.infer<typeof importBody>;
+
 /** The fake `/api/mockup-design` routes: a `design/` the writes merge into, and the values each role's palette gives. */
 export interface FakeDesign {
   document: DesignDocument;
@@ -38,6 +47,7 @@ export interface FakeDesign {
   previews: DesignWrite[];
   /** What the next writes answer instead of merging, as the builder refuses a change. */
   refusal?: { code: string; detail: string };
+  imports: ImportRead[];
   answer: (url: string, init?: { method?: string; body?: unknown }) => object;
 }
 
@@ -224,6 +234,86 @@ function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
   };
 }
 
+const IMPORTED_ROWS = [
+  { id: "--primary", value: "#8e51ff", confidence: 0 },
+  { id: "--background", value: "#ffffff", path: "ui.bg", confidence: 1 },
+  { id: "--card", value: "#fafafa", path: "ui.bg-elevated", confidence: 0.7 },
+  { id: "--chart-1", value: "#f54900", confidence: 0 },
+];
+
+/**
+ * What the import route answers for any source here: a primary colour
+ * that makes the primary role (violet), a background and a card surface,
+ * a chart colour with no place, a red palette and a leftover. A row mapped
+ * to `none` drops the primary role.
+ */
+function importAnswer(current: DesignDocument, read: ImportRead) {
+  const mapped = new Map(read.mapping.map(({ row, choice }) => [row, choice]));
+  const hasPrimary =
+    (mapped.get("--primary") ?? "role:primary") === "role:primary";
+  const literal = (css: string) => ({ kind: "literal", css });
+  const rows = [
+    ...IMPORTED_ROWS.map(({ id, value, path, confidence }) => {
+      const choice = mapped.get(id);
+      const target = choice?.startsWith("token:")
+        ? choice.slice(6)
+        : choice === undefined
+          ? path
+          : undefined;
+      return {
+        id,
+        type: "color",
+        values: { light: literal(value), dark: literal(value) },
+        target: target ? { kind: "token", path: target } : undefined,
+        confidence: choice === undefined ? confidence : 1,
+      };
+    }),
+    {
+      id: "--color-red-500",
+      type: "color",
+      values: { base: literal("#fb2c36") },
+      target: { kind: "palette", palette: "red", step: "500" },
+      confidence: 1,
+    },
+  ];
+  const theme = mergeGroup(
+    mergeGroup(current.theme, { roles: null }),
+    hasPrimary ? { roles: { primary: "violet" } } : {},
+  );
+  const imported: DesignDocument = {
+    theme,
+    tokens: { base: {}, light: {}, dark: {} },
+  };
+  return {
+    ok: true,
+    data: {
+      proposal: {
+        format: read.format,
+        vocabulary: "shadcn",
+        rows,
+        roles: hasPrimary
+          ? { primary: { kind: "color", row: "--primary", confidence: 1 } }
+          : {},
+        leftovers: [
+          {
+            source: "--font-weight",
+            kind: "type",
+            reason: "the type fontWeight: not one the DMS reads here",
+          },
+        ],
+      },
+      warnings: hasPrimary ? [{ kind: "no-dark" }] : [{ kind: "no-primary" }],
+      document: imported,
+      unwritten: ["ui.text"],
+      compiled: {
+        colors: Object.fromEntries(rolesOf(imported)),
+        values: fakeValues(imported),
+      },
+      targets: { color: ["ui.bg", "ui.bg-elevated", "ui.text"] },
+    },
+  };
+}
+
 function snapshotAnswer(design: FakeDesign) {
   return {
     ok: true,
@@ -260,7 +350,13 @@ export function fakeDesign(
     version: 1,
     writes: [],
     previews: [],
+    imports: [],
     answer: (url, init) => {
+      if (url === `${DESIGN_API}/import`) {
+        const read = importBody.parse(init?.body);
+        design.imports.push(read);
+        return importAnswer(design.document, read);
+      }
       const body = writeBody.parse(init?.body ?? {});
       if (url === `${DESIGN_API}/palette`) {
         const color = body.color ?? "#000000";

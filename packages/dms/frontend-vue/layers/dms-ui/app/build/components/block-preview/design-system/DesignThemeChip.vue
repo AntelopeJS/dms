@@ -4,16 +4,23 @@ import type { DesignSystem } from "../../../composables/block-preview/useDesignS
 import { DESIGN_SCHEMES, type DesignScheme } from "../../../utils/designSystem";
 import { brandName } from "../../../utils/designSystemView";
 import MockupShortcutTip from "../MockupShortcutTip.vue";
+import type { DesignStart } from "../../../utils/designImport";
 import DesignSeedField from "./DesignSeedField.vue";
+import DesignStartList from "./start/DesignStartList.vue";
 
 /**
  * The project's design system as one chip of the floating toolbar, "Aa" and
  * its name. Its popover keeps apart what this view alone sees, light or dark
  * for the canvas, from what it writes for every page of the project, the
- * primary colour, and leads to the Design system mode for the rest.
+ * primary colour, offers the starting points, and leads to the Design
+ * system mode for the rest.
  */
 const props = defineProps<{ design: DesignSystem; scheme: DesignScheme }>();
-const emit = defineEmits<{ open: []; scheme: [scheme: DesignScheme] }>();
+const emit = defineEmits<{
+  open: [];
+  scheme: [scheme: DesignScheme];
+  start: [start: DesignStart];
+}>();
 const { t } = useI18n();
 
 const isOpen = ref(false);
@@ -39,6 +46,11 @@ const schemeModel = computed({
 function openDesign(): void {
   isOpen.value = false;
   emit("open");
+}
+
+function pickStart(start: DesignStart): void {
+  isOpen.value = false;
+  emit("start", start);
 }
 </script>
 
@@ -102,6 +114,12 @@ function openDesign(): void {
             @preview="design.previewSeed"
             @commit="design.applySeed"
           />
+        </section>
+        <section class="-mx-2 flex flex-col gap-1">
+          <p class="text-muted px-2 text-xs font-medium">
+            {{ t("dms.mockup.design_system.starts_title") }}
+          </p>
+          <DesignStartList :disabled="!isEditable" @pick="pickStart" />
         </section>
         <UButton
           color="neutral"

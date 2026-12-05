@@ -1,6 +1,7 @@
 import { dmsDefaultDesign, type PublicVariable } from "@antelopejs/dms-design";
 import type {
   CompiledDesignValues,
+  DesignDocument,
   DesignUpdate,
   OpResult,
 } from "@antelopejs/interface-dms-builder";
@@ -16,12 +17,34 @@ import {
 } from "./design";
 import { designDirectory, documentTexts } from "./design-layout";
 
-/** What a design update would compile to, nothing written: the light and dark values, and the public variables. */
+/** What a design would compile to, nothing written: the palette of each role, the light and dark values, and the public variables. */
 export interface DesignPreview {
+  colors: CompiledDesignValues["colors"];
   values: CompiledDesignValues["values"];
   publicVariables: readonly PublicVariable[];
   /** The rules of the atom settings for the mockup editor's design surfaces. */
   componentsCss: string;
+}
+
+/** What `document` compiles to over the DMS default, nothing written. */
+export function previewDocument(
+  document: DesignDocument,
+): OpResult<DesignPreview> {
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    parseTexts(documentTexts(document)),
+  );
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  const { colors, values } = compiledValues(compiled);
+  return {
+    ok: true,
+    data: {
+      colors,
+      values,
+      publicVariables: compiled.publicVariables,
+      componentsCss: compiled.componentsCss,
+    },
+    changes: [],
+  };
 }
 
 /**
@@ -41,16 +64,5 @@ export function previewDesign(
   }
   const open = openForUpdate(directory, update, undefined);
   if ("ok" in open) return open;
-  const texts = documentTexts(updatedDocument(open.document, update));
-  const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
-  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  return {
-    ok: true,
-    data: {
-      values: compiledValues(compiled).values,
-      publicVariables: compiled.publicVariables,
-      componentsCss: compiled.componentsCss,
-    },
-    changes: [],
-  };
+  return previewDocument(updatedDocument(open.document, update));
 }

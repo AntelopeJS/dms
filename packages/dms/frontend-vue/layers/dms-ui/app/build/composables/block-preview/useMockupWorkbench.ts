@@ -6,6 +6,7 @@ import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
 import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { currentSketchScheme } from "../../utils/sketch";
+import { useDesignStart } from "./useDesignStart";
 import { useDesignSystem } from "./useDesignSystem";
 import { useMockupCatalog } from "./useMockupCatalog";
 import { useMockupDatabase } from "./useMockupDatabase";
@@ -148,7 +149,7 @@ function useWorkbenchMockup(
 
 type WorkbenchMockup = ReturnType<typeof useWorkbenchMockup>;
 
-/** The editor's mode, light or dark for its canvas alone, and the project's design system, which every mode reads. */
+/** The editor's mode, light or dark for its canvas alone, the project's design system, which every mode reads, and its start screen. */
 function useWorkbenchDesign(name: string, route: MockupRoutePage) {
   const { $authFetch } = useAuthFetch();
   const appConfig = useDmsAppConfig();
@@ -161,9 +162,10 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
     canvasScheme.value = currentSketchScheme();
     design.load().catch(() => undefined);
   });
+  const designStart = useDesignStart(design, $authFetch);
   const { mode, component, focus } = route;
   const components = useComponentsCanvas({ name, mode, component, focus });
-  return { mode, canvasScheme, design, components };
+  return { mode, canvasScheme, design, designStart, components };
 }
 
 type WorkbenchDesign = ReturnType<typeof useWorkbenchDesign>;

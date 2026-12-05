@@ -1,0 +1,301 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
+import { fakeDesign } from "./helpers/mockup-design-backend";
+import {
+  flush,
+  mockupState,
+  mountViewer,
+  stubMockupRuntime,
+  type MockupRuntime,
+  type MountedViewer,
+} from "./helpers/mockup-runtime";
+
+let runtime: MockupRuntime;
+let viewer: MountedViewer;
+
+const K = "dms.mockup.design_system";
+const find = (selector: string) =>
+  document.querySelector<HTMLElement>(selector);
+const findAll = (selector: string) => [
+  ...document.querySelectorAll<HTMLElement>(selector),
+];
+
+async function settle(): Promise<void> {
+  for (let round = 0; round < 5; round += 1) await flush();
+}
+
+async function waitPosts(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PREVIEW_POST_MAX_WAIT_MS));
+  await settle();
+}
+
+function sentVariables() {
+  return viewer.posted.filter((message) => message.type === "variables");
+}
+
+async function pickFromChip(start: string): Promise<void> {
+  find("[data-dms-design-chip]")?.click();
+  await settle();
+  find(
+    `[data-dms-design-chip-panel] [data-dms-design-start="${start}"]`,
+  )?.click();
+  await settle();
+}
+
+async function readPasted(text: string): Promise<void> {
+  const paste = find("textarea[data-dms-design-import-paste]");
+  if (!(paste instanceof HTMLTextAreaElement)) throw new Error("no paste box");
+  paste.value = text;
+  paste.dispatchEvent(new Event("input"));
+  await settle();
+  find("[data-dms-design-import-read]")?.click();
+  await settle();
+}
+
+async function openUnplaced(): Promise<void> {
+  const group = find("[data-dms-design-import-unplaced]");
+  if (!(group instanceof HTMLDetailsElement)) throw new Error("no group");
+  group.open = true;
+  group.dispatchEvent(new Event("toggle"));
+  await settle();
+}
+
+async function choose(row: string, choice: string): Promise<void> {
+  const select = find(
+    `[data-dms-design-import-row="${row}"] select[data-dms-design-import-choice]`,
+  );
+  if (!(select instanceof HTMLSelectElement)) throw new Error(`no ${row}`);
+  select.value = choice;
+  select.dispatchEvent(new Event("change"));
+  await settle();
+}
+
+function confidenceOf(row: string): string | null | undefined {
+  return find(
+    `[data-dms-design-import-row="${row}"] [data-dms-design-import-confidence]`,
+  )?.getAttribute("label");
+}
+
+function boardSide(): string | null | undefined {
+  return find("[data-dms-design-start-board]")?.getAttribute(
+    "data-dms-design-start-board",
+  );
+}
+
+async function mount(theme = {}): Promise<void> {
+  runtime = stubMockupRuntime({
+    design: fakeDesign({ theme, tokens: { base: {}, light: {}, dark: {} } }),
+  });
+  viewer = await mountViewer();
+  await viewer.publish("state", mockupState());
+  await viewer.say({ type: "ready" });
+  await settle();
+}
+
+afterEach(() => {
+  viewer.unmount();
+  vi.unstubAllGlobals();
+});
+
+describe("an import from the design system chip", () => {
+  beforeEach(() => mount());
+
+  it("shows the placed values first with their place and confidence, the values without a place in a group closed until opened, the palettes and what it left out, and writes nothing (fails when unplaced rows fill the table or the screen writes design/)", async () => {
+    await pickFromChip("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+
+    expect(runtime.design.imports).toEqual([
+      {
+        format: "tailwind",
+        files: [{ name: "pasted.css", text: ":root { --primary: #8e51ff; }" }],
+        mapping: [],
+      },
+    ]);
+    const rows = findAll("[data-dms-design-import-row]").map((row) =>
+      row.getAttribute("data-dms-design-import-row"),
+    );
+    expect(rows).toEqual(["--primary", "--background", "--card"]);
+    expect(
+      findAll("[data-dms-design-import-confidence]").map((badge) =>
+        badge.getAttribute("label"),
+      ),
+    ).toEqual([
+      `${K}.import_confidence_high`,
+      `${K}.import_confidence_high`,
+      `${K}.import_confidence_medium`,
+    ]);
+    expect(
+      find("[data-dms-design-import-unplaced] summary")?.textContent,
+    ).toContain(`${K}.import_unplaced`);
+    expect(find('[data-dms-design-import-row="--chart-1"]')).toBeNull();
+    await openUnplaced();
+    expect(confidenceOf("--chart-1")).toBe(`${K}.import_confidence_low`);
+    expect(find('[data-dms-design-import-palette="red"]')).not.toBeNull();
+    expect(
+      find("[data-dms-design-import-leftovers] summary")?.textContent,
+    ).toContain(`${K}.import_leftovers`);
+    expect(findAll("[data-dms-design-import-warnings] li")).toHaveLength(2);
+    expect(boardSide()).toBe("after");
+    expect(runtime.design.writes).toEqual([]);
+  });
+
+  it("sends each place the person picks back with the source, and forgets one set back to the import's own (fails when a pick is lost or the proposal is sent back as input)", async () => {
+    await pickFromChip("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+    await openUnplaced();
+
+    await choose("--chart-1", "token:ui.text");
+    expect(runtime.design.imports.at(-1)?.mapping).toEqual([
+      { row: "--chart-1", choice: "token:ui.text" },
+    ]);
+    expect(confidenceOf("--chart-1")).toBe(`${K}.import_confidence_yours`);
+
+    await choose("--primary", "none");
+    expect(runtime.design.imports.at(-1)?.mapping).toEqual([
+      { row: "--chart-1", choice: "token:ui.text" },
+      { row: "--primary", choice: "none" },
+    ]);
+    expect(runtime.design.imports.at(-1)).not.toHaveProperty("proposal");
+
+    await choose("--chart-1", "none");
+    expect(runtime.design.imports.at(-1)?.mapping).toEqual([
+      { row: "--primary", choice: "none" },
+    ]);
+  });
+
+  it("draws the after side in the page previews while it shows, and the design as it is on Before (fails when the previews never see the import, or keep it)", async () => {
+    await pickFromChip("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+    await waitPosts();
+
+    expect(sentVariables().at(-1)).toMatchObject({
+      variables: {
+        light: { "--ui-color-primary-500": "#8e51ff" },
+        dark: { "--ui-color-primary-500": "#8e51ff" },
+      },
+    });
+
+    find(
+      '[data-dms-design-start-side] [aria-label="dms.mockup.design_system.start_before"]',
+    )?.click();
+    await settle();
+    await waitPosts();
+
+    expect(boardSide()).toBe("before");
+    expect(sentVariables().at(-1)).toMatchObject({ variables: {} });
+  });
+
+  it("applies the import as one history entry, and one undo of the design history gives the design back (fails when Apply writes more than one entry)", async () => {
+    await pickFromChip("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+
+    find("[data-dms-design-start-apply]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.writes[0]).toMatchObject({
+      action:
+        "Design system mode: Start the design system from import-tailwind",
+      theme: { roles: { primary: "violet" } },
+      expectedVersion: "v1",
+    });
+    expect(runtime.design.document.theme).toEqual({
+      roles: { primary: "violet" },
+    });
+    expect(find("[data-dms-design-start-modal]")).toBeNull();
+
+    find(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    )?.click();
+    await settle();
+    find("[data-dms-mockup-undo]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(2);
+    expect(runtime.design.writes[1]?.action).toMatch(/^Undo: /);
+    expect(runtime.design.document.theme).toEqual({});
+  });
+
+  it("closes on Cancel with nothing written and the previews back on the design (fails when Cancel leaves the import drawn)", async () => {
+    await pickFromChip("import-tailwind");
+    await readPasted(":root { --primary: #8e51ff; }");
+
+    find("[data-dms-design-start-cancel]")?.click();
+    await settle();
+    await waitPosts();
+
+    expect(find("[data-dms-design-start-modal]")).toBeNull();
+    expect(runtime.design.writes).toEqual([]);
+    expect(sentVariables().at(-1)).toMatchObject({ variables: {} });
+  });
+});
+
+describe("the start screen in the editor chrome", () => {
+  beforeEach(() => mount());
+
+  it("marks the start screen and both lists of starting points as editor chrome, which they leave the editor root for (fails when a dialog or popover drawn outside the root is left unmarked)", async () => {
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+    expect(
+      find("[data-dms-design-chip-panel]")?.closest("[data-dms-chrome]"),
+    ).not.toBeNull();
+
+    find(
+      '[data-dms-mockup-mode-switch] [aria-label="dms.mockup.mode_design"]',
+    )?.click();
+    await settle();
+    find("[data-dms-design-starts-open]")?.click();
+    await settle();
+    const inspectorList = findAll("[data-dms-design-starts]").find(
+      (list) => list.closest("[data-dms-design-inspector]") !== null,
+    );
+    expect(inspectorList?.closest("[data-dms-chrome]")).not.toBeNull();
+
+    inspectorList
+      ?.querySelector<HTMLElement>('[data-dms-design-start="import-tailwind"]')
+      ?.click();
+    await settle();
+    expect(
+      find("[data-dms-design-start-modal]")?.closest("[data-dms-chrome]"),
+    ).not.toBeNull();
+  });
+});
+
+describe("a starting point", () => {
+  beforeEach(() =>
+    mount({ roles: { secondary: "rose" }, brand: { name: "Harbor" } }),
+  );
+
+  it("previews the DMS default, then writes it in one entry: roles gone, brand kept (fails when a starting point keeps the project's roles)", async () => {
+    await pickFromChip("dms-default");
+
+    expect(runtime.design.previews.at(-1)).toMatchObject({
+      theme: { roles: null },
+    });
+    expect(boardSide()).toBe("after");
+
+    find("[data-dms-design-start-apply]")?.click();
+    await settle();
+
+    expect(runtime.design.writes).toHaveLength(1);
+    expect(runtime.design.document.theme).toEqual({
+      brand: { name: "Harbor" },
+    });
+  });
+
+  it("offers the DMS default and the three imports, and no Blank start (fails when the list offers a start the DMS default already covers)", async () => {
+    find("[data-dms-design-chip]")?.click();
+    await settle();
+
+    const starts = findAll(
+      "[data-dms-design-chip-panel] [data-dms-design-start]",
+    ).map((start) => start.getAttribute("data-dms-design-start"));
+    expect(starts).toEqual([
+      "dms-default",
+      "import-tailwind",
+      "import-figma",
+      "import-tokens-studio",
+    ]);
+  });
+});

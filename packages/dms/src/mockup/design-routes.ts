@@ -4,6 +4,7 @@ import {
   HTTPResult,
   Post,
   RawBody,
+  ReadBody,
   Route,
 } from "@antelopejs/interface-api";
 import {
@@ -15,6 +16,7 @@ import {
   parseCssColor,
 } from "@antelopejs/dms-design";
 import {
+  type DesignDocument,
   type DesignStructure,
   type DesignUpdate,
   type DesignUpdated,
@@ -36,8 +38,16 @@ import {
 import {
   type DesignPreview,
   previewDesign,
+  previewDocument,
 } from "../implementations/dms-builder/engine/design-preview";
 import { jsonDepth, MAX_JSON_DEPTH } from "./parse-spec";
+import {
+  IMPORT_BODY_LIMIT,
+  IMPORT_TARGETS,
+  importDesign,
+  importInput,
+  type ImportedDesign,
+} from "./design-import";
 import { MockupOwnerController } from "./owner-controller";
 
 const HTTP_BAD_REQUEST = 400;
@@ -86,7 +96,17 @@ export interface MockupDesignAnswer {
   componentsCss: DesignPreview["componentsCss"];
 }
 
-/** What the design routes run: design_get, design_update, a compile of an update that writes nothing, and the public atoms the project's Vue code uses. */
+/**
+ * What `POST /api/mockup-design/import` answers: the import as mapped, its
+ * warnings and counts, the design it makes and what that compiles to, and
+ * the places a row of each type may take. Nothing is written.
+ */
+export interface MockupImportAnswer extends ImportedDesign {
+  compiled: DesignPreview;
+  targets: Record<string, readonly string[]>;
+}
+
+/** What the design routes run: design_get, design_update, compiles of an update or a whole design that write nothing, and the public atoms the project's Vue code uses. */
 export interface DesignOperations {
   get(): Promise<OpResult<DesignStructure>>;
   update(
@@ -95,6 +115,7 @@ export interface DesignOperations {
   ): Promise<OpResult<DesignUpdated>>;
   preview(update: DesignUpdate): Promise<OpResult<DesignPreview>>;
   usages(): Promise<CodeUsages>;
+  compile(document: DesignDocument): Promise<OpResult<DesignPreview>>;
 }
 
 /** The builder's design operations. */
@@ -103,6 +124,7 @@ export const BUILDER_DESIGN: DesignOperations = {
   update: (update, opts) => UpdateDesign(update, opts),
   preview: previewDesign,
   usages: projectCodeUsages,
+  compile: previewDocument,
 };
 
 const JSON_VALUE = z.json();
@@ -191,6 +213,41 @@ export function registerDesignRoutes(
       await this.assertOwner();
       if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
       return design.usages();
+    }
+
+    @Post("import")
+    async import(): Promise<OpResult<MockupImportAnswer>> {
+      await this.assertOwner();
+      const input = parsed(
+        importInput,
+        await ReadBody(this.requestContext, IMPORT_BODY_LIMIT),
+      );
+      const current = await design.get();
+      if (!current.ok) return current;
+      if (!current.data.editable) {
+        return {
+          ok: false,
+          error: { code: "unsupported", detail: current.data.reason },
+        };
+      }
+      const imported = importDesign(input, current.data.document);
+      if (Array.isArray(imported)) {
+        return {
+          ok: false,
+          error: { code: "invalid_config", issues: imported },
+        };
+      }
+      const compiled = await design.compile(imported.document);
+      if (!compiled.ok) return compiled;
+      return {
+        ok: true,
+        data: {
+          ...imported,
+          compiled: compiled.data,
+          targets: Object.fromEntries(IMPORT_TARGETS),
+        },
+        changes: [],
+      };
     }
 
     @Post("palette")
