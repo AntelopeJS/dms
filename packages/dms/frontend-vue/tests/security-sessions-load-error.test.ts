@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -54,9 +51,8 @@ async function flush(): Promise<void> {
 }
 
 async function mount(): Promise<void> {
-  const { default: SecuritySessions } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions"
-  );
+  const { default: SecuritySessions } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecuritySessions");
   app = createApp(SecuritySessions);
   browserRuntime(app);
   app.component("DmsSectionPanel", Passthrough);

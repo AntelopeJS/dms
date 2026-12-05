@@ -52,6 +52,19 @@ export function buildBreadcrumbTarget(
   return buildPageTarget(path, metadata.validation, currentQuery);
 }
 
+/**
+ * The label of the crumb of a navigation entry, or none for an entry the
+ * server redacted: a category or a page closed to the caller comes with its
+ * name withheld, and the breadcrumb leaves its crumb out rather than naming
+ * it by its URL segment, which no translation reaches.
+ */
+export function crumbLabel(
+  displayName: string | undefined,
+  processI18n: (text: string) => string,
+): string | undefined {
+  return displayName ? processI18n(displayName) : undefined;
+}
+
 /** The crumb a folded breadcrumb shows for the crumbs it hides. */
 export interface FoldedCrumbs<T> {
   isFolded: true;

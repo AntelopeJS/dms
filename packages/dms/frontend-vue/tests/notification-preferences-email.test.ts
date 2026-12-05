@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -139,14 +136,26 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const columnHeaders = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="columnheader"]')].map(
+    (header) => header.textContent?.trim() ?? "",
+  );
+
+const cellsOf = (container: HTMLElement, label: string) =>
+  [...(rowOf(container, label)?.querySelectorAll('[role="cell"]') ?? [])].map(
+    (cell) => cell.textContent?.trim() ?? "",
+  );
+
 describe("notification preferences e-mail column", () => {
-  it("keeps the Soon column without a registered channel (fails when an installation without a mail module draws e-mail switches)", async () => {
+  it("leaves the e-mail column out without a registered channel, and says so once in the footer (fails when each row reads a dash under a Soon badge)", async () => {
     const container = await mount(catalog(false));
 
-    expect(emailSwitchOf(container, "Assigned")).toBeNull();
-    expect(container.querySelector("[data-badge]")?.textContent).toBe(
-      "page.settings.notifications.soon",
+    expect(columnHeaders(container)).not.toContain(
+      "page.settings.notifications.column_email",
     );
+    expect(container.querySelector("[data-badge]")).toBeNull();
+    expect(emailSwitchOf(container, "Assigned")).toBeNull();
+    expect(cellsOf(container, "Mentions")).not.toContain("—");
     expect(container.textContent).toContain(
       "page.settings.notifications.email_hint",
     );
@@ -155,6 +164,9 @@ describe("notification preferences e-mail column", () => {
   it("draws a switch for each subject offering e-mail, on its default (fails when the default of the offer is ignored)", async () => {
     const container = await mount(catalog(true));
 
+    expect(columnHeaders(container)).toContain(
+      "page.settings.notifications.column_email",
+    );
     expect(
       emailSwitchOf(container, "Assigned")?.getAttribute("aria-checked"),
     ).toBe("false");
@@ -162,6 +174,7 @@ describe("notification preferences e-mail column", () => {
       emailSwitchOf(container, "Digest")?.getAttribute("aria-checked"),
     ).toBe("true");
     expect(emailSwitchOf(container, "Mentions")).toBeNull();
+    expect(cellsOf(container, "Mentions")).toContain("—");
     expect(container.querySelector("[data-badge]")).toBeNull();
     expect(container.textContent).toContain(
       "page.settings.notifications.email_hint_active",

@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -21,9 +18,8 @@ import {
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 
-const { default: ForgotValidationPage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue"
-);
+const { default: ForgotValidationPage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue");
 
 const WRONG_CODE = "ABC123";
 const CODE_REFUSAL = {
@@ -76,6 +72,7 @@ function installRuntime() {
     ([key, value]) => vi.stubGlobal(key, value),
   );
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
   }));

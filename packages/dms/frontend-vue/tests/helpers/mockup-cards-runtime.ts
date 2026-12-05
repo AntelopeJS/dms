@@ -1,7 +1,3 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
 import "./table-runtime";
 import {
   createApp,
@@ -17,9 +13,8 @@ import core from "../../layers/dms-core/app/entries/i18n/locales/core-en-GB.json
 import ui from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import { stubObservers } from "./fake-observers";
 
-const { default: MockupCards } = await import(
-  "../../layers/dms-ui/app/entries/mockups/MockupCards"
-);
+const { default: MockupCards } =
+  await import("../../layers/dms-ui/app/entries/mockups/MockupCards");
 
 export const en = { ...core, ...ui, dms: { ...core.dms, ...ui.dms } };
 
@@ -78,6 +73,22 @@ const DmsLink = defineComponent({
     (props, { slots, attrs }) =>
     () =>
       h("a", { ...attrs, href: props.to }, slots.default?.()),
+});
+
+const DmsCardPanel = defineComponent({
+  props: { as: { type: String, default: "div" } },
+  setup:
+    (props, { slots, attrs }) =>
+    () =>
+      h(props.as, attrs, slots.default?.()),
+});
+
+const DmsStatusPill = defineComponent({
+  props: { tone: String, label: String },
+  setup:
+    (props, { attrs }) =>
+    () =>
+      h("span", { ...attrs, "data-color": props.tone }, props.label),
 });
 
 const UBadge = defineComponent({
@@ -175,6 +186,7 @@ let host: HTMLElement;
 interface Reply {
   name?: string;
   pages?: unknown[];
+  results?: unknown;
   url?: string;
   stale?: boolean;
   digest?: string;
@@ -213,6 +225,9 @@ beforeEach(() => {
   vi.stubGlobal("useApiErrorPresenter", () => ({ presentError }));
   navigateTo.mockReset();
   vi.stubGlobal("useDmsRouter", () => ({ push: navigateTo }));
+  vi.stubGlobal("useDmsRuntimeConfig", () => ({
+    public: { dms: { baseURL: "http://backend" } },
+  }));
 });
 
 afterEach(() => {
@@ -234,6 +249,8 @@ export async function mountCards(
   });
   app.component("DmsLink", DmsLink);
   app.component("UBadge", UBadge);
+  app.component("DmsCardPanel", DmsCardPanel);
+  app.component("DmsStatusPill", DmsStatusPill);
   app.component("UButton", UButton);
   app.component("UDropdownMenu", UDropdownMenu);
   app.component("UModal", UModal);

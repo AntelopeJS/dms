@@ -20,6 +20,7 @@ import {
   useLiveFormErrors,
   useLocalizedSchema,
 } from "#dms-core/app/composables/useFormValidation";
+import { useHydrated } from "#dms-core/app/entries/composables/useHydrated";
 
 interface RegisterStepProps {
   platform: OnboardingPlatform;
@@ -39,6 +40,7 @@ const { $authFetch } = useAuthFetch();
 const dmsApp = useDmsApp();
 const { formError, clearFormError, showError } = useAuthFormError();
 const form = useTemplateRef<AuthFormHandle>("form");
+const hydrated = useHydrated();
 
 const LOGIN_PATH = "/auth";
 const MAX_NAME_PART_LENGTH = 100;
@@ -206,7 +208,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         :label="$t('page.onboarding.administrator.submit')"
         :loading="isLoading"
-        :disabled="isRegistered"
+        :disabled="isRegistered || !hydrated"
         type="submit"
         size="lg"
         class="justify-center"

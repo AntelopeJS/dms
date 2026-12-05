@@ -31,8 +31,8 @@ export function adminCredentials(state) {
 }
 
 /**
- * A password the DMS policy accepts: an uppercase letter, a digit and one of
- * `@$!%*?&`, at least eight characters.
+ * A password the DMS policy accepts: an uppercase letter, a digit and a
+ * special character, at least eight characters.
  *
  * @returns {string} The password
  */
@@ -214,7 +214,7 @@ export async function apiRequest(state, request) {
   const send = async () => {
     const folder = makeFolder();
     const token =
-      request.as === "anon" ? undefined : state.tokens?.[request.as];
+      request.as === "anon" ? undefined : tokenOf(state, request.as);
     return {
       ...(await recordedRequest(folder, {
         url: `${state.apiUrl}${request.path}`,
@@ -225,10 +225,23 @@ export async function apiRequest(state, request) {
       folder,
     };
   };
-  if (request.as !== "anon" && !state.tokens?.[request.as])
+  if (request.as !== "anon" && !tokenOf(state, request.as))
     await signIn(state, request.as);
   const first = await send();
   if (first.status !== UNAUTHORIZED || request.as === "anon") return first;
   await signIn(state, request.as);
   return send();
+}
+
+/**
+ * The token the run holds for an account, never a key `Object.prototype` supplies.
+ *
+ * @param {import("./run-state.mjs").RunState} state The run
+ * @param {string} account The account name
+ * @returns {string | undefined} Its token, or `undefined` before it signs in
+ */
+function tokenOf(state, account) {
+  return state.tokens && Object.hasOwn(state.tokens, account)
+    ? state.tokens[account]
+    : undefined;
 }

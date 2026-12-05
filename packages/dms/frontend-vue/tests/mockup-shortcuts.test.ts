@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import uiEn from "../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import uiFr from "../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
@@ -362,9 +359,6 @@ describe("the overview's shortcuts", () => {
     }
     expect(fired("overview", "c")).toEqual(["comment"]);
     expect(fired("overview_version", "c")).toEqual([]);
-    expect(fired("current", "!", { code: "Digit1", shiftKey: true })).toEqual(
-      [],
-    );
   });
 
   it("has no key to open or close the Overview, the mockup's home: O fires nothing, and Escape there only steps back from a comment, or from a previewed version (fails when O or Escape still toggles it)", () => {
@@ -379,7 +373,17 @@ describe("the overview's shortcuts", () => {
     }
     expect(fired("overview", "Escape")).toEqual(["cancel"]);
     expect(fired("overview_version", "Escape")).toEqual(["back_to_current"]);
-    expect(fired("preview", "Escape")).toEqual(["close_preview"]);
+    expect(fired("preview", "Escape")).toEqual(["cancel", "close_preview"]);
+  });
+
+  it("fits the open page on Shift and the 1 key in the page view and in Preview, and arms the Comment tool in Preview too (fails when the page view has no fit or Preview refuses the C key)", () => {
+    for (const view of ["current", "version", "preview"] as const) {
+      expect(
+        fired(view, "!", { code: "Digit1", shiftKey: true }),
+        view,
+      ).toEqual(["fit_all"]);
+    }
+    expect(fired("preview", "c")).toEqual(["comment"]);
   });
 
   it("fits every page on Shift and the 1 key, whatever the layout types (fails when Shift+1 is read as the `!` a US keyboard types, or a French one's `1` is missed)", () => {
@@ -466,14 +470,22 @@ describe("tooltips with the keys", () => {
         kbdsOf(tip),
       ]),
     );
+  const menuKeys = (label: string): string[] => {
+    const parsed: unknown = JSON.parse(
+      viewer.host
+        .querySelector(`[data-menu-item="${label}"]`)
+        ?.getAttribute("data-menu-kbds") ?? "[]",
+    );
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  };
 
-  it("shows the key of each top bar button as badges (fails when a button has a tooltip without its key)", () => {
+  it("shows the key of each toolbar button as badges, and of each menu item beside its label (fails when a button has a tooltip without its key, or a menu item hides its shortcut)", () => {
     const shown = tips();
-    expect(shown.get("dms.mockup.edit_panel")).toEqual(["["]);
-    expect(shown.get("dms.mockup.inspector")).toEqual(["]"]);
+    expect(menuKeys("dms.mockup.edit_panel")).toEqual(["["]);
+    expect(menuKeys("dms.mockup.inspector")).toEqual(["]"]);
+    expect(menuKeys("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(shown.get("dms.mockup.undo")).toEqual(["Ctrl", "Z"]);
     expect(shown.get("dms.mockup.redo")).toEqual(["Ctrl", "Shift", "Z"]);
-    expect(shown.get("dms.mockup.shortcuts_title")).toEqual(["?"]);
     expect(
       viewer.host
         .querySelector("[data-dms-mockup-comment]")
@@ -485,10 +497,10 @@ describe("tooltips with the keys", () => {
   it("gives every top bar button a tooltip, with no badge where it has no shortcut", () => {
     const buttons = [
       ...viewer.host.querySelectorAll(
-        "[data-dms-mockup-topbar] button:not([data-dms-mockup-title-edit])",
+        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu])',
       ),
     ];
-    expect(buttons.length).toBeGreaterThan(8);
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
     for (const button of buttons) {
       expect(button.closest("[data-tooltip]"), button.outerHTML).not.toBeNull();
     }

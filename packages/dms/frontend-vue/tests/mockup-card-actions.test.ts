@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { nextTick } from "vue";
 import { expect, it, vi } from "vitest";
 import {
@@ -133,7 +130,7 @@ it("keeps the rename form open and reports the failure when the API refuses (fai
   expect(root.querySelector("[data-modal]")).not.toBeNull();
 });
 
-it("hands the assistant a starter request from the New mockup card, and shows nothing when it claims it (fails on a first card that is not the New mockup one, no dispatch or one from another source, or the copy modal despite a claim)", async () => {
+it("hands the assistant a starter request from the form's assistant button, and shows nothing when it claims it (fails on a first card that is not the New mockup one, a dispatch before the button is used or from another source, or the copy modal despite a claim)", async () => {
   const root = await mountCards([built]);
   const details: unknown[] = [];
   const claim = (event: Event) => {
@@ -145,6 +142,9 @@ it("hands the assistant a starter request from the New mockup card, and shows no
   const first = root.querySelector("[data-dms-mockup-cards] > li");
   expect(first?.querySelector("[data-dms-mockup-new]")).not.toBeNull();
   await click(first?.querySelector("[data-dms-mockup-new]") ?? root);
+  expect(details).toEqual([]);
+  expect(root.querySelector("[data-dms-mockup-new-modal]")).not.toBeNull();
+  await click(root.querySelector("[data-dms-mockup-new-assistant]") ?? root);
   window.removeEventListener("dms:assistant-prompt", claim);
 
   expect(details).toEqual([
@@ -153,10 +153,11 @@ it("hands the assistant a starter request from the New mockup card, and shows no
   expect(root.querySelector("[data-modal]")).toBeNull();
 });
 
-it("shows the starter to copy when no assistant claims the New mockup request (fails on dropping the request instead of showing it to copy in the AI tool the developer uses)", async () => {
+it("shows the starter to copy when no assistant claims the request from the form (fails on dropping the request instead of showing it to copy in the AI tool the developer uses)", async () => {
   const root = await mountCards([built]);
 
   await click(root.querySelector("[data-dms-mockup-new]") ?? root);
+  await click(root.querySelector("[data-dms-mockup-new-assistant]") ?? root);
 
   expect(text(root, "[data-dms-mockup-prompt]")).toBe("Draft a mockup of …");
 });
@@ -169,5 +170,5 @@ it("offers New mockup under the empty state too (fails on an empty project left 
   expect(button?.textContent?.trim()).toBe("New mockup");
 
   await click(button ?? root);
-  expect(text(root, "[data-dms-mockup-prompt]")).toBe("Draft a mockup of …");
+  expect(root.querySelector("[data-dms-mockup-new-modal]")).not.toBeNull();
 });

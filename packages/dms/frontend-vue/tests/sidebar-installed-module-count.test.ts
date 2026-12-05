@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   computed,
@@ -34,9 +31,8 @@ import Sidebar from "../layers/dms-layout/app/entries/components/layout/Dashboar
 import { ENDPOINT_MODULES_LISTING } from "../layers/dms-layout/app/composables/page/useModulesListing";
 import { ENDPOINT_STORE_LISTING } from "../layers/dms-layout/app/composables/page/useModuleStore";
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 
 const route = reactive({ path: "/home", query: {} });
 let app: App;

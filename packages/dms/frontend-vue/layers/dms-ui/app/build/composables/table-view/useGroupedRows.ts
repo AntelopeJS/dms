@@ -12,11 +12,13 @@ import type {
 } from "../../components/table/TableRoot.vue";
 import { useColumnValueRenderer } from "../data-types/useColumnValueRenderer";
 import type { TableCountQuery } from "./useTableRows";
+import type { RowActionRule } from "#dms-core/app/types/row-action";
 import {
   dateGroupLabel,
+  groupedRowKey,
   groupFilter,
   NO_GROUP_KEY,
-  rowGroupKey,
+  PINNED_GROUP_KEY,
 } from "./utils/groupedRows";
 
 const GROUP_EYEBROW_CLASS = `${EYEBROW_CLASS} text-dimmed`;
@@ -33,17 +35,22 @@ export interface GroupedRowsOptions {
   countQuery: (filter: TableFilter) => TableCountQuery["query"];
   /** Asks the counts, by id, in one request (`count/batch`). */
   countBatch: (queries: TableCountQuery[]) => Promise<Record<string, number>>;
+  /** The table's `pinnedRows`, its rows grouped first with `grouped.pinned`. */
+  pinnedRows?: RowActionRule;
 }
 
 /**
  * The `grouped` display: the grid's rows sorted on the grouped column, a
  * header row before each group — the value as its cell draws it, or the day
  * or week of a date — and, with `count`, how many rows each group holds.
+ * With `pinned`, the rows `pinnedRows` accepts lead in a group of their own,
+ * counted over the rows listed, as they are pinned within the page.
  */
 export function useGroupedRows(options: GroupedRowsOptions) {
   const { isActive, columns, rows } = options;
   const { t, locale } = useI18n();
   const { renderColumnValue } = useColumnValueRenderer();
+  const { processI18n } = useTranslation();
   const errorPresenter = useApiErrorPresenter();
   const grouped = computed(() => toValue(options.grouped));
   const by = computed(() => grouped.value?.by ?? "value");
@@ -52,12 +59,23 @@ export function useGroupedRows(options: GroupedRowsOptions) {
     columns.find((candidate) => candidate.accessorKey === field.value),
   );
 
+  const pinnedRule = computed(() =>
+    grouped.value?.pinned ? options.pinnedRows : undefined,
+  );
   const keyOf = (row: Data): string =>
-    rowGroupKey(get(row, field.value), by.value, locale.value);
+    grouped.value
+      ? groupedRowKey(row, grouped.value, locale.value, pinnedRule.value)
+      : NO_GROUP_KEY;
 
   const eyebrow = (text: string) =>
     h("span", { class: GROUP_EYEBROW_CLASS }, text);
   const header = (key: string, row: Data) => {
+    if (key === PINNED_GROUP_KEY) {
+      const label = grouped.value?.pinnedLabel;
+      return eyebrow(
+        label ? processI18n(label) : t("dms.table.grouped.pinned"),
+      );
+    }
     if (key === NO_GROUP_KEY) return eyebrow(t("dms.table.grouped.none"));
     if (by.value !== "value") {
       return eyebrow(
@@ -76,8 +94,15 @@ export function useGroupedRows(options: GroupedRowsOptions) {
   const counts = ref<Record<string, number>>({});
   const listedKeys = computed(() =>
     isActive.value && grouped.value?.count
-      ? [...new Set((rows.value ?? []).map(keyOf))]
+      ? [...new Set((rows.value ?? []).map(keyOf))].filter(
+          (key) => key !== PINNED_GROUP_KEY,
+        )
       : [],
+  );
+  const pinnedCount = computed(
+    () =>
+      (rows.value ?? []).filter((row) => keyOf(row) === PINNED_GROUP_KEY)
+        .length,
   );
 
   const countQueries = computed(() =>
@@ -113,7 +138,10 @@ export function useGroupedRows(options: GroupedRowsOptions) {
       keyOf,
       header,
       collapsible: config.collapsible,
-      countOf: config.count ? (key) => counts.value[key] : undefined,
+      countOf: config.count
+        ? (key) =>
+            key === PINNED_GROUP_KEY ? pinnedCount.value : counts.value[key]
+        : undefined,
     };
   });
 

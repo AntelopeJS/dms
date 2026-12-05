@@ -12,9 +12,8 @@ import type { DmsFrontendRuntime, DmsPayload } from "#dms/frontend-module";
 import type { JsonPrimitive } from "../../layers/dms-core/app/types/json";
 
 export const engine = await import("#dms/frontend-module");
-const { useApiData } = await import(
-  "../../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../../layers/dms-core/app/composables/auth/useApiData");
 
 /**
  * What the backend answers a request, as its reader sees the parsed JSON body:

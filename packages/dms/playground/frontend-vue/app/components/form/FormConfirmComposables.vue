@@ -9,13 +9,6 @@ import { useConfirmFrom } from "#dms-ui/app/composables/confirm/useConfirmFrom";
 import ShowcaseDemo from "../showcase/ShowcaseDemo.vue";
 import ShowcaseSection from "../showcase/ShowcaseSection.vue";
 
-/**
- * Form › Confirmations: the options of `useConfirm()` a Vue component alone
- * can give (a secondary action that runs code, the focused button, a check
- * of the body, the outcomes of `onConfirm`), and `useConfirmFrom()`, which
- * opens a dialog the server words.
- */
-
 const DIALOG_URL = "/api/form-confirm/dialog/{{row.id}}";
 const SECONDARY_DELAY_MS = 800;
 const CONFIRM_DELAY_MS = 600;
@@ -144,8 +137,7 @@ const openActionError = () =>
       async onConfirm() {
         await wait(CONFIRM_DELAY_MS);
         throw new ConfirmActionError({
-          title: "The catalog is locked",
-          description: "Ada is importing products. Try again in a minute.",
+          fallbackKey: "Ada is importing products. Try again in a minute.",
         });
       },
     }),

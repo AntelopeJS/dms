@@ -1,6 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>AntelopeJS/.github:renovate.json5"],
+  "packageRules": [
+    {
+      "description": "vue3-apexcharts 1.11 needs apexcharts 5.10 or later, a major bump of the apexcharts the Vue layer runs",
+      "matchPackageNames": ["vue3-apexcharts"],
+      "allowedVersions": "<1.11.0"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",

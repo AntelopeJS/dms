@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Updating what `useApiData` read, through the runtime's real async data:
  * `useDmsData(key)` puts a write's answer in place (and back when the write
@@ -5,7 +6,6 @@
  * without reading it again. The URL form names its key with `key`.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import {
@@ -38,9 +38,8 @@ vi.stubGlobal("useAuthFetch", () => ({
     return structuredClone(backend.get(url));
   },
 }));
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 
 const settle = () => new Promise((done) => setTimeout(done, 10));
 const apps: App[] = [];

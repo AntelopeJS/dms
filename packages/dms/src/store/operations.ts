@@ -4,11 +4,12 @@ import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { removeFrontendModulesUnder } from "./internal/frontend/frontend-modules";
 import { setStoreOperationRunning } from "./activity";
 import { findCatalogEntry } from "./catalog";
+import { signalModulesChanged } from "./changes";
 import { isCompatible, installedInterfaceVersion } from "./compatibility";
 import {
   hasDeclaration,
   listCatalogDeclarations,
-  packageDeclarationSource,
+  packageDeclaration,
   removeDeclaration,
   saveDeclaration,
 } from "./declarations";
@@ -19,6 +20,7 @@ import {
   installDependency,
   pickDependencies,
 } from "./requirements";
+import { ownValue } from "../utils/own-value";
 import { INTERFACE_PACKAGE, latestRelease } from "./registry";
 import {
   describeRuntimeModule,
@@ -181,14 +183,13 @@ async function installDependencies(
   }
 }
 
-function sourceFor(context: OperationContext, range: string) {
-  return packageDeclarationSource(context.catalogEntry.package, range);
+function declarationFor(context: OperationContext, range: string) {
+  return packageDeclaration(context.catalogEntry.package, range);
 }
 
 /**
  * Loads the module first and writes it to antelope.config.ts once it runs:
- * the file only ever names a module that loaded. Optional, so a later start
- * never fails on it.
+ * the file only ever names a module that loaded.
  */
 async function runInstall(context: OperationContext): Promise<void> {
   const release = await resolveTargetRelease(context);
@@ -196,10 +197,7 @@ async function runInstall(context: OperationContext): Promise<void> {
   const range = caretRange(release);
   await load(context, range);
   await writeEntry(context, () =>
-    saveDeclaration(context.key, {
-      source: sourceFor(context, range),
-      optional: true,
-    }),
+    saveDeclaration(context.key, declarationFor(context, range)),
   );
 }
 
@@ -215,7 +213,7 @@ async function runUpdate(context: OperationContext): Promise<void> {
   await unload(context);
   if (!declaration.disabled) await load(context, range, declaration.config);
   await writeEntry(context, () =>
-    saveDeclaration(context.key, { source: sourceFor(context, range) }),
+    saveDeclaration(context.key, declarationFor(context, range)),
   );
 }
 
@@ -288,7 +286,7 @@ async function restoreDeclaration(context: OperationContext): Promise<void> {
     return;
   }
   await saveDeclaration(context.key, {
-    source: sourceFor(context, previous.range),
+    source: declarationFor(context, previous.range).source,
     disabled: previous.disabled ? true : undefined,
   });
 }
@@ -324,7 +322,7 @@ async function execute(
   context: OperationContext,
 ): Promise<void> {
   try {
-    await RUNNERS[kind](context);
+    await ownValue(RUNNERS, kind)?.(context);
     errors.delete(context.id);
   } catch (error) {
     const message = describeError(error);
@@ -352,7 +350,7 @@ async function prepareContext(
   const { projectPath } = await GetRuntimeInfo();
   const declaration = (await listCatalogDeclarations([catalogEntry])).get(id);
   assert(
-    PRECONDITIONS[kind](declaration),
+    ownValue(PRECONDITIONS, kind)?.(declaration),
     HTTP_CONFLICT,
     "error.store_invalid_state",
   );
@@ -381,10 +379,54 @@ async function prepareContext(
   return context;
 }
 
-function enqueue(work: () => Promise<void>): Promise<void> {
+function enqueue<T>(work: () => Promise<T>): Promise<T> {
   const run = queue.then(work);
-  queue = run.catch(() => undefined);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
   return run;
+}
+
+/** Makes `kind` on `moduleId` the store's one running operation; refuses while another runs. */
+function claim(kind: StoreOperationKind, moduleId: string): void {
+  assert(!current, HTTP_CONFLICT, "error.store_busy");
+  setCurrent({ moduleId, kind, step: "resolve", startedAt: Date.now() });
+}
+
+/** What {@link runStoreWork} answers: the work's value, or the operation that kept it from running. */
+export type StoreWorkResult<T> =
+  | { ran: true; value: T }
+  | { ran: false; busy: StoreOperation };
+
+/**
+ * Runs `work` as the store's one operation, `kind` on `moduleId`, in the
+ * queue the store's operations run in: while it runs the listing reports the
+ * store busy and the Modules page and the module store card refuse another
+ * operation, as they do for one of their own, and when it ends, whether it
+ * fails or not, the mockups are told to read their modules again. Where the
+ * store refuses a request made while an operation runs, this answers the
+ * running one without running `work`. `work` may move the operation to the
+ * module it is installing now.
+ */
+export async function runStoreWork<T>(
+  kind: StoreOperationKind,
+  moduleId: string,
+  work: (focus: (moduleId: string) => void) => Promise<T>,
+): Promise<StoreWorkResult<T>> {
+  if (current) return { ran: false, busy: current };
+  claim(kind, moduleId);
+  const value = await enqueue(async () => {
+    try {
+      return await work((id) => {
+        if (current) current.moduleId = id;
+      });
+    } finally {
+      setCurrent(undefined);
+      signalModulesChanged();
+    }
+  });
+  return { ran: true, value };
 }
 
 /**
@@ -400,13 +442,13 @@ export async function startStoreOperation(
 ): Promise<void> {
   const { dev } = await GetRuntimeInfo();
   assert(dev, HTTP_FORBIDDEN, "error.store_disabled");
-  assert(!current, HTTP_CONFLICT, "error.store_busy");
-  setCurrent({ moduleId: id, kind, step: "resolve", startedAt: Date.now() });
+  claim(kind, id);
   try {
     const context = await prepareContext(kind, id, options);
     void enqueue(() =>
       execute(kind, context).finally(() => {
         setCurrent(undefined);
+        signalModulesChanged();
       }),
     ).catch((error: unknown) =>
       Logging.Error(`[DMS] Module store: ${kind} ${id} failed`, error),

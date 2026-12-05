@@ -67,6 +67,22 @@ describe("the sidebar's sections", () => {
     ]);
   });
 
+  it("adds a section to a spec of 120 sections (fails on a cap on the section count)", () => {
+    const categories = Array.from({ length: 120 }, (_, index) => ({
+      id: `c${index}`,
+      title: `C${index}`,
+    }));
+    const next = edit(
+      { kind: "addCategory", title: "One more" },
+      { ...spec(), categories },
+    );
+    expect(next.categories).toHaveLength(121);
+    expect(next.categories).toContainEqual({
+      id: "one-more",
+      title: "One more",
+    });
+  });
+
   it("adds a section with a free id from its title, renames it, sets and clears its icon, and keeps the pages (fails when an edit drops a field)", () => {
     const added = edit({ kind: "addCategory", title: "  Sales " });
     const renamed = edit(
@@ -207,15 +223,23 @@ describe("a drop in a sidebar", () => {
   });
 });
 
+const APP = { kind: "app" } as const;
+
 describe("the preview's sidebar and the Overview", () => {
   it("lists the pages under their sections, home by its spec index, editable when asked (fails when a page loses its section)", () => {
     const navigation = mockupNavigation({
       title: "Shop",
       categories: [SALES],
       pages: [
-        { id: "home", title: "Home" },
-        { id: "orders", title: "Orders", category: "sales", icon: "i-ph-cart" },
-        { id: "notes", title: "Notes" },
+        { id: "home", title: "Home", place: APP },
+        {
+          id: "orders",
+          title: "Orders",
+          category: "sales",
+          icon: "i-ph-cart",
+          place: APP,
+        },
+        { id: "notes", title: "Notes", place: APP },
       ],
       active: "orders",
       editable: true,
@@ -244,7 +268,7 @@ describe("the preview's sidebar and the Overview", () => {
     const navigation = mockupNavigation({
       title: "Shop",
       categories: [],
-      pages: [{ id: "orders", title: "Orders" }],
+      pages: [{ id: "orders", title: "Orders", place: APP }],
       active: "orders",
       widgets: [
         { id: "plan", title: "Your plan", html: "<p>Pro</p>", height: 120 },

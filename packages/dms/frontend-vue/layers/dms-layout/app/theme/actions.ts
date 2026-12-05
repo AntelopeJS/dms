@@ -1,13 +1,3 @@
-/**
- * Nuxt UI themes of the action and label primitives (DMS design v2, mockup
- * components/button.html, badge.html, kbd.html and tabs.html), spread into
- * the app config `ui` key. Each entry extends the Nuxt UI default theme: slot
- * and variant classes are appended and tailwind-merged over it, and compound
- * variants run after the defaults, so they win over them.
- *
- * Every class stays a literal string so Tailwind finds it when scanning.
- */
-
 /** Semantic fills that are not the accent: bright steps with dark ink, as the accent fill. */
 const SOLID_FILL_COMPOUNDS = [
   {
@@ -155,30 +145,34 @@ const buttonTheme = {
   ],
 };
 
-/** v2 badges: pill heights 16/18/22/26/28 px, semibold 10-13 px labels. */
+/**
+ * v2 badges: pill heights 16/18/22/26/28 px, semibold 10-13 px labels. Each
+ * size sets `leading-none` after its text size, since tailwind-merge drops a
+ * `leading-*` that comes before a later `text-*` size.
+ */
 const BADGE_SIZES = {
   xs: {
-    base: "h-4 px-1.5 py-0 text-[10px] gap-1 rounded-full",
+    base: "h-4 px-1.5 py-0 text-[10px] leading-none gap-1 rounded-full",
     leadingIcon: "size-[11px]",
     trailingIcon: "size-[11px]",
   },
   sm: {
-    base: "h-[18px] px-1.5 py-0 text-[10.5px] gap-1 rounded-full",
+    base: "h-[18px] px-1.5 py-0 text-[10.5px] leading-none gap-1 rounded-full",
     leadingIcon: "size-3",
     trailingIcon: "size-3",
   },
   md: {
-    base: "h-[22px] px-2 py-0 text-[11.5px] gap-[5px] rounded-full",
+    base: "h-[22px] px-2 py-0 text-[11.5px] leading-none gap-[5px] rounded-full",
     leadingIcon: "size-[13px]",
     trailingIcon: "size-[13px]",
   },
   lg: {
-    base: "h-[26px] px-2.5 py-0 text-[12.5px] gap-1.5 rounded-full",
+    base: "h-[26px] px-2.5 py-0 text-[12.5px] leading-none gap-1.5 rounded-full",
     leadingIcon: "size-3.5",
     trailingIcon: "size-3.5",
   },
   xl: {
-    base: "h-7 px-3 py-0 text-[13px] gap-1.5 rounded-full",
+    base: "h-7 px-3 py-0 text-[13px] leading-none gap-1.5 rounded-full",
     leadingIcon: "size-[15px]",
     trailingIcon: "size-[15px]",
   },
@@ -198,7 +192,7 @@ const BADGE_SQUARE_COMPOUNDS = [
 
 const badgeTheme = {
   slots: {
-    base: "font-semibold leading-none whitespace-nowrap",
+    base: "font-semibold whitespace-nowrap",
   },
   variants: {
     size: BADGE_SIZES,
@@ -359,7 +353,17 @@ const tabsTheme = {
   ],
 };
 
-/** Action and label primitive themes, spread into `ui` of the app config. */
+/**
+ * Nuxt UI themes of the action and label primitives (DMS design v2, mockup
+ * components/button.html, badge.html, kbd.html and tabs.html), spread into
+ * the app config `ui` key. Each entry extends the Nuxt UI default theme: slot
+ * and variant classes are appended and tailwind-merged over it, and compound
+ * variants run after the defaults, so they win over them.
+ *
+ * Every class stays a literal string so Tailwind finds it when scanning.
+ *
+ * Action and label primitive themes, spread into `ui` of the app config.
+ */
 export const actionsTheme = {
   button: buttonTheme,
   badge: badgeTheme,

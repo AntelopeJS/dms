@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * The document title: the page's name followed by the platform's title, on
  * the first render and after a sign-in or a workspace switch, which drops
  * every async data the plugin read at setup.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { useHead, useSeoMeta } from "@unhead/vue";
 import { createHead, renderDOMHead } from "@unhead/vue/client";
@@ -31,20 +31,16 @@ const systemStateReads = vi.fn(async (url: string) => {
 });
 vi.stubGlobal("useAuthFetch", () => ({ $authFetch: systemStateReads }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { useSystemState } = await import(
-  "../layers/dms-layout/app/composables/general/useSystemState"
-);
+const { useSystemState } =
+  await import("../layers/dms-layout/app/composables/general/useSystemState");
 vi.stubGlobal("useSystemState", useSystemState);
-const { default: asyncDataScopePlugin } = await import(
-  "../layers/dms-core/app/plugins/async-data-scope"
-);
-const { default: seoPlugin } = await import(
-  "../layers/dms-layout/app/plugins/seo"
-);
+const { default: asyncDataScopePlugin } =
+  await import("../layers/dms-core/app/plugins/async-data-scope");
+const { default: seoPlugin } =
+  await import("../layers/dms-layout/app/plugins/seo");
 
 let app: vue.App | undefined;
 
@@ -53,14 +49,13 @@ async function settle(): Promise<void> {
   await new Promise((done) => setTimeout(done, 0));
 }
 
-async function startOnPage(pageName: string) {
+async function startOnPage(pageName: string, path = "/dashboard") {
   const head = createHead();
   app = vue.createApp({ render: () => null });
   app.use(head);
-  engine.provideDmsFrontendRuntime(
-    app,
-    engine.createDmsFrontendRuntime(undefined, {}),
-  );
+  const runtime = engine.createDmsFrontendRuntime(undefined, {});
+  runtime.route.path = path;
+  engine.provideDmsFrontendRuntime(app, runtime);
   const session = app.runWithContext(() =>
     engine.useDmsState<unknown>("dms-session", () => null),
   );
@@ -106,5 +101,12 @@ describe("the document title", () => {
     session.value = ACCOUNT_B;
 
     expect(await title()).toBe(`Dashboard | ${PLATFORM_TITLE}`);
+  });
+
+  it("is the page's own in a /dms-preview frame, which reads no system state", async () => {
+    const { title } = await startOnPage("Preview", "/dms-preview");
+
+    expect(await title()).toBe("Preview");
+    expect(systemStateReads).not.toHaveBeenCalled();
   });
 });

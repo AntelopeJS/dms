@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -140,9 +137,8 @@ describe("the drawer container", () => {
       >["$props"]
     >,
   ) => {
-    const { default: DynamicDrawer } = await import(
-      "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-    );
+    const { default: DynamicDrawer } =
+      await import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
     app = createApp({
       setup: () => () =>
         h(DynamicDrawer, {

@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/interface-dms-builder",
-  "version": "0.6.2",
+  "version": "0.6.6",
   "description": "AntelopeJS interface for the DMS builder: create and edit pages, blocks, resources and queries in a DMS project from another module.",
   "keywords": [
     "antelopejs",
@@ -46,24 +46,24 @@
   },
   "scripts": {
     "build": "rimraf dist && antelopejs-tsc",
-    "typecheck": "antelopejs-tsc --noEmit",
+    "typecheck": "antelopejs-tsc --noEmit && tsc --noEmit -p ./docs/tsconfig.json",
     "release": "pnpm run typecheck && release-it",
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
     "knip:all": "knip"
   },
   "devDependencies": {
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
-    "@antelopejs/tooling-configs": ">=0.10.1 <0.11.0",
-    "@types/node": "^24.0.0",
+    "@antelopejs/interface-core": "~0.5.2",
+    "@antelopejs/tooling-configs": "~0.10.21",
+    "@types/node": "^24.19.4",
     "knip": "^6.34.0",
-    "release-it": "^19.2.4",
+    "release-it": "^21.0.0",
     "release-it-changelogen": "^0.1.0",
     "rimraf": "^6.1.3",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0"
+    "@antelopejs/interface-core": "~0.5.2"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {

@@ -1,12 +1,10 @@
-<img data-illustration src="./docs/media/readme/hero.svg" width="100%" alt="PostgreSQL, MySQL or MariaDB, MongoDB and RethinkDB databases connect into one back office, where pages for Dashboard, Customers, Orders, Products and Invoices appear. Caption: Your database. Your back office.">
+<img data-illustration src="./docs/media/readme/hero.svg" width="100%" alt="Postgres, MySQL/MariaDB or MongoDB databases connect into one back office, where pages for Dashboard, Customers, Orders, Products and Invoices appear. Caption: Your database. Your back office.">
 
 <div align="center">
 
 # AntelopeJS DMS
 
-**The open-source back office for your product.**<br>
-Paste your PostgreSQL, MySQL, MariaDB, MongoDB or RethinkDB connection string.<br>
-Your coding agent drafts a live mockup you comment on, then builds the admin pages and dashboards as TypeScript in your repo.
+Open-source back office for your database. AI mocks up the admin pages, you comment, then it builds them as TypeScript in your repo.
 
 [Quick start](#quick-start) · [Live demo](https://dms-demo.antelopejs.com) · [Docs](https://dms.antelopejs.com/docs) · [Discord](https://discord.gg/g4pFt6eXqu)
 
@@ -22,7 +20,7 @@ Then `cd demo && docker compose up` starts AntelopeJS DMS and a sample coffee sh
 
 ## Mock it up, then build it
 
-<img src="./docs/media/mockup.gif" width="100%" data-illustration alt="The mockup fills up, a comment asks for a Repeat customers KPI, and Resolve with AI adds it.">
+<img src="./docs/media/mockup.gif" width="100%" data-illustration alt="The mockup fills up, a comment asks for Repeat customers and Customer lifetime value KPIs, and Resolve with AI adds them.">
 
 The assistant drafts the back office as a mockup first, drawn with the real blocks on the `/mockup` page:
 
@@ -32,7 +30,7 @@ The assistant drafts the back office as a mockup first, drawn with the real bloc
 
 ### One connection string, one agent run
 
-<img src="./docs/media/hero-mockup-run.gif" width="100%" data-illustration alt="A connection string is pasted, the AI drafts a mockup, then the built Overview and Orders pages show.">
+<img src="./docs/media/hero-mockup-run.gif" width="100%" data-illustration alt="A connection string is pasted, the AI drafts a mockup, then the built Overview page shows next to it.">
 
 We ran it on the connect demo, a sample coffee shop on PostgreSQL.
 
@@ -239,18 +237,19 @@ The core keeps to pages, data, sign-in and roles. The rest installs into the sam
 
 <!-- antelopejs-dms-modules:start -->
 
-| Module                                                           | What it adds                                                                             |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`dms-assistant`](https://github.com/AntelopeJS/dms-assistant)   | An assistant chat in the dashboard and its onboarding, on your own Claude Code or Codex  |
-| [`dms-database`](https://github.com/AntelopeJS/dms-database)     | Schemas, relation diagrams, a data browser and a query console                           |
-| [`dms-api`](https://github.com/AntelopeJS/dms-api)               | API health, request logs, per-route statistics and a request tester                      |
-| [`dms-automation`](https://github.com/AntelopeJS/dms-automation) | Node-graph automations on schedules, webhooks and DMS events, with a trace for every run |
-| [`dms-mailing`](https://github.com/AntelopeJS/dms-mailing)       | E-mail templates in a block editor, versions, a send log and delivery metrics            |
-| [`dms-lang`](https://github.com/AntelopeJS/dms-lang)             | Translation coverage, a translation matrix and a translation queue                       |
-| [`dms-media`](https://github.com/AntelopeJS/dms-media)           | A media library with folders, per-folder permissions, image sizes and light editing      |
-| [`dms-saas`](https://github.com/AntelopeJS/dms-saas)             | Self-service sign-up, plans that gate features, and Stripe billing                       |
-| [`dms-marketing`](https://github.com/AntelopeJS/dms-marketing)   | Traffic, conversion funnels with A/B splits and click heatmaps, without cookies          |
-| [`dms-frontend`](https://github.com/AntelopeJS/dms-frontend)     | The `ajs dms` CLI, the Vue renderer and the SDK every frontend module builds on          |
+| Module                                                                   | What it adds                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [`dms-assistant`](https://github.com/AntelopeJS/dms-assistant)           | An assistant chat in the dashboard and its onboarding, on your own Claude Code or Codex  |
+| [`dms-database`](https://github.com/AntelopeJS/dms-database)             | Schemas, relation diagrams, a data browser and a query console                           |
+| [`dms-api`](https://github.com/AntelopeJS/dms-api)                       | API health, request logs, per-route statistics and a request tester                      |
+| [`dms-automation`](https://github.com/AntelopeJS/dms-automation)         | Node-graph automations on schedules, webhooks and DMS events, with a trace for every run |
+| [`dms-mailing`](https://github.com/AntelopeJS/dms-mailing)               | E-mail templates in a block editor, versions, a send log and delivery metrics            |
+| [`dms-lang`](https://github.com/AntelopeJS/dms-lang)                     | Translation coverage, a translation matrix and a translation queue                       |
+| [`dms-media`](https://github.com/AntelopeJS/dms-media)                   | A media library with folders, per-folder permissions, image sizes and light editing      |
+| [`dms-saas`](https://github.com/AntelopeJS/dms-saas)                     | Self-service sign-up, plans that gate features, and Stripe billing                       |
+| [`dms-marketing`](https://github.com/AntelopeJS/dms-marketing)           | Traffic, conversion funnels with A/B splits and click heatmaps, without cookies          |
+| [`dms-antelope-cloud`](https://github.com/AntelopeJS/dms-antelope-cloud) | Publishes a project to Antelope Cloud                                                    |
+| [`dms-frontend`](https://github.com/AntelopeJS/dms-frontend)             | The `ajs dms` CLI, the Vue renderer and the SDK every frontend module builds on          |
 
 <!-- antelopejs-dms-modules:end -->
 
@@ -332,6 +331,14 @@ pnpm build
 pnpm lint
 pnpm typecheck
 pnpm test
+```
+
+### Windows
+
+The scripts are POSIX shell, which `cmd.exe` cannot run. Before installing, point pnpm at Git Bash, as CI does:
+
+```powershell
+pnpm config set script-shell "C:\Program Files\Git\bin\bash.exe"
 ```
 
 ### Recover an outdated playground installation

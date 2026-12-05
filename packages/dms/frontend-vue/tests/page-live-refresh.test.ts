@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `usePageLiveRefresh`, the public face of the Direct / Pause gate: a module's
  * own component refreshes on its topic at the page's `maxRate`, counts what
@@ -6,7 +7,6 @@
  * the page is live only.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import { createApp, defineComponent, h } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -25,9 +25,8 @@ import { defined } from "./helpers/defined";
 
 const realtime = liveShellRuntime();
 
-const { usePageLiveRefresh } = await import(
-  "../layers/dms-ui/app/composables/live/usePageLiveRefresh"
-);
+const { usePageLiveRefresh } =
+  await import("../layers/dms-ui/app/composables/live/usePageLiveRefresh");
 
 const TOPIC = "api:requests";
 const MAX_RATE_SECONDS = 15;

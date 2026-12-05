@@ -18,9 +18,10 @@ interface Messages {
 export function lookup(messages: Messages, key: string) {
   return key
     .split(".")
-    .reduce<
-      string | Messages | undefined
-    >((node, part) => (node && isObject(node) ? node[part] : undefined), messages);
+    .reduce<string | Messages | undefined>(
+      (node, part) => (node && isObject(node) ? node[part] : undefined),
+      messages,
+    );
 }
 
 export const resolve = (value: string): string => {

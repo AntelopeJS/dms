@@ -28,6 +28,7 @@ import { findPageRecord } from "./source-index";
 import { isCallable, isIndexable, isLiteralObject } from "./guards";
 import { loadedModules, loadModule } from "./module-loader";
 import { isString } from "./scalar-guards";
+import { ownValue } from "../../../utils/own-value";
 import { isPlainObject } from "./plain-object";
 
 const BASE_MODULE = "@antelopejs/interface-dms/base";
@@ -174,7 +175,7 @@ function isBlockFactory(value: unknown): value is BlockFactory {
 }
 
 function factoryFor(type: string): BlockFactory {
-  const factory: unknown = loadModule(BASE_MODULE)[type];
+  const factory: unknown = ownValue(loadModule(BASE_MODULE), type);
   if (!isBlockFactory(factory)) {
     throw new DegradedBlockError(`no runtime factory for block type "${type}"`);
   }
@@ -213,7 +214,7 @@ function loadedController(
     if (!file.startsWith(root) || file.includes(dependencies)) {
       continue;
     }
-    const exported: unknown = exports[record.apiName];
+    const exported: unknown = ownValue(exports, record.apiName);
     if (!isControllerClass(exported)) {
       continue;
     }
@@ -349,7 +350,7 @@ function finished(
       if (entry === UNFINISHED) {
         return UNFINISHED;
       }
-      if (key in value) {
+      if (Object.hasOwn(value, key)) {
         kept[key] = entry;
       }
     }
@@ -388,7 +389,7 @@ function withoutUnfinishedEntries(
 ): BlockOptions {
   const kept: BlockOptions = { ...config };
   for (const [key, option] of Object.entries(schema)) {
-    if (!(key in config)) {
+    if (!Object.hasOwn(config, key)) {
       continue;
     }
     const entry = finished(option, config[key]);
@@ -486,7 +487,7 @@ function listedColumns(meta: TableMetadata) {
       .map((column) => [
         column.id,
         {
-          ...picked(meta.columns[column.id], SOURCE_COLUMN_OPTIONS),
+          ...picked(ownValue(meta.columns, column.id), SOURCE_COLUMN_OPTIONS),
           sortable: column.enableSorting,
         },
       ]),

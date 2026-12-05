@@ -169,6 +169,19 @@ export function editOrdersController(edit: (text: string) => string): void {
   invalidateResourceIndex();
 }
 
+/** Rewrites the orders page's text under a running builder, as {@link editOrdersController} does the controller's. */
+export async function editOrdersPage(
+  edit: (text: string) => string,
+): Promise<void> {
+  getWritableProject();
+  const file = (await ordersPage()).filepath;
+  const before = fs.readFileSync(file, "utf8");
+  const after = edit(before);
+  expect(after, "the page edit applies").to.not.equal(before);
+  fs.writeFileSync(file, after);
+  invalidateSourceIndex();
+}
+
 /** The orders controller's text. */
 export function ordersControllerText(): string {
   return fs.readFileSync(ordersControllerPath(), "utf8");

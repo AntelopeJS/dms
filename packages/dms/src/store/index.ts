@@ -1,5 +1,7 @@
+export * from "./activity";
 export * from "./cache";
 export * from "./catalog";
+export * from "./changes";
 export * from "./compatibility";
 export * from "./declarations";
 export * from "./frontend-compatibility";

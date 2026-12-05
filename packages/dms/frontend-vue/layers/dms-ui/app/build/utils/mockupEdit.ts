@@ -1,5 +1,4 @@
 import {
-  MOCKUP_MAX_PAGES,
   MOCKUP_PAGE_ID_PATTERN,
   authoredId,
   freeId,
@@ -386,7 +385,6 @@ function setTitle(spec: MockupSpecDocument, title: string): MockupEditResult {
 }
 
 function addPage(spec: MockupSpecDocument, title: string): MockupEditResult {
-  if (spec.pages.length >= MOCKUP_MAX_PAGES) return { spec };
   const page: MockupSpecPage = { id: pageIdFor(spec, title), title, tree: [] };
   return { spec: { ...spec, pages: [...spec.pages, page] }, page: page.id };
 }

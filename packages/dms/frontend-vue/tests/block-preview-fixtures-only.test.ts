@@ -1,18 +1,25 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
-const LIVE = [
+/** What a block's value could name that is not the site's own API: another host, another path of this one. */
+const OUTSIDE = [
+  "/avatar.png",
+  "/uploads/photo.png",
+  "https://elsewhere.test/api/mockup/demo/pages/p/fixtures/k",
+  "https://elsewhere.test/api/user/list",
+];
+
+/** The site's own API: where the real blocks of a registered page and the dashboard's shell read. */
+const SITE_API = [
   "/api/dashboard/kpi/revenue",
   "/api/files/metadata?resourceKey=k",
   "/api/user/list",
-  "/avatar.png",
-  "https://elsewhere.test/api/mockup/demo/pages/p/fixtures/k",
+  "/api/saas/workspaces/current",
+  "/dms/pages/settings/workspace/billing/plans/rows?offset=0",
+  "/dms/pagelayout?slug=settings",
 ];
 
 let app: App | undefined;
@@ -95,16 +102,30 @@ afterEach(() => {
 });
 
 describe("a preview drawn on fixtures", () => {
-  it("lets no image, media, style, font, worker, manifest or connection reach a route outside the mockup's own", () => {
+  it("lets no image, media, style, font, worker or manifest reach a route outside the mockup's own, the site's API included, and no connection reach another host or another path of the site (fails when a block's value can load a live resource, or a connection leaves the site's API)", () => {
     const policy = mountEmbed(true) ?? "";
     for (const directive of LOADS) {
       const sources = sourcesOf(policy, directive);
       expect(sources.length, directive).toBeGreaterThan(0);
-      for (const url of LIVE)
+      for (const url of OUTSIDE)
         expect(admits(sources, url), `${directive} ${url}`).toBe(false);
+    }
+    for (const directive of LOADS.filter((entry) => entry !== "connect-src")) {
+      for (const url of SITE_API) {
+        expect(
+          admits(sourcesOf(policy, directive), url),
+          `${directive} ${url}`,
+        ).toBe(false);
+      }
     }
     expect(sourcesOf(policy, "frame-src")).toEqual(["'none'"]);
     expect(sourcesOf(policy, "object-src")).toEqual(["'none'"]);
+  });
+
+  it("lets a connection reach the site's own API, whichever page a mockup draws, so a registered page's real blocks load their data (fails when the document admits only the pages of a list, or no API path of a module)", () => {
+    const connect = sourcesOf(mountEmbed(true) ?? "", "connect-src");
+
+    for (const url of SITE_API) expect(admits(connect, url), url).toBe(true);
   });
 
   it("still reads the mockup's fixtures, its realtime session and its assets", () => {

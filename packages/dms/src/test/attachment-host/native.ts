@@ -116,11 +116,12 @@ GetMetadata(NativeDocumentController, DataAPIMeta).fields.id.dbName = "_id";
 const form = TableView(NativeDocumentController, {
   rowIdKey: "id",
   rowActions: { add: true, edit: true, details: true },
+  formContainer: { type: "page" },
   guards: {
     get: async (context, { current }) => {
       const user = await authenticateRequestUser(context);
       if (current.readerId !== user._id)
-        throw new HTTPResult(403, "Native row denied");
+        throw new HTTPResult(403, "$test.native_row_denied");
     },
   },
 });

@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveShellRuntime } from "./helpers/live-shell-runtime";
@@ -26,9 +23,8 @@ import { usePageLive } from "../layers/dms-ui/app/composables/live/usePageLive";
 
 const realtime = liveShellRuntime();
 
-const { useRefreshTriggers } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers"
-);
+const { useRefreshTriggers } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useRefreshTriggers");
 
 const PAGE = "modules.api.logs";
 const TOPIC = "api:monitor:requests";
@@ -247,9 +243,8 @@ describe("the browser around the page", () => {
 
   it("opens paused with ?live=0, unremembered, and drops it on resume", async () => {
     window.history.replaceState(null, "", "/logs?live=0&tab=5xx");
-    const { isPausedByUrl } = await import(
-      "../layers/dms-ui/app/entries/composables/live/usePageLiveHost"
-    );
+    const { isPausedByUrl } =
+      await import("../layers/dms-ui/app/entries/composables/live/usePageLiveHost");
     const live = install({}, { isPausedByUrl: isPausedByUrl() });
     const unbind = bindPageLiveEnvironment(live, {});
     expect(live.isPaused.value).toBe(true);

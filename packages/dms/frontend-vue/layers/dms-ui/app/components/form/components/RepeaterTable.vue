@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { useId, type VNodeChild } from "vue";
 import { EYEBROW_CLASS } from "../../../build/utils/eyebrow";
 import {
@@ -47,7 +48,9 @@ const instanceId = useId();
 function useColumnRelationRows(columnId: string, source: RelationLabelSource) {
   const ids = computed(() =>
     unlabeledRelationIds(
-      props.rows.flatMap((row) => [row[columnId]].flat()),
+      props.rows.flatMap((row) =>
+        [Object.hasOwn(row, columnId) ? row[columnId] : undefined].flat(),
+      ),
       NO_LABELS,
     ),
   );
@@ -102,7 +105,7 @@ function cellValue(
   column: RepeaterTableColumn,
   row: RepeaterTableProps["rows"][number],
 ) {
-  const value = row[column.id];
+  const value = ownValue(row, column.id);
   const relation = relationRows.get(column.id);
   if (!relation) return value;
   return joinRelationValue(

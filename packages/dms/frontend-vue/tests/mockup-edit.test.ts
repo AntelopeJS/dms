@@ -359,6 +359,23 @@ describe("pages", () => {
     });
   });
 
+  it("adds a page to a spec of 120 pages (fails on a cap on the page count)", () => {
+    const pages = Array.from({ length: 120 }, (_, index) => ({
+      id: `p${index}`,
+      title: `P${index}`,
+      tree: [],
+    }));
+    const next = apply(
+      { kind: "addPage", title: "One more" },
+      {
+        ...spec(),
+        pages,
+      },
+    );
+    expect(next.page).toBe("one-more");
+    expect(next.spec.pages).toHaveLength(121);
+  });
+
   it("renames a page and changes its URL, keeping the rest (fails when the tree is dropped)", () => {
     const next = apply({
       kind: "updatePage",

@@ -10,8 +10,13 @@ import {
   numberFilterEditorValue,
 } from "../table/utils/filterEditorValue";
 import { formatDuration } from "#dms-core/app/utils/formatter";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { withNumberSuffix } from "./numberSuffix";
 import { formatPhone } from "../../utils/phoneNumber";
+import {
+  formatIdentifier,
+  type IdentifierKind,
+} from "../../utils/legalIdentifier";
 import { DMS_TONE_TEXT } from "../../utils/tone";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 
@@ -100,6 +105,31 @@ function renderText(
   return h("span", { class: DMS_TONE_TEXT[tone] }, [childOf(value)]);
 }
 
+const IDENTIFIER_KINDS: readonly IdentifierKind[] = [
+  "iban",
+  "bic",
+  "vat_number",
+  "company_number",
+];
+
+/**
+ * An identifier as it is printed (an IBAN in groups of four, a company
+ * number as its country writes it), read with its input's `country`.
+ */
+function formatIdentifierCell(
+  value: CellValue,
+  identifier: IdentifierKind,
+  options: CellOptions,
+): ReturnType<DataTypeFormatter> {
+  if (value === "") return null;
+  if (!isString(value)) return value;
+  const country =
+    isObject(options) && isString(options.country)
+      ? options.country
+      : undefined;
+  return formatIdentifier(value, { identifier, country });
+}
+
 export const registerPrimitiveTypes = (
   registerDataType: (dataType: DataType) => void,
 ) => {
@@ -121,9 +151,22 @@ export const registerPrimitiveTypes = (
       },
     },
   });
+  for (const identifier of IDENTIFIER_KINDS) {
+    registerDataType({
+      id: identifier,
+      formatter: {
+        default: (value, _locale, options) =>
+          formatIdentifierCell(value, identifier, options),
+      },
+    });
+  }
   registerDataType({
     id: "price",
-    formatter: { default: withNumberSuffix(formatPrice) },
+    formatter: {
+      default: withNumberSuffix((value, locale, options) =>
+        formatPrice(value, locale, options, useDefaultCurrency()),
+      ),
+    },
     filterEditorValue: numberFilterEditorValue,
   });
   registerDataType({

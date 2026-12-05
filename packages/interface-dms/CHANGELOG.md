@@ -1,5 +1,157 @@
 # Changelog
 
+## v0.17.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.6...interface-v0.17.7)
+
+### 🩹 Fixes
+
+- **auth:** Accept any non-control character in passwords ([#1455](https://github.com/AntelopeJS/dms/pull/1455))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.5...interface-v0.17.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### 🩹 Fixes
+
+- **dms:** Send translation keys from the refusals the lint cannot read ([#1405](https://github.com/AntelopeJS/dms/pull/1405))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#1430](https://github.com/AntelopeJS/dms/pull/1430))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.4...interface-v0.17.5)
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.3...interface-v0.17.4)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Add a createdAtThenId index to the tenant table ([#1317](https://github.com/AntelopeJS/dms/pull/1317))
+- **dms:** Warn of the mockup keys a block does not know, and return every compiler warning ([#1327](https://github.com/AntelopeJS/dms/pull/1327))
+- **interface-dms:** Let EmptyLayout hide its logo and footer and fill the window ([#1323](https://github.com/AntelopeJS/dms/pull/1323))
+- **dms:** Order the groups of the grouped table display ([#1332](https://github.com/AntelopeJS/dms/pull/1332))
+- **interface-dms:** Read a PeriodSelector's period in a route with @Period() ([#1328](https://github.com/AntelopeJS/dms/pull/1328))
+- **interface-dms:** Export a public bind for a verified credential without a user ([#1319](https://github.com/AntelopeJS/dms/pull/1319))
+- **interface-dms:** Add IBAN, BIC, VAT number and company number data types ([#1324](https://github.com/AntelopeJS/dms/pull/1324))
+- **dms:** Show expanded row fields in full and hide the empty ones ([#1256](https://github.com/AntelopeJS/dms/pull/1256))
+- **dms:** Pin rows in the grouped table display ([#1335](https://github.com/AntelopeJS/dms/pull/1335))
+
+### 🩹 Fixes
+
+- **dms:** Point mockup issues at the faulty key and list the allowed values ([#1336](https://github.com/AntelopeJS/dms/pull/1336))
+- **dms:** Send the built-in emails with a plain-text part beside the HTML ([#1320](https://github.com/AntelopeJS/dms/pull/1320))
+- **dms:** Draw the all tab of tabsFrom in the dashboard's locale ([#1337](https://github.com/AntelopeJS/dms/pull/1337))
+
+### 📦 Build
+
+- **deps:** Bump tooling-configs to 0.10.15 and run sync ([#1312](https://github.com/AntelopeJS/dms/pull/1312))
+- **deps:** Update the AntelopeJS module locks ([#1297](https://github.com/AntelopeJS/dms/pull/1297))
+
+### 🏡 Chore
+
+- **deps:** Update @antelopejs/tooling-configs to 0.10.14 and sync ([#1305](https://github.com/AntelopeJS/dms/pull/1305))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+- dada-sudo
+
+## v0.17.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.2...interface-v0.17.3)
+
+### 🩹 Fixes
+
+- **ci:** Run every job on Blacksmith, gate the hand-written jobs and sync tooling-configs 0.10.12 ([#1289](https://github.com/AntelopeJS/dms/pull/1289))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.1...interface-v0.17.2)
+
+### 🩹 Fixes
+
+- **interface-dms:** Send locale keys from the table view refusals an aliased assert sends ([#1282](https://github.com/AntelopeJS/dms/pull/1282))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.10.4 and fix its new lint reports ([#1276](https://github.com/AntelopeJS/dms/pull/1276))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.17.0...interface-v0.17.1)
+
+### 🩹 Fixes
+
+- **interface-dms:** Compare live-hold fixture path separator-safely ([#1267](https://github.com/AntelopeJS/dms/pull/1267))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.17.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.16.0...interface-v0.17.0)
+
+### 🚀 Enhancements
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+- **interface-dms:** Read the * wildcard only through GrantsEveryPermission, and lint every other read ([#1261](https://github.com/AntelopeJS/dms/pull/1261))
+
+### 💅 Refactors
+
+- **dms:** Lint the last pending Vue layer files with the anti-slop preset ([#1242](https://github.com/AntelopeJS/dms/pull/1242))
+
+### 📖 Documentation
+
+- **dms:** Put the backend's and interfaces' TSDoc where tooling-configs 0.10 reads it ([#1246](https://github.com/AntelopeJS/dms/pull/1246))
+
+### 📦 Build
+
+- **dms:** Move to tooling-configs 0.10.1 and lint the Vue layer with antelopeNuxtConfig ([#1250](https://github.com/AntelopeJS/dms/pull/1250))
+
+#### ⚠️ Breaking Changes
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-v0.15.0...interface-v0.16.0)

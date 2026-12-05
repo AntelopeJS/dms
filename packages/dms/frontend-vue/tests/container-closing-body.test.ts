@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A drawer or a modal gives the page its clicks back as soon as it starts
  * closing, not once its panel has finished animating out. Reka sets
@@ -5,13 +6,13 @@
  * from the content's dismissable layer and from the backdrop's scroll lock --
  * and both stay mounted through their exit animations: the containers stub
  * the Nuxt UI component with reka's real dialog (the copy Nuxt UI pins, which
- * vaul and UModal run on), its content force-mounted as it is while the
- * panel slides or scales away, and a backdrop that holds the page as reka's
- * scroll lock does from 2.11 on. The page is given back by the observer the
- * DMS installs on every page, whoever renders the dialog: a plain reka dialog
- * stands for UModal, USlideover and the confirm dialogs.
+ * vaul and UModal run on), its content held mounted by an exit animation as
+ * it is while the panel slides or scales away, and a backdrop that holds
+ * reka's scroll lock until it unmounts, as it does while it fades out. The
+ * page is given back by the observer the DMS installs on every page, whoever
+ * renders the dialog: a plain reka dialog stands for UModal, USlideover and
+ * the confirm dialogs.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { realpathSync } from "node:fs";
@@ -24,7 +25,6 @@ import {
   defineComponent,
   h,
   nextTick,
-  onBeforeUnmount,
   provide,
   reactive,
   ref,
@@ -61,7 +61,11 @@ const nuxtUiReka: unknown = await import(
 
 function rekaComponent(name: string): Component {
   const component =
-    isObject(nuxtUiReka) && !isNull(nuxtUiReka) ? nuxtUiReka[name] : undefined;
+    isObject(nuxtUiReka) &&
+    !isNull(nuxtUiReka) &&
+    Object.hasOwn(nuxtUiReka, name)
+      ? nuxtUiReka[name]
+      : undefined;
   if (!isComponent(component)) {
     throw new Error(`Nuxt UI's reka-ui exports no ${name} component`);
   }
@@ -71,10 +75,20 @@ function rekaComponent(name: string): Component {
 const DialogContent = rekaComponent("DialogContent");
 const DialogRoot = rekaComponent("DialogRoot");
 
+const useBodyScrollLock: unknown =
+  isObject(nuxtUiReka) && !isNull(nuxtUiReka)
+    ? nuxtUiReka.useBodyScrollLock
+    : undefined;
+if (!isFunction(useBodyScrollLock)) {
+  throw new Error("Nuxt UI's reka-ui exports no useBodyScrollLock");
+}
+
+/** An exit animation reka waits on: the content stays mounted once closed. */
+const EXIT_ANIMATION = { animationName: "dms-leave" };
+
 const BackdropStub = defineComponent({
   setup() {
-    document.body.style.pointerEvents = "none";
-    onBeforeUnmount(() => (document.body.style.pointerEvents = ""));
+    useBodyScrollLock(true);
     return () => h("div", { "data-slot": "overlay" });
   },
 });
@@ -101,9 +115,9 @@ const ContainerStub = defineComponent({
           h(
             DialogContent,
             {
-              forceMount: true,
               "data-slot": "content",
               ...props.content,
+              style: [props.content?.style, EXIT_ANIMATION],
               onPointerDownOutside: (event: Event) => {
                 event.preventDefault();
                 emit("close:prevent");
@@ -206,13 +220,9 @@ afterEach(() => {
 type ContainerLoader = () => Promise<{ default: Component }>;
 
 const loadDrawer: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
 const loadModal: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/modal/DynamicModal"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/modal/DynamicModal");
 
 const CONTAINERS: Array<
   [string, ContainerLoader, NonNullable<VNode["props"]>]
@@ -308,7 +318,7 @@ describe("closing any other dialog", () => {
     const dialog = createApp(() =>
       h(DialogRoot, { open: isOpen.value }, () => [
         h(BackdropStub),
-        h(DialogContent, { forceMount: true }, () => "Save the view"),
+        h(DialogContent, { style: EXIT_ANIMATION }, () => "Save the view"),
       ]),
     );
     dialog.mount(target);
@@ -363,7 +373,7 @@ describe("a dialog closing over one that stays open", () => {
     const dialog = createApp(() =>
       h(DialogRoot, { open: isOpen.value }, () => [
         h(BackdropStub),
-        h(DialogContent, { forceMount: true }, () => title),
+        h(DialogContent, { style: EXIT_ANIMATION }, () => title),
       ]),
     );
     dialog.mount(target);
@@ -438,7 +448,9 @@ describe("a dialog unmounting after its close", () => {
     document.body.append(target);
     const dialog = createApp(() =>
       h(DialogRoot, { open: isOpen.value }, () => [
-        h(DialogContent, { forceMount: true }, () => h("button", "Cancel")),
+        h(DialogContent, { style: EXIT_ANIMATION }, () =>
+          h("button", "Cancel"),
+        ),
       ]),
     );
     dialog.mount(target);

@@ -10,7 +10,7 @@ import type {
 } from "@antelopejs/interface-dms-builder";
 import { type ClassDeclaration, type Project, type SourceFile } from "ts-morph";
 import { isString } from "./scalar-guards";
-import { presentationRefusal } from "./column-presentation";
+import { badgeToneRefusal, presentationRefusal } from "./column-presentation";
 import {
   barrelSpecifier,
   findNearestBarrel,
@@ -220,6 +220,16 @@ export function createResource(
     if (refusal) {
       return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
         `${field.name}: ${refusal}`,
+      );
+    }
+    const badgeRefusal = badgeToneRefusal(
+      field.name,
+      field.dataType,
+      field.display,
+    );
+    if (badgeRefusal) {
+      return invalidConfig<{ ref: ResourceRef; files: ResourceFiles }>(
+        badgeRefusal,
       );
     }
   }

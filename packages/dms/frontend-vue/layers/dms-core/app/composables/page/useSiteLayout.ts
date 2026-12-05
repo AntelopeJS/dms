@@ -1,5 +1,5 @@
-import { router as inertiaRouter } from "@inertiajs/vue3";
 import { layoutUrlWithQuery } from "../../utils/pageQuery";
+import { resyncSiteLayout } from "../../build/utils/siteLayoutResync";
 import { onBeforeMount, toRaw } from "vue";
 import { withoutTrailingSlash } from "ufo";
 
@@ -100,30 +100,6 @@ export function extractRouteParams(
   return buildParamBag(paramNames, match.slice(1));
 }
 
-/**
- * A partial reload of the page on screen: the server sends the site layout
- * and the page fresh, and they replace the browser's copies, the layout
- * Inertia carries from page to page included. A failure rejects and leaves
- * the page as it is: Inertia would otherwise show the error in its place.
- */
-function reloadSiteLayoutAndPage(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    let failure: Error | undefined;
-    inertiaRouter.reload({
-      only: ["shared", "page"],
-      onHttpException: (response) => {
-        failure = new Error(`Site layout reload failed (${response.status})`);
-        return false;
-      },
-      onNetworkError: (error) => {
-        failure = error;
-        return false;
-      },
-      onFinish: () => (failure ? reject(failure) : resolve()),
-    });
-  });
-}
-
 interface SiteLayoutResponse {
   siteLayout: SiteLayout;
   siteLayoutTree: SiteLayoutTree;
@@ -131,6 +107,14 @@ interface SiteLayoutResponse {
   modules: Record<string, ModuleWithAccess>;
   isOwner: boolean;
 }
+
+const SITE_LAYOUT_FIELDS = [
+  "siteLayout",
+  "siteLayoutTree",
+  "quickActions",
+  "modules",
+  "isOwner",
+] as const satisfies ReadonlyArray<keyof SiteLayoutResponse>;
 
 /** The shared site layout, as a page's props or `/dms/sitelayout` set it. */
 function useSiteLayoutState() {
@@ -166,6 +150,21 @@ function applySiteLayoutResponse(
   state.modules.value = result.modules;
   state.isOwner.value = result.isOwner;
   state.lastRefreshTime.value = Date.now();
+}
+
+/**
+ * Whether `/dms/sitelayout` now answers another layout than the one `state`
+ * holds: one request, which changes nothing.
+ */
+async function siteLayoutDiffersFromServer(
+  state: ReturnType<typeof useSiteLayoutState>,
+): Promise<boolean> {
+  const { $authFetch } = useAuthFetch();
+  const served = await $authFetch<SiteLayoutResponse>(SITE_LAYOUT_ENDPOINT);
+  return SITE_LAYOUT_FIELDS.some(
+    (field) =>
+      JSON.stringify(state[field].value) !== JSON.stringify(served[field]),
+  );
 }
 
 function useSiteLayoutRequestsInFlight() {
@@ -287,13 +286,6 @@ const useSiteLayoutRequests = () => {
     await loadingPromise.value;
   };
 
-  const resync = async (): Promise<void> => {
-    inertiaRouter.flushAll();
-    const path = window.location.pathname;
-    await reloadSiteLayoutAndPage();
-    if (window.location.pathname !== path) await reloadSiteLayoutAndPage();
-  };
-
   const refreshIfStale = async () => {
     const elapsed = Date.now() - lastRefreshTime.value;
     if (elapsed < STALE_THRESHOLD_MS) {
@@ -315,7 +307,8 @@ const useSiteLayoutRequests = () => {
     loadingError,
     loadSiteLayout,
     refresh,
-    resync,
+    resync: resyncSiteLayout,
+    differsFromServer: () => siteLayoutDiffersFromServer(state),
     refreshIfStale,
     clearPageLayoutCaches,
   };
@@ -329,7 +322,10 @@ function exactPageRoute(
   normalizedPath: string,
   layout: SiteLayout,
 ): MatchRouteResult<PageInfo> | null {
-  if (layout.pages[normalizedPath]) {
+  if (
+    Object.hasOwn(layout.pages, normalizedPath) &&
+    layout.pages[normalizedPath]
+  ) {
     return {
       pattern: normalizedPath,
       metadata: layout.pages[normalizedPath],
@@ -434,6 +430,7 @@ export const useSiteLayout = () => {
     loadSiteLayout,
     refresh,
     resync,
+    differsFromServer,
     refreshIfStale,
     clearPageLayoutCaches,
   } = useSiteLayoutRequests();
@@ -443,7 +440,7 @@ export const useSiteLayout = () => {
     query?: Record<string, string>,
     url = slug,
   ): Promise<PageLayout> => {
-    if (pageLayouts.value[slug]) {
+    if (Object.hasOwn(pageLayouts.value, slug) && pageLayouts.value[slug]) {
       return pageLayouts.value[slug];
     }
 
@@ -515,6 +512,7 @@ export const useSiteLayout = () => {
     loadPageLayout,
     refresh,
     resync,
+    differsFromServer,
     refreshIfStale,
     findMatchingRoute: findPageRoute,
     findMatchingRouteOrCategory,

@@ -1,15 +1,29 @@
+import { textDigest } from "../../../../dms-core/app/utils/textDigest";
 import { isPreviewTheme, type PreviewNode } from "./blockPreview";
 import {
   previewRenderMessage,
   type PreviewNavigation,
+  type PreviewNavigationItem,
   type PreviewRenderMessage,
   type PreviewSidebarWidget,
+  type PreviewWorkspace,
 } from "./blockPreviewMessages";
 import type {
   MockupCategory,
+  MockupModule,
   MockupPageState,
+  MockupSettings,
   MockupSidebarWidget,
 } from "./mockup";
+import {
+  activeModule,
+  isAppPage,
+  isSettingsPage,
+  settingsNavigation,
+  storeModules,
+} from "./mockupModuleNavigation";
+import type { PreviewFixtureBatch } from "./previewFixtureAnswers";
+import type { PreviewHeader } from "./previewHeader";
 import { groupSections } from "./mockupSections";
 import { currentSketchScheme } from "./sketch";
 
@@ -49,7 +63,7 @@ export function mockupPageIcon(
 
 type NavigationPage = Pick<
   MockupPageState,
-  "id" | "title" | "icon" | "category" | "menu" | "parent"
+  "id" | "title" | "icon" | "category" | "menu" | "parent" | "place"
 >;
 
 /**
@@ -78,8 +92,16 @@ export interface MockupNavigationSource {
   active: string | undefined;
   /** Whether the sidebar edits its sections. */
   editable?: boolean;
-  /** Sketches the sidebar draws among its widgets. */
+  /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
+  /** The modules the mockup installs: the Modules button counts them, the store lists them, and their widgets are in the sidebar. */
+  modules?: readonly MockupModule[];
+  /** The dashboard's real settings, whose menu the settings navigation beside a settings page lists. */
+  settings?: MockupSettings;
+  /** Whether the module store is open in place of the page. */
+  isStoreOpen?: boolean;
+  /** The workspace the switcher widget lists and the banner names; none when absent. */
+  workspace?: PreviewWorkspace;
 }
 
 function sidebarWidget(widget: MockupSidebarWidget): PreviewSidebarWidget {
@@ -103,7 +125,7 @@ function menuEntryOf(
 ): string | undefined {
   const byId = new Map(pages.map((page) => [page.id, page]));
   const seen = new Set<string>();
-  for (let at = id; at !== undefined && !seen.has(at); ) {
+  for (let at = id; at !== undefined && !seen.has(at);) {
     const page = byId.get(at);
     if (!page) return undefined;
     if (page.menu !== false) return page.id;
@@ -113,23 +135,43 @@ function menuEntryOf(
   return undefined;
 }
 
+/** The Settings section's entries: the spec's settings pages and the pages that extend a Settings page, in the spec's order. */
+function settingsItems(
+  pages: readonly NavigationPage[],
+): PreviewNavigationItem[] {
+  return pages
+    .filter((page) => page.menu !== false && isSettingsPage(page))
+    .map((page) => ({ id: page.id, label: page.title, icon: page.icon }));
+}
+
 /**
- * The mockup's pages as the preview's sidebar lists them: under their
- * sections, each page with its icon, and `active` as the current one. A page with `menu: false`
- * is left out, and while it is the current one, its nearest listed parent is.
- * The mockup's sidebar widgets follow, each `title` the caption over it.
+ * The mockup's pages as the preview's sidebar lists them: the app's pages
+ * under their sections, each with its icon, then the settings pages and the
+ * pages that extend a Settings page under a Settings header. A page with `menu: false` is left
+ * out, and while it is the current one, its nearest listed parent is. A page
+ * of a module is never in the app's menu: while one is current, the sidebar
+ * draws as inside that module, its pages in place of the app's menu. The
+ * modules the mockup lists fill the Modules button and the module store; the
+ * mockup's own sketches follow.
  */
 export function mockupNavigation(
   source: MockupNavigationSource,
 ): PreviewNavigation {
+  const modules = source.modules ?? [];
   const indexed = source.pages
     .map((page, index) => ({ page, index }))
-    .filter(({ page }) => page.menu !== false);
+    .filter(({ page }) => page.menu !== false && isAppPage(page));
   const sections = groupSections(
     source.categories,
     indexed,
     ({ page }) => page.category,
   );
+  const settings = settingsItems(source.pages);
+  const settingsNav = settingsNavigation(source.settings, source.pages);
+  const isStore = source.isStoreOpen === true;
+  const module = isStore
+    ? undefined
+    : activeModule(modules, source.pages, source.active);
   return {
     title: source.title,
     sections: sections.map((section) => ({
@@ -140,29 +182,83 @@ export function mockupNavigation(
         icon: sidebarIcon(page, index),
       })),
     })),
-    active: menuEntryOf(source.pages, source.active),
+    ...(settings.length > 0 && { settings }),
+    ...(settingsNav.length > 0 && { settingsNav }),
+    ...(module && { module }),
+    ...(modules.length > 0 && {
+      modules: storeModules(modules, source.pages),
+    }),
+    ...(isStore && { store: true as const }),
+    active: isStore ? undefined : menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
     ...(source.widgets &&
       source.widgets.length > 0 && {
         widgets: source.widgets.map(sidebarWidget),
       }),
+    ...(source.workspace && { workspace: source.workspace }),
+  };
+}
+
+/**
+ * What the blocks a render draws are of: the page, as one tenant sees it when
+ * SaaS mode is on, on its fixtures or its live routes, as `tree` draws it and
+ * `params` fill it. Another page, tenant, data mode, tree or row remounts the
+ * blocks, which read their options once when they mount; a change of the
+ * fixtures alone leaves the scope as it was, and the blocks read them again
+ * in place.
+ */
+export function mockupRenderScope(
+  pageId: string,
+  tenant: string | undefined,
+  realData: boolean,
+  tree: readonly PreviewNode[],
+  params?: Record<string, string>,
+): string {
+  return JSON.stringify([
+    pageId,
+    tenant ?? null,
+    realData,
+    textDigest(JSON.stringify([tree, params ?? null])),
+  ]);
+}
+
+/** What a render brings besides the page's tree. */
+export interface MockupRenderData {
+  /** What the blocks are of; a render with none remounts them. */
+  scope?: string;
+  /** The fixtures the page reads, which the frame answers its blocks' reads from. */
+  fixtures?: PreviewFixtureBatch;
+}
+
+/** `message` naming what its blocks are of and carrying the fixtures they read. */
+export function withRenderData(
+  message: PreviewRenderMessage,
+  data: MockupRenderData,
+): PreviewRenderMessage {
+  return {
+    ...message,
+    ...(data.scope !== undefined && { scope: data.scope }),
+    ...(data.fixtures && { fixtures: data.fixtures }),
   };
 }
 
 /**
  * What the preview draws for a page of the mockup: `tree`, the page's own or
  * its live one, in the page's theme, else the dashboard's, and its locale,
- * inside `navigation`, under the page header its spec writes, its blocks'
- * `{{params.X}}` tokens filled with `params`.
+ * inside `navigation`, under the page header its spec writes, in the page's
+ * layout, its blocks' `{{params.X}}` tokens filled with `params`, and the
+ * page's URL query `query`.
  */
 export function mockupPageRender(
   page: MockupPageState,
   tree: PreviewNode[],
   navigation: PreviewNavigation,
   params?: Record<string, string>,
+  query?: Record<string, string>,
 ): PreviewRenderMessage {
   return previewRenderMessage({
     ...(params && { params }),
+    ...(query && { query }),
     tree,
     theme: isPreviewTheme(page.options.theme)
       ? page.options.theme
@@ -176,5 +272,28 @@ export function mockupPageRender(
       description: page.description,
       actions: page.headerActions,
     },
+    ...(page.layout && { pageLayout: page.layout }),
+  });
+}
+
+/**
+ * What the preview draws while the module store is open: no block, the
+ * store under `header`, inside `navigation`, in the theme and the locale of
+ * `page`, the page the viewer would otherwise show.
+ */
+export function mockupStoreRender(
+  page: MockupPageState,
+  navigation: PreviewNavigation,
+  header: PreviewHeader,
+): PreviewRenderMessage {
+  return previewRenderMessage({
+    tree: [],
+    theme: isPreviewTheme(page.options.theme)
+      ? page.options.theme
+      : currentSketchScheme(),
+    locale: page.options.locale,
+    padding: true,
+    navigation,
+    header,
   });
 }

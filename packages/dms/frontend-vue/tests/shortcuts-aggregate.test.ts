@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installShellRuntime } from "./helpers/live-shell-runtime";
@@ -25,12 +22,10 @@ describe("the shortcuts plugin", () => {
       t: (key: string) => key,
       te: () => false,
     }));
-    const { default: setup } = await import(
-      "../layers/dms-ui/app/plugins/shortcuts"
-    );
-    const { default: Shortcuts } = await import(
-      "../layers/dms-layout/app/custom-pages/settings/shortcuts.vue"
-    );
+    const { default: setup } =
+      await import("../layers/dms-ui/app/plugins/shortcuts");
+    const { default: Shortcuts } =
+      await import("../layers/dms-layout/app/custom-pages/settings/shortcuts.vue");
     await setup(engine.useDmsApp());
     app = createApp(Shortcuts);
     app.component(

@@ -8,11 +8,7 @@ export type StageCardWidth = "default" | "wide" | "xwide";
 
 /** Color of the icon well above the title. */
 export type StageCardTone =
-  | "primary"
-  | "success"
-  | "warning"
-  | "error"
-  | "neutral";
+  "primary" | "success" | "warning" | "error" | "neutral";
 
 interface StageCardProps {
   as?: string;

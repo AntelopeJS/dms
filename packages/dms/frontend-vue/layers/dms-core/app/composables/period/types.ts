@@ -16,10 +16,7 @@ export type PeriodPreset =
   | "custom";
 
 export type PeriodComparison =
-  | "none"
-  | "previous-period"
-  | "previous-year"
-  | "custom";
+  "none" | "previous-period" | "previous-year" | "custom";
 
 export interface PeriodRange {
   from: Date;
@@ -52,6 +49,7 @@ export const DEFAULT_PRESETS: PeriodPreset[] = [
   "last-year",
   "last-7-days",
   "last-30-days",
+  "custom",
 ];
 
 export const DEFAULT_COMPARISONS: PeriodComparison[] = [

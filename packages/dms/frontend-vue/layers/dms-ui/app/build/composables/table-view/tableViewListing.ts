@@ -9,10 +9,11 @@ import type { TableViewScope } from "./tableViewScope";
 export function useTableViewRows<T extends Data>(
   scope: Pick<
     TableViewScope<T>,
-    "configuration" | "arrival" | "props" | "deferred"
+    "configuration" | "arrival" | "props" | "deferred" | "displayOptions"
   >,
 ) {
   const { location } = scope.configuration;
+  const pinsGroups = !!scope.displayOptions.groupedOptions?.pinned;
   const { route } = scope.arrival;
   const { props } = scope;
   const { deferred } = scope;
@@ -29,7 +30,9 @@ export function useTableViewRows<T extends Data>(
     }),
 
     pinnedRows: () =>
-      deferred.isGroupedDisplay.value ? undefined : props.pinnedRows,
+      deferred.isGroupedDisplay.value && !pinsGroups
+        ? undefined
+        : props.pinnedRows,
   });
   return { $authFetch, tableRows };
 }
@@ -46,8 +49,12 @@ export function useTableViewQuery<T extends Data>(
   >,
 ) {
   const { paginationState } = scope.urlFilters;
-  const { effectiveSorting, effectiveColumnFilters, effectiveGlobalFilter } =
-    scope.querySorting;
+  const {
+    effectiveSorting,
+    effectiveColumnFilters,
+    effectiveGlobalFilter,
+    groupOrder,
+  } = scope.querySorting;
   const { hiddenFilters } = scope.queryFilters;
   const { showArchived } = scope.filterState;
   const { archiveMode } = scope.configuration;
@@ -73,6 +80,7 @@ export function useTableViewQuery<T extends Data>(
       columnFilters: effectiveColumnFilters.value,
       hiddenFilters: hiddenFilters.value,
       globalFilter: effectiveGlobalFilter.value,
+      groupOrder: groupOrder.value,
     }),
   );
   const archiveQuery = computed(() =>
@@ -100,8 +108,10 @@ export function useTableViewListState<T extends Data>(
     | "groupingOptions"
     | "querySorting"
     | "urlFilters"
+    | "props"
   >,
 ) {
+  const { props } = scope;
   const { componentId, pageId } = scope.configuration;
   const { tableRows } = scope.rows;
   const { queryRequest, archiveQuery } = scope.query;
@@ -156,7 +166,13 @@ export function useTableViewListState<T extends Data>(
     const results = shownData.value?.results;
     const grouped = activeGroupedOptions.value;
     return results && isGroupedDisplay.value && grouped
-      ? orderGroupedRows(results, grouped, pickedSorting.value, locale.value)
+      ? orderGroupedRows(
+          results,
+          grouped,
+          pickedSorting.value,
+          locale.value,
+          grouped.pinned ? props.pinnedRows : undefined,
+        )
       : results;
   });
 

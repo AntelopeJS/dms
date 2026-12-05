@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { useHead } from "@unhead/vue";
 import {
   createHead as createClientHead,
@@ -27,9 +24,8 @@ vi.stubGlobal("defineDmsPlugin", <T>(setup: T) => setup);
 vi.stubGlobal("useHead", useHead);
 vi.stubGlobal("useDmsAppConfig", () => appConfig.value);
 
-const { default: faviconPlugin } = await import(
-  "../layers/dms-layout/app/plugins/favicon"
-);
+const { default: faviconPlugin } =
+  await import("../layers/dms-layout/app/plugins/favicon");
 
 function useFavicon(favicon?: Partial<DmsLogoSources>): void {
   appConfig.value = { branding: { logo: { favicon } } };

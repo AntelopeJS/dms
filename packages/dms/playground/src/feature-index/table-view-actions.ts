@@ -19,7 +19,7 @@ export const ROW_ACTIONS: PlaygroundFeature[] = [
   ),
   feature(
     "Inline row action buttons",
-    "rowActions.edit: { isVisible: true }",
+    "rowActions.delete: { isVisible: true }",
     PAGES.kanban,
   ),
   feature(

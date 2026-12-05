@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A period-scoped card must issue exactly one request on mount, before any
  * interaction — see AntelopeJS/dms#365. The failure mode is silent (the card
@@ -7,7 +8,6 @@
  * or after the cards'.
  *
  * @packageDocumentation
- * @vitest-environment jsdom
  */
 import {
   computed,
@@ -45,15 +45,12 @@ vi.stubGlobal("useTranslation", () => ({
 vi.stubGlobal("useComponentEvent", () => ({}));
 vi.stubGlobal("useWatch", () => ({ state: ref({}) }));
 
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { useChartFetch, PENDING_SCOPE_TIMEOUT_MS } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { useChartFetch, PENDING_SCOPE_TIMEOUT_MS } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 const KpiCard = (
   await import("../layers/dms-ui/app/components/kpi/KpiCard.vue")
 ).default;

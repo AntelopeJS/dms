@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -153,10 +150,14 @@ function mountMenu() {
 
 async function importCode(code: string) {
   const container = mountMenu();
-  const entry = [...container.querySelectorAll("li")].find(
-    (item) => item.textContent?.trim() === "dms.table.import_config",
+  const entry = await vi.waitFor(() =>
+    defined(
+      [...container.querySelectorAll("li")].find(
+        (item) => item.textContent?.trim() === "dms.table.import_config",
+      ),
+    ),
   );
-  entry?.click();
+  entry.click();
   await nextTick();
   const field = defined(container.querySelector("textarea"));
   field.value = code;

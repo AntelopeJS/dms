@@ -50,7 +50,10 @@ export type CategoryPlacement =
 
 /** The `Category(...)` or `RootCategory(...)` file declaring `input` at `placement`. */
 export function categoryDeclaration(
-  input: Pick<CreateCategoryInput, "name" | "displayName" | "icon" | "order">,
+  input: Pick<
+    CreateCategoryInput,
+    "name" | "displayName" | "icon" | "order" | "placement"
+  >,
   placement: CategoryPlacement,
   indent: string,
   importStatement: (names: string[], specifier: string) => string,
@@ -71,6 +74,9 @@ export function categoryDeclaration(
   }
   if (input.order !== undefined) {
     options.push(`order: ${input.order}`);
+  }
+  if (input.placement) {
+    options.push(`placement: ${JSON.stringify(input.placement)}`);
   }
   const constName = `${input.name.replace(/[^A-Za-z0-9]/g, "")}Category`;
   const importText = [...imports]
@@ -136,6 +142,7 @@ export function switchSection(
     call.getExpression().replaceWithText(SECTION_FACTORY);
     return;
   }
+  removeOption(options, "placement");
   ensureNamedImport(sourceFile, CATEGORY_FACTORY, DMS_PAGE_MODULE);
   ensureNamedImport(sourceFile, PAGES_SECTION_IMPORT, DMS_PAGE_MODULE);
   call.getExpression().replaceWithText(CATEGORY_FACTORY);

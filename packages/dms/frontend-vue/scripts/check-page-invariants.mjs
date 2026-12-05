@@ -165,12 +165,10 @@ async function checkShortcutTranslations() {
     },
   });
   try {
-    const { default: registry } = await import(
-      "../layers/dms-ui/app/config/shortcuts-registry.ts"
-    );
-    const searchShortcuts = await import(
-      "../layers/dms-ui/app/entries/composables/global/searchShortcuts"
-    );
+    const { default: registry } =
+      await import("../layers/dms-ui/app/config/shortcuts-registry.ts");
+    const searchShortcuts =
+      await import("../layers/dms-ui/app/entries/composables/global/searchShortcuts");
     const { NAV_SEARCH_SHORTCUT, PAGE_SEARCH_HINT_KEYS } = searchShortcuts;
     /** @type {unknown[]} */
     const registered = [
@@ -266,9 +264,8 @@ function checkLiveLabels() {
 }
 
 async function checkPeriodLabels() {
-  const periodShortLabels = await import(
-    "../layers/dms-ui/app/entries/composables/period/periodShortLabels.ts"
-  );
+  const periodShortLabels =
+    await import("../layers/dms-ui/app/entries/composables/period/periodShortLabels.ts");
   const PRESET_SHORT_LABELS = ShortLabels.parse(
     periodShortLabels.PRESET_SHORT_LABELS,
   );

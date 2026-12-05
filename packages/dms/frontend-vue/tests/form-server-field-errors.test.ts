@@ -237,6 +237,40 @@ describe("DMS form server errors", () => {
   });
 });
 
+describe("DMS form server sentences", () => {
+  it("shows the server's sentence under its field as it came, not a translation", async () => {
+    installReadOnlyRefusal();
+    const sentence = "taken@test.local is already <b>used</b>.";
+    authFetch.mockRejectedValue({
+      statusCode: 409,
+      data: { field: "email", message: "$app.email_taken", text: sentence },
+    });
+    await submit(setupForm());
+
+    expect(showFieldErrors).toHaveBeenCalledExactlyOnceWith([
+      { name: "email", message: sentence },
+    ]);
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it("toasts the server's sentence of a refusal that names no field", async () => {
+    installReadOnlyRefusal();
+    authFetch.mockRejectedValue({
+      statusCode: 409,
+      data: { text: "The plan allows 10 seats." },
+    });
+    await submit(setupForm());
+
+    expect(showFieldErrors).not.toHaveBeenCalled();
+    expect(addToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: "The plan allows 10 seats.",
+        color: "warning",
+      }),
+    );
+  });
+});
+
 describe("resolveFormFieldErrors", () => {
   it("only resolves to the fields the form shows", () => {
     const error = {

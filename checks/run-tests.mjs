@@ -21,9 +21,14 @@ const DMS_TESTS = [
   "e2e/module-root",
   "e2e/mongo-server",
   "e2e/mongo",
+  "e2e/own-port",
   "e2e/pid-reuse",
   "e2e/processes",
   "e2e/renderer",
+  "e2e/reserved-ports",
+  "e2e/restartable-port",
+  "e2e/retries",
+  "e2e/run-copy",
   "e2e/run-exports",
   "e2e/run-ports",
   "e2e/run-state",
@@ -32,6 +37,9 @@ const DMS_TESTS = [
   "e2e/tab",
   "e2e/test-journey",
   "e2e/timing",
+  "e2e/weighted-shards",
+  "e2e/weights",
+  "e2e/workers",
   "scripts/backend-automation",
   "scripts/dms-dev",
   "scripts/playground-api",
@@ -67,7 +75,7 @@ const STEPS = [
   {
     when: () => true,
     command:
-      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/run-tests.test.mjs",
+      "node --test checks/unreleased-interfaces.test.mjs checks/affected-packages.test.mjs checks/ci-gate.test.mjs checks/run-tests.test.mjs checks/oxlint-plugin.test.mjs",
   },
   {
     when: (selected) => selected.has("agents"),
@@ -75,7 +83,7 @@ const STEPS = [
   },
   {
     when: (selected) => selected.has("e2e"),
-    command: "node --test e2e/rows.test.mjs e2e/weighted-shards.test.mjs",
+    command: "node --test e2e/rows.test.mjs",
   },
   {
     when: (selected) => selected.has("dms"),

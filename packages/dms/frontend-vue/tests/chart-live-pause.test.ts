@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 /**
  * A chart on a paused live page sends no request on its events or on a page
  * refresh, and reads once when the page resumes.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, ref } from "vue";
@@ -26,9 +26,8 @@ vi.stubGlobal("useAuthFetch", () => ({
 vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
 vi.stubGlobal("ref", ref);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

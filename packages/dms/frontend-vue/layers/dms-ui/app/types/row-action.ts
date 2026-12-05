@@ -24,7 +24,7 @@ export interface CustomRowAction {
   rule?: RowActionRule;
   /** Shown on a row `rule` keeps the action off, which then stays disabled (`$`: i18n key). */
   disabledReason?: string;
-  /** Inline button instead of a menu entry (the backend serializes `isVisible`). */
+  /** An icon on the row (`true`) or an entry of its ⋯ menu (`false`). Unset: a `download` target is an icon, every other target is in the menu (the backend serializes `isVisible`). */
   isVisible?: boolean;
   /**
    * Preferred row-click target when its rule accepts the row: a double-click,
@@ -33,9 +33,9 @@ export interface CustomRowAction {
   isDefault?: boolean;
   /** Color of the inline button or menu entry. */
   color?: ColorValue;
-  /** Variant of the inline button; `ghost` by default. */
+  /** Variant of the action when drawn on the row (see `isVisible`); `ghost` by default. */
   variant?: "solid" | "outline" | "soft" | "ghost" | "link";
-  /** The inline button shows its label next to its icon. */
+  /** The action drawn on the row (see `isVisible`) shows its label next to its icon. */
   showLabel?: boolean;
   /** Offered on the selection bar too. */
   bulk?: CustomRowActionBulk;

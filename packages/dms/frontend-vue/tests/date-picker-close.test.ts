@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * The date picker closes once the day is picked, as a select closes on its
  * pick; a range closes on its end, a multiple picker stays open for more.
  * Its calendar is named in the user's language.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,9 +73,8 @@ const Calendar = defineComponent({
 async function mount(
   props: Pick<CalendarProps<boolean, boolean>, "range" | "multiple"> = {},
 ) {
-  const { default: DatePicker } = await import(
-    "../layers/dms-ui/app/components/form/components/DatePicker.vue"
-  );
+  const { default: DatePicker } =
+    await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
   app = createApp({ render: () => h(DatePicker, { id: "due", ...props }) });
   app.component("UPopover", Popover);
   app.component("UButton", defineComponent({ setup: () => () => null }));

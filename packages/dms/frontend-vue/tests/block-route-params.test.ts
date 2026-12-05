@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A data block on a detail page reads the record of that page: the
  * `{{params.X}}` / `{{query.X}}` tokens of its `fetchUrl` are filled from the
  * page URL, again when it changes, and a URL with a token left unresolved is
  * never requested.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -32,12 +32,10 @@ async function authFetch(url: string) {
   return { items: [{ label: url }] };
 }
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

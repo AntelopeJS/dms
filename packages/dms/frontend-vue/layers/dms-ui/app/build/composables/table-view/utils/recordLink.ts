@@ -140,10 +140,7 @@ export async function resolveDeepLinkedRow<T>(
  * (a refusal, the network) without claiming it is gone.
  */
 export type DeepLinkOutcome =
-  | "open"
-  | "missingPanel"
-  | "notify"
-  | "notifyFailed";
+  "open" | "missingPanel" | "notify" | "notifyFailed";
 
 export function deepLinkOutcome(
   found: DeepLinkedRow<unknown>,

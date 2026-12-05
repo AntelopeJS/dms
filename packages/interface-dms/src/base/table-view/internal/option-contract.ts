@@ -45,6 +45,7 @@ import type {
   TableViewFooterSerialized,
   TableViewFooterOptions,
 } from "./option-footer";
+import type { TableViewLiveHoldOptions } from "./option-live-hold";
 import type {
   TableViewEmptyStatesSerialized,
   TableViewEmptyStates,
@@ -108,52 +109,18 @@ export interface TableViewOptionsSerialized extends Omit<
   isSoleTableView?: boolean;
 }
 
-/**
- * When a `liveHold` table also holds its rows while its live page is in
- * Direct: the table alone keeps them and counts its events into the
- * "N new · Show" banner, the other blocks of the page staying live. The
- * banner says why the table holds ("Table on hold · search active"). It reads
- * the rows once again when the hold ends, if it missed any.
- */
-export interface TableViewLiveHoldOptions {
-  /**
-   * While its rows are on screen or scrolled past: a new row landing at the
-   * top would push down the rows the user reads, so the new ones wait behind
-   * the "N new · Show" pill. `false` lets the table follow its feed while its
-   * page is in Direct, holding only while paused or for a reason it names.
-   * Defaults to true.
-   */
-  whileOnScreen?: boolean;
-  /**
-   * While one of its rows is open in a row action's side panel or drawer.
-   * Defaults to false.
-   */
-  whileRowOpen?: boolean;
-  /** While the user has scrolled its first row out of view. Defaults to false. */
-  whileScrolled?: boolean;
-  /** While the user's search narrows the rows. Defaults to false. */
-  whileSearching?: boolean;
-  /**
-   * While the user sorts the rows otherwise than by the table's `defaultSort`
-   * (the newest first, for a log): new rows would land anywhere among them.
-   * Defaults to false.
-   */
-  whileSorted?: boolean;
-  /**
-   * What the strip calls the new rows, given `{count}`, as the `LiveToggle`'s
-   * own `missedLabel`: an i18n key prefixed with `$`
-   * (`"$api.live.new_requests"`, "12 new requests"), or a text. While the
-   * page is paused, the strip adds the breakdown a component gave with
-   * `usePageLive().setMissedDetail` ("12 new requests · 2 in 5xx").
-   * Defaults to "N new".
-   */
-  missedLabel?: string;
-}
-
 export interface TableViewOptions<
   // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Published default accepts module-owned rows.
   T extends object = Record<string, unknown>,
 > {
+  /**
+   * Heading above the table: a text, or an i18n key with `$`. A table view
+   * that sets none takes its page's title when it is the only table view
+   * anywhere in the page's blocks, nested containers included; a page with
+   * two or more gives none of them a caption. `""` keeps the table without a
+   * caption. The roles editor lists the table under the same text.
+   * @example "Invoices"
+   */
   caption?: string;
   /**
    * Row density the table opens with: "compact" gives 36px rows under a 32px
@@ -238,8 +205,8 @@ export interface TableViewOptions<
   columns?: TableViewColumnsOptions;
   customButtons?: CustomButton[];
   /**
-   * Where the add, edit and details forms open (a page by default) and their
-   * titles, in any container.
+   * Where the add, edit and details forms open (a modal by default; `{ type:
+   * "page" }` gives each its own page) and their titles, in any container.
    * @example { type: "drawer", pages: { new: { displayName: "$tasks.form.new_title" } } }
    */
   formContainer?: FormContainer;
@@ -248,11 +215,11 @@ export interface TableViewOptions<
    */
   archiveMode?: boolean;
   /**
-   * The count the caption shows while the archived rows are listed, naming
-   * them: an i18n key with `$` receiving `{ count }` and pluralized on it
-   * ("13 factures archivées"), or a text with `{count}`. Defaults to
-   * "Archived: {count}" ("Archives : {count}" in French), which agrees with
-   * no noun.
+   * The count shown after the caption while the archived rows are listed,
+   * naming them: an i18n key with `$` receiving `{ count }` and pluralized on
+   * it ("13 factures archivées"), or a text with `{count}`. Defaults to
+   * "{count} archived" ("{count} aux archives" in French), so the heading
+   * reads "Invoices 13 archived".
    * @example "$invoices.archived_count"
    */
   archivedCountLabel?: string;
@@ -271,9 +238,9 @@ export interface TableViewOptions<
    * them. The rest follows in the sort's order. A route answering every row
    * (a `TableView.fromSource` without `paginate`) has its pinned rows on the
    * first page; a route answering one page has them first within the page it
-   * answers. The `grouped` display keeps its groups and pins nothing;
-   * registration refuses it alongside `reorder`, whose rows keep their
-   * position.
+   * answers. The `grouped` display pins them only with `grouped.pinned`,
+   * as a group leading the others; registration refuses `pinnedRows`
+   * alongside `reorder`, whose rows keep their position.
    * @example { field: "isBase", equals: true }
    */
   pinnedRows?: RowActionRule<T>;
@@ -347,15 +314,17 @@ export interface TableViewOptions<
    * paused, so it can answer the rows as they stood then; a data controller's
    * rows are held against the realtime only. Ignored on a page without `live`.
    *
-   * An object also names why the table holds, the rest of the page staying
-   * live, in more cases (see {@link TableViewLiveHoldOptions}); `true` and
-   * `{}` hold it while the page is paused or its rows are on screen.
+   * It always holds while the page is paused. `whileOnScreen` is required and
+   * says whether the page in Direct holds the table too while its rows are on
+   * screen (`true`) or lets it follow the feed (`false`). The other options
+   * name more cases, the rest of the page staying live (see
+   * {@link TableViewLiveHoldOptions}).
    *
    * ```ts
-   * liveHold: { whileRowOpen: true, whileScrolled: true, whileSearching: true }
+   * liveHold: { whileOnScreen: true, whileRowOpen: true, whileScrolled: true }
    * ```
    */
-  liveHold?: boolean | TableViewLiveHoldOptions;
+  liveHold?: TableViewLiveHoldOptions;
   /**
    * Enable the kanban display mode for this collection. When set, users can
    * switch between the table and a kanban board from the toolbar.
@@ -394,9 +363,10 @@ export interface TableViewOptions<
   /**
    * The displays this table view offers, in the switcher's order. Left out,
    * the table view offers the built-in `table` alone; listed, it offers
-   * exactly these, so the grid is kept by listing `{ id: "table" }`. The
-   * `kanban` and `grouped` options add their display after the list unless it
-   * places them. Each `component` is a frontend component resolved by name on
+   * exactly these, so the grid is kept by listing `{ id: "table" }`. Offering
+   * `{ id: "cards" }` also opens phones on the cards unless `mobileDisplay`
+   * names another display. The `kanban` and `grouped` options add their
+   * display after the list unless it places them. Each `component` is a frontend component resolved by name on
    * the client from the global registry (declare its directory with
    * `global: true`); it receives the normalized `context` prop.
    * `selfManagedData`/`capabilities` are the SSR source of truth for data
@@ -407,7 +377,8 @@ export interface TableViewOptions<
   displays?: TableViewDisplayOption[];
   /**
    * Display shown by default when the user has no saved preference. Defaults to
-   * the first display offered: `table` when `displays` is left out.
+   * the first display offered: `table` when `displays` is left out. A phone
+   * opens on `mobileDisplay` instead, `cards` when the table offers it.
    */
   defaultDisplay?: string;
   /**
@@ -418,7 +389,12 @@ export interface TableViewOptions<
    * displays offered, so the switcher still leads back to the grid. Applied
    * once mounted (the server cannot see the viewport) and not saved: the same
    * user on a wide screen keeps `defaultDisplay`.
-   * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "cards" }
+   *
+   * Defaults to `cards` when `displays` offers it, so a phone opens on a card
+   * per row without the option; left out, a table that does not offer `cards`
+   * opens phones on `defaultDisplay`. Name the table's own display
+   * (`mobileDisplay: "table"`) to keep phones on the grid.
+   * @example { displays: [{ id: "table" }, { id: "cards" }], mobileDisplay: "table" }
    */
   mobileDisplay?: string;
   /**

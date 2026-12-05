@@ -114,43 +114,41 @@ export function useTableViewDisplayContext<T extends Data>(
     if (displayTable.value !== table) displayTable.value = table;
   };
 
-  const displayContext = computed(
-    (): TableViewDisplayContext<T> => ({
-      items: shownResults.value ?? EMPTY_ITEMS,
-      columns: props.columns,
-      loading: isListLoading.value,
-      firstPageLoading: isFirstPageLoading.value,
-      selection: { ids: selectedIds.value, ...displaySelection },
-      pagination: {
-        pageIndex: paginationState.value.pageIndex,
-        pageSize: paginationState.value.pageSize,
-        total: data.value?.total ?? 0,
-        ...displayPagination,
-        mode: paginationMode,
-        hasMore: hasMoreRows.value,
-        loadMore: loadMoreRows,
-      },
-      actions: {
-        canAdd: isActionEnabled(tableProps.value.rowActions?.add),
-        canEdit: isActionEnabled(tableProps.value.rowActions?.edit),
-        canDelete: isActionEnabled(tableProps.value.rowActions?.delete),
-        canDetails: isActionEnabled(tableProps.value.rowActions?.details),
-        ...displayRowActions,
-      },
-      presenceByRow: presenceByRowFiltered.value,
-      rowIdKey,
-      labelKey,
-      location,
-      query: baseQuery.value,
-      componentId,
-      pageId,
-      options: optionsForDisplay(activeDisplayId.value),
-      refresh: refreshByUser,
-      setShownRows: setSelfManagedRows,
-      reorder: reorderState.value,
-      table: displayTable.value,
-    }),
-  );
+  const displayContext = computed((): TableViewDisplayContext<T> => ({
+    items: shownResults.value ?? EMPTY_ITEMS,
+    columns: props.columns,
+    loading: isListLoading.value,
+    firstPageLoading: isFirstPageLoading.value,
+    selection: { ids: selectedIds.value, ...displaySelection },
+    pagination: {
+      pageIndex: paginationState.value.pageIndex,
+      pageSize: paginationState.value.pageSize,
+      total: data.value?.total ?? 0,
+      ...displayPagination,
+      mode: paginationMode,
+      hasMore: hasMoreRows.value,
+      loadMore: loadMoreRows,
+    },
+    actions: {
+      canAdd: isActionEnabled(tableProps.value.rowActions?.add),
+      canEdit: isActionEnabled(tableProps.value.rowActions?.edit),
+      canDelete: isActionEnabled(tableProps.value.rowActions?.delete),
+      canDetails: isActionEnabled(tableProps.value.rowActions?.details),
+      ...displayRowActions,
+    },
+    presenceByRow: presenceByRowFiltered.value,
+    rowIdKey,
+    labelKey,
+    location,
+    query: baseQuery.value,
+    componentId,
+    pageId,
+    options: optionsForDisplay(activeDisplayId.value),
+    refresh: refreshByUser,
+    setShownRows: setSelfManagedRows,
+    reorder: reorderState.value,
+    table: displayTable.value,
+  }));
 
   const contextForSlot = (table: Table<T>): TableViewDisplayContext<T> => {
     captureDisplayTable(table);

@@ -69,6 +69,7 @@ async function registerHostPage(
 ): Promise<void> {
   class Host extends PageController(slug, {
     displayName: `Invite host ${slug}`,
+    description: `Invite form hosted by ${slug}`,
     category: pagesCategory,
     publicAccess: true,
   }) {

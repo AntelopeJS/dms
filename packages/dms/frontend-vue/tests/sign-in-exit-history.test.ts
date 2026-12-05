@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -26,15 +23,12 @@ import {
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
 
-const { default: OAuthCompletePage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue"
-);
-const { default: TwoFactorPage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/2fa.vue"
-);
-const { default: BackupCodePage } = await import(
-  "../layers/dms-auth/app/custom-pages/auth/backup.vue"
-);
+const { default: OAuthCompletePage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/oauth-complete.vue");
+const { default: TwoFactorPage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/2fa.vue");
+const { default: BackupCodePage } =
+  await import("../layers/dms-auth/app/custom-pages/auth/backup.vue");
 
 const HOMEPAGE = "/home";
 const navigate = vi.fn();
@@ -79,6 +73,7 @@ function installRuntime() {
     onMounted,
   }).forEach(([key, value]) => vi.stubGlobal(key, value));
   vi.stubGlobal("useI18n", () => ({ t: (key: string) => key }));
+  vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useTranslation", () => ({
     processApiMessage: (message: string) => message,
   }));

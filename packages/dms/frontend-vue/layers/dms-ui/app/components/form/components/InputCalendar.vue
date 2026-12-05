@@ -18,8 +18,10 @@ import {
   type ZonedDateTime,
 } from "@internationalized/date";
 
-export interface DmsCalendarProps<R extends boolean, M extends boolean>
-  extends CalendarProps<R, M> {
+export interface DmsCalendarProps<
+  R extends boolean,
+  M extends boolean,
+> extends CalendarProps<R, M> {
   /** Earliest day that can be picked (ISO date). */
   minDate?: string;
   /** Latest day that can be picked (ISO date). */

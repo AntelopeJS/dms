@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { createApp, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockupSidebarMenu from "../layers/dms-layout/app/entries/components/layout/MockupSidebarMenu";
@@ -36,6 +33,7 @@ describe("the mockup's menu", () => {
     const select = vi.fn<(id: string) => void>();
     const { groups } = mockupMenu(shopNavigation(false), {
       defaultSection: "Pages",
+      settingsSection: "Settings",
       select,
     });
 
@@ -57,14 +55,29 @@ describe("the mockup's menu", () => {
     expect(select).toHaveBeenCalledWith("orders");
   });
 
-  it("while editing, lists every category and heads the default section too (fails when an empty section cannot take a dropped page)", () => {
-    const { groups } = mockupMenu(shopNavigation(true), {
+  it("while editing, lists every category and heads the default section only when it holds a page (fails when an empty root category shows)", () => {
+    const options = {
       defaultSection: "Pages",
+      settingsSection: "Settings",
       select: () => {},
-    });
+    };
+    const filled = mockupMenu(shopNavigation(true), options);
+    const empty = mockupMenu(
+      {
+        ...shopNavigation(true),
+        sections: shopNavigation(true).sections.map((section, index) =>
+          index === 0 ? { ...section, items: [] } : section,
+        ),
+      },
+      options,
+    );
 
-    expect(groups.map((group) => group[0]?.label)).toEqual([
+    expect(filled.groups.map((group) => group[0]?.label)).toEqual([
       "Pages",
+      "Sales",
+      "Customers",
+    ]);
+    expect(empty.groups.map((group) => group[0]?.label)).toEqual([
       "Sales",
       "Customers",
     ]);

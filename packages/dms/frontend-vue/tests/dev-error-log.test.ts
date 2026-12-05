@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * The renderer's error handler only keeps an error for the error page: in
  * development, the original error is logged first, with its stack, and the
  * renderer's handler still runs.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, type App } from "vue";
@@ -12,9 +12,8 @@ import { dmsAppContext, emptyTranslations } from "./fixtures/dmsAppContext";
 import { defined } from "./helpers/defined";
 
 const engine = await import("#dms/frontend-module");
-const { default: devErrorLogPlugin } = await import(
-  "../layers/dms-core/app/plugins/dev-error-log"
-);
+const { default: devErrorLogPlugin } =
+  await import("../layers/dms-core/app/plugins/dev-error-log");
 
 let app: App;
 type ErrorHandler = NonNullable<App["config"]["errorHandler"]>;

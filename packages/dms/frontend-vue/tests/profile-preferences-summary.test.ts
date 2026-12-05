@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   afterEach,
   beforeAll,
@@ -86,7 +83,9 @@ const t: SummaryTranslate = (key, params = {}, plural) => {
   if (message === undefined) return key;
   const form = pickPlural(message.split(" | "), plural);
   return form.replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(params[name] ?? `{${name}}`),
+    String(
+      (Object.hasOwn(params, name) ? params[name] : undefined) ?? `{${name}}`,
+    ),
   );
 };
 
@@ -261,9 +260,8 @@ const flush = async () => {
 };
 
 async function mountSection(): Promise<void> {
-  const { default: ProfilePreferencesSummary } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/profile/ProfilePreferencesSummary"
-  );
+  const { default: ProfilePreferencesSummary } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/profile/ProfilePreferencesSummary");
   app = createApp(ProfilePreferencesSummary);
   browserRuntime(app);
   app.use(iconsPlugin);

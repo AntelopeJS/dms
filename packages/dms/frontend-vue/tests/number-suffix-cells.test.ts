@@ -17,6 +17,7 @@ import {
   formatPrice,
 } from "../layers/dms-core/app/utils/formatter";
 import { isObject } from "../layers/dms-core/app/utils/type-check";
+import { engine } from "./helpers/api-data-runtime";
 import { withNumberSuffix } from "../layers/dms-ui/app/entries/composables/data-types/numberSuffix";
 
 const NBSP = " ";
@@ -43,9 +44,8 @@ beforeAll(async () => {
     registerDataType: (dataType: DataType) =>
       formatters.set(dataType.id, dataType.formatter),
   }));
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 
@@ -95,5 +95,17 @@ describe("the numeric data types", () => {
 
   it("draw a bare number as before without one", () => {
     expect(draw("number", 12.5, { min: 0 })).toBe("12.5");
+  });
+
+  it("write a price with no currency in the project's, and keep a price's own", () => {
+    const config = engine.useDmsRuntimeConfig();
+    const previous = config.public;
+    config.public = { dms: { ...previous.dms, currency: "USD" } };
+    try {
+      expect(draw("price", 120, {})).toBe("$120.00");
+      expect(draw("price", 120, { currency: "GBP" })).toBe("£120.00");
+    } finally {
+      config.public = previous;
+    }
   });
 });

@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { isObject, isString } from "../layers/dms-core/app/utils/type-check";
 import {
@@ -121,9 +118,8 @@ afterEach(() => {
 });
 
 it("requests an email keyboard without autocompleting the administrator's address", async () => {
-  const { default: InputEmail } = await import(
-    "../layers/dms-ui/app/components/form/components/InputEmail.vue"
-  );
+  const { default: InputEmail } =
+    await import("../layers/dms-ui/app/components/form/components/InputEmail.vue");
   await mountInField(InputEmail);
 
   const input = defined(host.querySelector("input"));
@@ -132,9 +128,8 @@ it("requests an email keyboard without autocompleting the administrator's addres
 });
 
 it("marks the date picker trigger invalid and describes it by the error", async () => {
-  const { default: DatePicker } = await import(
-    "../layers/dms-ui/app/components/form/components/DatePicker.vue"
-  );
+  const { default: DatePicker } =
+    await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
   await mountInField(DatePicker);
   const trigger = () => defined(host.querySelector("button"));
 
@@ -151,9 +146,8 @@ it("marks the date picker trigger invalid and describes it by the error", async 
 });
 
 it("keeps the date bounds on the calendar", async () => {
-  const { default: DatePicker } = await import(
-    "../layers/dms-ui/app/components/form/components/DatePicker.vue"
-  );
+  const { default: DatePicker } =
+    await import("../layers/dms-ui/app/components/form/components/DatePicker.vue");
   await mountInField(DatePicker, {
     minDate: "2026-01-01",
     maxDate: "2026-12-31",
@@ -165,9 +159,8 @@ it("keeps the date bounds on the calendar", async () => {
 });
 
 it("marks the colour field invalid on both its swatch and its input", async () => {
-  const { default: InputColor } = await import(
-    "../layers/dms-ui/app/components/form/components/InputColor.vue"
-  );
+  const { default: InputColor } =
+    await import("../layers/dms-ui/app/components/form/components/InputColor.vue");
   await mountInField(InputColor);
   const swatch = () => defined(host.querySelector("label"));
   const input = () => defined(host.querySelector("input:not([type=color])"));

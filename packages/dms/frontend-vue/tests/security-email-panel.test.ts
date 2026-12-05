@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -96,9 +93,8 @@ async function flush(): Promise<void> {
 }
 
 async function mountEmail(): Promise<void> {
-  const { default: SecurityEmail } = await import(
-    "../layers/dms-layout/app/entries/components/pages/settings/security/SecurityEmail"
-  );
+  const { default: SecurityEmail } =
+    await import("../layers/dms-layout/app/entries/components/pages/settings/security/SecurityEmail");
   app = createApp(SecurityEmail);
   browserRuntime(app);
   for (const name of [

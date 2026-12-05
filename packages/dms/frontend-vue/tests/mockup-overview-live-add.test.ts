@@ -1,12 +1,6 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  parsePreviewMessage,
-  type PreviewInboundMessage,
-} from "../layers/dms-ui/app/entries/utils/blockPreview";
+import type { PreviewInboundMessage } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import {
   mockupPage,
   mockupState,
@@ -15,7 +9,7 @@ import {
 import { mountOverviewViewer, overviewDriver } from "./helpers/mockup-overview";
 
 let viewer: MountedViewer;
-const { findAll, measure, bootLive } = overviewDriver(() => viewer);
+const { findAll, measure, bootLive, postedTo } = overviewDriver(() => viewer);
 
 afterEach(() => {
   viewer.unmount();
@@ -47,18 +41,13 @@ function recordFrames(): void {
     const target =
       iframe instanceof HTMLIFrameElement ? iframe.contentWindow : null;
     if (!target || posts.has(target)) continue;
-    const posted: PreviewInboundMessage[] = [];
-    posts.set(target, posted);
-    vi.spyOn(target, "postMessage").mockImplementation((message) => {
-      const parsed = parsePreviewMessage(structuredClone(message));
-      if (parsed) posted.push(parsed);
-    });
+    posts.set(target, postedTo(target).messages);
   }
 }
 
 /** Boots the live frames one by one, as the board grows its pool, recording each before it says ready. */
 async function bootRecorded(): Promise<void> {
-  for (let frames = -1; frames !== posts.size; ) {
+  for (let frames = -1; frames !== posts.size;) {
     frames = posts.size;
     recordFrames();
     await bootLive();

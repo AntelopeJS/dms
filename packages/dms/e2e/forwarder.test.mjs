@@ -11,7 +11,8 @@ import {
   ephemeralRange,
 } from "./helpers/ephemeral-range.mjs";
 import { decode, isNumber, isString, nullable, objectOf } from "./json.mjs";
-import { freePort, restartablePort } from "./processes.mjs";
+import { restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 
 const TIMEOUT_MS = 3_000;
 const NESTED_TIMEOUT_MS = 30_000;
@@ -32,11 +33,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 const control = process.argv[1];
 const { restartablePort } = await import(join(control, "processes.mjs"));
+const { reservedPorts } = await import(join(control, "reserved-ports.mjs"));
 const { serveForwarder } = await import(join(control, "forwarder.mjs"));
 const RANGE_SIZE = 8;
 const dir = mkdtempSync(join(tmpdir(), "dms-e2e-forwarder-restart-"));
 const file = join(dir, "api-target");
-const port = await restartablePort();
+const port = await restartablePort(reservedPorts({}));
 const first = await serveForwarder(port, file);
 await new Promise((resolve) => first.close(resolve));
 const backend = createServer((socket) => {
@@ -44,7 +46,7 @@ const backend = createServer((socket) => {
   socket.on("end", () => socket.end());
 });
 let backendPort = port;
-while (backendPort === port) backendPort = await restartablePort();
+while (backendPort === port) backendPort = await restartablePort(reservedPorts({ apiPort: port }));
 await new Promise((resolve) => backend.listen(backendPort, "127.0.0.1", resolve));
 const closeFromClient = () =>
   new Promise((resolve) => {
@@ -93,7 +95,7 @@ function canUnshareNetwork() {
  * @returns {Promise<{ port: number, dropAll: () => void, received: () => string }>} Its port, a way to drop its connections, and what it received
  */
 async function backend(t, name) {
-  const port = await freePort();
+  const port = await restartablePort(reservedPorts({}));
   /** @type {Set<import("node:net").Socket>} */
   const sockets = new Set();
   let total = "";
@@ -131,7 +133,7 @@ async function backend(t, name) {
 async function forwarder(t) {
   const dir = mkdtempSync(join(tmpdir(), "dms-e2e-forwarder-test-"));
   const file = join(dir, "api-target");
-  const port = await freePort();
+  const port = await restartablePort(reservedPorts({}));
   const server = await serveForwarder(port, file);
   t.after(() => {
     server.close();
@@ -209,14 +211,14 @@ await test("with no listener or no port to reach, a connection is reset at once 
   const alive = await backend(t, "alive");
   const api = await forwarder(t);
   await assert.rejects(exchange(api.port, "x"), { code: "ECONNRESET" });
-  writeTarget(api.file, await freePort());
+  writeTarget(api.file, await restartablePort(reservedPorts({})));
   await assert.rejects(exchange(api.port, "x"), { code: "ECONNRESET" });
   writeTarget(api.file, alive.port);
   assert.equal(await exchange(api.port, "y"), "alive:y");
 });
 
 await test(
-  "a forwarder stopped and served again listens on its port while every ephemeral port is in another connection's TIME_WAIT; a version that takes the port from freePort fails to listen with EADDRINUSE",
+  "a forwarder stopped and served again listens on its port while every ephemeral port is in another connection's TIME_WAIT; a version that takes the port from the kernel with listen(0) fails to listen with EADDRINUSE",
   {
     skip:
       !canUnshareNetwork() &&
@@ -256,7 +258,7 @@ await test(
   },
   async () => {
     const { low, high } = ephemeralRange();
-    const port = await restartablePort();
+    const port = await restartablePort(reservedPorts({}));
     assert.ok(
       port < low || port > high,
       `${port} lies in the ephemeral range ${low}-${high}`,

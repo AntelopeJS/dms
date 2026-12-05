@@ -188,12 +188,13 @@ export function moduleCode(): string {
   return projectTree(app.root, path.join("modules", MODULE));
 }
 
-/** Creates the project's own category `pages.ops`. */
-export async function createOpsCategory(): Promise<void> {
-  await valueFree("builder_create_category", {
-    name: "ops",
-    displayName: "Ops",
-  });
+/** Creates the category `pages.ops`, in `module` or else the project's own. */
+export async function createOpsCategory(module?: string): Promise<void> {
+  const ops = { name: "ops", displayName: "Ops" };
+  await valueFree(
+    "builder_create_category",
+    module === undefined ? ops : { ...ops, module },
+  );
 }
 
 /** Calls a tool and answers its text, failing on an error answer or on any value of a row. */

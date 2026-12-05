@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import type { ComputedRef } from "vue";
 import type {
@@ -28,7 +29,7 @@ interface LegendItemOption {
   iconColor?: string;
 }
 
-const UNSORTED_KEYS = new Set(["sortKey", "sortDirection"]);
+const UNSORTED_KEYS = new Set(["sortKey", "sortDirection", "groupOrder"]);
 
 /**
  * The footer band of a table view: its texts, the figures the `summary`
@@ -103,7 +104,10 @@ export function useTableFooter(options: TableFooterOptions) {
           summaries: summaries.map((summary) => ({
             id: summary.id,
             label: processI18n(summary.label),
-            value: formatSummary(summary, values.value?.[summary.id]),
+            value: formatSummary(
+              summary,
+              values.value ? ownValue(values.value, summary.id) : undefined,
+            ),
           })),
           legend: legend.value,
         }

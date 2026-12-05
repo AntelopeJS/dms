@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   computed,
@@ -16,8 +13,10 @@ import {
 } from "vue";
 import { z } from "zod";
 import SignupPage from "../layers/dms-auth/app/custom-pages/auth/signup.vue";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import {
   browserRuntime,
+  engine,
   hydrate,
   serverRender,
   stubApiData,
@@ -210,6 +209,67 @@ it.each<Query>([{}, { lang: "en" }, { lang: "de" }, { lang: ["fr", "en"] }])(
     expect(locale.value).toBe("en");
   },
 );
+
+it("checks the invitation no more once the registration consumed it (fails when the sign-in's move to the new account's data reads the check again, which answers that the invitation is used)", async () => {
+  const register = vi.fn().mockResolvedValue({});
+  vi.stubGlobal("$fetch", register);
+  const Form = defineComponent({
+    inheritAttrs: false,
+    setup:
+      (_, { attrs, slots }) =>
+      () =>
+        h(
+          "form",
+          {
+            onSubmit: (event: Event) => {
+              event.preventDefault();
+              const submit: unknown = attrs.onSubmit;
+              if (isFunction(submit)) submit({ data: attrs.state });
+            },
+          },
+          slots.default?.(),
+        ),
+  });
+  const app = createApp(SignupPage);
+  const runtime = browserRuntime(app);
+  const scopeTo = (scope: string) =>
+    app.runWithContext(() => engine.setDmsAsyncDataScope(scope));
+  vi.stubGlobal("usePostLoginRedirect", async () => scopeTo("account-2"));
+  route.query = { token: "invite-token", email: "new@local.test" };
+  app.config.globalProperties.$t = (key: string) => key;
+  for (const name of [
+    "DmsCardPanel",
+    "UIcon",
+    "UFormField",
+    "UInput",
+    "DmsOAuthButtons",
+    "DmsPasswordStrength",
+    "DmsLink",
+  ])
+    app.component(name, Passthrough);
+  app.component("UForm", Form);
+  app.component("UButton", LinkButton);
+  app.mount(host);
+  await settle();
+  expect(authFetch).toHaveBeenCalledTimes(1);
+
+  host
+    .querySelector("form")
+    ?.dispatchEvent(new Event("submit", { cancelable: true }));
+  await settle();
+
+  expect(register).toHaveBeenCalledWith(
+    "/auth/register",
+    expect.objectContaining({ method: "POST" }),
+  );
+  expect(runtime.asyncDataScope).toBe("account-2");
+  expect(authFetch).toHaveBeenCalledTimes(1);
+  expect(host.textContent).toContain(FORM_TITLE);
+  expect(host.querySelector('[data-testid="signup-checking-invitation"]')).toBe(
+    null,
+  );
+  app.unmount();
+});
 
 it("renders a refused invitation's notice on the server, and the browser does not check it again", async () => {
   authFetch.mockRejectedValue(refusal("error.invite_revoked"));

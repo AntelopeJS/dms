@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   defineComponent,
@@ -211,6 +208,7 @@ beforeEach(() => {
     vi.stubGlobal(name, value);
   }
   vi.stubGlobal("defineDmsPageMeta", () => undefined);
+  vi.stubGlobal("isDmsHydrating", () => false);
   vi.stubGlobal("useHead", () => undefined);
   vi.stubGlobal("useDmsRoute", () => ({ query: routeQuery }));
   vi.stubGlobal("useDmsRouter", () => ({ replace: replaceRoute }));

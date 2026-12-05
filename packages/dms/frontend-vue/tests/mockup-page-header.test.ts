@@ -1,13 +1,11 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOCKUP_WRITE_DELAY_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupSpec";
 import {
   parsePreviewMessage,
   parsePreviewOutboundMessage,
   PREVIEW_CHANNEL,
+  type PreviewHeaderAction,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
@@ -62,9 +60,9 @@ async function written(): Promise<MockupSpecDocument> {
 
 function type(selector: string, value: string): Promise<void> {
   const field = find(selector);
-  if (
-    !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-  ) {
+  if (!(
+    field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+  )) {
     throw new TypeError(`no field ${selector}`);
   }
   field.value = value;
@@ -126,6 +124,25 @@ describe("the page header of a mockup page", () => {
     expect(find("[data-dms-mockup-selection]")).toBeNull();
     expect(find("[data-dms-mockup-page-inspector]")).not.toBeNull();
   });
+
+  it("shows, read-only, the icon of the page an extending page is drawn with, the target's (fails when the inspector shows the spec page's empty icon, or lets an edit the drawing ignores through)", async () => {
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [
+          mockupPage({
+            icon: "i-ph-storefront",
+            place: { kind: "extension", target: "shop:orders", menu: "app" },
+          }),
+        ],
+      }),
+    );
+
+    const field = find("[data-dms-mockup-page-icon]");
+    if (!(field instanceof HTMLInputElement)) throw new TypeError("no icon");
+    expect(field.value).toBe("i-ph-storefront");
+    expect(field.disabled).toBe(true);
+  });
 });
 
 describe("editing the header through the history", () => {
@@ -158,6 +175,30 @@ describe("editing the header through the history", () => {
     await written();
     await type("[data-dms-mockup-page-icon]", "");
     expect((await written()).pages[0]).not.toHaveProperty("icon");
+  });
+
+  it("keeps a button's target and confirmation when its look is edited (fails when an edit drops what the inspector does not show)", async () => {
+    const pressable = {
+      label: "Close the day",
+      target: { type: "page", url: "page:orders" },
+      confirm: { title: "Close the day?" },
+    } satisfies PreviewHeaderAction;
+    const withButton = spec();
+    for (const page of withButton.pages) page.headerActions = [pressable];
+    runtime = stubMockupRuntime({ spec: withButton });
+    viewer.unmount();
+    viewer = await mountViewer();
+    await viewer.publish(
+      "state",
+      mockupState({ pages: [mockupPage({ headerActions: [pressable] })] }),
+    );
+    await viewer.say({ type: "ready" });
+    await viewer.say({ type: "select-page" });
+
+    await type("[data-dms-mockup-header-action-label]", "Close today");
+    expect((await written()).pages[0]?.headerActions).toEqual([
+      { ...pressable, label: "Close today" },
+    ]);
   });
 
   it("adds, edits and removes a header button, each an undoable step", async () => {
@@ -196,6 +237,45 @@ describe("the preview protocol", () => {
     expect(render([{ label: "New", color: "purple" }])).toBeUndefined();
     expect(render([{ label: "New", variant: "bold" }])).toBeUndefined();
     expect(render([{ icon: "i-ph-plus" }])).toBeUndefined();
+  });
+
+  it("accepts a button's page target and its confirmation, and refuses a render whose target or dialog is not one (fails when a malformed dialog reaches the header)", () => {
+    const render = (actions: JsonValue) =>
+      parsePreviewMessage({
+        channel: PREVIEW_CHANNEL,
+        type: "render",
+        tree: [],
+        header: { title: "Orders", actions },
+      });
+    expect(
+      render([
+        {
+          label: "Close the day",
+          target: { type: "page", url: "/mockup?name=shop&page=day" },
+          confirm: {
+            title: "Close {day}?",
+            params: { day: "Monday", count: 3 },
+            color: "warning",
+            impact: [{ icon: "i-ph-receipt", label: "Sales", count: 12 }],
+            blocked: false,
+            confirmText: "{day}",
+            confirmTextCaseInsensitive: true,
+          },
+        },
+      ]),
+    ).toBeDefined();
+    const malformed: JsonValue[] = [
+      { label: "Go", target: { type: "api", url: "/api/x" } },
+      { label: "Go", target: { type: "page" } },
+      { label: "Go", confirm: { from: "/api/x" } },
+      { label: "Go", confirm: { title: "Sure?", color: "purple" } },
+      { label: "Go", confirm: { title: "Sure?", impact: [{ icon: "i" }] } },
+      { label: "Go", confirm: { title: "Sure?", params: { day: [] } } },
+      { label: "Go", confirm: { title: "Sure?", blocked: "yes" } },
+    ];
+    for (const action of malformed) {
+      expect(render([action]), JSON.stringify(action)).toBeUndefined();
+    }
   });
 
   it("reads the page selection the preview reports", () => {

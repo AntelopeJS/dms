@@ -1,4 +1,4 @@
-import { computed, markRaw, ref, type ComputedRef, type Ref } from "vue";
+import { computed, markRaw, shallowReactive, type ComputedRef } from "vue";
 import { resolvesPeriodsAsBrowser } from "./periodTimeZone";
 import type { PeriodState } from "./types";
 
@@ -9,13 +9,12 @@ interface PeriodScopeRegistration {
 
 interface PeriodScopeRegistry {
   scopes: Map<string, PeriodScopeRegistration>;
-  version: Ref<number>;
 }
 
 const PERIOD_SCOPES_STATE_KEY = "dms-period-scopes";
 
 function createRegistry(): PeriodScopeRegistry {
-  return markRaw({ scopes: new Map(), version: ref(0) });
+  return markRaw({ scopes: shallowReactive(new Map()) });
 }
 
 const browserRegistry = createRegistry();
@@ -30,20 +29,13 @@ export function registerPeriodScope(
   state: ComputedRef<PeriodState>,
 ): () => void {
   const registry = usePeriodScopeRegistry();
-  const existing = registry.scopes.get(id);
-  if (existing) {
-    existing.state = state;
-    existing.refCount += 1;
-  } else {
-    registry.scopes.set(id, { state, refCount: 1 });
-  }
-  registry.version.value += 1;
+  const refCount = (registry.scopes.get(id)?.refCount ?? 0) + 1;
+  registry.scopes.set(id, { state, refCount });
   return () => {
     const entry = registry.scopes.get(id);
     if (!entry) return;
-    entry.refCount -= 1;
-    if (entry.refCount <= 0) registry.scopes.delete(id);
-    registry.version.value += 1;
+    if (entry.refCount <= 1) registry.scopes.delete(id);
+    else registry.scopes.set(id, { ...entry, refCount: entry.refCount - 1 });
   };
 }
 
@@ -69,7 +61,6 @@ function readPeriodScope(
   registry: PeriodScopeRegistry,
   id: string,
 ): PeriodState | null {
-  void registry.version.value;
   const entry = registry.scopes.get(id);
   if (!entry) {
     deferMissingScopeWarn(registry, id);

@@ -1,12 +1,14 @@
 import {
   ControllerMeta,
   HTTPResult,
+  IsHTTPResult,
   type RequestContext,
   computeParameter,
 } from "@antelopejs/interface-api";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { decode, sign } from "jsonwebtoken";
+import { sign } from "jsonwebtoken";
+import { verifyUserToken } from "../../implementations/dms-auth/services";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { assert, expect } from "chai";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
@@ -25,7 +27,7 @@ import {
   IfAuthUser,
   type RequestAuthenticator,
 } from "@antelopejs/interface-dms/auth";
-import { User, UserModel } from "@antelopejs/interface-dms/auth/db";
+import { IsUser, User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { denyingTenantGate } from "../helpers/page-access";
 import { requestContextFixture } from "../helpers/request-context";
 import { sessionAccessToken } from "../helpers/session-token";
@@ -64,7 +66,7 @@ async function refusalOf<T>(
   try {
     await action();
   } catch (error: unknown) {
-    if (!(error instanceof HTTPResult)) throw error;
+    if (!IsHTTPResult(error)) throw error;
     expect(error.getStatus()).to.equal(HTTP_FORBIDDEN);
     return error.getBody();
   }
@@ -73,9 +75,9 @@ async function refusalOf<T>(
 
 /** A token claiming `tenantId`, signed with a key the DMS never issued. */
 function forgedToken(genuine: string, tenantId: string): string {
-  const decoded = decode(genuine, { json: true });
-  assert.isNotNull(decoded, "the genuine token decodes to claims");
-  const { iat: _iat, exp: _exp, ...claims } = decoded;
+  const verified = verifyUserToken(genuine);
+  assert.isNotNull(verified, "the genuine token verifies to claims");
+  const { iat: _iat, exp: _exp, ...claims } = verified;
   return sign({ ...claims, tenantId }, "not-the-user-secret");
 }
 
@@ -94,7 +96,7 @@ async function provided(
     meta.computed_props.user,
     new Probe(),
   );
-  if (provided !== undefined && !(provided instanceof User)) {
+  if (provided !== undefined && !IsUser(provided)) {
     throw new Error("The auth decorator provided something other than a user");
   }
   return provided;

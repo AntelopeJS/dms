@@ -13,12 +13,9 @@ import { loadJourneys } from "./journey-load.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { commandOf, newRun, served, startedOn } from "./helpers/fake-run.mjs";
 import { startMongod } from "./mongo.mjs";
-import {
-  freePort,
-  startDetached,
-  stopRecorded,
-  waitForPort,
-} from "./processes.mjs";
+import { startDetached, stopRecorded, restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
+import { waitForPort } from "./waits.mjs";
 import { recordBackend, saveRun } from "./run-state.mjs";
 import { liveBackends } from "./stack.mjs";
 import { readTimings } from "./timing.mjs";
@@ -133,7 +130,7 @@ module.exports = { chromium: { launch: async () => ({ close: async () => {} }) }
 
 await test("a journey that pins a dev backend and no standby in a production run is served by a dev backend started for it, the only backend that runs while it does; dropping either pin fails it", async (t) => {
   const state = await newRun(t);
-  state.smtpPort = await freePort();
+  state.smtpPort = await restartablePort(reservedPorts({}));
   saveRun(state);
   const playwright = join(state.playground, "node_modules/playwright-core");
   mkdirSync(playwright, { recursive: true });

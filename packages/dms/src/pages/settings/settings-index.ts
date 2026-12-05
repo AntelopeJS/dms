@@ -1,9 +1,4 @@
-import {
-  Context,
-  Get,
-  Parameter,
-  type RequestContext,
-} from "@antelopejs/interface-api";
+import { Context, Get, type RequestContext } from "@antelopejs/interface-api";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { ActivityFeed } from "@antelopejs/interface-dms/base/activity-feed";
 import type { ActivityFeedItem } from "@antelopejs/interface-dms/base/activity-feed";
@@ -29,7 +24,7 @@ import {
 } from "./overview/account-summary";
 import { ACCOUNT_ACTIVITY_LIMIT } from "./users/account-activity";
 import { userCategory } from "./users/category";
-import { extractSessionId } from "./users/profile-helpers";
+import { extractSessionClaims } from "./users/profile-helpers";
 
 const TEXTS = "$page.settings.overview";
 const SETTINGS_PATH = "/settings";
@@ -38,6 +33,11 @@ const ACTIVITY_URL = pageRoutePath(SETTINGS_PATH, "/activity");
 const PROFILE_PATH = "/settings/user/profile";
 
 const SUMMARY_COLUMN_WIDTH = "20rem";
+/**
+ * Entries the activity card shows before its "Show more": about the height
+ * of the account card beside it, so neither scrolls nor cuts a row.
+ */
+const ACTIVITY_VISIBLE_ITEMS = 5;
 
 /**
  * The settings overview: the signed-in user's account and latest activity,
@@ -71,8 +71,7 @@ export class SettingsIndexPage extends settingsCategory {
             title: `${TEXTS}.activity.title`,
             fetchUrl: ACTIVITY_URL,
             maxItems: ACCOUNT_ACTIVITY_LIMIT,
-
-            fillHeight: true,
+            visibleItems: ACTIVITY_VISIBLE_ITEMS,
             empty: {
               title: `${TEXTS}.activity.empty_title`,
               description: `${TEXTS}.activity.empty_description`,
@@ -112,12 +111,11 @@ export class SettingsIndexPage extends settingsCategory {
   @Get("activity")
   getActivity(
     @Context() context: RequestContext,
-    @Parameter("authorization", "header") authorization: string,
   ): Promise<BlockItems<ActivityFeedItem>> {
     return loadOverviewActivity(
       this.user,
       getRequestTenantId(context),
-      extractSessionId(authorization),
+      extractSessionClaims(context).sessionId,
     );
   }
 }

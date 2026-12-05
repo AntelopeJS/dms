@@ -214,25 +214,19 @@ export function usePeriod(options: UsePeriodOptions = {}): UsePeriodReturn {
   const presetClock = usePresetClock(refs.preset, options.holdClock);
 
   const serverNow = serverRenderNow();
-  const renderNow = shallowRef(serverNow === null ? null : new Date(serverNow));
-  if (renderNow.value) {
-    onMounted(() => {
-      watch(
-        [presetClock, ...Object.values(refs)],
-        () => {
-          renderNow.value = null;
-        },
-        { flush: "sync" },
-      );
-    });
-  }
-  const resolution = computed(() => {
-    void presetClock.value;
-    const now = renderNow.value ?? new Date();
-    return { now, state: buildState(refs, now) };
-  });
-  const state = computed<PeriodState>(() => resolution.value.state);
-  const resolvedAt = computed<Date>(() => resolution.value.now);
+  const now = shallowRef(serverNow === null ? new Date() : new Date(serverNow));
+  const followClock = () =>
+    watch(
+      [presetClock, ...Object.values(refs)],
+      () => {
+        now.value = new Date();
+      },
+      { flush: "sync" },
+    );
+  if (serverNow === null) followClock();
+  else onMounted(followClock);
+  const state = computed<PeriodState>(() => buildState(refs, now.value));
+  const resolvedAt = computed<Date>(() => now.value);
   const setters = makeSetters(refs);
 
   return {

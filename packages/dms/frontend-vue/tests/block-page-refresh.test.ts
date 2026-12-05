@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * Once an action changes the record a page shows, its data blocks read their
  * data again in place: `refreshPageBlocks()` (or the `REFRESH_PAGE` watch
  * function a form names) re-fetches every mounted block, keeps what it shows
  * until the answer lands, and leaves an unmounted block alone.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, ref } from "vue";
@@ -47,16 +47,13 @@ vi.stubGlobal("useAuthFetch", () => ({
 vi.stubGlobal("useDmsRoute", () => ({ query: {} }));
 vi.stubGlobal("ref", ref);
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useDefinedFunctions } = await import(
-  "../layers/dms-core/app/composables/functions/useDefinedFunction"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useDefinedFunctions } =
+  await import("../layers/dms-core/app/composables/functions/useDefinedFunction");
 vi.stubGlobal("useDefinedFunctions", useDefinedFunctions);
-const { registerBlockFunctions } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/registerBlockFunctions"
-);
+const { registerBlockFunctions } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/registerBlockFunctions");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

@@ -66,6 +66,7 @@ const faces = new Map(
       "notification-tones",
       "email-subjects",
       "own-value",
+      "image-signatures",
       "client-ip/index",
       "notification-registry/index",
       "request-email-verification/index",

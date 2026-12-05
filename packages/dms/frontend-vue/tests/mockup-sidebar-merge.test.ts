@@ -21,6 +21,7 @@ function menuOf(
   };
   return mockupMenu(navigation, {
     defaultSection: DEFAULT_SECTION,
+    settingsSection: "Settings",
     select: () => {},
   }).groups;
 }
@@ -62,12 +63,15 @@ describe("the mockup's sidebar, the spec's own menu", () => {
     expect(menuOf([{ items: [] }])).toEqual([]);
   });
 
-  it("while editing, lists every category and the default section beside them, empty or not (fails when an empty section cannot take a dropped page)", () => {
+  it("while editing, lists every category, empty or not, but not an empty default section (fails when an empty root category shows)", () => {
     const groups = menuOf(
-      [{ items: [] }, { category: { id: "crm", title: "Customers" }, items: [] }],
+      [
+        { items: [] },
+        { category: { id: "crm", title: "Customers" }, items: [] },
+      ],
       true,
     );
 
-    expect(rows(groups)).toEqual([["#PAGES"], ["#Customers"]]);
+    expect(rows(groups)).toEqual([["#Customers"]]);
   });
 });

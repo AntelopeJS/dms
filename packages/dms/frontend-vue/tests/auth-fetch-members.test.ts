@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * `$authFetch` is typed and documented as a `$fetch.create` instance: besides
  * its call and `raw`, its `create` and `native` members are callable, through
  * the renderer's real `$fetch` and ofetch over the platform `fetch`.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, ref } from "vue";
@@ -30,9 +30,8 @@ vi.stubGlobal("useSessionRecovery", () => ({
   reconcileSession: vi.fn(),
   redirectToAuth: vi.fn(),
 }));
-const { useAuthFetch } = await import(
-  "../layers/dms-core/app/composables/auth/useAuthFetch"
-);
+const { useAuthFetch } =
+  await import("../layers/dms-core/app/composables/auth/useAuthFetch");
 
 interface Sent {
   url: string;

@@ -9,24 +9,27 @@ import {
 } from "./dashboard.mjs";
 import { existingBuildRoots } from "./build-inputs.mjs";
 import { describeFailure } from "./failure.mjs";
+import { assertFrontendBound } from "./frontend-bound.mjs";
 import { checkoutOf } from "./git.mjs";
 import { apiTargetFile, writeTarget } from "./forwarder.mjs";
 import { currentNamespaces, isSameProcess } from "./identity.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
+import { backendReady } from "./backend-ready.mjs";
 import { dropRunDatabases, startMongod } from "./mongo.mjs";
 import {
-  freePort,
+  BLOCKED_PORTS,
   restartablePort,
   runToEnd,
   startDetached,
   stopRecorded,
-  waitForOk,
-  waitForOwnPort,
 } from "./processes.mjs";
+import { waitForDashboard, waitForOwnPort } from "./waits.mjs";
 import {
   backendsFolder,
   createRunFolders,
   databaseName,
   forgetBackend,
+  journeySuffix,
   newRunId,
   recordBackend,
   recordedBackends,
@@ -58,10 +61,6 @@ const SECRET_BYTES = 32;
 const PREPARED_WORKSPACE = new URL("prepared-workspace.mjs", import.meta.url)
   .href;
 const MAIL_PORT_ATTEMPTS = 3;
-const BLOCKED_PORTS = new Set([
-  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666,
-  6667, 6668, 6669, 6679, 6697, 10080,
-]);
 const SECRET_NAMES = [
   "DMS_JWT_SECRET",
   "AUTH_JWT_SECRET",
@@ -95,7 +94,9 @@ function parseExtraEnv(pairs) {
  * @param {() => Promise<number>} [pick] Where a candidate port comes from
  * @returns {Promise<{ apiPort: number, webPort: number, smtpPort: number }>} The ports
  */
-export async function runPorts(pick = restartablePort) {
+export async function runPorts(
+  pick = () => restartablePort(reservedPorts({})),
+) {
   /** @type {number[]} */
   const ports = [];
   while (ports.length < 3) {
@@ -231,7 +232,7 @@ async function startFirstMail(state) {
       return;
     } catch (error) {
       if (attempt === MAIL_PORT_ATTEMPTS) throw error;
-      state.smtpPort = await restartablePort();
+      state.smtpPort = await restartablePort(reservedPorts(state));
     }
   }
 }
@@ -264,7 +265,9 @@ const BACKEND_ARGS = {
 
 /**
  * Starts a backend of the run on `database` and a free loopback port of its
- * own, from the run's build or `build`, without waiting for it, and records
+ * own outside the kernel's ephemeral range, where no other process's
+ * `listen(0)` or outgoing connection takes it, from the run's build or
+ * `build`, without waiting for it, and records
  * it in a file of its own. Its log is named after its database,
  * `backend_<suffix>.log`, so two backends that run at once write apart; the
  * first database's is `backend.log`.
@@ -288,7 +291,7 @@ export async function launchBackend(
   mode = runBackendMode(state),
 ) {
   const { ajs } = cliPaths(build?.playground ?? state.playground);
-  const port = await freePort();
+  const port = await restartablePort(reservedPorts(state));
   const launch = spec(
     state,
     `backend${database.slice(state.databasePrefix.length)}`,
@@ -332,21 +335,6 @@ export function liveBackends(state) {
 }
 
 /**
- * Waits until a backend answers `/api/onboarding/informations` on its own port.
- *
- * @param {import("./run-state.mjs").ServerRecord} backend The backend
- * @returns {Promise<void>} Resolves once it answers 200
- * @throws When it exits first or the timeout passes, naming its log
- */
-export function waitForBackend(backend) {
-  return waitForOk(
-    `http://127.0.0.1:${backend.port}/api/onboarding/informations`,
-    backend,
-    READY_TIMEOUT_MS,
-  );
-}
-
-/**
  * Starts the run's backend on `state.database`, from the run's build or
  * `build`, and points the API at it once it answers.
  *
@@ -359,7 +347,7 @@ export async function startBackend(state, build, mode) {
   await ensureApi(state);
   const backend = await launchBackend(state, state.database, build, mode);
   record(state, backend);
-  await waitForBackend(backend);
+  await backendReady(state, backend);
   writeTarget(apiTargetFile(state.dir), backend.port);
   await awaitDashboard(state);
 }
@@ -491,10 +479,16 @@ async function buildAndStart(state, useCache) {
   state.buildRoots = existingBuildRoots(state);
   saveRun(state);
   await timed(state, "backend-start", () => startBackend(state));
+  if (!state.noStandby) {
+    await timed(state, "standby-start", () =>
+      launchBackend(state, `${state.databasePrefix}_${journeySuffix(1)}`),
+    );
+  }
   await timed(state, "frontend-start", async () => {
     const frontend = startDetached(frontendSpec(state));
     record(state, { ...frontend, port: state.webPort });
-    await waitForOk(`${state.webUrl}/dms-preview`, frontend, READY_TIMEOUT_MS);
+    await waitForDashboard(state, frontend);
+    assertFrontendBound(frontend);
   });
   await recordDashboardModules(state);
 }
@@ -503,7 +497,9 @@ async function buildAndStart(state, useCache) {
  * Starts an isolated DMS from a playground: a copy of it in a run folder,
  * free ports, the `docs` environment, a `verify_<run>` database on a mongod
  * the run owns (or `--mongo-url`), fresh secrets, a mail sink, and a
- * forwarder on the API port to a backend on a port of its own. With
+ * forwarder on the API port to a backend on a port of its own, and,
+ * unless `noStandby`, the standby backend of the first journey's database,
+ * which boots while the dashboard starts. With
  * `renderer`, the dashboard is that built dms-frontend checkout. Ready once
  * `/api/onboarding/informations` and `/dms-preview` answer 200. The frontend
  * build comes from the build cache when an earlier run built the same inputs

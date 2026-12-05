@@ -1,4 +1,4 @@
-import type { RequestContext } from "@antelopejs/interface-api";
+import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import {
@@ -17,8 +17,8 @@ import {
   BULK_ALL_MATCHING_KEY,
   type BulkRowSource,
   DEFAULT_ROW_ID_FIELD,
+  IsTableViewMeta,
   MAX_BULK_MATCHING_ROWS,
-  TableViewMeta,
 } from "@antelopejs/interface-dms/base/table-view";
 import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
@@ -42,7 +42,7 @@ function isBulkRowSource(
     typeof table === "object" &&
     table !== null &&
     "tableView" in table &&
-    table.tableView instanceof TableViewMeta &&
+    IsTableViewMeta(table.tableView) &&
     "model" in table &&
     typeof table.model === "object" &&
     table.model !== null
@@ -77,9 +77,19 @@ function sourceReader({ model, tableView }: BulkRowSource) {
     modelKey,
     { value: model, enumerable: true },
   );
+  const carries = (key: string): boolean => {
+    for (
+      let holder: object | null = reader;
+      holder !== null && holder !== Object.prototype;
+      holder = Reflect.getPrototypeOf(holder)
+    ) {
+      if (Object.hasOwn(holder, key)) return true;
+    }
+    return false;
+  };
   return new Proxy(reader, {
     get(target, key) {
-      if (isSymbol(key) || key in target) return target[key];
+      if (isSymbol(key) || carries(key)) return target[key];
       throw new Error(
         `resolveBulkRowIds read "${key}" of ${controller.name}, which a BulkRowSource does not carry: resolve the selection from a route of ${controller.name}, with this.`,
       );
@@ -121,10 +131,11 @@ export async function resolveBulkRowIds(
     .slice(0, MAX_BULK_MATCHING_ROWS + 1)
     .pluck(idField)
     .run();
-  assert(
-    matching.length <= MAX_BULK_MATCHING_ROWS,
-    HTTP_PAYLOAD_TOO_LARGE,
-    `More than ${MAX_BULK_MATCHING_ROWS} rows match: narrow the filters.`,
-  );
+  if (matching.length > MAX_BULK_MATCHING_ROWS) {
+    throw new HTTPResult(HTTP_PAYLOAD_TOO_LARGE, {
+      message: "$dms.refusals.table.too_many_matching_rows",
+      params: { max: MAX_BULK_MATCHING_ROWS },
+    });
+  }
   return matching.map((row) => rowIdText(row[idField]));
 }

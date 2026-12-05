@@ -35,9 +35,8 @@ beforeAll(async () => {
         formatAddress = dataType.formatter.default;
     },
   }));
-  const { registerDefaultDataTypes } = await import(
-    "../layers/dms-ui/app/entries/composables/data-types/registerDefaults"
-  );
+  const { registerDefaultDataTypes } =
+    await import("../layers/dms-ui/app/entries/composables/data-types/registerDefaults");
   registerDefaultDataTypes();
 });
 

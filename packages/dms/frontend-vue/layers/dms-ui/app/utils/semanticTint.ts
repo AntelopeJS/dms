@@ -1,10 +1,5 @@
 export type SemanticColor =
-  | "success"
-  | "error"
-  | "warning"
-  | "info"
-  | "primary"
-  | "neutral";
+  "success" | "error" | "warning" | "info" | "primary" | "neutral";
 
 export const SOFT_TINT: Record<SemanticColor, string> = {
   success: "bg-success/10 text-success",

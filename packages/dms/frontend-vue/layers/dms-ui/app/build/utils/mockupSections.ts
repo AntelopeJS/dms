@@ -2,18 +2,11 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { JsonObject } from "./json";
 import { isMockupCategory, type MockupCategory } from "./mockup";
 import {
-  MOCKUP_MAX_PAGES,
   freeId,
   slugify,
   type MockupSpecDocument,
   type MockupSpecPage,
 } from "./mockupSpec";
-
-/**
- * The sidebar's sections, as the categories of the dashboard's menu group its
- * pages: the default section, which holds the pages without a category, then
- * each category of the spec in the menu's order.
- */
 
 /** Its pages go to the default section. */
 type RemoveCategoryEdit = { kind: "removeCategory"; category: string };
@@ -54,6 +47,10 @@ export interface MockupSection<Page> {
 const CATEGORY_ID_FALLBACK = "section";
 
 /**
+ * The sidebar's sections, as the categories of the dashboard's menu group its
+ * pages: the default section, which holds the pages without a category, then
+ * each category of the spec in the menu's order.
+ *
  * The pages under their sections: the default section first, then each
  * category in order, each holding its pages in the order given. A page that
  * names no category given is in the default section.
@@ -102,6 +99,7 @@ export function specSections(
 function categoryJson(category: MockupCategory): JsonObject {
   const written: JsonObject = { id: category.id, title: category.title };
   if (category.icon) written.icon = category.icon;
+  if (category.placement) written.placement = category.placement;
   return written;
 }
 
@@ -149,7 +147,7 @@ function addCategory(
 ): MockupSpecDocument {
   const categories = specCategories(spec);
   const name = title.trim();
-  if (!name || categories.length >= MOCKUP_MAX_PAGES) return spec;
+  if (!name) return spec;
   const taken = new Set(categories.map((category) => category.id));
   const id = freeId(taken, slugify(name) || CATEGORY_ID_FALLBACK);
   return withCategories(spec, [...categories, { id, title: name }]);
@@ -167,7 +165,7 @@ function updateCategory(
   const icon = edit.icon === undefined ? category.icon : edit.icon || undefined;
   if (title === category.title && icon === category.icon) return spec;
   const next = categories.map((entry, at) =>
-    at === index ? { id: entry.id, title, icon } : entry,
+    at === index ? { ...entry, title, icon } : entry,
   );
   return withCategories(spec, next);
 }

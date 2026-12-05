@@ -35,6 +35,7 @@ import {
   dynamicMenuProviders,
 } from "./state";
 import type { SiteLayoutTree } from "./types";
+import { signalModulesChanged } from "../../../store";
 import { notifyStructureChanged } from "./notifications";
 
 setSlugProvider(() => Object.keys(pagesBySlug));
@@ -61,7 +62,7 @@ export function findNavigableCategoryBySlug(
 export function findNavigationEntryByFullId(
   fullId: string,
 ): PageInfo | CategoryInfo | undefined {
-  return categoriesByFullId[fullId] ?? findPageByFullId(fullId);
+  return ownValue(categoriesByFullId, fullId) ?? findPageByFullId(fullId);
 }
 
 export const warnedMissingCategories = new Set<string>();
@@ -102,7 +103,7 @@ export function reportMissingCategories(): void {
     const node = findTreeNode(categoryFullId);
     const heldKeys = node ? Object.keys(node.children) : [];
     if (
-      categoryFullId in categoriesByFullId ||
+      Object.hasOwn(categoriesByFullId, categoryFullId) ||
       !node ||
       !isContainerWithoutEntry(node) ||
       heldKeys.length === 0
@@ -134,7 +135,8 @@ export function ensureContainer(
   const key = containerFullId.slice(containerFullId.lastIndexOf(".") + 1);
   const existing = ownValue(level, key);
   const isRegistered =
-    Boolean(existing?.fullId) || containerFullId in categoriesByFullId;
+    Boolean(existing?.fullId) ||
+    Object.hasOwn(categoriesByFullId, containerFullId);
   if (!isRegistered) suspectMissingCategory(containerFullId);
   if (existing) return existing;
   const container: SiteLayoutTree = {
@@ -310,17 +312,21 @@ export namespace internal {
       }
       categoriesByFullId[categoryInfo.fullId] = categoryInfo;
 
-      if (!categoryInfo.hidden) {
+      if (categoryInfo.hidden) {
+        signalModulesChanged();
+      } else {
         addToTree(categoryInfo);
         notifyStructureChanged();
       }
     },
     unregister: (categoryInfo: CategoryInfo) => {
-      if (categoriesByFullId[categoryInfo.fullId] !== categoryInfo) {
+      if (ownValue(categoriesByFullId, categoryInfo.fullId) !== categoryInfo) {
         return;
       }
       delete categoriesByFullId[categoryInfo.fullId];
-      if (!categoryInfo.hidden) {
+      if (categoryInfo.hidden) {
+        signalModulesChanged();
+      } else {
         removeFromTree(categoryInfo.fullId);
         notifyStructureChanged();
       }
@@ -333,21 +339,25 @@ export namespace internal {
 
   export const RegisterPage = {
     register: (pageInfo: PageInfo) => {
-      warnOnSlugCollision(pagesBySlug[pageInfo.fullSlug], pageInfo);
+      warnOnSlugCollision(ownValue(pagesBySlug, pageInfo.fullSlug), pageInfo);
       pagesBySlug[pageInfo.fullSlug] = pageInfo;
 
-      if (!pageInfo.hidden) {
+      if (pageInfo.hidden) {
+        signalModulesChanged();
+      } else {
         addToTree(pageInfo);
         notifyStructureChanged();
       }
     },
     unregister: (pageInfo: PageInfo) => {
-      if (pagesBySlug[pageInfo.fullSlug] !== pageInfo) {
+      if (ownValue(pagesBySlug, pageInfo.fullSlug) !== pageInfo) {
         clearPageMetadata(pageInfo.fullId, pageInfo);
         return;
       }
       delete pagesBySlug[pageInfo.fullSlug];
-      if (!pageInfo.hidden) {
+      if (pageInfo.hidden) {
+        signalModulesChanged();
+      } else {
         removeFromTree(pageInfo.fullId);
         notifyStructureChanged();
       }
@@ -393,10 +403,12 @@ export namespace internal {
     register: (info: PageExtensionInfo) => {
       applyPageExtension(info);
       scheduleBroadcast();
+      signalModulesChanged();
     },
     unregister: (info: PageExtensionInfo) => {
       revokePageExtension(info);
       scheduleBroadcast();
+      signalModulesChanged();
     },
   };
 }

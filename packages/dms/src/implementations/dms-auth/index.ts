@@ -5,43 +5,49 @@ import {
   GetModel,
   toDatabase,
 } from "@antelopejs/interface-database-decorators";
-import { Send } from "@antelopejs/interface-email";
 import type { AdminInviteEmailContext } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { getErrorMessage } from "@antelopejs/interface-dms/base/types";
 import { GenerateHtml } from "@antelopejs/interface-dms/html-render";
 export * from "./account-emails";
 import { AdminInviteTemplate } from "./email-templates";
-import type { decode, JwtPayload } from "jsonwebtoken";
+import type { JwtPayload } from "jsonwebtoken";
 import { getAuthConfig, getClientBaseUrl, getConfig } from "../../config";
 import {
   type AdminInviteEmailNames,
   buildAdminInviteSignupLink,
   buildAdminInviteSubject,
-  decodeUnverified,
   resolveAdminInviteLanguage,
   recordUserActivity,
+  sendHtmlEmail,
 } from "../../utils";
 import {
   isObject,
   isString,
 } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { loadTokenUser, signUserToken, verifyUserToken } from "./token-secret";
+import {
+  loadTokenUser,
+  signUserToken,
+  type VerifiedSessionClaims,
+  verifiedSessionClaims,
+  verifyUserToken,
+} from "./token-secret";
 import { assertTokenSessionAlive, loadTokenSession } from "./token-session";
 import { DatabaseUnavailable, readBeforeDeadline } from "./database-deadline";
 import { INVITE_EXPIRY_DAYS } from "@antelopejs/interface-dms/invites";
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_UNAUTHORIZED = 401;
-const OWNER_ONLY_ERROR_MESSAGE = "Owner-only";
-const EMAIL_NOT_VALIDATED_ERROR = "Email not validated";
-const NO_JWT_TOKEN_ERROR = "No jwt token provided";
-const INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR = "Invalid tenant assignment token";
+const OWNER_ONLY_ERROR_MESSAGE = "$dms.refusals.auth.owner_only";
+const EMAIL_NOT_VALIDATED_ERROR = "$dms.refusals.auth.email_not_validated";
+const NO_JWT_TOKEN_ERROR = "$dms.refusals.auth.no_token_provided";
+const INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR =
+  "$dms.refusals.auth.invalid_tenant_assignment_token";
 const INVALID_TWO_FACTOR_TOKEN_ERROR = "error.invalid_2fa_token";
 const TWO_FACTOR_TOKEN_PURPOSE = "2fa";
 const ACCESS_TOKEN_PURPOSE = "access";
 const REFRESH_TOKEN_PURPOSE = "refresh";
-const INVALID_SESSION_TOKEN_ERROR = "Invalid session token";
+const INVALID_SESSION_TOKEN_ERROR = "$dms.refusals.auth.invalid_session_token";
 const MISSING_SESSION_ID_ERROR = "An access or refresh token needs a sessionId";
 
 interface TenantTokenInput {
@@ -98,16 +104,10 @@ async function validateUserToken(
   return user;
 }
 
-interface DecodedAuthPayload {
-  tenantId: string;
-  id: string;
-  sessionId: string;
-}
-
 function isSessionPayload(
   payload: string | JwtPayload,
   purpose: string,
-): payload is JwtPayload & DecodedAuthPayload {
+): payload is JwtPayload & VerifiedSessionClaims {
   return (
     !isString(payload) &&
     payload.purpose === purpose &&
@@ -118,28 +118,6 @@ function isSessionPayload(
     isString(payload.sessionId) &&
     !!payload.sessionId
   );
-}
-
-function isDecodedAuthPayload(
-  claims: ReturnType<typeof decode>,
-): claims is JwtPayload & DecodedAuthPayload {
-  return (
-    claims !== null &&
-    !isString(claims) &&
-    isString(claims.id) &&
-    isString(claims.tenantId) &&
-    isString(claims.sessionId)
-  );
-}
-
-/**
- * The claims of a bearer token, read without verifying its signature, or
- * `undefined` when they do not name a user and a tenant: the validator then
- * verifies the token they came with.
- */
-function decodedClaims(token: string): DecodedAuthPayload | undefined {
-  const claims = decodeUnverified(token);
-  return isDecodedAuthPayload(claims) ? claims : undefined;
 }
 
 /**
@@ -154,7 +132,7 @@ function decodedClaims(token: string): DecodedAuthPayload | undefined {
 async function verifiedSession(
   token: string,
   purpose: string,
-): Promise<{ claims: DecodedAuthPayload; user: User }> {
+): Promise<{ claims: VerifiedSessionClaims; user: User }> {
   const claims = verifyUserToken(token);
   if (!claims || !isSessionPayload(claims, purpose)) {
     throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
@@ -171,7 +149,7 @@ export namespace internal {
     if (!data) {
       throw new HTTPResult(HTTP_UNAUTHORIZED, NO_JWT_TOKEN_ERROR);
     }
-    const result = decodedClaims(data);
+    const result = verifiedSessionClaims(data);
     if (!result) {
       throw new HTTPResult(HTTP_UNAUTHORIZED, INVALID_SESSION_TOKEN_ERROR);
     }
@@ -182,7 +160,7 @@ export namespace internal {
   };
 
   export const IfAuthUserAuthenticator = (data: string | undefined) => {
-    const result = data ? decodedClaims(data) : undefined;
+    const result = data ? verifiedSessionClaims(data) : undefined;
     return data && result ? { ...result, rawToken: data } : undefined;
   };
 
@@ -353,21 +331,18 @@ interface VerifiedPurposeToken {
 }
 
 function isPurposeClaims(
-  claims: ReturnType<typeof decode>,
+  claims: JwtPayload | null,
   purpose: string,
 ): claims is JwtPayload & PurposeTokenClaims {
-  return (
-    claims !== null &&
-    !isString(claims) &&
-    claims.purpose === purpose &&
-    isString(claims.id)
-  );
+  return claims !== null && claims.purpose === purpose && isString(claims.id);
 }
 
 async function verifyPurposeToken(
   token: string,
   purpose: string,
-  refusal: string,
+  refusal:
+    | typeof INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR
+    | typeof INVALID_TWO_FACTOR_TOKEN_ERROR,
 ): Promise<VerifiedPurposeToken> {
   const claims = verifyUserToken(token);
   if (!isPurposeClaims(claims, purpose)) {
@@ -425,7 +400,7 @@ function deleteNestedKey(target: User, dottedKey: string) {
   let current: unknown = target;
 
   for (let i = 0; i < parts.length - 1; i++) {
-    if (isPropertyBag(current) && parts[i] in current) {
+    if (isPropertyBag(current) && Object.hasOwn(current, parts[i])) {
       current = current[parts[i]];
     } else {
       return;
@@ -487,7 +462,7 @@ export async function sendAdminInviteEmail(
     language,
   );
 
-  const result = await Send({
+  const result = await sendHtmlEmail({
     to: email,
     subject: buildAdminInviteSubject(names, language),
     html,

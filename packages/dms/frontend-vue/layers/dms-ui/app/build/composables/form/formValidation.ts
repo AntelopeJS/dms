@@ -1,20 +1,7 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { z } from "zod";
 import { isBlankValue } from "#dms-core/app/composables/useFormValidation";
 import { isObject } from "#dms-core/app/utils/type-check";
-
-/**
- * How the generic form validates its state on top of the schema the backend
- * sends: one rule for every field type of what "left empty" means.
- *
- * The schema alone cannot say it. It travels as JSON Schema, so a required
- * date that is still unpicked fails as "not a valid value" (its union of
- * string formats rejects `undefined`), an empty rich-text document
- * (`<p></p>`) or an address of empty parts passes or fails part by part, and
- * an optional email cleared to `""` is refused although nothing was entered.
- *
- * What counts as empty is `isBlankValue` (dms-core), the rule the hand-built
- * forms of the dashboard follow too.
- */
 
 /** A field as the validation sees it. */
 export interface FormValidationField {
@@ -46,8 +33,7 @@ export interface FormValidationIssue {
 type StateValue = Parameters<typeof isBlankValue>[0];
 
 export type FormValidationResult =
-  | { value: Record<string, StateValue> }
-  | { issues: FormValidationIssue[] };
+  { value: Record<string, StateValue> } | { issues: FormValidationIssue[] };
 
 export interface FormValidationContext {
   fields: readonly FormValidationField[];
@@ -88,7 +74,10 @@ function lacksFallbackLocale(
   const isAnyFilled = Object.values(value).some(
     (text) => !isBlankValue(text, field.type),
   );
-  return isAnyFilled && isBlankValue(value[field.fallbackLocale], field.type);
+  return (
+    isAnyFilled &&
+    isBlankValue(ownValue(value, field.fallbackLocale), field.type)
+  );
 }
 
 /** Where a localized field's required error goes: the language to fill. */
@@ -135,6 +124,18 @@ function emptyValueOf(field: FormValidationField): false | null {
 }
 
 /**
+ * How the generic form validates its state on top of the schema the backend
+ * sends: one rule for every field type of what "left empty" means.
+ *
+ * The schema alone cannot say it. It travels as JSON Schema, so a required
+ * date that is still unpicked fails as "not a valid value" (its union of
+ * string formats rejects `undefined`), an empty rich-text document
+ * (`<p></p>`) or an address of empty parts passes or fails part by part, and
+ * an optional email cleared to `""` is refused although nothing was entered.
+ *
+ * What counts as empty is `isBlankValue` (dms-core), the rule the hand-built
+ * forms of the dashboard follow too.
+ *
  * Validates a form state: the schema's issues, except that a required field
  * left empty gets the one "required" issue (and none of its type's), and a
  * field left empty in a shape its type refuses (`""` for an optional email,
@@ -173,7 +174,7 @@ export async function validateFormState(
     if (value === fallback || (fallback === null && value === undefined)) {
       continue;
     }
-    const fieldSchema = schema.shape[field.id];
+    const fieldSchema = ownValue(schema.shape, field.id);
     if (!fieldSchema) continue;
     const raw = await fieldSchema.safeParseAsync(value, context.parseParams);
     if (raw.success) continue;

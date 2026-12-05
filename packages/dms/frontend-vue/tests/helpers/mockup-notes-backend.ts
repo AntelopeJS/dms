@@ -1,4 +1,4 @@
-import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
 import type { MockupSpecDocument } from "../../layers/dms-ui/app/entries/utils/mockupSpec";
 
 export function annotation(
@@ -36,6 +36,7 @@ function placed(
 /** A request the viewer sends the fake backend. */
 export interface FakeRequest {
   method?: string;
+  query?: Record<string, string>;
   body?: Record<string, string> & {
     spec?: MockupSpecDocument;
     digest?: string;

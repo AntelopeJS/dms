@@ -16,7 +16,7 @@ import {
   nodeAt,
   type MockupSpecDocument,
 } from "../../utils/mockupSpec";
-import type { MockupIssue } from "../../utils/mockup";
+import type { MockupIssue, MockupPageState } from "../../utils/mockup";
 import type { JsonValue } from "../../../../../dms-core/app/types/json";
 import MockupInspectorField from "./MockupInspectorField.vue";
 import MockupIssues from "./MockupIssues.vue";
@@ -37,10 +37,13 @@ const props = defineProps<{
   selection: string | undefined;
   catalog: ReadonlyMap<string, MockupBlockType>;
   issues: MockupIssue[];
+  warnings: MockupIssue[];
   /** The state the selected sketch, or with none the custom page, is drawn in; undefined for its own `html`. */
   sketchState?: string;
   /** The name of the viewer editing the selected block, when another does: its fields are read-only. */
   lockedBy?: string;
+  /** The open page as the viewer draws it. */
+  drawn?: Pick<MockupPageState, "icon" | "place">;
 }>();
 const emit = defineEmits<{
   edit: [edit: MockupEdit, coalesceKey?: string];
@@ -215,10 +218,11 @@ function setOption(key: string, value: JsonValue | undefined): void {
       <MockupPageInspector
         :spec="spec"
         :page="page"
+        :drawn="drawn"
         @edit="(edit, key) => emit('edit', edit, key)"
       />
       <div class="px-4 pb-4">
-        <MockupIssues :issues="issues" />
+        <MockupIssues :issues="issues" :warnings="warnings" />
       </div>
     </template>
   </aside>

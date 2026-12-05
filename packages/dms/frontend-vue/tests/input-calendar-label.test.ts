@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 /**
  * The inline calendar field names its calendar in the user's language, as
  * the date picker does, instead of the library's English "Event Date".
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -53,9 +53,8 @@ afterEach(() => {
 });
 
 it("labels its calendar with the translated date prompt", async () => {
-  const { default: InputCalendar } = await import(
-    "../layers/dms-ui/app/components/form/components/InputCalendar.vue"
-  );
+  const { default: InputCalendar } =
+    await import("../layers/dms-ui/app/components/form/components/InputCalendar.vue");
   app = createApp({ render: () => h(InputCalendar, { id: "due" }) });
   app.config.globalProperties.$t = String;
   app.component("UCalendar", Calendar);

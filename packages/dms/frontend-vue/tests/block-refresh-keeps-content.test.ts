@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 /**
  * A data block refreshed keeps what it shows until the new answer lands: it
  * draws its skeleton only before its first answer.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, nextTick, type Component } from "vue";
@@ -20,33 +20,24 @@ const pending: Array<(answer: BlockCase["answer"]) => void> = [];
 const mounted: Array<{ unmount: () => void }> = [];
 const settle = () => new Promise((resolve) => setTimeout(resolve, 250));
 
-const { default: KpiCard } = await import(
-  "../layers/dms-ui/app/components/kpi/KpiCard.vue"
-);
-const { default: TopListCard } = await import(
-  "../layers/dms-ui/app/components/top-list/TopListCard.vue"
-);
-const { default: MeterBlock } = await import(
-  "../layers/dms-ui/app/components/meter/MeterBlock.vue"
-);
-const { default: CodeBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/CodeBlock.vue"
-);
-const { default: StatGroupBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/StatGroupBlock.vue"
-);
-const { default: KeyValueListBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue"
-);
-const { default: NavCardGridBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/NavCardGridBlock.vue"
-);
-const { default: ActivityFeed } = await import(
-  "../layers/dms-ui/app/components/activity-feed/ActivityFeed.vue"
-);
-const { default: BannerBlock } = await import(
-  "../layers/dms-ui/app/components/blocks/BannerBlock.vue"
-);
+const { default: KpiCard } =
+  await import("../layers/dms-ui/app/components/kpi/KpiCard.vue");
+const { default: TopListCard } =
+  await import("../layers/dms-ui/app/components/top-list/TopListCard.vue");
+const { default: MeterBlock } =
+  await import("../layers/dms-ui/app/components/meter/MeterBlock.vue");
+const { default: CodeBlock } =
+  await import("../layers/dms-ui/app/components/blocks/CodeBlock.vue");
+const { default: StatGroupBlock } =
+  await import("../layers/dms-ui/app/components/blocks/StatGroupBlock.vue");
+const { default: KeyValueListBlock } =
+  await import("../layers/dms-ui/app/components/blocks/KeyValueListBlock.vue");
+const { default: NavCardGridBlock } =
+  await import("../layers/dms-ui/app/components/blocks/NavCardGridBlock.vue");
+const { default: ActivityFeed } =
+  await import("../layers/dms-ui/app/components/activity-feed/ActivityFeed.vue");
+const { default: BannerBlock } =
+  await import("../layers/dms-ui/app/components/blocks/BannerBlock.vue");
 
 const SKELETON_MARK = "data-test-skeleton";
 

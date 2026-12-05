@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { inject } from "vue";
 import { isObject } from "#dms-core/app/utils/type-check";
 import {
@@ -9,13 +10,6 @@ import {
 import DmsChipGroup, {
   type ChipGroupItem,
 } from "#dms-ui/app/entries/components/form/ChipGroup";
-
-/**
- * The roles of a member as pills, one per role of the workspace, each with
- * what it grants: the invite form and the members table's "Change roles"
- * form both pick roles with it. A form field: `v-model` is the list of role
- * ids, the wrapping `UFormField`'s error rings the pills in the error ink.
- */
 
 interface RoleOption {
   _id: string;
@@ -64,6 +58,12 @@ interface Props {
   allowEmpty?: boolean;
 }
 
+/**
+ * The roles of a member as pills, one per role of the workspace, each with
+ * what it grants: the invite form and the members table's "Change roles"
+ * form both pick roles with it. A form field: `v-model` is the list of role
+ * ids, the wrapping `UFormField`'s error rings the pills in the error ink.
+ */
 const props = defineProps<Props>();
 const model = defineModel<string[] | null | undefined>();
 
@@ -75,7 +75,10 @@ const formState = inject(formStateInjectionKey, undefined);
 const hasFieldError = computed(() => !!formField?.value?.error);
 
 const isOwner = computed(
-  () => !!props.ownerField && formState?.value?.[props.ownerField] === true,
+  () =>
+    !!props.ownerField &&
+    !!formState?.value &&
+    ownValue(formState.value, props.ownerField) === true,
 );
 const isInert = computed(() => props.disabled || isOwner.value);
 

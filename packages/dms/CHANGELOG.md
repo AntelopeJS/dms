@@ -1,5 +1,377 @@
 # Changelog
 
+## v0.25.10
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.9...v0.25.10)
+
+### 🩹 Fixes
+
+- **frontend-vue:** Let a /dms-preview frame mount before its lazy blocks arrive ([#1458](https://github.com/AntelopeJS/dms/pull/1458))
+- **auth:** Accept any non-control character in passwords ([#1455](https://github.com/AntelopeJS/dms/pull/1455))
+- **playground:** Load the Vue layer's $t typing in the playground typecheck ([#1457](https://github.com/AntelopeJS/dms/pull/1457))
+- **e2e:** Keep a restartable port off the ports fetch refuses ([#1459](https://github.com/AntelopeJS/dms/pull/1459))
+- **mockup:** Retry a spec rename a Windows reader holds, and fail the capture read portably ([#1461](https://github.com/AntelopeJS/dms/pull/1461))
+- **frontend-vue:** Render no rich text children when the sanitiser returns null ([#1475](https://github.com/AntelopeJS/dms/pull/1475))
+- **test:** Use translation keys for the tenant lifecycle test refusals ([#1474](https://github.com/AntelopeJS/dms/pull/1474))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1470](https://github.com/AntelopeJS/dms/pull/1470))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.9
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.8...v0.25.9)
+
+### 🚀 Enhancements
+
+- **e2e:** Wait for the default tenant and shard consumer suites by measured seconds ([#1410](https://github.com/AntelopeJS/dms/pull/1410))
+- **dms:** Name each page's layout in the mockup viewer and grade the Overview's labels ([#1396](https://github.com/AntelopeJS/dms/pull/1396))
+- **mockup:** Open a page from the Overview's corner, and hide Open below 40% zoom ([#1395](https://github.com/AntelopeJS/dms/pull/1395))
+- **mockup:** Fit a sketch's frame to the markup of the state it shows ([#1394](https://github.com/AntelopeJS/dms/pull/1394))
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### 🩹 Fixes
+
+- **dms:** Send translation keys from the refusals the lint cannot read ([#1405](https://github.com/AntelopeJS/dms/pull/1405))
+- **dms:** Release removed mockup captures, ignore stale Overview layouts, and retire stale card images ([#1404](https://github.com/AntelopeJS/dms/pull/1404))
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#1430](https://github.com/AntelopeJS/dms/pull/1430))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1427](https://github.com/AntelopeJS/dms/pull/1427))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1412](https://github.com/AntelopeJS/dms/pull/1412))
+- **deps:** Update dependency @antelopejs/dms-frontend to v0.11.17 ([#1407](https://github.com/AntelopeJS/dms/pull/1407))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+
+## v0.25.8
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.7...v0.25.8)
+
+### 🚀 Enhancements
+
+- **mockup:** Drop the 50-page cap of a mockup spec ([#1359](https://github.com/AntelopeJS/dms/pull/1359))
+- **e2e:** Let a suite choose its workers with DMS_E2E_WORKERS ([#1366](https://github.com/AntelopeJS/dms/pull/1366))
+
+### 🔥 Performance
+
+- **e2e:** Boot the first journey's standby backend while the run starts ([#1367](https://github.com/AntelopeJS/dms/pull/1367))
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+- **frontend-vue:** Wrap the empty state of a horizontally scrolled table ([#1361](https://github.com/AntelopeJS/dms/pull/1361))
+- **builder:** Keep the grouped and kanban options ConfigureTableView does not set ([#1364](https://github.com/AntelopeJS/dms/pull/1364))
+- **mockup:** Carry a table's routeParamFilters between a mockup and its live page ([#1365](https://github.com/AntelopeJS/dms/pull/1365))
+- **e2e:** Retry a failed journey once on every event ([#1387](https://github.com/AntelopeJS/dms/pull/1387))
+- **builder:** Refuse ConfigureTableView over a display option written in code ([#1386](https://github.com/AntelopeJS/dms/pull/1386))
+- **playground:** Typecheck the playground Vue frontend in CI ([#1389](https://github.com/AntelopeJS/dms/pull/1389))
+
+### 📖 Documentation
+
+- **mockup:** Name fr and en as the page locales of a mockup ([#1362](https://github.com/AntelopeJS/dms/pull/1362))
+- **e2e:** Document the e2e kit on the docs site and delete E2E.md ([#1391](https://github.com/AntelopeJS/dms/pull/1391))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1385](https://github.com/AntelopeJS/dms/pull/1385))
+
+### 🏡 Chore
+
+- **deps:** Update dependency chai to v6 ([#1375](https://github.com/AntelopeJS/dms/pull/1375))
+- **deps:** Update dependency globals to v17 ([#1376](https://github.com/AntelopeJS/dms/pull/1376))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+- **deps:** Update dependency rethinkdb-ts to v3 ([#1382](https://github.com/AntelopeJS/dms/pull/1382))
+
+### ✅ Tests
+
+- **mockup:** Wait for the state frame of the events stream ([#1363](https://github.com/AntelopeJS/dms/pull/1363))
+
+### ❤️ Contributors
+
+- Maxime Westhoven
+- Antony Rizzitelli
+
+## v0.25.7
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.6...v0.25.7)
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1357](https://github.com/AntelopeJS/dms/pull/1357))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#1355](https://github.com/AntelopeJS/dms/pull/1355))
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+
+## v0.25.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.5...v0.25.6)
+
+### 🚀 Enhancements
+
+- **interface-dms:** Add a createdAtThenId index to the tenant table ([#1317](https://github.com/AntelopeJS/dms/pull/1317))
+- **dms:** Quiet the mockup Overview's links at rest and light up the selected page's ([#1338](https://github.com/AntelopeJS/dms/pull/1338))
+- **dms:** Warn of the mockup keys a block does not know, and return every compiler warning ([#1327](https://github.com/AntelopeJS/dms/pull/1327))
+- **dms:** Draw the flow canvas's dot grid behind the mockup viewer ([#1339](https://github.com/AntelopeJS/dms/pull/1339))
+- **dms:** Show a server-written sentence for a refused form field ([#1334](https://github.com/AntelopeJS/dms/pull/1334))
+- **interface-dms:** Let EmptyLayout hide its logo and footer and fill the window ([#1323](https://github.com/AntelopeJS/dms/pull/1323))
+- **dms:** Order the groups of the grouped table display ([#1332](https://github.com/AntelopeJS/dms/pull/1332))
+- **dms:** Let a mockup page choose its layout ([#1330](https://github.com/AntelopeJS/dms/pull/1330))
+- **dms-layout:** Let a layer hide the footer's GitHub star link ([#1329](https://github.com/AntelopeJS/dms/pull/1329))
+- **interface-dms:** Read a PeriodSelector's period in a route with @Period() ([#1328](https://github.com/AntelopeJS/dms/pull/1328))
+- **interface-dms:** Add IBAN, BIC, VAT number and company number data types ([#1324](https://github.com/AntelopeJS/dms/pull/1324))
+- **dms:** Show expanded row fields in full and hide the empty ones ([#1256](https://github.com/AntelopeJS/dms/pull/1256))
+- **dms:** Pin rows in the grouped table display ([#1335](https://github.com/AntelopeJS/dms/pull/1335))
+- **dms:** Filter a mockup table's fixture rows by the page's route and query ([#1325](https://github.com/AntelopeJS/dms/pull/1325))
+- **dms:** Give a mockup page's header buttons a page target and a confirmation ([#1331](https://github.com/AntelopeJS/dms/pull/1331))
+- **dms:** Show a stored first-page image on each mockup card ([#1349](https://github.com/AntelopeJS/dms/pull/1349))
+
+### 🔥 Performance
+
+- **dms:** Keep each mockup Overview page as a capture and draw only the near pages live ([#1348](https://github.com/AntelopeJS/dms/pull/1348))
+
+### 🩹 Fixes
+
+- **deps:** Update non-major dependencies ([#1288](https://github.com/AntelopeJS/dms/pull/1288))
+- **dms:** Draw the custom sketch frame in construction yellow without side padding ([#1341](https://github.com/AntelopeJS/dms/pull/1341))
+- **dms:** Hide the empty root category in the mockup sidebar ([#1342](https://github.com/AntelopeJS/dms/pull/1342))
+- **dms:** Open no mockup page when a preview link is only hovered ([#1321](https://github.com/AntelopeJS/dms/pull/1321))
+- **ui:** Name the phone field's number input after its label ([#1333](https://github.com/AntelopeJS/dms/pull/1333))
+- **dms:** Keep the mockup and dev reload streams alive behind the dev proxy ([#1343](https://github.com/AntelopeJS/dms/pull/1343))
+- **dms:** Point mockup issues at the faulty key and list the allowed values ([#1336](https://github.com/AntelopeJS/dms/pull/1336))
+- **dms:** Refresh the dashboard when its dev reload stream reconnects ([#1315](https://github.com/AntelopeJS/dms/pull/1315))
+- **dms:** Send the built-in emails with a plain-text part beside the HTML ([#1320](https://github.com/AntelopeJS/dms/pull/1320))
+- **dms:** Draw the all tab of tabsFrom in the dashboard's locale ([#1337](https://github.com/AntelopeJS/dms/pull/1337))
+- **frontend:** Auth, settings and locale findings from the Cloud console review ([#1318](https://github.com/AntelopeJS/dms/pull/1318))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1297](https://github.com/AntelopeJS/dms/pull/1297))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#1287](https://github.com/AntelopeJS/dms/pull/1287))
+- **deps:** Update antelopejs tooling configs ([#1290](https://github.com/AntelopeJS/dms/pull/1290))
+
+### 🤖 CI
+
+- Run e2e and e2e-report from their own reusable workflow ([#1316](https://github.com/AntelopeJS/dms/pull/1316))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Maxime Westhoven
+- dada-sudo
+
+## v0.25.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.4...v0.25.5)
+
+### 🩹 Fixes
+
+- **dms:** Reload the site layout again when a navigation cancels the resync's reload ([#1314](https://github.com/AntelopeJS/dms/pull/1314))
+
+### 📦 Build
+
+- **deps:** Bump tooling-configs to 0.10.15 and run sync ([#1312](https://github.com/AntelopeJS/dms/pull/1312))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.3...v0.25.4)
+
+### 🩹 Fixes
+
+- **dms:** Resync the sidebar when the realtime stream first opens on a changed menu ([#1311](https://github.com/AntelopeJS/dms/pull/1311))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.2...v0.25.3)
+
+### 🩹 Fixes
+
+- **dms:** Start a journey backend outside the ephemeral range, and fail its wait when it falls back ([#1308](https://github.com/AntelopeJS/dms/pull/1308))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.1...v0.25.2)
+
+### 🔥 Performance
+
+- **dms:** Start the e2e kit's runs together ([#1306](https://github.com/AntelopeJS/dms/pull/1306))
+
+### 🩹 Fixes
+
+- **dms:** Key a symlinked scope folder of the e2e build key entry by entry ([#1307](https://github.com/AntelopeJS/dms/pull/1307))
+
+### 🏡 Chore
+
+- **deps:** Update @antelopejs/tooling-configs to 0.10.14 and sync ([#1305](https://github.com/AntelopeJS/dms/pull/1305))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.25.0...v0.25.1)
+
+### 🩹 Fixes
+
+- **e2e:** Retry a failed journey once in the merge queue, reported as flaky ([#1302](https://github.com/AntelopeJS/dms/pull/1302))
+- **e2e:** Make the backend and dashboard waits refuse a port another process holds ([#1301](https://github.com/AntelopeJS/dms/pull/1301))
+- **dms:** Lay out a run copy of a playground with no node_modules of its own ([#1303](https://github.com/AntelopeJS/dms/pull/1303))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.25.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.24.3...v0.25.0)
+
+### 🔥 Performance
+
+- **dms:** Run two e2e workers per shard, each on a run of its own ([#1286](https://github.com/AntelopeJS/dms/pull/1286))
+
+### 🩹 Fixes
+
+- **dms:** Keep the e2e kit's mongod off the run's reserved ports ([#1285](https://github.com/AntelopeJS/dms/pull/1285))
+- **ci:** Run every job on Blacksmith, gate the hand-written jobs and sync tooling-configs 0.10.12 ([#1289](https://github.com/AntelopeJS/dms/pull/1289))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @types/chai to v5 ([#1294](https://github.com/AntelopeJS/dms/pull/1294))
+- **deps:** Update dependency @types/jsdom to v30 ([#1295](https://github.com/AntelopeJS/dms/pull/1295))
+- **deps:** Update dependency @unhead/vue to v3 ([#1296](https://github.com/AntelopeJS/dms/pull/1296))
+
+#### ⚠️ Breaking Changes
+
+- **dms:** Run two e2e workers per shard, each on a run of its own ([#1286](https://github.com/AntelopeJS/dms/pull/1286))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.24.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.24.2...v0.24.3)
+
+### 🩹 Fixes
+
+- **frontend-vue:** Import the User type outside the runtime config augmentation ([#1275](https://github.com/AntelopeJS/dms/pull/1275))
+- **ci:** Pass the Windows backend legs of the nightly run ([#1272](https://github.com/AntelopeJS/dms/pull/1272))
+- **interface-dms:** Send locale keys from the table view refusals an aliased assert sends ([#1282](https://github.com/AntelopeJS/dms/pull/1282))
+
+### 💅 Refactors
+
+- **dms:** Move the vitest-environment pragmas out of the Vue tests' doc blocks ([#1279](https://github.com/AntelopeJS/dms/pull/1279))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#1241](https://github.com/AntelopeJS/dms/pull/1241))
+- **deps:** Require @antelopejs/tooling-configs 0.10.4 and fix its new lint reports ([#1276](https://github.com/AntelopeJS/dms/pull/1276))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs modules ([#1273](https://github.com/AntelopeJS/dms/pull/1273))
+- **deps:** Update dependency @antelopejs/core to v1.24.8 ([#1259](https://github.com/AntelopeJS/dms/pull/1259))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.24.2
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.24.1...v0.24.2)
+
+### 🩹 Fixes
+
+- **deps:** Require dms-frontend 0.11.11, which builds the bundles one after another ([#1271](https://github.com/AntelopeJS/dms/pull/1271))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.24.1
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.24.0...v0.24.1)
+
+### 🩹 Fixes
+
+- **interface-dms:** Compare live-hold fixture path separator-safely ([#1267](https://github.com/AntelopeJS/dms/pull/1267))
+- **frontend-vue:** Type api error presenter functions as properties ([#1268](https://github.com/AntelopeJS/dms/pull/1268))
+- **test:** Wait for the welcome notification in the inbox test ([#1269](https://github.com/AntelopeJS/dms/pull/1269))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.24.0
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/v0.23.0...v0.24.0)
+
+### 🚀 Enhancements
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+- **interface-dms:** Read the * wildcard only through GrantsEveryPermission, and lint every other read ([#1261](https://github.com/AntelopeJS/dms/pull/1261))
+
+### 🩹 Fixes
+
+- **dms:** Read a token's claims only once its signature checks out ([#1258](https://github.com/AntelopeJS/dms/pull/1258))
+
+### 💅 Refactors
+
+- **dms:** Lint the last pending Vue layer files with the anti-slop preset ([#1242](https://github.com/AntelopeJS/dms/pull/1242))
+- **dms:** Narrow the non-null assertions of dms src and the playground ([#1243](https://github.com/AntelopeJS/dms/pull/1243))
+- **dms:** Narrow the non-null assertions of the Vue layer source ([#1244](https://github.com/AntelopeJS/dms/pull/1244))
+- **dms:** Read the Vue tests' expected values through defined() instead of non-null assertions ([#1245](https://github.com/AntelopeJS/dms/pull/1245))
+- **dms:** Fix the Vue layer findings of @nuxt/eslint's default rules ([#1249](https://github.com/AntelopeJS/dms/pull/1249))
+
+### 📖 Documentation
+
+- **dms:** Put the backend's and interfaces' TSDoc where tooling-configs 0.10 reads it ([#1246](https://github.com/AntelopeJS/dms/pull/1246))
+- **dms:** Put the Vue layer's TSDoc where tooling-configs 0.10 reads it ([#1247](https://github.com/AntelopeJS/dms/pull/1247))
+
+### 📦 Build
+
+- **dms:** Move to tooling-configs 0.10.1 and lint the Vue layer with antelopeNuxtConfig ([#1250](https://github.com/AntelopeJS/dms/pull/1250))
+
+### ✅ Tests
+
+- **dms:** Put the Vue tests' TSDoc where tooling-configs 0.10 reads it ([#1248](https://github.com/AntelopeJS/dms/pull/1248))
+
+#### ⚠️ Breaking Changes
+
+- **table-view:** Require liveHold.whileOnScreen and drop the boolean shorthand ([#1257](https://github.com/AntelopeJS/dms/pull/1257))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.23.0
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/v0.22.1...v0.23.0)

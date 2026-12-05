@@ -2,7 +2,7 @@ import {
   Context,
   Controller,
   Get,
-  HTTPResult,
+  type HTTPResult,
   Parameter,
   Post,
   type RequestContext,
@@ -13,14 +13,11 @@ import {
   listVersionAnnotations,
   type MockupAnnotation,
 } from "./annotations";
-import { compileSpec, parseSpec } from "./compile";
-import {
-  listRows,
-  MOCKUP_API,
-  parseRows,
-  parseRowsQuery,
-  type RowsPage,
-} from "./fixtures";
+import { compileSpecWithModules, loadForViewer } from "./compile-modules";
+import { type BatchSource, batchOf, withBatchRoutes } from "./fixture-batch";
+import { batchResponse } from "./fixture-routes";
+import { MOCKUP_API } from "./fixtures";
+import { parseSpec } from "./parse-spec";
 import {
   listVersions,
   type MockupVersion,
@@ -41,8 +38,10 @@ import {
   jsonObjectSchema,
   pageIdSchema,
   parseMockupName,
+  stateParts,
 } from "./model";
 import { MockupOwnerController } from "./owner-controller";
+import { type MockupSubject, notFound } from "./refusals";
 import { viewOf } from "./anchor";
 import type { PresenceBoard } from "./presence-board";
 import {
@@ -52,7 +51,6 @@ import {
   withSpecLock,
 } from "./source";
 
-const HTTP_NOT_FOUND = 404;
 const SEQ_PATTERN = /^[1-9]\d{0,8}$/;
 
 /** A version as the list answers it: with how many notes were pinned on it, resolved ones included. */
@@ -80,10 +78,6 @@ export interface MockupVersionAnswer extends MockupVersionSummary {
   annotations: MockupAnnotation[];
 }
 
-function notFound(what: string): HTTPResult {
-  return new HTTPResult(HTTP_NOT_FOUND, { message: `${what} not found` });
-}
-
 function nameOf(raw: string): MockupName {
   const name = parseMockupName(raw);
   if (!name) throw notFound("mockup");
@@ -98,7 +92,7 @@ function seqOf(raw: string): number {
 function checkParam(
   schema: z.ZodType<string>,
   raw: string,
-  what: string,
+  what: MockupSubject,
 ): string {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) throw notFound(what);
@@ -144,7 +138,7 @@ function readingVersion(
 const COMPILED_VERSIONS = 8;
 
 /** A version, compiled once for its answer and for every fixture its blocks read. */
-interface CompiledVersion {
+interface CompiledVersion extends BatchSource {
   version: MockupVersion;
   /** The mockup the version was recorded for, as the viewer draws it. */
   state: MockupState;
@@ -158,32 +152,47 @@ interface CachedVersion {
   compiled: Promise<CompiledVersion | undefined>;
 }
 
-function compileVersion(
+async function compileVersion(
   name: MockupName,
   version: MockupVersion,
-): CompiledVersion {
+): Promise<CompiledVersion> {
   const read = parseSpec(JSON.stringify(version.spec));
   if (!read.ok) {
     return {
       version,
-      state: { name, revision: 0, pages: [], issues: read.issues },
+      state: {
+        name,
+        revision: 0,
+        pages: [],
+        issues: read.issues,
+        warnings: [],
+      },
       fixtures: new Map(),
+      tenantFixtures: new Map(),
+      batches: new Map(),
     };
   }
-  const compiled = compileSpec(name, read.spec);
+  const compiled = await compileSpecWithModules(
+    name,
+    read.spec,
+    undefined,
+    loadForViewer,
+  );
+  const source: BatchSource = {
+    fixtures: compiled.fixtures,
+    tenantFixtures: compiled.tenantFixtures,
+    batches: new Map(),
+  };
+  const pages = readingVersion(compiled.pages, name, version.seq);
   const state: MockupState = {
     name,
     revision: 0,
-    pages: readingVersion(compiled.pages, name, version.seq),
+    pages: withBatchRoutes({ name, seq: version.seq }, source, pages),
     issues: compiled.issues,
+    ...stateParts(compiled),
+    warnings: compiled.warnings,
   };
-  if (compiled.title !== undefined) state.title = compiled.title;
-  if (compiled.categories !== undefined) {
-    state.categories = compiled.categories;
-  }
-  if (compiled.sidebar !== undefined) state.sidebar = compiled.sidebar;
-  if (compiled.modules !== undefined) state.modules = compiled.modules;
-  return { version, state, fixtures: compiled.fixtures };
+  return { version, state, ...source, fixtures: compiled.fixtures };
 }
 
 /**
@@ -357,30 +366,23 @@ export function registerHistoryRoutes(
       return fixtureOf(rawName, rawSeq, rawPage, rawKey);
     }
 
-    @Get(":name/history/:seq/pages/:page/fixtures/:key/rows")
-    async rows(
+    /** Every fixture the page of that version reads, as the batch of a page of the mockup as it is now. */
+    @Get(":name/history/:seq/pages/:page/fixtures")
+    async batch(
       @Parameter("name") rawName: string,
       @Parameter("seq") rawSeq: string,
       @Parameter("page") rawPage: string,
-      @Parameter("key") rawKey: string,
       @Context() context: RequestContext,
-    ): Promise<RowsPage> {
+    ): Promise<HTTPResult> {
       await this.assertOwner();
-      const rows = parseRows(await fixtureOf(rawName, rawSeq, rawPage, rawKey));
-      if (!rows) throw notFound("array of rows");
-      return listRows(rows, parseRowsQuery(context.url.searchParams));
-    }
-
-    /** The rows where a data controller's list route stands, which a kanban board reads. */
-    @Get(":name/history/:seq/pages/:page/fixtures/:key/rows/list")
-    async rowsList(
-      @Parameter("name") rawName: string,
-      @Parameter("seq") rawSeq: string,
-      @Parameter("page") rawPage: string,
-      @Parameter("key") rawKey: string,
-      @Context() context: RequestContext,
-    ): Promise<RowsPage> {
-      return this.rows(rawName, rawSeq, rawPage, rawKey, context);
+      const compiled = await compiledOf(rawName, rawSeq);
+      const id = checkParam(pageIdSchema, rawPage, "page");
+      const page = compiled.state.pages.find(
+        (candidate) => candidate.id === id,
+      );
+      if (!page) throw notFound("page");
+      const route = { name: compiled.state.name, seq: compiled.version.seq };
+      return batchResponse(context, batchOf(route, compiled, page));
     }
   }
   return MockupHistoryController;

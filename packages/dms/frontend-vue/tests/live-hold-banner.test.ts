@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 /**
  * The strip of a held table: "N new · Show", Show reading the rows again,
  * led by why the table holds by itself ("Table on hold · search active").
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, h, type App } from "vue";
@@ -25,9 +25,8 @@ async function mountBanner(props: BannerProps) {
     t: (key: string, params?: { count?: number }) =>
       params ? `${key}:${params.count}` : key,
   }));
-  const { default: LiveHoldBanner } = await import(
-    "../layers/dms-ui/app/entries/components/table-view/LiveHoldBanner"
-  );
+  const { default: LiveHoldBanner } =
+    await import("../layers/dms-ui/app/entries/components/table-view/LiveHoldBanner");
   const host = document.createElement("div");
   app = createApp({ render: () => h(LiveHoldBanner, props) });
   app.component("UIcon", () => h("i"));

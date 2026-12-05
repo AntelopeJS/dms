@@ -147,7 +147,7 @@ const pillVariantOf = (variant: PillItem["variant"]): StatusPillVariant =>
 const DEFAULT_PILL_TONE = "neutral";
 
 const isPillItem = (item: unknown, labelKey: string): item is PillItem =>
-  isObject(item) && isString(item.label) && !(labelKey in item);
+  isObject(item) && isString(item.label) && !Object.hasOwn(item, labelKey);
 
 /**
  * The pills of a list. A bare id is skipped next to the related rows it
@@ -166,7 +166,7 @@ function pillsOf(
       return [{ ...item, label: processI18n(item.label) }];
     }
     if (isObject(item)) {
-      const label = item[labelKey];
+      const label = Object.hasOwn(item, labelKey) ? item[labelKey] : undefined;
       return label === undefined ? [] : [{ label: processI18n(String(label)) }];
     }
     return hasRelatedRows ? [] : [{ label: processI18n(String(item)) }];

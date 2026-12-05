@@ -47,13 +47,23 @@ class FakeEventSource {
   }
 }
 
+/** The part of the dashboard's route the plugin reads. */
+interface StubRoute {
+  path: string;
+  query: Record<string, string>;
+}
+
+function freshRoute(): StubRoute {
+  return { path: "/mockups", query: {} };
+}
+
 interface RaisedToast {
   title: string;
   actions: Array<{ label: string; onClick: () => void }>;
 }
 
 /** Fresh for each test, so a plugin set up by an earlier one watches state nobody changes. */
-let route = reactive({ path: "/mockups" });
+let route = reactive(freshRoute());
 let isOwner = ref(true);
 const locale = ref<"en" | "fr">("en");
 const push = vi.fn(async () => undefined);
@@ -88,9 +98,8 @@ function stubDashboard(): void {
 
 stubDashboard();
 
-const { default: plugin } = await import(
-  "../layers/dms-layout/app/entries/mockups/created-toast"
-);
+const { default: plugin } =
+  await import("../layers/dms-layout/app/entries/mockups/created-toast");
 
 function latestSource(): FakeEventSource {
   const source = FakeEventSource.instances.at(-1);
@@ -102,7 +111,7 @@ beforeEach(async () => {
   FakeEventSource.instances = [];
   toasts.length = 0;
   push.mockClear();
-  route = reactive({ path: "/mockups" });
+  route = reactive(freshRoute());
   isOwner = ref(true);
   locale.value = "en";
   stubDashboard();
@@ -157,6 +166,20 @@ it("reads the Mockups page with a trailing slash too, and names the mockup by it
 
   expect(push).toHaveBeenCalledExactlyOnceWith("/mockup?name=untitled");
   expect(toasts[0].title).toBe('Mockup "second" created');
+});
+
+it("says nothing of a mockup whose viewer is already open, and still offers one that another viewer shows (fails on a toast after the New mockup form opened the viewer, or on a muted event for another mockup)", () => {
+  route.path = "/mockup";
+  route.query = { name: "orders" };
+
+  latestSource().send(created("orders", "Orders desk"));
+  expect(push).not.toHaveBeenCalled();
+  expect(toasts).toEqual([]);
+
+  latestSource().send(created("returns", "Returns"));
+  expect(push).not.toHaveBeenCalled();
+  expect(toasts).toHaveLength(1);
+  expect(toasts[0].title).toBe('Mockup "Returns" created');
 });
 
 it("writes the toast in the viewer's language", () => {

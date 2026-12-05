@@ -53,8 +53,11 @@ function fillRouteTokens(
   encoding: TokenEncoding,
 ): string {
   return text
-    .replace(PARAM_TOKEN, (match, key) => {
-      const value = context.routeParams?.[key];
+    .replace(PARAM_TOKEN, (match, key: string) => {
+      const value =
+        context.routeParams && Object.hasOwn(context.routeParams, key)
+          ? context.routeParams[key]
+          : undefined;
       return value ? encoding.param(value) : match;
     })
     .replace(QUERY_TOKEN, (match, key) => {
@@ -187,6 +190,21 @@ export function resolveLinkVariables(
 const ROW_KEY = String.raw`row\.[^{}\s]+`;
 const ROW_TOKEN = tokenPattern(ROW_KEY);
 const ROW_VALUE = new RegExp(`^${tokenPattern(ROW_KEY, "").source}$`);
+
+const URL_TEMPLATE_START = new RegExp(
+  `^${tokenPattern(`(?:${ROW_KEY}|${PARAM_KEY}|${QUERY_KEY}|${RESPONSE_KEY})`, "").source}`,
+);
+
+/**
+ * Whether a URL opens with one of the tokens the dashboard fills where a URL
+ * is read: `{{row.X}}` from the row a table draws, `{{params.X}}` and
+ * `{{query.X}}` from the route, `{{response.X}}` from a response. Nothing
+ * literal comes before the token, so the block, not the template, decides
+ * where the URL points.
+ */
+export function startsWithUrlToken(url: string): boolean {
+  return URL_TEMPLATE_START.test(url);
+}
 
 /**
  * A URL sent without a row (a bulk action on the selection bar) with its

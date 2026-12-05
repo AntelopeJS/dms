@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { HTTPResult } from "@antelopejs/interface-api";
+import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type UserInvite, UserInviteModel } from "@antelopejs/interface-dms/db";
 import {
@@ -49,7 +49,7 @@ async function refusal(creation: Promise<unknown>): Promise<HTTPResult> {
     () => null,
     (reason: unknown) => reason,
   );
-  assert.ok(error instanceof HTTPResult, String(error));
+  assert.ok(IsHTTPResult(error), String(error));
   assert.equal(error.getStatus(), HTTP_CONFLICT);
   return error;
 }
@@ -123,10 +123,15 @@ describe("[integration] a fresh invite left beside the kept one", () => {
   it("names the undecided fresh invite that blocks a resend of the kept one", async () => {
     const { invites, keptInvite, stray } = await undecidedStrayBesideKept();
     const refused = await refusal(resend(keptInvite));
-    assert.match(
-      refused.getBody(),
-      new RegExp(`cancel invitation ${stray._id}`),
-    );
+    const stored = await invites.get(stray._id);
+    assert.ok(stored);
+    assert.deepEqual(JSON.parse(refused.getBody()), {
+      message: "$dms.refusals.invite.another_invite_pending",
+      params: {
+        inviteId: stray._id,
+        createdAt: stored.createdAt.toISOString(),
+      },
+    });
     assert.deepEqual(
       (await invites.getAll()).map((row) => row._id).sort(),
       [keptInvite._id, stray._id].sort(),
@@ -228,7 +233,10 @@ describe("[integration] an invitation retired while another creation reads it", 
       resentMeanwhile = (await resend(invite)).inviteId;
     });
     const refused = await refusal(resend(invite));
-    assert.doesNotMatch(refused.getBody(), /cancel invitation/);
+    assert.equal(
+      refused.getBody(),
+      "$dms.refusals.invite.email_invited_concurrently",
+    );
     assert.deepEqual(await idsOf(invites), [resentMeanwhile]);
   });
 });

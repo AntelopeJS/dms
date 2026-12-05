@@ -249,6 +249,7 @@ export interface MenuOptions {
   category?: CategoryInfo | ControllerClass;
   module?: string;
   urlSlug?: string;
+  /** What the page holds; a listed page without one is warned about. */
   description?: string;
   order?: number;
   icon?: string;
@@ -333,7 +334,7 @@ export interface MenuOptions {
    *   live: { maxRate: 5 },
    * }) {
    *   static liveToggle = LiveToggle();
-   *   static table = TableView.fromSource({ ..., realtimeTopic: "api:requests", liveHold: true });
+   *   static table = TableView.fromSource({ ..., realtimeTopic: "api:requests", liveHold: { whileOnScreen: true } });
    * }
    * ```
    */

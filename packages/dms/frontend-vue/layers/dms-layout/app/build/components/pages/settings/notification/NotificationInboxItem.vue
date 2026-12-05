@@ -5,6 +5,7 @@ import {
   type NotificationSourceTag,
   SOURCE_TAG_CLASS,
   formatNotificationFullTime,
+  localizeNotificationParams,
   resolveNotificationTone,
 } from "./notificationDisplay";
 
@@ -24,6 +25,9 @@ const { t, locale } = useI18n();
 const { processI18n } = useTranslation();
 
 const isUnread = computed(() => !props.notification.isRead);
+const params = computed(() =>
+  localizeNotificationParams(props.notification.params, t),
+);
 const iconWellTone = computed(() => {
   const tone = resolveNotificationTone(props.notification);
   return tone === "neutral" ? "muted" : tone;
@@ -62,22 +66,15 @@ const actionLabelUi = {
       class="block text-left outline-none"
       @click.stop="emit('open')"
     >
-      {{
-        processI18n(props.notification.title ?? "", props.notification.params)
-      }}
+      {{ processI18n(props.notification.title ?? "", params) }}
     </button>
     <template #description>
-      {{
-        processI18n(
-          props.notification.description ?? "",
-          props.notification.params,
-        )
-      }}
+      {{ processI18n(props.notification.description ?? "", params) }}
     </template>
     <template #meta>
-      <time :datetime="props.notification.createdAt" :title="fullTime">{{
-        props.time
-      }}</time>
+      <time :datetime="props.notification.createdAt" :title="fullTime">
+        {{ props.time }}
+      </time>
       <span
         v-if="props.source"
         :class="[SOURCE_TAG_CLASS, props.source.isModule && MODULE_TAG_CLASS]"

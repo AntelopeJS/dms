@@ -4,6 +4,7 @@ import "../uploads";
 import { z } from "zod";
 import { getDataTypeId } from "./data-types/core";
 import type { DefaultDataTypes } from "./data-types/default-types";
+import type { CompanyNumberCountry } from "./data-types/default/options";
 import type * as RelationPickers from "./form-relation-options";
 import type { AxeOrientation, DefaultValue, EnumOption } from "./types";
 import "./internal/form-block-schema";
@@ -276,7 +277,8 @@ export namespace FormComponents {
     suffix?: string;
     /**
      * ISO 4217 code ("USD") of the amount a price field holds; read where
-     * the value is written, never by the input. Unset, amounts are in EUR.
+     * the value is written, never by the input. Unset, the DMS config's
+     * `currency`, else EUR.
      */
     currency?: string;
     /**
@@ -301,6 +303,36 @@ export namespace FormComponents {
     requiredPrefix?: boolean;
     defaultCountry?: string;
   }
+
+  /** A legal or bank identifier `InputIdentifier` reads. */
+  export type IdentifierKind = "iban" | "bic" | "vat_number" | "company_number";
+
+  /**
+   * The options of `InputIdentifier`, by `identifier`: which identifier the
+   * field holds, and so which rule it checks. A company number needs its
+   * `country`; only a VAT number takes a `defaultCountry`.
+   */
+  export type InputIdentifierOptions =
+    | {
+        identifier: "iban" | "bic";
+        placeholder?: string;
+        defaultCountry?: never;
+        country?: never;
+      }
+    | {
+        identifier: "vat_number";
+        placeholder?: string;
+        /** The country a number typed without its code is read in. */
+        defaultCountry?: string;
+        country?: never;
+      }
+    | {
+        identifier: "company_number";
+        placeholder?: string;
+        defaultCountry?: never;
+        /** The country whose register the number belongs to. */
+        country: CompanyNumberCountry;
+      };
 
   export interface InputTextOptions {
     placeholder?: string;
@@ -529,6 +561,17 @@ export namespace FormComponents {
     options?: InputPhoneOptions,
   ): ComponentInfoSerialized<InputPhoneOptions> {
     return formComponent("dms-input-phone", options);
+  }
+
+  /**
+   * A text input for an IBAN, a BIC, a VAT number or a company registration
+   * number: it checks the value with the rule of its data type as it is
+   * typed, and shows it as printed (an IBAN in groups of four) once read.
+   */
+  export function InputIdentifier(
+    options: InputIdentifierOptions,
+  ): ComponentInfoSerialized<InputIdentifierOptions> {
+    return formComponent("dms-input-identifier", options);
   }
 
   export function InputRadioGroup<T extends RadioGroupOptions>(

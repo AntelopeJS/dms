@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { createLookupCache, type Freshness } from "./cache";
+import { ownValue } from "../utils/own-value";
 import { npmView } from "./registry";
 import type {
   InterfaceImplementation,
@@ -126,7 +127,7 @@ export async function findImplementations(
   interfacePackage: string,
   freshness: Freshness,
 ): Promise<InterfaceImplementation[]> {
-  const folder = (await registryFolders(freshness))[interfacePackage];
+  const folder = ownValue(await registryFolders(freshness), interfacePackage);
   if (!folder) return [];
   const manifest = await fetchRegistryDocument(
     `interfaces/${folder}/${MANIFEST_FILE}`,
@@ -164,7 +165,7 @@ async function interfaceKind(
 ): Promise<InterfaceKind> {
   const looksLikeInterface =
     INTERFACE_NAME_PATTERN.test(dependency) ||
-    dependency in (await registryFolders(freshness));
+    Object.hasOwn(await registryFolders(freshness), dependency);
   if (!looksLikeInterface) return "library";
   const kind = await interfaceKinds.get(
     `${dependency}@${range}`,

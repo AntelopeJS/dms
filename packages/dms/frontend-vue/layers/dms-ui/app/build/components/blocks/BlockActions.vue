@@ -11,8 +11,10 @@ export type { BlockAction } from "#dms-core/app/entries/types/block-action";
  * A button running a target (interface-dms `BannerButtonAction`): the block
  * that offers it runs it on `press`, with its confirmation.
  */
-export interface BlockButtonAction
-  extends Pick<CustomButton, "label" | "icon" | "target" | "confirm"> {
+export interface BlockButtonAction extends Pick<
+  CustomButton,
+  "label" | "icon" | "target" | "confirm"
+> {
   variant?: ButtonProps["variant"];
   color?: Tone;
 }

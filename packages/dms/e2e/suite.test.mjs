@@ -10,7 +10,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { e2eConfig } from "./index.mjs";
+import { arrayOf, decode, objectOf } from "./json.mjs";
 import { declareSuite, declaredSuite, suiteJourneys } from "./suite.mjs";
+import globalSetup from "./global-setup.mjs";
 import { startOptions } from "./start.mjs";
 
 const CONFIG = `export default ${JSON.stringify({
@@ -166,4 +169,138 @@ await test("a build suite leaves out the journeys that need the development dash
       ),
     /b-1/,
   );
+});
+
+await test("a seed draws the order of the journeys not marked last, the same for the same seed, and keeps the last ones after them in their order (catches a shuffle that ignores the seed, draws a new order on each call, or moves a last journey)", () => {
+  const features = [
+    {
+      name: "a",
+      journeys: [
+        ...Array.from({ length: 8 }, (_, index) => journey(`a-${index}`)),
+        journey("a-last", { last: true }),
+      ],
+    },
+    {
+      name: "b",
+      journeys: [journey("b-last", { last: true }), journey("b-1")],
+    },
+  ];
+  const ids = (/** @type {string | undefined} */ seed) =>
+    suiteJourneys(features, "build", "smoke", seed).map(
+      (entry) => entry.journey.id,
+    );
+  const unshuffled = ids(undefined);
+  const drawn = ids("1");
+  assert.deepEqual(drawn, ids("1"));
+  assert.notDeepEqual(drawn, unshuffled);
+  assert.notDeepEqual(drawn, ids("2"));
+  assert.deepEqual(drawn.slice(-2), ["a-last", "b-last"]);
+  assert.deepEqual(drawn.toSorted(), unshuffled.toSorted());
+});
+
+await test("the global setup refuses several workers on the run DMS_E2E_RUN names (catches two workers driving one run, whose journeys would share its backend and database)", async (t) => {
+  twoSuiteCheckout(t);
+  const adopted = process.env.DMS_E2E_RUN;
+  process.env.DMS_E2E_RUN = join(process.cwd(), "no-run");
+  t.after(() => {
+    if (adopted === undefined) delete process.env.DMS_E2E_RUN;
+    else process.env.DMS_E2E_RUN = adopted;
+  });
+  declareSuite({});
+  await assert.rejects(
+    globalSetup({ workers: 2, webServer: null }),
+    /--workers=1/,
+  );
+});
+
+await test("the global setup refuses several workers when the config starts a webServer, which every worker would share (catches two workers whose journeys reset and read one mock server)", async (t) => {
+  twoSuiteCheckout(t);
+  declareSuite({});
+  await assert.rejects(
+    globalSetup({
+      workers: 2,
+      webServer: { command: "node mock.js", url: "http://127.0.0.1:4010" },
+    }),
+    /webServer.*workers: 1/,
+  );
+});
+
+/**
+ * @param {unknown} value
+ * @returns {value is typeof e2eConfig} True for a function, which a fresh load of index.mjs exports as e2eConfig
+ */
+function isConfigFactory(value) {
+  return typeof value === "function";
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is [string, unknown?]} True for a reporter entry: its name, then its options
+ */
+function isReporter(value) {
+  return Array.isArray(value) && typeof value[0] === "string";
+}
+
+/**
+ * @param {{ reporter?: unknown }} config A config `e2eConfig` returned
+ * @returns {[string, unknown?][]} Its reporters
+ */
+function reportersOf(config) {
+  return decode(
+    arrayOf(isReporter),
+    config.reporter,
+    "the reporters of e2eConfig",
+    "a list of [name, options] entries",
+  );
+}
+
+/**
+ * @param {{ reporter?: unknown }} config A config `e2eConfig` returned
+ * @returns {unknown[]} The options of each weighted-shards reporter in it
+ */
+function weightedShardsOptions(config) {
+  return reportersOf(config)
+    .filter(([name]) => name.endsWith("weighted-shards.mjs"))
+    .map(([, options]) => options);
+}
+
+await test("e2eConfig adds one weighted-shards reporter reading the test-weights.json beside the journeys config, the default one or the config option's (catches a kit that reads weights from the repository root or adds no reporter)", (t) => {
+  const root = twoSuiteCheckout(t);
+
+  assert.deepEqual(weightedShardsOptions(e2eConfig()), [
+    { weights: join(root, "e2e", "test-weights.json") },
+  ]);
+  assert.deepEqual(
+    weightedShardsOptions(
+      e2eConfig({ config: "e2e/builder/journeys.config.ts" }),
+    ),
+    [{ weights: join(root, "e2e", "builder", "test-weights.json") }],
+  );
+});
+
+await test("e2eConfig keeps the reporter beside the CI reporters (catches a CI config that drops it)", async (t) => {
+  twoSuiteCheckout(t);
+  const saved = process.env.CI;
+  t.after(() => {
+    if (saved === undefined) delete process.env.CI;
+    else process.env.CI = saved;
+  });
+  process.env.CI = "1";
+
+  /** @type {unknown} */
+  const loaded = await import(`./index.mjs?ci=${Date.now()}`);
+  const { e2eConfig: config } = decode(
+    objectOf({ e2eConfig: isConfigFactory }),
+    loaded,
+    "index.mjs",
+    "an e2eConfig function",
+  );
+  const built = config();
+  assert.deepEqual(
+    reportersOf(built)
+      .map(([name]) => name)
+      .filter((name) => !name.includes("/")),
+    ["list", "github", "html", "json"],
+  );
+  assert.equal(weightedShardsOptions(built).length, 1);
 });

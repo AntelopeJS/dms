@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
 /**
  * The brand logo is announced by name: the configured `branding.logo.alt`
  * reaches both the light and the dark image.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { createApp, defineComponent, h, type App } from "vue";
@@ -17,9 +17,8 @@ vi.stubGlobal("useDmsAppConfig", () => ({
   },
 }));
 
-const { default: AppLogo } = await import(
-  "../layers/dms-layout/app/components/layout/AppLogo.vue"
-);
+const { default: AppLogo } =
+  await import("../layers/dms-layout/app/components/layout/AppLogo.vue");
 
 const UColorModeImage = defineComponent({
   inheritAttrs: false,

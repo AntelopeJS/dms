@@ -6,12 +6,9 @@ import test from "node:test";
 import { freshDatabase } from "./backend.mjs";
 import { awaitDashboard, recordDashboardModules } from "./dashboard.mjs";
 import { newRun } from "./helpers/fake-run.mjs";
-import {
-  freePort,
-  restartablePort,
-  startDetached,
-  waitForOk,
-} from "./processes.mjs";
+import { restartablePort, startDetached } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
+import { waitForOk } from "./waits.mjs";
 import { saveRun } from "./run-state.mjs";
 import { record } from "./stack.mjs";
 
@@ -57,7 +54,7 @@ async function devDashboardRun(t) {
   const state = await newRun(t);
   state.frontendMode = "dev";
   state.secrets = { DMS_BOOTSTRAP_SECRET: SECRET };
-  state.webPort = await restartablePort();
+  state.webPort = await restartablePort(reservedPorts({}));
   state.webUrl = `http://127.0.0.1:${state.webPort}`;
   saveRun(state);
   await freshDatabase(state, "j001");
@@ -113,7 +110,7 @@ await test("the dashboard's wait reads the API's module set on a connection of i
     response.setHeader("content-type", "application/json");
     response.end(JSON.stringify({ version: 1, modules: [{ name: "fake" }] }));
   });
-  const port = await freePort();
+  const port = await restartablePort(reservedPorts({}));
   await new Promise((resolve) => api.listen(port, "127.0.0.1", resolve));
   t.after(() => {
     api.closeAllConnections();

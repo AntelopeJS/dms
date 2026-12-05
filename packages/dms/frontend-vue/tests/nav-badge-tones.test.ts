@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -359,15 +356,12 @@ describe("SettingsNav badges", () => {
 
 describe("Security page badge", () => {
   it("publishes what needs attention in the tone the server weighed", async () => {
-    const { useSecurityOverview } = await import(
-      "../layers/dms-layout/app/entries/composables/settings/security/useSecurityOverview"
-    );
-    const { engine, browserRuntime } = await import(
-      "./helpers/api-data-runtime"
-    );
-    const { useApiData } = await import(
-      "../layers/dms-core/app/composables/auth/useApiData"
-    );
+    const { useSecurityOverview } =
+      await import("../layers/dms-layout/app/entries/composables/settings/security/useSecurityOverview");
+    const { engine, browserRuntime } =
+      await import("./helpers/api-data-runtime");
+    const { useApiData } =
+      await import("../layers/dms-core/app/composables/auth/useApiData");
     vi.stubGlobal("useDmsAsyncData", engine.useDmsAsyncData);
     vi.stubGlobal("useDmsFetch", engine.useDmsFetch);
     vi.stubGlobal("useApiData", useApiData);

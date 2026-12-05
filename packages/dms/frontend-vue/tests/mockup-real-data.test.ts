@@ -1,7 +1,5 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
+import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockupPageState } from "../layers/dms-ui/app/entries/utils/mockup";
 import {
@@ -46,8 +44,7 @@ async function open(
   await viewer.say({ type: "ready" });
 }
 
-const toggle = () =>
-  viewer.host.querySelector<HTMLElement>("[data-dms-mockup-real-data]");
+const toggle = () => menuItem(viewer.host, MENU_ITEM.realData);
 const lastTree = () => rendered(viewer.posted).at(-1)?.tree;
 
 describe("Real data", () => {
@@ -77,10 +74,11 @@ describe("Real data", () => {
     expect(lastTree()).toEqual(SAMPLE_TREE);
   });
 
-  it("is absent from a hand-made mockup, which draws its fixtures even with ?data=real (fails on a toggle that reads the query alone)", async () => {
+  it("is off and disabled on a hand-made mockup, which draws its fixtures even with ?data=real (fails on a toggle that reads the query alone)", async () => {
     await open(mockupPage({ tree: SAMPLE_TREE }), { data: "real" });
 
-    expect(toggle()).toBeNull();
+    expect(toggle()?.hasAttribute("disabled")).toBe(true);
+    expect(toggle()?.getAttribute("aria-checked")).toBe("false");
     expect(lastTree()).toEqual(SAMPLE_TREE);
   });
 

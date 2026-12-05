@@ -1,7 +1,4 @@
-/**
- * @packageDocumentation
- * @vitest-environment jsdom
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -20,6 +17,7 @@ import {
   groupedSorting,
   groupFilter,
   groupRows,
+  groupValueOrder,
   isGroupableColumn,
   listTableSorting,
   NO_GROUP_KEY,
@@ -185,6 +183,23 @@ describe("grouped display sorting", () => {
       "e",
     ]);
   });
+
+  it("keeps the pinned rows in one leading group, however their values differ (fails when a pinned row is sorted back into its value's group)", () => {
+    const rows = [
+      { id: "p1", status: "open", late: true, position: 2 },
+      { id: "p2", status: "closed", late: true, position: 1 },
+      { id: "a", status: "open", position: 1 },
+      { id: "b", status: "closed", position: 3 },
+    ];
+    const ids = orderGroupedRows(
+      rows,
+      grouped,
+      [{ id: "position", desc: false }],
+      "en-GB",
+      { field: "late", equals: true },
+    ).map((row) => row.id);
+    expect(ids).toEqual(["p2", "p1", "a", "b"]);
+  });
 });
 
 describe("grouped group-by", () => {
@@ -246,6 +261,84 @@ describe("grouped group-by", () => {
       ),
     ).toEqual({ groupByField: "status", by: "value", collapsible: true });
   });
+
+  it("carries the badge's order to another column, never values listed for the configured one", () => {
+    expect(
+      groupedOptionsFor(
+        { groupByField: "title", order: "items" },
+        "status",
+        columns,
+      ),
+    ).toEqual({ groupByField: "status", by: "value", order: "items" });
+    expect(
+      groupedOptionsFor(
+        { groupByField: "title", order: ["b", "a"] },
+        "status",
+        columns,
+      ).order,
+    ).toBeUndefined();
+    expect(
+      groupedOptionsFor(
+        { groupByField: "status", order: "items" },
+        "dueOn",
+        columns,
+      ).order,
+    ).toBeUndefined();
+  });
+});
+
+describe("grouped order", () => {
+  const select = tableViewColumn(
+    "status",
+    {
+      type: {
+        id: "select",
+        compareModes: [],
+        filterComponents: {},
+        inputComponent: {
+          options: {
+            items: [
+              { value: "draft", label: "Draft" },
+              { value: "sent", label: "Sent" },
+              { value: "cancelled", label: "Cancelled" },
+            ],
+          },
+        },
+      },
+    },
+    "select",
+  );
+  const columns = [select, tableViewColumn("title")];
+
+  it("lists the select's values in the order its items declare them (fails when the groups fall back to the stored value's sort)", () => {
+    expect(
+      groupValueOrder({ groupByField: "status", order: "items" }, columns),
+    ).toEqual(["draft", "sent", "cancelled"]);
+  });
+
+  it("takes the values listed as they are", () => {
+    expect(
+      groupValueOrder(
+        { groupByField: "title", order: ["b", 2, true] },
+        columns,
+      ),
+    ).toEqual(["b", 2, true]);
+  });
+
+  it("asks no order without one, on a cut by day, or on a column with no items", () => {
+    expect(
+      groupValueOrder({ groupByField: "status" }, columns),
+    ).toBeUndefined();
+    expect(
+      groupValueOrder(
+        { groupByField: "status", by: "day", order: "items" },
+        columns,
+      ),
+    ).toBeUndefined();
+    expect(
+      groupValueOrder({ groupByField: "title", order: "items" }, columns),
+    ).toBeUndefined();
+  });
 });
 
 describe("useGroupedRows", () => {
@@ -261,6 +354,7 @@ describe("useGroupedRows", () => {
       locale: ref("en-GB"),
     }));
     vi.stubGlobal("useDataTypes", () => ({ getDataType: () => undefined }));
+    vi.stubGlobal("useTranslation", () => ({ processI18n: String }));
   });
 
   afterEach(() => {

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Stored files' read URLs through the runtime's real async data: a key
  * resolved in a component's setup is read with the page (the server waits for
@@ -5,7 +6,6 @@
  * in the browser the URL is read again before it expires and a failure that
  * may heal is retried.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -31,6 +31,8 @@ import {
 } from "./helpers/api-data-runtime";
 import { useFileReadUrls } from "../layers/dms-ui/app/composables/useFileReadUrls";
 import { FORM_CONTENT_LANGUAGE_KEY } from "../layers/dms-ui/app/composables/form/types/content-language";
+import { useFileMetadata } from "../layers/dms-ui/app/entries/composables/files/useFileMetadata";
+import { FIXTURE_DATA_KEY } from "../layers/dms-ui/app/entries/utils/previewFixturesOnly";
 import { defined } from "./helpers/defined";
 
 const RESOURCE_KEY = "localized/private.png";
@@ -186,6 +188,29 @@ function registerFileUrlRefreshTests() {
       signal: anyAbortSignal,
     });
     await Promise.all(lookups);
+  });
+
+  it("reads nothing for a key a mockup's fixtures name, and shows it as unavailable (fails when a fixture's file key reaches /api/files/metadata)", async () => {
+    authFetch.mockResolvedValue({ url: "https://example.test/file" });
+    const cells: ReturnType<typeof useFileMetadata>[] = [];
+    const lookups: Array<Promise<void>> = [];
+    const Cell = defineComponent({
+      setup() {
+        const files = useFileMetadata();
+        lookups.push(files.resolve(RESOURCE_KEY));
+        cells.push(files);
+        return () => h("span");
+      },
+    });
+    const { app } = mountInBrowser(Cell, (application) =>
+      application.provide(FIXTURE_DATA_KEY, true),
+    );
+    mounted.push(app);
+    await Promise.all(lookups);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(metadataCalls()).toHaveLength(0);
+    expect(cells[0]?.metadata(RESOURCE_KEY)).toBeUndefined();
+    expect(cells[0]?.isUnavailable(RESOURCE_KEY)).toBe(true);
   });
 
   it("retries the first failed lookup while the component stays mounted", async () => {

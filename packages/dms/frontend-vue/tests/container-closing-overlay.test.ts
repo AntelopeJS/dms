@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A drawer's or a modal's backdrop lets clicks through to the page as soon
  * as the container starts closing, and fades out quickly (at once with
@@ -5,7 +6,6 @@
  * classes are compiled by Tailwind and applied to a backdrop that carries
  * reka's inline `pointer-events: auto`, as the real one does.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import { readFile } from "node:fs/promises";
@@ -191,13 +191,9 @@ describe("the closing overlay's styles", () => {
 type ContainerLoader = () => Promise<{ default: Component }>;
 
 const loadDrawer: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
 const loadModal: ContainerLoader = () =>
-  import(
-    "../layers/dms-ui/app/entries/components/containers/modal/DynamicModal"
-  );
+  import("../layers/dms-ui/app/entries/components/containers/modal/DynamicModal");
 
 const CONTAINERS: Array<
   [
@@ -234,9 +230,8 @@ describe.each(["modal", "slideover", "drawer"] as const)(
   "every %s's theme",
   (component) => {
     async function theme(): Promise<string> {
-      const { surfacesTheme } = await import(
-        "../layers/dms-layout/app/theme/surfaces"
-      );
+      const { surfacesTheme } =
+        await import("../layers/dms-layout/app/theme/surfaces");
       return JSON.stringify(surfacesTheme[component]);
     }
 

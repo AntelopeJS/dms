@@ -1,8 +1,14 @@
 import type {
   CellDisplay,
   ColumnPresentation,
+  DataTypeValue,
   FieldAspectsPatch,
 } from "@antelopejs/interface-dms-builder";
+import {
+  listedSelectItems,
+  untonedBadgeText,
+  untonedBadgeValues,
+} from "@antelopejs/interface-dms/base/table-view/internal/badge-tones";
 import { Node } from "ts-morph";
 import {
   cellDisplayIdOf,
@@ -140,6 +146,28 @@ export function presentationRefusal(
     return `a column's size is a width in px above 0, not ${size}`;
   }
   return display ? cellDisplayRefusal(display) : undefined;
+}
+
+/**
+ * Why a field of this type drawn by this display cannot be written: the table
+ * would draw it as a status badge with a value that has no tone. A missing
+ * display is none.
+ */
+export function badgeToneRefusal(
+  name: string,
+  dataType: DataTypeValue,
+  display: CellDisplay | null | undefined,
+): string | undefined {
+  const untoned = untonedBadgeValues({
+    items:
+      dataType.$dataType === "select"
+        ? listedSelectItems(dataType.config)
+        : undefined,
+    display: display ?? undefined,
+  });
+  return untoned.length > 0
+    ? `column "${name}" ${untonedBadgeText(untoned)}`
+    : undefined;
 }
 
 /**

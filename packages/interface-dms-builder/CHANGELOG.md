@@ -1,5 +1,79 @@
 # Changelog
 
+## v0.6.6
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.5...interface-dms-builder-v0.6.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#1354](https://github.com/AntelopeJS/dms/pull/1354))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.6.5
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.4...interface-dms-builder-v0.6.5)
+
+### 🩹 Fixes
+
+- **deps:** Land the non-major dependency updates of #1353 ([#1360](https://github.com/AntelopeJS/dms/pull/1360))
+- **builder:** Keep the grouped and kanban options ConfigureTableView does not set ([#1364](https://github.com/AntelopeJS/dms/pull/1364))
+- **builder:** Refuse ConfigureTableView over a display option written in code ([#1386](https://github.com/AntelopeJS/dms/pull/1386))
+
+### 📦 Build
+
+- **deps:** Bump tooling-configs to 0.10.15 and run sync ([#1312](https://github.com/AntelopeJS/dms/pull/1312))
+
+### 🏡 Chore
+
+- **deps:** Update @antelopejs/tooling-configs to 0.10.14 and sync ([#1305](https://github.com/AntelopeJS/dms/pull/1305))
+- **deps:** Update node.js types ([#1352](https://github.com/AntelopeJS/dms/pull/1352))
+- **deps:** Update dependency release-it to v21 ([#1381](https://github.com/AntelopeJS/dms/pull/1381))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.6.4
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.3...interface-dms-builder-v0.6.4)
+
+### 🩹 Fixes
+
+- **ci:** Run every job on Blacksmith, gate the hand-written jobs and sync tooling-configs 0.10.12 ([#1289](https://github.com/AntelopeJS/dms/pull/1289))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/tooling-configs 0.10.4 and fix its new lint reports ([#1276](https://github.com/AntelopeJS/dms/pull/1276))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.6.3
+
+[compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.2...interface-dms-builder-v0.6.3)
+
+### 📖 Documentation
+
+- **dms:** Put the backend's and interfaces' TSDoc where tooling-configs 0.10 reads it ([#1246](https://github.com/AntelopeJS/dms/pull/1246))
+
+### 📦 Build
+
+- **dms:** Move to tooling-configs 0.10.1 and lint the Vue layer with antelopeNuxtConfig ([#1250](https://github.com/AntelopeJS/dms/pull/1250))
+
+### 🤖 CI
+
+- Re-sync the AntelopeJS pack for the release app ([#1232](https://github.com/AntelopeJS/dms/pull/1232))
+- Adopt the shared module lock refresh and checks ([#1234](https://github.com/AntelopeJS/dms/pull/1234))
+- Stop forwarding the retired RELEASE_GITHUB_TOKEN ([#1235](https://github.com/AntelopeJS/dms/pull/1235))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.2
 
 [compare changes](https://github.com/AntelopeJS/dms/compare/interface-dms-builder-v0.6.1...interface-dms-builder-v0.6.2)

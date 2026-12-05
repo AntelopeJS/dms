@@ -13,8 +13,10 @@ import { useComposedText } from "../../../../dms-core/app/composables/translatio
 import type { DefaultComponentProps } from "../../../../dms-core/app/types/component";
 import type { BlockText } from "../../../../dms-core/app/types/composed-text";
 
-interface StatGroupBlockItem
-  extends Omit<StatGroupItem, "eyebrow" | "value" | "detail"> {
+interface StatGroupBlockItem extends Omit<
+  StatGroupItem,
+  "eyebrow" | "value" | "detail"
+> {
   eyebrow: BlockText;
   value: BlockText | number;
   detail?: BlockText;

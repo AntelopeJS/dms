@@ -34,27 +34,21 @@ vi.stubGlobal("useAuthFetch", () => ({
   },
 }));
 
-const { useApiData } = await import(
-  "../layers/dms-core/app/composables/auth/useApiData"
-);
+const { useApiData } =
+  await import("../layers/dms-core/app/composables/auth/useApiData");
 vi.stubGlobal("useApiData", useApiData);
-const { usePeriod } = await import(
-  "../layers/dms-core/app/composables/period/usePeriod"
-);
-const { registerPeriodScope } = await import(
-  "../layers/dms-core/app/composables/period/usePeriodScope"
-);
-const { TIME_ZONE_COOKIE, useTimeZoneCookie } = await import(
-  "../layers/dms-core/app/composables/period/periodTimeZone"
-);
-const { zonedClock } = await import(
-  "../layers/dms-core/app/composables/period/periodClock"
-);
+const { usePeriod } =
+  await import("../layers/dms-core/app/composables/period/usePeriod");
+const { registerPeriodScope } =
+  await import("../layers/dms-core/app/composables/period/usePeriodScope");
+const { TIME_ZONE_COOKIE, useTimeZoneCookie } =
+  await import("../layers/dms-core/app/composables/period/periodTimeZone");
+const { zonedClock } =
+  await import("../layers/dms-core/app/composables/period/periodClock");
 
 setReaderTimeZoneSource(() => useTimeZoneCookie().value);
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
 
 const SCOPE = "dashboard";
 

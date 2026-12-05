@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { BreadcrumbItem, DropdownMenuItem } from "@nuxt/ui";
 import { onMounted, ref } from "vue";
 import NotificationPopover from "../notification/NotificationPopover.vue";
@@ -14,6 +15,7 @@ import { usePageRecordLabel } from "#dms-core/app/composables/page/usePageRecord
 import type { CategoryInfo } from "#dms-core/app/types/page";
 import { resolveModuleLandingSlug } from "../../../utils/moduleLanding";
 import {
+  crumbLabel,
   foldBreadcrumb,
   isFoldedCrumbs,
   withParentCrumb,
@@ -132,7 +134,8 @@ const toggleCurrentPageFavorite = () => {
 /** The page a module's root crumb opens: the module's landing page. */
 function moduleLandingSlug(metadata: CategoryInfo): string | undefined {
   if (!metadata.isModuleRoot || metadata.hasAccess === false) return undefined;
-  const module = siteLayout.modules.value?.[metadata.id];
+  const modules = siteLayout.modules.value;
+  const module = modules ? ownValue(modules, metadata.id) : undefined;
   if (!module) return undefined;
   return (
     resolveModuleLandingSlug(
@@ -181,8 +184,12 @@ const breadcrumb = computed((): BreadcrumbItem[] => {
         const to = `/${paths.slice(0, index + 1).join("/")}`;
 
         const matchingRoute = siteLayout.findMatchingRouteOrCategory(to);
+        const label = crumbLabel(
+          matchingRoute?.metadata.displayName,
+          processI18n,
+        );
 
-        if (!matchingRoute) {
+        if (!matchingRoute || !label) {
           return null;
         }
 
@@ -195,9 +202,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => {
           route.query,
         );
 
-        const crumb: BreadcrumbItem = {
-          label: processI18n(matchingRoute.metadata?.displayName || path),
-        };
+        const crumb: BreadcrumbItem = { label };
         if (target) crumb.to = target;
         return crumb;
       })

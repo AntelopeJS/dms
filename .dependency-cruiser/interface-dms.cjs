@@ -13,7 +13,7 @@ const tiers = [
   ["tenant-ownership.ts"],
   ["tenant-members.ts"],
   ["tenant-lifecycle.ts", "tenant-provisioning.ts"],
-  ["component-slots.ts"],
+  ["component-slots.ts", "period-request.ts"],
   ["base/"],
   ["page.ts"],
   ["page/"],
@@ -50,6 +50,7 @@ const tiers = [
     "invite-extension-payloads.ts",
   ],
   ["json.ts"],
+  ["internal/registration-owner.ts"],
 ];
 /** The files under `internal/` that stand behind each public unit. */
 const internals = new Map(

@@ -1,3 +1,4 @@
+import { ownValue } from "../../../utils/own-value";
 import { isIndexable } from "./guards";
 import { loadModule } from "./module-loader";
 import {
@@ -53,8 +54,8 @@ function fromEntryModule(
   return (
     isIndexable(mine) &&
     isIndexable(theirs) &&
-    mine[name] !== undefined &&
-    mine[name] === theirs[name]
+    ownValue(mine, name) !== undefined &&
+    ownValue(mine, name) === ownValue(theirs, name)
   );
 }
 

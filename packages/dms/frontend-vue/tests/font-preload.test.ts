@@ -20,9 +20,8 @@ describe("the dashboard fonts", () => {
     vi.stubGlobal("useHead", (input: HeadInput) => heads.push(input));
     vi.stubEnv("SSR", true);
     try {
-      const { default: plugin } = await import(
-        "../layers/dms-layout/app/plugins/font-preload"
-      );
+      const { default: plugin } =
+        await import("../layers/dms-layout/app/plugins/font-preload");
       await plugin(dmsAppContext(createApp({ render: () => null })));
     } finally {
       vi.unstubAllEnvs();

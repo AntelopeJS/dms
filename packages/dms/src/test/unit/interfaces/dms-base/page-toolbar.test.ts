@@ -70,7 +70,6 @@ describe("[unit] interfaces/dms-base — page toolbar", () => {
       rangeLabel: "relative",
       defaultPreset: "last-24h",
       comparisonControl: "menu",
-      defaultComparison: "previous-period",
       id: "page",
     });
   });
@@ -114,16 +113,13 @@ describe("[unit] interfaces/dms-base — page toolbar, comparisons and metadata"
 
     expect(
       periodOf({ comparisons: ["previous-period", "previous-year", "none"] }),
-    ).to.deep.include({
-      comparisonControl: "menu",
-      defaultComparison: "previous-period",
-    });
+    ).to.deep.include({ comparisonControl: "menu" });
     expect(
       periodOf({ comparisons: ["none", "previous-year"] }),
-    ).to.deep.include({
-      comparisonControl: "menu",
-      defaultComparison: "previous-year",
-    });
+    ).to.deep.include({ comparisonControl: "menu" });
+    expect(
+      periodOf({ comparisons: ["previous-period", "previous-year", "none"] }),
+    ).to.not.have.property("defaultComparison");
     expect(
       periodOf({
         comparisons: ["previous-period", "previous-year"],

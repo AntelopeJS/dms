@@ -38,12 +38,15 @@ interface Dataset {
   summaries?: Record<string, (rows: FixtureRow[]) => number>;
 }
 
+const cellOf = (row: FixtureRow, field: string): FixtureValue | undefined =>
+  Object.hasOwn(row, field) ? row[field] : undefined;
+
 const sumOf =
   (field: string) =>
   (rows: FixtureRow[]): number =>
     Math.round(
       rows.reduce((total, row) => {
-        const value = row[field];
+        const value = cellOf(row, field);
         return total + (Number.isFinite(value) ? Number(value) : 0);
       }, 0) * 10,
     ) / 10;
@@ -105,7 +108,7 @@ function passes(row: FixtureRow, field: string, filter: string): boolean {
   const separator = filter.indexOf(":");
   const mode = separator < 0 ? filter : filter.slice(0, separator);
   const wanted = separator < 0 ? "" : filter.slice(separator + 1);
-  const actual = textOf(row[field]);
+  const actual = textOf(cellOf(row, field));
   const [from = "", to = ""] = wanted.split(",");
   const tests = new Map<string, () => boolean>([
     [
@@ -145,8 +148,8 @@ function passes(row: FixtureRow, field: string, filter: string): boolean {
 function compareRows(field: string, descending: boolean) {
   const direction = descending ? -1 : 1;
   return (left: FixtureRow, right: FixtureRow): number => {
-    const a = textOf(left[field]);
-    const b = textOf(right[field]);
+    const a = textOf(cellOf(left, field));
+    const b = textOf(cellOf(right, field));
     return compareText(a, b) * direction;
   };
 }

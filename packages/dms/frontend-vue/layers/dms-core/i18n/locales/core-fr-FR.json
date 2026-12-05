@@ -390,9 +390,9 @@
       "contains": "Un mot de passe idéal doit contenir :",
       "upercase": "Au moins une lettre en majuscule",
       "number": "Au moins un chiffre",
-      "special": "Au moins un caractère spécial",
-      "min": "Au moins 8 caractères",
-      "allowed_only": "Uniquement lettres, chiffres et caractères spéciaux autorisés"
+      "special": "Au moins un caractère spécial (symbole, ponctuation ou espace)",
+      "min": "Entre 8 et 128 caractères",
+      "allowed_only": "Aucun caractère de contrôle (tabulation, saut de ligne)"
     },
     "error": {
       "length_code_error": "Le code doit faire 24 caractères",
@@ -412,6 +412,10 @@
       "invalid": "Cette valeur n’est pas valide.",
       "invalid_email": "Saisissez une adresse e-mail valide.",
       "invalid_phone": "Saisissez un numéro de téléphone valide, avec son pays.",
+      "invalid_iban": "Saisissez un IBAN valide, sans faute de frappe.",
+      "invalid_bic": "Saisissez un BIC valide, de 8 ou 11 lettres et chiffres.",
+      "invalid_vat_number": "Saisissez un numéro de TVA valide, précédé du code de son pays.",
+      "invalid_company_number": "Saisissez un numéro d’entreprise valide.",
       "too_long": "Cette valeur est trop longue.",
       "too_short": "Cette valeur est trop courte.",
       "too_small": "Cette valeur est trop petite.",
@@ -757,6 +761,135 @@
         "userId": "Utilisateur",
         "userIds": "Utilisateurs",
         "wasTenantOwner": "Était propriétaire de l'espace"
+      }
+    },
+    "refusals": {
+      "auth": {
+        "unauthorized": "Non autorisé",
+        "invalid_session_token": "Jeton de session invalide",
+        "no_token_provided": "Aucun jeton JWT fourni",
+        "email_not_validated": "Adresse e-mail non validée",
+        "owner_only": "Réservé aux propriétaires",
+        "authentication_required": "Authentification requise",
+        "invalid_tenant_assignment_token": "Jeton d'affectation à l'espace de travail invalide"
+      },
+      "export": {
+        "not_accessible": "Export inaccessible",
+        "not_found": "Export introuvable",
+        "unknown_format": "Format d'export inconnu : {format}",
+        "unknown_delivery": "Mode de livraison d'export inconnu : {delivery}",
+        "email_requires_delivery_path": "La livraison par e-mail exige un deliveryPath pour construire le lien de téléchargement",
+        "not_ready": "Export pas encore prêt"
+      },
+      "archive": {
+        "cannot_view_archived": "Interdit : vous ne pouvez pas voir les lignes archivées"
+      },
+      "permissions": {
+        "missing_permission": "Interdit : permission {permissionId} manquante",
+        "missing_any_permission": "Interdit : il manque l'une des permissions {permissionIds}",
+        "action_declares_no_permission": "Interdit : l'action \"{actionId}\" ne déclare aucune permission"
+      },
+      "table": {
+        "row_not_found": "Ligne introuvable",
+        "edit_not_allowed": "Modification refusée : la ligne ne respecte pas les règles de l'action",
+        "no_pluck_fields": "Aucun champ trouvé pour le pluckMode '{pluckMode}'",
+        "group_order_not_json": "{key} n'est pas du JSON.",
+        "group_order_invalid": "{key} doit lister de 1 à {max} chaînes, nombres ou booléens.",
+        "group_order_needs_sortable_field": "{key} ordonne les valeurs du champ trié : triez sur un champ triable et listé.",
+        "rule_validation_failed": "La validation des règles a échoué pour {count} ligne(s) : {ids}",
+        "too_many_matching_rows": "Plus de {max} lignes correspondent : affinez les filtres.",
+        "archive_value_invalid": "Filtrez le champ d'archive avec true ou false, pas \"{value}\".",
+        "archive_mode_invalid": "Filtrez le champ d'archive avec eq ou ne, pas \"{mode}\".",
+        "invalid_count_batch_query": "Requête de comptage groupée invalide.",
+        "count_batch_uri_too_long": "URI de comptage groupé trop longue.",
+        "too_many_count_batch_queries": "Trop de requêtes de comptage groupées.",
+        "missing_ids": "Identifiants manquants.",
+        "unknown_footer_summary": "Résumé de pied de tableau inconnu : \"{id}\"."
+      },
+      "file": {
+        "not_found": "Fichier introuvable",
+        "access_denied": "Accès au fichier refusé."
+      },
+      "upload": {
+        "invalid_field_token": "Envoi refusé : jeton du champ de pièce jointe manquant ou invalide.",
+        "rejected": "Envoi refusé : le fichier dépasse la taille autorisée ou n'a pas un type autorisé.",
+        "file_too_large": "Envoi refusé : le fichier dépasse la taille maximale de {maxSize} octets de ce champ.",
+        "type_not_allowed": "Envoi refusé : le type \"{mimetype}\" n'est pas autorisé pour ce champ (autorisés : {allowed}).",
+        "file_not_stored": "Un fichier envoyé n'a jamais été enregistré. Envoyez-le de nouveau."
+      },
+      "profile": {
+        "invalid": "Le profil est invalide.",
+        "invalid_field": "Le champ {field} est invalide."
+      },
+      "body": {
+        "too_deep": "Le corps JSON est imbriqué sur plus de {maxDepth} niveaux.",
+        "invalid_json": "Le corps de la requête n'est pas un JSON valide.",
+        "not_an_object": "Le corps de la requête doit être un objet JSON."
+      },
+      "connection": {
+        "read_only": "La connexion \"{connection}\" est en lecture seule : le projet n'autorise aucune modification de ses tables."
+      },
+      "tenant": {
+        "admission_paused": "L'admission du cycle de vie de l'espace est suspendue"
+      },
+      "invite": {
+        "retired_while_reissued": "L'invitation a été retirée pendant sa réémission",
+        "creation_pending": "La création de l'invitation est toujours en cours",
+        "different_decision": "L'invitation a déjà une autre décision finale",
+        "different_replacement": "L'invitation a déjà un autre remplacement",
+        "expired_before_acceptance": "L'invitation a expiré avant d'être acceptée",
+        "created_concurrently": "Une invitation pour cette adresse e-mail a été créée en parallèle avec un autre contenu",
+        "another_invite_pending": "Une invitation pour cette adresse e-mail a été créée en parallèle : annulez d'abord l'invitation {inviteId}, créée le {createdAt}",
+        "email_invited_concurrently": "Une invitation pour cette adresse e-mail a été créée en parallèle"
+      },
+      "mockup": {
+        "not_found": "Maquette introuvable",
+        "version_not_found": "Version introuvable",
+        "page_not_found": "Page introuvable",
+        "fixture_not_found": "Jeu de données introuvable",
+        "rows_not_found": "Liste de lignes introuvable",
+        "example_not_found": "Exemple introuvable",
+        "annotation_not_found": "Annotation introuvable",
+        "node_not_found": "Nœud introuvable à ce chemin",
+        "page_node_not_found": "Nœud introuvable à cette page et à ce chemin",
+        "row_not_found": "Ligne introuvable",
+        "route_not_found": "Route introuvable",
+        "lock_not_found": "Verrou introuvable",
+        "export_not_found": "Export introuvable : un autre export de cette maquette l’a remplacé, ou le serveur a redémarré",
+        "capture_drawing_missing": "Indiquez l'empreinte du dessin que montre l'image dans le paramètre drawing",
+        "capture_not_found": "Cette maquette n'a aucune image capturée",
+        "connection_not_found": "Cette maquette n'a aucune connexion à une base que le DMS connaît",
+        "capture_not_image": "Le corps n'est pas une image WebP ou PNG",
+        "capture_not_first_page": "L'image n'est pas celle de la première page de la maquette",
+        "capture_stale": "L'image montre une version périmée : la première page a changé depuis sa capture",
+        "capture_page_missing": "Indiquez la page que montre l'image dans le paramètre page",
+        "page_capture_invalid": "La capture demande une clé, et une image WebP ou PNG de 4 Mio au plus, en URL de données",
+        "spec_not_object": "spec.json ne contient aucun objet JSON",
+        "spec_changed": "spec.json a changé depuis sa lecture",
+        "lock_spec_changed": "spec.json a changé depuis sa lecture, le pointeur peut donc désigner un autre bloc : relisez-le et reprenez le verrou",
+        "lock_ambiguous_ids": "Un autre bloc a les mêmes identifiants que celui-ci, un verrou ne peut donc pas les distinguer : donnez un autre identifiant à l'un d'eux",
+        "note_ambiguous_ids": "Un autre bloc a les mêmes identifiants que celui-ci, une note ne peut donc pas les distinguer : donnez un autre identifiant à l'un d'eux",
+        "lock_spec_invalid": "spec.json n'est pas une spec valide, le bloc ne peut donc pas recevoir d'identifiant",
+        "note_spec_invalid": "spec.json n'est pas une spec valide, le bloc de la note ne peut donc pas recevoir d'identifiant",
+        "row_not_object": "Une ligne est un objet JSON",
+        "exists": "Une autre maquette porte déjà ce nom",
+        "no_free_name": "Aucun nom libre pour la copie : donnez-en un",
+        "no_free_title": "Aucun nom libre pour ce titre : donnez un autre titre",
+        "no_event_stream": "Ce lecteur n'a aucun flux d'événements ouvert sur la maquette",
+        "block_held": "{holder} modifie ce bloc"
+      },
+      "system": {
+        "state_not_found": "État du système introuvable"
+      },
+      "period": {
+        "not_an_instant": "Le paramètre « {name} » de la période doit être un instant ISO tel que 2026-10-01T00:00:00.000Z, et non « {text} ».",
+        "bound_missing": "La période envoie « {sent} » sans « {missing} » : une fenêtre a besoin des deux.",
+        "bounds_reversed": "Le paramètre « {from} » de la période tombe après son « {to} ».",
+        "unknown_preset": "La période nomme le préréglage « {preset} », qui ne fait pas partie de {presets}.",
+        "unknown_comparison": "La période nomme la comparaison « {comparison} », qui ne fait pas partie de {comparisons}.",
+        "none_with_window": "La période ne compare à rien mais envoie « compareFrom » et « compareTo ».",
+        "all_with_bounds": "La période « all » n'a pas de bornes, mais elle envoie « from » et « to ».",
+        "preset_without_bounds": "La période « {preset} » n'envoie ni « from » ni « to » : le sélecteur envoie la fenêtre qu'il a résolue."
       }
     }
   }

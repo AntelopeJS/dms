@@ -12,12 +12,15 @@ const SERIALIZER = fileURLToPath(
 const BUILT_IN_IDS = [
   "address",
   "array",
+  "bic",
   "boolean",
   "code",
   "color",
+  "company_number",
   "date",
   "email",
   "file",
+  "iban",
   "image",
   "key_value",
   "number",
@@ -33,6 +36,7 @@ const BUILT_IN_IDS = [
   "string_time",
   "tags",
   "url",
+  "vat_number",
 ];
 
 /** The entries that serialize a column's data type, or hand `serializeType` to their importer. */

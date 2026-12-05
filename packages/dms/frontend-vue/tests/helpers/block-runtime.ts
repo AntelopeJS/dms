@@ -37,9 +37,8 @@ export async function stubBlockRuntime(
   })) {
     vi.stubGlobal(name, value);
   }
-  const { useDefinedFunctions } = await import(
-    "../../layers/dms-core/app/composables/functions/useDefinedFunction"
-  );
+  const { useDefinedFunctions } =
+    await import("../../layers/dms-core/app/composables/functions/useDefinedFunction");
   const autoImports = {
     useWatch,
     useDefinedFunctions,

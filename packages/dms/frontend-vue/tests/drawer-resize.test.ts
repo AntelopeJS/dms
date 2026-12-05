@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 /**
  * Every drawer is resizable from `lg`: a handle on its inner edge (the width
  * of a side drawer, the height of a top or bottom one), driven by the pointer
  * or the keyboard, the size remembered per drawer key in a cookie.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -122,9 +122,8 @@ const DrawerStub = defineComponent(
 async function mountDrawer(props: DrawerProps): Promise<void> {
   app?.unmount();
   host.replaceChildren();
-  const { default: DynamicDrawer } = await import(
-    "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-  );
+  const { default: DynamicDrawer } =
+    await import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
   app = createApp({
     setup: () => () =>
       h(DynamicDrawer, {
@@ -357,9 +356,8 @@ describe("a drawer opened through useDrawer", () => {
     );
     vi.stubGlobal("useOverlay", () => ({ create }));
     vi.stubGlobal("markRaw", <T>(value: T) => value);
-    const { useDrawer } = await import(
-      "../layers/dms-ui/app/composables/containers/useDrawer"
-    );
+    const { useDrawer } =
+      await import("../layers/dms-ui/app/composables/containers/useDrawer");
     useDrawer().open({ title: "Key", component: SetupEditor, ...options });
     const [, createOptions] = create.mock.calls[0];
     return createOptions.props;
@@ -422,9 +420,8 @@ describe("a drawer's heading", () => {
 
 describe("a drawer's body", () => {
   it("is a flex column a growing body component and its footer fill", async () => {
-    const { default: ContainerFooter } = await import(
-      "../layers/dms-ui/app/components/container-footer/ContainerFooter.vue"
-    );
+    const { default: ContainerFooter } =
+      await import("../layers/dms-ui/app/components/container-footer/ContainerFooter.vue");
     await mountDrawer({
       direction: "right",
       component: () =>
@@ -451,15 +448,12 @@ describe("a drawer opened through useDrawer, and its caller's provides", () => {
   async function injectedByBody(
     wrap: (options: DrawerOptions) => DrawerOptions,
   ) {
-    const { default: DynamicDrawer } = await import(
-      "../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer"
-    );
-    const { DMS_CONTAINER_KEY } = await import(
-      "../layers/dms-ui/app/entries/composables/containers/context"
-    );
-    const { formFieldInjectionKey } = await import(
-      "@nuxt/ui/runtime/composables/useFormField.js"
-    );
+    const { default: DynamicDrawer } =
+      await import("../layers/dms-ui/app/entries/components/containers/drawer/DynamicDrawer");
+    const { DMS_CONTAINER_KEY } =
+      await import("../layers/dms-ui/app/entries/composables/containers/context");
+    const { formFieldInjectionKey } =
+      await import("@nuxt/ui/runtime/composables/useFormField.js");
     const opened = shallowRef<DynamicDrawerProps>();
     vi.stubGlobal("markRaw", <T>(value: T) => value);
     vi.stubGlobal("useOverlay", () => ({
@@ -475,9 +469,8 @@ describe("a drawer opened through useDrawer, and its caller's provides", () => {
         };
       },
     }));
-    const { useDrawer } = await import(
-      "../layers/dms-ui/app/composables/containers/useDrawer"
-    );
+    const { useDrawer } =
+      await import("../layers/dms-ui/app/composables/containers/useDrawer");
     const injected: BodyInjections = {};
     const Body: Component = {
       setup() {
@@ -539,9 +532,8 @@ describe("a drawer opened through useDrawer, and its caller's provides", () => {
   });
 
   it("keeps the DMS's own drawers on the app's provides", async () => {
-    const { dmsOwnDrawer } = await import(
-      "../layers/dms-ui/app/entries/composables/containers/context"
-    );
+    const { dmsOwnDrawer } =
+      await import("../layers/dms-ui/app/entries/composables/containers/context");
     expect(await injectedByBody(dmsOwnDrawer)).toEqual({
       explorer: null,
       containerId: "inner",

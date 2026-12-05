@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NotificationCategory } from "../../../../composables/notification/useNotificationCatalog";
 import {
-  MATRIX_GRID_CLASS,
+  matrixGridClass,
   MODULE_TAG_CLASS,
   SOURCE_TAG_CLASS,
 } from "./notificationDisplay";
@@ -21,6 +21,8 @@ interface NotificationMatrixCategoryProps {
   expanded: boolean;
   /** Id of the element holding the subjects, for `aria-controls`. */
   controls: string;
+  /** A mail channel is registered: the matrix has its email column. */
+  emailChannel?: boolean;
 }
 
 const props = defineProps<NotificationMatrixCategoryProps>();
@@ -40,11 +42,12 @@ const countLabel = computed(() =>
 const iconWellTone = computed(() =>
   props.category.tagKey ? "primary" : "muted",
 );
+const gridClass = computed(() => matrixGridClass(props.emailChannel === true));
 </script>
 
 <template>
   <div
-    :class="[MATRIX_GRID_CLASS, props.first ? 'border-t-0' : 'border-t']"
+    :class="[gridClass, props.first ? 'border-t-0' : 'border-t']"
     class="border-default min-h-14 bg-[color-mix(in_srgb,var(--dms-bg-muted)_55%,transparent)] py-2.5"
     role="row"
   >
@@ -118,6 +121,7 @@ const iconWellTone = computed(() =>
       />
     </div>
     <div
+      v-if="props.emailChannel"
       class="text-dimmed flex justify-center font-mono text-xs font-medium"
       role="cell"
     >

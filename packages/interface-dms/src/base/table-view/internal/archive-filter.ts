@@ -1,8 +1,8 @@
-import type {
-  ControllerClass,
-  RequestContext,
+import {
+  type ControllerClass,
+  HTTPResult,
+  type RequestContext,
 } from "@antelopejs/interface-api";
-import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import { DataAPIMeta } from "@antelopejs/interface-data-api/metadata";
 import type {
@@ -35,16 +35,18 @@ export function filterArchiveField(
   mode: string,
 ): ValueProxyOrValue<boolean> {
   const archived = isBoolean(value) ? value : ARCHIVED_BY_TEXT.get(value);
-  assert(
-    archived !== undefined,
-    HTTP_BAD_REQUEST,
-    `Filter the archive field with true or false, not "${value}".`,
-  );
-  assert(
-    mode === "eq" || mode === "ne",
-    HTTP_BAD_REQUEST,
-    `Filter the archive field with eq or ne, not "${mode}".`,
-  );
+  if (archived === undefined) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.archive_value_invalid",
+      params: { value: String(value) },
+    });
+  }
+  if (mode !== "eq" && mode !== "ne") {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.archive_mode_invalid",
+      params: { mode },
+    });
+  }
   return mode === "eq" ? proxy.eq(archived) : proxy.ne(archived);
 }
 

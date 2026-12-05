@@ -7,29 +7,23 @@ import {
   readQueryValue,
 } from "../../build/utils/mockup";
 
-/**
- * The dev-only `/mockup` page. `?name=` picks a mockup, which it draws live
- * on its Overview, or on the page `?page=` names, with `?width=desktop|mobile`
- * and `?data=real|sample` choosing the frame width and whether a converted
- * page reads its live routes; without a name it lists the mockups the
- * backend holds. Either way it marks itself as a surface the dashboard's side
- * panel docks beside; its layout keeps the room for that panel.
- */
-
 const route = useDmsRoute();
 
-const name = readQueryValue(route.query.name);
+const name = computed(() => readQueryValue(route.query.name));
 const width = readQueryValue(route.query.width);
 const data = readQueryValue(route.query.data);
+const tenant = readQueryValue(route.query.tenant);
 </script>
 
 <template>
   <div data-dms-docks-side-panel>
     <MockupWorkbench
       v-if="name"
+      :key="name"
       :name="name"
       :initial-width="isMockupWidth(width) ? width : undefined"
       :initial-data="isMockupDataMode(data) ? data : undefined"
+      :initial-tenant="tenant"
     />
     <div v-else class="p-4 sm:p-6">
       <MockupIndex :base-path="route.path" />

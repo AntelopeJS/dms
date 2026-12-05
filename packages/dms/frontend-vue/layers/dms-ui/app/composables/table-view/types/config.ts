@@ -76,11 +76,7 @@ export interface TableViewQuickFilter {
 
 /** How a quick filter compares the column with the picked value. */
 export type TableViewQuickFilterMode =
-  | "is"
-  | "is_not"
-  | "include"
-  | "exclude"
-  | "array_contains_string";
+  "is" | "is_not" | "include" | "exclude" | "array_contains_string";
 
 /** A figure of the footer band (backend `footer.summary`). */
 export interface TableViewFooterSummaryConfig {
@@ -133,6 +129,10 @@ export interface TableViewExpandableField {
   key: string;
   /** Label shown instead of the column's name (`$`-prefixed: i18n key). */
   label?: string;
+  /** The value takes the whole width, wraps and is shown in full. */
+  fullWidth?: boolean;
+  /** Leaves the field out of a row with no value for it. */
+  hideEmpty?: boolean;
 }
 
 /**
@@ -207,8 +207,14 @@ export type TableViewGroupBy = "value" | "day" | "week";
 export interface TableViewGroupedConfig {
   groupByField: string;
   by?: TableViewGroupBy;
+  /** The order of the groups (backend `TableViewGroupOrder`). */
+  order?: "items" | (string | number | boolean)[];
   collapsible?: boolean;
   count?: boolean;
+  /** The rows `pinnedRows` accepts lead as a group of their own. */
+  pinned?: boolean;
+  /** Heading of the pinned group (`$`: i18n key). */
+  pinnedLabel?: string;
 }
 
 /** Rows ordered by hand on a number column (backend `reorder`). */
@@ -269,11 +275,10 @@ export interface TableViewDisplayConfig {
   capabilities?: TableViewDisplayCapabilities;
 }
 
-export interface TableViewConfig<T extends Data>
-  extends Omit<
-    TableProps<T>,
-    "columns" | "displays" | "chrome" | "quickFilters" | "footer" | "reorder"
-  > {
+export interface TableViewConfig<T extends Data> extends Omit<
+  TableProps<T>,
+  "columns" | "displays" | "chrome" | "quickFilters" | "footer" | "reorder"
+> {
   location: string;
   enableTableExport?: boolean;
   archiveMode?: boolean;

@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
 /**
  * A data block whose source answers 404 shows what it reads does not exist:
  * a translated not-found state (the server's message or `emptyState` over
  * it), never "Check your connection" with a retry, and never the values it
  * showed for the record it read before.
  *
- * @vitest-environment jsdom
  * @packageDocumentation
  */
 import {
@@ -47,15 +47,12 @@ async function authFetch(url: string) {
   return answer;
 }
 
-const { useChartFetch } = await import(
-  "../layers/dms-ui/app/composables/chart/useChartFetch"
-);
-const { useBlockItems } = await import(
-  "../layers/dms-ui/app/entries/composables/blocks/useBlockItems"
-);
-const { default: BlockStatus } = await import(
-  "../layers/dms-ui/app/entries/components/blocks/BlockStatus"
-);
+const { useChartFetch } =
+  await import("../layers/dms-ui/app/composables/chart/useChartFetch");
+const { useBlockItems } =
+  await import("../layers/dms-ui/app/entries/composables/blocks/useBlockItems");
+const { default: BlockStatus } =
+  await import("../layers/dms-ui/app/entries/components/blocks/BlockStatus");
 
 const SETTLE_MS = 250;
 const settle = () => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));

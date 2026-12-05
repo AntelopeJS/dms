@@ -1,7 +1,4 @@
-/**
- * @vitest-environment jsdom
- * @packageDocumentation
- */
+// @vitest-environment jsdom
 import {
   computed,
   createApp,
@@ -93,12 +90,10 @@ const outlined = () =>
   );
 
 async function mountPreview(): Promise<void> {
-  const { default: BlockPreview } = await import(
-    "../layers/dms-ui/app/components/block-preview/BlockPreview.vue"
-  );
-  const { default: RecursiveComponent } = await import(
-    "../layers/dms-ui/app/components/RecursiveComponent.vue"
-  );
+  const { default: BlockPreview } =
+    await import("../layers/dms-ui/app/components/block-preview/BlockPreview.vue");
+  const { default: RecursiveComponent } =
+    await import("../layers/dms-ui/app/components/RecursiveComponent.vue");
   app = createApp(BlockPreview, { embed: true, blockTypes: BLOCK_TYPES });
   app.component("DmsRecursiveComponent", RecursiveComponent);
   app.mount(host);
@@ -313,5 +308,42 @@ describe("inspecting a rendered preview", () => {
     click(probes()[0]);
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(selections()).toEqual([]);
+  });
+});
+
+describe("a dismiss from the parent", () => {
+  const dismiss = () =>
+    postFromParent({ channel: PREVIEW_CHANNEL, type: "dismiss" });
+
+  it("is read as a message of the preview channel only", () => {
+    expect(
+      parsePreviewMessage({ channel: PREVIEW_CHANNEL, type: "dismiss" }),
+    ).toEqual({ channel: PREVIEW_CHANNEL, type: "dismiss" });
+    expect(
+      parsePreviewMessage({ channel: "other", type: "dismiss" }),
+    ).toBeUndefined();
+  });
+
+  it("presses the frame's document outside any menu, which closes the menus and popovers it holds (fails when a press outside the frame leaves them open)", async () => {
+    await mountPreview();
+    const outside = vi.fn<(event: Event) => void>();
+    document.addEventListener("pointerdown", outside);
+
+    dismiss();
+
+    expect(outside).toHaveBeenCalledTimes(1);
+    expect(outside.mock.calls[0][0].target).toBe(document.documentElement);
+    document.removeEventListener("pointerdown", outside);
+  });
+
+  it("does not post a press back to the parent for the press it replays", async () => {
+    await mountPreview();
+    dismiss();
+
+    expect(
+      parentWindow.postMessage.mock.calls.filter(
+        ([message]) => message.type === "press",
+      ),
+    ).toHaveLength(0);
   });
 });
