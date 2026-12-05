@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   packedFiles,
   packedSuppressions,
+  packedWorkspaceSpecs,
   publishablePackages,
 } from "./packed-files.mjs";
 
@@ -100,4 +101,34 @@ await test("a package npm cannot pack fails the check; a check that treats a fai
   mkdirSync(broken);
   writeFileSync(join(broken, "package.json"), "{");
   assert.throws(() => packedFiles(broken), /npm pack failed/);
+});
+
+await test("no publishable workspace package packs a `workspace:` spec in any manifest; a pack that leaves the layer manifest as it is on disk fails it", () => {
+  assert.deepEqual(
+    publishablePackages(ROOT)
+      .filter((directory) => directory.endsWith(join("packages", "dms")))
+      .flatMap((directory) =>
+        packedWorkspaceSpecs(directory, { ...process.env, DMS_PREBUILT: "1" }),
+      ),
+    [],
+  );
+});
+
+await test("a nested manifest keeps its `workspace:` spec in the tarball; a check that reads only the root manifest passes it", () => {
+  const nested = fixture(
+    "nested-workspace",
+    { files: ["layer"], dependencies: { semver: "^7.0.0" } },
+    [],
+  );
+  mkdirSync(join(nested, "layer"));
+  writeFileSync(
+    join(nested, "layer", "package.json"),
+    JSON.stringify({
+      name: "layer",
+      dependencies: { sibling: "workspace:~", semver: "^7.0.0" },
+    }),
+  );
+  assert.deepEqual(packedWorkspaceSpecs(nested), [
+    "package/layer/package.json dependencies sibling workspace:~",
+  ]);
 });

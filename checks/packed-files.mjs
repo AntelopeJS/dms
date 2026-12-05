@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SUPPRESSIONS_FILE = "eslint-suppressions.json";
@@ -88,3 +89,82 @@ export const packedSuppressions = (directories, pack = packedFiles) =>
       .filter((path) => path.split("/").at(-1) === SUPPRESSIONS_FILE)
       .map((path) => `${directory}: ${path}`),
   );
+
+const DEPENDENCY_FIELDS = [
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+];
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string} The standard output.
+ */
+const runOrThrow = (command, args, cwd, env) => {
+  const run = spawnSync(command, args, {
+    cwd,
+    env,
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+    shell: process.platform === "win32",
+  });
+  if (run.status !== 0) {
+    throw new Error(
+      `${command} ${args.join(" ")} failed in ${cwd}: ${run.stderr.trim()}`,
+    );
+  }
+  return run.stdout;
+};
+
+/**
+ * The `workspace:` specs left in any manifest of the tarball `pnpm pack`
+ * writes for a package, as `<packed path> <field> <name> <spec>`. `pnpm pack`
+ * rewrites them only in the root manifest, and a project that installs the
+ * tarball fails on any other.
+ *
+ * @param {string} directory The package folder.
+ * @param {NodeJS.ProcessEnv} [env] The environment of `pnpm pack` and its lifecycle scripts.
+ * @returns {string[]}
+ */
+export const packedWorkspaceSpecs = (directory, env = process.env) => {
+  const destination = mkdtempSync(join(tmpdir(), "packed-workspace-"));
+  try {
+    runOrThrow(
+      "pnpm",
+      ["pack", "--pack-destination", destination],
+      directory,
+      env,
+    );
+    const tarball = readdirSync(destination).find((file) =>
+      file.endsWith(".tgz"),
+    );
+    if (tarball === undefined) {
+      throw new Error(`pnpm pack wrote no tarball for ${directory}`);
+    }
+    return runOrThrow("tar", ["-tzf", tarball], destination)
+      .split("\n")
+      .filter((path) => path.split("/").at(-1) === "package.json")
+      .flatMap((path) => {
+        /** @type {unknown} */
+        const manifest = JSON.parse(
+          runOrThrow("tar", ["-xOzf", tarball, path], destination),
+        );
+        if (!isRecord(manifest)) return [];
+        return DEPENDENCY_FIELDS.flatMap((field) => {
+          const specs = manifest[field];
+          if (!isRecord(specs)) return [];
+          return Object.entries(specs).flatMap(([name, spec]) =>
+            isString(spec) && spec.startsWith("workspace:")
+              ? [`${path} ${field} ${name} ${spec}`]
+              : [],
+          );
+        });
+      });
+  } finally {
+    rmSync(destination, { recursive: true, force: true });
+  }
+};
