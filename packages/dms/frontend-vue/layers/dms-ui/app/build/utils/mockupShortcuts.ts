@@ -6,6 +6,7 @@ export const MOCKUP_SHORTCUT_GROUPS = [
   "history",
   "overview",
   "preview",
+  "canvas",
 ] as const;
 
 export type MockupShortcutGroup = (typeof MOCKUP_SHORTCUT_GROUPS)[number];
@@ -32,8 +33,10 @@ export interface MockupCombo {
  * What the canvas shows: one page of the mockup as it is now, or of a past
  * version of it, read-only; every page of either side by side, in the
  * overview; a page as the dashboard runs it, in Preview, where a click
- * reaches the page unless the Comment tool is armed; or the DB explorer over the canvas, where no key reaches
- * the page behind it.
+ * reaches the page unless the Comment tool is armed; the DB explorer over the
+ * canvas, where no key reaches the page behind it; or the project's design
+ * system, in the Design system mode, where only the history, the sheet and the
+ * canvas scheme act.
  */
 export type MockupView =
   | "current"
@@ -41,7 +44,8 @@ export type MockupView =
   | "overview"
   | "overview_version"
   | "preview"
-  | "database";
+  | "database"
+  | "design";
 
 const PAGE_VIEWS: readonly MockupView[] = ["current", "version"];
 const OVERVIEW_VIEWS: readonly MockupView[] = ["overview", "overview_version"];
@@ -79,7 +83,7 @@ export const MOCKUP_SHORTCUTS = {
   shortcuts: {
     group: "panels",
     combos: [{ key: "?", typed: true }],
-    views: [...EVERY_VIEW, "preview"],
+    views: [...EVERY_VIEW, "preview", "design"],
   },
   select_previous: { group: "editing", combos: [{ key: "arrowup" }] },
   select_next: { group: "editing", combos: [{ key: "arrowdown" }] },
@@ -104,6 +108,7 @@ export const MOCKUP_SHORTCUTS = {
   undo: {
     group: "history",
     combos: [{ key: "z", command: true, shift: false }],
+    views: ["current", "design"],
   },
   redo: {
     group: "history",
@@ -111,6 +116,7 @@ export const MOCKUP_SHORTCUTS = {
       { key: "z", command: true, shift: true },
       { key: "y", command: true },
     ],
+    views: ["current", "design"],
   },
   back_to_current: {
     group: "history",
@@ -135,6 +141,11 @@ export const MOCKUP_SHORTCUTS = {
     group: "preview",
     combos: [{ key: "escape" }],
     views: ["preview"],
+  },
+  canvas_scheme: {
+    group: "canvas",
+    combos: [{ key: "d", shift: true }],
+    views: [...EVERY_VIEW, "design"],
   },
   close_database: {
     group: "panels",

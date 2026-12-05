@@ -424,6 +424,7 @@ describe("the shortcuts sheet", () => {
       "history",
       "overview",
       "preview",
+      "canvas",
     ]);
   });
 
@@ -494,10 +495,10 @@ describe("tooltips with the keys", () => {
     ).toBe('["C"]');
   });
 
-  it("gives every top bar button a tooltip, with no badge where it has no shortcut", () => {
+  it("gives every button of the top bar and the canvas toolbar a tooltip, with no badge where it has no shortcut", () => {
     const buttons = [
       ...viewer.host.querySelectorAll(
-        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu])',
+        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu]), [data-dms-canvas-toolbar] button:not([role="radio"], [data-dms-design-open])',
       ),
     ];
     expect(buttons.length).toBeGreaterThanOrEqual(5);

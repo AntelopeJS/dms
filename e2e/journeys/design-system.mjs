@@ -1,5 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fieldOf } from "../mcp-bridge.mjs";
+import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
  * @typedef {import("@antelopejs/dms/e2e").Ctx} Ctx
@@ -43,6 +45,84 @@ function writeDesign(root, hex) {
     ui: { bg: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
   });
 }
+
+const MODE_TIMEOUT_MS = 30_000;
+const GROUPS = ["brand", "colours", "shape", "typography", "components"];
+const SEED = "#0a7fc0";
+const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
+
+/**
+ * The palette `design/theme.json` points the secondary role at, or null when there is no file.
+ *
+ * @param {string} root
+ */
+function secondaryOnDisk(root) {
+  const file = join(root, "design", "theme.json");
+  return existsSync(file) ? fieldOf(fieldOf(JSON.parse(readFileSync(file, "utf8")), "roles"), "secondary") : null;
+}
+
+/**
+ * @param {string} root
+ * @param {string} path
+ * @param {string} key
+ */
+function fieldOnDisk(root, path, key) {
+  const file = join(root, "design", path);
+  return existsSync(file) ? fieldOf(JSON.parse(readFileSync(file, "utf8")), key) : undefined;
+}
+
+/**
+ * @param {string} root
+ */
+function seedOnDisk(root) {
+  return {
+    primary: fieldOf(fieldOnDisk(root, "theme.json", "roles"), "primary") ?? null,
+    hex: fieldOf(fieldOf(fieldOf(fieldOf(fieldOnDisk(root, "tokens/base.tokens.json", "color"), "seed"), "500"), "$value"), "hex") ?? null,
+  };
+}
+
+/**
+ * @param {import("@playwright/test").Page} page
+ * @param {string[]} hexes
+ * @param {boolean} release
+ */
+const dragSeed = (page, hexes, release) =>
+  page.evaluate(
+    ({ steps, letGo }) => {
+      const picker = document.querySelector("[data-dms-design-seed-picker]");
+      if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
+      for (const hex of steps) {
+        picker.value = hex;
+        picker.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (letGo) picker.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    { steps: hexes, letGo: release },
+  );
+
+/**
+ * Opens the editor's Design system mode, its board shown.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function openDesignMode(page) {
+  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Design system" }).click();
+  await page.waitForSelector("[data-dms-design-board]", { timeout: MODE_TIMEOUT_MS });
+}
+
+/**
+ * Waits until the inspector's status line starts with `prefix`.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} prefix
+ */
+const status = (page, prefix) =>
+  page
+    .waitForFunction((start) => document.querySelector("[data-dms-design-status]")?.textContent?.trim().startsWith(start), prefix, { timeout: MODE_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
 
 /** The project's design system in `design/`, which the dashboard compiles over the DMS default. */
 export const journeys = [
@@ -89,6 +169,67 @@ export const journeys = [
         }
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    id: "design-system-mode-edits-a-role-with-undo-and-redo",
+    frontend: "dev",
+    backend: "dev",
+    title: "the mockup editor's Design system mode shows every group of the design system, writes a role's palette to design/, and undo and redo take it back and again",
+    entryPoint: "/mockup?name=<mockup>, Design system mode",
+    async run(/** @type {Ctx} */ ctx) {
+      const root = ctx.state.runPlayground ?? ctx.state.playground;
+      const name = "design-mode";
+      writeSpec(ctx, name, { title: "Design mode", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
+      try {
+        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
+        const tab = await ctx.tab("admin");
+        await tab.signIn("admin");
+        await tab.goto(`/mockup?name=${name}&page=home`);
+        await openDesignMode(tab.page);
+        const shown = await tab.page.evaluate(
+          ({ inspector }) => ({
+            groups: [...document.querySelectorAll("[data-dms-design-board] [data-dms-design-group]")].map((group) => group.getAttribute("data-dms-design-group")),
+            roles: document.querySelectorAll("[data-dms-design-role-card]").length,
+            inspector: inspector.filter((part) => document.querySelector(`[data-dms-design-${part}]`)),
+          }),
+          { inspector: INSPECTOR },
+        );
+        await ctx.verify(
+          "the Design system mode draws every group of the design system and the Simple inspector",
+          [ctx.equal("board groups", shown.groups.join(), GROUPS.join()), ctx.equal("role cards", shown.roles, 7), ctx.equal("inspector sections", shown.inspector.join(), INSPECTOR.join())],
+          { critical: true },
+        );
+
+        await tab.page.locator('[data-dms-design-role-row="secondary"] button').first().click();
+        await tab.page.locator('[data-dms-design-role-row="secondary"] [data-dms-design-palette="rose"]').click();
+        const written = await status(tab.page, "Written");
+        await ctx.verify("picking a palette for a role writes it to design/theme.json", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
+
+        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
+        const undone = await status(tab.page, "Undone");
+        await ctx.verify("undo takes the role back", [ctx.holds("the status says undone", undone, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), undefined)]);
+
+        await tab.page.keyboard.press("Control+Shift+Z");
+        const redone = await status(tab.page, "Written");
+        await ctx.verify("redo writes it again", [ctx.holds("the status says written", redone, "status"), ctx.equal("roles.secondary", secondaryOnDisk(root), "rose")]);
+
+        await dragSeed(tab.page, ["#3366aa", "#1a70b5", SEED], false);
+        const drawn = await tab.page
+          .waitForFunction((hex) => getComputedStyle(document.querySelector("[data-dms-design-board]") ?? document.body).getPropertyValue("--ui-color-primary-500").trim() === hex, SEED, { timeout: MODE_TIMEOUT_MS })
+          .then(
+            () => true,
+            () => false,
+          );
+        await ctx.verify("dragging the seed colour draws it on the board and writes nothing", [ctx.holds("the board draws the dragged colour", drawn, "--ui-color-primary-500"), ctx.equal("design/ while dragging", seedOnDisk(root), { primary: null, hex: null })]);
+
+        await dragSeed(tab.page, [SEED], true);
+        const seeded = await status(tab.page, "Written to design/: seed colour");
+        await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
+      } finally {
+        rmSync(join(root, "design"), { recursive: true, force: true });
+        rmSync(join(root, "mockups", name), { recursive: true, force: true });
       }
     },
   },

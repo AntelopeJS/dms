@@ -3,6 +3,8 @@ import type { MockupWorkbench } from "../../composables/block-preview/useMockupW
 import { dotGridStyle } from "../../utils/dotGrid";
 import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
+import MockupCanvasTools from "./MockupCanvasTools.vue";
+
 import MockupConvertModal from "./MockupConvertModal.vue";
 import MockupEditOverlay from "./MockupEditOverlay.vue";
 import MockupEditPanel from "./MockupEditPanel.vue";
@@ -16,7 +18,6 @@ import MockupPlacementChip from "./MockupPlacementChip.vue";
 import MockupReconnecting from "./MockupReconnecting.vue";
 import MockupReplaceModal from "./MockupReplaceModal.vue";
 import MockupSectionDeleteModal from "./MockupSectionDeleteModal.vue";
-import MockupToolbar from "./MockupToolbar.vue";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
@@ -42,11 +43,11 @@ const {
   currentPage,
   viewedPage,
   isOverview,
+  isEmpty,
   pageIndex,
   isVirtual,
   closePage,
   database,
-  editor,
   choice,
   previewSrc,
   handoff,
@@ -60,18 +61,16 @@ const {
   isPreviewing,
   toolMode,
   activation,
-  canEdit,
   sections,
-  shortcuts,
   showsLeft,
   showsInspector,
   gridClass,
   previewVariables,
+  canvasScheme,
 } = props.workbench;
 const {
   elements: { preview, canvas, stage },
   sketchStates,
-  pageZoom,
   frameWidth,
   scale,
   previewStyle,
@@ -102,7 +101,7 @@ const {
     />
     <div class="relative min-h-0 min-w-0">
       <main
-        v-show="!isOverview || !pages.length"
+        v-show="!isOverview || isEmpty"
         ref="canvas"
         tabindex="-1"
         class="bg-muted absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-x-none bg-local px-6 pt-6 pb-24 outline-none"
@@ -110,8 +109,8 @@ const {
         data-dms-mockup-canvas
         @click="onCanvasClick"
       >
-        <MockupEmptyState v-if="!pages.length" :is-writing="!!state" />
-        <div v-show="pages.length" class="mx-auto" :style="boxStyle">
+        <MockupEmptyState v-if="isEmpty" :is-writing="!!state" />
+        <div v-show="!isEmpty" class="mx-auto" :style="boxStyle">
           <div
             ref="stage"
             class="relative"
@@ -189,7 +188,7 @@ const {
       </main>
       <MockupOverview
         v-if="pages.length"
-        v-show="isOverview"
+        v-show="isOverview && !isEmpty"
         class="absolute inset-0"
         :overview="overview"
         :pins="pins"
@@ -200,20 +199,8 @@ const {
         :navigation-title="title"
         :data-mode="choice"
         :variables="previewVariables"
+        :scheme="canvasScheme"
         @open="openPage"
-      />
-      <MockupToolbar
-        v-if="pages.length && !database.isOpen.value"
-        v-model:placing="pins.isPlacing.value"
-        class="absolute bottom-4 left-1/2 z-40 -translate-x-1/2"
-        :can-undo="editor.canUndo.value && canEdit"
-        :can-redo="editor.canRedo.value && canEdit"
-        :is-overview="isOverview"
-        :overview="overview"
-        :page="pageZoom"
-        :page-scale="() => scale"
-        @undo="shortcuts.undo"
-        @redo="shortcuts.redo"
       />
       <MockupDatabase
         v-if="database.isOpen.value"
@@ -232,6 +219,7 @@ const {
         @close="closePage"
         @resolve="resolveComments"
       />
+      <MockupCanvasTools :workbench="workbench" />
     </div>
     <MockupHistoryPanel
       v-if="history.isOpen.value"

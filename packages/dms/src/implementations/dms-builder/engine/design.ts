@@ -9,6 +9,7 @@ import {
   dmsDefaultDesign,
   type HostedFont,
   parseDesign,
+  type PublicVariable,
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
@@ -461,6 +462,42 @@ function updatedResult(
   ];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
+}
+
+/** What a design update would compile to, nothing written: the light and dark values, and the public variables. */
+export interface DesignPreview {
+  values: CompiledDesignValues["values"];
+  publicVariables: readonly PublicVariable[];
+}
+
+/**
+ * Compiles the project's design with `update` applied, the way
+ * {@link updateDesign} would before it writes, and writes nothing: the
+ * editor draws a change with it while it is still being made. Logos are
+ * not previewed: an update with `uploads` is refused.
+ */
+export function previewDesign(
+  update: DesignUpdate,
+  directory: string = designDirectory(),
+): OpResult<DesignPreview> {
+  if (update.uploads !== undefined) {
+    return invalidConfig([
+      { pointer: "/uploads", message: "a preview takes no logo files" },
+    ]);
+  }
+  const open = openForUpdate(directory, update, undefined);
+  if ("ok" in open) return open;
+  const texts = documentTexts(updatedDocument(open.document, update));
+  const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
+  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
+  return {
+    ok: true,
+    data: {
+      values: compiledValues(compiled).values,
+      publicVariables: compiled.publicVariables,
+    },
+    changes: [],
+  };
 }
 
 /** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */

@@ -17,13 +17,15 @@ const WIDTH_ICONS: Record<MockupWidth, string> = {
   mobile: "i-ph-device-mobile",
 };
 
-type MockupView = "pages" | "database";
+/** What the switch in the middle shows: a mode of the editor, or the DB explorer over the Pages canvas. */
+type MockupView = "pages" | "database" | "design";
 
 const props = defineProps<{ workbench: MockupWorkbench }>();
 
 const { t } = useI18n();
 const { keysOf } = useMockupShortcutKeys();
 const {
+  mode,
   width,
   realData,
   hasRealData,
@@ -52,9 +54,9 @@ const exportLabel = computed(() => {
     return t("dms.mockup.export_pdf_progress", { ...progress });
   return t("dms.mockup.export_pdf_printing");
 });
-/** Whether no page is on screen to preview or size: the Overview, or the DB explorer over it. */
+/** Whether no page is on screen to preview or size: the Overview, the DB explorer over it, or another mode than Pages. */
 const isPageHidden = computed(
-  () => isOverview.value || database.isOpen.value,
+  () => isOverview.value || database.isOpen.value || mode.value !== "pages",
 );
 /** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
 const issueColor = computed(() => {
@@ -69,10 +71,15 @@ const viewItems = computed(() => [
     value: "database" satisfies MockupView,
     disabled: !database.isAvailable.value,
   },
+  { label: t("dms.mockup.mode_design"), value: "design" satisfies MockupView },
 ]);
 const view = computed<MockupView>({
-  get: () => (database.isOpen.value ? "database" : "pages"),
+  get: () => {
+    if (mode.value === "design") return "design";
+    return database.isOpen.value ? "database" : "pages";
+  },
   set: (next) => {
+    mode.value = next === "design" ? "design" : "pages";
     if ((next === "database") !== database.isOpen.value) database.toggle();
   },
 });
@@ -83,6 +90,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       label: t("dms.mockup.history"),
       icon: "i-ph-clock-counter-clockwise",
       "data-dms-mockup-history": "",
+      disabled: mode.value !== "pages",
       onSelect: () => history.toggle(),
     },
   ];
@@ -196,6 +204,7 @@ function panelItem(
         v-model="view"
         :items="viewItems"
         :aria-label="t('dms.mockup.view')"
+        data-dms-mockup-mode-switch
       />
     </div>
     <div class="flex items-center justify-end gap-2">

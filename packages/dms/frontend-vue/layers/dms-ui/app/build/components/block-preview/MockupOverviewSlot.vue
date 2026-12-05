@@ -16,6 +16,7 @@ import {
   previewVariablesMessage,
   type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupCategory,
   MockupModule,
@@ -86,6 +87,8 @@ const props = defineProps<{
   isMoving: Readonly<Ref<boolean>>;
   /** The CSS variables the page is drawn with, over the stylesheet's; a change is posted without drawing the page again. */
   variables: PreviewVariables;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: PreviewTheme;
   /** Whether the Overview is on screen: while it is not, the slot keeps its iframe and the page it holds, and draws and captures nothing until it is. */
   isActive: boolean;
 }>();
@@ -164,10 +167,13 @@ async function sync(): Promise<void> {
   const { fixtures } = read;
   const tree = mockupDataTree(page, props.realData);
   bridge.post({
-    ...withRenderData(mockupPageRender(page, tree, navigation.value), {
-      scope: mockupRenderScope(page.id, undefined, props.realData, tree),
-      fixtures,
-    }),
+    ...withRenderData(
+      mockupPageRender(page, tree, navigation.value, props.scheme),
+      {
+        scope: mockupRenderScope(page.id, undefined, props.realData, tree),
+        fixtures,
+      },
+    ),
     renderId: render,
   });
   bridge.post(previewInspectMessage(true));

@@ -406,6 +406,10 @@ export function setBuilderConfig(config: BuilderConfig | undefined): void {
   globalConfig = { ...globalConfig, builder: config };
 }
 
+/** What every builder call rejects with when this environment does not serve the builder. */
+export const BUILDER_DISABLED_MESSAGE =
+  "The DMS builder is not enabled in this environment. Set builder.enabled to true in the dms module's config, or leave it unset and run the project with ajs project dev.";
+
 /** Whether the builder engine is served, `dev` being the runtime's mode. */
 export function isBuilderEnabled(dev = false): boolean {
   return globalConfig.builder?.enabled ?? dev;

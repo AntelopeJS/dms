@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ref, watch } from "vue";
 import { useMockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
+import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
@@ -38,7 +40,10 @@ import MockupTopBar from "./MockupTopBar.vue";
  * first tenant until another is picked. Export PDF prints the mockup as
  * `mockup_export_pdf` does.
  * The workbench draws the top bar and, under it, the view of the current
- * mode. Pages, described above, is the only mode.
+ * mode: Pages, described above, or Design system, the project's design
+ * system drawn on a board and tuned from its inspector. A mode's view is
+ * drawn the first time it is opened and stays mounted, hidden, while another
+ * shows, so the page previews of Pages never load again.
  */
 const props = defineProps<{
   name: string;
@@ -51,6 +56,9 @@ const props = defineProps<{
 const workbench = useMockupWorkbench(props);
 const { mode, editor, hasRequestFailed, history, handoff, showsShortcuts } =
   workbench;
+
+const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
+watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
 </script>
 
 <template>
@@ -65,7 +73,15 @@ const { mode, editor, hasRequestFailed, history, handoff, showsShortcuts } =
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
-    <component :is="MOCKUP_MODE_VIEWS[mode]" :workbench="workbench" />
+    <template v-for="view in MOCKUP_MODES" :key="view">
+      <component
+        :is="MOCKUP_MODE_VIEWS[view]"
+        v-if="opened.has(view)"
+        v-show="view === mode"
+        :workbench="workbench"
+        :data-dms-mockup-mode-view="view"
+      />
+    </template>
     <MockupPromptModal v-model:prompt="handoff.fallback.value" />
     <MockupShortcutsModal v-model:open="showsShortcuts" />
   </div>

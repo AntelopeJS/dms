@@ -32,6 +32,7 @@ export * from "./composition-routes";
 export * from "./compositions";
 export * from "./convert-component";
 export * from "./definitions-watch";
+export * from "./design-routes";
 export * from "./compile-modules";
 export * from "./extensions";
 export * from "./parse-spec";

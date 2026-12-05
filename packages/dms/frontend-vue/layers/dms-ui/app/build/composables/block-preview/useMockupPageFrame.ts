@@ -6,6 +6,7 @@ import {
   type PreviewNavigation,
   type PreviewVariables,
 } from "../../utils/blockPreviewMessages";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type {
   MockupPageState,
   MockupState,
@@ -16,7 +17,6 @@ import { followedRecord } from "../../utils/mockupLinks";
 import type { PagePoint } from "../../utils/mockupPins";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
-import { currentSketchScheme } from "../../utils/sketch";
 import type { MockupEditing } from "./useMockupEditing";
 import { useMockupFrameRender } from "./useMockupFrameRender";
 import { useMockupFrameSize } from "./useMockupFrameSize";
@@ -52,6 +52,8 @@ interface PageFrameOptions {
   isPreviewing: Readonly<Ref<boolean>>;
   /** The CSS variables the page is drawn with, over the stylesheet's. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** Light or dark, the canvas's scheme, for a page that names none. */
+  scheme: Readonly<Ref<PreviewTheme>>;
   /** Opens the page `id`, on the row `record` when a link names one. */
   openPage: (id: string, record?: string) => void;
   /** The frame drew the render last posted for what `activationScope` names: only that one, never a render the frame was handed before it. */
@@ -84,7 +86,7 @@ function watchDrawnInputs(
       storeHeader,
       options.record,
       options.query,
-      currentSketchScheme,
+      options.scheme,
     ],
     sync,
   );

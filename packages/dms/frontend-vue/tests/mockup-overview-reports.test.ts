@@ -58,6 +58,7 @@ function overviewComponent() {
         isReadOnly: ref(false),
         state: shallowRef(undefined),
         variables: ref({}),
+        scheme: ref("light"),
       });
       return () => null;
     },

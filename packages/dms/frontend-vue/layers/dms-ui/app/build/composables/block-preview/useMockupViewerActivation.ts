@@ -1,4 +1,5 @@
 import { computed, type Ref } from "vue";
+import type { PreviewTheme } from "../../utils/blockPreview";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { MockupPageState, MockupWidth } from "../../utils/mockup";
 import { activationScope, STORE_SCOPE } from "../../utils/mockupActivation";
@@ -25,6 +26,8 @@ interface ViewerActivationOptions {
   isSettled: Readonly<Ref<boolean>>;
   /** The CSS variables the frames draw with, which a capture is current for. */
   variables: Readonly<Ref<PreviewVariables>>;
+  /** The canvas's scheme, which a capture is current for. */
+  scheme: Readonly<Ref<PreviewTheme>>;
 }
 
 /**
@@ -58,6 +61,7 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
         options.realData.value,
         locale.value,
         options.variables.value,
+        options.scheme.value,
       );
       return capture?.key === key ? capture : undefined;
     }),
