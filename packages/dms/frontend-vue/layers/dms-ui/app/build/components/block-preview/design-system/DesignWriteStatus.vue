@@ -6,7 +6,8 @@ import { settingName } from "../../../utils/designDraftSettingText";
 /**
  * Where the project's design system stands, under the inspector of the
  * Design system and the Components modes alike: writing, written or undone
- * and what, or not written and why, a stale tab's refusal included.
+ * and what, the draft applied or discarded, or not written and why, a stale
+ * tab's refusal included.
  */
 const props = defineProps<{
   design: Pick<
@@ -33,6 +34,8 @@ const text = computed(() => {
   if (!last.value) return t(draft ? `${K}.source_draft` : `${K}.source`);
   const what = t(`${K}.change_${last.value.kind}`);
   if (last.value.undone) return t(`${K}.undone`, { what });
+  if (last.value.kind === "apply_draft" || last.value.kind === "discard_draft")
+    return t(`${K}.done_${last.value.kind}`);
   return t(draft ? `${K}.written_draft` : `${K}.written`, { what });
 });
 </script>

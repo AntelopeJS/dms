@@ -1624,6 +1624,8 @@
         "draft_settings": "Kept in this mockup's draft: {settings}",
         "change_apply_draft": "draft applied to design/",
         "change_discard_draft": "draft discarded",
+        "done_apply_draft": "Draft applied to design/",
+        "done_discard_draft": "Draft discarded",
         "draft_notice": "Design changes here stay in this mockup's draft until you apply it or build the mockup. To edit design/ directly, use More actions.",
         "draft_notice_close": "Got it",
         "draft": {
