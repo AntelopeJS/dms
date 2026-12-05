@@ -711,6 +711,7 @@
           "caption": "Your connected agents"
         },
         "search": "Search agents",
+        "summary": "{workspace} · connected {date}",
         "footer_count": "No connection | {count} connection | {count} connections",
         "column": {
           "client": "Agent",
@@ -726,7 +727,7 @@
         },
         "empty": {
           "title": "No connected agent",
-          "description": "Run `claude mcp add --transport http dms <url>/dms/mcp`, then sign in from your agent: it shows up here."
+          "description": "Add this DMS to Claude Code or Cursor as an MCP server, then sign in from the agent: it shows up here."
         },
         "action": {
           "revoke": "Revoke",
@@ -755,6 +756,7 @@
       "agent_consent": {
         "title": "Connect an agent",
         "description": "Approve or deny an agent that asks to reach your data.",
+        "panel_title": "An agent asks for access",
         "panel_description": "An agent asks to use the DMS as you. It sees only what you can see in the workspace you pick.",
         "unverified": "Unverified",
         "wants_access": "This name is what the agent says about itself: the DMS cannot check it. Approve only if you just started this connection.",

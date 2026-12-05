@@ -154,7 +154,7 @@ async function answer(kind: "approve" | "deny"): Promise<void> {
 
 <template>
   <DmsSectionPanel
-    title="$page.settings.agent_consent.title"
+    title="$page.settings.agent_consent.panel_title"
     description="$page.settings.agent_consent.panel_description"
   >
     <div v-if="isLoading" class="grid gap-3 px-[18px] py-4">

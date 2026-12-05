@@ -1,5 +1,6 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
+import type { ComposedText } from "@antelopejs/interface-dms/base/types";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
@@ -9,12 +10,15 @@ import { revokeAgentConnection } from "../../../implementations/dms-auth/service
 
 const HTTP_NOT_FOUND = 404;
 const CONNECTION_GONE = "$page.settings.connected_agents.error.gone";
+const SUMMARY_KEY = "$page.settings.connected_agents.summary";
 
 /** One agent connection, as the Connected agents tables list it. */
 export interface AgentConnectionRow {
   _id: string;
   clientName: string;
   workspace: string;
+  /** The line under the agent's name: its workspace and when it was connected. */
+  summary: ComposedText;
   scope: MemberTokenScope;
   createdAt: string;
   lastUsedAt: string;
@@ -45,10 +49,22 @@ function rowOf(
   connection: AgentConnection,
   workspaces: Map<string, string>,
 ): AgentConnectionRow {
+  const workspace = workspaces.get(connection.tenantId) ?? connection.tenantId;
   return {
     _id: connection._id,
     clientName: connection.clientName,
-    workspace: workspaces.get(connection.tenantId) ?? connection.tenantId,
+    workspace,
+    summary: {
+      key: SUMMARY_KEY,
+      params: {
+        workspace,
+        date: {
+          type: "date",
+          value: connection.createdAt.toISOString(),
+          format: "day",
+        },
+      },
+    },
     scope: connection.scope,
     createdAt: connection.createdAt.toISOString(),
     lastUsedAt: connection.lastUsedAt.toISOString(),

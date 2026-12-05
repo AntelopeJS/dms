@@ -64,13 +64,15 @@ function dateColumn(
   name: string,
   order: number,
   display: DefaultDisplays.RelativeDateDisplayOptions,
+  isVisible = true,
 ): TableViewSourceColumn {
   return {
     name,
     order,
     type: new DefaultDataTypes.DateType(),
     sortable: true,
-    size: 120,
+    size: 132,
+    isVisible,
     display: new DefaultDisplays.RelativeDateDisplay(display),
   };
 }
@@ -82,30 +84,36 @@ const CONNECTION_COLUMNS = {
     order: 1,
     type: new DefaultDataTypes.StringType(),
     sortable: true,
-    size: 200,
-    display: new DefaultDisplays.IdentityDisplay({ icon: AGENT_ICON }),
+    size: 230,
+    display: new DefaultDisplays.IdentityDisplay({
+      icon: AGENT_ICON,
+      subtitleField: "summary",
+    }),
   },
   workspace: {
     name: "$page.settings.connected_agents.column.workspace",
     order: 3,
     type: new DefaultDataTypes.StringType(),
     sortable: true,
-    size: 160,
+    isVisible: false,
+    size: 140,
   },
   scope: {
     name: "$page.settings.connected_agents.column.scope",
     order: 4,
     type: new DefaultDataTypes.SelectType({ items: SCOPE_ITEMS }),
     sortable: true,
-    size: 120,
+    size: 112,
     display: new DefaultDisplays.StatusPillDisplay({
       tones: { read: "neutral", "read-write": "warning" },
     }),
   },
-  createdAt: dateColumn("$page.settings.connected_agents.column.created", 5, {
-    style: "day",
-    tone: "dimmed",
-  }),
+  createdAt: dateColumn(
+    "$page.settings.connected_agents.column.created",
+    5,
+    { style: "day", tone: "dimmed" },
+    false,
+  ),
   lastUsedAt: dateColumn(
     "$page.settings.connected_agents.column.last_used",
     6,
@@ -121,7 +129,6 @@ function revokeAction(pagePath: string) {
     label: "$page.settings.connected_agents.action.revoke",
     icon: "i-ph-plug",
     isVisible: true,
-    showLabel: true,
     color: "error" as const,
     variant: ButtonVariant.outline,
     target: {
@@ -218,7 +225,7 @@ export class WorkspaceAgentConnectionsController extends PageController(
         order: 2,
         type: new DefaultDataTypes.StringType(),
         sortable: true,
-        size: 180,
+        size: 170,
         display: new DefaultDisplays.IdentityDisplay({
           subtitleField: "memberEmail",
         }),
