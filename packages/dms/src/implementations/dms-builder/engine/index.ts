@@ -18,6 +18,7 @@ export * from "./database-connection-remove";
 export * from "./database-pin";
 export * from "./database-repair";
 export { designDirectoryFor } from "./design-draft";
+export { compileProjectDesign } from "./design";
 export { downloadGoogleFonts } from "./design-google-fonts";
 export * from "./design-logos";
 export * from "./dms-database";

@@ -172,3 +172,19 @@ await test("DESIGN.md stays within a size its inputs bound: the vision at its 2,
     String(markdown.length),
   );
 });
+
+await test("DESIGN.md puts the sections its caller adds after the public variables and before its closing line, in their order; a DESIGN.md that drops a section or closes before it fails it", () => {
+  const markdown = renderDesignMarkdown(compiledOverDefault([maisonOcre()]), [
+    "## First added",
+    "## Second added",
+  ]);
+  const at = (/** @type {string} */ text) => markdown.indexOf(text);
+
+  assert.ok(at("## Public variables") < at("## First added"));
+  assert.ok(at("## First added") < at("## Second added"));
+  assert.ok(
+    markdown.endsWith(
+      "## Second added\n\nGenerated from the design system in `design/`: change the design system, not this file.\n",
+    ),
+  );
+});

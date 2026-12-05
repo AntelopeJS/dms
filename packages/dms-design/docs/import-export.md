@@ -37,4 +37,4 @@ console.log(Object.keys(files));
 
 `exportDtcg(read)` returns the design system as one DTCG 2025.10 resolver document. Each token file sits under `$defs`, and `theme.json`, the vision and the resolver's path sit under `$extensions["com.antelopejs.dms"]`. Logos are named, not carried. `importDtcg(text)` returns the files of such a document as they were exported, or takes another tool's resolver document as the design's resolver.
 
-`renderDesignMarkdown(compiled)` returns the `DESIGN.md` an agent reads, from a compiled design system: its `context`, then the names of its `publicVariables`, grouped by what they style, without values. No other variable appears.
+`renderDesignMarkdown(compiled, sections)` returns the `DESIGN.md` an agent reads, from a compiled design system: its `context`, then the names of its `publicVariables`, grouped by what they style, without values. No other variable appears. Each Markdown section in `sections` comes after the variables, before the closing line: the DMS adds its component registry there.

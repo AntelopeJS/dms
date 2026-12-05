@@ -42,7 +42,8 @@ const TONES = [
 const text = z.string().max(MAX_COMPOSITION_TEXT);
 const icon = z
   .string()
-  .regex(/^i-[a-z0-9]+(?:-[a-z0-9]+)*$/, 'an icon name such as "i-ph-star"');
+  .regex(/^i-[a-z0-9]+(?:-[a-z0-9]+)*$/, 'an icon name such as "i-ph-star"')
+  .describe("icon name, such as i-ph-star");
 const figure = z.union([text, z.number()]);
 const tone = z.enum(TONES);
 const wellTone = z.enum([...TONES, "muted"]);
@@ -76,13 +77,15 @@ const meterTone = z.enum([
 ]);
 
 /**
- * The atoms a composition draws, by registered name: the props each takes,
- * every one optional, and the slots it fills. Each name is a public component
- * of the dashboard, so a project that registers its own component under the
- * name reaches every composition.
+ * The atoms a composition draws, by registered name: what each one is, the
+ * props it takes, every one optional, and the slots it fills. Each name is a
+ * public component of the dashboard, so a project that registers its own
+ * component under the name reaches every composition.
  */
 export const COMPOSITION_ATOMS = {
   DmsCardPanel: {
+    description:
+      "Card surface: border, radius, optional title bar. The frame of any panel.",
     props: {
       title: text,
       count: figure,
@@ -92,6 +95,7 @@ export const COMPOSITION_ATOMS = {
     slots: ["default", "header", "actions", "footer"],
   },
   DmsHStack: {
+    description: "Row layout.",
     props: {
       alignment: stackAlignment,
       distribution: stackDistribution,
@@ -101,6 +105,7 @@ export const COMPOSITION_ATOMS = {
     slots: ["default"],
   },
   DmsVStack: {
+    description: "Column layout.",
     props: {
       alignment: stackAlignment,
       distribution: stackDistribution,
@@ -109,6 +114,7 @@ export const COMPOSITION_ATOMS = {
     slots: ["default"],
   },
   DmsEyebrowLabel: {
+    description: "Small uppercase mono label above a title.",
     props: {
       label: text,
       tone: z.enum(["dimmed", "muted", "primary", "error"]),
@@ -118,6 +124,7 @@ export const COMPOSITION_ATOMS = {
     slots: ["default"],
   },
   DmsSectionHeader: {
+    description: "Section title with an optional count and description line.",
     props: {
       title: text,
       count: figure,
@@ -128,6 +135,8 @@ export const COMPOSITION_ATOMS = {
     slots: ["badge", "trailing"],
   },
   DmsIconWell: {
+    description:
+      "An icon in a tinted rounded well; the illustration of a panel.",
     props: {
       icon,
       tone: wellTone,
@@ -137,6 +146,7 @@ export const COMPOSITION_ATOMS = {
     slots: [],
   },
   DmsStatusPill: {
+    description: "Small status pill, with an optional dot or icon.",
     props: {
       label: text,
       tone,
@@ -150,6 +160,8 @@ export const COMPOSITION_ATOMS = {
     slots: [],
   },
   DmsStatGroup: {
+    description:
+      "A row of figures: each item an eyebrow, a value and a detail line.",
     props: {
       items: z
         .array(
@@ -171,6 +183,8 @@ export const COMPOSITION_ATOMS = {
     slots: [],
   },
   DmsMeterBar: {
+    description:
+      "A horizontal bar; with segments, a distribution with an optional legend.",
     props: {
       label: text,
       hint: text,
@@ -195,7 +209,11 @@ export const COMPOSITION_ATOMS = {
   },
 } as const satisfies Record<
   string,
-  { props: Record<string, z.ZodType>; slots: readonly string[] }
+  {
+    description: string;
+    props: Record<string, z.ZodType>;
+    slots: readonly string[];
+  }
 >;
 
 interface AtomContract {
