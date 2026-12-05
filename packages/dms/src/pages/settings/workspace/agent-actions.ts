@@ -32,9 +32,9 @@ interface AgentActionsSettings {
 }
 
 /**
- * Settings > Workspace > Agent actions: the platform-wide switch that lets
- * agents run dashboard actions through `/dms/mcp`, off until an owner turns
- * it on. Only platform owners reach it.
+ * Settings > Workspace > Agent actions: the platform-wide switch, for every
+ * workspace at once, that lets agents run dashboard actions through
+ * `/dms/mcp`, off until an owner turns it on. Only platform owners reach it.
  */
 @RegisterPage()
 export class AgentActionsSettingsController extends PageController(
@@ -99,7 +99,11 @@ export class AgentActionsSettingsController extends PageController(
     );
     const model = GetModel(SystemStateModel);
     const state = await model.getConfig();
-    assert(state, HTTP_PRECONDITION_REQUIRED, "System state not found");
+    assert(
+      state,
+      HTTP_PRECONDITION_REQUIRED,
+      "$dms.refusals.system.state_not_found",
+    );
     state.agent_actions_enabled = enabled;
     state.updatedAt = new Date();
     await model.updateConfig(state);
