@@ -159,6 +159,5 @@ export interface GroupMemberClasses {
 
 export const GROUP_MEMBER_CLASSES: GroupMemberClasses = {
   root: "grid min-w-0 flex-1 content-start gap-1.5",
-  label:
-    "flex flex-wrap items-center gap-1 text-[12.5px] font-medium text-toned",
+  label: "flex flex-wrap items-center gap-1 text-xs font-medium text-toned",
 };

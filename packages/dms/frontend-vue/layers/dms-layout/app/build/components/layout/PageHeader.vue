@@ -6,13 +6,13 @@ const theme = tv({
   slots: {
     root: "flex flex-wrap gap-x-3.5 gap-y-4 items-start",
     badge:
-      "mt-px rounded-[9px] bg-primary/10 shrink-0 ring ring-inset ring-primary/35 flex items-center justify-center size-9",
+      "mt-px rounded-md bg-primary/10 shrink-0 ring ring-inset ring-primary/35 flex items-center justify-center size-9",
     icon: "text-primary",
 
     content: "flex-1 min-w-0 md:flex-[1_1_16rem]",
 
     title:
-      "text-highlighted text-2xl font-[650] leading-[1.2] tracking-[-0.03em]",
+      "text-highlighted text-2xl font-semibold leading-tight tracking-[-0.03em]",
     description: "text-muted text-sm mt-1 max-w-[68ch]",
   },
 });

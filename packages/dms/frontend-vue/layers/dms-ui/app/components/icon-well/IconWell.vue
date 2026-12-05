@@ -50,13 +50,13 @@ const theme = tv({
   },
   variants: {
     size: {
-      "2xs": { root: "size-7 rounded-[8px]", icon: "size-[15px]" },
-      xs: { root: "size-[30px] rounded-[8px]", icon: "size-4" },
-      sm: { root: "size-8 rounded-[9px]", icon: "size-4" },
-      md: { root: "size-[34px] rounded-[9px]", icon: "size-[18px]" },
-      lg: { root: "size-9 rounded-[10px]", icon: "size-[19px]" },
-      xl: { root: "size-10 rounded-[10px]", icon: "size-[19px]" },
-      "2xl": { root: "size-11 rounded-[10px]", icon: "size-[22px]" },
+      "2xs": { root: "size-7 rounded-md", icon: "size-[15px]" },
+      xs: { root: "size-[30px] rounded-md", icon: "size-4" },
+      sm: { root: "size-8 rounded-md", icon: "size-4" },
+      md: { root: "size-[34px] rounded-md", icon: "size-[18px]" },
+      lg: { root: "size-9 rounded-lg", icon: "size-[19px]" },
+      xl: { root: "size-10 rounded-lg", icon: "size-[19px]" },
+      "2xl": { root: "size-11 rounded-lg", icon: "size-[22px]" },
     },
   },
 });

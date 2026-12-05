@@ -53,14 +53,14 @@ const theme = tv({
     root: "group flex flex-col gap-3 p-[18px] text-start",
 
     title:
-      "text-highlighted line-clamp-2 min-w-0 text-sm font-[650] [overflow-wrap:anywhere]",
+      "text-highlighted line-clamp-2 min-w-0 text-sm font-semibold [overflow-wrap:anywhere]",
     tag: "bg-elevated shrink-0 text-dimmed",
     badge: "shrink-0",
     arrow:
       "text-dimmed group-hover:text-primary ms-auto size-4 shrink-0 -translate-x-[3px] opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100",
-    description: "text-muted text-[13px] leading-normal",
+    description: "text-muted text-md leading-normal",
     readout:
-      "text-muted grid gap-0.5 font-mono text-[11.5px] leading-[1.55] font-medium",
+      "text-muted grid gap-0.5 font-mono text-xs leading-normal font-medium",
   },
 });
 

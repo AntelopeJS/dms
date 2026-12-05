@@ -68,9 +68,9 @@ export default {
     dashboardSearch: {
       slots: {
         modal:
-          "sm:max-w-[680px] sm:rounded-[18px] ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
+          "sm:max-w-[680px] sm:rounded-xl ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
         input:
-          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-[450] [&_input]:tracking-[-0.01em]",
+          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-medium [&_input]:tracking-[-0.01em]",
       },
       variants: {
         fullscreen: {
@@ -82,15 +82,15 @@ export default {
       slots: {
         group: "p-1.5",
         footer:
-          "flex h-10 items-center gap-4 bg-(--dms-bg-muted) px-4 text-[11.5px] text-muted",
-        itemLabelBase: "text-[13.5px] font-medium",
+          "flex h-10 items-center gap-4 bg-(--dms-bg-muted) px-4 text-xs text-muted",
+        itemLabelBase: "text-sm font-medium",
         itemDescription: "text-xs",
       },
       variants: {
         size: {
           md: {
             label: `${EYEBROW_CLASS} px-2.5 pt-2.5 pb-1.5 text-dimmed`,
-            item: "h-11 items-center gap-3 rounded-[10px] px-2.5 before:rounded-[10px]",
+            item: "h-11 items-center gap-3 rounded-lg px-2.5 before:rounded-lg",
 
             itemLeadingIcon:
               "size-7 rounded-lg border border-default bg-(--ui-bg) p-[5px] text-muted",
@@ -113,10 +113,10 @@ export default {
 
         separator: "h-0 my-0.5 bg-transparent",
 
-        link: "text-[13.5px] gap-2.5",
+        link: "text-sm gap-2.5",
         linkLeadingIcon: "size-[17px]",
         linkTrailingIcon: "size-4",
-        childLink: "text-[13px] gap-2.5 font-normal",
+        childLink: "text-md gap-2.5 font-normal",
         childLinkIcon: "size-[15px]",
       },
       compoundVariants: [
@@ -169,7 +169,7 @@ export default {
     breadcrumb: {
       slots: {
         list: "gap-1",
-        link: "text-[13.5px] font-medium rounded-[6px] px-1.5 py-[3px] hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
+        link: "text-sm font-medium rounded-sm px-1.5 py-[3px] hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
         linkLeadingIcon: "size-[15px]",
         separatorIcon: "size-3.5",
       },

@@ -191,7 +191,7 @@ function triggerClass(date: DateValue): (string | false)[] {
     isEndpoint &&
       "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) font-bold shadow-(--dms-fill-highlight)",
     isCompareEdge &&
-      "text-secondary font-[650] ring ring-inset ring-secondary/40",
+      "text-secondary font-semibold ring ring-inset ring-secondary/40",
     !isEndpoint && (within(date, range) ? "text-highlighted" : "text-toned"),
     !isEndpoint &&
       !props.readonly &&
@@ -243,7 +243,7 @@ const weekStart = computed(
         </RangeCalendarPrev>
         <span v-else class="w-[26px]" aria-hidden="true" />
         <span
-          class="text-highlighted flex-1 text-center text-[13px] font-semibold first-letter:uppercase"
+          class="text-highlighted text-md flex-1 text-center font-semibold first-letter:uppercase"
         >
           {{ monthTitle(month.value) }}
         </span>
@@ -266,7 +266,7 @@ const weekStart = computed(
             <RangeCalendarHeadCell
               v-for="day in weekDays"
               :key="day"
-              class="text-dimmed grid h-6 place-items-center font-mono text-[10px] font-semibold tracking-[0.06em] uppercase"
+              class="text-dimmed text-3xs grid h-6 place-items-center font-mono font-semibold tracking-[0.06em] uppercase"
             >
               {{ weekdayLabel(day) }}
             </RangeCalendarHeadCell>
@@ -288,7 +288,7 @@ const weekStart = computed(
               <RangeCalendarCellTrigger
                 :day="date"
                 :month="month.value"
-                class="focus-visible:outline-primary relative grid size-[30px] place-items-center rounded-lg font-mono text-[12.5px] font-medium tabular-nums outline-offset-1 transition-colors focus-visible:outline-2 data-disabled:opacity-55 data-highlighted:bg-(--dms-accent-tint) data-today:after:absolute data-today:after:bottom-[3px] data-today:after:size-[3px] data-today:after:rounded-full data-today:after:bg-current"
+                class="focus-visible:outline-primary relative grid size-[30px] place-items-center rounded-lg font-mono text-xs font-medium tabular-nums outline-offset-1 transition-colors focus-visible:outline-2 data-disabled:opacity-55 data-highlighted:bg-(--dms-accent-tint) data-today:after:absolute data-today:after:bottom-[3px] data-today:after:size-[3px] data-today:after:rounded-full data-today:after:bg-current"
                 :class="triggerClass(date)"
               />
             </RangeCalendarCell>

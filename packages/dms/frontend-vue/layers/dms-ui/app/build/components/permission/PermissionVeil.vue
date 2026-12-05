@@ -36,7 +36,7 @@ const veil = tv({
     ],
     badge: [
       "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 whitespace-nowrap backdrop-blur-md",
-      "font-mono text-[10.5px] font-[650] tracking-[0.08em] uppercase",
+      "font-mono text-2xs font-semibold tracking-[0.08em] uppercase",
     ],
     icon: "size-[13px] shrink-0",
   },

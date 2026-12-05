@@ -97,13 +97,13 @@ const {
             />
           </div>
           <span
-            class="absolute bottom-1.5 left-1.5 z-[2] max-w-[calc(100%-0.75rem)] truncate rounded-md bg-neutral-900/55 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm"
+            class="text-3xs absolute bottom-1.5 left-1.5 z-[2] max-w-[calc(100%-0.75rem)] truncate rounded-md bg-neutral-900/55 px-1.5 py-0.5 font-medium text-white backdrop-blur-sm"
           >
             {{ item.filename }}
           </span>
           <span
             v-if="item.principal && item.status === 'done'"
-            class="absolute top-1.5 left-1.5 z-[3] inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 text-[11px] font-semibold text-(--dms-accent-on-fill) shadow-sm"
+            class="text-2xs absolute top-1.5 left-1.5 z-[3] inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
           >
             <UIcon name="i-lucide-star" class="size-3" />
             {{ t("dms.form.image.principal") }}
@@ -165,7 +165,7 @@ const {
             class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
           >
             <span
-              class="bg-error rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
+              class="bg-error text-2xs rounded-md px-2 py-0.5 font-semibold text-white"
             >
               {{ item.errorMessage ?? t(failureLabelKey(item)!) }}
             </span>
@@ -203,10 +203,10 @@ const {
           @drop.prevent="onDrop"
         >
           <UIcon name="i-lucide-plus" class="size-6" />
-          <span class="text-[13px] font-medium">
+          <span class="text-md font-medium">
             {{ t("dms.form.image.add") }}
           </span>
-          <span class="text-[11px]">
+          <span class="text-2xs">
             {{ t("dms.form.image.drop_hint") }}
           </span>
         </button>
@@ -232,10 +232,10 @@ const {
         @drop.prevent="onDrop"
       >
         <UIcon name="i-lucide-upload" class="size-6" />
-        <span class="text-[13px] font-medium">
+        <span class="text-md font-medium">
           {{ t("dms.form.image.single_prompt", { shortcut: pasteShortcut }) }}
         </span>
-        <span class="text-[11px]">
+        <span class="text-2xs">
           {{ t("dms.form.image.single_hint") }} · {{ formatsHint }}
         </span>
       </button>
@@ -308,7 +308,7 @@ const {
             class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
           >
             <span
-              class="bg-error rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
+              class="bg-error text-2xs rounded-md px-2 py-0.5 font-semibold text-white"
             >
               {{ singleItem.errorMessage ?? t(failureLabelKey(singleItem)!) }}
             </span>
@@ -401,7 +401,7 @@ const {
             />
             <span
               v-if="detailItem.principal"
-              class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 text-[11px] font-semibold text-(--dms-accent-on-fill) shadow-sm"
+              class="text-2xs absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-(--dms-accent-fill) px-2 py-0.5 font-semibold text-(--dms-accent-on-fill) shadow-sm"
             >
               <UIcon name="i-lucide-star" class="size-3" />
               {{ t("dms.form.image.principal") }}

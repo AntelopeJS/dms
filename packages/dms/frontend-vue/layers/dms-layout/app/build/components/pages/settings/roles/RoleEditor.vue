@@ -299,7 +299,7 @@ function toggleArea(id: string): void {
         </UButton>
         <span
           v-if="depthCount > 0"
-          class="text-dimmed font-mono text-[10.5px] font-medium whitespace-nowrap tabular-nums"
+          class="text-dimmed text-2xs font-mono font-medium whitespace-nowrap tabular-nums"
           role="status"
           :title="t('page.settings.roles.editor.depth_hint', depthLabel)"
           data-role-tree-depth
@@ -317,7 +317,7 @@ function toggleArea(id: string): void {
       >
         <template v-if="hits">
           <span>
-            <b class="text-highlighted font-[650]">{{ hits.length }}</b>
+            <b class="text-highlighted font-semibold">{{ hits.length }}</b>
             {{ t("page.settings.roles.editor.matches", hits.length) }}
             {{ t("page.settings.roles.editor.in_areas", hitAreaCount) }}
           </span>
@@ -331,7 +331,7 @@ function toggleArea(id: string): void {
             :max="props.totalPermissions"
           />
           <span>
-            <b class="text-highlighted font-[650]">{{ selectedCount }}</b>
+            <b class="text-highlighted font-semibold">{{ selectedCount }}</b>
             {{
               t("page.settings.roles.editor.of_selected", {
                 total: props.totalPermissions,

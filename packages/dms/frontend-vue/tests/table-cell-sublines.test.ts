@@ -403,7 +403,7 @@ describe("IdentityCell", () => {
     });
     const avatar = square.querySelector("[data-avatar]");
     expect(avatar?.getAttribute("data-src")).toBe(logo);
-    expect(avatar?.getAttribute("data-ui-root")).toContain("rounded-[7px]");
+    expect(avatar?.getAttribute("data-ui-root")).toContain("rounded-md");
     expect(avatar?.getAttribute("data-ui-root")).toContain("bg-accented");
     expect(avatar?.getAttribute("data-ui-root")).toContain("bg-none");
     expect(avatar?.getAttribute("data-ui-image")).toContain("object-contain");

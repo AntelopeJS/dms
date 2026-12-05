@@ -93,9 +93,9 @@ function acknowledge(): void {
           <li
             v-for="(code, index) in displayCodes"
             :key="code"
-            class="text-highlighted flex items-center gap-2.5 font-mono text-[13px] font-semibold tracking-[0.06em]"
+            class="text-highlighted text-md flex items-center gap-2.5 font-mono font-semibold tracking-[0.06em]"
           >
-            <span class="text-dimmed text-[10px] font-normal tracking-normal">
+            <span class="text-dimmed text-3xs font-normal tracking-normal">
               {{ String(index + 1).padStart(2, "0") }}
             </span>
             {{ code }}

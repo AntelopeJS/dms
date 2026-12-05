@@ -49,13 +49,10 @@ const isShown = computed(
     <div class="flex items-start gap-3 pe-6">
       <DmsIconWell icon="i-ph-star" size="sm" class="max-sm:hidden" />
       <div class="min-w-0 flex-1">
-        <h2
-          :id="TITLE_ID"
-          class="text-highlighted text-[13px]/[1.35] font-semibold"
-        >
+        <h2 :id="TITLE_ID" class="text-highlighted text-md/snug font-semibold">
           {{ t("github_star_prompt.title") }}
         </h2>
-        <p :id="DESCRIPTION_ID" class="text-muted mt-0.5 text-[13px]/[1.45]">
+        <p :id="DESCRIPTION_ID" class="text-muted text-md/normal mt-0.5">
           {{ t("github_star_prompt.description") }}
         </p>
       </div>

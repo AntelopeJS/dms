@@ -58,17 +58,17 @@ const activeId = defineModel<string>({ required: true });
 const theme = tv({
   slots: {
     root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-[18px]",
-    tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-[13px] transition-colors [&>svg]:size-3.5",
+    tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-md transition-colors [&>svg]:size-3.5",
     label: "",
-    count: "bg-elevated text-[10.5px] font-semibold tabular-nums text-dimmed",
-    countPlaceholder: "h-[17px] w-[18px] rounded-[4px]",
+    count: "bg-elevated text-2xs font-semibold tabular-nums text-dimmed",
+    countPlaceholder: "h-[17px] w-[18px] rounded-sm",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
     modified: "size-1.5 shrink-0 rounded-full bg-warning",
   },
   variants: {
     active: {
       true: {
-        tab: "font-semibold text-highlighted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-[2px] after:bg-primary",
+        tab: "font-semibold text-highlighted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-xs after:bg-primary",
         count: "bg-primary/10 text-primary",
       },
       false: {

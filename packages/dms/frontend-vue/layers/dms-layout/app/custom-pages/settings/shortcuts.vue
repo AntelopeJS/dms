@@ -125,7 +125,7 @@ const detectedLabel = computed(() =>
 
 const countBadge = monoBadge(
   "chip",
-  "bg-elevated text-dimmed text-[10.5px] font-semibold",
+  "bg-elevated text-dimmed text-2xs font-semibold",
 );
 </script>
 
@@ -184,7 +184,7 @@ const countBadge = monoBadge(
       </DmsFieldRow>
     </DmsSectionPanel>
 
-    <p v-if="query && groups.length === 0" class="text-muted text-[13px]">
+    <p v-if="query && groups.length === 0" class="text-muted text-md">
       {{ t("page.settings.shortcuts.no_results") }}
     </p>
   </div>

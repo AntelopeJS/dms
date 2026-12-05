@@ -52,10 +52,10 @@ const ALIGN_CLASSES = {
   right: "justify-end",
 };
 const RANGE_LABEL_SIZE_CLASSES: Record<PeriodSelectorSize, string> = {
-  xs: "text-[11px]",
-  sm: "text-[11.5px]",
-  md: "text-[12.5px]",
-  lg: "text-[13px]",
+  xs: "text-2xs",
+  sm: "text-xs",
+  md: "text-xs",
+  lg: "text-md",
   xl: "text-sm",
 };
 
@@ -102,7 +102,7 @@ const ROLLING_PRESETS = new Set<PeriodPreset>([
   "last-90-days",
 ]);
 const PRESET_ITEM_CLASS =
-  "focus-visible:outline-primary flex h-7 shrink-0 items-center gap-2 rounded-[6px] px-2 text-start text-[13px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2";
+  "focus-visible:outline-primary flex h-7 shrink-0 items-center gap-2 rounded-sm px-2 text-start text-md whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2";
 const PRESET_ACTIVE_CLASS = "text-primary bg-(--dms-accent-tint) font-semibold";
 const PRESET_IDLE_CLASS =
   "text-toned hover:text-highlighted hover:bg-(--ui-bg-elevated)";

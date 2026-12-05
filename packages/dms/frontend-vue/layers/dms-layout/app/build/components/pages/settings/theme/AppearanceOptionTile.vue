@@ -15,14 +15,14 @@ const selected = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    root: "group flex cursor-pointer flex-col gap-3 rounded-[10px] border p-2.5 pb-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60",
+    root: "group flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/60",
     preview: "overflow-hidden rounded-md ring-1 ring-(--ui-border)",
     footer: "flex items-center gap-2.5 px-1",
     icon: "size-4 shrink-0 text-muted",
     text: "min-w-0 flex-1",
-    label: "text-[13px] font-semibold text-highlighted",
+    label: "text-md font-semibold text-highlighted",
 
-    hint: "text-[12px] leading-snug text-pretty text-muted",
+    hint: "text-xs leading-snug text-pretty text-muted",
     radio:
       "grid size-4 shrink-0 place-items-center rounded-full ring-1 ring-inset ring-(--ui-border-accented)",
     radioDot: "size-1.5 rounded-full bg-(--dms-accent-on-fill)",

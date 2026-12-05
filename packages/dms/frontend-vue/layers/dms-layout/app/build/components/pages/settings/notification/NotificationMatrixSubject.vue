@@ -52,7 +52,7 @@ const onToggleEmail = (value: boolean) => {
   >
     <div class="min-w-0" :class="MATRIX_SUBJECT_INDENT_CLASS" role="rowheader">
       <div
-        class="flex flex-wrap items-center gap-2 text-[13px] font-[550]"
+        class="text-md flex flex-wrap items-center gap-2 font-semibold"
         :class="props.enabled ? 'text-highlighted' : 'text-muted'"
       >
         {{ label }}
@@ -71,7 +71,7 @@ const onToggleEmail = (value: boolean) => {
       </div>
       <p
         v-if="props.subject.descriptionKey"
-        class="text-muted mt-px text-[12.5px] leading-normal"
+        class="text-muted mt-px text-xs leading-normal"
       >
         {{ t(props.subject.descriptionKey) }}
       </p>

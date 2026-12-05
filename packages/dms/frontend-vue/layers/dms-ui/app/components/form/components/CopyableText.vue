@@ -17,7 +17,7 @@ const model = defineModel<string | null | undefined>();
       :placeholder="props.placeholder"
       readonly
       class="min-w-0 flex-1"
-      :ui="{ base: 'font-mono text-[12.5px]' }"
+      :ui="{ base: 'font-mono text-xs' }"
     />
     <DmsCopyButton v-if="model" :value="model" />
   </div>

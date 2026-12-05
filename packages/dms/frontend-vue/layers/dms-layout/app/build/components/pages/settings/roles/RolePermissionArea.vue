@@ -41,8 +41,7 @@ const subtitle = computed(() =>
 const theme = tv({
   slots: {
     root: "group mt-1 grid min-h-[46px] grid-cols-[20px_20px_30px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-elevated @max-md/editor:grid-cols-[20px_20px_minmax(0,1fr)_auto]",
-    count:
-      "flex items-center gap-2 font-mono text-[11.5px] font-semibold text-muted",
+    count: "flex items-center gap-2 font-mono text-xs font-semibold text-muted",
   },
   variants: {
     completion: {
@@ -87,7 +86,7 @@ const ui = computed(() => theme({ completion: completion.value }));
         @update:model-value="emit('toggle', props.state !== true)"
       />
       <span
-        class="border-default text-muted grid size-7 place-items-center rounded-[7px] border bg-(--dms-bg-muted) @max-md/editor:hidden"
+        class="border-default text-muted grid size-7 place-items-center rounded-md border bg-(--dms-bg-muted) @max-md/editor:hidden"
       >
         <UIcon
           :name="props.area.node.icon ?? FALLBACK_ICON"
@@ -101,7 +100,7 @@ const ui = computed(() => theme({ completion: completion.value }));
         @click="emit('toggle-expanded')"
       >
         <b
-          class="text-highlighted block truncate text-[13px] font-[650] @max-md/editor:whitespace-normal"
+          class="text-highlighted text-md block truncate font-semibold @max-md/editor:whitespace-normal"
         >
           {{ processI18n(props.area.node.label) }}
         </b>

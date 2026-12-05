@@ -10,7 +10,7 @@
 const stepperTheme = {
   slots: {
     trigger:
-      "border border-accented bg-default font-mono font-[650] text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
+      "border border-accented bg-default font-mono font-semibold text-muted transition-[background-color,border-color,box-shadow,color] duration-150",
     icon: "shrink-0",
 
     separator: "rounded-none group-data-[disabled]:opacity-100",
@@ -58,27 +58,27 @@ const stepperTheme = {
         description: "text-xs",
       },
       sm: {
-        trigger: "size-[22px] text-[11px]",
+        trigger: "size-[22px] text-2xs",
         icon: "size-3",
-        title: "text-[12.5px]",
+        title: "text-xs",
         description: "text-xs",
       },
       md: {
-        trigger: "size-6 text-[11px]",
+        trigger: "size-6 text-2xs",
         icon: "size-3",
-        title: "text-[13px]",
-        description: "text-[12.5px]",
+        title: "text-md",
+        description: "text-xs",
       },
       lg: {
         trigger: "size-7 text-xs",
         icon: "size-3.5",
         title: "text-sm",
-        description: "text-[13px]",
+        description: "text-md",
       },
       xl: {
-        trigger: "size-8 text-[13px]",
+        trigger: "size-8 text-md",
         icon: "size-4",
-        title: "text-[15px]",
+        title: "text-sm",
         description: "text-sm",
       },
     },
@@ -157,7 +157,7 @@ const PAGER_EDGE =
 const paginationTheme = {
   slots: {
     list: "flex-wrap gap-1",
-    item: "font-mono font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-[650] disabled:opacity-40",
+    item: "font-mono font-medium tabular-nums not-data-[selected=true]:text-toned data-[selected=true]:font-semibold disabled:opacity-40",
 
     label: "min-w-5 text-[0.96em]",
     ellipsis:
@@ -177,11 +177,11 @@ const paginationTheme = {
 
 /** v2 text link (`.au-link`, `.c-link`): accent, 550, underline on hover. */
 const linkTheme = {
-  base: "rounded-[4px] underline-offset-[3px] outline-(--dms-accent-tint-strong)",
+  base: "rounded-sm underline-offset-[3px] outline-(--dms-accent-tint-strong)",
   variants: {
     active: {
       true: "text-primary font-semibold",
-      false: "text-primary font-[550]",
+      false: "text-primary font-semibold",
     },
   },
   compoundVariants: [
@@ -204,13 +204,12 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   {
     orientation: "horizontal",
     class: {
-      link: "h-8 gap-[7px] px-2.5 py-0 text-[13.5px] font-medium before:inset-0 before:rounded-lg",
+      link: "h-8 gap-[7px] px-2.5 py-0 text-sm font-medium before:inset-0 before:rounded-lg",
       linkLeadingIcon: "size-4",
       linkTrailingIcon: "size-3 text-dimmed",
-      viewport:
-        "rounded-[10px] bg-default ring-accented shadow-(--dms-shadow-pop)",
+      viewport: "rounded-lg bg-default ring-accented shadow-(--dms-shadow-pop)",
       childList: "p-1",
-      childLink: "items-start gap-2.5 p-2 before:rounded-[6px]",
+      childLink: "items-start gap-2.5 p-2 before:rounded-sm",
       childLinkIcon: "mt-0.5 size-4 text-muted",
       childLinkLabel: "font-semibold text-highlighted",
       childLinkDescription: "text-xs/[1.35] text-muted",
@@ -229,7 +228,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
     orientation: "horizontal",
     active: true,
     class: {
-      link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-[9px] after:block after:h-0.5 after:rounded-t-[2px] after:rounded-b-none after:bg-primary",
+      link: "font-semibold text-highlighted before:bg-transparent hover:before:bg-elevated after:absolute after:inset-x-2.5 after:-bottom-[9px] after:block after:h-0.5 after:rounded-t-xs after:rounded-b-none after:bg-primary",
       linkLeadingIcon: "text-primary group-data-[state=open]:text-primary",
     },
   },
@@ -242,7 +241,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
       link: "h-10 px-0.5 before:hidden",
 
       linkTrailingBadge:
-        "h-4 rounded-[4px] bg-elevated px-[5px] font-mono text-[10.5px] text-dimmed ring-0",
+        "h-4 rounded-sm bg-elevated px-[5px] font-mono text-2xs text-dimmed ring-0",
     },
   },
   {

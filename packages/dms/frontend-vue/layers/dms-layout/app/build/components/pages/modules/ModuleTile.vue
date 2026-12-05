@@ -56,7 +56,7 @@ const theme = tv({
   slots: {
     root: "flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4",
     footer:
-      "text-dimmed -mx-4 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-(--ui-border-muted) ps-4 pe-3 font-mono text-[11px] font-medium",
+      "text-dimmed -mx-4 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-(--ui-border-muted) ps-4 pe-3 font-mono text-2xs font-medium",
   },
   variants: {
     isPlaceholder: {
@@ -114,11 +114,11 @@ const rootClass = computed(() =>
     </div>
 
     <div
-      class="text-highlighted truncate text-lg font-[650] tracking-[-0.02em]"
+      class="text-highlighted truncate text-lg font-semibold tracking-[-0.02em]"
     >
       {{ props.title }}
     </div>
-    <p class="text-muted -mt-1.5 line-clamp-2 text-sm leading-[1.45]">
+    <p class="text-muted -mt-1.5 line-clamp-2 text-sm leading-normal">
       {{ props.description }}
     </p>
 

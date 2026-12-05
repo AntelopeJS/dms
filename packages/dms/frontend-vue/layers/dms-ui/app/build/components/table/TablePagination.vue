@@ -13,7 +13,7 @@ import { toneTextClass } from "../../utils/tone";
 
 const theme = tv({
   slots: {
-    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-[18px] pe-3.5 text-[12.5px] text-muted",
+    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-[18px] pe-3.5 text-xs text-muted",
 
     lead: "flex shrink-0 items-center gap-x-4",
     info: "shrink-0",
@@ -31,14 +31,14 @@ const theme = tv({
 
     hintText: "truncate max-sm:whitespace-normal",
 
-    placeholderCount: "h-3 w-20 rounded-[4px]",
-    placeholderPager: "ms-auto h-3 w-24 rounded-[4px]",
+    placeholderCount: "h-3 w-20 rounded-sm",
+    placeholderPager: "ms-auto h-3 w-24 rounded-sm",
     placeholderRoot: "min-h-[49px]",
 
     summary: "inline-flex items-center gap-1.5 whitespace-nowrap",
     summarySeparator: "text-dimmed",
     summaryValue: "font-mono font-semibold tabular-nums text-default",
-    summaryPlaceholder: "h-3 w-10 rounded-[4px]",
+    summaryPlaceholder: "h-3 w-10 rounded-sm",
     legend: "flex flex-wrap items-center gap-x-3 gap-y-1",
     legendItem: "inline-flex items-center gap-1.5",
     legendDot: "size-2 shrink-0 rounded-full bg-current",

@@ -56,7 +56,7 @@ const SURFACE: Record<BannerTone, string> = {
 
 const SIZE_ROOT: Record<BannerSize, string> = {
   md: "gap-3.5 rounded-(--dms-radius-card) px-4 py-3.5",
-  sm: "gap-2.5 rounded-[10px] px-3 py-2",
+  sm: "gap-2.5 rounded-lg px-3 py-2",
 };
 
 const SIZE_WELL: Record<BannerSize, IconWellSize> = {
@@ -83,8 +83,8 @@ const DISMISS_BUTTON = {
 const alertUi = computed(() => ({
   root: `items-center border ring-0 bg-default bg-linear-100 to-transparent to-70% max-sm:flex-wrap ${SIZE_ROOT[props.size]} ${SURFACE[props.tone]}`,
   wrapper: SIZE_WRAPPER[props.size],
-  title: "text-highlighted text-sm font-[650]",
-  description: `text-muted text-[13px] leading-relaxed ${SIZE_DESCRIPTION[props.size]}`,
+  title: "text-highlighted text-sm font-semibold",
+  description: `text-muted text-md leading-relaxed ${SIZE_DESCRIPTION[props.size]}`,
   actions: `items-center gap-2 mt-0 ${slots.actions ? "max-sm:basis-full max-sm:flex-wrap" : ""}`,
 }));
 

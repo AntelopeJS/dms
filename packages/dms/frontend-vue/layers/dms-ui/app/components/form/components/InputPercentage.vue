@@ -73,7 +73,7 @@ const forwardedProps = computed(() => {
     />
     <!-- UInputNumber has no trailing slot. -->
     <span
-      class="text-dimmed pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-[13px]"
+      class="text-dimmed text-md pointer-events-none absolute inset-y-0 end-2.5 flex items-center"
       aria-hidden="true"
     >
       %

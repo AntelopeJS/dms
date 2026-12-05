@@ -43,7 +43,7 @@ const theme = tv({
     icon: "size-4 shrink-0",
     label: "truncate",
     invalid:
-      "text-error ms-auto inline-flex items-center gap-1 font-mono text-[11px]",
+      "text-error ms-auto inline-flex items-center gap-1 font-mono text-2xs",
     invalidDot: "bg-error size-1.5 rounded-full",
     dirty: "bg-warning ms-auto size-1.5 shrink-0 rounded-full",
   },
@@ -68,10 +68,10 @@ const theme = tv({
     },
     variant: {
       list: {
-        item: "text-muted hover:bg-elevated/60 hover:text-default flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px]",
+        item: "text-muted hover:bg-elevated/60 hover:text-default flex h-8 items-center gap-2.5 rounded-md px-2.5 text-md",
       },
       chips: {
-        item: "border-default text-muted hover:text-default flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px]",
+        item: "border-default text-muted hover:text-default flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs",
       },
     },
     active: { true: "" },
@@ -81,7 +81,7 @@ const theme = tv({
       variant: "list",
       active: true,
       class: {
-        item: "bg-elevated font-[550] shadow-[inset_2px_0_0_var(--ui-primary)]",
+        item: "bg-elevated font-semibold shadow-[inset_2px_0_0_var(--ui-primary)]",
       },
     },
     { variant: "chips", active: true, class: { item: "bg-elevated" } },

@@ -56,7 +56,7 @@ const comparisonColor = computed(() => {
   void themeRevision.value;
   return resolveChartColor(COMPARISON_COLOR_TOKEN);
 });
-const LEGEND_KEY_CLASS = "size-2 shrink-0 rounded-[2.5px]";
+const LEGEND_KEY_CLASS = "size-2 shrink-0 rounded-xs";
 const DEFAULT_PRIMARY_LABEL_KEY = "dms.chart.legend_period";
 const DEFAULT_COMPARISON_LABEL_KEY = "dms.chart.legend_comparison";
 
@@ -203,7 +203,7 @@ const hasMeta = computed(
           :label="processI18n(title)"
         />
         <div
-          class="text-highlighted mt-2 text-[30px] leading-[1.1] font-[650] tracking-[-0.035em] tabular-nums"
+          class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-[-0.035em] tabular-nums"
         >
           <USkeleton
             v-if="isFirstLoad"

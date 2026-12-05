@@ -30,7 +30,7 @@ interface CardGridSkeletonProps {
 
 const props = withDefaults(defineProps<CardGridSkeletonProps>(), {
   minWidth: DEFAULT_CARD_MIN_WIDTH,
-  labelClass: "text-[10.5px] leading-[1.2]",
+  labelClass: "text-2xs leading-tight",
 });
 
 const MAX_CARD_COUNT = MAX_PAGE_SIZE;
@@ -50,22 +50,22 @@ const { t } = useI18n();
     <div
       v-for="n in cardCount"
       :key="n"
-      class="border-default @container rounded-[10px] border bg-(--ui-bg) p-3.5 text-[12.5px]"
+      class="border-default @container rounded-lg border bg-(--ui-bg) p-3.5 text-xs"
       :style="{ minHeight: cssLength(props.cardHeight) }"
     >
       <div class="flex items-center gap-2.5">
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="size-7 shrink-0 rounded-[7px]"
+          class="size-7 shrink-0 rounded-md"
         />
         <div class="min-w-0 flex-1">
-          <div class="text-[13px]">
+          <div class="text-md">
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
               class="inline-block h-3 w-3/5 align-middle"
             />
           </div>
-          <div class="font-mono text-[11px]">
+          <div class="text-2xs font-mono">
             <USkeleton
               :aria-label="t('dms.a11y.loading')"
               class="inline-block h-2 w-2/5 align-middle"

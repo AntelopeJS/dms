@@ -423,7 +423,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
       <div
         v-for="col in boardColumns"
         :key="col.value"
-        class="border-default flex w-60 shrink-0 flex-col rounded-[10px] border bg-(--dms-bg-muted)/70"
+        class="border-default flex w-60 shrink-0 flex-col rounded-lg border bg-(--dms-bg-muted)/70"
       >
         <div
           class="border-default flex h-10 items-center gap-2 border-b ps-3 pe-2"
@@ -435,18 +435,18 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
               boxShadow: `0 0 0 3px color-mix(in srgb, ${dotColor(col.color)} 12%, transparent)`,
             }"
           />
-          <span class="text-highlighted truncate text-[13px] font-semibold">
+          <span class="text-highlighted text-md truncate font-semibold">
             {{ col.label }}
           </span>
           <USkeleton
             v-if="isBoardLoading && !cells[col.value]"
             :aria-label="t('dms.a11y.loading')"
             aria-hidden="true"
-            class="ms-auto h-[16.5px] w-5 shrink-0 rounded-[5px]"
+            class="ms-auto h-[16.5px] w-5 shrink-0 rounded-sm"
           />
           <span
             v-else
-            class="bg-elevated text-muted ms-auto shrink-0 rounded-[5px] px-1.5 font-mono text-[11px] font-semibold tabular-nums"
+            class="bg-elevated text-muted text-2xs ms-auto shrink-0 rounded-sm px-1.5 font-mono font-semibold tabular-nums"
           >
             {{ cells[col.value]?.total ?? 0 }}
           </span>
@@ -521,7 +521,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] text-[12.5px] shadow-xs transition-colors"
+                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] text-xs shadow-xs transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div
@@ -534,7 +534,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   >
                     <span
                       v-if="getCardLine(element)"
-                      class="text-muted min-w-0 truncate font-mono text-[11.5px] font-medium"
+                      class="text-muted min-w-0 truncate font-mono text-xs font-medium"
                       :title="getCardLine(element)"
                     >
                       {{ getCardLine(element) }}
@@ -558,14 +558,14 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                     />
                   </div>
                   <p
-                    class="text-highlighted min-w-0 truncate text-[13px] leading-[1.3] font-semibold"
+                    class="text-highlighted text-md min-w-0 truncate leading-tight font-semibold"
                   >
                     {{ getCardTitle(element) }}
                   </p>
                   <div
                     v-for="fieldColumn in cardColumns"
                     :key="fieldColumn.id"
-                    class="text-muted -mt-0.5 truncate text-[12px]"
+                    class="text-muted -mt-0.5 truncate text-xs"
                   >
                     <FieldValue :column="fieldColumn" :item="element" />
                   </div>

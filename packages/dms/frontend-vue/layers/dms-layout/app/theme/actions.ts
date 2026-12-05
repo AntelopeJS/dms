@@ -46,7 +46,7 @@ const BUTTON_SQUARE_COMPOUNDS = [
 const buttonTheme = {
   slots: {
     base: [
-      "font-[550] transition active:scale-[0.98]",
+      "font-semibold transition active:scale-[0.98]",
       "disabled:opacity-50 aria-disabled:opacity-50",
       "disabled:active:scale-100 aria-disabled:active:scale-100",
       "disabled:shadow-none aria-disabled:shadow-none",
@@ -56,17 +56,17 @@ const buttonTheme = {
   variants: {
     size: {
       xs: {
-        base: "h-6 px-2 py-0 text-xs gap-1 rounded-[6px]",
+        base: "h-6 px-2 py-0 text-xs gap-1 rounded-sm",
         leadingIcon: "size-3.5",
         trailingIcon: "size-3.5",
       },
       sm: {
-        base: "h-7 px-2.5 py-0 text-[12.5px] gap-1.5",
+        base: "h-7 px-2.5 py-0 text-xs gap-1.5",
         leadingIcon: "size-[15px]",
         trailingIcon: "size-[15px]",
       },
       md: {
-        base: "h-8 px-3 py-0 text-[13px] gap-1.5",
+        base: "h-8 px-3 py-0 text-md gap-1.5",
         leadingIcon: "size-4",
         trailingIcon: "size-4",
       },
@@ -76,7 +76,7 @@ const buttonTheme = {
         trailingIcon: "size-[17px]",
       },
       xl: {
-        base: "h-10 px-4 py-0 text-[15px] gap-2 rounded-[10px]",
+        base: "h-10 px-4 py-0 text-sm gap-2 rounded-lg",
         leadingIcon: "size-[18px]",
         trailingIcon: "size-[18px]",
       },
@@ -124,12 +124,12 @@ const buttonTheme = {
 };
 
 const kbdTheme = {
-  base: "font-mono font-[550] tracking-[0.02em] rounded-[5px]",
+  base: "font-mono font-semibold tracking-[0.02em] rounded-sm",
   variants: {
     size: {
-      sm: "h-[17px] min-w-[17px] px-1 text-[10px]",
-      md: "h-5 min-w-5 px-[5px] text-[11px]",
-      lg: "h-7 min-w-[30px] px-2 text-xs rounded-[7px]",
+      sm: "h-[17px] min-w-[17px] px-1 text-3xs",
+      md: "h-5 min-w-5 px-[5px] text-2xs",
+      lg: "h-7 min-w-[30px] px-2 text-xs rounded-md",
     },
   },
   compoundVariants: [
@@ -146,7 +146,7 @@ const kbdTheme = {
 /** Pill tabs track the button heights: 24/28/32/36/40 px lists. */
 const TABS_SIZES = {
   xs: {
-    trigger: "h-[18px] px-2 py-0 text-[11.5px] gap-1",
+    trigger: "h-[18px] px-2 py-0 text-xs gap-1",
     leadingIcon: "size-3.5",
   },
   sm: {
@@ -154,11 +154,11 @@ const TABS_SIZES = {
     leadingIcon: "size-3.5",
   },
   md: {
-    trigger: "h-[26px] px-2.5 py-0 text-[13px] gap-1.5",
+    trigger: "h-[26px] px-2.5 py-0 text-md gap-1.5",
     leadingIcon: "size-[15px]",
   },
   lg: {
-    trigger: "h-[30px] px-3 py-0 text-[13.5px] gap-2",
+    trigger: "h-[30px] px-3 py-0 text-sm gap-2",
     leadingIcon: "size-4",
   },
   xl: {
@@ -201,7 +201,7 @@ const TABS_LINK_COMPOUNDS = [
   {
     variant: "link",
     orientation: "horizontal",
-    class: { indicator: "h-0.5 rounded-t-[2px] rounded-b-none" },
+    class: { indicator: "h-0.5 rounded-t-xs rounded-b-none" },
   },
   { variant: "link", size: ["xs", "sm"], class: { trigger: "h-8" } },
   { variant: "link", size: "md", class: { trigger: "h-[38px]" } },
@@ -219,7 +219,7 @@ const tabsTheme = {
     trigger: "data-[state=active]:font-semibold",
 
     trailingBadge:
-      "font-mono text-[10.5px] h-4 px-[5px] rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
+      "font-mono text-2xs h-4 px-[5px] rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
   },
   variants: {
     variant: {

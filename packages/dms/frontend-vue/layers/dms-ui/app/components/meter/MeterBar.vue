@@ -98,7 +98,7 @@ const FILL_CLASSES: Record<MeterTone, string> = {
 const theme = tv({
   slots: {
     root: "grid min-w-0 gap-1.5",
-    top: "flex min-w-0 items-baseline gap-2 text-[13px]",
+    top: "flex min-w-0 items-baseline gap-2 text-md",
     label: "text-toned",
 
     hint: "text-dimmed truncate text-xs max-sm:whitespace-normal",
@@ -106,7 +106,7 @@ const theme = tv({
     track: "bg-accented flex w-full gap-0.5 overflow-hidden rounded-full",
     fill: "block h-full shrink-0 transition-[width] duration-300",
     legend: "text-muted flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs",
-    swatch: "me-1.5 inline-block size-2 rounded-[2px] align-[-1px]",
+    swatch: "me-1.5 inline-block size-2 rounded-xs align-[-1px]",
   },
   variants: {
     size: {

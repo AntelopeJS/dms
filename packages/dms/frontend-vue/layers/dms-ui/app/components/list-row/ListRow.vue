@@ -124,13 +124,13 @@ const theme = tv({
     body: "min-w-0 flex-1",
     title: "flex items-center gap-2",
     titleText: "",
-    description: "text-muted mt-0.5 text-[12.5px]",
+    description: "text-muted mt-0.5 text-xs",
 
     meta: "flex flex-wrap items-center gap-x-2 gap-y-1 [&>span:has(+span)]:after:text-dimmed [&>span:has(+span)]:after:ms-2 [&>span:has(+span)]:after:content-['·']",
-    detail: "text-dimmed mt-0.5 font-mono text-[11px] font-medium",
+    detail: "text-dimmed mt-0.5 font-mono text-2xs font-medium",
     trailing: "flex shrink-0 items-center gap-2",
     trailingText:
-      "text-dimmed text-right font-mono text-[11.5px] font-medium whitespace-nowrap",
+      "text-dimmed text-right font-mono text-xs font-medium whitespace-nowrap",
     trailingDot:
       "size-[7px] shrink-0 rounded-full bg-(--dms-accent-fill) ring-3 ring-(--dms-accent-tint)",
   },
@@ -141,13 +141,13 @@ const theme = tv({
         lead: "flex-[1_1_11rem] items-center",
         trailing: "ms-auto",
         title: "text-highlighted flex-wrap text-sm font-semibold",
-        meta: "text-muted mt-[3px] text-[12.5px] font-normal",
+        meta: "text-muted mt-[3px] text-xs font-normal",
       },
       sm: {
         root: "grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-[18px] py-2.5",
         lead: "items-start",
-        title: "text-[13px] leading-[1.4]",
-        description: "leading-[1.45]",
+        title: "text-md leading-snug",
+        description: "leading-normal",
         meta: "text-dimmed mt-px text-xs",
       },
     },
@@ -157,7 +157,7 @@ const theme = tv({
       read: {},
     },
     mono: {
-      true: { meta: "text-dimmed font-mono text-[11px] font-medium" },
+      true: { meta: "text-dimmed font-mono text-2xs font-medium" },
     },
     hasDescription: {
       true: { meta: "mt-1.5" },

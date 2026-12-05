@@ -39,10 +39,7 @@ const errorId = computed(() => fieldErrorId(props.fieldId));
       props.alone && 'col-span-full max-w-[calc(50%-10px)] max-sm:max-w-none'
     "
   >
-    <label
-      :for="props.fieldId"
-      class="text-highlighted text-[13px] font-medium"
-    >
+    <label :for="props.fieldId" class="text-highlighted text-md font-medium">
       {{ props.label }}
     </label>
     <slot

@@ -158,7 +158,7 @@ const goToNotifications = () => {
           v-if="unreadCount > 0"
           data-bell-badge
           :class="badgeToneClass"
-          class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
+          class="text-3xs absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 leading-none font-semibold ring-2 ring-(--ui-bg-muted) transition-opacity duration-200 starting:opacity-0"
         >
           {{ displayedCount }}
         </span>
@@ -235,7 +235,7 @@ const goToNotifications = () => {
                   )
                 }}
               </div>
-              <div class="text-muted mt-1 text-[10px]">
+              <div class="text-muted text-3xs mt-1">
                 <time
                   :datetime="notification.createdAt"
                   :title="

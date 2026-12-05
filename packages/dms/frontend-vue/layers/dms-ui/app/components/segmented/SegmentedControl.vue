@@ -44,16 +44,16 @@ interface Props {
 const theme = tv({
   slots: {
     root: "ring-default max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-lg bg-(--dms-bg-muted) p-0.5 ring ring-inset",
-    item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-[6px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+    item: "focus-visible:outline-primary inline-flex items-center gap-1.5 rounded-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
     icon: "size-3.5",
-    count: "text-[10px] font-semibold",
+    count: "text-3xs font-semibold",
   },
   variants: {
     size: {
-      xs: { item: "px-[7px] text-[11.5px]" },
-      sm: { item: "px-2.5 text-[12.5px]" },
-      md: { item: "px-3 text-[12.5px]" },
-      lg: { item: "px-3.5 text-[13px]" },
+      xs: { item: "px-[7px] text-xs" },
+      sm: { item: "px-2.5 text-xs" },
+      md: { item: "px-3 text-xs" },
+      lg: { item: "px-3.5 text-md" },
       xl: { item: "px-4 text-sm" },
     },
     variant: {
@@ -95,7 +95,7 @@ const theme = tv({
     {
       variant: "mono",
       size: "xl",
-      class: { item: "text-[11.5px]/(--text-sm--line-height)" },
+      class: { item: "text-xs/(--text-sm--line-height)" },
     },
   ],
 });

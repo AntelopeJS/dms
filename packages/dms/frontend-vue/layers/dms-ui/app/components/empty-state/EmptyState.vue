@@ -79,19 +79,19 @@ const theme = tv({
     size: {
       sm: {
         root: "px-5 py-8",
-        title: "text-[13px] font-semibold",
-        description: "max-w-[40ch] text-[12.5px]",
+        title: "text-md font-semibold",
+        description: "max-w-[40ch] text-xs",
       },
       md: {
         root: "px-5 pt-9 pb-8",
         title: "text-sm font-semibold",
-        description: "max-w-[46ch] text-[13px]",
+        description: "max-w-[46ch] text-md",
       },
       lg: {
         root: "px-6 py-11",
         well: "mb-2 shadow-sm",
-        title: "text-sm font-[650]",
-        description: "max-w-80 text-[13px]",
+        title: "text-sm font-semibold",
+        description: "max-w-80 text-md",
         actions: "mt-3",
       },
     },

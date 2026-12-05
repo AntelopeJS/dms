@@ -61,7 +61,7 @@ const { t } = useI18n();
       v-if="props.loading"
       :aria-label="t('dms.a11y.loading')"
       aria-hidden="true"
-      class="size-8 shrink-0 rounded-[9px]"
+      class="size-8 shrink-0 rounded-md"
     />
     <DmsIconWell v-else :icon="props.icon" :tone="props.tone" size="sm" />
     <!-- Phones: as wide as the row beside the icon (32px + 14px gap), so

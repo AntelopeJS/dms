@@ -77,7 +77,7 @@ const samples = computed<FormatSample[]>(() => {
           :label="t(sample.labelKey)"
         />
         <b
-          class="text-highlighted font-mono text-[13px] font-semibold wrap-break-word"
+          class="text-highlighted text-md font-mono font-semibold wrap-break-word"
         >
           {{ sample.value }}
         </b>

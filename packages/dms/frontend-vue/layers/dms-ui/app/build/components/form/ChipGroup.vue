@@ -41,7 +41,7 @@ const theme = tv({
   slots: {
     root: "flex flex-wrap gap-1.5",
     chip: "focus-visible:outline-primary inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-[11px] text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
-    count: "font-mono text-[10.5px] text-dimmed",
+    count: "font-mono text-2xs text-dimmed",
   },
   variants: {
     picked: {

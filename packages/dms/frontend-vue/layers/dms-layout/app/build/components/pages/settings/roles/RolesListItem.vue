@@ -27,10 +27,10 @@ const { t } = useI18n();
 const theme = tv({
   slots: {
     root: "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1.5 border-t border-muted py-3 ps-4 pe-3.5 text-start transition-colors first:border-t-0 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--dms-accent-line)",
-    name: "flex min-w-0 items-center gap-[7px] text-[13px] font-semibold text-highlighted",
+    name: "flex min-w-0 items-center gap-[7px] text-md font-semibold text-highlighted",
     members:
-      "flex items-center gap-1.5 font-mono text-[11px] font-medium text-muted",
-    sum: "col-span-full flex items-center gap-2 font-mono text-[11px] font-medium text-dimmed",
+      "flex items-center gap-1.5 font-mono text-2xs font-medium text-muted",
+    sum: "col-span-full flex items-center gap-2 font-mono text-2xs font-medium text-dimmed",
   },
   variants: {
     isActive: {

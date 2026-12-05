@@ -35,16 +35,16 @@ const theme = tv({
     header:
       "flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 ps-[18px] pe-3.5",
     caption:
-      "me-auto flex min-w-0 items-center gap-2.5 text-[15px] leading-[1.2] font-[650] tracking-[-0.015em] text-highlighted",
+      "me-auto flex min-w-0 items-center gap-2.5 text-sm leading-tight font-semibold tracking-[-0.015em] text-highlighted",
     captionLabel: "truncate",
     captionCount: "font-mono text-xs font-medium tabular-nums text-dimmed",
-    captionCountPlaceholder: "h-3 w-6 rounded-[4px]",
+    captionCountPlaceholder: "h-3 w-6 rounded-sm",
 
     scrollFrame: "relative",
 
     tableRoot: "relative overflow-x-auto whitespace-nowrap",
     tableBase: "inline-block min-w-full align-middle",
-    table: "text-default w-full min-w-full table-fixed text-left text-[13px]/5",
+    table: "text-default w-full min-w-full table-fixed text-left text-md/5",
     tableCaption: "sr-only",
 
     loadingBar:
@@ -55,11 +55,11 @@ const theme = tv({
     skeletonCell: "block h-2.5 rounded-md",
 
     archiveStrip:
-      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-[9px] ps-[18px] pe-3.5 text-[13px] text-highlighted",
+      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-[9px] ps-[18px] pe-3.5 text-md text-highlighted",
     archiveStripIcon: "size-[17px] shrink-0 text-warning",
     archiveStripText: "min-w-0",
     archiveStripTitle: "font-semibold",
-    archiveStripDescription: "text-[12.5px] text-muted",
+    archiveStripDescription: "text-xs text-muted",
     archiveStripAction: "ms-auto",
 
     expandedCell:
@@ -75,7 +75,7 @@ const theme = tv({
     headCellInternal: "flex w-full items-center justify-between gap-1",
     headLabel: "truncate",
     sortButton:
-      "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-[5px] px-1.5 py-[3px] uppercase transition-colors hover:bg-elevated hover:text-default",
+      "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 py-[3px] uppercase transition-colors hover:bg-elevated hover:text-default",
     sortIconBox: "inline-flex size-3 shrink-0",
     sortIdleIcon:
       "size-3 shrink-0 text-dimmed transition-colors group-hover/sort:text-highlighted",
@@ -86,7 +86,7 @@ const theme = tv({
       "bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none opacity-0 hover:opacity-100",
 
     row: `group ${ROW_SELECTED_BG} ${ROW_EXPANDED_BG} ${ROW_OPEN_BG}`,
-    rowCell: `${FIRST_ROW_CELL_GUTTER} border-b-muted border-b h-11 px-3.5 py-0 text-[13px] last:pe-2.5 in-[tr:last-child]:border-b-0 group-data-[expanded=true]:border-b-transparent`,
+    rowCell: `${FIRST_ROW_CELL_GUTTER} border-b-muted border-b h-11 px-3.5 py-0 text-md last:pe-2.5 in-[tr:last-child]:border-b-0 group-data-[expanded=true]:border-b-transparent`,
     rowInternal: "transition-opacity duration-150",
     rowContainer: "relative",
     rowSpan: "line-clamp-1 text-ellipsis",
@@ -100,11 +100,11 @@ const theme = tv({
 
     groupCell: `${HEADER_MATCH_BG} border-b border-default p-0`,
     groupHeader:
-      "sticky start-0 flex h-9 w-[var(--dms-table-viewport,auto)] items-center gap-2 ps-[18px] pe-3.5 text-[12.5px] text-muted",
+      "sticky start-0 flex h-9 w-[var(--dms-table-viewport,auto)] items-center gap-2 ps-[18px] pe-3.5 text-xs text-muted",
     groupToggle:
       "inline-flex min-w-0 items-center gap-2 hover:text-highlighted",
     groupCount:
-      "rounded-[4px] bg-elevated px-[5px] py-px font-mono text-[10.5px] font-semibold tabular-nums text-dimmed",
+      "rounded-sm bg-elevated px-[5px] py-px font-mono text-2xs font-semibold tabular-nums text-dimmed",
 
     handleHeadCell: `${HEADER_MATCH_BG} border-b-default w-8 border-b p-0`,
     handleCell:
@@ -155,7 +155,7 @@ const theme = tv({
       default: "",
       compact: {
         headCell: "h-8",
-        rowCell: "h-9 text-[12.5px]",
+        rowCell: "h-9 text-xs",
         loadingBar: "top-8",
       },
     },

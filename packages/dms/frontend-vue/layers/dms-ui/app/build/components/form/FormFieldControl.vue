@@ -142,7 +142,7 @@ const offered = computed(() =>
         <DmsAutoLink
           v-if="readonly.link"
           :to="pageLink(readonly.link.to)"
-          class="text-primary ms-auto text-[12.5px] font-medium"
+          class="text-primary ms-auto text-xs font-medium"
         >
           {{ processI18n(readonly.link.label) }}
         </DmsAutoLink>

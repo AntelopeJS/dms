@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<RowHeaderProps>(), {
   heading: undefined,
   positionLabel: undefined,
   navigation: undefined,
-  headingClass: "text-[15px] leading-[1.3] font-[650] tracking-[-0.015em]",
+  headingClass: "text-sm leading-tight font-semibold tracking-[-0.015em]",
   headingBreakAfter: undefined,
   subtitle: undefined,
   subtitleClass: undefined,
@@ -88,7 +88,7 @@ const partAttribute = (name: string) => ({
         </h2>
         <p
           v-if="position || subtitle"
-          class="text-muted mt-0.5 text-[12.5px]"
+          class="text-muted mt-0.5 text-xs"
           :class="
             subtitle ? 'flex min-w-0 items-baseline gap-x-1.5' : 'tabular-nums'
           "

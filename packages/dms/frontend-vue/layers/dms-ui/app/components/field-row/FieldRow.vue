@@ -70,9 +70,9 @@ const theme = tv({
     root: "@container",
     body: "grid gap-x-6 gap-y-2",
     label:
-      "flex flex-wrap items-center gap-2 text-[13px] font-semibold text-highlighted",
+      "flex flex-wrap items-center gap-2 text-md font-semibold text-highlighted",
     required: "text-error",
-    description: "mt-0.5 text-[12.5px] leading-normal text-muted",
+    description: "mt-0.5 text-xs leading-normal text-muted",
     text: "",
     control: "min-w-0",
   },

@@ -217,7 +217,7 @@ export function renderPills(value: CellValue, options: CellOptions, row: Row) {
     return opts.emptyLabel
       ? h(
           "span",
-          { class: "text-dimmed text-[12.5px]" },
+          { class: "text-dimmed text-xs" },
           processI18n(opts.emptyLabel),
         )
       : "";

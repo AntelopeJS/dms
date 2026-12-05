@@ -46,7 +46,7 @@ const theme = tv({
 
     card: "overflow-clip",
     footer:
-      "flex flex-wrap items-center gap-3 border-t border-default bg-(--dms-bg-muted) px-4 py-2.5 text-[12.5px] text-muted",
+      "flex flex-wrap items-center gap-3 border-t border-default bg-(--dms-bg-muted) px-4 py-2.5 text-xs text-muted",
   },
   variants: {
     danger: {

@@ -87,7 +87,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
         />
         <div class="min-w-0">
           <div
-            class="text-highlighted flex flex-wrap items-center gap-2 text-[13px] font-[650]"
+            class="text-highlighted text-md flex flex-wrap items-center gap-2 font-semibold"
           >
             {{ label }}
             <span
@@ -107,7 +107,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
           <!-- The count column goes on narrow matrices: the count moves under
                the title, where a folded group still sums itself up. -->
           <p
-            class="text-dimmed mt-0.5 hidden font-mono text-[11px] font-medium @max-2xl/matrix:block"
+            class="text-dimmed text-2xs mt-0.5 hidden font-mono font-medium @max-2xl/matrix:block"
           >
             {{ countLabel }}
           </p>
@@ -132,7 +132,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
       —
     </div>
     <div class="flex justify-end" role="cell">
-      <span class="text-dimmed font-mono text-[11px] font-medium">
+      <span class="text-dimmed text-2xs font-mono font-medium">
         {{ countLabel }}
       </span>
     </div>

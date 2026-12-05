@@ -94,7 +94,7 @@ const { t } = useI18n();
       <USkeleton
         v-if="props.placeholder || (props.loading && props.icon)"
         :aria-label="t('dms.a11y.loading')"
-        class="size-10 shrink-0 rounded-[10px]"
+        class="size-10 shrink-0 rounded-lg"
       />
       <DmsIconWell
         v-else-if="props.icon"
@@ -127,7 +127,7 @@ const { t } = useI18n();
         />
         <p
           v-else
-          class="text-highlighted text-[22px] leading-[1.1] font-[650] tracking-[-0.035em] tabular-nums transition-opacity"
+          class="text-highlighted text-xl leading-none font-semibold tracking-[-0.035em] tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>
@@ -147,7 +147,7 @@ const { t } = useI18n();
       <USkeleton
         v-if="props.placeholder || (props.loading && props.icon)"
         :aria-label="t('dms.a11y.loading')"
-        class="size-8 shrink-0 rounded-[9px]"
+        class="size-8 shrink-0 rounded-md"
       />
       <DmsIconWell
         v-else-if="props.icon"
@@ -180,7 +180,7 @@ const { t } = useI18n();
         />
         <b
           v-else
-          class="text-highlighted text-sm leading-[1.35] font-semibold whitespace-nowrap tabular-nums transition-opacity"
+          class="text-highlighted text-sm leading-snug font-semibold whitespace-nowrap tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>

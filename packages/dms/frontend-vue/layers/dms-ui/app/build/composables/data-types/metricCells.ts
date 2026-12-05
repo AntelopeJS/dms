@@ -27,7 +27,7 @@ const Sparkline = defineAsyncComponent(() =>
   Promise.resolve(publicComponent("DmsSparklineChart")),
 );
 
-const CELL_TEXT_CLASS = "text-[12.5px]";
+const CELL_TEXT_CLASS = "text-xs";
 const FIGURE_CLASS = "font-mono text-xs tabular-nums";
 const EMPTY = "—";
 
