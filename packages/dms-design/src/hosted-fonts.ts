@@ -1,3 +1,5 @@
+import type { FontCategory } from "./font-categories";
+
 /**
  * A font the DMS hosts with a design system: a Google Fonts family under the
  * SIL Open Font License, as Fontsource packages it, pinned to a release. Its
@@ -14,6 +16,7 @@ export interface HostedFont {
   readonly weights: readonly [number, number];
   /** Whether the family has italic files; without, the browser slants it. */
   readonly italic: boolean;
+  readonly category: FontCategory;
 }
 
 /** The fonts the DMS hosts, in the order a picker offers them. */
@@ -23,6 +26,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "inter",
     version: "5.3.0",
     weights: [100, 900],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -30,6 +34,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "ibm-plex-sans",
     version: "5.3.0",
     weights: [100, 700],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -37,6 +42,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "public-sans",
     version: "5.3.0",
     weights: [100, 900],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -44,6 +50,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "dm-sans",
     version: "5.3.0",
     weights: [100, 1000],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -51,6 +58,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "manrope",
     version: "5.3.0",
     weights: [200, 800],
+    category: "sans-serif",
     italic: false,
   },
   {
@@ -58,6 +66,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "plus-jakarta-sans",
     version: "5.3.0",
     weights: [200, 800],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -65,6 +74,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "figtree",
     version: "5.3.0",
     weights: [300, 900],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -72,6 +82,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "atkinson-hyperlegible-next",
     version: "5.3.0",
     weights: [200, 800],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -79,6 +90,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "nunito",
     version: "5.3.0",
     weights: [200, 1000],
+    category: "sans-serif",
     italic: true,
   },
   {
@@ -86,6 +98,7 @@ export const HOSTED_FONTS: readonly HostedFont[] = [
     packageName: "source-serif-4",
     version: "5.3.1",
     weights: [200, 900],
+    category: "serif",
     italic: true,
   },
 ];

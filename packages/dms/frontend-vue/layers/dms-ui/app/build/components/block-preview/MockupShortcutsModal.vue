@@ -23,6 +23,7 @@ const groups = MOCKUP_SHORTCUT_GROUPS.map((group) => ({
 <template>
   <UModal
     v-model:open="isOpen"
+    :content="{ 'data-dms-chrome': '' }"
     :title="t('dms.mockup.shortcuts_title')"
     :description="t('dms.mockup.shortcuts_description')"
   >

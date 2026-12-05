@@ -1,4 +1,9 @@
-import { HOSTED_FONTS, type Role, ROLES } from "@antelopejs/dms-design";
+import {
+  DEVICE_FONT_FAMILIES,
+  HOSTED_FONTS,
+  type Role,
+  ROLES,
+} from "@antelopejs/dms-design";
 import {
   CreateFrontendLayer,
   type DesignStructure,
@@ -147,7 +152,7 @@ const updateDesign = defineTool({
   name: "design_update",
   title: "Update design system",
   description: withEscalationNote(
-    `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a download that fails writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the palette of each role and input role, and the light and dark values that changed (\`null\` when gone), the variables Nuxt UI derives from those palettes included.`,
+    `Changes the project's design system in \`design/\` in one transaction: the result is compiled over the DMS default before any file is written, and a refusal writes nothing. \`action\` names the user action the change carries out. \`theme\` and \`tokens\` are JSON merge patches over design_get's \`document\`: an object merges key by key, \`null\` removes a key, and another value replaces it, except that a token's \`$value\` replaces the one before whole. Tokens are DTCG 2025.10 (no \`typography\` nor \`gradient\`), and compile to the CSS variable of their path: \`ui.radius\` to \`--ui-radius\`, \`color.brand.500\` to \`--color-brand-500\`, a step of the \`brand\` palette \`theme.roles\` can name. \`base\` tokens apply in both modes, \`light\` and \`dark\` ones over them. \`font.heading\` sets the font of page titles and headings, which follow \`font.sans\` until it is set. A \`fontFamily\` token that starts with a font the builder hosts (${HOSTED_FONTS.map((font) => font.family).join(", ")}) gets its files downloaded once into \`design/fonts/\`; a font devices carry (${DEVICE_FONT_FAMILIES.join(", ")}) is used as named; a token that comes to start with another family gets it from Google Fonts (upright Latin faces from fonts.gstatic.com and its SIL Open Font License), at most 3 new families per update, and a family Google Fonts does not have is refused. A token that names one hosted or fetched font alone gets the fallbacks of its category (serif, sans-serif, monospace or cursive). A download that fails, or does not finish within 30 s, writes nothing. A logo file the builder named is deleted once no slot uses it. Pass \`expectedVersion\` from design_get: \`stale\` comes back when the files changed since. Answers the new \`version\`, the palette of each role and input role, and the light and dark values that changed (\`null\` when gone), the variables Nuxt UI derives from those palettes included.`,
   ),
   effect: "builder",
   input: z.strictObject({

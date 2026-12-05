@@ -11,6 +11,18 @@
 
 /* @dms-design-tokens */
 
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+
+  [data-dms-chrome] :is(h1, h2, h3) {
+    font-family: var(--font-sans);
+  }
+}
+
 @layer dms {
   :root {
     /* Phosphor warning-circle as a mask: the field error line draws it in
