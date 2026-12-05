@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, rm, rmdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { COMPOSITION_ATOMS } from "@antelopejs/interface-dms/base/composition";
@@ -11,7 +11,6 @@ import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { defineTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
-import { MISSING_FILE, parseFsError } from "../../../mockup";
 import { READ_THE_PREVIEW } from "../../../utils/design-context";
 import {
   createDesignFixture,
@@ -36,7 +35,7 @@ const SUBSTITUTED_TONE =
 const VISION = "Warm, artisanal, calm. Terracotta accents on quiet neutrals.";
 const BANNER = `p6c-banner-${randomBytes(4).toString("hex")}`;
 const BROKEN = `p6c-broken-${randomBytes(4).toString("hex")}`;
-const COMPONENTS = join(process.cwd(), "design", "components");
+let project = "";
 
 let sessions = 0;
 
@@ -79,23 +78,9 @@ const writeSpec = (sessionId: string | undefined) =>
   });
 
 async function writeDefinition(name: string, json: JsonValue): Promise<void> {
-  await mkdir(COMPONENTS, { recursive: true });
-  await writeFile(join(COMPONENTS, `${name}.json`), JSON.stringify(json));
-}
-
-async function removeIfEmpty(directory: string): Promise<void> {
-  await rmdir(directory).catch((error: unknown) => {
-    const { code } = parseFsError(error);
-    if (code !== MISSING_FILE && code !== "ENOTEMPTY") throw error;
-  });
-}
-
-async function removeDefinitions(): Promise<void> {
-  for (const name of [BANNER, BROKEN]) {
-    await rm(join(COMPONENTS, `${name}.json`), { force: true });
-  }
-  await removeIfEmpty(COMPONENTS);
-  await removeIfEmpty(join(process.cwd(), "design"));
+  const components = join(project, "design", "components");
+  await mkdir(components, { recursive: true });
+  await writeFile(join(components, `${name}.json`), JSON.stringify(json));
 }
 
 function rowOf(context: string, name: string): string {
@@ -114,7 +99,7 @@ function useBrandedProject(): void {
   });
 
   beforeEach(async () => {
-    createDesignFixture();
+    project = createDesignFixture().root;
     const written = await call(undefined, "design_update", {
       action: "Set the brand",
       theme: { brand: { name: "Maison Ocre" }, roles: { primary: "orange" } },
@@ -123,9 +108,8 @@ function useBrandedProject(): void {
     expect(written.isError, written.texts[0]).to.equal(false);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     destroyDesignFixture();
-    await removeDefinitions();
   });
 }
 
@@ -340,5 +324,26 @@ describe("[unit] the design context of a mockup's draft", function () {
     expect(
       MCP_TOOLS.find(({ name }) => name === "mockup_from_page")?.mockupArgument,
     ).to.equal("into");
+  });
+});
+
+describe("[unit] the design tools in a module's dev session, run from the module while the project is its playground", function () {
+  this.timeout(OP_TIMEOUT);
+  useBrandedProject();
+
+  it("answers the draft of a mockup mockup_write_spec wrote and the named compositions of design/ in the project folder (fails when either is read under the working directory)", async () => {
+    expect(project).not.to.equal(process.cwd());
+    await writeDefinition(BANNER, {
+      description: "The loyalty banner of the customer pages.",
+      tree: { component: "DmsCardPanel" },
+    });
+    expectOkCall(await writeSpec(undefined));
+
+    const read = await call(newSession(), "design_get", { mockup: NAME });
+
+    expectOkCall(read);
+    expect(rowOf(contextOf(read.texts) ?? "", BANNER)).to.contain(
+      "The loyalty banner of the customer pages.",
+    );
   });
 });

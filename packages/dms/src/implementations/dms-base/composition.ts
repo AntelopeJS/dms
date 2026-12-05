@@ -1,5 +1,6 @@
 import type { CompositionDefinition } from "@antelopejs/interface-dms/base/composition";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { resolveProjectPath } from "../../config";
 import { readDefinitionFile } from "../../utils/named-compositions";
 
 /**
@@ -10,7 +11,7 @@ import { readDefinitionFile } from "../../utils/named-compositions";
 export async function ReadCompositionDefinition(
   name: string,
 ): Promise<CompositionDefinition | undefined> {
-  const read = await readDefinitionFile(process.cwd(), name);
+  const read = await readDefinitionFile(resolveProjectPath(), name);
   if (read && !read.ok) {
     Logging.Warn(
       `[DMS] design/components/${name}.json is no named composition: ${read.reason}`,

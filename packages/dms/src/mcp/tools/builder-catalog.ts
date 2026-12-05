@@ -11,7 +11,7 @@ import {
   readDefinitionFile,
   readDefinitions,
 } from "../../utils/named-compositions";
-import { resolveProjectRoot } from "../../config";
+import { resolveProjectPath } from "../../config";
 import { defineTool, textResult } from "../tool";
 import { withEscalationNote } from "./builder-shared";
 
@@ -126,12 +126,12 @@ function catalogDetail(
 }
 
 async function componentsOf(selection: CatalogSelection): Promise<Components> {
-  const projectRoot = resolveProjectRoot();
-  if (!hasSelection(selection)) return readDefinitions(projectRoot);
+  const projectPath = resolveProjectPath();
+  if (!hasSelection(selection)) return readDefinitions(projectPath);
   const reads = await Promise.all(
     (selection.components ?? []).map(
       async (name) =>
-        [name, await readDefinitionFile(projectRoot, name)] as const,
+        [name, await readDefinitionFile(projectPath, name)] as const,
     ),
   );
   return new Map(reads.flatMap(([name, read]) => (read ? [[name, read]] : [])));

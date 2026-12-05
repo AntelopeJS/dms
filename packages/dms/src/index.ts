@@ -37,6 +37,7 @@ import {
   getHtmlRenderConfig,
   isBuilderEnabled,
   isDocsPreviewEnabled,
+  recordProjectPath,
 } from "./config";
 import {
   CLEANUP_USER_INVITES_CRON_NAME,
@@ -98,7 +99,8 @@ let provisioningWait = new AbortController();
 let globalRealtimeConfig: RealtimeConfig | undefined;
 
 export async function construct(config: Config): Promise<void> {
-  const { dev, env } = await GetRuntimeInfo();
+  const { dev, env, projectPath } = await GetRuntimeInfo();
+  recordProjectPath(projectPath);
 
   applyConfig({
     ...config,

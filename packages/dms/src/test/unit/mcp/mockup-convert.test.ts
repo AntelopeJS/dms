@@ -16,6 +16,7 @@ import { z } from "zod";
 import { answerMcpMessage } from "../../../mcp/protocol";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { sketchFingerprint } from "../../../mockup";
+import { recordProjectPath } from "../../../config";
 
 const TOOL = "mockup_convert_to_component";
 const MOCKUP = "convert-desk";
@@ -72,20 +73,19 @@ async function convert(args: JsonValue) {
   return { text: content[0].text, isError: isError === true };
 }
 
-/** A project folder with the mockup `MOCKUP`, the working directory of each test. */
+/** A project folder with the mockup `MOCKUP`, the project folder of each test. */
 function useProject() {
-  const cwd = process.cwd();
   let root = "";
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "dms-mcp-convert-"));
     await mkdir(join(root, "mockups", MOCKUP), { recursive: true });
     await writeFile(specPathIn(root), JSON.stringify(SPEC));
-    process.chdir(root);
+    recordProjectPath(root);
   });
 
   afterEach(async () => {
-    process.chdir(cwd);
+    recordProjectPath(undefined);
     await rm(root, { recursive: true, force: true });
   });
 

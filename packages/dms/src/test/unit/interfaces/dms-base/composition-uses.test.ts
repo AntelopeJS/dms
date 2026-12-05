@@ -25,6 +25,7 @@ import {
 import { assert, expect } from "chai";
 import { stubPageAccessModels } from "../../../helpers/page-access";
 import { userFixture } from "../../../helpers/user-fixture";
+import { recordProjectPath } from "../../../../config";
 
 const PAGE_ID = "composition-uses";
 const BANNER = "uses-banner";
@@ -68,7 +69,6 @@ function drawnOf(label: string, title: string) {
 }
 
 describe("[unit] a Composition that uses a named composition on a page", () => {
-  const cwd = process.cwd();
   let projectRoot: string;
 
   async function writeBanner(label: string): Promise<void> {
@@ -110,13 +110,13 @@ describe("[unit] a Composition that uses a named composition on a page", () => {
     RegisterPage()(UsesPage);
     await new Promise((resolve) => setImmediate(resolve));
     projectRoot = await mkdtemp(join(tmpdir(), "dms-composition-uses-"));
-    process.chdir(projectRoot);
+    recordProjectPath(projectRoot);
   });
 
   after(async () => {
     const { pageInfo } = GetMetadata(UsesPage, PageMetadata);
     if (pageInfo) pageInterface.internal.RegisterPage.unregister(pageInfo);
-    process.chdir(cwd);
+    recordProjectPath(undefined);
     await rm(projectRoot, { recursive: true, force: true });
   });
 

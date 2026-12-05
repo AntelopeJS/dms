@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import {
@@ -108,6 +108,25 @@ it("picks up a design/ created after the server started; a plugin that only watc
     async () => {
       design({ ui: { bg: color("#123456") } });
       expect(await stylesheet(server)).toContain("--ui-bg: #123456;");
+    },
+    { timeout: 10_000, interval: 500 },
+  );
+});
+
+it("picks up a design/ deleted then created again while the server runs; a plugin whose watch ends with the folder it watched fails it", async () => {
+  design({ ui: { bg: color("#123456") } });
+  const server = await serve();
+  expect(await stylesheet(server)).toContain("--ui-bg: #123456;");
+  rmSync(join(dirs.project, "design"), { recursive: true });
+  await vi.waitFor(
+    async () =>
+      expect(await stylesheet(server)).toContain("--ui-bg: #ffffff;"),
+    { timeout: 10_000, interval: 500 },
+  );
+  await vi.waitFor(
+    async () => {
+      design({ ui: { bg: color("#abcdef") } });
+      expect(await stylesheet(server)).toContain("--ui-bg: #abcdef;");
     },
     { timeout: 10_000, interval: 500 },
   );
