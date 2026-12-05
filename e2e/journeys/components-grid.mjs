@@ -13,6 +13,8 @@ const PILLS = 6;
 const TILE_ZOOM = 0.35;
 const ZOOMS = [1, 0.5, 0.37, 0.3, 0.15, 0.07];
 const PREFIXES = ["kpi", "order", "customer", "loyalty", "stock", "support"];
+/** A desktop window, wide enough beside the outline and the inspector for the organisms to fit at the left of the opening. */
+const DESKTOP = { width: 1920, height: 1080 };
 
 const LONG = "e2e-support-sla-breaches-by-region-and-quarters-with-escalations";
 
@@ -112,6 +114,7 @@ export const journeys = [
         await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, mockup, 1), 1)], { critical: true });
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
+        await tab.page.setViewportSize(DESKTOP);
         await tab.goto(`/mockup?name=${mockup}&mode=components`);
         const card = tab.page.locator("[data-dms-project-grid] [data-dms-component-card]");
         await card.first().waitFor({ timeout: WAIT_MS });

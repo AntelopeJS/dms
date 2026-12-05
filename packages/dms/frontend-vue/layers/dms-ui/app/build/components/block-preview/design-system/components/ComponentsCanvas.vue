@@ -85,11 +85,7 @@ const marks = computed(
 );
 const isTile = computed(() => props.canvas.camera.value.zoom < TILE_ZOOM);
 const usedOf = (composition: ProjectComposition): number =>
-  (project?.placesOf(composition.name).length ?? 0) +
-  (project?.elsewhereOf(composition.name) ?? []).reduce(
-    (sum, entry) => sum + entry.places,
-    0,
-  );
+  project?.usedOf(composition) ?? 0;
 const columns = computed(() =>
   COLUMNS.map((laneIds, index) => ({
     width: COLUMN_WIDTH[index] ?? 0,
@@ -140,7 +136,11 @@ watch(
   },
   { immediate: true },
 );
-defineExpose({ fitReach: focus.fitReach });
+defineExpose({
+  fitReach: focus.fitReach,
+  /** Gives the canvas the keyboard, so the arrows walk its cards. */
+  focus: () => viewport.value?.focus({ preventScroll: true }),
+});
 
 const columnElements = useTemplateRef<HTMLElement[]>("column");
 useResizeObserver(columnElements, focus.measure);
