@@ -120,7 +120,7 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsSectionBlock: ["badge", "default", "footer", "trail"],
   DmsSectionHeader: ["badge", "description", "title", "trailing"],
   DmsSectionPanel: ["badge", "default", "footer", "trail"],
-  DmsSegmentedControl: [],
+  DmsSegmentedControl: ["leading"],
   DmsSegmentedSelect: [],
   DmsSparklineChart: [],
   DmsStackSpacer: [],

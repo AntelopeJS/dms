@@ -96,6 +96,10 @@ declarations.run(
         "a size in em or %, a variable and a keyword pass in a style",
         "<p style=\"font-size: 0.85em; font-size: 90%\" :style=\"{ fontSize: 'var(--text-md)', lineHeight: 'inherit' }\" />",
       ),
+      passes(
+        "a font shorthand of variables, a system font and a keyword pass",
+        '<p style="font: 600 var(--text-md)/var(--leading-tight) var(--font-sans); font: caption; font: inherit" />',
+      ),
     ],
     invalid: [
       fails(
@@ -105,6 +109,22 @@ declarations.run(
           use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
           use("var(--text-md) (13 px)", "fontSize: 0.8125rem", TEXT),
           use("var(--text-sm) (14 px)", "font-size: 15px !important", TEXT),
+        ],
+      ),
+      fails(
+        "a font shorthand reports its size, in a style and a bound style",
+        '<p style="font: 450 9.5px var(--font-mono)" :style="{ font: \'italic 600 13px/1.3 Inter, sans-serif\' }" />',
+        [
+          `Use var(--text-3xs) for 9.5px in 'font: 450 9.5px var(--font-mono)': ${TEXT}.`,
+          `Use var(--text-md) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
+        ],
+      ),
+      fails(
+        "a font shorthand reports a size in any unit, after an oblique angle in any unit",
+        '<p style="font: 14pt Inter; font: oblique 0.2turn 20PX Inter" />',
+        [
+          `'font: 14pt Inter' is off the type scale: use var(--text-3xs), var(--text-2xs), var(--text-xs), var(--text-md), var(--text-sm) or var(--text-base) (10 to 16 px), ${ADD_STEP}.`,
+          `'font: oblique 0.2turn 20PX Inter' is off the type scale: use var(--text-3xs), var(--text-2xs), var(--text-xs), var(--text-md), var(--text-sm) or var(--text-base) (10 to 16 px), ${ADD_STEP}.`,
         ],
       ),
       fails(
@@ -140,6 +160,15 @@ declarations.run(
           "'letter-spacing: 1px' is off the type scale: use var(--tracking-tighter), var(--tracking-tight), var(--tracking-normal), var(--tracking-wide), var(--tracking-wider) or var(--tracking-widest).",
         ],
       ),
+      fails(
+        "a font shorthand reports its weight and its line height, each once",
+        '<p style="font: 450 9.5px var(--font-mono); font: italic 650 13px/1.3 Inter, sans-serif" />',
+        [
+          `Use var(--font-weight-medium) for 450 in 'font: 450 9.5px var(--font-mono)': ${TYPE}.`,
+          `Use var(--font-weight-semibold) for 650 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
+          `Use var(--leading-tight) for 1.3 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
+        ],
+      ),
     ],
   },
 );
@@ -152,6 +181,10 @@ declarations.run(
       passes(
         "a variable, inherit and a zero pass",
         '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
+      ),
+      passes(
+        "the full radius the rule offers for 50% passes",
+        '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: calc(infinity * 1px)" />',
       ),
     ],
     invalid: [

@@ -65,18 +65,31 @@ const checked = computed(() => model.value === props.value);
 const ui = computed(() =>
   radioRow({ checked: checked.value, disabled: props.disabled }),
 );
+
+/**
+ * Cancels the native toggle and takes the pick in a later task, once the
+ * browser has restored the group of the cancelled click, so the radios change
+ * only when the model does.
+ */
+function pick(event: MouseEvent) {
+  event.preventDefault();
+  setTimeout(() => {
+    model.value = props.value;
+  });
+}
 </script>
 
 <template>
   <label :class="ui.root()" data-dms-atom="radioRow">
     <input
-      v-model="model"
       type="radio"
       :name="name"
       :value="value"
+      :checked="checked"
       :disabled="disabled"
       :class="ui.input()"
       data-dms-atom="radioRow"
+      @click="pick"
     />
     <slot name="media" />
     <div :class="ui.row()">

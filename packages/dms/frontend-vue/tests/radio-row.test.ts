@@ -6,7 +6,11 @@ import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
-function mount(initial: string | undefined, disabledValue?: string) {
+function mount(
+  initial: string | undefined,
+  disabledValue?: string,
+  takesPick = true,
+) {
   const model = ref(initial);
   const host = document.createElement("div");
   document.body.append(host);
@@ -20,7 +24,7 @@ function mount(initial: string | undefined, disabledValue?: string) {
               key: value,
               modelValue: model.value,
               "onUpdate:modelValue": (next: string | number | undefined) => {
-                model.value = String(next);
+                if (takesPick) model.value = String(next);
               },
               name: "group",
               value,
@@ -45,6 +49,12 @@ function mount(initial: string | undefined, disabledValue?: string) {
   };
 }
 
+/** Waits for the tasks a click queued, then for the render they cause. */
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve));
+  await nextTick();
+}
+
 beforeEach(() => {
   vi.stubGlobal("useDmsAppConfig", () => ({}));
 });
@@ -57,11 +67,22 @@ afterEach(() => {
 });
 
 describe("DmsRadioRow", () => {
-  it("updates the model when its row is picked", async () => {
+  it("takes the pick and checks the picked native radio alone", async () => {
+    const { model, inputs } = mount("a");
+    defined(inputs()[1]).click();
+    await settle();
+
+    expect(model.value).toBe("b");
+    expect(inputs().map((input) => input.checked)).toEqual([false, true]);
+  });
+
+  it("takes the pick only after the click and its microtasks are over, so a browser's restore of the cancelled click cannot undo the render", async () => {
     const { model, inputs } = mount("a");
     defined(inputs()[1]).click();
     await nextTick();
 
+    expect(model.value).toBe("a");
+    await settle();
     expect(model.value).toBe("b");
   });
 
@@ -75,6 +96,15 @@ describe("DmsRadioRow", () => {
     expect(defined(labels()[0]).classList.contains("border-primary")).toBe(
       false,
     );
+  });
+
+  it("leaves its native radio unchecked when the parent refuses the pick", async () => {
+    const { model, inputs } = mount("a", undefined, false);
+    defined(inputs()[1]).click();
+    await settle();
+
+    expect(model.value).toBe("a");
+    expect(defined(inputs()[1]).checked).toBe(false);
   });
 
   it("wraps a visually hidden radio the keyboard reaches", () => {
@@ -98,7 +128,7 @@ describe("DmsRadioRow", () => {
   it("takes no pick when disabled", async () => {
     const { model, inputs } = mount("a", "b");
     defined(inputs()[1]).click();
-    await nextTick();
+    await settle();
 
     expect(defined(inputs()[1]).disabled).toBe(true);
     expect(model.value).toBe("a");

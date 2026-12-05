@@ -34,6 +34,7 @@ function fixOf(root, name, detail) {
 }
 
 const MATH = /^(?:calc|clamp|min|max)\(/;
+const INFINITE_RADIUS = /^calc\(\s*infinity\s*\*\s*1px\s*\)$/i;
 const RELATIVE_SIZE = new Set(["smaller", "larger"]);
 const WEIGHT_KEYWORDS = new Map([["bold", 700]]);
 
@@ -139,7 +140,8 @@ export function measureRadius(value, root) {
   if (length?.number === 0) return { fix: fixOf(root, "none", "") };
   if (
     (length?.unit === "%" && length.number >= 50) ||
-    (size ?? 0) >= FULL_RADIUS
+    (size ?? 0) >= FULL_RADIUS ||
+    INFINITE_RADIUS.test(value)
   )
     return { fix: fixOf(root, "full", "") };
   if (size === undefined) return { off: "scale" };

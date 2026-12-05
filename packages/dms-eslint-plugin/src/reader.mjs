@@ -1,7 +1,7 @@
 import {
   classDebt,
   colourValueDebt,
-  declarationDebt,
+  declarationDebts,
   unknownVariableDebt,
 } from "./debt.mjs";
 import { parseStyleText } from "./declarations.mjs";
@@ -110,17 +110,17 @@ function declarationFindings(declarations, known) {
   const findings = [];
   for (const { property, value, start } of declarations) {
     findings.push(...unknownVariables(value, start, known));
-    const found = declarationDebt(property, value);
-    if (!found) continue;
-    const { offset, length } = found.within ?? {
-      offset: 0,
-      length: value.length,
-    };
-    findings.push({
-      found,
-      start: start === undefined ? undefined : start + offset,
-      length,
-    });
+    for (const found of declarationDebts(property, value)) {
+      const { offset, length } = found.within ?? {
+        offset: 0,
+        length: value.length,
+      };
+      findings.push({
+        found,
+        start: start === undefined ? undefined : start + offset,
+        length,
+      });
+    }
   }
   return findings;
 }

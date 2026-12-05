@@ -1,5 +1,6 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { basename, join, normalize, relative } from "node:path";
 
 const SUPPRESSIONS_FILE = "eslint-suppressions.json";
 const SKIPPED_DIRECTORIES = new Set([
@@ -11,50 +12,81 @@ const SKIPPED_DIRECTORIES = new Set([
 ]);
 
 /**
+ * @param {string} cwd
+ * @param {string[]} args
+ * @returns {string | undefined} What `git` prints, or `undefined` when it fails.
+ */
+function git(cwd, args) {
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  });
+  return result.status === 0 ? result.stdout : undefined;
+}
+
+/**
+ * @param {string} root
  * @param {string} directory
  * @param {string[]} found
  * @returns {void}
  */
-function walk(directory, found) {
+function walk(root, directory, found) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      if (!SKIPPED_DIRECTORIES.has(entry.name)) {
-        walk(join(directory, entry.name), found);
-      }
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) walk(root, path, found);
     } else if (entry.name === SUPPRESSIONS_FILE) {
-      found.push(join(directory, entry.name));
+      found.push(relative(root, path));
     }
   }
 }
 
 /**
- * The `eslint-suppressions.json` files under the given directories, sorted.
- * Directories named `node_modules`, `.git`, `dist`, `.nuxt` and `.output` are
- * not entered. A directory that cannot be read throws.
+ * The `eslint-suppressions.json` files of the repository that holds `cwd`,
+ * sorted. In a git repository, these are the files git tracks or would track:
+ * what `.gitignore` excludes, such as `node_modules` and build output, is not
+ * read. Outside one, the files under `cwd`, without entering a directory named
+ * `node_modules`, `.git`, `dist`, `.nuxt` or `.output`. A directory that cannot
+ * be read throws.
  *
- * @param {readonly string[]} [directories] Where to look, the working directory by default.
- * @returns {string[]} Each path, prefixed with the directory it was found under.
+ * @param {string} [cwd] A folder of the repository, the working directory by default.
+ * @returns {string[]} Each path, relative to the repository's root, or to `cwd` outside a repository.
  */
-export function findSuppressionFiles(directories = ["."]) {
+export function findSuppressionFiles(cwd = ".") {
+  const top = git(cwd, ["rev-parse", "--show-toplevel"])?.trim();
   /** @type {string[]} */
   const found = [];
-  for (const directory of directories) walk(directory, found);
+  if (top === undefined) walk(cwd, cwd, found);
+  else {
+    const files = git(top, [
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+    ]);
+    if (files === undefined) throw new Error(`git cannot list ${top}`);
+    for (const file of files.split("\0")) {
+      if (basename(file) === SUPPRESSIONS_FILE && existsSync(join(top, file)))
+        found.push(normalize(file));
+    }
+  }
   return found.sort();
 }
 
 /**
- * Reports each `eslint-suppressions.json` under the given directories, one
- * path per line, and nothing when there is none.
+ * Reports each `eslint-suppressions.json` of the repository, one path per
+ * line, and nothing when there is none.
  *
- * @param {readonly string[]} [directories] Where to look, the working directory by default.
- * @param {(line: string) => void} [write] Receives each path.
+ * @param {{ cwd?: string, write?: (line: string) => void }} [options] A folder of the repository, the working directory by default, and what receives each path.
  * @returns {number} `1` when a file was found, `0` when none was.
  */
-export function checkNoSuppressions(
-  directories = ["."],
+export function checkNoSuppressions({
+  cwd = ".",
   write = (line) => process.stdout.write(`${line}\n`),
-) {
-  const found = findSuppressionFiles(directories);
+} = {}) {
+  const found = findSuppressionFiles(cwd);
   for (const path of found) write(path);
   return found.length === 0 ? 0 : 1;
 }
