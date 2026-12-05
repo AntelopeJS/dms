@@ -24,11 +24,12 @@ export interface MemberReader {
 
 /** Calls the DMS's own routes as one member, reads and writes alike. */
 export interface MemberClient extends MemberReader {
-  /** Sends one request as the member and answers whatever the route answered. */
+  /** Sends one request as the member, with `headers` added, and answers whatever the route answered. */
   send(
     method: string,
     pathAndQuery: string,
     body?: JsonValue,
+    headers?: Readonly<Record<string, string>>,
   ): Promise<MemberAnswer>;
 }
 
@@ -62,13 +63,21 @@ function parseJson(text: string): JsonValue | undefined {
 async function fetchAs(
   url: URL,
   token: string,
-  init: { method?: string; body?: JsonValue } = {},
+  init: {
+    method?: string;
+    body?: JsonValue;
+    headers?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<{ status: number; text: string }> {
   const authorization = `Bearer ${token}`;
   const headers: HeadersInit =
     init.body === undefined
-      ? { authorization }
-      : { authorization, "content-type": "application/json" };
+      ? { ...init.headers, authorization }
+      : {
+          ...init.headers,
+          authorization,
+          "content-type": "application/json",
+        };
   try {
     const response = await fetch(url, {
       method: init.method ?? "GET",
@@ -104,10 +113,10 @@ export function memberReader(member: McpMember): MemberClient {
     return url;
   };
   return {
-    async send(method, pathAndQuery, body) {
+    async send(method, pathAndQuery, body, headers) {
       const url = urlOf(pathAndQuery);
       token ??= memberAccessToken(member);
-      const answer = await fetchAs(url, token, { method, body });
+      const answer = await fetchAs(url, token, { method, body, headers });
       return { status: answer.status, body: parseJson(answer.text) };
     },
     async get(pathAndQuery, schema) {

@@ -12,6 +12,8 @@ const FieldValueSchema = z.object({
 const ChangeSchema = z.object({
   field: z.string(),
   label: z.string().optional(),
+  /** The language of a `@Localized` field this change is in: each language changed is one change. */
+  language: z.string().optional(),
   before: JsonValueSchema,
   after: JsonValueSchema,
 });
@@ -132,8 +134,10 @@ export function previewText(preview: ActionPreview): string {
   }
   for (const row of preview.diff ?? []) {
     for (const change of row.changes) {
+      const language =
+        change.language === undefined ? "" : ` (${change.language})`;
       lines.push(
-        `${row.label}: ${change.label ?? change.field} ${shown(change.before)} -> ${shown(change.after)}`,
+        `${row.label}: ${change.label ?? change.field}${language} ${shown(change.before)} -> ${shown(change.after)}`,
       );
     }
   }

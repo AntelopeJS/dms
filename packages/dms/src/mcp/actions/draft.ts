@@ -13,6 +13,11 @@ import {
 } from "./catalogue";
 import { MAX_PROPOSAL_ROWS, NAMED_ROWS, ROW_TOKEN } from "./constants";
 import {
+  changesByLanguage,
+  requireByLanguage,
+  withOtherLanguages,
+} from "./localized";
+import {
   type ActionPreview,
   type PreviewChange,
   type PreviewFieldValue,
@@ -52,7 +57,8 @@ export function issues(error: z.ZodError): string {
     .join("; ");
 }
 
-function validValues(
+/** The input's values, refused when missing, empty for an edit, or holding a plain text for a `@Localized` field. */
+function givenValues(
   action: CatalogueAction,
   values: JsonObject | undefined,
   partial: boolean,
@@ -65,6 +71,16 @@ function validValues(
       "input.values names no field to change.",
     );
   }
+  requireByLanguage(action, values);
+  return values;
+}
+
+/** `values` checked against the form's schema, which an edit holds to only for the fields it sends. */
+function validValues(
+  action: CatalogueAction,
+  values: JsonObject,
+  partial: boolean,
+): JsonObject {
   if (action.valuesSchema === undefined) return values;
   const schema = z.fromJSONSchema(
     partial ? { ...action.valuesSchema, required: [] } : action.valuesSchema,
@@ -254,12 +270,15 @@ function editDiff(
     const row = rows.get(rowId) ?? {};
     const changes: PreviewChange[] = [];
     for (const [field, value] of Object.entries(after)) {
-      const before = row[field] ?? null;
+      const before = ownValue(row, field) ?? null;
       if (canonicalJson(before) === canonicalJson(value)) continue;
       const change: PreviewChange = { field, before, after: value };
       const label = action.fieldLabels.get(field);
       if (label !== undefined) change.label = label;
-      changes.push(change);
+      const localized = action.localizedFields.has(field)
+        ? changesByLanguage(change)
+        : undefined;
+      changes.push(...(localized ?? [change]));
     }
     return {
       rowId,
@@ -312,7 +331,11 @@ export async function draft(
 ): Promise<Omit<Drafted, "pageTitle">> {
   const { location } = action.table;
   if (action.kind === "add") {
-    const values = validValues(action, input.values, false);
+    const values = validValues(
+      action,
+      givenValues(action, input.values, false),
+      false,
+    );
     return {
       action,
       rowIds: [],
@@ -325,18 +348,21 @@ export async function draft(
   }
   const rowIds = rowIdsOf(input);
   if (action.kind === "edit") {
-    const values = validValues(action, input.values, true);
+    const values = givenValues(action, input.values, true);
     const rows = await visibleRows(reader, action, rowIds);
-    const edits = Object.fromEntries(rowIds.map((id) => [id, values]));
+    const bodies = rowIds.map((id) => {
+      const body = withOtherLanguages(action, rows.get(id) ?? {}, values);
+      return [id, validValues(action, body, true)] as const;
+    });
     return {
       action,
       rowIds,
       rows,
-      edits,
-      requests: rowIds.map((id) => ({
+      edits: Object.fromEntries(bodies),
+      requests: bodies.map(([id, body]) => ({
         method: "PUT",
         path: `${location}/edit?id=${encodeURIComponent(id)}`,
-        body: values,
+        body,
         rowIds: [id],
       })),
     };
