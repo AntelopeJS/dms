@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, type App } from "vue";
 import DropZone from "../layers/dms-ui/app/components/drop-zone/DropZone.vue";
-import { fileMatchesAccept } from "../layers/dms-ui/app/build/utils/fileAccept";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
@@ -159,16 +158,18 @@ describe("DmsDropZone", () => {
   });
 });
 
-describe("fileMatchesAccept", () => {
+describe("DmsDropZone accept", () => {
   it.each([
     [".PNG", "a.png", "", true],
     ["image/*", "x", "image/webp", true],
     ["image/png", "x", "image/jpeg", false],
     [".png, .jpg", "a.pdf", "application/pdf", false],
     ["", "a.pdf", "application/pdf", true],
-  ])("%s on %s (%s) is %s", (accept, name, type, expected) => {
-    expect(fileMatchesAccept(new File(["x"], name, { type }), accept)).toBe(
-      expected,
-    );
+  ])("accept %s keeps a drop of %s (%s): %s", (accept, name, type, kept) => {
+    const onSelect = vi.fn();
+    const { label } = mount({ accept, onSelect });
+    label.dispatchEvent(dragEvent("drop", [new File(["x"], name, { type })]));
+
+    expect(onSelect).toHaveBeenCalledTimes(kept ? 1 : 0);
   });
 });
