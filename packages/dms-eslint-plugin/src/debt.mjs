@@ -29,6 +29,7 @@ import {
   measure,
   namedColourIn,
 } from "./values.mjs";
+import { fontLonghands } from "./font.mjs";
 import {
   ROLE_OF_PALETTE,
   SHADOW_STEPS,
@@ -82,8 +83,8 @@ const KEYWORDS = new Set([
 /** @type {Map<string, Debt | undefined>} */
 const classDebts = new Map();
 
-/** @type {Map<string, Debt | undefined>} */
-const declarationDebts = new Map();
+/** @type {Map<string, Debt[]>} */
+const declarationDebtCache = new Map();
 
 /**
  * @param {DesignRule} rule
@@ -488,18 +489,48 @@ export function classDebt(token) {
 }
 
 /**
+ * @param {Subject} subject
+ * @param {string} value A `font` shorthand.
+ * @returns {Debt[]} The debts of the weight, the size and the line height it writes, each placed on its own value.
+ */
+function fontDebts(subject, value) {
+  const written = value.replace(IMPORTANT, "");
+  const lead = written.length - written.trimStart().length;
+  return fontLonghands(written.trim()).flatMap(({ property, text, index }) => {
+    const found = propertyDebt(subject, property, text);
+    if (!found) return [];
+    const within = found.within ?? { offset: 0, length: text.length };
+    return [
+      { ...found, within: { ...within, offset: lead + index + within.offset } },
+    ];
+  });
+}
+
+/**
+ * @param {string} property
+ * @param {string} value
+ * @returns {Debt[]} The debts of the declaration.
+ */
+function findDeclarationDebts(property, value) {
+  const subject = declarationSubject(property, value);
+  if (property.toLowerCase() === "font") return fontDebts(subject, value);
+  const found = propertyDebt(subject, property, value);
+  return found ? [found] : [];
+}
+
+/**
  * @param {string} property A CSS property, in CSS or script spelling.
  * @param {string} value
- * @returns {Debt | undefined} The debt of the declaration, with a message that names the variable to use.
+ * @returns {Debt[]} The debts of the declaration, with messages that name the variable to use: one at most, and one per value of a `font` shorthand.
  */
-export function declarationDebt(property, value) {
+export function declarationDebts(property, value) {
   const key = `${property}\u0000${value}`;
-  if (!declarationDebts.has(key))
-    declarationDebts.set(
-      key,
-      propertyDebt(declarationSubject(property, value), property, value),
-    );
-  return declarationDebts.get(key);
+  let found = declarationDebtCache.get(key);
+  if (!found) {
+    found = findDeclarationDebts(property, value);
+    declarationDebtCache.set(key, found);
+  }
+  return found;
 }
 
 /**

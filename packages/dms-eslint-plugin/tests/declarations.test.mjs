@@ -115,8 +115,8 @@ declarations.run(
         "a font shorthand reports its size, in a style and a bound style",
         '<p style="font: 450 9.5px var(--font-mono)" :style="{ font: \'italic 600 13px/1.3 Inter, sans-serif\' }" />',
         [
-          `'font: 450 9.5px var(--font-mono)' is under the smallest text step: use var(--text-3xs) (10 px), ${ADD_STEP}.`,
-          `Use var(--text-md) (13 px) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
+          `Use var(--text-3xs) for 9.5px in 'font: 450 9.5px var(--font-mono)': ${TEXT}.`,
+          `Use var(--text-md) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
         ],
       ),
       fails(
@@ -156,9 +156,9 @@ declarations.run(
         "a font shorthand reports its weight and its line height, each once",
         '<p style="font: 450 9.5px var(--font-mono); font: italic 650 13px/1.3 Inter, sans-serif" />',
         [
-          `Use var(--font-weight-medium) (500) for 450 in 'font: 450 9.5px var(--font-mono)': ${TYPE}.`,
-          `Use var(--font-weight-semibold) (600) for 650 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
-          `Use var(--leading-tight) (1.25) for 1.3 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
+          `Use var(--font-weight-medium) for 450 in 'font: 450 9.5px var(--font-mono)': ${TYPE}.`,
+          `Use var(--font-weight-semibold) for 650 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
+          `Use var(--leading-tight) for 1.3 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
         ],
       ),
     ],

@@ -106,7 +106,7 @@ css.run("every scale in a stylesheet", dms.rules["no-off-scale-text"], {
       ".a {\n  font: 450 14.5px var(--font-mono);\n}\n",
       [
         {
-          message: `Use var(--text-sm) (14 px) for 14.5px in 'font: 450 14.5px var(--font-mono)': ${TEXT}.`,
+          message: `Use var(--text-sm) for 14.5px in 'font: 450 14.5px var(--font-mono)': ${TEXT}.`,
           line: 2,
           column: 13,
           endColumn: 19,
@@ -209,7 +209,7 @@ styleBlock.run(
         code: "<template><p /></template>\n<style>\n.a { font: 13px / 1.3 var(--font-sans) }\n</style>\n",
         errors: [
           {
-            message: `Use var(--leading-tight) (1.25) for 1.3 in 'font: 13px / 1.3 var(--font-sans)': ${TYPE}.`,
+            message: `Use var(--leading-tight) for 1.3 in 'font: 13px / 1.3 var(--font-sans)': ${TYPE}.`,
             line: 3,
             column: 19,
             endColumn: 22,

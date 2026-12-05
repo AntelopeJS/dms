@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { declarationDebt } from "../src/debt.mjs";
+import { declarationDebts } from "../src/debt.mjs";
 import {
   DESIGN_VARIABLES,
   LEADING_STEPS,
@@ -17,6 +17,7 @@ const DECLARATIONS = [
   ...TRACKING_STEPS.map(([, spacing]) => ["letter-spacing", `${spacing}em`]),
   ...RADIUS_STEPS_BY_USE.map(([, size]) => ["border-radius", `${size}px`]),
   ["border-radius", "50%"],
+  ["font", "italic 450 9.5px/1.3 var(--font-mono)"],
   ["box-shadow", "0 1px 2px #000"],
   ["text-shadow", "0 1px 2px #000"],
   ["box-shadow", "0 0 0 3px red"],
@@ -24,11 +25,9 @@ const DECLARATIONS = [
 
 const variables = new Set(
   DECLARATIONS.flatMap(([property, value]) =>
-    [
-      ...(declarationDebt(property, value)?.message.matchAll(
-        /var\((--[\w-]+)\)/g,
-      ) ?? []),
-    ].map((match) => match[1]),
+    declarationDebts(property, value).flatMap(({ message }) =>
+      [...message.matchAll(/var\((--[\w-]+)\)/g)].map((match) => match[1]),
+    ),
   ),
 );
 
