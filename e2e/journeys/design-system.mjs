@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { fieldOf } from "../mcp-bridge.mjs";
-import { fieldOnDisk, writeRadius } from "./design-system/disk.mjs";
+import { fieldOnDisk, writeLightToken, writeRadius } from "./design-system/disk.mjs";
+import { MODE_TIMEOUT_MS, openDesignMode, status } from "./design-system/mode.mjs";
 import { compiledPages, writeSpec } from "./mockups/spec.mjs";
 
 /**
@@ -19,35 +20,6 @@ function cardSurface() {
     .trim();
 }
 
-/**
- * @param {string} root
- * @param {string} hex
- */
-function writeDesign(root, hex) {
-  /** @param {string} path @param {unknown} value */
-  const write = (path, value) => {
-    const file = join(root, "design", path);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-  };
-  write("theme.json", { resolver: "tokens/design.resolver.json" });
-  write("tokens/design.resolver.json", {
-    version: "2025.10",
-    modifiers: {
-      theme: {
-        default: "light",
-        contexts: { light: [{ $ref: "light.tokens.json" }], dark: [] },
-      },
-    },
-    resolutionOrder: [{ $ref: "#/modifiers/theme" }],
-  });
-  const components = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
-  write("tokens/light.tokens.json", {
-    ui: { bg: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
-  });
-}
-
-const MODE_TIMEOUT_MS = 30_000;
 const GROUPS = ["brand", "colours", "shape", "typography", "components"];
 const SEED = "#0a7fc0";
 const INSPECTOR = ["logo", "seed", "roles", "neutral", "fonts", "vision-field"];
@@ -91,30 +63,6 @@ const dragSeed = (page, hexes, release) =>
     { steps: hexes, letGo: release },
   );
 
-/**
- * Opens the editor's Design system mode, its board shown.
- *
- * @param {import("@playwright/test").Page} page
- */
-async function openDesignMode(page) {
-  await page.locator('[data-dms-mockup-mode-switch] [role="radio"]', { hasText: "Design system" }).click();
-  await page.waitForSelector("[data-dms-design-board]", { timeout: MODE_TIMEOUT_MS });
-}
-
-/**
- * Waits until the inspector's status line starts with `prefix`.
- *
- * @param {import("@playwright/test").Page} page
- * @param {string} prefix
- */
-const status = (page, prefix) =>
-  page
-    .waitForFunction((start) => document.querySelector("[data-dms-design-status]")?.textContent?.trim().startsWith(start), prefix, { timeout: MODE_TIMEOUT_MS })
-    .then(
-      () => true,
-      () => false,
-    );
-
 /** The corners of the editor's own controls, in px: the inspector's scheme switch, the mode switch and the Build button. */
 function chromeCorners() {
   /** @param {Element | null | undefined} element */
@@ -133,34 +81,7 @@ function chromeCorners() {
 const ROOT_FONT_PX = 16;
 const PROJECT_RADII_REM = [0, 0.5];
 
-const SHADCN = `:root {
-  --radius: 0.625rem;
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --popover: #ffffff;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --destructive: #e7000b;
-  --border: #e5e5e5;
-}
-.dark {
-  --background: #0a0a0a;
-  --primary: #e5e5e5;
-}
-`;
 
-/**
- * The palette `design/theme.json` points the primary role at, or null when there is no file.
- *
- * @param {string} root
- */
-function primaryOnDisk(root) {
-  const file = join(root, "design", "theme.json");
-  return existsSync(file) ? fieldOf(fieldOf(JSON.parse(readFileSync(file, "utf8")), "roles"), "primary") : null;
-}
 
 /** The project's design system in `design/`, which the dashboard compiles over the DMS default. */
 export const journeys = [
@@ -209,7 +130,7 @@ export const journeys = [
     entryPoint: "design/tokens/light.tokens.json, edited while ajs dms dev serves the dashboard",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
-      writeDesign(root, BEFORE);
+      writeLightToken(root, BEFORE);
       try {
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
@@ -220,7 +141,7 @@ export const journeys = [
         await tab.page.evaluate(() => {
           document.documentElement.dataset.designEdit = "open";
         });
-        writeDesign(root, AFTER);
+        writeLightToken(root, AFTER);
         const repainted = await tab.page
           .waitForFunction((hex) => getComputedStyle(document.documentElement).getPropertyValue("--ui-bg").trim() === hex, AFTER, { timeout: REPAINT_TIMEOUT_MS })
           .then(
@@ -303,51 +224,6 @@ export const journeys = [
         await dragSeed(tab.page, [SEED], true);
         const seeded = await status(tab.page, "Written to design/: seed colour");
         await ctx.verify("letting go of the colour the drag already draws writes it to design/", [ctx.holds("the status says the seed colour was written", seeded, "status"), ctx.equal("design/ after the release", seedOnDisk(root), { primary: "seed", hex: SEED })]);
-      } finally {
-        rmSync(join(root, "design"), { recursive: true, force: true });
-        rmSync(join(root, "mockups", name), { recursive: true, force: true });
-      }
-    },
-  },
-  {
-    id: "design-system-mode-imports-a-theme-then-undoes-it",
-    frontend: "dev",
-    backend: "dev",
-    title: "the mockup editor's Design system mode imports a shadcn theme through its mapping screen, writes nothing before Apply, writes it in one history entry, and one undo takes it back",
-    entryPoint: "/mockup?name=<mockup>, Design system mode, Start from, Tailwind or shadcn CSS",
-    async run(/** @type {Ctx} */ ctx) {
-      const root = ctx.state.runPlayground ?? ctx.state.playground;
-      const name = "design-import";
-      writeSpec(ctx, name, { title: "Design import", pages: [{ id: "home", title: "Home", tree: [{ type: "KpiCard", options: { title: "Revenue" } }] }] });
-      try {
-        await ctx.verify("the mockup compiles", [ctx.equal("pages", await compiledPages(ctx, name, 1), 1)], { critical: true });
-        const tab = await ctx.tab("admin");
-        await tab.signIn("admin");
-        await tab.goto(`/mockup?name=${name}&page=home`);
-        await openDesignMode(tab.page);
-        await tab.page.locator("[data-dms-design-starts-open]").click();
-        await tab.page.locator('[data-dms-design-start="import-tailwind"]').click();
-        await tab.page.locator("[data-dms-design-import-paste]").fill(SHADCN);
-        await tab.page.locator("[data-dms-design-import-read]").click();
-        await tab.page.waitForSelector('[data-dms-design-import-row="--primary"]', { timeout: MODE_TIMEOUT_MS });
-        const mapped = await tab.page.evaluate(() => ({
-          rows: document.querySelectorAll("[data-dms-design-import-row]").length,
-          confidence: document.querySelectorAll("[data-dms-design-import-confidence]").length,
-          after: document.querySelector("[data-dms-design-start-board]")?.getAttribute("data-dms-design-start-board"),
-        }));
-        await ctx.verify(
-          "the mapping screen lists the values with their confidence and draws the after side, with nothing written",
-          [ctx.holds("rows", mapped.rows > 5, mapped.rows), ctx.equal("confidence per row", mapped.confidence, mapped.rows), ctx.equal("board", mapped.after, "after"), ctx.equal("design/theme.json", primaryOnDisk(root), null)],
-          { critical: true },
-        );
-
-        await tab.page.locator("[data-dms-design-start-apply]").click();
-        const written = await status(tab.page, "Written");
-        await ctx.verify("Apply writes the import to design/ in one entry", [ctx.holds("the status says written", written, "status"), ctx.equal("roles.primary", primaryOnDisk(root), "primary")]);
-
-        await tab.page.locator("[data-dms-mockup-undo]:visible").click();
-        const undone = await status(tab.page, "Undone");
-        await ctx.verify("one undo takes the whole import back", [ctx.holds("the status says undone", undone, "status"), ctx.equal("roles.primary", primaryOnDisk(root), undefined)]);
       } finally {
         rmSync(join(root, "design"), { recursive: true, force: true });
         rmSync(join(root, "mockups", name), { recursive: true, force: true });

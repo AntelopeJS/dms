@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { THEME_FILE } from "@antelopejs/dms-design";
+import { DesignError, THEME_FILE } from "@antelopejs/dms-design";
 import type {
   DesignDocument,
   DesignJson,
@@ -114,12 +114,28 @@ export function designVersion(texts: ReadonlyMap<string, string>): string {
   );
 }
 
+function realRoot(directory: string): string {
+  return fs.existsSync(directory) ? fs.realpathSync(directory) : directory;
+}
+
+/** The text of `file`, a path inside `design/`, read as the layout's own files are: undefined when missing, a DesignError when it leads out of `design/` or is not a file. */
+export function readDesignFile(
+  files: DesignFiles,
+  file: string,
+): string | undefined {
+  const known = files.texts.get(file);
+  if (known !== undefined) return known;
+  const read = readInside(realRoot(files.directory), file);
+  if (read.kind === "refused") {
+    throw new DesignError([{ file, message: read.message }]);
+  }
+  return read.kind === "text" ? read.text : undefined;
+}
+
 export function readDesignFiles(
   directory: string = designDirectory(),
 ): DesignFiles {
-  const root = fs.existsSync(directory)
-    ? fs.realpathSync(directory)
-    : directory;
+  const root = realRoot(directory);
   const texts = new Map<string, string>();
   let refused: FileProblem | undefined;
   for (const file of LAYOUT_FILES) {

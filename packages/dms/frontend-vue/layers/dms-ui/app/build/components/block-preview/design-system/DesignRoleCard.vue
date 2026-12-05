@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
+import type { ContrastFinding } from "../../../utils/designHealth";
 import {
   type DesignRole,
   type DesignScheme,
@@ -7,19 +15,64 @@ import {
   PALETTE_STEPS,
 } from "../../../utils/designSystem";
 import { contrastRatio, onFill } from "../../../utils/designSystemView";
+import { scrollWithin } from "../../../utils/scrollWithin";
+
+const FOCUS_MS = 1600;
 
 /**
  * A colour role on the board: its colour with the palette it points at, the
  * palette's eleven steps, and the "Aa" its solid buttons draw, ink on fill,
- * with their contrast.
+ * with their contrast. A role whose text reads below AA carries the Health
+ * mark, its lowest contrast, which opens the Health panel; a "Go to" of the
+ * panel brings the card into view and rings it.
  */
 const props = defineProps<{
   role: DesignRole;
   palette: string | undefined;
   values: DesignValues;
   scheme: DesignScheme;
+  findings: readonly ContrastFinding[];
+  /** Moves on each "Go to" that leads to this card. */
+  focusedAt: number | undefined;
 }>();
+const emit = defineEmits<{ health: [] }>();
 const { t } = useI18n();
+const card = useTemplateRef<HTMLElement>("card");
+const isFocused = ref(false);
+let unfocus: ReturnType<typeof setTimeout> | undefined;
+
+function bringIntoView(): void {
+  if (card.value)
+    scrollWithin(card.value, { block: "nearest", behavior: "smooth" });
+  isFocused.value = true;
+  clearTimeout(unfocus);
+  unfocus = setTimeout(() => (isFocused.value = false), FOCUS_MS);
+}
+
+watch(
+  () => props.focusedAt,
+  (at) => {
+    if (at !== undefined) bringIntoView();
+  },
+);
+onMounted(() => {
+  if (props.focusedAt !== undefined) bringIntoView();
+});
+onBeforeUnmount(() => clearTimeout(unfocus));
+
+const worst = computed(() =>
+  props.findings.reduce<ContrastFinding | undefined>(
+    (lowest, finding) =>
+      lowest && lowest.ratio <= finding.ratio ? lowest : finding,
+    undefined,
+  ),
+);
+const markText = computed(() =>
+  t("dms.mockup.design_system.health_mark", {
+    count: props.findings.length,
+    ratio: worst.value?.ratio ?? "",
+  }),
+);
 
 const colourVariable = computed(() => `--ui-color-${props.role}-500`);
 const colour = computed(() => {
@@ -46,8 +99,11 @@ const labelText = computed(() =>
 
 <template>
   <div
-    class="ring-default overflow-hidden rounded-[calc(var(--ui-radius)*3)] ring-1"
+    ref="card"
+    class="overflow-hidden rounded-[calc(var(--ui-radius)*3)] transition-shadow"
+    :class="isFocused ? 'ring-inverted ring-2' : 'ring-default ring-1'"
     :data-dms-design-role-card="role"
+    :data-dms-design-focused="isFocused || undefined"
   >
     <div
       class="flex h-20 flex-col justify-between p-3 transition-colors duration-300"
@@ -58,6 +114,30 @@ const labelText = computed(() =>
         <span class="min-w-0 truncate text-sm font-semibold">
           {{ t(`dms.mockup.design_system.role_${role}`) }}
         </span>
+        <UTooltip
+          v-if="worst"
+          :text="markText"
+          :content="{ 'data-dms-chrome': '' }"
+        >
+          <button
+            type="button"
+            class="bg-default text-highlighted ms-auto flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+            :aria-label="markText"
+            :data-dms-design-health-mark="worst.ratio"
+            @click="emit('health')"
+          >
+            <UIcon
+              :name="
+                worst.severity === 'error' ? 'i-ph-x-circle' : 'i-ph-warning'
+              "
+              class="size-3.5"
+              :class="
+                worst.severity === 'error' ? 'text-error' : 'text-warning'
+              "
+            />
+            {{ t("dms.mockup.design_system.ratio", { ratio: worst.ratio }) }}
+          </button>
+        </UTooltip>
         <UTooltip
           v-if="label"
           :text="labelText"

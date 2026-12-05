@@ -268,11 +268,11 @@ describe("issues", () => {
       "/ Unreadable JSON",
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
     ).toContain("2");
   });
 
-  it("lists each warning apart from the issues, and counts only the issues (fails when the viewer drops the warnings or counts them as issues)", async () => {
+  it("lists each warning apart from the issues, and Health counts both (fails when the viewer drops the warnings or Health leaves them out)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
     await viewer.publish(
@@ -297,19 +297,16 @@ describe("issues", () => {
       '/pages/0/tree/0/options/to KpiCard does not know the key "to"',
     ]);
     expect(
-      viewer.host.querySelector("[data-dms-mockup-issue-count]")?.textContent,
-    ).toContain("1");
-    expect(
-      viewer.host.querySelector("[data-dms-mockup-warning-count]")?.textContent,
-    ).toContain("1");
+      viewer.host.querySelector("[data-dms-mockup-health]")?.textContent,
+    ).toContain("2");
   });
 
-  it("counts the issues and the warnings in two badges, the warning one only while there are warnings (fails when the top bar ignores the warnings, adds them to the issues, or always shows the warning badge)", async () => {
+  it("counts the warnings in Health alone, with no second badge beside it, and colours Health by the worst it holds (fails when a warnings badge still shows next to Health, the top bar ignores the warnings, or Health stays green over an issue)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
-    const count = (kind: "issue" | "warning") =>
+    const count = (kind: "health" | "warning-count") =>
       viewer?.host
-        .querySelector(`[data-dms-mockup-${kind}-count]`)
+        .querySelector(`[data-dms-mockup-${kind}]`)
         ?.textContent?.trim();
     const warning = {
       path: "/pages/0/tree/0/options/to",
@@ -318,16 +315,16 @@ describe("issues", () => {
 
     const color = () =>
       viewer?.host
-        .querySelector("[data-dms-mockup-issue-count]")
+        .querySelector("[data-dms-mockup-health]")
         ?.getAttribute("color");
 
     await viewer.publish(
       "state",
       mockupState({ warnings: [warning, { ...warning, path: "/pages/1" }] }),
     );
-    expect(count("issue")).toContain("0");
-    expect(count("warning")).toContain("2");
-    expect(color()).toBe("neutral");
+    expect(count("health")).toContain("2");
+    expect(count("warning-count")).toBeUndefined();
+    expect(color()).toBe("warning");
 
     await viewer.publish(
       "state",
@@ -339,8 +336,8 @@ describe("issues", () => {
     expect(color()).toBe("error");
 
     await viewer.publish("state", mockupState({ revision: 3 }));
-    expect(count("issue")).toContain("0");
-    expect(count("warning")).toBeUndefined();
+    expect(count("health")).toContain("0");
+    expect(count("warning-count")).toBeUndefined();
     expect(color()).toBe("success");
   });
 

@@ -2,6 +2,7 @@ import { DEVICE_FONT_FAMILIES, HOSTED_FONTS } from "@antelopejs/dms-design";
 import {
   ApplyDesignDraft,
   CreateFrontendLayer,
+  type CompiledDesignValues,
   type DesignStructure,
   DiscardDesignDraft,
   GetDesign,
@@ -39,19 +40,27 @@ function selectedValues(
   );
 }
 
+function selectedModes(
+  values: CompiledDesignValues["values"],
+  patterns: readonly string[],
+): CompiledDesignValues["values"] {
+  return {
+    light: selectedValues(values.light, patterns),
+    dark: selectedValues(values.dark, patterns),
+  };
+}
+
 function shownStructure(
   structure: DesignStructure,
   patterns: readonly string[],
 ): DesignStructure {
-  const { values } = structure.compiled;
+  const { values, increasedContrast } = structure.compiled;
   return {
     ...structure,
     compiled: {
       ...structure.compiled,
-      values: {
-        light: selectedValues(values.light, patterns),
-        dark: selectedValues(values.dark, patterns),
-      },
+      values: selectedModes(values, patterns),
+      increasedContrast: selectedModes(increasedContrast, patterns),
     },
   };
 }
@@ -67,7 +76,7 @@ const getDesign = defineTool({
   name: "design_get",
   title: "Get design system",
   description: withEscalationNote(
-    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. `edits` says where the mockup editor writes: `draft` (changes made in a mockup stay in its draft) or `direct`. With `mockup`, it reads that mockup's draft, `design/` when it has none, and `draft` lists the values it changes and its `overlaps`: values `design/` changed since, differently. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
+    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name, at normal contrast in `values` and at increased contrast in `increasedContrast`. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. `edits` says where the mockup editor writes: `draft` (changes made in a mockup stay in its draft) or `direct`. With `mockup`, it reads that mockup's draft, `design/` when it has none, and `draft` lists the values it changes and its `overlaps`: values `design/` changed since, differently. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
   ),
   effect: "read",
   designContext: true,

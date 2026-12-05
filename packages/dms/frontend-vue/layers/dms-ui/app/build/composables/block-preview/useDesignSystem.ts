@@ -1,15 +1,18 @@
 import { computed, onBeforeUnmount, ref, type Ref, shallowRef } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewVariables";
 import {
+  type CompiledValues,
   changedValues,
   DESIGN_API,
   type DesignDocument,
+  type DesignExportFiles,
   type DesignRefusal,
   type DesignScheme,
   type DesignSnapshot,
   type DesignValues,
   isEmptyValues,
   parseDesignAnswer,
+  parseExport,
   parsePalette,
   parsePreview,
   parseWritten,
@@ -141,6 +144,39 @@ function inverseOf(
   };
 }
 
+async function compiled(
+  options: DesignSystemOptions,
+  patch: DesignPatch,
+): Promise<{ values: CompiledValues; componentsCss: string } | undefined> {
+  const answer = parsePreview(
+    await options
+      .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
+      .catch(() => undefined),
+  );
+  if (!answer?.ok) return undefined;
+  const { values, increasedContrast = values, componentsCss } = answer.data;
+  return { values: { ...values, increasedContrast }, componentsCss };
+}
+
+async function compile(
+  options: DesignSystemOptions,
+  patch: DesignPatch,
+): Promise<CompiledValues | undefined> {
+  return (await compiled(options, patch))?.values;
+}
+
+async function exportedFiles(
+  options: DesignSystemOptions,
+  fail: (text: string) => void,
+): Promise<DesignExportFiles | undefined> {
+  const answer = parseExport(
+    await options.authFetch(`${DESIGN_API}/export`).catch(() => undefined),
+  );
+  if (answer?.ok) return answer.data;
+  fail(answer ? refusalText(answer.error) : "the export failed");
+  return undefined;
+}
+
 /**
  * What a change being made draws, before it is written: `previewSeed` and
  * `preview` ask the dev server for the compile, the latest drag step only,
@@ -153,7 +189,7 @@ function useDesignDraft(
   options: DesignSystemOptions,
   snapshot: Readonly<Ref<DesignSnapshot | undefined>>,
 ) {
-  const draft = shallowRef<DesignValues>();
+  const draft = shallowRef<CompiledValues>();
   const draftCss = shallowRef<string>();
   const drawn = shallowRef<DesignValues>();
   let generation = 0;
@@ -170,14 +206,10 @@ function useDesignDraft(
 
   const previewOne = latestOnly<{ patch: DesignPatch; asked: number }>(
     async ({ patch, asked }) => {
-      const answer = parsePreview(
-        await options
-          .authFetch(`${DESIGN_API}/preview`, { method: "POST", body: patch })
-          .catch(() => undefined),
-      );
-      if (answer?.ok && asked === generation) {
-        draft.value = answer.data.values;
-        draftCss.value = answer.data.componentsCss;
+      const result = await compiled(options, patch);
+      if (result && asked === generation) {
+        draft.value = result.values;
+        draftCss.value = result.componentsCss;
       }
     },
   );
@@ -226,6 +258,7 @@ function useDesignDraft(
     previewVariables,
     paletteOf,
     previewSeed,
+    /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
     preview,
     /** Drops what a change being made drew, and any preview still on its way. */
     drop: () => {
@@ -234,9 +267,15 @@ function useDesignDraft(
       draftCss.value = undefined;
     },
     /** Draws `values` as a change being made, or drops it with none. */
-    show: (values: DesignValues | undefined) => {
+    show: (
+      values: (DesignValues & { increasedContrast?: DesignValues }) | undefined,
+    ) => {
       generation += 1;
-      draft.value = values;
+      draftCss.value = undefined;
+      draft.value = values && {
+        ...values,
+        increasedContrast: values.increasedContrast ?? values,
+      };
     },
     /** The first values read are what the stylesheets hold. */
     loaded: (values: DesignValues) => (drawn.value ??= values),
@@ -259,21 +298,6 @@ function startChange(
 ): DesignChange {
   const patch = now?.document ? documentPatch(now.document, document) : {};
   return { kind: "start", start, patch };
-}
-
-/** What `PATCH /api/mockup-design` answered to `patch` made against `version`. */
-async function patched(
-  authFetch: AuthFetch,
-  patch: DesignPatch,
-  action: string,
-  version: string,
-) {
-  return parseWritten(
-    await authFetch(DESIGN_API, {
-      method: "PATCH",
-      body: { action, ...patch, expectedVersion: version },
-    }),
-  );
 }
 
 /** The undo and redo of the design system's writes, each a change with what made it and what undoes it. */
@@ -309,6 +333,34 @@ function useDesignHistory() {
   };
 }
 
+function historyMoves(
+  history: ReturnType<typeof useDesignHistory>,
+  write: (
+    change: DesignChange,
+    patch: DesignPatch,
+    undone: boolean,
+  ) => Promise<DesignEntry | undefined>,
+  queued: (task: () => Promise<void>) => Promise<void>,
+) {
+  return {
+    undo: () =>
+      queued(async () => {
+        const entry = history.lastUndo();
+        if (entry && (await write(entry.change, entry.inverse, true))) {
+          history.undone(entry);
+        }
+      }),
+    redo: () =>
+      queued(async () => {
+        const entry = history.lastRedo();
+        const written =
+          entry && (await write(entry.change, entry.forward, false));
+        if (entry && written)
+          history.redone({ ...entry, inverse: written.inverse });
+      }),
+  };
+}
+
 /**
  * The project's design system in the mockup editor: what `design/` holds and
  * compiles to, its changes written through design_update in turn, each
@@ -321,7 +373,10 @@ export function useDesignSystem(options: DesignSystemOptions) {
   const status = ref<DesignStatus>("loading");
   const problem = ref<string>();
   const last = shallowRef<{ change: DesignChange; undone: boolean }>();
-  const draft = useDesignDraft(options, snapshot);
+  const { paletteOf, drop, loaded, show, ...drawing } = useDesignDraft(
+    options,
+    snapshot,
+  );
   const history = useDesignHistory();
   let writes: Promise<void> = Promise.resolve();
 
@@ -342,13 +397,18 @@ export function useDesignSystem(options: DesignSystemOptions) {
       return false;
     }
     snapshot.value = answer.data;
-    draft.loaded(answer.data.values);
+    loaded(answer.data.values);
     if (status.value === "loading") status.value = "ready";
     return true;
   }
 
   async function send(patch: DesignPatch, action: string, version: string) {
-    const answer = await patched(options.authFetch, patch, action, version);
+    const answer = parseWritten(
+      await options.authFetch(DESIGN_API, {
+        method: "PATCH",
+        body: { action, ...patch, expectedVersion: version },
+      }),
+    );
     if (answer?.ok) return true;
     if (answer?.error.code === "stale") {
       history.clear();
@@ -385,7 +445,7 @@ export function useDesignSystem(options: DesignSystemOptions) {
       .catch((error: unknown) => {
         fail(error instanceof Error ? error.message : "the write failed");
       })
-      .finally(draft.drop);
+      .finally(drop);
     return writes;
   }
 
@@ -402,18 +462,17 @@ export function useDesignSystem(options: DesignSystemOptions) {
     status,
     problem,
     last,
-    shown: draft.shown,
-    shownCss: draft.shownCss,
-    previewVariables: draft.previewVariables,
+    ...drawing,
     isEditable: computed(() => !!snapshot.value?.document),
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     load,
-    previewSeed: draft.previewSeed,
-    /** Draws `changes` without writing them, until a write lands or a later preview replaces them. */
-    preview: draft.preview,
     /** Draws a design not written yet everywhere the design shows, page previews included, or stops with none. */
-    showDraft: draft.show,
+    showDraft: show,
+    /** What `design/` with `patch` over it compiles to, nothing written and nothing drawn. */
+    compile: (patch: DesignPatch) => compile(options, patch),
+    /** The exported files of what `design/` holds now, or undefined, the reason shown, when the dev server refuses. */
+    exported: () => exportedFiles(options, fail),
     /** Writes `change` to `design/` as one entry of the design history. */
     apply: (change: DesignChange) => queued(() => record(change)),
     /** Writes `change` as part of `gesture`: the writes of one gesture make one entry of the history. */
@@ -422,28 +481,14 @@ export function useDesignSystem(options: DesignSystemOptions) {
     /** Writes a seed colour: the palette it makes, and the primary role on it. */
     applySeed: (hex: string) =>
       queued(async () => {
-        const palette = await draft.paletteOf(hex);
+        const palette = await paletteOf(hex);
         if (palette) await record({ kind: "seed", hex, palette });
         else fail(`${hex} is not a colour`);
       }),
     /** Writes `document` in place of the design now, as one entry of the design history named after `start`. */
     replace: (start: string, document: DesignDocument) =>
       queued(() => record(startChange(snapshot.value, start, document))),
-    undo: () =>
-      queued(async () => {
-        const entry = history.lastUndo();
-        if (entry && (await write(entry.change, entry.inverse, true))) {
-          history.undone(entry);
-        }
-      }),
-    redo: () =>
-      queued(async () => {
-        const entry = history.lastRedo();
-        const written =
-          entry && (await write(entry.change, entry.forward, false));
-        if (entry && written)
-          history.redone({ ...entry, inverse: written.inverse });
-      }),
+    ...historyMoves(history, write, queued),
   };
 }
 
