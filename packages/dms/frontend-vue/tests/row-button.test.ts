@@ -6,7 +6,13 @@ import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
-function mount(props: Record<string, unknown>) {
+interface RowButtonMount {
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
+  onClick?: (event: MouseEvent) => void;
+}
+
+function mount(props: RowButtonMount) {
   const host = document.createElement("div");
   app = createApp(
     defineComponent({

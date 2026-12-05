@@ -7,7 +7,14 @@ import { defined } from "./helpers/defined";
 
 let app: App | undefined;
 
-function mount(props: Record<string, unknown> = {}) {
+interface DropZoneMount {
+  accept?: string;
+  multiple?: boolean;
+  disabled?: boolean;
+  onSelect?: (files: File[]) => void;
+}
+
+function mount(props: DropZoneMount = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   app = createApp(
