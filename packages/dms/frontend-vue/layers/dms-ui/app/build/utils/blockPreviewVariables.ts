@@ -17,10 +17,10 @@ export type PreviewVariables = Partial<
  * carry, as the development server serves it: the stylesheet of its fonts'
  * `@font-face` rules, and its logo in each scheme.
  */
-export interface PreviewDraftAssets {
+export type PreviewDraftAssets = {
   faces?: string;
   logo?: Partial<Record<PreviewTheme, string>>;
-}
+};
 
 const DRAFT_URL =
   /^\/(?:[\w-]+\/)*@dms-design\/drafts\/[a-z0-9][a-z0-9-]{0,63}\//u;

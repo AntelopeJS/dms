@@ -12,7 +12,7 @@ import { HOSTED_FONTS } from "@antelopejs/dms-design";
 import { createServer, type ViteDevServer } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dmsDesign } from "../build/dms-design.ts";
-import { draftFileUrl } from "../layers/dms-ui/app/build/utils/designSystem";
+import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>';

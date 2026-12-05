@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_POST_MAX_WAIT_MS } from "../layers/dms-ui/app/entries/composables/block-preview/useMockupWorkbench";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
-import { NEUTRAL_SURFACES } from "../layers/dms-ui/app/build/utils/designSystemEdits";
+import { NEUTRAL_SURFACES } from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 import {
   FAKE_PROJECT_DESIGN,
   type FakeDraftDesign,
@@ -50,7 +50,10 @@ async function openDraft(): Promise<void> {
 }
 
 function lastVariables() {
-  return viewer.posted.filter((message) => message.type === "variables").at(-1);
+  const message = viewer.posted
+    .filter((posted) => posted.type === "variables")
+    .at(-1);
+  return message?.type === "variables" ? message.variables : undefined;
 }
 
 beforeEach(async () => {
@@ -83,16 +86,10 @@ describe("the Design system mode in Draft mode", () => {
     expect(runtime.design.document).toBe(before);
     expect(design.draft?.theme).toMatchObject({ roles: { primary: "violet" } });
     const sent = lastVariables();
-    expect(sent).toMatchObject({
-      variables: {
-        light: { "--ui-color-primary-500": expect.any(String) },
-        assets: {
-          faces: expect.stringMatching(
-            /\/@dms-design\/drafts\/demo\/faces\.css\?v=/u,
-          ),
-        },
-      },
-    });
+    expect(sent?.light?.["--ui-color-primary-500"]).toBeTypeOf("string");
+    expect(sent?.assets?.faces).toMatch(
+      /\/@dms-design\/drafts\/demo\/faces\.css\?v=/u,
+    );
     expect(find("[data-dms-design-draft-chip]")?.outerHTML).toContain(
       "dms.mockup.design_system.draft.changes",
     );

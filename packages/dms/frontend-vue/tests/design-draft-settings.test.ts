@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   draftSettings,
   settingOf,
-} from "../layers/dms-ui/app/build/utils/designDraftSettings";
+} from "../layers/dms-ui/app/entries/utils/designDraftSettings";
 import {
   settingName,
   settingText,
-} from "../layers/dms-ui/app/build/utils/designDraftSettingText";
+} from "../layers/dms-ui/app/entries/utils/designDraftSettingText";
 import {
   type DesignDocument,
   type DesignJson,
   PALETTE_STEPS,
-} from "../layers/dms-ui/app/build/utils/designSystem";
+} from "../layers/dms-ui/app/entries/utils/designSystem";
 import {
   type DesignChange,
   type DesignPatch,
   patchOf,
-} from "../layers/dms-ui/app/build/utils/designSystemEdits";
+} from "../layers/dms-ui/app/entries/utils/designSystemEdits";
 
 function isGroup(value: DesignJson): value is { [key: string]: DesignJson } {
   return typeof value === "object" && value !== null && !Array.isArray(value);

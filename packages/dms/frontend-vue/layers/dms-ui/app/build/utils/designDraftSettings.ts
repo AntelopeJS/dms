@@ -9,6 +9,7 @@ import {
   NEUTRAL_SURFACES,
   SEED_PALETTE,
 } from "./designSystemEdits";
+import { isRecord } from "./recordGuards";
 
 const FONT_SLOTS: readonly FontSlot[] = ["sans", "heading", "mono"];
 const SCHEMES: readonly DesignScheme[] = ["light", "dark"];
@@ -69,17 +70,14 @@ function isFontSlot(name: string | undefined): name is FontSlot {
 
 function isNeutralSurface(scheme: string | undefined, path: string): boolean {
   const surfaces = SCHEMES.find((name) => name === scheme);
-  return surfaces !== undefined && path in NEUTRAL_SURFACES[surfaces];
+  return (
+    surfaces !== undefined && Object.hasOwn(NEUTRAL_SURFACES[surfaces], path)
+  );
 }
 
 function primaryIsSeed(draft: DesignDocument | undefined): boolean {
   const roles = draft?.theme.roles;
-  return (
-    typeof roles === "object" &&
-    roles !== null &&
-    !Array.isArray(roles) &&
-    roles.primary === SEED_PALETTE
-  );
+  return isRecord(roles) && roles.primary === SEED_PALETTE;
 }
 
 function themeSetting(

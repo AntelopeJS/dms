@@ -5,8 +5,8 @@ import { z } from "zod";
 import {
   useComponentsDesign,
   useTunerWriter,
-} from "../layers/dms-ui/app/build/composables/block-preview/useComponentsDesign";
-import { useDesignSystem } from "../layers/dms-ui/app/build/composables/block-preview/useDesignSystem";
+} from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsDesign";
+import { useDesignSystem } from "../layers/dms-ui/app/entries/composables/block-preview/useDesignSystem";
 import {
   type FakeDraftDesign,
   fakeDraftDesign,

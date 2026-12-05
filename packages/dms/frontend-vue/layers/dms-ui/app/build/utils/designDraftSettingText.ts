@@ -68,6 +68,53 @@ export function settingName(key: DraftSettingKey, t: Translate): string {
   }
 }
 
+function textOf(value: DesignJson | undefined): string | undefined {
+  const parsed = TEXT.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+function visionSetting(
+  document: DesignDocument | undefined,
+  t: Translate,
+): SettingText {
+  const vision = document?.vision;
+  if (vision === undefined) return { text: t(`${D}.unset`) };
+  const preview = visionText(vision);
+  return {
+    text:
+      preview.length > VISION_PREVIEW
+        ? `${preview.slice(0, VISION_PREVIEW)}…`
+        : preview,
+  };
+}
+
+function atomSetting(
+  theme: DesignJson | undefined,
+  key: Extract<DraftSettingKey, { kind: "atom" }>,
+  unset: SettingText,
+): SettingText {
+  const settings = ATOM_SETTINGS.safeParse(
+    valueAt(theme, ["components", key.atom, key.scope]),
+  );
+  if (!settings.success) return unset;
+  return {
+    text: Object.entries(settings.data)
+      .map(
+        ([name, value]) => `${name} ${textOf(value) ?? JSON.stringify(value)}`,
+      )
+      .join(", "),
+  };
+}
+
+function fontSetting(
+  base: DesignJson | undefined,
+  key: Extract<DraftSettingKey, { kind: "font" }>,
+  unset: SettingText,
+): SettingText {
+  const stack = STACK.safeParse(valueAt(base, ["font", key.slot, "$value"]));
+  return stack.success ? { text: stack.data[0] } : unset;
+}
+
 /**
  * What `document` sets for the setting `key`, as a person reads it: a
  * palette by name with its swatch, a font's first family, a choice of the
@@ -82,24 +129,22 @@ export function settingText(
   const unset = { text: t(`${D}.default`) };
   const theme = document?.theme;
   const base = document?.tokens.base;
-  const text = (value: DesignJson | undefined) => {
-    const parsed = TEXT.safeParse(value);
-    return parsed.success ? parsed.data : undefined;
-  };
   switch (key.kind) {
     case "name": {
-      const name = text(valueAt(theme, ["brand", "name"]));
+      const name = textOf(valueAt(theme, ["brand", "name"]));
       return name === undefined ? unset : { text: name };
     }
     case "logo": {
-      const file = text(valueAt(theme, ["brand", "logo", key.slot, key.mode]));
+      const file = textOf(
+        valueAt(theme, ["brand", "logo", key.slot, key.mode]),
+      );
       return file === undefined
         ? { text: t(`${D}.unset`) }
         : { text: file.split("/").at(-1) ?? file };
     }
     case "role":
     case "neutral": {
-      const palette = text(
+      const palette = textOf(
         valueAt(theme, ["roles", key.kind === "role" ? key.role : "neutral"]),
       );
       return palette === undefined
@@ -107,46 +152,21 @@ export function settingText(
         : { text: palette, swatch: swatchOf(palette) };
     }
     case "seed": {
-      const hex = text(
+      const hex = textOf(
         valueAt(base, ["color", SEED_PALETTE, "500", "$value", "hex"]),
       );
       return hex === undefined ? unset : { text: hex, swatch: hex };
     }
-    case "font": {
-      const stack = STACK.safeParse(
-        valueAt(base, ["font", key.slot, "$value"]),
-      );
-      return stack.success ? { text: stack.data[0] } : unset;
-    }
+    case "font":
+      return fontSetting(base, key, unset);
     case "radius":
       return { text: t(`${K}.radius_${radiusChoice(document)}`) };
     case "density":
       return { text: t(`${K}.density_${densityChoice(document)}`) };
-    case "vision": {
-      const vision = document?.vision;
-      if (vision === undefined) return { text: t(`${D}.unset`) };
-      const preview = visionText(vision);
-      return {
-        text:
-          preview.length > VISION_PREVIEW
-            ? `${preview.slice(0, VISION_PREVIEW)}…`
-            : preview,
-      };
-    }
-    case "atom": {
-      const settings = ATOM_SETTINGS.safeParse(
-        valueAt(theme, ["components", key.atom, key.scope]),
-      );
-      if (!settings.success) return unset;
-      return {
-        text: Object.entries(settings.data)
-          .map(
-            ([name, value]) =>
-              `${name} ${text(value) ?? JSON.stringify(value)}`,
-          )
-          .join(", "),
-      };
-    }
+    case "vision":
+      return visionSetting(document, t);
+    case "atom":
+      return atomSetting(theme, key, unset);
     case "advanced":
       return { text: "" };
   }

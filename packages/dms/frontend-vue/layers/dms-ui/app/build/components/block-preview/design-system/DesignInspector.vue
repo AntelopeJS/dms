@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import {
-  logoUpload,
-  type DesignSystem,
-} from "../../../composables/block-preview/useDesignSystem";
+import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import {
   DESIGN_ROLES,
   DESIGN_SCHEMES,
@@ -11,6 +8,7 @@ import {
   type DesignScheme,
   type DesignValues,
 } from "../../../utils/designSystem";
+import { logoUpload } from "../../../utils/designLogoUploads";
 import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
   advancedTokens,

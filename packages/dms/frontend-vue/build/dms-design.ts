@@ -2,6 +2,7 @@ import {
   type Dirent,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   statSync,

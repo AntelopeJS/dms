@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shownDesignValue } from "../layers/dms-ui/app/build/utils/designOverlap";
+import { shownDesignValue } from "../layers/dms-ui/app/entries/utils/designOverlap";
 
 const swatches = (palette: string) =>
   palette === "violet" ? "#8e51ff" : undefined;

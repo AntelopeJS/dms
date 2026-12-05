@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type App, createApp, defineComponent, h, shallowRef } from "vue";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
-import { draftFileUrl } from "../layers/dms-ui/app/build/utils/designSystem";
+import { draftFileUrl } from "../layers/dms-ui/app/entries/utils/designSystem";
 
 const POLICY = 'meta[http-equiv="Content-Security-Policy"]';
 /** What a block's value could name that is not the site's own API: another host, another path of this one. */

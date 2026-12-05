@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, shallowRef, type App } from "vue";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
-import { applyDraftLogo } from "../layers/dms-ui/app/build/composables/block-preview/previewVariables";
+import { applyDraftLogo } from "../layers/dms-ui/app/entries/composables/block-preview/previewVariables";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   MAX_PREVIEW_VARIABLE_LENGTH,
