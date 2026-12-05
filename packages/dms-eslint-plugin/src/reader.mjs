@@ -2,9 +2,9 @@ import {
   classDebt,
   colourValueDebt,
   declarationDebts,
-  ringHaloDebts,
   unknownVariableDebt,
 } from "./debt.mjs";
+import { ringHaloDebts } from "./ring-halos.mjs";
 import { parseStyleText } from "./declarations.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
 import { variableReferences } from "./values.mjs";

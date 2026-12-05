@@ -68,9 +68,6 @@ const OVERLAY_ROOT = /^(?:from|via|to)$/;
 const TYPE_HINT = /^([a-z-]+):(.*)$/s;
 const VAR_ONLY = /^var\((--[\w-]+)\)$/;
 const HALO = /^(inset )?0 0 0 (\d+)px(?: (.+))?$/;
-const RING_WIDTH = /^ring-(?:(\d+)|\[(\d+(?:\.\d+)?)px\])$/;
-const TRANSLUCENT_RING =
-  /^ring-(?!offset-)(?!\d+\/)(?!\[\d+(?:\.\d+)?px\]\/)\S+\/(?!100$)\S+$/;
 const NO_SHADOW = /^(?:inset )?0(?:px)? 0(?:px)? 0(?:px)? 0(?:px)?(?: .+)?$/;
 const KEYWORDS = new Set([
   "currentcolor",
@@ -96,7 +93,7 @@ const declarationDebtCache = new Map();
  * @param {Within} [within] Where in the declaration's value the debt sits, when it is a part of it.
  * @returns {Debt} The debt.
  */
-function debt(rule, message, within) {
+export function debt(rule, message, within) {
   return within ? { rule, message, within } : { rule, message };
 }
 
@@ -239,7 +236,7 @@ function spacingDebt(subject, root, value) {
  * @param {number} width A halo's width in pixels.
  * @returns {string} The name of the halo step nearest to `width`, the wider one on a tie.
  */
-function haloStepOf(width) {
+export function haloStepOf(width) {
   let nearest = HALO_STEPS[0];
   for (const step of HALO_STEPS)
     if (Math.abs(step.width - width) <= Math.abs(nearest.width - width))
@@ -350,7 +347,7 @@ function propertyDebt(subject, property, value) {
  * @param {string} token
  * @returns {ClassParts} The parts of `token`.
  */
-function partsOf(token) {
+export function partsOf(token) {
   let depth = 0;
   let cut = 0;
   for (let index = 0; index < token.length; index++) {
@@ -509,56 +506,6 @@ function findClassDebt(token) {
 export function classDebt(token) {
   if (!classDebts.has(token)) classDebts.set(token, findClassDebt(token));
   return classDebts.get(token);
-}
-
-/**
- * @param {string} utility
- * @returns {number | undefined} The width in pixels of a ring width class such as `ring-3` or `ring-[3px]`.
- */
-function ringWidthOf(utility) {
-  const width = RING_WIDTH.exec(utility);
-  return width ? Number(width[1] ?? width[2]) : undefined;
-}
-
-/**
- * A ring of a halo step's width or more, in a translucent colour and with no
- * offset, draws a halo: the classes of one string that write it, each
- * reported on its width class.
- *
- * @param {readonly string[]} tokens The classes of one string, in order.
- * @returns {{ index: number, found: Debt }[]} The debt of each width class, by its index in `tokens`.
- */
-export function ringHaloDebts(tokens) {
-  const read = tokens.map((token) => ({ token, parts: partsOf(token) }));
-  if (read.some(({ parts }) => parts.utility.startsWith("ring-offset-")))
-    return [];
-  const variants = (/** @type {ClassParts} */ parts) =>
-    parts.prefix.replace(/!$/, "");
-  const colours = read.filter(({ parts }) =>
-    TRANSLUCENT_RING.test(parts.utility),
-  );
-  return read.flatMap(({ token, parts }, index) => {
-    const width = ringWidthOf(parts.utility);
-    if (width === undefined || width < HALO_STEPS[0].width) return [];
-    const colour = colours.find(
-      (candidate) =>
-        !variants(candidate.parts) ||
-        !variants(parts) ||
-        variants(candidate.parts) === variants(parts),
-    );
-    if (!colour) return [];
-    const subject = classSubject(token, parts);
-    const step = haloStepOf(width);
-    return [
-      {
-        index,
-        found: debt(
-          "no-raw-shadow",
-          `Use ${subject.haloStep(step)} instead of '${token}' with '${colour.token}': ${subject.haloStepReason(step)}.`,
-        ),
-      },
-    ];
-  });
 }
 
 /**
