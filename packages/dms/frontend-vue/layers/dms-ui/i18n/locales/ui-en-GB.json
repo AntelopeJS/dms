@@ -1282,8 +1282,6 @@
         "compositions_empty": "No composition yet.",
         "compositions_hint": "A named composition groups registry atoms, with its props, and every place that uses it follows it. Convert a custom section in Pages, or ask the agent, to make one.",
         "composition_used": "Not used | Used in 1 place | Used in {count} places",
-        "composition_also_in": "Also in {mockups}",
-        "composition_more_mockups": "+{count} more mockup | +{count} more mockups",
         "composition_other_mockup": "In the {mockup} mockup · 1 place | In the {mockup} mockup · {count} places",
         "composition_props": "Props",
         "composition_no_props": "Takes no prop: every place draws it the same.",

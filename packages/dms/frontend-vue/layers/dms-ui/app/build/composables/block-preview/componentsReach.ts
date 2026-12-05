@@ -1,8 +1,8 @@
-import { atomMarks, markedAtoms } from "../../atoms/marker";
+import { type AtomMark, atomMarks, markedAtoms } from "../../atoms/marker";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import { canvasAtomOf } from "../../utils/canvasAtoms";
 import { type CardReach, unitReach } from "../../utils/canvasReach";
-import { cardById } from "../../utils/designComposition";
+import { cardById, compositionOfCard } from "../../utils/designComposition";
 import { type AtomName, atomKey } from "../../utils/designComponents";
 
 /** Whether a change would reach an atom's variant: the predicate a hovered "Apply to" choice is. */
@@ -58,9 +58,6 @@ interface CardFound {
   found: HTMLElement[];
 }
 
-/** The named compositions of the project's card: each is reached whole, as a card of its own, never by a pad around one of its atoms. */
-export const COMPOSITION_UNITS = "[data-dms-project-composition]";
-
 function unitsReach(
   body: HTMLElement,
   units: readonly HTMLElement[],
@@ -91,14 +88,6 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
       return !!sample && test(sample.atom, sample.variant);
     });
   }
-  const compositions = [
-    ...card.querySelectorAll<HTMLElement>(COMPOSITION_UNITS),
-  ];
-  if (compositions.length) {
-    return unitsReach(body, compositions, (unit) =>
-      markedAtoms(unit).some((element) => isReachedInstance(element, test)),
-    );
-  }
   const found = markedAtoms(body).filter(
     (element): element is HTMLElement =>
       element instanceof HTMLElement && isReachedInstance(element, test),
@@ -110,13 +99,36 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   return { reach: pads.length ? { kind: "pads", pads } : undefined, found };
 }
 
-/** Every row of an atom card, every named composition and every instance elsewhere a change would reach, card by card. */
-export function findReach(world: HTMLElement, test: ReachTest): CanvasReach {
+/** Whether a change reaches one of `marks`. */
+const marksReached = (marks: readonly AtomMark[], test: ReachTest): boolean =>
+  marks.some((mark) => {
+    const found = canvasAtomOf(mark);
+    return found !== undefined && test(found.atom, found.variant);
+  });
+
+/**
+ * Every row of an atom card and every instance elsewhere a change would
+ * reach, card by card. A named composition's card is reached whole when one
+ * of its `marksOf` is, drawn or not.
+ */
+export function findReach(
+  world: HTMLElement,
+  test: ReachTest,
+  marksOf: (composition: string) => readonly AtomMark[],
+): CanvasReach {
   const rects: PreviewRect[] = [];
   const cards = new Map<string, CardReach>();
   for (const card of world.querySelectorAll<HTMLElement>(
     "[data-dms-component-card]",
   )) {
+    const id = card.dataset.dmsComponentCard ?? "";
+    const composition = compositionOfCard(id);
+    if (composition !== undefined) {
+      if (!marksReached(marksOf(composition), test)) continue;
+      cards.set(id, { kind: "card" });
+      rects.push(rectIn(card, world));
+      continue;
+    }
     const { reach, found } = reachIn(card, test);
     if (!reach) continue;
     cards.set(card.dataset.dmsComponentCard ?? "", reach);

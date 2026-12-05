@@ -6,7 +6,12 @@ import {
   type ArrowKey,
   type CanvasSpot,
 } from "../../utils/componentsCanvasWalk";
-import { cardById, type CardFrame } from "../../utils/designComposition";
+import type { AtomMark } from "../../atoms/marker";
+import {
+  cardById,
+  compositionOfCard,
+  type CardFrame,
+} from "../../utils/designComposition";
 import {
   framesBounds,
   outsideView,
@@ -22,6 +27,8 @@ import {
 } from "./componentsReach";
 import {
   hasCells,
+  selectionCard,
+  selectionOfCard,
   type ComponentsCanvas,
   type ComponentsSelection,
 } from "./useComponentsCanvas";
@@ -36,18 +43,11 @@ function fitTarget(
   world: HTMLElement,
 ): PreviewRect | undefined {
   const card = world.querySelector<HTMLElement>(
-    `[data-dms-component-card="${selection.card}"]`,
+    `[data-dms-component-card="${CSS.escape(selectionCard(selection))}"]`,
   );
   const { variant } = selection;
   if (!card) return undefined;
   const frame = rectIn(card, world);
-  const composition =
-    selection.composition &&
-    card.querySelector<HTMLElement>(
-      `[data-dms-project-composition="${CSS.escape(selection.composition)}"]`,
-    );
-  if (composition)
-    return { ...rectIn(composition, world), x: frame.x, width: frame.width };
   if (!variant || !selection.state) return frame;
   const key = atomKey(variant.atom, variant.variant);
   const row = card.querySelector<HTMLElement>(
@@ -75,6 +75,8 @@ export function useComponentsFocus(options: {
   canvas: ComponentsCanvas;
   world: Readonly<Ref<HTMLElement | null>>;
   reach: Readonly<Ref<ReachTest | undefined>>;
+  /** The atom marks of a named composition, which its card is reached by. */
+  marksOf: (composition: string) => readonly AtomMark[];
 }) {
   const { canvas, world } = options;
 
@@ -116,7 +118,8 @@ export function useComponentsFocus(options: {
       const selection = canvas.owed.value;
       const root = world.value;
       if (!selection || !root || !canvas.hasSize.value) return;
-      if (!canvas.frames.value.some((frame) => frame.id === selection.card)) {
+      const id = selectionCard(selection);
+      if (!canvas.frames.value.some((frame) => frame.id === id)) {
         return;
       }
       const target = fitTarget(selection, root);
@@ -139,7 +142,8 @@ export function useComponentsFocus(options: {
     options.reach,
     (test) => {
       const root = world.value;
-      reached.value = test && root ? findReach(root, test) : undefined;
+      reached.value =
+        test && root ? findReach(root, test, options.marksOf) : undefined;
     },
     { flush: "post" },
   );
@@ -198,6 +202,10 @@ function canvasKeys(
   cellsOf: (card: string) => CardFrame[],
 ): (event: KeyboardEvent) => boolean {
   function selectSpot(spot: CanvasSpot): void {
+    if (compositionOfCard(spot.card) !== undefined) {
+      canvas.select(selectionOfCard(spot.card));
+      return;
+    }
     const [atom, variant, state] = spot.cell?.split(":") ?? [];
     const family = cardById(spot.card)?.family;
     const sample = family?.variants.find(
@@ -215,7 +223,10 @@ function canvasKeys(
     const to = walk({
       cards: canvas.frames.value,
       cellsOf,
-      from: selection && { card: selection.card, cell: cellOf(selection) },
+      from: selection && {
+        card: selectionCard(selection),
+        cell: cellOf(selection),
+      },
       key,
     });
     if (to) selectSpot(to);

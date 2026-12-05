@@ -2,9 +2,13 @@ import { computed, ref, shallowRef, type Ref } from "vue";
 import {
   cardById,
   cardOfAtom,
+  compositionCardId,
+  compositionOfCard,
   type CardFrame,
   type ComponentCard,
 } from "../../utils/designComposition";
+import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import { framesBounds } from "../../utils/mockupOverview";
 import type { RegistryVariant, SampleState } from "../../utils/designRegistry";
 import type { AtomName } from "../../utils/designComponents";
 import { COMPONENT_NAME_PATTERN } from "../../utils/mockupComponents";
@@ -31,6 +35,20 @@ export interface ComponentsSelection {
 
 /** The card that lists the project's named compositions. */
 export const COMPOSITIONS_CARD = "compositions";
+
+/** The canvas card a selection is on: a named composition's own card, or the card it names. */
+export const selectionCard = (selection: ComponentsSelection): string =>
+  selection.composition
+    ? compositionCardId(selection.composition)
+    : selection.card;
+
+/** The selection of the canvas card `id`: a named composition's card selects that composition. */
+export function selectionOfCard(id: string): ComponentsSelection {
+  const composition = compositionOfCard(id);
+  return composition === undefined
+    ? { card: id }
+    : { card: COMPOSITIONS_CARD, composition };
+}
 
 /** The Components mode's canvas: where its cards sit, its camera, and what is selected. */
 export interface ComponentsCanvas extends CanvasCamera {
@@ -79,6 +97,51 @@ export function selectionOfKey(key: string): ComponentsSelection | undefined {
     : { card: card.id };
 }
 
+/** The least zoom the canvas opens at: compositions drawn, not name tiles. */
+export const OPENING_ZOOM = 0.5;
+
+const isProjectCard = (frame: CardFrame): boolean =>
+  compositionOfCard(frame.id) !== undefined ||
+  cardById(frame.id)?.lane === "project";
+
+/**
+ * Where the canvas opens in `room`: the first rows of the project's lane at
+ * {@link OPENING_ZOOM} or closer, with the organisms at its left edge when
+ * they fit beside the first column of compositions; none before the
+ * project's cards are measured.
+ */
+export function projectOpening(
+  frames: readonly CardFrame[],
+  room: ViewportRoom,
+  padding: number,
+): PreviewRect | undefined {
+  const projectFrames = frames.filter(isProjectCard);
+  const project = framesBounds(projectFrames);
+  if (!project) return undefined;
+  const organisms = framesBounds(
+    frames.filter((frame) => cardById(frame.id)?.lane === "organism"),
+  );
+  const shown = {
+    width: Math.max(1, room.width - padding * 2),
+    height: Math.max(1, room.height - padding * 2),
+  };
+  const widest = shown.width / OPENING_ZOOM;
+  const firstColumn = Math.min(
+    ...projectFrames.map((frame) => frame.rect.width),
+  );
+  const x =
+    organisms && project.x + firstColumn - organisms.x <= widest
+      ? organisms.x
+      : project.x;
+  const width = Math.min(project.x + project.width - x, widest);
+  return {
+    x,
+    y: Math.min(project.y, organisms?.y ?? project.y),
+    width,
+    height: (width * shown.height) / shown.width,
+  };
+}
+
 /** Whether a card draws its variants as cells the keyboard walks: an atom's card. */
 export const hasCells = (card: ComponentCard | undefined): boolean =>
   card?.lane === "atom" && !!card.family;
@@ -124,6 +187,7 @@ export function useComponentsCanvas(options: {
     frames,
     fitPadding: computed(() => FIT_PADDING_PX),
     revealPadding: FOCUS_PADDING_PX,
+    opening: (room) => projectOpening(frames.value, room, FIT_PADDING_PX),
   });
   const selected = ref<ComponentsSelection>();
   const owed = ref<ComponentsSelection>();

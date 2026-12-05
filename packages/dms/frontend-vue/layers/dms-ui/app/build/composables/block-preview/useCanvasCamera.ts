@@ -69,6 +69,8 @@ interface CanvasCameraOptions {
   fitPadding: Readonly<Ref<number>>;
   /** The room kept around a frame a reveal or a focus shows. */
   revealPadding: number;
+  /** What the camera shows when the canvas first opens, never past 100%, in place of every frame; none shows every frame. */
+  opening?: (room: ViewportRoom) => PreviewRect | undefined;
 }
 
 function between(
@@ -189,6 +191,10 @@ export function useCanvasCamera(
     `dms.mockup.${options.canvas}.fitted:${options.mockup}`,
     () => true,
   );
+  const isOpening = useDmsState<boolean>(
+    `dms.mockup.${options.canvas}.opening:${options.mockup}`,
+    () => true,
+  );
   const isMoving = ref(false);
   const rest = useTimeoutFn(
     () => {
@@ -204,13 +210,23 @@ export function useCanvasCamera(
     return fitCamera(bounds, viewport.room(), fitPadding.value);
   }
 
+  function opened(): OverviewCamera | undefined {
+    const rect = isOpening.value
+      ? options.opening?.(viewport.room())
+      : undefined;
+    if (!rect || !viewport.hasSize.value) return undefined;
+    return fitCamera(rect, viewport.room(), fitPadding.value, 1);
+  }
+
   watch([isOpen, viewport.hasSize, () => framesBounds(frames.value)], () => {
-    const next = isFitted.value && isOpen.value ? fitted() : undefined;
+    const next =
+      isFitted.value && isOpen.value ? (opened() ?? fitted()) : undefined;
     if (next) jump(next);
   });
 
   function moved(next: OverviewCamera, isEased = false): void {
     isFitted.value = false;
+    isOpening.value = false;
     isMoving.value = true;
     rest.start();
     if (isEased) ease(next);
@@ -262,6 +278,7 @@ export function useCanvasCamera(
       if (!next) return;
       ease(next);
       isFitted.value = true;
+      isOpening.value = false;
     },
     reveal: (id) => {
       const frame = frameOf(id);
