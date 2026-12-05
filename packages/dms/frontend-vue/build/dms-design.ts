@@ -27,7 +27,7 @@ import {
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { normalizePath, searchForWorkspaceRoot } from "vite";
-import { refuseLinksOut, servedFile } from "./dms-design-serving";
+import { refuseLinksOut, servedFile } from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
