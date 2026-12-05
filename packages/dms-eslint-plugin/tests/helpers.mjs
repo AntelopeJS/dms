@@ -69,7 +69,6 @@ export const HALO_CLASS = (step) =>
 /** @param {string} step @returns {string} Why a declaration of 3 px or more takes the halo step `step`. */
 export const HALO_TOKEN = (step) =>
   `a halo is the --${haloName(step)} token, drawn in the current colour: set color to the halo's colour`;
-/** @param {string} step @returns {string} The name of the halo step `step`. */
 export const haloName = (step) =>
   step === "base" ? "shadow-halo" : `shadow-halo-${step}`;
 export const SPACING =

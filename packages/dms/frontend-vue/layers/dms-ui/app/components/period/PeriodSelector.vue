@@ -154,7 +154,6 @@ const {
   triggerAppearance,
 } = usePeriodSelectorRangeLabels(presentation, presetPresentation);
 const OPEN_TRIGGER_CLASS = "ring-primary text-primary shadow-halo-sm";
-/** The ink the closed preset trigger draws its label and its icon in, which the open trigger's primary text color would otherwise repaint. */
 const PRESET_INK_CLASS = "text-highlighted";
 /** A preset row: auto-width in the scrolling strip, full width in the column, and the same tint under the pointer when it is the draft's. */
 const presetRowClass = (preset: PeriodPreset) => [

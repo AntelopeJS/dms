@@ -5,7 +5,6 @@ import appConfig from "../layers/dms-layout/app/app.config";
 
 const tv = createTV(appConfig.ui.tv);
 
-/** The shadows the DMS default adds to Tailwind's own scale, each a class. */
 function namedShadows(): string[] {
   const dms = dmsDefaultDesign();
   const { tailwindTheme } = compileDesign(dms.sources, dms);

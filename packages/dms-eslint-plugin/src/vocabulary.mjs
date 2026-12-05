@@ -174,8 +174,7 @@ export const WHITE_AND_BLACK_TOKENS = {
 /**
  * The halo steps of the DMS default, by ascending width in pixels. A step
  * names both its class and its variable, `--shadow-halo` for the class
- * `shadow-halo`. The plugin imports no other package of the workspace, so
- * a test keeps this table equal to the halo tokens of `@antelopejs/dms-design`.
+ * `shadow-halo`.
  *
  * @type {readonly { name: string, width: number }[]}
  */

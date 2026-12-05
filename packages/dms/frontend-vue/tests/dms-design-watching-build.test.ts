@@ -13,17 +13,14 @@ import {
 const SOURCE =
   'import resolved from "virtual:dms-design/resolved";\nexport const bg = resolved.light["--ui-bg"];\n';
 
-/** What `--ui-bg` is while the project has no `design/`. */
 const DEFAULT_BG = "#ffffff";
 
-/** How long the builds may take to write what a change leads to: the change repeats each second, as the watcher may start after it first ran. */
 const REBUILD = { timeout: 15_000, interval: 1_000 };
 
 const paint = (hex: string) => () => design({ ui: { bg: color(hex) } });
 const removeDesign = () =>
   rmSync(join(dirs.project, "design"), { recursive: true, force: true });
 
-/** The `--ui-bg` of the code the builds wrote last. */
 const background = (email: { code(): string | undefined }) =>
   /"--ui-bg":\s*"(#[0-9a-f]{6})"/u.exec(email.code() ?? "")?.[1];
 

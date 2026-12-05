@@ -11,7 +11,6 @@ const SIZE_VARIABLE = "font: 600 var(--text-sm)/1.5 Inter";
 const BOTH_VARIABLES = `font: ${WEIGHT_VARIABLE} var(--text-sm)/var(--leading-normal) Inter`;
 const WEIGHT_AND_SIZE_VARIABLES = `font: ${WEIGHT_VARIABLE} var(--text-sm)/1.5 Inter`;
 
-/** The messages a `font` shorthand with a variable weight reports for its off-scale size and line height. */
 const offScale = (declaration) => ({
   text: `Use var(--text-3xs) for 9.5px in '${declaration}': ${TEXT}.`,
   leading: `Use var(--leading-normal) for 1.5 in '${declaration}': ${TYPE}.`,

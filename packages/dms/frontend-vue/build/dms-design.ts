@@ -323,18 +323,11 @@ interface FolderWatch {
  * The watch of a `directory` for a watching build, one that does not exist yet
  * included.
  *
- * The watcher of the build cannot do it alone: rolldown watches a path only if
- * it exists when a build ends, and Rollup's chokidar loses a folder it watched
- * once it is deleted. So while `directory` is missing, the build also watches
- * a marker file, which the creation of `directory` writes. The marker sits in
- * a folder of its own in the system's temporary folder, as Vite keeps its
- * cache folder out of Rollup's watch.
- *
- * That creation is seen by watching the parent folder of `directory` alone,
- * not what lies below its entries, so a `node_modules` next to `directory`
- * costs nothing. The first change that leaves `directory` in place writes the
- * marker and ends that watch. A failure of the watch or the write goes to the
- * logger of the build and ends it too.
+ * While `directory` is missing, the build also watches a marker file in a
+ * folder of its own in the system's temporary folder. A watch of the parent
+ * folder of `directory` writes the marker once `directory` appears, and ends.
+ * A failure of the watch or the write goes to the logger of the build as a
+ * warning and ends that watch too.
  */
 function folderWatch(directory: string): FolderWatch {
   let marker: string | undefined;

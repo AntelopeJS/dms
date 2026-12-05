@@ -324,7 +324,6 @@ await test("the public contract of the DMS default is these variables, generated
   }
 });
 
-/** The halo scale of the DMS default: each step's width in pixels. */
 const HALO_WIDTHS = {
   "--shadow-halo-sm": 3,
   "--shadow-halo": 4,
