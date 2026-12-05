@@ -76,6 +76,8 @@ const ProbeSchema = z.object({
   dataBlocks: z.array(
     z.object({ path: z.string(), type: z.string(), state: z.string() }),
   ),
+  /** How many elements mark their value as sample data with `data-fixture`. */
+  fixtures: z.number(),
 });
 
 /** What the page shows once it has settled. */
@@ -171,6 +173,7 @@ function probeInPage(): PageProbe {
         state: element.getAttribute("data-dms-block-state") ?? "",
       }),
     ),
+    fixtures: document.querySelectorAll("[data-fixture]").length,
   };
 }
 

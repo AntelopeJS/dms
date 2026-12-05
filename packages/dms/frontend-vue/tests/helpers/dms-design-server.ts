@@ -99,6 +99,10 @@ const resolvedModule = z.object({
     dark: z.record(z.string(), z.string()),
   }),
 });
+const publicVocabulary = z.strictObject({
+  variables: z.array(z.string()),
+  aliases: z.record(z.string(), z.string()),
+});
 const hmrMessage = z.object({
   type: z.string(),
   event: z.string().optional(),
@@ -117,8 +121,9 @@ export function writeJson(path: string, value: Json): void {
   write(path, JSON.stringify(value));
 }
 
-export function color(hex: string): Json {
+export function color(hex: string, extensions?: JsonObject): Json {
   return {
+    ...(extensions && { $extensions: extensions }),
     $type: "color",
     $value: {
       colorSpace: "srgb",
@@ -192,6 +197,17 @@ export async function loadResolved(server: ViteDevServer) {
     "virtual:dms-design/resolved",
   );
   return resolvedModule.parse(module).default;
+}
+
+export async function loadPublic(server: ViteDevServer) {
+  const result = await server.environments.client.transformRequest(
+    "virtual:dms-design/public",
+  );
+  const code = result?.code ?? "";
+  const exported: unknown = JSON.parse(
+    code.slice(code.indexOf("{"), code.lastIndexOf("}") + 1),
+  );
+  return publicVocabulary.parse(exported);
 }
 
 /**

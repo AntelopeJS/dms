@@ -373,6 +373,7 @@ export async function renderAtViewport(
       width: viewport.width,
       height: viewport.height,
       blocks: renderedBlocks(expected, probe),
+      fixtures: probe.fixtures,
       layout: {
         horizontalOverflow:
           probe.documentWidth > probe.viewportWidth + EDGE_TOLERANCE_PX,

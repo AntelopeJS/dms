@@ -3,8 +3,12 @@ import { z } from "zod";
 import type { CompositionDefinitions } from "../utils/named-compositions";
 import { COMPOSITION_TYPE } from "./compositions";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
-import { type LinkScope, sketchLinks } from "./page-links";
-import { compileSketch, SKETCH_TYPE, sketchComponentSchema } from "./sketch";
+import {
+  compileSketch,
+  SKETCH_TYPE,
+  type SketchScope,
+  sketchComponentSchema,
+} from "./sketch";
 
 /** The reusable component a sketch became (see {@link sketchFingerprint}). */
 export type SketchComponentLink = z.infer<typeof sketchComponentSchema>;
@@ -73,14 +77,14 @@ function warnOfSketchLink(
 export function compileSketchNode(
   node: MockupNode,
   pointer: string,
-  scope: LinkScope & {
+  scope: {
     definitions: CompositionDefinitions;
-    issues: MockupIssue[];
     warnings: MockupIssue[];
   },
+  sketch: SketchScope,
 ): MockupNode {
   warnOfSketchLink(node, pointer, scope);
-  return compileSketch(node, pointer, scope.issues, sketchLinks(scope));
+  return compileSketch(node, pointer, sketch);
 }
 
 /**

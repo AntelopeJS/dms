@@ -46,6 +46,8 @@ export interface ViewportRender {
   width: number;
   height: number;
   blocks: RenderedBlock[];
+  /** Values the page shows marked as sample data (`data-fixture`), which a built page replaces with real data. */
+  fixtures: number;
   layout: {
     /** The document is wider than the viewport: the page scrolls sideways. */
     horizontalOverflow: boolean;

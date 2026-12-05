@@ -186,7 +186,7 @@
                 "caption": "Delivery journey: no DMS block draws a horizontal timeline",
                 "height": 160,
                 "html": "<ol class=\"steps\"><li class=\"done\">Ordered</li><li class=\"done\">Packed</li><li class=\"now\">In transit</li><li>Delivered</li></ol>",
-                "css": ".steps{display:flex;gap:12px;list-style:none;margin:0;padding:24px}.steps li{flex:1;padding:12px;border-radius:var(--sketch-radius);background:var(--sketch-surface-muted);color:var(--sketch-text-muted)}.steps .done{color:var(--sketch-success)}.steps .now{background:var(--sketch-accent-fill);color:var(--sketch-text-strong)}"
+                "css": ".steps{display:flex;gap:12px;list-style:none;margin:0;padding:24px}.steps li{flex:1;padding:12px;border-radius:var(--dms-radius-card);background:var(--dms-bg-muted);color:var(--ui-text-muted)}.steps .done{color:var(--ui-success)}.steps .now{background:var(--dms-accent-fill);color:var(--ui-text-highlighted)}"
               }
             }
           ]

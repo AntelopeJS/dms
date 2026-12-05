@@ -40,11 +40,22 @@ export function writeRadius(root, rem) {
 }
 
 /**
- * @param {string} root
+ * A DTCG colour token of `hex`.
+ *
  * @param {string} hex
- * @param {string} [token]
  */
-export function writeLightToken(root, hex, token = "bg") {
+export function colorToken(hex) {
+  const components = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
+  return { $type: "color", $value: { colorSpace: "srgb", components, hex } };
+}
+
+/**
+ * Writes a `design/` whose light mode holds `tokens` and nothing else.
+ *
+ * @param {string} root
+ * @param {Record<string, unknown>} tokens
+ */
+export function writeLightTokens(root, tokens) {
   /** @param {string} path @param {unknown} value */
   const write = (path, value) => {
     const file = join(root, "design", path);
@@ -62,10 +73,16 @@ export function writeLightToken(root, hex, token = "bg") {
     },
     resolutionOrder: [{ $ref: "#/modifiers/theme" }],
   });
-  const components = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
-  write("tokens/light.tokens.json", {
-    ui: { [token]: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
-  });
+  write("tokens/light.tokens.json", tokens);
+}
+
+/**
+ * @param {string} root
+ * @param {string} hex
+ * @param {string} [token]
+ */
+export function writeLightToken(root, hex, token = "bg") {
+  writeLightTokens(root, { ui: { [token]: colorToken(hex) } });
 }
 
 /**
