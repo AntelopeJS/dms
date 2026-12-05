@@ -42,15 +42,18 @@ describe("the box of a UButton", () => {
     },
   );
 
-  it("sizes an icon-only ghost button by the caller's padding alone, with no undo class (fails when the theme keeps a height or width the caller's p-* does not replace)", async () => {
-    const classes = await buttonClasses({
-      variant: "ghost",
-      ...iconOnly,
-      class: "rounded p-0.5",
-    });
-    expect(classes.filter((name) => /^(?:p[xy]?-|h-|w-)/.test(name))).toEqual([
-      "p-0.5",
-    ]);
+  it("sizes an icon-only ghost button of any size by the caller's padding alone, with no undo class (fails when the theme keeps a height, a width or a side padding the caller's p-* does not replace)", async () => {
+    for (const size of SIZES) {
+      const classes = await buttonClasses({
+        variant: "ghost",
+        size,
+        ...iconOnly,
+        class: "rounded p-0.5",
+      });
+      expect(
+        classes.filter((name) => /^(?:p[xytblrse]?-|h-|w-|size-)/.test(name)),
+      ).toEqual(["p-0.5"]);
+    }
   });
 
   it.each(["solid", "outline", "soft", "subtle"])(

@@ -58,36 +58,60 @@ const BUTTON_BOX_COMPOUNDS = [
 ];
 
 /**
- * A ghost button has no fixed height, width or press scale: its padding
- * rebuilds the boxed heights around one line of its text, or around its icon
- * when it has no label, so a caller's own padding or height sizes it.
+ * The padding that rebuilds each boxed height on a ghost button: around one
+ * line of its text, around a label of at least 20px in a square (a page
+ * number), and around the size's icon in an icon-only square, split unevenly
+ * where the icon's size is odd.
  */
-const BUTTON_GHOST_COMPOUNDS = [
-  { size: "xs", variant: "ghost", class: "py-1" },
-  { size: "sm", variant: "ghost", class: "py-1.5" },
-  { size: "md", variant: "ghost", class: "py-1.5" },
-  { size: "lg", variant: "ghost", class: "py-2" },
-  { size: "xl", variant: "ghost", class: "py-2.5" },
+const GHOST_PADDING = [
+  { size: "xs", text: "py-1", label: "px-0.5 py-1 leading-4", icon: "p-1.25" },
   {
-    size: "xs",
-    square: true,
-    variant: "ghost",
-    class: "p-1.25 justify-center",
+    size: "sm",
+    text: "py-1.5",
+    label: "px-1 py-1.5 leading-4",
+    icon: "ps-1.5 pe-1.75 pt-1.5 pb-1.75",
   },
-  { size: "sm", square: true, variant: "ghost", class: "p-1.5 justify-center" },
-  { size: "md", square: true, variant: "ghost", class: "p-2 justify-center" },
+  { size: "md", text: "py-1.5", label: "px-1.5 py-1.5 leading-5", icon: "p-2" },
   {
     size: "lg",
-    square: true,
-    variant: "ghost",
-    class: "p-2.25 justify-center",
+    text: "py-2",
+    label: "px-2 py-2 leading-5",
+    icon: "ps-2.25 pe-2.5 pt-2.25 pb-2.5",
   },
   {
     size: "xl",
-    square: true,
-    variant: "ghost",
-    class: "p-2.75 justify-center",
+    text: "py-2.5",
+    label: "px-2.5 py-2.5 leading-5",
+    icon: "p-2.75",
   },
+];
+
+/**
+ * A ghost button has no fixed height, width or press scale: its padding
+ * gives it the boxed heights, so a caller's own padding or height sizes it.
+ */
+const BUTTON_GHOST_COMPOUNDS = [
+  { variant: "ghost", square: true, class: "justify-center" },
+  ...GHOST_PADDING.flatMap(({ size, text, label, icon }) => [
+    { size, variant: "ghost", square: false, class: text },
+    {
+      size,
+      variant: "ghost",
+      square: true,
+      leading: false,
+      trailing: false,
+      class: label,
+    },
+    { size, variant: "ghost", square: true, leading: true, class: icon },
+    {
+      size,
+      variant: "ghost",
+      square: true,
+      leading: false,
+      trailing: true,
+      class: icon,
+    },
+  ]),
 ];
 
 const buttonTheme = {

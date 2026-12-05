@@ -79,7 +79,7 @@ const hasItems = computed(() => groupedItems.value.length > 1);
         icon="i-ph-lightning-light"
         variant="ghost"
         color="neutral"
-        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted"
+        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted size-8 p-0"
         :aria-label="$t('quickActions.title')"
         :ui="{ leadingIcon: 'size-[18px]' }"
       />
