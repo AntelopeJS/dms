@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends Data">
 import { computed } from "vue";
 import { FlexRender } from "@tanstack/vue-table";
+import ULink from "@nuxt/ui/components/Link.vue";
 import { normalizeActionConfig } from "#dms-core/app/utils/row-action-rule-evaluator";
 import TableEmpty from "./TableEmpty.vue";
 import type { Data } from "./Table.types";
@@ -58,8 +59,8 @@ const emptyStates = computed(() => props.context.emptyStates);
         >
           <div :class="uiTable.groupHeader()">
             <component
-              :is="grouping.collapsible ? 'button' : 'span'"
-              :type="grouping.collapsible ? 'button' : undefined"
+              :is="grouping.collapsible ? ULink : 'span'"
+              v-bind="grouping.collapsible ? { raw: true } : {}"
               :aria-expanded="
                 grouping.collapsible
                   ? !collapsedGroups.includes(key!)

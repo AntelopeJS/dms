@@ -6,6 +6,7 @@ import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { onMounted, ref, useTemplateRef } from "vue";
 import { useResizeObserver } from "@vueuse/core";
 import { tv } from "tailwind-variants";
+import ULink from "@nuxt/ui/components/Link.vue";
 import { toneTextClass, uiColorVar } from "../../utils/tone";
 import { safeLinkTarget } from "../../utils/link";
 import { publicComponent } from "../../registry/publicComponent";
@@ -155,10 +156,10 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     @scroll.passive="syncFades"
   >
     <component
-      :is="link ? DmsAutoLink : 'button'"
+      :is="link ? DmsAutoLink : ULink"
       v-for="{ tab, link } in renderedTabs"
       :key="tab.id"
-      v-bind="link ? { to: link } : { type: 'button' }"
+      v-bind="link ? { to: link } : { raw: true }"
       :class="
         ui.tab({
           active: isActive(tab),
