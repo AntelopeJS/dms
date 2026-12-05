@@ -1,10 +1,49 @@
 // @vitest-environment jsdom
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { compile } from "tailwindcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, type App } from "vue";
 import GridTable from "../layers/dms-ui/app/components/grid-table/GridTable.vue";
 import { defined } from "./helpers/defined";
 
 let app: App | undefined;
+const require = createRequire(import.meta.url);
+
+/**
+ * Compiles the Tailwind classes of `elements` into a stylesheet on the
+ * document, each class renamed to a plain alias on the elements and in the
+ * rules, since jsdom matches no escaped Tailwind selector.
+ */
+async function applyTailwind(elements: Element[]): Promise<void> {
+  const compiler = await compile(
+    '@import "tailwindcss/theme.css"; @import "tailwindcss/utilities.css";',
+    {
+      base: process.cwd(),
+      loadStylesheet: async (id: string, base: string) => {
+        const path = require.resolve(id);
+        return { path, base, content: await readFile(path, "utf8") };
+      },
+    },
+  );
+  const classes = [
+    ...new Set(elements.flatMap((element) => [...element.classList])),
+  ];
+  let css = compiler.build(classes);
+  classes.forEach((name, index) => {
+    css = css.replaceAll(
+      `.${name.replaceAll(/[^\w-]/g, (char) => `\\${char}`)}`,
+      `.tw${index}`,
+    );
+    for (const element of elements) {
+      if (element.classList.contains(name))
+        element.classList.replace(name, `tw${index}`);
+    }
+  });
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.append(style);
+}
 
 interface RowProps {
   "data-asset-id"?: string;
@@ -29,15 +68,19 @@ interface GridMount {
   table?: TableProps;
   row?: RowProps;
   thead?: boolean;
+  thClass?: string;
 }
 
-function mount({ table = {}, row = {}, thead = false }: GridMount) {
+function mount({ table = {}, row = {}, thead = false, thClass }: GridMount) {
   const host = document.createElement("div");
+  document.body.append(host);
   app = createApp(
     defineComponent({
       setup: () => () =>
         h(GridTable, table, {
-          thead: thead ? () => h("tr", [h("th", "Name")]) : undefined,
+          thead: thead
+            ? () => h("tr", [h("th", { class: thClass }, "Name")])
+            : undefined,
           tbody: () => h("tr", row, [h("td", "photo.png")]),
         }),
     }),
@@ -53,6 +96,8 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   app = undefined;
+  document.body.replaceChildren();
+  document.head.replaceChildren();
   vi.unstubAllGlobals();
 });
 
@@ -133,6 +178,15 @@ describe("DmsGridTable", () => {
     expect(table.classList.contains("w-full")).toBe(false);
     expect(table.classList.contains("text-sm")).toBe(true);
     expect(table.classList.contains("text-md")).toBe(false);
+  });
+
+  it("lets a caller's alignment and weight on a header cell win over its own", async () => {
+    const host = mount({ thead: true, thClass: "text-end font-normal" });
+    const th = defined(host.querySelector("th"));
+    await applyTailwind([defined(host.querySelector("thead")), th]);
+
+    expect(getComputedStyle(th).textAlign).toBe("end");
+    expect(getComputedStyle(th).fontWeight).toBe("var(--font-weight-normal)");
   });
 
   it("styles its head and body through ui.gridTable", () => {
