@@ -1,7 +1,7 @@
 import tsParser from "@typescript-eslint/parser";
 import { RuleTester } from "eslint";
 import vueParser from "vue-eslint-parser";
-import dms from "./eslint-plugin.mjs";
+import dms from "../src/index.mjs";
 
 /**
  * @typedef {import("eslint").RuleTester.ValidTestCase} ValidCase

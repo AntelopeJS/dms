@@ -10,6 +10,7 @@ A pnpm workspace of published packages. The root holds the tool configs, the CI 
 | `packages/dms/frontend-vue`   | The Vue layer. ESLint and Prettier own it, not oxlint and oxfmt               |
 | `packages/interface-dms`      | `@antelopejs/interface-dms`, the public contracts every module imports         |
 | `packages/dms-design`         | `@antelopejs/dms-design`, the design system format and its compiler, which imports no other package of the workspace |
+| `packages/dms-eslint-plugin`  | `@antelopejs/dms-eslint-plugin`, the design-system lint, which imports no other package of the workspace and has no runtime dependency |
 
 Run a package script from its own directory: `pnpm --dir packages/dms <script>`.
 

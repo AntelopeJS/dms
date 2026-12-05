@@ -40,6 +40,7 @@
 const areas = [
   require("./.dependency-cruiser/backend.cjs"),
   require("./.dependency-cruiser/dms-design.cjs"),
+  require("./.dependency-cruiser/dms-eslint-plugin.cjs"),
   require("./.dependency-cruiser/frontend.cjs"),
   require("./.dependency-cruiser/interface-dms.cjs"),
   require("./.dependency-cruiser/playground.cjs"),

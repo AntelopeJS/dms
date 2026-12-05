@@ -66,6 +66,10 @@ const STEPS = [
     command: "pnpm --dir packages/dms-design test",
   },
   {
+    when: (selected) => selected.has("dms-eslint-plugin"),
+    command: "pnpm --dir packages/dms-eslint-plugin test",
+  },
+  {
     when: (selected) =>
       selected.has("playground") &&
       !selected.has("dms") &&

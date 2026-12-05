@@ -6,7 +6,7 @@ import { antelopeNuxtConfig } from "@antelopejs/tooling-configs/eslint";
 import tsParser from "@typescript-eslint/parser";
 import { ESLint, Linter } from "eslint";
 import vueParser from "vue-eslint-parser";
-import dms from "./eslint-plugin.mjs";
+import dms from "../src/index.mjs";
 
 const VUE_OPTIONS = {
   parser: vueParser,

@@ -33,6 +33,7 @@ jobs:
         packages/dms/docs
         packages/dms-design/README.md
         packages/dms-design/docs
+        packages/dms-eslint-plugin/README.md
         packages/interface-dms/README.md
         packages/interface-dms/docs
         packages/interface-dms-builder/README.md

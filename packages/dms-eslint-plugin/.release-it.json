@@ -1,0 +1,19 @@
+{
+  "git": {
+    "commitMessage": "chore(release): @antelopejs/dms-eslint-plugin v${version}",
+    "tagName": "dms-eslint-plugin-v${version}",
+    "requireCommits": true
+  },
+  "github": {
+    "release": true,
+    "releaseName": "@antelopejs/dms-eslint-plugin v${version}"
+  },
+  "plugins": {
+    "release-it-changelogen": {
+      "disableVersion": true
+    }
+  },
+  "npm": {
+    "skipChecks": true
+  }
+}

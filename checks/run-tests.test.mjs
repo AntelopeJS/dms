@@ -11,13 +11,21 @@ await test("every package runs every step, the backend checks before the playgro
   assert.equal(commands[0], "pnpm --dir packages/dms check:backend");
   assert.ok(commands.indexOf(PLAYGROUND) > 0);
   assert.equal(commands.includes(BUILD_INTERFACE), false);
-  assert.equal(commands.length, 8);
+  assert.equal(commands.length, 9);
 });
 
 await test("a dms-design selection runs that package's tests; a runner without the step leaves the design compiler untested", () => {
   assert.ok(
     testCommands(["dms-design"]).includes(
       "pnpm --dir packages/dms-design test",
+    ),
+  );
+});
+
+await test("a dms-eslint-plugin selection runs that package's tests; a runner without the step leaves the lint rules untested", () => {
+  assert.ok(
+    testCommands(["dms-eslint-plugin"]).includes(
+      "pnpm --dir packages/dms-eslint-plugin test",
     ),
   );
 });
