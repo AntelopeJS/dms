@@ -4,7 +4,7 @@ import {
   checkboxGroupTheme,
   switchTheme,
 } from "./choice-controls";
-import { atomClassOf, leadingMarker } from "#dms-ui/app/entries/utils/atoms";
+import { atomClassOf, leadingMarker } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { pinInputTheme } from "./pin-input";
 
 /**

@@ -1,12 +1,10 @@
 import {
   atomClassOf,
+  BADGE_UI,
   colorMarkers,
+  SOLID_FILL_COMPOUNDS,
   squareMarker,
   variantMarkers,
-} from "#dms-ui/app/entries/utils/atoms";
-import {
-  BADGE_UI,
-  SOLID_FILL_COMPOUNDS,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 
 const FILLED_VARIANTS = ["solid", "outline", "soft", "subtle", "ghost"];
