@@ -1,5 +1,10 @@
+import {
+  groupOrderSchema,
+  MAX_GROUP_ORDER_VALUES,
+} from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import type {
   FooterSummarySetting,
+  GroupOrderSetting,
   OpWarning,
   ResourceFieldStructure,
   ValidationIssue,
@@ -112,6 +117,44 @@ export class Check {
     }
     if (count) {
       this.need(column, "filterable");
+    }
+  }
+
+  /** What the page's registration refuses of a grouped order, before a page that would throw is written. */
+  groupOrder(
+    groupBy: string,
+    by: string | undefined,
+    order: GroupOrderSetting,
+  ): void {
+    const pointer = "/grouped/order";
+    if (by && by !== "value") {
+      this.refuse(
+        pointer,
+        `an order lists groups of one value each, and "${groupBy}" is grouped by ${by}: send \`by: "value"\` with the order`,
+      );
+      return;
+    }
+    if (order === "items") {
+      const column = this.columns.get(groupBy);
+      if (column && (column.type !== "select" || column.multiple)) {
+        this.refuse(
+          pointer,
+          `"items" follows the items of a select column that is not multiple, and "${groupBy}" is ${column.type ?? "not readable by the builder"}${column.multiple ? " (multiple)" : ""}`,
+        );
+      }
+      return;
+    }
+    const listed = groupOrderSchema.safeParse(order);
+    if (!listed.success) {
+      this.refuse(
+        pointer,
+        `an order lists 1 to ${MAX_GROUP_ORDER_VALUES} values, each a string, a number or a boolean`,
+      );
+      return;
+    }
+    const distinct = new Set(order.map((value) => JSON.stringify(value)));
+    if (distinct.size !== order.length) {
+      this.refuse(pointer, "an order lists a value twice");
     }
   }
 

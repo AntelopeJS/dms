@@ -14548,6 +14548,102 @@
             "group": "advanced"
           }
         },
+        "grouped": {
+          "type": "object",
+          "properties": {
+            "groupByField": {
+              "type": "string",
+              "description": "Sortable field the rows are grouped on.",
+              "ui": {
+                "label": "Group by",
+                "widget": "field",
+                "fieldAspect": "sortable"
+              }
+            },
+            "by": {
+              "type": "string",
+              "enum": [
+                "value",
+                "day",
+                "week"
+              ],
+              "optional": true,
+              "ui": {
+                "label": "Group by value, day or week"
+              }
+            },
+            "order": {
+              "type": "union",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "items"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "union",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "optional": true,
+              "description": "Order of the groups, with `by: \"value\"` only: \"items\" follows the items of a single select field, a list names the values in order.",
+              "ui": {
+                "label": "Group order",
+                "widget": "json"
+              }
+            },
+            "collapsible": {
+              "type": "boolean",
+              "optional": true,
+              "ui": {
+                "label": "Collapsible groups",
+                "widget": "switch"
+              }
+            },
+            "count": {
+              "type": "boolean",
+              "optional": true,
+              "ui": {
+                "label": "Count rows per group",
+                "widget": "switch"
+              }
+            },
+            "pinned": {
+              "type": "boolean",
+              "optional": true,
+              "ui": {
+                "label": "Pinned group",
+                "widget": "switch"
+              }
+            },
+            "pinnedLabel": {
+              "type": "string",
+              "optional": true,
+              "ui": {
+                "label": "Pinned group label"
+              }
+            }
+          },
+          "optional": true,
+          "ui": {
+            "label": "Grouped rows",
+            "group": "advanced"
+          }
+        },
         "card": {
           "type": "object",
           "properties": {

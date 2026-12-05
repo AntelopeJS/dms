@@ -28,6 +28,7 @@ import {
   type TableViewOptions,
   type TableViewTab,
 } from "./options";
+import { groupedSchema } from "./internal/grouped-schema";
 import { TABLE_VIEW_COMPONENT_NAME } from "./internal/options";
 import { rowActionsSchema } from "./internal/row-actions-schema";
 
@@ -474,6 +475,10 @@ export const TableViewSchema = z.object({
     },
   ),
   kanban: ui(kanbanSchema.optional(), { label: "Kanban", group: "advanced" }),
+  grouped: ui(groupedSchema.optional(), {
+    label: "Grouped rows",
+    group: "advanced",
+  }),
   card: ui(cardSchema.optional(), {
     label: "Cards",
     group: "advanced",
