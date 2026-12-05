@@ -211,12 +211,12 @@
 }
 @keyframes dms-fresh-pulse {
   0% {
-    box-shadow: 0 0 0 0 transparent;
+    outline: 0 solid transparent;
   }
   35% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dms-accent) 45%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--dms-accent) 45%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    outline: 0 solid transparent;
   }
 }

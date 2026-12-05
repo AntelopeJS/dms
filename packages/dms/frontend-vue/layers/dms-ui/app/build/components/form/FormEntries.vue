@@ -9,7 +9,6 @@ import {
   GROUP_FIELDS_CLASSES,
   entryFields,
   entryRowLayout,
-  GROUP_MEMBER_CLASSES,
 } from "../../composables/form/formLayout";
 import { combineSaveStates } from "#dms-ui/app/composables/layout/useInstantSaveHeader";
 import type { SaveStatusState } from "../../../components/save-bar/SaveStatus.vue";
@@ -23,7 +22,6 @@ interface FormEntriesProps {
 
 const props = defineProps<FormEntriesProps>();
 const context = injectFormEntryContext();
-const { processI18n } = useTranslation();
 
 const classes = computed(() => context.layoutClasses(props.inSection));
 
@@ -81,28 +79,20 @@ function saveStateOf(entry: FormFieldOrGroup): SaveStatusState {
                  own above its control, so a group can title a run of
                  labelled fields. -->
             <template v-for="field in entry.fields" :key="field.id">
-              <div
+              <DmsFieldRow
                 v-if="
                   field.component.componentName && !context.isFieldHidden(field)
                 "
-                :class="GROUP_MEMBER_CLASSES.root"
+                layout="stack"
+                spacing="list"
+                :inset="false"
+                :label="field.label"
+                :label-for="field.id"
+                :required="context.isFieldRequired(field)"
+                class="min-w-0 flex-1"
               >
-                <label
-                  v-if="field.label"
-                  :for="field.id"
-                  :class="GROUP_MEMBER_CLASSES.label"
-                >
-                  {{ processI18n(field.label) }}
-                  <span
-                    v-if="context.isFieldRequired(field)"
-                    class="text-error"
-                    aria-hidden="true"
-                  >
-                    *
-                  </span>
-                </label>
                 <DmsFormFieldControl :field class="min-w-0" />
-              </div>
+              </DmsFieldRow>
             </template>
           </div>
         </DmsFieldRow>

@@ -83,8 +83,8 @@ const theme = tv({
       },
     },
     state: {
-      live: { pillButton: "bg-success/10 text-success" },
-      paused: { pillButton: "bg-elevated text-highlighted" },
+      live: { pillButton: "bg-success/10 text-success hover:bg-success/10" },
+      paused: { pillButton: "bg-elevated text-highlighted hover:bg-elevated" },
       idle: { pillButton: "text-muted hover:text-default hover:bg-elevated" },
     },
     live: {
@@ -199,8 +199,9 @@ useLiveToggleShortcut(() => live.toggle());
       :aria-label="t('dms.live.aria_label')"
       :class="ui.pill({ class: heightClass })"
     >
-      <button
-        type="button"
+      <UButton
+        color="neutral"
+        variant="ghost"
         data-value="direct"
         :aria-pressed="live.isLive.value"
         :class="pillButton(live.isLive.value, 'live')"
@@ -208,9 +209,10 @@ useLiveToggleShortcut(() => live.toggle());
       >
         <span :class="ui.dot()" />
         {{ t("dms.live.direct") }}
-      </button>
-      <button
-        type="button"
+      </UButton>
+      <UButton
+        color="neutral"
+        variant="ghost"
         data-value="pause"
         :aria-pressed="live.isPaused.value"
         :class="pillButton(live.isPaused.value, 'paused')"
@@ -218,7 +220,7 @@ useLiveToggleShortcut(() => live.toggle());
       >
         <UIcon name="i-ph-pause-fill" :class="ui.pauseIcon()" />
         {{ t("dms.live.pause") }}
-      </button>
+      </UButton>
     </div>
     <DmsSegmentedControl
       v-else

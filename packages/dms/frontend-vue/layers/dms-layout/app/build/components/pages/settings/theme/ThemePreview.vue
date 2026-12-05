@@ -6,8 +6,18 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const L = { bg: "#ffffff", side: "#f1f1f3", bar: "#d7d8de", barD: "#b9bbc4" };
-const D = { bg: "#15151b", side: "#0a0b12", bar: "#2a2a30", barD: "#3a3b46" };
+const L = {
+  bg: "var(--color-on-media-overlay)",
+  side: "var(--ui-color-neutral-100)",
+  bar: "var(--ui-color-neutral-300)",
+  barD: "color-mix(in srgb, var(--ui-color-neutral-300), var(--ui-color-neutral-400))",
+};
+const D = {
+  bg: "var(--ui-color-neutral-900)",
+  side: "var(--ui-color-neutral-950)",
+  bar: "var(--ui-color-neutral-700)",
+  barD: "var(--ui-color-neutral-600)",
+};
 
 interface PreviewVariant {
   frame: string;
@@ -39,9 +49,9 @@ const variant = computed(
       :style="{ background: variant.side.side }"
     >
       <div class="mb-0.5 flex gap-0.75">
-        <span class="size-[5px] rounded-full bg-[#f87171]" />
-        <span class="size-[5px] rounded-full bg-[#fbbf24]" />
-        <span class="size-[5px] rounded-full bg-[#34d399]" />
+        <span class="size-[5px] rounded-full bg-(--ui-color-error-400)" />
+        <span class="size-[5px] rounded-full bg-(--ui-color-warning-400)" />
+        <span class="size-[5px] rounded-full bg-(--ui-color-success-400)" />
       </div>
       <div
         class="h-1.5 w-4/5 rounded-xs"

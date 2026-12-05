@@ -89,10 +89,15 @@ async function convert(): Promise<void> {
             )
           }}
         </p>
-        <label class="block space-y-1.5">
-          <span class="text-highlighted text-sm font-medium">
-            {{ t("dms.mockup.convert_name") }}
-          </span>
+        <UFormField
+          :label="t('dms.mockup.convert_name')"
+          :help="t('dms.mockup.convert_name_hint')"
+          :ui="{
+            label: 'text-highlighted text-sm font-medium',
+            container: 'mt-1.5',
+            help: 'text-muted mt-1.5 text-xs',
+          }"
+        >
           <UInput
             v-model="name"
             class="w-full font-mono"
@@ -100,10 +105,7 @@ async function convert(): Promise<void> {
             placeholder="loyalty-banner"
             data-dms-mockup-convert-name
           />
-          <span class="text-muted block text-xs">
-            {{ t("dms.mockup.convert_name_hint") }}
-          </span>
-        </label>
+        </UFormField>
         <p
           v-if="error"
           class="text-error text-sm"

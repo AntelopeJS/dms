@@ -14,6 +14,7 @@ import {
   stubMockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { USlider } from "./helpers/mockup-ui-stand-ins";
 
 const KPI_CARD_STAND_IN = { name: "KpiCardStandIn", render: () => null };
 
@@ -47,7 +48,7 @@ const focusedColumn = () =>
 beforeEach(async () => {
   design = fakeDesign();
   stubMockupRuntime({ design });
-  viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN });
+  viewer = await mountViewer({ DmsKpiCard: KPI_CARD_STAND_IN, USlider });
   isMounted = true;
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
@@ -254,7 +255,7 @@ describe("a slider moved with the keys", () => {
     await settle();
     expect(design.writes).toHaveLength(0);
 
-    slider.dispatchEvent(new FocusEvent("blur"));
+    slider.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     vi.runAllTimers();
     vi.useRealTimers();
     await settle();

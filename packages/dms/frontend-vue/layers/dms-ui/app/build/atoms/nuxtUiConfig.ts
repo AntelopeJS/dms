@@ -151,7 +151,7 @@ export const TABLE_UI = {
     td: "h-11 px-3.5 py-0 first:ps-4.5 last:pe-4 text-md text-toned",
     tbody:
       "divide-(--ui-border-muted) [&>tr]:data-[selectable=true]:hover:bg-elevated/60 [&>tr]:data-[selectable=true]:outline-(--dms-accent-tint-strong)",
-    tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--dms-accent)]",
+    tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:relative data-[selected=true]:[&>td:first-child]:before:absolute data-[selected=true]:[&>td:first-child]:before:inset-y-0 data-[selected=true]:[&>td:first-child]:before:start-0 data-[selected=true]:[&>td:first-child]:before:w-0.5 data-[selected=true]:[&>td:first-child]:before:bg-(--dms-accent)",
     separator: "hidden",
     empty: "py-11 text-md text-muted",
     loading: "py-11",

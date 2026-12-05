@@ -229,13 +229,19 @@ const cardReorder = (index: number): TableViewCardReorder | undefined =>
         @drop="drop(index, $event)"
       >
         <header class="flex items-center gap-2.5">
-          <button
+          <UButton
             v-if="props.context.reorder"
+            color="neutral"
+            variant="ghost"
             v-bind="handleFor(index)"
-            :class="['-ms-1.5', REORDER_HANDLE_CLASS]"
+            :class="[
+              '-ms-1.5',
+              REORDER_HANDLE_CLASS,
+              'p-0 hover:bg-transparent',
+            ]"
           >
             <UIcon name="i-ph-dots-six-vertical" />
-          </button>
+          </UButton>
           <CardAvatar
             :avatar="cardAvatar(item, identity)"
             :storage="identity.storage"

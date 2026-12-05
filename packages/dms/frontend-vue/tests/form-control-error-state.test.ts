@@ -84,6 +84,7 @@ async function mountInField(
   app.component("UPopover", passThrough("div"));
   app.component("UButton", passThrough("button"));
   app.component("UCalendar", passThrough("div"));
+  app.component("UColorPicker", passThrough("div"));
   app.component("UInput", passThrough("input"));
   app.mount(host);
   await flush();
@@ -162,8 +163,8 @@ it("marks the colour field invalid on both its swatch and its input", async () =
   const { default: InputColor } =
     await import("../layers/dms-ui/app/components/form/components/InputColor.vue");
   await mountInField(InputColor);
-  const swatch = () => defined(host.querySelector("label"));
-  const input = () => defined(host.querySelector("input:not([type=color])"));
+  const swatch = () => defined(host.querySelector("button"));
+  const input = () => defined(host.querySelector("input"));
 
   expect(swatch().className).toContain("border-accented");
 

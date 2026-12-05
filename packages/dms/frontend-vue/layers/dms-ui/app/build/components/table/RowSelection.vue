@@ -20,7 +20,7 @@ const theme = tv({
     actions:
       "ms-auto flex flex-wrap items-center gap-1.5 max-sm:order-last max-sm:empty:hidden max-sm:ms-0 max-sm:w-full",
     clear: "text-muted hover:text-highlighted max-sm:ms-auto sm:-ms-1",
-    selectAll: "font-medium text-primary hover:underline",
+    selectAll: "text-md font-medium text-primary hover:underline",
   },
   variants: {
     archived: {
@@ -183,14 +183,15 @@ const uiTableRowSelection = computed(() =>
         <template #total>{{ pageRowCount }}</template>
       </i18n-t>
     </span>
-    <button
+    <UButton
       v-if="canSelectAllMatching"
-      type="button"
+      color="primary"
+      variant="link"
       :class="uiTableRowSelection.selectAll()"
       @click="allMatching = true"
     >
       {{ t("dms.table.select_all_matching", { count: formattedTotal }) }}
-    </button>
+    </UButton>
 
     <div :class="uiTableRowSelection.actions()">
       <UButton

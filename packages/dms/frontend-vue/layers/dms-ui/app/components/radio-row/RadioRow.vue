@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type HTMLAttributes, type Slot, computed } from "vue";
+import { type HTMLAttributes, type Slot, computed, normalizeClass } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
@@ -83,7 +83,10 @@ function pick(event: MouseEvent) {
 </script>
 
 <template>
-  <label :class="ui.root({ class: props.class })" data-dms-atom="radioRow">
+  <label
+    :class="ui.root({ class: normalizeClass(props.class) })"
+    data-dms-atom="radioRow"
+  >
     <input
       type="radio"
       :name="name"

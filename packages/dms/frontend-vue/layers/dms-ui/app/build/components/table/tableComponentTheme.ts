@@ -16,15 +16,14 @@ const ROW_SELECTED_CELL_BG =
   "group-data-[selected=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
 
 const ROW_OPEN_BG =
-  "data-[open=true]:bg-primary/10 data-[open=true]:[&>td:first-child]:shadow-[inset_2px_0_0_0_var(--ui-primary)]";
+  "data-[open=true]:bg-primary/10 data-[open=true]:relative data-[open=true]:[&>td:first-child]:before:absolute data-[open=true]:[&>td:first-child]:before:inset-y-0 data-[open=true]:[&>td:first-child]:before:start-0 data-[open=true]:[&>td:first-child]:before:w-0.5 data-[open=true]:[&>td:first-child]:before:bg-primary";
 const ROW_OPEN_CELL_BG =
   "group-data-[open=true]:bg-[color-mix(in_srgb,var(--ui-primary)_10%,var(--dms-surface-card))]";
 
 const ROW_EXPANDED_BG = "data-[expanded=true]:bg-elevated";
 const ROW_EXPANDED_CELL_BG = "group-data-[expanded=true]:bg-elevated";
 
-const HEADER_SCROLL_SHADOW =
-  "shadow-[0_8px_10px_-8px_color-mix(in_srgb,var(--ui-border-accented)_90%,transparent)]";
+const HEADER_SCROLL_SHADOW = "shadow-sm";
 
 const FIRST_HEAD_CELL_GUTTER = "first:ps-4.5 [th:empty:first-child+&]:ps-4";
 const FIRST_ROW_CELL_GUTTER = "first:ps-4.5 [td:empty:first-child+&]:ps-4";

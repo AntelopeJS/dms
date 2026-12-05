@@ -3,6 +3,7 @@ import { defined } from "./helpers/defined";
 import { MENU_ITEM, menuItem } from "./helpers/mockup-menu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
+import { ULink } from "./helpers/mockup-ui-stand-ins";
 import {
   parseMockupState,
   specPointerFor,
@@ -360,6 +361,7 @@ describe("without a name", () => {
       await import("../layers/dms-ui/app/components/block-preview/MockupViewer.vue");
     const host = document.createElement("div");
     const app = createApp(MockupViewer);
+    app.component("ULink", ULink);
     app.mount(host);
     await flush();
     const links = [...host.querySelectorAll("a[data-dms-mockup-link]")].map(

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type HTMLAttributes, type Slot, computed } from "vue";
+import { type HTMLAttributes, type Slot, computed, normalizeClass } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
@@ -32,7 +32,9 @@ const theme = tv({
 
 const rowButton = atomTheme("rowButton", theme);
 const ui = computed(() => rowButton());
-const rootClass = computed(() => ui.value.root({ class: props.class }));
+const rootClass = computed(() =>
+  ui.value.root({ class: normalizeClass(props.class) }),
+);
 </script>
 
 <template>

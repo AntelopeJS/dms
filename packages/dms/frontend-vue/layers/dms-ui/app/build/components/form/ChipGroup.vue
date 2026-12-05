@@ -46,7 +46,7 @@ const theme = tv({
   variants: {
     picked: {
       true: {
-        chip: "border-primary bg-primary/10 text-primary font-semibold",
+        chip: "border-primary bg-primary/10 text-primary hover:bg-primary/10 font-semibold",
         count: "text-primary opacity-70",
       },
       false: {
@@ -55,7 +55,7 @@ const theme = tv({
     },
     invalid: { true: "" },
     disabled: {
-      true: { chip: "cursor-not-allowed opacity-40" },
+      true: { chip: "cursor-not-allowed opacity-40 disabled:opacity-40" },
     },
   },
   compoundVariants: [
@@ -89,10 +89,11 @@ const chipAria = (item: ChipGroupItem) =>
     :aria-label="props.label"
     :aria-disabled="props.disabled || undefined"
   >
-    <button
+    <UButton
       v-for="item in props.items"
       :key="item.value"
-      type="button"
+      color="neutral"
+      variant="ghost"
       v-bind="chipAria(item)"
       :data-value="item.value"
       :disabled="props.disabled"
@@ -108,6 +109,6 @@ const chipAria = (item: ChipGroupItem) =>
       <span v-if="item.count !== undefined" :class="ui(item).count()">
         {{ item.count }}
       </span>
-    </button>
+    </UButton>
   </div>
 </template>

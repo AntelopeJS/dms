@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
 import { ref, watch } from "vue";
 
 const HEX = /^#[\da-f]{6}$/i;
@@ -38,33 +39,44 @@ function commit(text: string, released: boolean): void {
   if (released || hex !== props.value) emit("commit", hex);
 }
 
-function onPick(event: Event, released: boolean): void {
-  if (!(event.target instanceof HTMLInputElement)) return;
-  draft.value = event.target.value;
-  if (released) commit(event.target.value, true);
-  else emit("preview", event.target.value);
+/** Whether a colour was drawn without being written, which the pointer letting go commits. */
+let isDragging = false;
+
+function onPick(hex: string): void {
+  draft.value = hex;
+  isDragging = true;
+  emit("preview", hex);
 }
+
+useEventListener(window, "pointerup", () => {
+  if (!isDragging) return;
+  isDragging = false;
+  commit(draft.value, true);
+});
 </script>
 
 <template>
   <div class="flex items-center gap-2" data-dms-design-seed>
-    <label
-      class="ring-default focus-within:ring-primary relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-full ring-1 focus-within:ring-2"
-      :style="{ background: hexOf(draft) ?? value }"
-    >
-      <span class="sr-only">
-        {{ t("dms.mockup.design_system.seed_picker") }}
-      </span>
-      <input
-        type="color"
-        class="absolute inset-0 size-full cursor-pointer opacity-0"
-        :value="hexOf(draft) ?? value ?? '#000000'"
+    <UPopover>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="ring-default size-8 shrink-0 rounded-full p-0 ring-1 hover:bg-transparent"
+        :style="{ background: hexOf(draft) ?? value }"
         :disabled="disabled"
+        :aria-label="t('dms.mockup.design_system.seed_picker')"
         data-dms-design-seed-picker
-        @input="onPick($event, false)"
-        @change="onPick($event, true)"
       />
-    </label>
+      <template #content>
+        <UColorPicker
+          class="p-2"
+          data-dms-design-seed-color
+          :model-value="hexOf(draft) ?? value"
+          :disabled="disabled"
+          @update:model-value="onPick"
+        />
+      </template>
+    </UPopover>
     <UInput
       v-model="draft"
       size="sm"

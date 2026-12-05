@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFileDialog } from "@vueuse/core";
 import type { ImageItemValue } from "#dms-core/app/types/image";
 import { fieldErrorId } from "#dms-core/app/composables/useFieldErrors";
 import { FORM_FIELD_LOADING_KEY } from "../../../composables/form/types/field-loading";
@@ -62,16 +63,13 @@ const DEFAULT_ACCEPT = "image/*";
 
 /** DOM ids derive from useId so server rendering and hydration agree. */
 const fieldId = useId();
-const singleAltInputId = `${fieldId}-alt`;
-const detailAltInputId = `${fieldId}-alt-detail`;
 
 const items = ref<GalleryItem[]>([]);
-const fileInput = ref<HTMLInputElement | null>(null);
 const isDraggingOver = ref(false);
 
 const dropZoneClass = computed(() => {
   if (isDraggingOver.value) {
-    return "border-primary text-primary border-solid bg-(--dms-accent-tint) shadow-[0_0_0_6px_var(--dms-accent-tint)]";
+    return "border-primary text-primary border-solid bg-(--dms-accent-tint) ring-6 ring-(--dms-accent-tint)";
   }
   return invalid.value
     ? "border-error hover:border-error"
@@ -285,15 +283,15 @@ const addFiles = (files: FileList | File[] | null) => {
   });
 };
 
-const onFileInputChange = (event: Event) => {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement)) return;
-  addFiles(input.files);
-  input.value = "";
-};
+const fileDialog = useFileDialog({
+  accept: acceptString,
+  multiple: () => props.multiple,
+  reset: true,
+});
+fileDialog.onChange(addFiles);
 
 const openFilePicker = () => {
-  if (!props.disabled) fileInput.value?.click();
+  if (!props.disabled) fileDialog.open();
 };
 
 const onDrop = (event: DragEvent) => {
@@ -422,7 +420,6 @@ onBeforeUnmount(() => {
 const presentation = {
   t,
   ariaAttrs,
-  fileInput,
   items,
   singleItem,
   detailItem,
@@ -433,15 +430,11 @@ const presentation = {
   isDetailOpen,
   invalid,
   isFull,
-  acceptString,
   formatsHint,
   pasteShortcut,
   dropZoneClass,
   rejections,
   rejectionId,
-  singleAltInputId,
-  detailAltInputId,
-  onFileInputChange,
   onDrop,
   onPaste,
   onImageLoad,

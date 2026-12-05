@@ -231,10 +231,11 @@ const openTab = (id: string) => emit("open", id);
     />
     <template v-else>
       <span :class="ui.eyebrow()">{{ t("dms.table.views.title") }}</span>
-      <button
+      <UButton
         v-for="view in items"
         :key="view.id"
-        type="button"
+        color="neutral"
+        variant="ghost"
         :aria-pressed="view.id === shownId"
         :class="ui.pill({ active: view.id === shownId })"
         @click="emit('open', view.id)"
@@ -267,16 +268,17 @@ const openTab = (id: string) => emit("open", id);
           :title="t('dms.table.views.modified')"
           :class="ui.modifiedDot()"
         />
-      </button>
-      <button
+      </UButton>
+      <UButton
         v-if="canSaveAs"
-        type="button"
+        color="neutral"
+        variant="ghost"
         :class="[ui.pill(), ui.pillAdd()]"
         @click="emit('saveAs')"
       >
         <UIcon name="i-ph-plus" />
         {{ t("dms.table.views.save_current") }}
-      </button>
+      </UButton>
     </template>
     <div v-if="barActions.length > 0" :class="ui.actions()">
       <span

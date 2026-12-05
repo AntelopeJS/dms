@@ -103,16 +103,15 @@ function cellClass(column: ExplorerColumn): string {
       class="border-default bg-default flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-2"
       :aria-label="t('dms.mockup.database_tables')"
     >
-      <button
+      <DmsRowButton
         v-for="candidate in tables"
         :key="candidate.name"
-        type="button"
-        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors select-none"
-        :class="
+        :class="[
+          'gap-2 rounded-md px-2 py-1.5 select-none',
           candidate.name === table
-            ? 'bg-primary/10 text-primary'
-            : 'text-toned hover:bg-elevated'
-        "
+            ? 'bg-primary/10 text-primary hover:bg-primary/10'
+            : 'text-toned',
+        ]"
         :aria-current="candidate.name === table || undefined"
         :data-dms-mockup-database-table="candidate.name"
         @click="table = candidate.name"
@@ -125,7 +124,7 @@ function cellClass(column: ExplorerColumn): string {
         <span class="min-w-0 flex-1 truncate font-mono text-xs">
           {{ candidate.name }}
         </span>
-      </button>
+      </DmsRowButton>
     </nav>
     <section v-if="open" class="flex min-w-0 flex-1 flex-col">
       <div

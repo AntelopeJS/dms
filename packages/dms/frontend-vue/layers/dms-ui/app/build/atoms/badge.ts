@@ -43,7 +43,7 @@ export const STATUS_PILL = tv({
       true: { base: "tracking-widest uppercase" },
     },
     live: {
-      true: { dot: "shadow-[0_0_8px_currentColor]" },
+      true: { dot: "shadow-glow" },
     },
   },
   compoundVariants: [

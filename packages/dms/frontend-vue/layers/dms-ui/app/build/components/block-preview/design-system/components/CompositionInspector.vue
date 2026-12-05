@@ -153,11 +153,10 @@ async function restore(seq: number): Promise<void> {
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.composition_used`, { count: used }, used) }}
       </h3>
-      <button
+      <DmsRowButton
         v-for="place in places"
         :key="`${place.page}${place.pointer}`"
-        type="button"
-        class="hover:bg-elevated focus-visible:bg-elevated group/usage -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-start outline-none"
+        class="focus-visible:bg-elevated group/usage -mx-2 w-auto rounded-lg px-2 py-1.5"
         data-dms-composition-inspector-go-to
         @click="emit('goTo', place)"
       >
@@ -179,7 +178,7 @@ async function restore(seq: number): Promise<void> {
           {{ t(`${K}.go_to`) }}
           <UIcon name="i-ph-arrow-right" class="size-3.5" />
         </span>
-      </button>
+      </DmsRowButton>
     </section>
 
     <section

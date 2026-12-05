@@ -27,28 +27,25 @@ afterEach(() => {
 const find = (selector: string) =>
   defined(viewer?.host.querySelector<HTMLElement>(selector));
 
-/** The dot a background draws, read back from its SVG tile. */
-function tileDot(backgroundImage: string) {
-  const [, encoded] = /url\("data:image\/svg\+xml,(.*)"\)/.exec(
-    backgroundImage,
-  ) ?? ["", ""];
-  const tile = new DOMParser().parseFromString(
-    decodeURIComponent(encoded),
-    "image/svg+xml",
-  );
-  const svg = tile.documentElement;
-  const circle = defined(tile.querySelector("circle"));
+/** The dot a background draws, read back from its radial gradient. */
+function tileDot(style: CSSStyleDeclaration) {
+  const [, cx, cy, fill, r] =
+    /radial-gradient\(circle at ([\d.]+)px ([\d.]+)px, (.+) ([\d.]+)px, transparent/.exec(
+      style.backgroundImage,
+    ) ?? ["", "", "", "", ""];
+  const [width, height] = style.backgroundSize.split(" ");
   return {
-    width: svg.getAttribute("width"),
-    height: svg.getAttribute("height"),
-    r: circle.getAttribute("r"),
-    cx: circle.getAttribute("cx"),
-    fill: circle.getAttribute("fill"),
+    width: String(Number.parseFloat(width ?? "")),
+    height: String(Number.parseFloat(height ?? "")),
+    r,
+    cx,
+    cy,
+    fill,
   };
 }
 
 const hasGrid = (element: HTMLElement) =>
-  element.style.backgroundImage.includes("data:image/svg+xml");
+  element.style.backgroundImage.includes("radial-gradient");
 
 describe("the dot grid of the mockup viewer", () => {
   it("draws the grid around the page in edit mode and in Preview, and never on the page frame (fails when the canvas stays flat, or the grid is drawn on the page)", async () => {
@@ -119,13 +116,14 @@ describe("one grid for the flow canvas and the viewer", () => {
 
     const pattern = defined(container.querySelector("pattern"));
     const circle = defined(pattern.querySelector("circle"));
-    const dot = tileDot(flat.backgroundImage);
+    const dot = tileDot(flat);
 
     expect(dot).toEqual({
       width: pattern.getAttribute("width"),
       height: pattern.getAttribute("height"),
       r: circle.getAttribute("r"),
       cx: circle.getAttribute("cx"),
+      cy: circle.getAttribute("cy"),
       fill: circle.getAttribute("fill"),
     });
     const [, shift] = /translate\(-([\d.]+),/.exec(

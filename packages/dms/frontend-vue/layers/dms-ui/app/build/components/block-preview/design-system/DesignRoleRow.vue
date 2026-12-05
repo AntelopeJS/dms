@@ -36,9 +36,8 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
     :class="{ 'bg-elevated/60': isOpen }"
     :data-dms-design-role-row="role"
   >
-    <button
-      type="button"
-      class="hover:bg-elevated focus-visible:ring-primary flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start outline-none focus-visible:ring-2"
+    <DmsRowButton
+      class="gap-2.5 rounded-md px-2 py-1.5"
       :aria-expanded="isOpen"
       :aria-controls="panelId"
       @click="isOpen = !isOpen"
@@ -56,7 +55,7 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
         class="text-dimmed size-3.5 transition-transform"
         :class="{ 'rotate-180': isOpen }"
       />
-    </button>
+    </DmsRowButton>
     <div
       v-if="isOpen"
       :id="panelId"
@@ -71,11 +70,12 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
           }}
         </p>
         <div class="grid grid-cols-9 gap-1">
-          <button
+          <UButton
             v-for="choice in group.palettes"
             :key="choice.name"
-            type="button"
-            class="focus-visible:ring-primary relative aspect-square rounded-full outline-none hover:scale-110 focus-visible:ring-2 motion-safe:transition-transform"
+            color="neutral"
+            variant="ghost"
+            class="relative aspect-square h-auto rounded-full p-0 hover:scale-110 motion-safe:transition-transform"
             :class="
               choice.name === palette
                 ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'

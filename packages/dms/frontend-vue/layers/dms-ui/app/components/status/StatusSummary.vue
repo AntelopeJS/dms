@@ -120,11 +120,11 @@ const cardStyle = computed(() => ({
       <div class="flex shrink-0 items-center gap-4">
         <div
           :class="tone.text"
-          class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]"
+          class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) ring-6 ring-(--dms-status-tint)/50"
         >
           <UIcon :name="resolvedIcon" class="size-[30px]" :aria-hidden="true" />
           <span
-            class="absolute top-[3px] right-[3px] size-[11px] rounded-full shadow-[0_0_12px_currentColor] ring-[2.5px] ring-(--ui-bg)"
+            class="shadow-glow absolute top-[3px] right-[3px] size-[11px] rounded-full ring-[2.5px] ring-(--ui-bg)"
             :class="tone.dot"
             aria-hidden="true"
           >

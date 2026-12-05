@@ -93,9 +93,8 @@ const ui = computed(() => theme({ completion: completion.value }));
           class="size-[15px]"
         />
       </span>
-      <button
-        type="button"
-        class="min-w-0 cursor-pointer text-start"
+      <DmsRowButton
+        class="block w-auto hover:bg-transparent"
         :disabled="!hasRows"
         @click="emit('toggle-expanded')"
       >
@@ -120,7 +119,7 @@ const ui = computed(() => theme({ completion: completion.value }));
           compact
           class="mt-1"
         />
-      </button>
+      </DmsRowButton>
       <span :class="ui.count()">
         <span
           class="text-dimmed max-w-40 min-w-0 truncate font-medium opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 @max-xl/editor:hidden"

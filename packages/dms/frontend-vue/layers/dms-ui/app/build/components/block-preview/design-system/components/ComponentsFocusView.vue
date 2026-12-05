@@ -344,9 +344,10 @@ Drawn.props = ["entry"];
             name="i-ph-caret-right"
             class="text-dimmed size-3"
           />
-          <button
-            type="button"
-            class="focus-visible:ring-primary rounded-sm px-1.5 py-0.5 outline-none focus-visible:ring-2"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            class="h-auto rounded-sm px-1.5 py-0.5 text-xs font-normal active:scale-100"
             :class="
               index === place.at
                 ? 'bg-elevated text-highlighted font-medium'
@@ -357,7 +358,7 @@ Drawn.props = ["entry"];
             @click="step(index)"
           >
             {{ graph.node(entry.id) ? label(graph.node(entry.id)!) : entry.id }}
-          </button>
+          </UButton>
         </li>
       </ol>
       <span class="text-muted shrink-0">{{ t(`${K}.focus_depth`) }}</span>
@@ -491,11 +492,10 @@ Drawn.props = ["entry"];
               <h3 class="text-muted px-1 text-xs font-medium">
                 {{ heading(column.at) }}
               </h3>
-              <button
+              <DmsRowButton
                 v-for="entry in column.nodes"
                 :key="entry.id"
-                type="button"
-                class="bg-default ring-default hover:ring-accented focus-visible:ring-primary flex items-center gap-2 rounded-md px-3 py-2 text-start text-xs ring-1 outline-none focus-visible:ring-2"
+                class="bg-default ring-default hover:bg-default hover:ring-accented gap-2 rounded-md px-3 py-2 text-xs ring-1"
                 :data-reached="reach?.has(entry.id) || undefined"
                 :data-dms-focus-node="entry.id"
                 @click="go(entry.id, column.nodes)"
@@ -512,7 +512,7 @@ Drawn.props = ["entry"];
                     {{ t(`${K}.focus_kind_${entry.kind}`) }}
                   </span>
                 </span>
-              </button>
+              </DmsRowButton>
             </section>
           </template>
         </div>

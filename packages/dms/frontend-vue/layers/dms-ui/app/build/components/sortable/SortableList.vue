@@ -156,8 +156,7 @@ const sharedDragged = new Map<string, unknown>();
   opacity: 1 !important;
   border-radius: var(--radius-sm);
   background: var(--ui-bg);
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px var(--ui-primary);
+  box-shadow: var(--shadow-lg);
+  outline: 1px solid var(--ui-primary);
 }
 </style>

@@ -2,10 +2,12 @@ import { ref } from "vue";
 import { isString } from "../../../../dms-core/app/utils/type-check";
 import type { ChartSeries } from "./types";
 const DEFAULT_COLOR_NAME = "primary";
-const SAFE_HEX_FALLBACK = "#7c3aed";
-const MUTED_FALLBACK = "#6b7280";
-const GRID_FALLBACK = "rgba(148, 163, 184, 0.25)";
-const SURFACE_FALLBACK = "#ffffff";
+const SAFE_FALLBACK = "var(--ui-primary)";
+const MUTED_FALLBACK = "var(--ui-text-muted)";
+const HIGHLIGHT_FALLBACK = "var(--ui-text-toned)";
+const GRID_FALLBACK = "var(--ui-border)";
+const SURFACE_FALLBACK = "var(--ui-bg)";
+const FULLY_TRANSPARENT = /^rgba\([^)]*,\s*0\)$/;
 const MONO_FONT_FALLBACK = "ui-monospace, monospace";
 const MONO_FONT_VARIABLE = "--font-mono";
 const HEX_PREFIXES = ["#", "rgb", "hsl"];
@@ -74,7 +76,7 @@ export function clearChartColorCache(): void {
 }
 
 function toApexColor(color: string, fallback: string): string {
-  if (!color || color === "transparent" || color === "rgba(0, 0, 0, 0)")
+  if (!color || color === "transparent" || FULLY_TRANSPARENT.test(color))
     return fallback;
   if (color.startsWith("rgb")) return color;
 
@@ -100,21 +102,34 @@ function themeCacheScope(): string {
   return document.documentElement?.className ?? "";
 }
 
-function probeCssColor(varName: string, fallback: string): string {
-  if (typeof document === "undefined" || !document.body) return fallback;
-  const cacheKey = `${colorCacheGeneration.value}:${themeCacheScope()}:${varName}:${fallback}`;
-  const cached = colorProbeCache.get(cacheKey);
-  if (cached) return cached;
+function computedBackground(expression: string): string {
   const probe = document.createElement("div");
 
-  probe.style.backgroundColor = `var(${varName}, ${fallback})`;
+  probe.style.backgroundColor = expression;
   probe.style.position = "absolute";
   probe.style.visibility = "hidden";
   probe.style.pointerEvents = "none";
   document.body.appendChild(probe);
   const computed = getComputedStyle(probe).backgroundColor.trim();
   document.body.removeChild(probe);
-  const final = toApexColor(computed, fallback);
+  return computed;
+}
+
+/**
+ * The colour of `var(varName, fallback)` as Apex reads it. A variable that
+ * resolves to nothing usable falls back to the colour `fallback` itself
+ * resolves to, and only a page with no document keeps `fallback` as written.
+ */
+function probeCssColor(varName: string, fallback: string): string {
+  if (typeof document === "undefined" || !document.body) return fallback;
+  const cacheKey = `${colorCacheGeneration.value}:${themeCacheScope()}:${varName}:${fallback}`;
+  const cached = colorProbeCache.get(cacheKey);
+  if (cached) return cached;
+  const resolved = toApexColor(
+    computedBackground(`var(${varName}, ${fallback})`),
+    "",
+  );
+  const final = resolved || toApexColor(computedBackground(fallback), fallback);
   colorProbeCache.set(cacheKey, final);
   return final;
 }
@@ -143,7 +158,7 @@ export function resolveChartColor(value: string | undefined): string {
   if (isHexLike(colorName)) return toCommaSeparatedRgb(colorName);
   const variable = colorVariable(colorName);
   if (!variable) return colorName;
-  return readCssVariable(variable, SAFE_HEX_FALLBACK);
+  return readCssVariable(variable, SAFE_FALLBACK);
 }
 
 /** Resolve a supplied color list or the unchanged default semantic palette. */
@@ -162,7 +177,7 @@ export function readThemeMuted(): string {
 }
 
 export function readThemeHighlighted(): string {
-  return readCssVariable("--ui-text-highlighted", "#ffffff");
+  return readCssVariable("--ui-text-highlighted", HIGHLIGHT_FALLBACK);
 }
 
 /** Horizontal grid lines (v2 --chart-grid). */

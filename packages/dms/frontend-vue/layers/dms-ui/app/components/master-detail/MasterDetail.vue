@@ -34,7 +34,7 @@ const theme = tv({
     listLabel:
       "text-dimmed px-2.5 pt-2.5 pb-1 font-mono text-3xs tracking-widest uppercase",
     items: "flex flex-col gap-1.5",
-    item: "flex w-full items-start gap-3 rounded-md border border-transparent px-3.5 py-3 text-left transition-colors",
+    item: "items-start gap-3 rounded-md border border-transparent px-3.5 py-3 text-left transition-colors",
     itemIcon: "grid size-[26px] shrink-0 place-items-center",
     icon: "size-[18px]",
     itemText: "min-w-0",
@@ -44,7 +44,10 @@ const theme = tv({
   },
   variants: {
     selected: {
-      true: { item: "bg-primary/10", itemIcon: "text-primary" },
+      true: {
+        item: "bg-primary/10 hover:bg-primary/10",
+        itemIcon: "text-primary",
+      },
       false: { item: "hover:bg-elevated", itemIcon: "text-toned" },
     },
   },
@@ -68,8 +71,7 @@ const itemUi = (item: MdItem) =>
         </p>
         <ul :class="ui.items()">
           <li v-for="item in items" :key="item.value">
-            <button
-              type="button"
+            <DmsRowButton
               :class="itemUi(item).item()"
               @click="selected = item.value"
             >
@@ -88,7 +90,7 @@ const itemUi = (item: MdItem) =>
                   {{ item.sublabel }}
                 </span>
               </span>
-            </button>
+            </DmsRowButton>
           </li>
         </ul>
       </div>

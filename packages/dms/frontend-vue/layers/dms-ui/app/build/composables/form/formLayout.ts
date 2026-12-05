@@ -150,14 +150,3 @@ export function entryRowLayout(
 export function entryFields(entry: FormFieldOrGroup): FormField[] {
   return isFieldGroup(entry) ? entry.fields : [entry];
 }
-
-/** Classes of a grouped field: its own label above its control. */
-export interface GroupMemberClasses {
-  root: string;
-  label: string;
-}
-
-export const GROUP_MEMBER_CLASSES: GroupMemberClasses = {
-  root: "grid min-w-0 flex-1 content-start gap-1.5",
-  label: "flex flex-wrap items-center gap-1 text-xs font-medium text-toned",
-};

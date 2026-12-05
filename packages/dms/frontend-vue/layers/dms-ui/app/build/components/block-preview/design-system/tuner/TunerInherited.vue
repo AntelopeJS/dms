@@ -19,14 +19,15 @@ const K = "dms.mockup.design_system.tuner";
     data-dms-tuner-inherited
   >
     <span class="shrink-0">{{ t(`${K}.set_on`) }}</span>
-    <button
-      type="button"
-      class="text-muted hover:text-highlighted focus-visible:ring-primary inline-flex min-w-0 items-center gap-0.5 rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2"
+    <UButton
+      color="neutral"
+      variant="link"
+      class="text-muted hover:text-highlighted text-2xs h-auto min-w-0 gap-0.5 rounded-sm p-0 font-normal decoration-current decoration-dotted underline-offset-2"
       :title="t(`${K}.set_on_hint`, { reach: props.reach })"
       @click="emit('jump')"
     >
       <span class="truncate">{{ props.reach }}</span>
       <UIcon name="i-ph-arrow-up-right" class="size-3 shrink-0" />
-    </button>
+    </UButton>
   </p>
 </template>

@@ -4,7 +4,6 @@ import type { GalleryItem } from "./imageItems";
 export interface ImagePresentationState {
   t: ReturnType<typeof useI18n>["t"];
   ariaAttrs: ReturnType<typeof useFormField>["ariaAttrs"];
-  fileInput: Ref<HTMLInputElement | null>;
   items: Ref<GalleryItem[]>;
   singleItem: Ref<GalleryItem | null>;
   detailItem: Ref<GalleryItem | null>;
@@ -15,15 +14,11 @@ export interface ImagePresentationState {
   isDetailOpen: Ref<boolean>;
   invalid: Ref<boolean>;
   isFull: Ref<boolean>;
-  acceptString: Ref<string>;
   formatsHint: Ref<string>;
   pasteShortcut: Ref<string>;
   dropZoneClass: Ref<string>;
   rejections: Ref<string[]>;
   rejectionId: string;
-  singleAltInputId: string;
-  detailAltInputId: string;
-  onFileInputChange: (event: Event) => void;
   onDrop: (event: DragEvent) => void;
   onPaste: (event: ClipboardEvent) => void;
   onImageLoad: (item: GalleryItem, event: Event) => void;

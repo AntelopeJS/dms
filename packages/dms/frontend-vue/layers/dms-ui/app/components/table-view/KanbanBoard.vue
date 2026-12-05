@@ -615,8 +615,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 .dms-kanban-drag > * {
   transform: rotate(-2deg);
   border-color: var(--ui-primary);
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px var(--ui-primary);
+  box-shadow: var(--shadow-lg);
+  outline: 1px solid var(--ui-primary);
 }
 </style>

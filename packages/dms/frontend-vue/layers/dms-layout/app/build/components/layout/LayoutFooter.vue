@@ -61,22 +61,24 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
   <footer :class="ui.root()" v-bind="atomMarker({ layoutFooter: 'default' })">
     <span v-if="copyright">&copy; {{ copyright }}</span>
     <template v-for="link in links" :key="link.id">
-      <a
+      <ULink
         v-if="isExternal(link.to)"
+        raw
         :href="link.to"
         target="_blank"
         rel="noopener noreferrer"
         :class="ui.link()"
       >
         {{ t(link.label) }}
-      </a>
+      </ULink>
       <DmsLink v-else :to="link.to" :class="ui.link()">
         {{ t(link.label) }}
       </DmsLink>
     </template>
 
-    <a
+    <ULink
       v-if="showsGithubStar"
+      raw
       :href="GITHUB_REPOSITORY_URL"
       target="_blank"
       rel="noopener noreferrer"
@@ -91,7 +93,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
       />
       <UIcon name="i-ph-star" :class="ui.starIcon()" aria-hidden="true" />
       {{ t("empty_layout.footer.github_star") }}
-    </a>
+    </ULink>
 
     <USelect
       v-if="showsLocaleSwitcher"

@@ -136,12 +136,14 @@ const emptyStates = computed(() => props.context.emptyStates);
               }"
             />
             <td v-if="reorder" :class="uiTable.handleCell()">
-              <button
+              <UButton
+                color="neutral"
+                variant="ghost"
                 v-bind="reorderHandles.handleFor(row.index)"
-                :class="uiTable.handle()"
+                :class="[uiTable.handle(), 'p-0 hover:bg-transparent']"
               >
                 <UIcon name="i-ph-dots-six-vertical" />
-              </button>
+              </UButton>
             </td>
             <td
               v-for="cell in row.getVisibleCells()"
@@ -249,9 +251,15 @@ tr[data-reorder-dragging] > td {
   opacity: 0.4;
 }
 tr[data-reorder-drop="before"] > td {
-  box-shadow: inset 0 2px 0 var(--ui-primary);
+  background-image: linear-gradient(var(--ui-primary), var(--ui-primary));
+  background-position: top;
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
 }
 tr[data-reorder-drop="after"] > td {
-  box-shadow: inset 0 -2px 0 var(--ui-primary);
+  background-image: linear-gradient(var(--ui-primary), var(--ui-primary));
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
 }
 </style>

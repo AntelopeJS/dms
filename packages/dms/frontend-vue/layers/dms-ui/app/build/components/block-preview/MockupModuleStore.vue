@@ -79,10 +79,9 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         :data-dms-mockup-store-module="module.id"
         :data-dms-mockup-store-installed="module.installed ? 'true' : 'false'"
       >
-        <button
+        <DmsRowButton
           v-if="canOpen(module)"
-          type="button"
-          class="focus-visible:outline-primary absolute inset-0 z-10 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="absolute inset-0 z-10 rounded-[inherit] hover:bg-transparent"
           :aria-label="processI18n(module.title)"
           data-dms-mockup-store-open
           @click="open(module)"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { type Slot, computed, ref } from "vue";
+import { type ComponentPublicInstance, type Slot, computed, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -80,11 +80,11 @@ const theme = tv({
     disabled: { true: { root: "opacity-50" } },
     active: {
       true: {
-        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented",
+        item: "text-highlighted bg-(--dms-surface-card) font-semibold shadow-xs ring ring-accented hover:bg-(--dms-surface-card)",
         count: "text-primary bg-(--dms-accent-tint)",
       },
       false: {
-        item: "text-muted hover:text-highlighted font-medium",
+        item: "text-muted hover:text-highlighted font-medium hover:bg-transparent",
         count: "text-dimmed bg-elevated",
       },
     },
@@ -133,6 +133,15 @@ const model = defineModel<string | number>();
 defineSlots<SegmentedSlots>();
 
 const itemRefs = ref<HTMLButtonElement[]>([]);
+
+/** Keeps the segment's button, whether the ref is the element or the component rendering it. */
+function setItemRef(
+  index: number,
+  el: Element | ComponentPublicInstance | null,
+) {
+  const node = el instanceof Element ? el : el?.$el;
+  if (node instanceof HTMLButtonElement) itemRefs.value[index] = node;
+}
 
 function isDisabled(index: number): boolean {
   return props.disabled || !!props.items[index]?.disabled;
@@ -214,15 +223,12 @@ function itemUi(item: SegItem, index: number) {
     :class="ui.root()"
     v-bind="atomMarker({ segmentedControl: variant })"
   >
-    <button
+    <UButton
       v-for="(item, index) in items"
       :key="item.value"
-      :ref="
-        (el) => {
-          if (el) itemRefs[index] = el as HTMLButtonElement;
-        }
-      "
-      type="button"
+      :ref="(el) => setItemRef(index, el)"
+      color="neutral"
+      variant="ghost"
       role="radio"
       :aria-checked="model === item.value"
       :aria-label="itemAriaLabel(item)"
@@ -247,6 +253,6 @@ function itemUi(item: SegItem, index: number) {
       >
         {{ item.count }}
       </span>
-    </button>
+    </UButton>
   </div>
 </template>

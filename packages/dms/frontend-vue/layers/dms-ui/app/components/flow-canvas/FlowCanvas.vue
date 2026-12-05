@@ -267,10 +267,11 @@ defineExpose(flow);
       v-if="deletableNodes && deleteBadge"
       class="dms-flow-canvas__delete-layer"
     >
-      <button
+      <UButton
         v-for="affordance in deleteAffordances"
         :key="affordance.id"
-        type="button"
+        color="neutral"
+        variant="ghost"
         class="dms-flow-canvas__delete-button"
         :style="{ left: `${affordance.x}px`, top: `${affordance.y}px` }"
         :title="$t('dms.flow_canvas.delete_node')"
@@ -294,7 +295,7 @@ defineExpose(flow);
           <line x1="10" y1="11" x2="10" y2="17" />
           <line x1="14" y1="11" x2="14" y2="17" />
         </svg>
-      </button>
+      </UButton>
     </div>
   </div>
 </template>
@@ -327,7 +328,7 @@ defineExpose(flow);
    halo (which only targets the built-in node types), keeping node and edge
    selection states visually consistent. */
 .dms-flow-canvas .vue-flow__node.selected {
-  box-shadow: 0 0 0 1.5px var(--ui-color-primary-500);
+  outline: 1.5px solid var(--ui-color-primary-500);
 }
 
 /* Handles: primary accent, ringed with the card surface for contrast. */
@@ -382,7 +383,7 @@ defineExpose(flow);
   padding: calc(var(--spacing) * 1.5);
   border: none;
   background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
+  color: var(--ui-text-muted);
   transition: background-color var(--dur-fast, 150ms) ease;
 }
 
@@ -457,7 +458,7 @@ defineExpose(flow);
   border: 1px solid var(--ui-border);
   border-radius: calc(infinity * 1px);
   background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
+  color: var(--ui-text-muted);
   box-shadow: var(--shadow-md);
   cursor: pointer;
   pointer-events: auto;

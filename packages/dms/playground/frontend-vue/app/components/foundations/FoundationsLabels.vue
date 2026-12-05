@@ -35,6 +35,12 @@ const PILL_LABELS: Record<(typeof TONES)[number], string> = {
 const PILL_VARIANTS = ["soft", "outline", "text"] as const;
 const EYEBROW_TONES = ["dimmed", "muted", "primary", "error"] as const;
 
+const WELL_COLUMNS = [
+  { accessorKey: "tone", header: "" },
+  ...WELL_SIZES.map((size) => ({ id: size, header: size })),
+];
+const WELL_ROWS = WELL_TONES.map((tone) => ({ tone }));
+
 const API_KEY = "ak_live_7f3c9e21b04d";
 const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
 </script>
@@ -48,36 +54,32 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
       :columns="1"
     >
       <ShowcaseDemo label="tone × size ('2xs' 28px → '2xl' 44px)" wide>
-        <div class="overflow-x-auto">
-          <table class="border-separate" style="border-spacing: 16px 8px">
-            <thead>
-              <tr>
-                <th />
-                <th
-                  v-for="size in WELL_SIZES"
-                  :key="size"
-                  class="text-dimmed text-left font-mono text-2xs font-medium"
-                >
-                  {{ size }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="tone in WELL_TONES" :key="tone">
-                <td class="text-muted pe-2 font-mono text-xs">
-                  {{ tone }}
-                </td>
-                <td v-for="size in WELL_SIZES" :key="size">
-                  <DmsIconWell
-                    :icon="WELL_ICONS[tone]"
-                    :tone="tone"
-                    :size="size"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <UTable
+          :data="WELL_ROWS"
+          :columns="WELL_COLUMNS"
+          :ui="{
+            root: 'overflow-x-auto',
+            th: 'text-dimmed h-auto px-2 py-1 text-left font-mono text-2xs font-medium tracking-normal normal-case',
+            td: 'h-auto px-2 py-1',
+          }"
+        >
+          <template #tone-cell="{ row }">
+            <span class="text-muted font-mono text-xs">
+              {{ row.original.tone }}
+            </span>
+          </template>
+          <template
+            v-for="size in WELL_SIZES"
+            :key="size"
+            #[`${size}-cell`]="{ row }"
+          >
+            <DmsIconWell
+              :icon="WELL_ICONS[row.original.tone]"
+              :tone="row.original.tone"
+              :size="size"
+            />
+          </template>
+        </UTable>
       </ShowcaseDemo>
       <ShowcaseDemo
         label="default slot (initials, glyph) · label='…' (accessible)"

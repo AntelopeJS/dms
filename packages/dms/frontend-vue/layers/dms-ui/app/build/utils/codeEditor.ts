@@ -114,7 +114,7 @@ const THEME = EditorView.theme({
     backgroundColor: "var(--ui-bg)",
     border: "1px solid var(--ui-border-accented)",
     borderRadius: "10px",
-    boxShadow: "0 12px 32px rgb(0 0 0 / 0.18)",
+    boxShadow: "var(--dms-shadow-pop)",
     overflow: "hidden",
   },
   ".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", padding: "4px" },

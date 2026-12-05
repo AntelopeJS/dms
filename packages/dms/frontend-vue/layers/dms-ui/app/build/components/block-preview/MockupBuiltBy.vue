@@ -50,18 +50,20 @@ function commit(): void {
       <UIcon name="i-ph-code" class="size-3.5 shrink-0" />
       {{ t("dms.mockup.built_by", { name: component }) }}
     </p>
-    <label class="text-default block text-xs font-medium">
-      {{ t("dms.mockup.built_by_label") }}
+    <UFormField
+      :label="t('dms.mockup.built_by_label')"
+      :ui="{ label: 'text-default text-xs font-medium' }"
+    >
       <UInput
         v-model="draft"
-        class="mt-1 w-full"
+        class="w-full"
         size="sm"
         placeholder="LoyaltyBanner"
         :disabled="disabled"
         data-dms-mockup-built-by-input
         @change="commit"
       />
-    </label>
+    </UFormField>
     <p
       v-if="invalid"
       class="text-error text-xs"

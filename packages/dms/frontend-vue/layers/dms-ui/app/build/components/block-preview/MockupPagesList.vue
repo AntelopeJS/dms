@@ -226,10 +226,9 @@ const isLast = computed(() => props.pages.length <= 1);
               @keydown.esc.prevent="renaming = undefined"
               @blur="commitRename"
             />
-            <button
+            <DmsRowButton
               v-else
-              type="button"
-              class="text-default min-w-0 flex-1 truncate px-2 py-1.5 text-start text-sm"
+              class="text-default block w-auto min-w-0 flex-1 truncate px-2 py-1.5 text-sm hover:bg-transparent"
               :aria-current="page.id === current ? 'page' : undefined"
               @click="emit('open', page.id)"
               @dblclick="startRename(page)"
@@ -266,7 +265,7 @@ const isLast = computed(() => props.pages.length <= 1);
                 data-dms-mockup-page-hidden
               />
               <MockupPageLayoutLabel :layout="page.layout" class="block" />
-            </button>
+            </DmsRowButton>
             <UButton
               size="xs"
               color="neutral"
@@ -332,10 +331,9 @@ const isLast = computed(() => props.pages.length <= 1);
                 @keydown.esc.prevent="renaming = undefined"
                 @blur="commitRename"
               />
-              <button
+              <DmsRowButton
                 v-else
-                type="button"
-                class="text-default min-w-0 flex-1 truncate px-1 py-1.5 text-start text-sm"
+                class="text-default block w-auto min-w-0 flex-1 truncate px-1 py-1.5 text-sm hover:bg-transparent"
                 :aria-current="child.page.id === current ? 'page' : undefined"
                 @click="emit('open', child.page.id)"
                 @dblclick="startRename(child.page)"
@@ -352,7 +350,7 @@ const isLast = computed(() => props.pages.length <= 1);
                   :layout="child.page.layout"
                   class="block"
                 />
-              </button>
+              </DmsRowButton>
               <UButton
                 size="xs"
                 color="neutral"

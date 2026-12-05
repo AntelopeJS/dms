@@ -19,9 +19,8 @@ const { t } = useI18n();
   </p>
   <ul v-else class="space-y-0.5" data-dms-mockup-layers>
     <li v-for="row in rows" :key="row.pointer">
-      <button
-        type="button"
-        class="hover:bg-elevated flex w-full items-center gap-1.5 rounded-md py-1 pe-2 text-start text-sm"
+      <DmsRowButton
+        class="gap-1.5 rounded-md py-1 pe-2 text-sm"
         :class="
           row.pointer === selection
             ? 'bg-elevated text-highlighted'
@@ -46,7 +45,7 @@ const { t } = useI18n();
           <UIcon name="i-ph-lock-simple" class="size-3" />
           {{ row.heldBy }}
         </span>
-      </button>
+      </DmsRowButton>
     </li>
   </ul>
 </template>

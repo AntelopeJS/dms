@@ -48,9 +48,18 @@ interface AccentColors {
 }
 
 const ACCENTS: Record<EcosystemAccent, AccentColors> = {
-  blue: { dark: "#4d8dff", light: "#0042ad" },
-  cyan: { dark: "#4dd9e6", light: "#167f8a" },
-  violet: { dark: "#a78bfa", light: "#6d28d9" },
+  blue: {
+    dark: "color-mix(in srgb, var(--color-data-3) 88%, var(--color-on-media-overlay))",
+    light: "color-mix(in srgb, var(--color-data-3) 70%, var(--color-media-overlay))",
+  },
+  cyan: {
+    dark: "color-mix(in srgb, var(--color-data-1) 70%, var(--color-on-media-overlay))",
+    light: "color-mix(in srgb, var(--color-data-1) 80%, var(--color-media-overlay))",
+  },
+  violet: {
+    dark: "var(--color-data-7)",
+    light: "color-mix(in srgb, var(--color-data-7) 75%, var(--color-media-overlay))",
+  },
 };
 
 /**
@@ -185,8 +194,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
   border-radius: var(--radius-lg);
   color: var(--eco-strong);
   background: color-mix(in srgb, var(--eco-dark) 14%, transparent);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--eco-dark) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--eco-dark) 34%, transparent);
 }
 
 .eco-note {
@@ -218,15 +226,23 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
 
 .eco-button {
   background: var(--eco-strong);
-  color: #fff;
+  color: var(--color-on-media-overlay);
 }
 .eco-button:hover {
-  background: color-mix(in srgb, var(--eco-strong) 88%, #000);
+  background: color-mix(
+    in srgb,
+    var(--eco-strong) 88%,
+    var(--color-media-overlay)
+  );
 }
 .dark .eco-button {
-  color: #0b1114;
+  color: var(--color-media-overlay);
 }
 .dark .eco-button:hover {
-  background: color-mix(in srgb, var(--eco-strong) 88%, #fff);
+  background: color-mix(
+    in srgb,
+    var(--eco-strong) 88%,
+    var(--color-on-media-overlay)
+  );
 }
 </style>

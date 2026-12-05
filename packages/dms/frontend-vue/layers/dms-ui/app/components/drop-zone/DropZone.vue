@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { type HTMLAttributes, type Slot, computed, ref } from "vue";
+import {
+  type HTMLAttributes,
+  type Slot,
+  computed,
+  normalizeClass,
+  ref,
+} from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { fileMatchesAccept } from "../../build/utils/fileAccept";
@@ -96,7 +102,7 @@ function onPick() {
 
 <template>
   <label
-    :class="ui.root({ class: props.class })"
+    :class="ui.root({ class: normalizeClass(props.class) })"
     data-dms-atom="dropZone"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent

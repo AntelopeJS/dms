@@ -67,7 +67,7 @@ const chipTheme = {
   variants: {
     color: {
       primary: "bg-(--dms-accent-fill) text-(--dms-accent-on-fill)",
-      error: "text-white",
+      error: "text-(--ui-on-error)",
     },
   },
 };

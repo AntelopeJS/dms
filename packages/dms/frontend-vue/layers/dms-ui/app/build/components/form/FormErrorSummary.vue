@@ -39,13 +39,14 @@ const isResolved = computed(() => props.items.length === 0);
       </p>
       <ul v-else class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         <li v-for="item in props.items" :key="item.id">
-          <a
+          <ULink
+            raw
             :href="`#${item.id}`"
             class="underline decoration-current/40 underline-offset-2 hover:decoration-current"
             @click.prevent="emit('select', item.id)"
           >
             {{ item.label }}
-          </a>
+          </ULink>
           <span v-if="item.section" class="opacity-70">
             · {{ item.section }}
           </span>

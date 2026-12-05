@@ -14,7 +14,7 @@ import {
   type DesignValues,
   PALETTE_STEPS,
 } from "../../../utils/designSystem";
-import { contrastRatio, onFill } from "../../../utils/designSystemView";
+import { onFill } from "../../../utils/designSystemView";
 import { scrollWithin } from "../../../utils/scrollWithin";
 
 const FOCUS_MS = 1600;
@@ -81,13 +81,29 @@ const colour = computed(() => {
     ? values[colourVariable.value]
     : undefined;
 });
+const HEX_CHANNELS = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i;
+const WEIGHTS = [0.2126, 0.7152, 0.0722];
+
+/** The WCAG 2 relative luminance of a `#rrggbb` colour, or undefined for another syntax. */
+function luminanceOf(hex: string): number | undefined {
+  const match = HEX_CHANNELS.exec(hex);
+  if (!match) return undefined;
+  return match.slice(1).reduce((sum, pair, at) => {
+    const unit = Number.parseInt(pair, 16) / 255;
+    const linear =
+      unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+    return sum + (WEIGHTS[at] ?? 0) * linear;
+  }, 0);
+}
+
 const isLightText = computed(() => {
   const value = colour.value;
   if (value === undefined) return true;
-  return (
-    (contrastRatio(value, "#ffffff") ?? 0) >=
-    (contrastRatio(value, "#000000") ?? 0)
-  );
+  const luminance = luminanceOf(value);
+  if (luminance === undefined) return true;
+  const againstWhite = Math.floor((1.05 / (luminance + 0.05)) * 100) / 100;
+  const againstBlack = Math.floor(((luminance + 0.05) / 0.05) * 100) / 100;
+  return againstWhite >= againstBlack;
 });
 const label = computed(() => onFill(props.values, props.role, props.scheme));
 const labelText = computed(() =>

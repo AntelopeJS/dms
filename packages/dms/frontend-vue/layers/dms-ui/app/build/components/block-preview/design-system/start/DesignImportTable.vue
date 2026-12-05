@@ -39,18 +39,6 @@ const shownUnplaced = ref(PAGE);
 const isLeftoversOpen = ref(false);
 const isUnplacedOpen = ref(false);
 
-function isOpened(event: Event): boolean {
-  return event.target instanceof HTMLDetailsElement && event.target.open;
-}
-
-function toggleLeftovers(event: Event): void {
-  isLeftoversOpen.value = isOpened(event);
-}
-
-function toggleUnplaced(event: Event): void {
-  isUnplacedOpen.value = isOpened(event);
-}
-
 const rows = computed(() =>
   props.analysis.proposal.rows
     .filter((row) => row.target?.kind !== "palette")
@@ -151,15 +139,20 @@ function swatch(row: ImportRow): string | undefined {
         />
       </tbody>
     </table>
-    <details
+    <UCollapsible
       v-if="unplaced.length > 0"
+      v-model:open="isUnplacedOpen"
       data-dms-design-import-unplaced
-      @toggle="toggleUnplaced"
     >
-      <summary class="text-muted cursor-pointer font-medium">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="text-muted h-auto p-0 text-xs hover:bg-transparent active:scale-100"
+        data-dms-design-import-summary
+      >
         {{ t(`${K}.import_unplaced`, { count: String(unplaced.length) }) }}
-      </summary>
-      <template v-if="isUnplacedOpen">
+      </UButton>
+      <template #content>
         <table class="mt-1 w-full table-fixed">
           <colgroup>
             <col class="w-[34%]" />
@@ -193,7 +186,7 @@ function swatch(row: ImportRow): string | undefined {
           @click="shownUnplaced += PAGE"
         />
       </template>
-    </details>
+    </UCollapsible>
     <section v-if="palettes.length > 0" data-dms-design-import-palettes>
       <h4 class="text-muted mb-1 font-medium">
         {{ t(`${K}.import_palettes`, { count: String(palettes.length) }) }}
@@ -226,54 +219,61 @@ function swatch(row: ImportRow): string | undefined {
         </li>
       </ul>
     </section>
-    <details
+    <UCollapsible
       v-if="analysis.proposal.leftovers.length > 0"
+      v-model:open="isLeftoversOpen"
       data-dms-design-import-leftovers
-      @toggle="toggleLeftovers"
     >
-      <summary class="text-muted cursor-pointer font-medium">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="text-muted h-auto p-0 text-xs hover:bg-transparent active:scale-100"
+        data-dms-design-import-summary
+      >
         {{
           t(`${K}.import_leftovers`, {
             count: String(analysis.proposal.leftovers.length),
           })
         }}
-      </summary>
-      <div v-if="isLeftoversOpen" class="mt-1.5 flex flex-col gap-2">
-        <section
-          v-for="group in leftovers"
-          :key="group.kind"
-          :data-dms-design-import-leftover-kind="group.kind"
-        >
-          <h5 class="text-default font-medium">
-            {{ t(`${K}.import_leftover_${group.kind.replace(/-/g, "_")}`) }}
-            <span class="text-dimmed">· {{ group.items.length }}</span>
-          </h5>
-          <ul class="mt-0.5 flex flex-col gap-0.5">
-            <li
-              v-for="(item, index) in group.items.slice(0, LEFTOVER_PAGE)"
-              :key="index"
-              class="text-muted flex gap-2"
-              data-dms-design-import-leftover
-            >
-              <span
-                class="text-default w-2/5 shrink-0 truncate font-mono"
-                :title="item.source"
+      </UButton>
+      <template #content>
+        <div class="mt-1.5 flex flex-col gap-2">
+          <section
+            v-for="group in leftovers"
+            :key="group.kind"
+            :data-dms-design-import-leftover-kind="group.kind"
+          >
+            <h5 class="text-default font-medium">
+              {{ t(`${K}.import_leftover_${group.kind.replace(/-/g, "_")}`) }}
+              <span class="text-dimmed">· {{ group.items.length }}</span>
+            </h5>
+            <ul class="mt-0.5 flex flex-col gap-0.5">
+              <li
+                v-for="(item, index) in group.items.slice(0, LEFTOVER_PAGE)"
+                :key="index"
+                class="text-muted flex gap-2"
+                data-dms-design-import-leftover
               >
-                {{ item.source }}
-                <template v-if="item.mode">· {{ item.mode }}</template>
-              </span>
-              <span class="min-w-0 flex-1">{{ item.reason }}</span>
-            </li>
-            <li v-if="group.items.length > LEFTOVER_PAGE" class="text-dimmed">
-              {{
-                t(`${K}.import_more`, {
-                  count: String(group.items.length - LEFTOVER_PAGE),
-                })
-              }}
-            </li>
-          </ul>
-        </section>
-      </div>
-    </details>
+                <span
+                  class="text-default w-2/5 shrink-0 truncate font-mono"
+                  :title="item.source"
+                >
+                  {{ item.source }}
+                  <template v-if="item.mode">· {{ item.mode }}</template>
+                </span>
+                <span class="min-w-0 flex-1">{{ item.reason }}</span>
+              </li>
+              <li v-if="group.items.length > LEFTOVER_PAGE" class="text-dimmed">
+                {{
+                  t(`${K}.import_more`, {
+                    count: String(group.items.length - LEFTOVER_PAGE),
+                  })
+                }}
+              </li>
+            </ul>
+          </section>
+        </div>
+      </template>
+    </UCollapsible>
   </div>
 </template>

@@ -65,6 +65,11 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const FIELD_LABEL_CLASS = `${EYEBROW_CLASS} text-dimmed`;
+const FIELD_UI = {
+  root: "grid gap-1",
+  label: FIELD_LABEL_CLASS,
+  container: "mt-0",
+};
 
 useComponentEvent(props.componentId);
 useWatch(props.watchActions || [], props.componentId);
@@ -149,7 +154,13 @@ const {
   triggerAppearance,
 } = usePeriodSelectorRangeLabels(presentation, presetPresentation);
 const OPEN_TRIGGER_CLASS =
-  "ring-primary shadow-[0_0_0_3px_var(--dms-accent-tint-strong)]";
+  "ring-primary outline-3 outline-(--dms-accent-tint-strong)";
+/** A preset row: auto-width in the scrolling strip, full width in the column, and the same tint under the pointer when it is the draft's. */
+const presetRowClass = (preset: PeriodPreset) => [
+  presetItemClass(preset),
+  "w-auto sm:w-full",
+  draft.preset.value === preset && "hover:bg-(--dms-accent-tint)",
+];
 const {
   comparisonLabel,
   compareSelectItems,
@@ -259,13 +270,12 @@ const segmentedItems = usePeriodSelectorSegments(
                   class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
-                <button
+                <DmsRowButton
                   v-for="entry in group"
                   :key="entry.preset"
-                  type="button"
                   role="option"
                   :aria-selected="draft.preset.value === entry.preset"
-                  :class="presetItemClass(entry.preset)"
+                  :class="presetRowClass(entry.preset)"
                   @click="selectDraftPreset(entry.preset)"
                 >
                   <span class="truncate">{{ entry.label }}</span>
@@ -280,23 +290,22 @@ const segmentedItems = usePeriodSelectorSegments(
                   >
                     {{ entry.short }}
                   </span>
-                </button>
+                </DmsRowButton>
               </template>
               <template v-if="isCustomEnabled">
                 <div
                   class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
-                <button
-                  type="button"
+                <DmsRowButton
                   role="option"
                   :aria-selected="draft.preset.value === CUSTOM_PRESET"
-                  :class="presetItemClass(CUSTOM_PRESET)"
+                  :class="presetRowClass(CUSTOM_PRESET)"
                   @click="selectDraftPreset(CUSTOM_PRESET)"
                 >
                   <UIcon :name="CALENDAR_ICON" class="size-4 shrink-0" />
                   {{ $t("dms.period.popover.custom_range", "Custom range") }}
-                </button>
+                </DmsRowButton>
               </template>
             </div>
           </div>
@@ -308,10 +317,11 @@ const segmentedItems = usePeriodSelectorSegments(
             <div
               class="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-2 md:grid-cols-[1fr_1fr_1.25fr]"
             >
-              <label class="grid gap-1" @focusout="leaveField">
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.start", "Start") }}
-                </span>
+              <UFormField
+                :label="$t('dms.period.popover.start', 'Start')"
+                :ui="FIELD_UI"
+                @focusout="leaveField"
+              >
                 <UInputDate
                   :model-value="fieldCalendar.start"
                   :locale="locale"
@@ -321,11 +331,12 @@ const segmentedItems = usePeriodSelectorSegments(
                   :ui="{ base: 'font-mono text-xs' }"
                   @update:model-value="typeDay('start', $event)"
                 />
-              </label>
-              <label class="grid gap-1" @focusout="leaveField">
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.end", "End") }}
-                </span>
+              </UFormField>
+              <UFormField
+                :label="$t('dms.period.popover.end', 'End')"
+                :ui="FIELD_UI"
+                @focusout="leaveField"
+              >
                 <UInputDate
                   :model-value="fieldCalendar.end"
                   :locale="locale"
@@ -336,14 +347,13 @@ const segmentedItems = usePeriodSelectorSegments(
                   :ui="{ base: 'font-mono text-xs' }"
                   @update:model-value="typeDay('end', $event)"
                 />
-              </label>
-              <label
+              </UFormField>
+              <UFormField
                 v-if="canChooseComparison"
-                class="grid gap-1 min-[22rem]:col-span-2 md:col-span-1"
+                :label="$t('dms.period.popover.compare_to', 'Compare to')"
+                :ui="FIELD_UI"
+                class="min-[22rem]:col-span-2 md:col-span-1"
               >
-                <span :class="FIELD_LABEL_CLASS">
-                  {{ $t("dms.period.popover.compare_to", "Compare to") }}
-                </span>
                 <USelect
                   v-model="draftComparison"
                   :items="compareSelectItems"
@@ -361,7 +371,7 @@ const segmentedItems = usePeriodSelectorSegments(
                     />
                   </template>
                 </USelect>
-              </label>
+              </UFormField>
             </div>
 
             <PeriodRangeCalendar

@@ -61,16 +61,18 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
     :unread-label="t('page.settings.notifications.unread')"
     :icon="props.notification.icon"
     :tone="iconWellTone"
-    class="group relative cursor-pointer focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)] max-sm:grid-cols-1 max-sm:gap-y-1.5"
+    class="group relative cursor-pointer focus-within:inset-ring-2 focus-within:inset-ring-(--dms-accent-line) max-sm:grid-cols-1 max-sm:gap-y-1.5"
     @click="emit('open')"
   >
-    <button
+    <UButton
       type="button"
-      class="block text-left outline-none"
+      color="neutral"
+      variant="link"
+      class="block text-start font-[inherit] text-[length:inherit] text-inherit no-underline outline-none hover:text-inherit hover:no-underline focus-visible:text-inherit active:scale-100"
       @click.stop="emit('open')"
     >
       {{ processI18n(props.notification.title ?? "", params) }}
-    </button>
+    </UButton>
     <template #description>
       {{ processI18n(props.notification.description ?? "", params) }}
     </template>

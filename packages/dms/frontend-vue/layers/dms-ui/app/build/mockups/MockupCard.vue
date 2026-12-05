@@ -188,17 +188,19 @@ const menu = computed(() => [
           >
             {{ page.title }}
           </DmsLink>
-          <button
+          <UButton
             v-if="page.changed && page.pageId"
-            type="button"
-            class="text-warning relative text-xs hover:underline disabled:opacity-50"
+            color="warning"
+            variant="link"
+            size="xs"
+            class="relative font-normal"
             :disabled="resyncing !== undefined"
             :title="t('dms.mockup.resync_hint')"
             data-dms-mockup-resync
             @click="emit('resync', page.path)"
           >
             {{ t("dms.mockup.resync") }}
-          </button>
+          </UButton>
         </li>
       </ul>
       <div

@@ -87,7 +87,7 @@ const buttonTheme = {
       color: "primary",
       variant: "solid",
       class:
-        "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]",
+        "bg-(--dms-accent-fill) text-(--dms-accent-on-fill) hover:bg-(--dms-accent-fill-hover) active:bg-(--dms-accent-fill-hover) disabled:bg-(--dms-accent-fill) aria-disabled:bg-(--dms-accent-fill) inset-shadow-2xs inset-shadow-(color:--color-on-media-overlay)/25",
     },
     ...SOLID_FILL_COMPOUNDS,
 
@@ -137,7 +137,7 @@ const kbdTheme = {
       color: "neutral",
       variant: "outline",
       class:
-        "bg-default text-muted ring-accented shadow-[inset_0_-1px_0_var(--ui-border-accented)]",
+        "bg-default text-muted ring-accented relative after:absolute after:inset-x-px after:bottom-0 after:h-px after:bg-(--ui-border-accented) after:content-['']",
     },
     { color: "neutral", variant: "soft", class: "bg-accented text-toned" },
   ],
@@ -255,7 +255,7 @@ const tabsTheme = {
       orientation: "horizontal",
       variant: "link",
       class: {
-        list: "overflow-y-hidden border-b-0 shadow-[inset_0_-1px_0_var(--ui-border)]",
+        list: "overflow-y-hidden border-b border-default",
         indicator: "bottom-0",
       },
     },

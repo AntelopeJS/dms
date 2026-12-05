@@ -347,12 +347,14 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
 </script>
 
 <template>
-  <button
+  <UButton
     v-if="sidebarOpen"
     type="button"
+    color="neutral"
+    variant="ghost"
     aria-hidden="true"
     tabindex="-1"
-    class="bg-elevated/75 fixed inset-0 z-40 lg:hidden"
+    class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 h-auto rounded-none p-0 active:scale-100 lg:hidden"
     v-bind="mockupAttrs"
     @click="closeMobileSidebar()"
   />

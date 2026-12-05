@@ -1,22 +1,4 @@
 {
-  "app/components/FeatureRecordCard.vue": {
-    "dms/no-raw-control": {
-      "count": 1
-    }
-  },
-  "app/components/foundations/FoundationsLabels.vue": {
-    "dms/no-raw-control": {
-      "count": 1
-    }
-  },
-  "app/components/welcome/PlaygroundEcosystem.vue": {
-    "dms/no-hard-colour": {
-      "count": 10
-    },
-    "dms/no-raw-shadow": {
-      "count": 1
-    }
-  },
   "server/docs-fixtures/helio.ts": {
     "dms/no-hard-colour": {
       "count": 8

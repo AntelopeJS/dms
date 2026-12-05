@@ -164,9 +164,8 @@ function pick(sample: RegistryVariant): void {
         }"
         :ui="{ content: 'bg-transparent shadow-none ring-0' }"
       >
-        <button
-          type="button"
-          class="ring-default hover:ring-accented focus-visible:ring-primary flex min-w-0 flex-col items-center justify-center rounded-lg ring-1 outline-none focus-visible:ring-2"
+        <DmsRowButton
+          class="ring-default hover:ring-accented w-auto min-w-0 flex-col justify-center gap-0 rounded-lg ring-1 hover:bg-transparent"
           aria-haspopup="dialog"
           :aria-expanded="isOpen"
           :aria-label="t(`${K}.variants_more`, { count: tiles.hidden })"
@@ -178,7 +177,7 @@ function pick(sample: RegistryVariant): void {
           <span class="text-muted text-2xs leading-4">
             {{ t(`${K}.variants_all`) }}
           </span>
-        </button>
+        </DmsRowButton>
         <template #content>
           <div
             class="relative isolate w-72"

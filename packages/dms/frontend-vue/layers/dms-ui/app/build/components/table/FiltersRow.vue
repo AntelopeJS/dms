@@ -29,13 +29,14 @@ const theme = tv({
 
     item: "flex h-7 max-w-full min-w-0 items-stretch divide-x divide-default overflow-hidden rounded-md border border-accented bg-(--ui-bg) text-xs shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:ring-[3px] has-[[data-state=open]]:ring-primary/16",
     chip: "flex min-w-0 items-stretch divide-x divide-default hover:bg-elevated/60",
+    chipTrigger: "h-auto gap-0 rounded-none p-0 font-normal",
     label:
       "flex shrink-0 items-center gap-1.5 px-2 font-semibold whitespace-nowrap text-highlighted [&>svg]:size-3.5 [&>svg]:text-dimmed",
     mode: "min-w-0 shrink-[3] truncate px-2 font-mono text-2xs leading-6.5 font-medium text-muted",
     value:
       "max-w-48 min-w-9 truncate px-2 leading-6.5 font-semibold text-primary",
     remove:
-      "grid w-[26px] place-items-center text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
+      "grid h-auto w-[26px] place-items-center rounded-none p-0 font-normal text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
     editor: "grid w-72 gap-2 p-3",
     editorLabel: `${EYEBROW_CLASS} text-dimmed`,
     inputWrapper: "w-full",
@@ -245,14 +246,15 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
           </span>
           <span :class="ui.value()">{{ displayValue(filter) }}</span>
         </span>
-        <button
-          type="button"
+        <UButton
+          color="neutral"
+          variant="ghost"
           :class="ui.remove()"
           :aria-label="t('dms.button.delete')"
           @click="removeUrlFilter(filter)"
         >
           <UIcon :name="appConfig.ui.icons.close" />
-        </button>
+        </UButton>
       </li>
       <li
         v-for="(filter, index) in filters"
@@ -260,7 +262,12 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
         :class="ui.item({ pinned: !!filter.pinned })"
       >
         <UPopover :content="{ align: 'start', sideOffset: 6 }">
-          <button type="button" :class="ui.chip()" :title="chipTitle(filter)">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :class="[ui.chip(), ui.chipTrigger()]"
+            :title="chipTitle(filter)"
+          >
             <span :class="ui.label()">
               {{ getColumn(filter.accessorKey)?.label }}
             </span>
@@ -268,7 +275,7 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
               {{ t(`dms.table.compare_mode.${filter.mode}`) }}
             </span>
             <span :class="ui.value()">{{ displayValue(filter) }}</span>
-          </button>
+          </UButton>
 
           <template #content>
             <div :class="ui.editor()">
@@ -304,15 +311,16 @@ const chipTitle = (filter: TableFilter, label?: string): string =>
           </template>
         </UPopover>
 
-        <button
+        <UButton
           v-if="!filter.pinned"
-          type="button"
+          color="neutral"
+          variant="ghost"
           :class="ui.remove()"
           :aria-label="t('dms.button.delete')"
           @click="deleteFilter(index)"
         >
           <UIcon :name="appConfig.ui.icons.close" />
-        </button>
+        </UButton>
       </li>
 
       <li>

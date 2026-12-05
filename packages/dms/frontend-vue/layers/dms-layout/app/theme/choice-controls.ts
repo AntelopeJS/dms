@@ -2,7 +2,7 @@ const CHOICE_CARD = [
   "items-start rounded-lg border-accented bg-default shadow-(--shadow-xs)",
   "transition-[border-color,background-color,box-shadow] duration-150",
   "hover:not-has-data-[state=checked]:border-(--dms-field-border-hover)",
-  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:shadow-[0_0_0_1px_var(--dms-accent-line)]",
+  "has-data-[state=checked]:bg-(--dms-accent-tint) has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-(--dms-accent-line)",
 ].join(" ");
 
 const CHOICE_CARD_LABEL = "font-semibold text-highlighted";
@@ -138,7 +138,8 @@ export const checkboxGroupTheme = {
 export const switchTheme = {
   slots: {
     base: "data-[state=unchecked]:bg-(--dms-border-top) dark:data-[state=unchecked]:bg-(--ui-border-accented)",
-    thumb: "bg-white shadow-sm data-[state=checked]:bg-(--dms-accent-on-fill)",
+    thumb:
+      "bg-on-media-overlay shadow-sm data-[state=checked]:bg-(--dms-accent-on-fill)",
     wrapper: "ms-2.5",
     label: "font-normal text-default",
     description: "text-xs text-muted",
@@ -177,7 +178,7 @@ export const switchTheme = {
     loading: {
       true: {
         thumb: "bg-transparent shadow-none data-[state=checked]:bg-transparent",
-        icon: "size-full text-white group-data-[state=checked]:text-(--dms-accent-on-fill)",
+        icon: "size-full text-on-media-overlay group-data-[state=checked]:text-(--dms-accent-on-fill)",
       },
     },
   },
@@ -203,7 +204,7 @@ export const switchTheme = {
       color: "error",
       highlight: true,
       class: {
-        base: "ring ring-error shadow-[0_0_0_4px_var(--dms-error-tint)]",
+        base: "ring ring-error outline-4 outline-(--dms-error-tint)",
       },
     },
   ],

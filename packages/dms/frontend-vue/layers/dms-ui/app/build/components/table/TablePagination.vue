@@ -19,6 +19,8 @@ const theme = tv({
     info: "shrink-0",
     count: "font-mono font-semibold tabular-nums text-default",
     pageSize: "flex items-center gap-2",
+    pageSizeLabel: "text-xs font-normal text-muted",
+    pageSizeContainer: "mt-0",
     pageSizeSelect: "w-[68px] font-mono",
     separator: "h-3.5 w-px bg-(--ui-border-accented)",
     actions: "ms-auto flex items-center gap-0.5",
@@ -178,15 +180,21 @@ const uiTablePagination = computed(() => uiTablePaginationVariant());
 
       <template v-if="showPageSize && !accumulation">
         <span aria-hidden="true" :class="uiTablePagination.separator()" />
-        <label :class="uiTablePagination.pageSize()">
-          {{ t("dms.table.page_size_title") }}
+        <UFormField
+          :label="t('dms.table.page_size_title')"
+          :ui="{
+            root: uiTablePagination.pageSize(),
+            label: uiTablePagination.pageSizeLabel(),
+            container: uiTablePagination.pageSizeContainer(),
+          }"
+        >
           <USelect
             v-model="pageSize"
             :items="pageSizeItems"
             size="xs"
             :class="uiTablePagination.pageSizeSelect()"
           />
-        </label>
+        </UFormField>
       </template>
     </span>
 

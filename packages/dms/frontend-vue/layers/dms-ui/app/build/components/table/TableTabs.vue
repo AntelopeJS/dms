@@ -133,10 +133,10 @@ useResizeObserver(navRef, syncFades);
 onMounted(syncFades);
 const fadeStyle = computed(() => {
   if (!fadeStart.value && !fadeEnd.value) return undefined;
-  const start = fadeStart.value ? "transparent" : "#000";
-  const end = fadeEnd.value ? "transparent" : "#000";
+  const start = fadeStart.value ? "transparent" : "var(--ui-bg)";
+  const end = fadeEnd.value ? "transparent" : "var(--ui-bg)";
   return {
-    maskImage: `linear-gradient(to right, ${start}, #000 ${FADE_EDGE}, #000 calc(100% - ${FADE_EDGE}), ${end})`,
+    maskImage: `linear-gradient(to right, ${start}, var(--ui-bg) ${FADE_EDGE}, var(--ui-bg) calc(100% - ${FADE_EDGE}), ${end})`,
   };
 });
 

@@ -27,7 +27,7 @@ const theme = tv({
     trailingIconDefault: "size-4 text-dimmed",
     footer: "border-t-default border-t p-1.5",
     reset:
-      "text-default hover:bg-accented/30 flex w-full cursor-pointer select-none items-center gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm outline-none",
+      "text-default hover:bg-accented/30 flex h-auto w-full cursor-pointer select-none items-center justify-start gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm font-normal outline-none",
     resetIcon: "text-dimmed size-4 shrink-0",
     empty: "text-muted px-5 py-4 text-xs",
   },
@@ -176,8 +176,9 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
     </p>
 
     <div v-if="canResetToDefault" :class="uiTableMenuSort.footer()">
-      <button
-        type="button"
+      <UButton
+        color="neutral"
+        variant="ghost"
         :class="uiTableMenuSort.reset()"
         @click="resetToDefault"
       >
@@ -186,7 +187,7 @@ const uiTableMenuSort = computed(() => uiTableMenuSortVariant());
           :class="uiTableMenuSort.resetIcon()"
         />
         {{ t("dms.sort.reset_default") }}
-      </button>
+      </UButton>
     </div>
   </div>
 </template>

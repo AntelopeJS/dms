@@ -36,7 +36,9 @@ async function render(
     engine.createDmsFrontendRuntime(undefined, {}, true),
   );
   app.component("UIcon", () => h("i"));
-  app.component("UButton", () => h("button"));
+  app.component("UButton", (_props, { attrs, slots }) =>
+    h("button", attrs, slots.default?.()),
+  );
   return renderToString(app);
 }
 

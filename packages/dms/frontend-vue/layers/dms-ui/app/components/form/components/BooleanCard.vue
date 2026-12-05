@@ -31,25 +31,20 @@ const isOn = computed({
     >
       <UIcon :name="props.icon" class="size-[18px]" />
     </span>
-    <label :for="props.id" class="min-w-0 flex-1 cursor-pointer">
-      <b
-        v-if="props.label"
-        class="text-highlighted text-md block font-semibold"
-      >
-        {{ props.label }}
-      </b>
-      <span
-        v-if="props.description"
-        class="text-muted mt-0.5 block text-xs/normal"
-      >
-        {{ props.description }}
-      </span>
-    </label>
     <USwitch
       :id="props.id"
       v-model="isOn"
+      :label="props.label"
+      :description="props.description"
       :disabled="props.disabled"
-      class="mt-0.5"
+      class="min-w-0 flex-1"
+      :ui="{
+        root: 'flex-row-reverse justify-between gap-3',
+        container: 'mt-0.5',
+        wrapper: 'ms-0 min-w-0 flex-1 cursor-pointer',
+        label: 'text-highlighted text-md block cursor-pointer font-semibold',
+        description: 'text-muted mt-0.5 block text-xs/normal',
+      }"
     />
   </div>
 </template>

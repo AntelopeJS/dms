@@ -23,7 +23,7 @@ export function emailStylesOf({ light: color }: DmsDesignResolved) {
       backgroundColor: color["--ui-bg"],
       borderRadius: "8px",
       padding: "40px",
-      boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
+      boxShadow: `0 1px 3px ${color["--ui-border-accented"]}`,
     },
     logo: {
       marginBottom: "32px",
