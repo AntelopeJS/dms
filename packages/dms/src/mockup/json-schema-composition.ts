@@ -5,6 +5,7 @@ import {
   MAX_COMPOSITION_TEXT,
 } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
+import { builtBySchema } from "./built-by";
 import { type JsonObject, jsonObjectSchema } from "./model";
 
 const COMPOSITION_REF = { $ref: "#/$defs/composition" };
@@ -62,11 +63,23 @@ export const COMPOSITION_NODE: JsonObject = {
   ),
 };
 
+const { $schema: _builtByDraft, ...BUILT_BY } = jsonObjectSchema.parse(
+  z.toJSONSchema(builtBySchema, { target: "draft-2020-12" }),
+);
+
+/** The custom component that builds the Composition on the real page, as JSON Schema. */
+const BUILT_BY_OPTION_SCHEMA: JsonObject = {
+  ...BUILT_BY,
+  description:
+    "The custom component that builds this Composition on the real page, where it reads the data a composition cannot: the name its frontend layer registers it under. page_verify pairs the page block drawing it with this one.",
+};
+
 const TREE_OPTIONS: JsonObject = {
   type: "object",
   required: ["tree"],
   additionalProperties: false,
   properties: {
+    builtBy: BUILT_BY_OPTION_SCHEMA,
     tree: {
       ...COMPOSITION_REF,
       description: `The atom the composition draws, with its children: at most ${MAX_COMPOSITION_NODES} atoms. A node out of its atom's contract is drawn as an issue in its place.`,
@@ -94,6 +107,7 @@ const USE_OPTIONS: JsonObject = {
       description:
         "The values this instance gives the props the named composition declares.",
     },
+    builtBy: BUILT_BY_OPTION_SCHEMA,
   },
 };
 

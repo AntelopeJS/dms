@@ -354,14 +354,14 @@ describe("a composition rendered on the server", () => {
 });
 
 describe("the Composition component", () => {
-  it("takes the tree and the named composition as its props (fails when either reaches the element as an attribute)", () => {
+  it("takes the tree, the named composition and the custom component a mockup's Composition is built by as its props (fails when any reaches the element as an attribute)", () => {
     expect(
       Object.keys(
         z
           .object({ props: z.record(z.string(), z.unknown()) })
           .parse(Composition).props,
       ),
-    ).toEqual(["tree", "uses"]);
+    ).toEqual(["tree", "uses", "builtBy"]);
   });
 
   it("draws an issue for a named composition the page sent without its tree, and nothing of the name (fails when it draws an empty node or the raw options)", async () => {
