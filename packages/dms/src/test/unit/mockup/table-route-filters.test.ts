@@ -7,6 +7,7 @@ import {
   parseSpec,
 } from "../../../mockup";
 import { viewerQueryKeys as keys } from "../../helpers/viewer-query-keys";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -89,14 +90,14 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
       linesTable({ routeParamFilters: { orderId: { field: "orderId" } } }),
     );
 
-    expect(withoutRoute.issues).to.deep.equal([
+    expect(agentText(withoutRoute.issues)).to.deep.equal([
       {
         path: `${TABLE_OPTIONS}/routeParamFilters/id`,
         message:
           'the page has no route, so it has no parameter "id": give it a parent and "route": ":id"',
       },
     ]);
-    expect(otherParam.issues).to.deep.equal([
+    expect(agentText(otherParam.issues)).to.deep.equal([
       {
         path: `${TABLE_OPTIONS}/routeParamFilters/orderId`,
         message:
@@ -125,7 +126,7 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
       }),
     );
 
-    expect(compiled.issues).to.deep.equal([
+    expect(agentText(compiled.issues)).to.deep.equal([
       {
         path: `${TABLE_OPTIONS}/routeParamFilters`,
         message:
@@ -139,7 +140,7 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
       linesTable({ queryParamFilters: { page: { field: "orderId" } } }),
     );
 
-    expect(compiled.issues).to.deep.equal([
+    expect(agentText(compiled.issues)).to.deep.equal([
       {
         path: `${TABLE_OPTIONS}/queryParamFilters/page`,
         message:
@@ -177,7 +178,7 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
       linesTable({ fetchUrl: "fixture:lines?orderId={{params.id}}" }),
     );
 
-    expect(compiled.issues).to.deep.equal([
+    expect(agentText(compiled.issues)).to.deep.equal([
       {
         path: `${TABLE_OPTIONS}/fetchUrl`,
         message:

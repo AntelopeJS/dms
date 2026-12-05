@@ -27,7 +27,14 @@ describe("the Problems heading of the menu", () => {
     await viewer.publish(
       "state",
       mockupState({
-        issues: [{ path: "", message: "Unreadable JSON" }],
+        issues: [
+          {
+            path: "",
+            message: "Unreadable JSON",
+            title: "The spec is not valid JSON",
+            hint: "Fix the syntax of the file",
+          },
+        ],
         warnings: [warning, { ...warning, path: "/pages/1" }],
       }),
     );

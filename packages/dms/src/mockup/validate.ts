@@ -15,6 +15,7 @@ import type {
 } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
 import { unknownKeyWarnings } from "./unknown-keys";
+import { invalidValueText, userText } from "./warning-text";
 
 type OptionsDescription = Record<string, BlockOptionSchema>;
 
@@ -140,6 +141,10 @@ const formSections: PreviewAdapter = {
             path: `${pointer}/sections/${index}/fieldIds`,
             message:
               "a section holds its own fields or names them by id, not both",
+            ...userText(
+              "A section lists fields twice",
+              "Keep fields, or fieldIds, not both",
+            ),
           });
         }
         return section;
@@ -151,6 +156,10 @@ const formSections: PreviewAdapter = {
         issues.push({
           path: `${pointer}/sections/${index}/fieldIds/${position}`,
           message: `no field of the form has the id "${id}"`,
+          ...userText(
+            `No form field has the id "${id}"`,
+            "Name a field of the form",
+          ),
         });
       });
       const { fieldIds: _fieldIds, ...rest } = section;
@@ -248,6 +257,7 @@ const formFieldTypes: PreviewAdapter = {
         path: `${at}/type`,
         message:
           'a form field needs its type, a data type id such as "string", even beside its component',
+        ...userText("A form field has no type", "Write its data type id"),
       });
       return { ...field, type: REFUSED_TYPE };
     }),
@@ -331,19 +341,34 @@ function childIssue(
   descriptor: BlockTypeDescriptor,
   child: MockupNode,
   childType: string | undefined,
-): string | undefined {
+): Pick<MockupIssue, "message" | "title" | "hint"> | undefined {
   if (descriptor.container) {
     const allowed = descriptor.allowedChildren;
     if (!allowed || (childType !== undefined && allowed.includes(childType))) {
       return undefined;
     }
-    return `${descriptor.type} accepts only ${allowed.join(", ")} as children`;
+    return {
+      message: `${descriptor.type} accepts only ${allowed.join(", ")} as children`,
+      ...userText(
+        `${descriptor.type} refuses this child`,
+        `It accepts ${allowed.join(", ")}`,
+      ),
+    };
   }
   const slots = blockOptionKeys(descriptor.config);
   if (child.id !== undefined && slots.includes(child.id)) return undefined;
   return slots.length
-    ? `${descriptor.type} takes no children but the ${slots.join(", ")} block`
-    : `${descriptor.type} takes no children`;
+    ? {
+        message: `${descriptor.type} takes no children but the ${slots.join(", ")} block`,
+        ...userText(
+          `${descriptor.type} takes no children`,
+          `Only the ${slots.join(", ")} block`,
+        ),
+      }
+    : {
+        message: `${descriptor.type} takes no children`,
+        ...userText(`${descriptor.type} takes no children`, "Remove the child"),
+      };
 }
 
 /**
@@ -360,8 +385,8 @@ export function validateBlockChildren(
   typeOf: (child: MockupNode) => string | undefined,
 ): void {
   (node.children ?? []).forEach((child, index) => {
-    const message = childIssue(descriptor, child, typeOf(child));
-    if (message) issues.push({ path: `${pointer}/children/${index}`, message });
+    const found = childIssue(descriptor, child, typeOf(child));
+    if (found) issues.push({ path: `${pointer}/children/${index}`, ...found });
   });
 }
 
@@ -416,6 +441,7 @@ export function validateBlockOptions(
     ...result.issues.map((issue) => ({
       path: `${pointer}${issue.pointer}`,
       message: issue.message,
+      ...invalidValueText(`${pointer}${issue.pointer}`),
     })),
   );
 }

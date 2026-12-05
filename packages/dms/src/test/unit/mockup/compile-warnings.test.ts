@@ -41,7 +41,7 @@ function compile(
   return compileSpec(DEMO, read.spec, undefined, live);
 }
 
-function pathsOf(issues: readonly MockupIssue[]): string[] {
+function pathsOf(issues: readonly Pick<MockupIssue, "path">[]): string[] {
   return issues.map((issue) => issue.path);
 }
 

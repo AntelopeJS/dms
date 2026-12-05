@@ -1,13 +1,17 @@
 import type {
   MockupCustomLayout,
+  MockupIssue,
   MockupPageLayout,
   MockupSpecPage,
 } from "./model";
+import { userText } from "./warning-text";
 
 /** A problem of a spec's `layouts` or of a page that names one, at its path into the spec. */
-export interface LayoutIssue {
+export interface LayoutIssue extends Pick<
+  MockupIssue,
+  "message" | "title" | "hint"
+> {
   path: Array<string | number>;
-  message: string;
 }
 
 /** The regions a custom layout draws, each of which makes it one. */
@@ -36,6 +40,10 @@ export function layoutIssues(
       issues.push({
         path: ["layouts", index, "id"],
         message: `another layout already has the id "${layout.id}"`,
+        ...userText(
+          `Two layouts share the id "${layout.id}"`,
+          "Give one of them another id",
+        ),
       });
     }
     ids.add(layout.id);
@@ -43,6 +51,10 @@ export function layoutIssues(
       issues.push({
         path: ["layouts", index],
         message: `a layout draws a header, an aside or a footer: give "${layout.id}" at least one`,
+        ...userText(
+          `Layout "${layout.id}" draws nothing`,
+          "Add a header, an aside or a footer",
+        ),
       });
     }
   });
@@ -54,6 +66,10 @@ export function layoutIssues(
       issues.push({
         path: ["pages", index, "layout", "id"],
         message: `no layout has the id "${layout.id}": ${known}`,
+        ...userText(
+          `No layout has the id "${layout.id}"`,
+          "Name a layout of the spec",
+        ),
       });
     }
   });

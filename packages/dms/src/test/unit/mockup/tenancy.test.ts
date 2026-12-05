@@ -8,6 +8,7 @@ import {
   parseSpec,
   tenantRows,
 } from "../../../mockup";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("desk");
 
@@ -121,7 +122,7 @@ describe("[unit] mockup tenants in the spec", () => {
       }),
     );
 
-    expect(result.issues).to.deep.equal([
+    expect(agentText(result.issues)).to.deep.equal([
       {
         path: "/fixtures/tenants/2/id",
         message: 'another tenant already has the id "acme"',
@@ -156,8 +157,10 @@ describe("[unit] mockup tenants in the spec", () => {
 
     const { fixtures: _tenants, ...noTenants } = stray;
     expect(
-      compiled(noTenants).issues.filter((issue) =>
-        issue.path.endsWith("/tenantId"),
+      agentText(
+        compiled(noTenants).issues.filter((issue) =>
+          issue.path.endsWith("/tenantId"),
+        ),
       ),
     ).to.deep.equal([
       {

@@ -14,6 +14,7 @@ import {
   LAYOUT_REGION_DEFAULT_HEIGHTS,
 } from "./model";
 import { checkSketch, type SketchSource } from "./sketch";
+import { userText } from "./warning-text";
 
 /** The custom layouts of a spec as the viewer draws them, by id. */
 export type CustomLayouts = ReadonlyMap<string, MockupCustomLayoutState>;
@@ -34,6 +35,10 @@ function compileRegion(
     issues.push({
       path: `${pointer}/${field}`,
       message: `a layout region is static HTML and CSS, so it may not hold ${what}`,
+      ...userText(
+        "Layout region holds forbidden markup",
+        "Keep it to static HTML and CSS",
+      ),
     });
   }
   return { html: "" };

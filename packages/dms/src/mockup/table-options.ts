@@ -23,6 +23,7 @@ import { z } from "zod";
 import { badgeTabs } from "./display-values";
 import type { MockupIssue } from "./model";
 import { badgeOf, type SpecColumn } from "./table-columns";
+import { userText } from "./warning-text";
 
 const tabSchema = TableViewSchema.shape.tabs.unwrap().element;
 
@@ -52,6 +53,7 @@ export const strictTabsSchema = z.array(
         code: z.ZodIssueCode.custom,
         path: [key],
         message: `a tab has no "${key}": ${hint}`,
+        params: userText(`A tab has no "${key}"`, "Use one of the tab's keys"),
       });
     }
   }),
@@ -205,8 +207,12 @@ class ColumnCheck {
     private readonly pointer: string,
   ) {}
 
-  refuse(at: string, message: string): void {
-    this.issues.push({ path: `${this.pointer}${at}`, message });
+  refuse(
+    at: string,
+    message: string,
+    text: Pick<MockupIssue, "title" | "hint">,
+  ): void {
+    this.issues.push({ path: `${this.pointer}${at}`, message, ...text });
   }
 
   /** The column `name` as written; an unknown one is refused, naming the columns. */
@@ -216,6 +222,10 @@ class ColumnCheck {
     this.refuse(
       at,
       `the table has no column "${name}"; its columns are ${Object.keys(written).join(", ")}`,
+      userText(
+        `The table has no column "${name}"`,
+        "Use a column of the table",
+      ),
     );
     return undefined;
   }
@@ -234,6 +244,10 @@ class ColumnCheck {
       this.refuse(
         "/kanban/groupByField",
         `a kanban groups its cards on a select, a boolean or a status column, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display`,
+        userText(
+          `Kanban cannot group on "${groupByField}"`,
+          "Group on a badge column",
+        ),
       );
     }
   }
@@ -245,6 +259,10 @@ class ColumnCheck {
       this.refuse(
         "/grouped/groupByField",
         `"${groupByField}" must be sortable: the grouped display lists the rows sorted on it`,
+        userText(
+          `"${groupByField}" is not sortable`,
+          "Make the column sortable",
+        ),
       );
     }
     const type = this.typeOf(groupByField);
@@ -252,18 +270,30 @@ class ColumnCheck {
       this.refuse(
         "/grouped/by",
         `grouping by ${by} needs a date column, and "${groupByField}" is ${type ?? "unknown"}`,
+        userText(
+          `Grouping by ${by} needs a date column`,
+          "Group on a date column",
+        ),
       );
     }
     if (order !== undefined && by && by !== "value") {
       this.refuse(
         "/grouped/order",
         `order sorts groups of one value each, and "${groupByField}" is grouped by ${by}`,
+        userText(
+          "Groups of one value need no order",
+          "Remove order, or group by value",
+        ),
       );
     }
     if (order === "items" && type !== "select") {
       this.refuse(
         "/grouped/order",
         `order "items" follows the items of a badge, and "${groupByField}" is ${type ?? "unknown"}: give it a badge display, or list its values`,
+        userText(
+          'Order "items" needs a badge column',
+          "Give the column a badge display",
+        ),
       );
     }
   }
@@ -273,21 +303,39 @@ class ColumnCheck {
     views.items.forEach((view, index) => {
       const at = `/views/items/${index}`;
       if (ids.has(view.id)) {
-        this.refuse(`${at}/id`, `the view id "${view.id}" is taken`);
+        this.refuse(
+          `${at}/id`,
+          `the view id "${view.id}" is taken`,
+          userText(
+            `Two views share the id "${view.id}"`,
+            "Give one of them another id",
+          ),
+        );
       }
       ids.add(view.id);
       (view.filters ?? []).forEach(({ accessorKey }, filter) => {
         const where = `${at}/filters/${filter}/accessorKey`;
         const column = this.column(where, accessorKey);
         if (column && !column.filterable) {
-          this.refuse(where, `"${accessorKey}" is not filterable`);
+          this.refuse(
+            where,
+            `"${accessorKey}" is not filterable`,
+            userText(
+              `"${accessorKey}" is not filterable`,
+              "Make the column filterable",
+            ),
+          );
         }
       });
       (view.sort ?? []).forEach(({ field }, sort) => {
         const where = `${at}/sort/${sort}/field`;
         const column = this.column(where, field);
         if (column && !column.sortable) {
-          this.refuse(where, `"${field}" is not sortable`);
+          this.refuse(
+            where,
+            `"${field}" is not sortable`,
+            userText(`"${field}" is not sortable`, "Make the column sortable"),
+          );
         }
       });
       for (const [key, names] of Object.entries(view.columns ?? {})) {
@@ -298,6 +346,10 @@ class ColumnCheck {
         this.refuse(
           `${at}/display`,
           `the table does not offer the ${view.display} display; it offers ${[...offered].join(", ")}`,
+          userText(
+            `The table has no ${view.display} display`,
+            "Use a display the table offers",
+          ),
         );
       }
     });
@@ -305,6 +357,10 @@ class ColumnCheck {
       this.refuse(
         "/views/defaultView",
         `defaultView "${views.defaultView}" is not one of the views`,
+        userText(
+          `No view has the id "${views.defaultView}"`,
+          "Name one of the views",
+        ),
       );
     }
   }
@@ -347,6 +403,10 @@ class ColumnCheck {
       this.refuse(
         "/tabsFrom/column",
         `tabs by "${name}" need a column the table filters, with a badge display`,
+        userText(
+          `Tabs cannot follow "${name}"`,
+          "Use a filterable badge column",
+        ),
       );
       return [];
     }
@@ -372,7 +432,11 @@ export function checkTableOptions(
   const check = new ColumnCheck(columns, pointer);
   const { kanban, grouped, views, tabsFrom } = options;
   if (tabsFrom && options.tabs) {
-    check.refuse("/tabsFrom", "tabsFrom writes the tabs: leave tabs out");
+    check.refuse(
+      "/tabsFrom",
+      "tabsFrom writes the tabs: leave tabs out",
+      userText("Tabs are written twice", "Leave tabs out, or tabsFrom"),
+    );
   }
   check.references(options);
   if (kanban) check.kanban(kanban.groupByField);
@@ -381,6 +445,7 @@ export function checkTableOptions(
     check.refuse(
       "/grouped/pinned",
       "the grouped display pins the rows pinnedRows accepts: declare pinnedRows",
+      userText("Pinned groups need pinnedRows", "Declare pinnedRows"),
     );
   }
   if (views) check.views(views, offeredDisplayIds(options));

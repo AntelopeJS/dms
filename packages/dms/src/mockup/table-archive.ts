@@ -3,6 +3,7 @@ import type { TableViewRowActionOptions } from "@antelopejs/interface-dms/base/t
 import { serializeRowActions } from "@antelopejs/interface-dms/base/table-view/internal/factory-helpers";
 import type { JsonObject, MockupIssue } from "./model";
 import { jsonObjectSchema } from "./model";
+import { userText } from "./warning-text";
 
 /**
  * The row field a mockup table in archive mode reads a row's archived state
@@ -39,6 +40,10 @@ export function archiveActionIssues(
   return ARCHIVE_ACTIONS.filter((key) => isOn(actions?.[key])).map((key) => ({
     path: `${pointer}/rowActions/${key}`,
     message: ARCHIVE_MODE_MESSAGE,
+    ...userText(
+      "Archive needs archive mode",
+      "Set archiveMode, or drop the action",
+    ),
   }));
 }
 
