@@ -17,7 +17,11 @@ const SKIPPED_DIRECTORIES = new Set([
  * @returns {string | undefined} What `git` prints, or `undefined` when it fails.
  */
 function git(cwd, args) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  });
   return result.status === 0 ? result.stdout : undefined;
 }
 

@@ -1,4 +1,4 @@
-import { measure, splitTopLevel } from "./values.mjs";
+import { splitTopLevel } from "./values.mjs";
 
 /**
  * @typedef {{ property: "font-weight" | "font-size" | "line-height", text: string, index: number }} Longhand
@@ -8,22 +8,20 @@ import { measure, splitTopLevel } from "./values.mjs";
 
 /** What may come before the size: a style, a variant, a weight or a stretch. */
 const BEFORE_SIZE =
-  /^(?:normal|italic|oblique|-?\d*\.?\d+deg|small-caps|bold|bolder|lighter|\d*\.?\d+|(?:ultra-|extra-|semi-)?(?:condensed|expanded))$/i;
+  /^(?:normal|italic|oblique|-?\d*\.?\d+(?:deg|grad|rad|turn)|small-caps|bold|bolder|lighter|\d*\.?\d+|(?:ultra-|extra-|semi-)?(?:condensed|expanded))$/i;
 const WEIGHT = /^(?:bold|bolder|lighter|\d*\.?\d+)$/i;
 const SIZE_KEYWORD =
   /^(?:xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger)$/i;
 const SIZE_FUNCTION = /^(?:calc|clamp|min|max|var)\(/i;
+const DIMENSION = /^\d*\.?\d+(?:[a-z]+|%)$/i;
 
 /**
  * @param {string} text
  * @returns {boolean} Whether `text` can be the size of a `font` shorthand.
  */
 function isSize(text) {
-  const length = measure(text);
   return (
-    (length !== undefined && length.unit !== "") ||
-    SIZE_KEYWORD.test(text) ||
-    SIZE_FUNCTION.test(text)
+    DIMENSION.test(text) || SIZE_KEYWORD.test(text) || SIZE_FUNCTION.test(text)
   );
 }
 
