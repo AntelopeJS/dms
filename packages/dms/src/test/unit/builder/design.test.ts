@@ -7,7 +7,7 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import { recordProjectPath } from "../../../implementations/dms-builder/engine";
+import { recordProjectPath } from "../../../config";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,

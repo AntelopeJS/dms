@@ -1,13 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { setBuilderConfig } from "../../../config";
+import { recordProjectPath, setBuilderConfig } from "../../../config";
 import { projectFile } from "./helpers/project-files";
 import {
   invalidateCatalog,
   invalidateInference,
   invalidateResourceIndex,
   invalidateSourceIndex,
-  recordProjectPath,
   resetWritableProject,
 } from "../../../implementations/dms-builder/engine";
 
@@ -231,6 +230,7 @@ export function destroyFixture(): void {
   fs.rmSync(SNAPSHOT_ROOT, { recursive: true, force: true });
   resetWritableProject();
   setBuilderConfig({});
+  recordProjectPath(undefined);
 }
 
 /**
