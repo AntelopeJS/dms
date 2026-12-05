@@ -29,7 +29,7 @@ const GAPS: Record<DensityChoice, string> = {
   comfortable: "6px",
 };
 const CHOICE_CLASS =
-  "h-auto flex-col items-center gap-1.5 rounded-md py-2 text-2xs font-normal ring-1 ring-inset";
+  "flex-col items-center gap-1.5 rounded-md py-2 text-2xs font-normal ring-1 ring-inset";
 const PICKED =
   "bg-elevated ring-highlighted text-highlighted font-medium hover:bg-elevated";
 const IDLE = "ring-default text-muted hover:bg-elevated";

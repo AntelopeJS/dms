@@ -27,7 +27,7 @@ const theme = tv({
     trailingIconDefault: "size-4 text-dimmed",
     footer: "border-t-default border-t p-1.5",
     reset:
-      "text-default hover:bg-accented/30 flex h-auto w-full cursor-pointer select-none items-center justify-start gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm font-normal outline-none",
+      "text-default hover:bg-accented/30 flex w-full cursor-pointer select-none items-center justify-start gap-1.5 rounded-sm py-1 pl-2 pr-1 text-sm font-normal outline-none",
     resetIcon: "text-dimmed size-4 shrink-0",
     empty: "text-muted px-5 py-4 text-xs",
   },

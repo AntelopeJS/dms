@@ -45,7 +45,7 @@ const K = "dms.mockup.design_system";
           color="neutral"
           variant="ghost"
           size="xs"
-          class="text-muted hover:text-highlighted h-auto shrink-0 gap-1 rounded-md px-2 py-1 font-normal"
+          class="text-muted hover:text-highlighted shrink-0 gap-1 rounded-md px-2 py-1 font-normal"
           data-dms-design-to-create-go-to
           @click.stop="project.goTo(sketch)"
         >

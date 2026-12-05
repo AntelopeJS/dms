@@ -78,7 +78,8 @@ const theme = tv({
       "size-3 shrink-0 text-dimmed transition-colors group-hover/sort:text-highlighted",
     sortDefaultIcon:
       "size-3 shrink-0 text-muted transition-colors group-hover/sort:text-highlighted",
-    colOptionsTrigger: "opacity-0 transition-opacity group-hover:opacity-100",
+    colOptionsTrigger:
+      "size-6 p-0 opacity-0 transition-opacity group-hover:opacity-100",
     colResizer:
       "bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none opacity-0 hover:opacity-100",
 

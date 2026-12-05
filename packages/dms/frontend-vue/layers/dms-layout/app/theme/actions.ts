@@ -7,48 +7,118 @@ import {
   variantMarkers,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 
-const FILLED_VARIANTS = ["solid", "outline", "soft", "subtle", "ghost"];
+const BOXED_VARIANTS = ["solid", "outline", "soft", "subtle"];
+const FILLED_VARIANTS = [...BOXED_VARIANTS, "ghost"];
 
-/** Icon-only buttons are exact squares of the control height. */
-const BUTTON_SQUARE_COMPOUNDS = [
+/**
+ * A boxed button is a fixed 24 / 28 / 32 / 36 / 40px control that shrinks a
+ * little when pressed; an icon-only one is an exact square of that height.
+ */
+const BUTTON_BOX_COMPOUNDS = [
+  {
+    variant: BOXED_VARIANTS,
+    class:
+      "active:scale-[0.98] disabled:active:scale-100 aria-disabled:active:scale-100",
+  },
+  { size: "xs", variant: BOXED_VARIANTS, class: "h-6 py-0" },
+  { size: "sm", variant: BOXED_VARIANTS, class: "h-7 py-0" },
+  { size: "md", variant: BOXED_VARIANTS, class: "h-8 py-0" },
+  { size: "lg", variant: BOXED_VARIANTS, class: "h-9 py-0" },
+  { size: "xl", variant: BOXED_VARIANTS, class: "h-10 py-0" },
   {
     size: "xs",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-6 p-0 justify-center",
   },
   {
     size: "sm",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-7 p-0 justify-center",
   },
   {
     size: "md",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-8 p-0 justify-center",
   },
   {
     size: "lg",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-9 p-0 justify-center",
   },
   {
     size: "xl",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-10 p-0 justify-center",
   },
+];
+
+/**
+ * The padding that rebuilds each boxed height on a ghost button: around one
+ * line of its text, around a label of at least 20px in a square (a page
+ * number), and around the size's icon in an icon-only square, split unevenly
+ * where the icon's size is odd.
+ */
+const GHOST_PADDING = [
+  { size: "xs", text: "py-1", label: "px-0.5 py-1 leading-4", icon: "p-1.25" },
+  {
+    size: "sm",
+    text: "py-1.5",
+    label: "px-1 py-1.5 leading-4",
+    icon: "ps-1.5 pe-1.75 pt-1.5 pb-1.75",
+  },
+  { size: "md", text: "py-1.5", label: "px-1.5 py-1.5 leading-5", icon: "p-2" },
+  {
+    size: "lg",
+    text: "py-2",
+    label: "px-2 py-2 leading-5",
+    icon: "ps-2.25 pe-2.5 pt-2.25 pb-2.5",
+  },
+  {
+    size: "xl",
+    text: "py-2.5",
+    label: "px-2.5 py-2.5 leading-5",
+    icon: "p-2.75",
+  },
+];
+
+/**
+ * A ghost button has no fixed height, width or press scale: its padding
+ * gives it the boxed heights, so a caller's own padding or height sizes it.
+ */
+const BUTTON_GHOST_COMPOUNDS = [
+  { variant: "ghost", square: true, class: "justify-center" },
+  ...GHOST_PADDING.flatMap(({ size, text, label, icon }) => [
+    { size, variant: "ghost", square: false, class: text },
+    {
+      size,
+      variant: "ghost",
+      square: true,
+      leading: false,
+      trailing: false,
+      class: label,
+    },
+    { size, variant: "ghost", square: true, leading: true, class: icon },
+    {
+      size,
+      variant: "ghost",
+      square: true,
+      leading: false,
+      trailing: true,
+      class: icon,
+    },
+  ]),
 ];
 
 const buttonTheme = {
   slots: {
     base: [
-      "font-semibold transition active:scale-[0.98]",
+      "font-semibold transition",
       "disabled:opacity-50 aria-disabled:opacity-50",
-      "disabled:active:scale-100 aria-disabled:active:scale-100",
       "disabled:shadow-none aria-disabled:shadow-none",
       atomClassOf("button"),
     ].join(" "),
@@ -56,27 +126,27 @@ const buttonTheme = {
   variants: {
     size: {
       xs: {
-        base: "h-6 px-2 py-0 text-xs gap-1 rounded-sm",
+        base: "px-2 text-xs gap-1 rounded-sm",
         leadingIcon: "size-3.5",
         trailingIcon: "size-3.5",
       },
       sm: {
-        base: "h-7 px-2.5 py-0 text-xs gap-1.5",
+        base: "px-2.5 text-xs gap-1.5",
         leadingIcon: "size-[15px]",
         trailingIcon: "size-[15px]",
       },
       md: {
-        base: "h-8 px-3 py-0 text-md gap-1.5",
+        base: "px-3 text-md gap-1.5",
         leadingIcon: "size-4",
         trailingIcon: "size-4",
       },
       lg: {
-        base: "h-9 px-3.5 py-0 text-sm gap-1.5",
+        base: "px-3.5 text-sm gap-1.5",
         leadingIcon: "size-[17px]",
         trailingIcon: "size-[17px]",
       },
       xl: {
-        base: "h-10 px-4 py-0 text-sm gap-2 rounded-lg",
+        base: "px-4 text-sm gap-2 rounded-lg",
         leadingIcon: "size-[18px]",
         trailingIcon: "size-[18px]",
       },
@@ -110,12 +180,13 @@ const buttonTheme = {
       class:
         "hover:text-highlighted data-[state=open]:bg-elevated data-[state=open]:text-highlighted",
     },
-    ...BUTTON_SQUARE_COMPOUNDS,
+    ...BUTTON_BOX_COMPOUNDS,
+    ...BUTTON_GHOST_COMPOUNDS,
 
     {
       variant: "link",
       class:
-        "h-auto p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
+        "p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
     },
     ...variantMarkers("base", [...FILLED_VARIANTS, "link"]),
     ...colorMarkers("base"),

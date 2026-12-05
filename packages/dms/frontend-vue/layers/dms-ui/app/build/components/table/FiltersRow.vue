@@ -29,14 +29,14 @@ const theme = tv({
 
     item: "flex h-7 max-w-full min-w-0 items-stretch divide-x divide-default overflow-hidden rounded-md border border-accented bg-(--ui-bg) text-xs shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:text-primary has-[[data-state=open]]:shadow-halo-sm",
     chip: "flex min-w-0 items-stretch divide-x divide-default hover:bg-elevated/60",
-    chipTrigger: "h-auto gap-0 rounded-none p-0 font-normal",
+    chipTrigger: "gap-0 rounded-none p-0 font-normal",
     label:
       "flex shrink-0 items-center gap-1.5 px-2 font-semibold whitespace-nowrap text-highlighted [&>svg]:size-3.5 [&>svg]:text-dimmed",
     mode: "min-w-0 shrink-[3] truncate px-2 font-mono text-2xs leading-6.5 font-medium text-muted",
     value:
       "max-w-48 min-w-9 truncate px-2 leading-6.5 font-semibold text-primary",
     remove:
-      "grid h-auto w-[26px] place-items-center rounded-none p-0 font-normal text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
+      "grid w-[26px] place-items-center rounded-none p-0 font-normal text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
     editor: "grid w-72 gap-2 p-3",
     editorLabel: `${EYEBROW_CLASS} text-dimmed`,
     inputWrapper: "w-full",

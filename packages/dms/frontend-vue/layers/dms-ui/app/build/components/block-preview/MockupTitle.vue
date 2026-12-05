@@ -89,7 +89,7 @@ function onBlur(): void {
       <UButton
         color="neutral"
         variant="ghost"
-        class="text-highlighted data-[state=open]:bg-elevated -mx-1 h-auto max-w-72 gap-1.5 rounded-md px-1 py-0.5 text-sm"
+        class="text-highlighted data-[state=open]:bg-elevated -mx-1 max-w-72 gap-1.5 rounded-md px-1 py-0.5 text-sm"
         data-dms-mockup-title-menu
       >
         <span class="truncate">{{ title }}</span>

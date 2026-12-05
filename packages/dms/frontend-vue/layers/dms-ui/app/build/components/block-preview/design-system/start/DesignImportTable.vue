@@ -141,7 +141,7 @@ function swatch(row: ImportRow): string | undefined {
       <UButton
         color="neutral"
         variant="ghost"
-        class="text-muted h-auto p-0 text-xs hover:bg-transparent active:scale-100"
+        class="text-muted p-0 text-xs hover:bg-transparent"
         data-dms-design-import-summary
       >
         {{ t(`${K}.import_unplaced`, { count: String(unplaced.length) }) }}
@@ -215,7 +215,7 @@ function swatch(row: ImportRow): string | undefined {
       <UButton
         color="neutral"
         variant="ghost"
-        class="text-muted h-auto p-0 text-xs hover:bg-transparent active:scale-100"
+        class="text-muted p-0 text-xs hover:bg-transparent"
         data-dms-design-import-summary
       >
         {{

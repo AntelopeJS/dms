@@ -52,7 +52,7 @@ const tab = ref<PanelTab>("add");
         variant="ghost"
         role="tab"
         :class="[
-          '-mb-px h-auto flex-1 justify-center rounded-none border-b-2 px-2 py-2 text-sm font-normal hover:bg-transparent active:scale-100',
+          '-mb-px flex-1 justify-center rounded-none border-b-2 px-2 py-2 text-sm font-normal hover:bg-transparent',
           entry === tab
             ? 'border-primary text-highlighted'
             : 'text-muted hover:text-default border-transparent',

@@ -68,7 +68,7 @@ const sourceTag = monoBadge("tag", SOURCE_TAG_CLASS);
       type="button"
       color="neutral"
       variant="link"
-      class="block text-start font-[inherit] text-[length:inherit] text-inherit no-underline outline-none hover:text-inherit hover:no-underline focus-visible:text-inherit active:scale-100"
+      class="block text-start font-[inherit] text-[length:inherit] text-inherit no-underline outline-none hover:text-inherit hover:no-underline focus-visible:text-inherit"
       @click.stop="emit('open')"
     >
       {{ processI18n(props.notification.title ?? "", params) }}
