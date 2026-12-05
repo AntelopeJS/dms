@@ -9,7 +9,6 @@ import {
   dmsDefaultDesign,
   type HostedFont,
   parseDesign,
-  type PublicVariable,
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
@@ -86,11 +85,13 @@ function escapePointerToken(token: string): string {
   return token.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
-function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
+export function invalidConfig(issues: ValidationIssue[]): OpResult<never> {
   return { ok: false, error: { code: "invalid_config", issues } };
 }
 
-function designIssues(issues: readonly DesignIssue[]): ValidationIssue[] {
+export function designIssues(
+  issues: readonly DesignIssue[],
+): ValidationIssue[] {
   return issues.map(({ file, path: at, message }) => ({
     pointer: issuePointer(file, at),
     message,
@@ -101,7 +102,7 @@ function fileProblem({ file, message }: FileProblem): OpResult<never> {
   return invalidConfig([{ pointer: issuePointer(file, undefined), message }]);
 }
 
-function compileOver(
+export function compileOver(
   dms: DmsDefaultDesign,
   project: () => DesignSource | undefined,
 ): CompiledDesign | readonly DesignIssue[] {
@@ -117,13 +118,13 @@ function compileOver(
   }
 }
 
-function isCompiled(
+export function isCompiled(
   compiled: CompiledDesign | readonly DesignIssue[],
 ): compiled is CompiledDesign {
   return !Array.isArray(compiled);
 }
 
-function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
+export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   return {
     colors: { ...compiled.uiColors },
     inputRoles: { ...compiled.inputRoles },
@@ -203,7 +204,7 @@ function updateIssues(update: DesignUpdate): ValidationIssue[] {
   }));
 }
 
-function updatedDocument(
+export function updatedDocument(
   document: DesignDocument,
   update: DesignUpdate,
 ): DesignDocument {
@@ -224,7 +225,7 @@ function updatedDocument(
   return updated;
 }
 
-function parseTexts(
+export function parseTexts(
   texts: ReadonlyMap<string, string | null>,
 ): DesignSource | undefined {
   return parseDesign((file) => texts.get(file) ?? undefined);
@@ -305,7 +306,7 @@ interface OpenDesign {
   document: DesignDocument;
 }
 
-function openForUpdate(
+export function openForUpdate(
   directory: string,
   update: DesignUpdate,
   opts: MutationOpts | undefined,
@@ -462,42 +463,6 @@ function updatedResult(
   ];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
-}
-
-/** What a design update would compile to, nothing written: the light and dark values, and the public variables. */
-export interface DesignPreview {
-  values: CompiledDesignValues["values"];
-  publicVariables: readonly PublicVariable[];
-}
-
-/**
- * Compiles the project's design with `update` applied, the way
- * {@link updateDesign} would before it writes, and writes nothing: the
- * editor draws a change with it while it is still being made. Logos are
- * not previewed: an update with `uploads` is refused.
- */
-export function previewDesign(
-  update: DesignUpdate,
-  directory: string = designDirectory(),
-): OpResult<DesignPreview> {
-  if (update.uploads !== undefined) {
-    return invalidConfig([
-      { pointer: "/uploads", message: "a preview takes no logo files" },
-    ]);
-  }
-  const open = openForUpdate(directory, update, undefined);
-  if ("ok" in open) return open;
-  const texts = documentTexts(updatedDocument(open.document, update));
-  const compiled = compileOver(dmsDefaultDesign(), () => parseTexts(texts));
-  if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
-  return {
-    ok: true,
-    data: {
-      values: compiledValues(compiled).values,
-      publicVariables: compiled.publicVariables,
-    },
-    changes: [],
-  };
 }
 
 /** Applies `update` to the design system in `directory`, `design/` or a mockup's draft, named `label` in the log. */

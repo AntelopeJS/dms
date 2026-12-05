@@ -1,8 +1,8 @@
 import type { DesignUpdate, OpResult } from "@antelopejs/interface-dms-builder";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../../../config";
-import type { DesignPreview } from "./design";
+import type { DesignPreview } from "./design-outputs";
 
-export type { DesignPreview } from "./design";
+export type { DesignPreview } from "./design-outputs";
 
 /**
  * What `update` would compile to, nothing written (see the engine's
@@ -14,6 +14,6 @@ export async function previewDesign(
   update: DesignUpdate,
 ): Promise<OpResult<DesignPreview>> {
   if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
-  const engine = await import("./design");
+  const engine = await import("./design-outputs");
   return engine.previewDesign(update);
 }
