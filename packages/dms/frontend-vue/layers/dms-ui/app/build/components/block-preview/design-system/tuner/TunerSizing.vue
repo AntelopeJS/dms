@@ -128,10 +128,18 @@ function moveTo(x: number, y: number): void {
   if (y !== index("padY")) set("padY", y);
 }
 
-const isSet = (key: MetricKey): boolean =>
-  settingsOf(props.tuning.settings.value, props.target.atom)?.[props.scope]?.[
-    key
-  ] !== undefined;
+const isSet = (key: MetricKey): boolean => {
+  const atom = settingsOf(props.tuning.settings.value, props.target.atom);
+  const scoped =
+    atom !== undefined && Object.hasOwn(atom, props.scope)
+      ? atom[props.scope]
+      : undefined;
+  return (
+    scoped !== undefined &&
+    Object.hasOwn(scoped, key) &&
+    scoped[key] !== undefined
+  );
+};
 const hasOwn = computed(() => METRIC_KEYS.some(isSet));
 
 function inheritedFrom(keys: readonly MetricKey[]): TunerRung | undefined {

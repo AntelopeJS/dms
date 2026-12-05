@@ -50,8 +50,13 @@ const i18n = createI18n({
   messages: { "en-GB": en, "fr-FR": fr },
 });
 
+const LOCALES = [
+  "en-GB",
+  "fr-FR",
+] satisfies readonly (keyof typeof i18n.global.messages.value)[];
+
 describe("the Components mode's words", () => {
-  it.each(["en-GB", "fr-FR"])(
+  it.each(LOCALES)(
     "has a string in %s for every key its atoms, roles, cards, lanes, states and keys make (fails when an inspector shows a raw key such as tuner.every_card)",
     (locale) => {
       const missing = KEYS.filter((key) => !i18n.global.te(key, locale));

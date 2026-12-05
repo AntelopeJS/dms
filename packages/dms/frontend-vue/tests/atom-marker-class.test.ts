@@ -32,7 +32,11 @@ function slotClasses(
   props: Record<string, string | boolean>,
 ): string {
   const theme = tv(nuxtUiTheme(["base", "root", "header", "body", "footer"]));
-  const slots = tv({ extend: theme, ...appConfig.ui[key] })(props);
+  const config: Parameters<typeof tv>[0] = {
+    extend: theme,
+    ...appConfig.ui[key],
+  };
+  const slots = tv(config)(props);
   const render = slot === "base" ? slots.base : slots.root;
   return render();
 }
