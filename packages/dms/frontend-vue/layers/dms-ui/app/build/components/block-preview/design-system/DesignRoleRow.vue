@@ -75,7 +75,7 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
             :key="choice.name"
             color="neutral"
             variant="ghost"
-            class="relative aspect-square h-auto rounded-full p-0 hover:scale-110 motion-safe:transition-transform"
+            class="relative aspect-square rounded-full p-0 hover:scale-110 motion-safe:transition-transform"
             :class="
               choice.name === palette
                 ? 'ring-highlighted ring-2 ring-offset-1 ring-offset-(--ui-bg)'

@@ -22,7 +22,7 @@ const K = "dms.mockup.design_system.tuner";
     <UButton
       color="neutral"
       variant="link"
-      class="text-muted hover:text-highlighted text-2xs h-auto min-w-0 gap-0.5 rounded-sm p-0 font-normal decoration-current decoration-dotted underline-offset-2"
+      class="text-muted hover:text-highlighted text-2xs min-w-0 gap-0.5 rounded-sm p-0 font-normal decoration-current decoration-dotted underline-offset-2"
       :title="t(`${K}.set_on_hint`, { reach: props.reach })"
       @click="emit('jump')"
     >

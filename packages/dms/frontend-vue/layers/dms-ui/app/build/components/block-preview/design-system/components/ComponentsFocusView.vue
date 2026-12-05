@@ -347,7 +347,7 @@ Drawn.props = ["entry"];
           <UButton
             color="neutral"
             variant="ghost"
-            class="h-auto rounded-sm px-1.5 py-0.5 text-xs font-normal active:scale-100"
+            class="rounded-sm px-1.5 py-0.5 text-xs font-normal"
             :class="
               index === place.at
                 ? 'bg-elevated text-highlighted font-medium'

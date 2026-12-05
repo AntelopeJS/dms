@@ -149,7 +149,7 @@ const goToNotifications = () => {
         :aria-label="$t('notification.dropdown.title')"
         variant="ghost"
         color="neutral"
-        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted relative"
+        class="text-muted hover:text-highlighted data-[state=open]:text-highlighted relative h-8 py-0"
         :ui="{ leadingIcon: 'size-[18px]' }"
       >
         <!-- Floats over the button's corner (nothing moves) and fades in

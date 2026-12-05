@@ -248,7 +248,7 @@ function commitVision(): void {
               :key="palette.name"
               color="neutral"
               variant="ghost"
-              class="hover:bg-elevated focus-visible:ring-primary text-2xs flex h-auto flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
+              class="hover:bg-elevated focus-visible:ring-primary text-2xs flex flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
               :class="
                 palette.name === snapshot?.colors.neutral
                   ? 'bg-elevated ring-highlighted text-highlighted font-medium'
