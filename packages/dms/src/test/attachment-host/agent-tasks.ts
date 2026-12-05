@@ -115,6 +115,14 @@ export class AgentFlagsController extends Controller(AGENT_FLAGS_ROUTE) {
     };
   }
 
+  @Get("/note-confirm")
+  noteConfirm() {
+    return {
+      title: "Note task",
+      fields: [{ id: "reason", label: "Why", required: true, type: "string" }],
+    };
+  }
+
   @Get("/calls")
   calls() {
     return { calls: flagCalls };
@@ -141,8 +149,9 @@ const SUCCESS = "Done";
 /**
  * A table whose custom row actions cover what an agent may and may not run:
  * a flag with a dialog field, a bulk mark, a destructive tone, a `DELETE`, a
- * type-to-confirm dialog, an `allMatching` bulk, a page-URL token and a
- * blocked `confirm.from` dialog.
+ * type-to-confirm dialog, an `allMatching` bulk, a page-URL token, a
+ * `confirm.from` dialog with a field, a blocked `confirm.from` dialog, and a
+ * restore whose dialog has a field.
  */
 @RegisterPage()
 export class AgentTasksPage extends RootPageController(AGENT_TASKS_PAGE, {
@@ -153,7 +162,18 @@ export class AgentTasksPage extends RootPageController(AGENT_TASKS_PAGE, {
     archiveMode: true,
     rowActions: {
       archive: true,
-      restore: true,
+      restore: {
+        confirm: {
+          title: "Restore task",
+          fields: [
+            {
+              id: "note",
+              label: "Note",
+              type: new DefaultDataTypes.StringType(),
+            },
+          ],
+        },
+      },
       custom: [
         {
           id: "flag",
@@ -234,6 +254,18 @@ export class AgentTasksPage extends RootPageController(AGENT_TASKS_PAGE, {
             type: "api",
             url: `${AGENT_FLAGS_ROUTE}/flag?from={{query.from}}`,
             successMessage: SUCCESS,
+          },
+        },
+        {
+          id: "note",
+          label: "Note",
+          target: {
+            type: "api",
+            url: `${AGENT_FLAGS_ROUTE}/flag?id={{row._id}}`,
+            successMessage: SUCCESS,
+          },
+          confirm: {
+            from: `${AGENT_FLAGS_ROUTE}/note-confirm?id={{row._id}}`,
           },
         },
         {

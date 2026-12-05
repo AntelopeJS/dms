@@ -15,6 +15,7 @@ import { MAX_PROPOSAL_ROWS, NAMED_ROWS, ROW_TOKEN } from "./constants";
 import {
   type ActionPreview,
   type PreviewChange,
+  type PreviewFieldValue,
   previewDialog,
 } from "./preview";
 import { ActionRefusal } from "./refusal";
@@ -80,6 +81,7 @@ function staticDialog(action: CatalogueAction): ConfirmDialog | undefined {
     : undefined;
 }
 
+/** The input's dialog field values, checked against the dialog the member would be shown, fetched one included. */
 function validFields(
   dialog: ConfirmDialog | undefined,
   fields: JsonObject | undefined,
@@ -95,7 +97,7 @@ function validFields(
     );
   }
   const missing = declared.filter(
-    (field) => field.required === true && given[field.id] === undefined,
+    (field) => field.required === true && !Object.hasOwn(given, field.id),
   );
   if (missing.length > 0) {
     throw new ActionRefusal(
@@ -104,6 +106,20 @@ function validFields(
     );
   }
   return Object.keys(given).length === 0 ? undefined : given;
+}
+
+function fieldValuesOf(
+  dialog: ConfirmDialog | undefined,
+  fields: JsonObject | undefined,
+): PreviewFieldValue[] | undefined {
+  if (fields === undefined) return undefined;
+  const labels = new Map(
+    (dialog?.fields ?? []).map((field) => [field.id, field.label]),
+  );
+  return Object.entries(fields).map(([id, value]) => {
+    const label = labels.get(id);
+    return label === undefined ? { id, value } : { id, label, value };
+  });
 }
 
 function rowIdsOf(input: ActionInput): string[] {
@@ -283,6 +299,8 @@ export interface Drafted {
   requests: McpProposalRequest[];
   dialog?: ConfirmDialog;
   values?: JsonObject;
+  /** The dialog field values the action sends, with their labels. */
+  fields?: PreviewFieldValue[];
   edits?: Edits;
 }
 
@@ -323,7 +341,6 @@ export async function draft(
       })),
     };
   }
-  const fields = validFields(staticDialog(action), input.fields);
   const rows = await visibleRows(reader, action, rowIds);
   const dialog = await fetchedDialog(reader, action, rows, rowIds);
   if (dialog?.blocked === true) {
@@ -333,6 +350,7 @@ export async function draft(
         "The action is blocked.",
     );
   }
+  const fields = validFields(dialog, input.fields);
   const requests =
     action.kind === "custom"
       ? customRequests(action, rows, rowIds, fields)
@@ -344,13 +362,16 @@ export async function draft(
             rowIds: [...rowIds],
           },
         ];
-  return {
+  const drafted: Omit<Drafted, "pageTitle"> = {
     action,
     rowIds,
     rows,
     requests,
     dialog,
   };
+  const fieldValues = fieldValuesOf(dialog, fields);
+  if (fieldValues !== undefined) drafted.fields = fieldValues;
+  return drafted;
 }
 
 /** The preview a stored proposal answers. */
@@ -375,7 +396,10 @@ export function previewOf(
       drafted.pageTitle === undefined
         ? { path: action.page }
         : { path: action.page, title: drafted.pageTitle },
-    table: { id: action.table.id, location: action.table.location },
+    table: {
+      title: action.table.title ?? drafted.pageTitle ?? action.page,
+      location: action.table.location,
+    },
     rows: {
       count: drafted.rowIds.length,
       named: drafted.rowIds.slice(0, NAMED_ROWS).map((id) => ({
@@ -387,6 +411,7 @@ export function previewOf(
   if (drafted.edits !== undefined)
     preview.diff = editDiff(action, drafted.rows, drafted.edits);
   if (drafted.values !== undefined) preview.values = drafted.values;
+  if (drafted.fields !== undefined) preview.fields = drafted.fields;
   const dialog = previewDialog(drafted.dialog);
   if (dialog !== undefined) preview.dialog = dialog;
   if (undoOf !== undefined) preview.undoOf = undoOf;

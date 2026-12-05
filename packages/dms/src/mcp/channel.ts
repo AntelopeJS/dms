@@ -12,6 +12,8 @@ export interface McpChannel {
    * header, and the request accepts an event stream.
    */
   canElicit: boolean;
+  /** Aborted once the request closes, answered or not: a call waiting on the client stops waiting. */
+  signal: AbortSignal;
   /** Sends one JSON-RPC message ahead of the call's result, opening the stream on the first. */
   send(message: JsonValue): void;
 }

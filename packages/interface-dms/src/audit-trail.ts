@@ -2,9 +2,10 @@ import { InterfaceFunction } from "@antelopejs/interface-core";
 import type { JsonValue } from "./json";
 
 /**
- * What a write did to one record. `action` is a table view's custom row
- * action an agent ran through `/dms/mcp`: its event names the action in
- * `actionId`, and the record's changes are the action route's own.
+ * What a write did to one record. `action` is a dashboard action an agent
+ * proposed through `/dms/mcp`: its event names the action in `actionId`. A
+ * custom row action that ran records the route's own changes; one that did not
+ * run, of any kind, records its `outcome` and changes nothing.
  */
 export type AuditAction =
   | "create"
@@ -13,6 +14,13 @@ export type AuditAction =
   | "archive"
   | "restore"
   | "action";
+
+/**
+ * How an agent's `action` ended without running: the member declined or
+ * cancelled it, it expired before the member answered, or the DMS refused it
+ * after the member confirmed.
+ */
+export type AuditOutcome = "declined" | "cancelled" | "expired" | "refused";
 
 /**
  * Who made a write: a member through the dashboard (`user`), a member's agent
@@ -58,8 +66,10 @@ export interface AuditEvent {
   /** The record's row id in that table. */
   recordId: string;
   action: AuditAction;
-  /** The custom row action an `action` event ran, as `list_actions` names it. */
+  /** The action an `action` event names, as `list_actions` names it. */
   actionId?: string;
+  /** Set when the `action` did not run; left out, the write was made. */
+  outcome?: AuditOutcome;
   changedFields: string[];
   before?: Record<string, JsonValue>;
   after?: Record<string, JsonValue>;

@@ -41,6 +41,7 @@ function storedEventOf(row: AuditEventRow, tenantId: string): StoredAuditEvent {
   if (row.before) event.before = row.before;
   if (row.after) event.after = row.after;
   if (row.actionId) event.actionId = row.actionId;
+  if (row.outcome) event.outcome = row.outcome;
   return event;
 }
 
@@ -65,6 +66,7 @@ export class AuditEventModel extends BasicDataModel(
     if (event.before) row.before = event.before;
     if (event.after) row.after = event.after;
     if (event.actionId) row.actionId = event.actionId;
+    if (event.outcome) row.outcome = event.outcome;
     await this.insert(row);
   }
 

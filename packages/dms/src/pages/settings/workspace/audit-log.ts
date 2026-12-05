@@ -42,16 +42,21 @@ interface AuditLogRow {
   ip: string;
 }
 
+function actionOf(event: StoredAuditEvent): string {
+  const named =
+    event.actionId === undefined
+      ? event.action
+      : `${event.action}: ${event.actionId}`;
+  return event.outcome === undefined ? named : `${named} (${event.outcome})`;
+}
+
 function rowOf(event: StoredAuditEvent): AuditLogRow {
   return {
     _id: event.id,
     at: event.at.toISOString(),
     table: event.table,
     recordId: event.recordId,
-    action:
-      event.actionId === undefined
-        ? event.action
-        : `${event.action}: ${event.actionId}`,
+    action: actionOf(event),
     changedFields: event.changedFields.join(", "),
     actorId: event.actor.id,
     actor: event.actor.name,

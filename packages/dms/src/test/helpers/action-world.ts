@@ -6,7 +6,12 @@ import {
   AGENT_TASKS_PAGE,
   AGENT_TASKS_ROUTE,
 } from "../attachment-host/agent-tasks";
-import { actionTokenOf, type TestToken } from "./action-tools";
+import {
+  actionTokenOf,
+  answerRequest,
+  streamedExecute,
+  type TestToken,
+} from "./action-tools";
 import {
   addSales,
   callTool,
@@ -231,12 +236,45 @@ export async function proposed(
   return PreviewAnswer.parse(answer.body);
 }
 
-export function execute(
+const ExecuteAnswerSchema = z.object({
+  result: z.object({
+    content: z.array(z.object({ text: z.string() })).min(1),
+    isError: z.boolean().optional(),
+  }),
+});
+
+/**
+ * Calls execute_action from a client that declares elicitation, accepts the
+ * confirmation the DMS asks for, with `content` as the form's answer, and
+ * answers the call's result.
+ */
+export async function execute(
   token: string,
   proposalId: string,
-  sessionId = "no-initialize",
-) {
-  return callTool(token, "execute_action", { proposalId }, sessionId);
+  content?: { [key: string]: JsonValue },
+): Promise<ToolAnswer> {
+  const sessionId = "elicit-accept";
+  const { messages } = await streamedExecute(
+    token,
+    sessionId,
+    proposalId,
+    async (request) => {
+      if (request.method !== "elicitation/create") return;
+      const status = await answerRequest(
+        token,
+        sessionId,
+        String(request.id),
+        content === undefined
+          ? { action: "accept" }
+          : { action: "accept", content },
+      );
+      expect(status).to.equal(HTTP_ACCEPTED);
+    },
+    { "mcp-client-capabilities": "elicitation" },
+  );
+  const { result } = ExecuteAnswerSchema.parse(messages.at(-1));
+  const text = result.content[0]?.text ?? "";
+  return { isError: result.isError === true, text, body: JSON.parse(text) };
 }
 
 export function refusalCode(answer: ToolAnswer): string {

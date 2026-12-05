@@ -120,6 +120,7 @@ async function listsTheV1ActionsOfTwoModules(): Promise<void> {
     "restore",
     "custom:flag",
     "custom:mark",
+    "custom:note",
     "custom:locked",
   ]);
   const sales = (await actionsOf(w.ownerToken.token, SALES_PAGE)).map(

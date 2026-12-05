@@ -3,6 +3,12 @@ import { z } from "zod";
 import { JsonObjectSchema, JsonValueSchema } from "../json";
 import type { ConfirmDialog } from "./catalogue";
 
+const FieldValueSchema = z.object({
+  id: z.string(),
+  label: z.string().optional(),
+  value: JsonValueSchema,
+});
+
 const ChangeSchema = z.object({
   field: z.string(),
   label: z.string().optional(),
@@ -25,7 +31,7 @@ export const PreviewSchema = z.object({
     destructive: z.literal(false),
   }),
   page: z.object({ path: z.string(), title: z.string().optional() }),
-  table: z.object({ id: z.string(), location: z.string() }),
+  table: z.object({ title: z.string(), location: z.string() }),
   rows: z.object({
     count: z.number(),
     named: z.array(z.object({ id: z.string(), label: z.string() })),
@@ -40,6 +46,7 @@ export const PreviewSchema = z.object({
     )
     .optional(),
   values: JsonObjectSchema.optional(),
+  fields: z.array(FieldValueSchema).optional(),
   dialog: z
     .object({
       title: z.string().optional(),
@@ -57,6 +64,9 @@ export const PreviewSchema = z.object({
 
 /** One field an edit changes on one row. */
 export type PreviewChange = z.infer<typeof ChangeSchema>;
+
+/** One value the agent chose for a field of the action's dialog, which the action sends. */
+export type PreviewFieldValue = z.infer<typeof FieldValueSchema>;
 
 /** A proposal's preview; see {@link PreviewSchema}. */
 export type ActionPreview = z.infer<typeof PreviewSchema>;
@@ -86,10 +96,34 @@ function shown(value: JsonValue): string {
   return value === null ? "(empty)" : JSON.stringify(value);
 }
 
+function placeOf(preview: ActionPreview): string {
+  const page = preview.page.title ?? preview.page.path;
+  return preview.table.title === page
+    ? page
+    : `${preview.table.title} (${page})`;
+}
+
+function dialogLines(dialog: ActionPreview["dialog"]): string[] {
+  const lines: string[] = [];
+  if (dialog?.title !== undefined) lines.push(dialog.title);
+  if (dialog?.description !== undefined) lines.push(dialog.description);
+  for (const impact of dialog?.impact ?? []) {
+    lines.push(
+      impact.count === undefined
+        ? impact.label
+        : `${impact.label}: ${impact.count}`,
+    );
+  }
+  if (dialog?.confirmText !== undefined) {
+    lines.push(`Type "${dialog.confirmText}" to confirm.`);
+  }
+  return lines;
+}
+
 /** The preview as plain text, for a client that shows only an elicitation's `message`. */
 export function previewText(preview: ActionPreview): string {
   const lines = [
-    `Run "${preview.action.label}" (${preview.action.kind}) on ${preview.page.title ?? preview.page.path}?`,
+    `Run "${preview.action.label}" (${preview.action.kind}) on ${placeOf(preview)}?`,
   ];
   if (preview.rows.count > 0) {
     const names = preview.rows.named.map((row) => row.label).join(", ");
@@ -106,18 +140,9 @@ export function previewText(preview: ActionPreview): string {
   if (preview.values !== undefined) {
     lines.push(`Values: ${JSON.stringify(preview.values)}`);
   }
-  const { dialog } = preview;
-  if (dialog?.title !== undefined) lines.push(dialog.title);
-  if (dialog?.description !== undefined) lines.push(dialog.description);
-  for (const impact of dialog?.impact ?? []) {
-    lines.push(
-      impact.count === undefined
-        ? impact.label
-        : `${impact.label}: ${impact.count}`,
-    );
+  for (const field of preview.fields ?? []) {
+    lines.push(`${field.label ?? field.id}: ${shown(field.value)}`);
   }
-  if (dialog?.confirmText !== undefined) {
-    lines.push(`Type "${dialog.confirmText}" to confirm.`);
-  }
+  lines.push(...dialogLines(preview.dialog));
   return lines.join("\n");
 }

@@ -17,6 +17,14 @@ const DEFAULT_ROW_ID_KEY = "_id";
 const ID_SEPARATOR = "#";
 const CUSTOM_PREFIX = "custom:";
 
+/** The words the dashboard shows on the built-in actions, which an MCP client cannot translate from a key. */
+const BUILT_IN_LABELS: Record<Exclude<ActionKind, "custom">, string> = {
+  add: "Add",
+  edit: "Edit",
+  archive: "Archive",
+  restore: "Restore",
+};
+
 const RuleSchema = z.custom<RowActionRule>(
   (value) => JsonObjectSchema.safeParse(value).success,
 );
@@ -113,6 +121,7 @@ const FormSchema = z.looseObject({
 
 const TableOptionsSchema = z.looseObject({
   location: z.string(),
+  caption: z.string().optional().catch(undefined),
   rowIdKey: z.string().optional().catch(undefined),
   labelKey: z.string().optional().catch(undefined),
   archiveMode: z.boolean().optional().catch(undefined),
@@ -144,6 +153,8 @@ type CustomAction = z.infer<typeof CustomActionSchema>;
 /** The table an action belongs to, as the served layout describes it. */
 export interface ActionTable {
   id: string;
+  /** The heading the table shows; unset or empty, the table shows the page's title. */
+  title?: string;
   location: string;
   rowIdKey: string;
   labelKey?: string;
@@ -260,6 +271,8 @@ function tableOf(tableId: string, options: TableOptions): ActionTable {
     rowIdKey: options.rowIdKey ?? DEFAULT_ROW_ID_KEY,
   };
   if (options.labelKey !== undefined) table.labelKey = options.labelKey;
+  if (options.caption !== undefined && options.caption !== "")
+    table.title = options.caption;
   return table;
 }
 
@@ -281,7 +294,7 @@ function builtInAction(
   const config = configOf(served);
   const action: CatalogueAction = {
     id: idOf(context, kind),
-    label: config?.label ?? `$dms.actions.${kind}`,
+    label: config?.label ?? BUILT_IN_LABELS[kind],
     kind,
     page: context.page,
     table: context.table,
@@ -408,6 +421,12 @@ const ROW_IDS_SCHEMA = {
   description: "The ids of the rows to act on, as the data tools read them.",
 };
 
+const FETCHED_FIELDS_SCHEMA = {
+  type: "object",
+  description:
+    "The values of the fields the action's confirmation dialog asks for. The dialog is fetched for the rows when the action is proposed: a proposal without a required field is refused with the fields it needs.",
+};
+
 function dialogFieldsSchema(
   dialog: ConfirmDialog | undefined,
 ): JsonObject | undefined {
@@ -449,11 +468,10 @@ function inputOf(action: CatalogueAction): JsonObject {
       additionalProperties: false,
     };
   }
-  const dialog =
-    action.confirm !== undefined && !("from" in action.confirm)
-      ? action.confirm
-      : undefined;
-  const fields = dialogFieldsSchema(dialog);
+  const fields =
+    action.confirm !== undefined && "from" in action.confirm
+      ? FETCHED_FIELDS_SCHEMA
+      : dialogFieldsSchema(action.confirm);
   return {
     type: "object",
     properties:

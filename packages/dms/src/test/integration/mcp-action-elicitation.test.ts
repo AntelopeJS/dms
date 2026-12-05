@@ -13,7 +13,7 @@ import {
   type StreamedMessage,
   type TestToken,
 } from "../helpers/action-tools";
-import { newMember } from "../helpers/data-tools";
+import { mcpPost, newMember } from "../helpers/data-tools";
 import {
   ACT,
   actionId,
@@ -34,6 +34,17 @@ import {
   world,
   freshWorld,
 } from "../helpers/action-world";
+
+const ListedToolsSchema = z.object({
+  result: z.object({
+    tools: z.array(
+      z.object({
+        name: z.string(),
+        inputSchema: z.object({ properties: z.looseObject({}).optional() }),
+      }),
+    ),
+  }),
+});
 
 async function elicitingSession(
   token: TestToken,
@@ -338,11 +349,11 @@ async function spendsTheProposalAndWritesNothingOn(): Promise<void> {
   expect(resultOf(messages)).to.include({ ok: false, code: "declined" });
   expect(await isArchived(w, row)).to.equal(false);
   expect(
-    refusalCode(await execute(w.ownerToken.token, preview.proposalId, session)),
+    refusalCode(await execute(w.ownerToken.token, preview.proposalId)),
   ).to.equal("used");
 }
 
-async function runsOnTheCallInASession(): Promise<void> {
+async function refusesAClientThatCannotBeAsked(): Promise<void> {
   const w = await world();
   const plain = `plain-${Date.now()}`;
   await initializeSession(w.ownerToken.token, plain, false);
@@ -351,36 +362,37 @@ async function runsOnTheCallInASession(): Promise<void> {
     AGENT_TASKS_PAGE,
     "archive",
   );
-  const restore = await actionId(
-    w.ownerToken.token,
-    AGENT_TASKS_PAGE,
-    "restore",
-  );
   const row = idOf(w, "T-one");
-  const archived = await proposed(w.ownerToken.token, {
+  const preview = await proposed(w.ownerToken.token, {
     actionId: archive,
     input: { rowIds: [row] },
   });
-  const { contentType } = await streamedExecute(
-    w.ownerToken.token,
-    plain,
-    archived.proposalId,
-    () => Promise.resolve(),
-  );
-  expect(contentType).to.match(/^application\/json/);
-  expect(await isArchived(w, row)).to.equal(true);
-  const restored = await proposed(w.ownerToken.token, {
-    actionId: restore,
-    input: { rowIds: [row] },
-  });
-  const unseen = await streamedExecute(
-    w.ownerToken.token,
-    `unseen-${Date.now()}`,
-    restored.proposalId,
-    () => Promise.resolve(),
-  );
-  expect(unseen.contentType).to.match(/^application\/json/);
+  for (const session of [plain, `unseen-${Date.now()}`]) {
+    const { contentType, messages } = await streamedExecute(
+      w.ownerToken.token,
+      session,
+      preview.proposalId,
+      () => Promise.resolve(),
+    );
+    expect(contentType).to.match(/^application\/json/);
+    expect(refusalOf(messages)).to.equal("elicitation_required");
+  }
   expect(await isArchived(w, row)).to.equal(false);
+  const stored = await GetModel(McpActionProposalModel, w.tenant).find(
+    preview.proposalId,
+  );
+  expect(stored?.usedAt).to.equal(undefined);
+  const listed = await mcpPost(w.ownerToken.token, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/list",
+  });
+  const tool = ListedToolsSchema.parse(listed.data).result.tools.find(
+    (candidate) => candidate.name === "execute_action",
+  );
+  expect(Object.keys(tool?.inputSchema.properties ?? {})).to.deep.equal([
+    "proposalId",
+  ]);
 }
 
 async function assignsASessionIdToAnInitialize(): Promise<void> {
@@ -435,8 +447,8 @@ describe("[integration] /dms/mcp dashboard actions: elicitation", function () {
     );
 
     it(
-      "runs on the call in a session that declared no elicitation, and in one dms never saw initialize (fails if either is left waiting)",
-      runsOnTheCallInASession,
+      "refuses execute, writing nothing and leaving the proposal open, in a session that declared no elicitation and in one the DMS never saw initialize, and takes no confirmText argument (fails if a client's own tool approval can confirm an action)",
+      refusesAClientThatCannotBeAsked,
     );
 
     it(

@@ -76,7 +76,7 @@ function proposalAnswer(preview: { [key: string]: JsonValue }): McpToolResult {
       { type: "text", text: JSON.stringify(preview) },
       {
         type: "text",
-        text: `Nothing ran yet. Show this preview to the person you act for. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: a client that can show a confirmation prompt gets one from dms before it runs; otherwise calling ${EXECUTE_ACTION_TOOL_NAME} is the confirmation, so call it only once the person explicitly agreed to this preview.`,
+        text: `Nothing ran yet. To run it, call ${EXECUTE_ACTION_TOOL_NAME} with this proposalId within ten minutes: the DMS then shows this preview to the person you act for in an MCP elicitation form, and runs the action only if they accept it there. A client without MCP elicitation cannot run actions.`,
       },
       {
         type: "text",
@@ -126,31 +126,19 @@ const executeActionTool = defineTool({
   name: EXECUTE_ACTION_TOOL_NAME,
   title: "Execute a dashboard action",
   description:
-    "Runs one proposal from propose_action, once, as the member. The member is asked to confirm first when this client supports MCP elicitation; otherwise this call is the confirmation, so make it only once the person agreed. Answers each row's result, and an undoRef when the action can be undone.",
+    "Runs one proposal from propose_action, once, as the member, after the member confirms it in an MCP elicitation form the DMS sends: a client that did not declare the elicitation capability is refused and nothing runs. When the preview's dialog asks for a text to type, the member types it in that form. Answers each row's result, and an undoRef when the action can be undone.",
   effect: "data",
   available: mayAct,
   input: z.object({
     proposalId: z.string().describe("The proposalId propose_action answered."),
-    confirmText: z
-      .string()
-      .optional()
-      .describe(
-        "The text the preview's dialog asks the person to type, when it asks one.",
-      ),
   }),
   run: (args, _sessionId, _client, member, channel) =>
     answering(member, async (actor) => {
-      const confirmation =
-        channel?.canElicit === true
-          ? { by: "elicitation" as const, channel }
-          : args.confirmText === undefined
-            ? { by: "client" as const }
-            : { by: "client" as const, confirmText: args.confirmText };
       const outcome = await execute(
         actor,
         memberReader(actor),
         args.proposalId,
-        confirmation,
+        channel,
       );
       return jsonResult(outcome, outcome.ok !== true);
     }),

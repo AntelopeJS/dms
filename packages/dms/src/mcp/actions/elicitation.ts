@@ -96,17 +96,19 @@ function requestedSchemaOf(proposal: McpActionProposal) {
 
 /**
  * Asks the member through an MCP elicitation whether to run the proposal,
- * and waits for the answer on the proposal's row until it expires. Another
- * call already asking for the same proposal makes this one refused.
+ * and waits for the answer on the proposal's row until it expires or the
+ * request closes. Another call already asking for the same proposal makes
+ * this one refused.
  *
- * @returns The answer, `undefined` when none came in time, or `"busy"`
+ * @returns The answer, `undefined` when none came in time, `"closed"` when the
+ * request closed first, or `"busy"`
  */
 export async function askMember(
   channel: McpChannel,
   proposal: McpActionProposal,
   tenantId: string,
   now: () => number = Date.now,
-): Promise<MemberAnswer | "busy" | undefined> {
+): Promise<MemberAnswer | "busy" | "closed" | undefined> {
   const model = GetModel(McpActionProposalModel, tenantId);
   const elicitationId = `${ELICITATION_ID_PREFIX}${randomBytes(ELICITATION_ID_BYTES).toString("hex")}`;
   if (
@@ -126,14 +128,16 @@ export async function askMember(
       _meta: { [PREVIEW_META_KEY]: proposal.preview },
     },
   });
+  const { signal } = channel;
   while (now() < proposal.expiresAt.getTime()) {
-    await sleep(ANSWER_POLL_MS);
+    await sleep(ANSWER_POLL_MS, undefined, { signal }).catch(() => undefined);
     const stored = await model.find(proposal._id);
     if (stored?.answer !== undefined) {
       return stored.answerContent === undefined
         ? { answer: stored.answer }
         : { answer: stored.answer, content: stored.answerContent };
     }
+    if (signal.aborted) return "closed";
   }
   return undefined;
 }
