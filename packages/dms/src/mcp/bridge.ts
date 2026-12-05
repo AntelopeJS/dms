@@ -16,6 +16,21 @@ export const MCP_SESSION_HEADER = "mcp-session-id";
 /** The header that names which client a relayed message comes from, when the bridge was started for one. */
 export const MCP_CLIENT_HEADER = "mcp-client";
 
+/** The header a client declares its capabilities on with every request, comma-separated: `elicitation` lets a call ask the member, like the `initialize` record does. */
+export const MCP_CLIENT_CAPABILITIES_HEADER = "mcp-client-capabilities";
+
+const ELICITATION_CAPABILITY = "elicitation";
+
+/** Whether a {@link MCP_CLIENT_CAPABILITIES_HEADER} value declares `elicitation`. */
+export function declaresElicitation(
+  header: string | string[] | undefined,
+): boolean {
+  return [header ?? []]
+    .flat()
+    .flatMap((value) => value.split(","))
+    .some((value) => value.trim().toLowerCase() === ELICITATION_CAPABILITY);
+}
+
 /** The header that names the access the bridge's client asked for: the server narrows the session to it, never widens it. */
 export const MCP_CLIENT_ACCESS_HEADER = "mcp-client-access";
 

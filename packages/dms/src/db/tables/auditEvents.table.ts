@@ -8,6 +8,7 @@ import type {
   AuditAction,
   AuditActor,
   AuditOrigin,
+  AuditOutcome,
   AuditPage,
 } from "@antelopejs/interface-dms/audit-trail";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
@@ -37,6 +38,10 @@ export class AuditEventRow extends Table {
   declare recordId: string;
 
   @Field("string") declare action: AuditAction;
+
+  @Field("string") declare actionId?: string;
+
+  @Field("string") declare outcome?: AuditOutcome;
 
   @Field("any") declare changedFields: string[];
 

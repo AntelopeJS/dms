@@ -18,6 +18,8 @@ interface AuditEventRow {
   recordId?: string;
   recordUrl?: string;
   action?: string;
+  actionId?: string;
+  outcome?: string;
   actor?: string;
   actorKind?: string;
   surface?: string;
@@ -53,6 +55,7 @@ const when = computed(() => {
 const facts = computed(() =>
   [
     { label: t(`${TEXTS}.columns.at`), value: when.value },
+    { label: t(`${TEXTS}.columns.action_id`), value: row.value.actionId ?? "" },
     {
       label: t(`${TEXTS}.columns.actor`),
       value: row.value.actor ? processI18n(row.value.actor) : "",
@@ -97,6 +100,13 @@ function hasValues(change: AuditEventChange): boolean {
         color="neutral"
         variant="subtle"
         :label="t(`${TEXTS}.action.${row.action}`)"
+      />
+      <UBadge
+        v-if="row.outcome"
+        color="warning"
+        variant="subtle"
+        :label="t(`${TEXTS}.outcome.${row.outcome}`)"
+        data-audit-outcome
       />
       <span class="text-highlighted font-medium">
         {{ row.tableTitle ? processI18n(row.tableTitle) : row.table }}

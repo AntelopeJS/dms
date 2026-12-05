@@ -26,6 +26,10 @@ export interface AuditLogRow {
   /** Where the record is shown, when the page that wrote it is known. */
   recordUrl: string;
   action: string;
+  /** The dashboard action an agent's `action` event names, else empty. */
+  actionId: string;
+  /** How an agent's `action` ended without running, else empty. */
+  outcome: string;
   changedFields: string;
   changes: AuditLogChange[];
   /** Whether the event recorded any value, before or after. */
@@ -82,6 +86,8 @@ export function auditLogRowOf(event: StoredAuditEvent): AuditLogRow {
     recordId: event.recordId,
     recordUrl: recordUrlOf(event),
     action: event.action,
+    actionId: event.actionId ?? "",
+    outcome: event.outcome ?? "",
     changedFields: event.changedFields.join(", "),
     changes: changesOf(event),
     hasValues: event.before !== undefined || event.after !== undefined,
