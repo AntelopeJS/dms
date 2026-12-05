@@ -240,18 +240,18 @@ declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
       ],
     ),
     fails(
-      "a line or an inset halo keeps the halo token",
+      "a line or an inset halo takes the smallest halo token, never a wider one",
       '<p style="box-shadow: 0 0 0 2px var(--dms-accent); box-shadow: inset 0 0 0 6px red" />',
       [
         use(
-          "var(--shadow-halo)",
+          `var(--${haloName("sm")})`,
           "box-shadow: 0 0 0 2px var(--dms-accent)",
-          "a halo is the shadow-halo token",
+          HALO_TOKEN("sm"),
         ),
         use(
-          "var(--shadow-halo)",
+          `var(--${haloName("sm")})`,
           "box-shadow: inset 0 0 0 6px red",
-          "a halo is the shadow-halo token",
+          HALO_TOKEN("sm"),
         ),
       ],
     ),
