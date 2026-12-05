@@ -190,6 +190,32 @@ describe("the Design system mode in Draft mode", () => {
   });
 });
 
+describe("the status once the draft is gone", () => {
+  const status = () => find("[data-dms-design-status]")?.textContent?.trim();
+
+  it("says the draft was applied (fails when the status reads Kept in this mockup's draft after Apply)", async () => {
+    await openDesign();
+    await pickPalette("primary", "violet");
+    await openDraft();
+    find("[data-dms-design-draft-apply]")?.click();
+    await settle();
+
+    expect(status()).toBe("dms.mockup.design_system.done_apply_draft");
+  });
+
+  it("says the draft was discarded (fails when the status reads Kept in this mockup's draft after Discard)", async () => {
+    await openDesign();
+    await pickPalette("primary", "violet");
+    await openDraft();
+    find("[data-dms-design-draft-discard]")?.click();
+    await settle();
+    find("[data-dms-design-draft-discard]")?.click();
+    await settle();
+
+    expect(status()).toBe("dms.mockup.design_system.done_discard_draft");
+  });
+});
+
 describe("the draft as the Design system mode shows it", () => {
   it("shows the chip only while the mockup holds a draft (fails when an empty chip stands in the header)", async () => {
     await openDesign();

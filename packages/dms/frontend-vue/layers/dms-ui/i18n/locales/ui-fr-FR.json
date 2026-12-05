@@ -1624,6 +1624,8 @@
         "draft_settings": "Gardé dans le brouillon de la maquette : {settings}",
         "change_apply_draft": "brouillon appliqué à design/",
         "change_discard_draft": "brouillon abandonné",
+        "done_apply_draft": "Brouillon appliqué à design/",
+        "done_discard_draft": "Brouillon abandonné",
         "draft_notice": "Les changements de design restent dans le brouillon de cette maquette jusqu’à ce qu’il soit appliqué ou la maquette construite. Pour modifier design/ directement : Plus d’actions.",
         "draft_notice_close": "Compris",
         "draft": {
