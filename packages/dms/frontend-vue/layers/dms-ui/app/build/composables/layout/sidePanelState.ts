@@ -4,7 +4,13 @@ import {
   useEventListener,
   useResizeObserver,
 } from "@vueuse/core";
-import type { ComputedRef, InjectionKey, Ref, ShallowRef } from "vue";
+import {
+  getCurrentInstance,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type ShallowRef,
+} from "vue";
 import type { JsonValue } from "#dms-core/app/types/json";
 import { isObject, isString } from "#dms-core/app/utils/type-check";
 import {
@@ -45,6 +51,7 @@ export const SIDE_PANEL_ROOM_CLASS =
 export const SIDE_PANEL_COOKIE = "dms-side-panel";
 const SIDE_PANEL_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const SIDE_PANEL_DRAG_WIDTH_STATE_KEY = "dms:side-panel-drag-width";
+const SIDE_PANEL_SERVED_STATE_KEY = "dms:side-panel-served";
 
 /**
  * What the DMS remembers of the side panels on this device: which one is open
@@ -195,6 +202,12 @@ export function storedSidePanelWidth(
  * registered and a user is signed in. Read by the panel host and by every
  * dashboard frame, which reserves that width next to the page.
  *
+ * A component the browser hydrates draws the panel the server drew, as the
+ * server handed it over, until its own `onMounted`, then the registry as it
+ * is. The panel host is an async component and hydrates once its code
+ * loaded, by which time a module may have withdrawn its panel from a client
+ * plugin: reading the registry then would draw a node the server did not.
+ *
  * @internal
  */
 export function useActiveSidePanel(): ActiveSidePanel {
@@ -202,11 +215,26 @@ export function useActiveSidePanel(): ActiveSidePanel {
   const preferences = useSidePanelPreferences();
   const dragWidth = useSidePanelDragWidth();
   const { loggedIn } = useDmsUserSession();
-  const panel = computed(() => {
+  const registered = computed(() => {
     if (!loggedIn.value) return null;
     const { openId } = readSidePanelPreferences(preferences.value);
     return panels.value.find((entry) => entry.id === openId) ?? null;
   });
+  const served = useDmsState<SidePanel | null>(
+    SIDE_PANEL_SERVED_STATE_KEY,
+    () => registered.value,
+    { transfer: true },
+  );
+  const instance = getCurrentInstance();
+  const hydrating = ref(Boolean(instance?.vnode.el));
+  if (hydrating.value) {
+    onMounted(() => {
+      hydrating.value = false;
+    });
+  }
+  const panel = computed(() =>
+    hydrating.value ? served.value : registered.value,
+  );
   const bounds = computed(() =>
     panel.value ? resolveSidePanelWidthBounds(panel.value) : null,
   );
