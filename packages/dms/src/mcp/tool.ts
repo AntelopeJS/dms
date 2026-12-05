@@ -48,6 +48,11 @@ export interface McpTool {
    * session has not been given that version of it yet.
    */
   designContext?: boolean;
+  /**
+   * The argument that names the mockup the tool works on, whose draft of the
+   * design system the design context then reads: `mockup` unless named.
+   */
+  mockupArgument?: string;
   inputSchema: McpInputSchema;
   /**
    * Parses the arguments against the tool's schema, then runs it.
@@ -80,6 +85,8 @@ export interface McpToolSpec<Fields extends McpInputFields> {
   alwaysLoad?: boolean;
   /** See {@link McpTool.designContext}. */
   designContext?: boolean;
+  /** See {@link McpTool.mockupArgument}. */
+  mockupArgument?: keyof Fields & string;
   input: z.ZodObject<Fields>;
   run(
     args: z.infer<z.ZodObject<Fields>>,
@@ -165,6 +172,7 @@ export function defineTool<Fields extends McpInputFields>(
     effect: spec.effect,
     alwaysLoad: spec.alwaysLoad === true,
     designContext: spec.designContext === true,
+    mockupArgument: spec.mockupArgument ?? "mockup",
     inputSchema: inputSchemaOf(spec.input),
     async call(args, sessionId, client) {
       const parsed = spec.input.safeParse(args ?? {});

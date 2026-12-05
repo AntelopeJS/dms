@@ -9,6 +9,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import * as implementation from "../../../implementations/dms-builder";
 import { answerMcpMessage } from "../../../mcp/protocol";
+import { defineTool, textResult } from "../../../mcp/tool";
 import { MCP_TOOLS } from "../../../mcp/tools";
 import { MISSING_FILE, parseFsError } from "../../../mockup";
 import { READ_THE_PREVIEW } from "../../../utils/design-context";
@@ -17,6 +18,7 @@ import {
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
+import { createMockup } from "../builder/helpers/design-draft-harness";
 import { NAME, sketch, spec, useWorkspace } from "../../helpers/mockup-mcp";
 
 const AnswerSchema = z.object({
@@ -60,6 +62,10 @@ async function call(
   );
   const { content, isError } = AnswerSchema.parse(reply).result;
   return { texts: content.map(({ text }) => text), isError: isError === true };
+}
+
+function expectOkCall(answer: { texts: string[]; isError: boolean }): void {
+  expect(answer.isError, answer.texts[0]).to.equal(false);
 }
 
 function contextOf(texts: readonly string[]): string | undefined {
@@ -273,5 +279,66 @@ describe("[unit] the design tools of a real page and the tools outside a design"
     expect(missing.isError).to.equal(true);
     expect(contextOf(missing.texts)).to.equal(undefined);
     expect(contextOf((await writeSpec(session)).texts)).to.be.a("string");
+  });
+});
+
+describe("[unit] the design context of a mockup's draft", function () {
+  this.timeout(OP_TIMEOUT);
+  useBrandedProject();
+
+  it("gives a session working on a mockup the design of its draft, and one outside it design/'s (fails when the context ignores the draft)", async () => {
+    createMockup(NAME);
+    const drafted = await call(undefined, "design_update", {
+      action: "Try violet in the mockup",
+      theme: { roles: { primary: "violet" } },
+      mockup: NAME,
+    });
+    expect(drafted.isError, drafted.texts[0]).to.equal(false);
+
+    const inMockup = contextOf((await writeSpec(newSession())).texts) ?? "";
+    const outside =
+      contextOf((await call(newSession(), "design_get", {})).texts) ?? "";
+
+    expect(inMockup).to.contain("| primary | violet |");
+    expect(outside).to.contain("| primary | orange |");
+  });
+
+  it("reads the draft of the mockup a tool names under another argument, as mockup_from_page names it in `into` (fails when only `mockup` is read)", async () => {
+    createMockup(NAME);
+    expectOkCall(
+      await call(undefined, "design_update", {
+        action: "Try violet in the mockup",
+        theme: { roles: { primary: "violet" } },
+        mockup: NAME,
+      }),
+    );
+    const convert = defineTool({
+      name: "convert_into",
+      title: "Convert into a mockup",
+      description: "A design tool that names its mockup in `into`.",
+      effect: "read",
+      designContext: true,
+      mockupArgument: "into",
+      input: z.object({ into: z.string() }),
+      run: () => Promise.resolve(textResult('{"ok":true}')),
+    });
+    const reply = await answerMcpMessage(
+      { access: "safe", tools: [convert] },
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "convert_into", arguments: { into: NAME } },
+      },
+      newSession(),
+    );
+    const texts = AnswerSchema.parse(reply).result.content.map(
+      ({ text }) => text,
+    );
+
+    expect(contextOf(texts)).to.contain("| primary | violet |");
+    expect(
+      MCP_TOOLS.find(({ name }) => name === "mockup_from_page")?.mockupArgument,
+    ).to.equal("into");
   });
 });
