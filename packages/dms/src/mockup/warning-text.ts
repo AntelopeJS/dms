@@ -47,16 +47,22 @@ export function invalidValueText(path: string): ProblemText {
 /**
  * The text of an issue of a zod parse at `path`: the `title` and `hint` a
  * custom issue carries in its `params`, else what its code says went wrong.
+ * `absent` tells that the spec wrote no value at `path`: a required option
+ * that is missing is said so, whatever its schema's code.
  */
 export function zodIssueText(
   issue: z.core.$ZodIssue,
   path: string,
+  absent = false,
 ): ProblemText {
   const own = textParamsSchema.safeParse(
     issue.code === "custom" ? issue.params : undefined,
   );
   if (own.success) return userText(own.data.title, own.data.hint);
   const name = nameAt(path);
+  if (absent && (issue.code === "invalid_type" || issue.code === "custom")) {
+    return userText(`${name} is missing`, "Add the option the block needs");
+  }
   switch (issue.code) {
     case "invalid_type":
       return userText(
