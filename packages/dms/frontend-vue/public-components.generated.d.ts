@@ -55,6 +55,7 @@ declare module "vue" {
     DmsFormRequiredLegend: (typeof import("./layers/dms-ui/app/components/form/FormRequiredLegend.vue"))["default"];
     DmsGridBlock: (typeof import("./layers/dms-ui/app/components/grid/GridBlock.vue"))["default"];
     DmsGridRow: (typeof import("./layers/dms-ui/app/components/grid/GridRow.vue"))["default"];
+    DmsGridTable: (typeof import("./layers/dms-ui/app/components/grid-table/GridTable.vue"))["default"];
     DmsGuardBlock: (typeof import("./layers/dms-ui/app/components/guard/GuardBlock.vue"))["default"];
     DmsHStack: (typeof import("./layers/dms-layout/app/components/layout/HStack.vue"))["default"];
     DmsIconWell: (typeof import("./layers/dms-ui/app/components/icon-well/IconWell.vue"))["default"];

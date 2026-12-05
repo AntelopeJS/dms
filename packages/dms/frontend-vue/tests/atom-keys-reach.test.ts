@@ -31,6 +31,7 @@ import SegmentedControl from "../layers/dms-ui/app/components/segmented/Segmente
 import CopyButton from "../layers/dms-ui/app/components/copy/CopyButton.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
 import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
+import GridTable from "../layers/dms-ui/app/components/grid-table/GridTable.vue";
 import DropZone from "../layers/dms-ui/app/components/drop-zone/DropZone.vue";
 import RadioRow from "../layers/dms-ui/app/components/radio-row/RadioRow.vue";
 import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
@@ -323,6 +324,17 @@ const ATOMS: {
       {
         name: "DmsDropZone",
         render: () => h(DropZone, null, () => "Drop files"),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "gridTable",
+    renderings: [
+      {
+        name: "DmsGridTable",
+        render: () =>
+          h(GridTable, null, { tbody: () => h("tr", [h("td", "Row")]) }),
         roots: firstChild,
       },
     ],

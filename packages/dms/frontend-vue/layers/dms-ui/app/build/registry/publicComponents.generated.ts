@@ -53,6 +53,7 @@ export const PUBLIC_COMPONENT_SLOTS = {
   DmsFormRequiredLegend: [],
   DmsGridBlock: ["default"],
   DmsGridRow: ["default"],
+  DmsGridTable: ["tbody", "thead"],
   DmsGuardBlock: ["default"],
   DmsHStack: ["default"],
   DmsIconWell: ["default"],
