@@ -2,7 +2,8 @@ import { isString } from "../../../../dms-core/app/utils/type-check";
 import { isObjectValue } from "./json";
 import { MOCKUP_SKETCH_TYPE, type MockupSpecNode } from "./mockupSpec";
 
-const COMPOSITION_TYPE = "Composition";
+/** The block type a composition is written as. */
+export const COMPOSITION_TYPE = "Composition";
 
 /** The endpoint that converts a custom section into a reusable component. */
 export const MOCKUP_COMPONENTS_ENDPOINT = "/api/mockup-components";
@@ -40,4 +41,22 @@ export function customSectionOf(
     Object.hasOwn(options, "tree") &&
     !Object.hasOwn(options, "uses");
   return ownTree ? "composition" : undefined;
+}
+
+/** The option of a mockup Composition naming the custom component that builds it on the real page. */
+export const BUILT_BY_OPTION = "builtBy";
+
+/** A name a frontend layer registers a component under: PascalCase or kebab-case, 100 characters at most. */
+export const CUSTOM_COMPONENT_NAME_PATTERN =
+  /^(?=.{1,100}$)[a-z][a-z\d]*(?:-[a-z\d]+)*$/i;
+
+/** The custom component the Composition `node` is built by on the real page; undefined for any other node or none. */
+export function builtByOf(
+  node: MockupSpecNode | undefined,
+): string | undefined {
+  if (node?.type !== COMPOSITION_TYPE) return undefined;
+  const link = node.options?.[BUILT_BY_OPTION];
+  return isObjectValue(link) && isString(link.component)
+    ? link.component
+    : undefined;
 }

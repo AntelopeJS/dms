@@ -90,10 +90,16 @@ export async function drawnPreview(
   return undefined;
 }
 
+function expectedComponent(mockup: ProbedBlock): string | undefined {
+  return mockup.builtBy ?? mockup.componentName;
+}
+
 /**
  * Pairs each mockup block with a page block: the one at the same layout
  * path drawing the same component, else the first unpaired one drawing it,
- * in page order.
+ * in page order. A mockup Composition built by a custom component pairs
+ * with a block drawing that component; a block the dashboard could not
+ * resolve draws nothing to pair.
  */
 export function pairBlocks(
   mockupBlocks: ProbedBlock[],
@@ -109,13 +115,14 @@ export function pairBlocks(
     paired.set(mockup.path, block);
     taken.add(block.path);
   };
+  const drawing = pageBlocks.filter((block) => block.unresolved !== true);
   for (const mockup of mockupBlocks) {
     take(
       mockup,
-      pageBlocks.find(
+      drawing.find(
         (block) =>
           block.path === mockup.path &&
-          block.component === mockup.componentName,
+          block.component === expectedComponent(mockup),
       ),
     );
   }
@@ -123,9 +130,10 @@ export function pairBlocks(
     if (paired.has(mockup.path)) continue;
     take(
       mockup,
-      pageBlocks.find(
+      drawing.find(
         (block) =>
-          !taken.has(block.path) && block.component === mockup.componentName,
+          !taken.has(block.path) &&
+          block.component === expectedComponent(mockup),
       ),
     );
   }
@@ -158,6 +166,7 @@ export function compareDrawn(
     return {
       mockupPath: mockup.path,
       type: mockup.componentName ?? mockup.issue ?? "",
+      ...(mockup.builtBy !== undefined && { builtBy: mockup.builtBy }),
       status: match ? "matched" : "missing",
       ...(match && { pagePath: match.path }),
     };

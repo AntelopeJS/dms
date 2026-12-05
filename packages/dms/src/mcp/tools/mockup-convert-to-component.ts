@@ -16,19 +16,14 @@ import { type JsonObject, JsonObjectSchema } from "../json";
 import { defineTool, jsonResult, textResult } from "../tool";
 import {
   mockupArgument,
+  nodePathArgument,
   refusedByLocks,
+  replacedAt,
   reportWrite,
   summaryArgument,
   withMockup,
   writeGroupArgument,
 } from "./mockup-support";
-
-/**
- * A node's place in a spec: a page's top-level node, or a child under one, at
- * any depth, each index as RFC 6901 writes it, with no leading zero.
- */
-const NODE_POINTER =
-  /^\/pages\/(?:0|[1-9]\d*)\/tree\/(?:0|[1-9]\d*)(?:\/children\/(?:0|[1-9]\d*))*$/;
 
 function refusalText(refusal: ConvertRefusal, path: string, name: string) {
   switch (refusal.refused) {
@@ -51,19 +46,6 @@ function parseSpecObject(text: string): JsonObject | undefined {
   }
 }
 
-/** `spec` with the node at `pointer`, a node pointer, replaced by `node`. */
-function replacedAt(
-  spec: JsonObject,
-  pointer: string,
-  node: JsonObject,
-): JsonObject {
-  const next = structuredClone(spec);
-  const cut = pointer.lastIndexOf("/");
-  const siblings = specValueAt(next, pointer.slice(0, cut));
-  if (Array.isArray(siblings)) siblings[Number(pointer.slice(cut + 1))] = node;
-  return next;
-}
-
 /** `mockup_convert_to_component`: makes a custom section of a mockup a reusable component. */
 export const mockupConvertToComponentTool = defineTool({
   name: "mockup_convert_to_component",
@@ -73,15 +55,9 @@ export const mockupConvertToComponentTool = defineTool({
   effect: "builder",
   input: z.object({
     mockup: mockupArgument,
-    path: z
-      .string()
-      .regex(
-        NODE_POINTER,
-        "the JSON pointer of a node, such as /pages/0/tree/2",
-      )
-      .describe(
-        "The JSON pointer of the section's node in the spec, such as /pages/0/tree/2 or /pages/1/tree/0/children/3.",
-      ),
+    path: nodePathArgument.describe(
+      "The JSON pointer of the section's node in the spec, such as /pages/0/tree/2 or /pages/1/tree/0/children/3.",
+    ),
     name: z
       .string()
       .describe(

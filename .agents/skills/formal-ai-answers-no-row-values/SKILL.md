@@ -24,7 +24,7 @@ Verification here is a generated-input test of the real code, not a hand model: 
 | `page_verify answers a report of a page no value of a row, whatever the page quoted` | `redactVerifyReport` leaves no canary of a generated report, which quotes them in targets, details, console text, request URLs, sources and notes. | The page check quotes what a page showed. |
 | `names every tool of the registry as driven here or driven apart` | `page_verify`, which needs a browser, is the only tool driven through its answer function. | A tool skips the check. |
 
-A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 22 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
+A tool whose generated calls all fail its own argument check fails the test (`no generated call of <tool> passed its argument check`), so a generator that stops reaching a tool cannot pass silently. `TAKES_NO_FREE_FORM_VALUE` lists the 23 tools that write and have no free-form position; the test fails when a tool is in the list and takes one, or is out of it and takes none.
 
 ## Run it
 

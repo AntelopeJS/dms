@@ -5,6 +5,7 @@ import { mockupConvertToComponentTool } from "./mockup-convert-to-component";
 import { mockupExportPdfTool } from "./mockup-export-pdf";
 import { mockupFromPageTool } from "./mockup-from-page";
 import { mockupInstallModulesTool } from "./mockup-install-modules";
+import { mockupLinkComponentTool } from "./mockup-link-component";
 import { mockupModuleCatalogTool } from "./mockup-module-catalog";
 import { mockupPatchSpecTool } from "./mockup-patch-spec";
 import { mockupReadSpecTool } from "./mockup-read-spec";
@@ -15,7 +16,8 @@ import { mockupWriteSpecTool } from "./mockup-write-spec";
  * The tools that drive a dev-only mockup (`mockups/<name>/spec.json`, drawn on
  * `/mockup`): read and resolve a reviewer's annotations, read, write or patch
  * the spec, make a custom section a reusable component (which writes
- * `design/components/<name>.json` too), convert a live page into one, build
+ * `design/components/<name>.json` too), link a Composition to the custom
+ * component that builds it on the real page, convert a live page into one, build
  * it back into that page and print it to a PDF. They read and write
  * `mockups/` under the working directory at each call. All but `mockup_install_modules` change the project
  * no further than the builder edits, so Safe mode serves them; installing
@@ -31,6 +33,7 @@ export const MOCKUP_TOOLS: readonly McpTool[] = [
   mockupWriteSpecTool,
   mockupPatchSpecTool,
   mockupConvertToComponentTool,
+  mockupLinkComponentTool,
   mockupFromPageTool,
   mockupApplyToPageTool,
   mockupExportPdfTool,

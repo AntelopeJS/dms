@@ -1,4 +1,9 @@
-import type { DataBlock, PageReport, ViewportRender } from "./report";
+import type {
+  DataBlock,
+  MockupBlockComparison,
+  PageReport,
+  ViewportRender,
+} from "./report";
 
 function renderFailures(render: ViewportRender): string[] {
   const at = `${render.viewport}:`;
@@ -44,6 +49,12 @@ function dataFailures(data: readonly DataBlock[]): string[] {
     );
 }
 
+function missingFailure(block: MockupBlockComparison): string {
+  return block.builtBy === undefined
+    ? `mockup: block ${block.mockupPath} (${block.type}) has no counterpart on the page`
+    : `mockup: block ${block.mockupPath} is built by the custom component ${block.builtBy}, which the page does not draw: the link is broken (place the component on the page, or link the Composition to the one that builds it)`;
+}
+
 function unique(lines: string[]): string[] {
   return [...new Set(lines)];
 }
@@ -58,10 +69,7 @@ export function listFailures(
     ...(mockup?.unavailable ? [`mockup: ${mockup.unavailable}`] : []),
     ...(mockup?.blocks ?? [])
       .filter((block) => block.status === "missing")
-      .map(
-        (block) =>
-          `mockup: block ${block.mockupPath} (${block.type}) has no counterpart on the page`,
-      ),
+      .map(missingFailure),
     ...dataFailures(report.data),
     ...report.errors.console.map((error) => `console: ${error.text}`),
     ...report.errors.failedRequests.map(
