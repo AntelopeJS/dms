@@ -153,6 +153,8 @@ export interface MockupState {
   firstPageDrawing?: string;
   /** True while the backend reports `spec.json` gone, as for a mockup deleted or renamed outside the dashboard; absent otherwise. */
   specMissing?: true;
+  /** Why `spec.json` does not read, while it does not; absent otherwise. */
+  specUnreadable?: string;
   /** The sidebar's sections, in the menu's order; absent when the spec has none. */
   categories?: MockupCategory[];
   /** Absent when the spec adds nothing to the sidebar. */
@@ -203,6 +205,8 @@ interface MockupSummaryBase {
   updatedAt: string;
   /** When the stored image of the first page was last written, ISO 8601; absent when the mockup has none. */
   capturedAt?: string;
+  /** Why `spec.json` does not read, when it does not: the mockup can still be deleted or written over. */
+  unreadable?: string;
 }
 
 /** One row of `GET /api/mockup`: a draft, or a mockup built into real pages. */
@@ -435,6 +439,7 @@ function isMockupState(
     isOptionalString(value.title) &&
     isNumber(value.revision) &&
     (value.specMissing === undefined || value.specMissing === true) &&
+    isOptionalString(value.specUnreadable) &&
     isOptionalList(value.categories, isMockupCategory) &&
     hasValidParts(value) &&
     isOptionalString(value.connection) &&
@@ -494,7 +499,8 @@ function isSummaryBase(
     isNumber(value.openComments) &&
     (value.source === undefined || isSource(value.source)) &&
     isString(value.updatedAt) &&
-    isOptionalString(value.capturedAt)
+    isOptionalString(value.capturedAt) &&
+    isOptionalString(value.unreadable)
   );
 }
 

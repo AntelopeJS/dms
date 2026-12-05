@@ -29,6 +29,7 @@ export * from "./built-by";
 export * from "./compile";
 export * from "./composition-history";
 export * from "./composition-routes";
+export * from "./composition-uses";
 export * from "./compositions";
 export * from "./convert-component";
 export * from "./definitions-watch";

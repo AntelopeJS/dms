@@ -7,8 +7,11 @@ import { useCodeUsages } from "../../../../composables/block-preview/useCodeUsag
 import { useComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import { useDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
 import { useForcedStates } from "../../../../composables/block-preview/useForcedStates";
+import { COMPOSITIONS_CARD } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useMockupGoTo } from "../../../../composables/block-preview/useMockupGoTo";
 import type { MockupWorkbench } from "../../../../composables/block-preview/useMockupWorkbench";
+import { useProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
+import { usedElsewhere } from "../../../../utils/projectCompositions";
 import {
   cardUsages,
   compositionChain,
@@ -17,6 +20,7 @@ import {
 import {
   type AtomUsage,
   type AgentRequest,
+  compositionPlaces,
   mockupAtomUsages,
   mockupSketches,
   requestNote,
@@ -36,7 +40,8 @@ import ComponentsInspector from "./ComponentsInspector.vue";
  * project's own Vue code, which the dev server counts again after each hot
  * update and each time the window takes the focus back. A request to the
  * agent is pinned as a note on the first place of the mockup it is about,
- * else on the first page.
+ * else on the first page. The project's named compositions are read again
+ * each time the mode opens and the window takes the focus back.
  */
 const props = defineProps<{ workbench: MockupWorkbench }>();
 const { components: canvas, design, spec, mode, session } = props.workbench;
@@ -50,10 +55,10 @@ const reach = shallowRef<ReachTest>();
 const offscreen = ref(0);
 const canvasView =
   useTemplateRef<InstanceType<typeof ComponentsCanvas>>("canvasView");
-const codeUsages = useCodeUsages(
-  (url) => props.workbench.$authFetch<JsonValue>(url),
-  computed(() => mode.value === "components"),
-);
+const isOpen = computed(() => mode.value === "components");
+const get = (url: string) => props.workbench.$authFetch<JsonValue>(url);
+const codeUsages = useCodeUsages(get, isOpen);
+const compositions = useProjectCompositions(get, isOpen);
 const usages = computed((): readonly AtomUsage[] => [
   ...(spec.value ? mockupAtomUsages(spec.value) : []),
   ...codeUsages.value,
@@ -65,7 +70,21 @@ const goTo = useMockupGoTo({
   spec,
   selection: props.workbench.editing.selection,
 });
+const placesOf = (name: string) =>
+  spec.value ? compositionPlaces(spec.value, name) : [];
+const elsewhereOf = (name: string) => {
+  const composition = compositions.list.value.find(
+    (entry) => entry.name === name,
+  );
+  return composition ? usedElsewhere(composition, props.workbench.name) : [];
+};
 provide(COMPONENTS_PROJECT, {
+  compositions: compositions.list,
+  placesOf,
+  elsewhereOf,
+  selected: computed(() => canvas.selected.value?.composition),
+  select: (composition) =>
+    canvas.select({ card: COMPOSITIONS_CARD, composition }),
   sketches: computed(() => (spec.value ? mockupSketches(spec.value) : [])),
   goTo,
 });
@@ -122,6 +141,9 @@ async function ask(request: AgentRequest): Promise<void> {
       :selected="canvas.selected.value"
       :usages="usages"
       :offscreen="reach ? offscreen : 0"
+      :compositions="compositions"
+      :places-of="placesOf"
+      :elsewhere-of="elsewhereOf"
       @select="canvas.select($event)"
       @preview="reach = $event"
       @fit-reach="canvasView?.fitReach()"

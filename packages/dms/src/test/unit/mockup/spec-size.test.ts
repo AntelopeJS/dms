@@ -1,0 +1,275 @@
+import { execFileSync } from "node:child_process";
+import { closeSync, constants, openSync } from "node:fs";
+import fsPromises, {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import { saveSpec } from "../../../mcp/tools/mockup-support";
+import { parseMockupName } from "../../../mockup/model";
+import { readRegularFile } from "../../../utils/regular-file";
+import { MOCKUP_API, serveMockupRoutes } from "../../helpers/mockup-routes";
+
+const SPEC_LIMIT = 8 * 1024 * 1024;
+const ANSWER_MS = 5000;
+const HANG_MS = 2000;
+const ROWS = 90_000;
+const ANSWERED = { timeout: ANSWER_MS, validateStatus: () => true };
+
+const listSchema = z.object({
+  results: z.array(
+    z.object({ name: z.string(), unreadable: z.string().optional() }),
+  ),
+});
+const writeSchema = z.object({
+  ok: z.boolean(),
+  errors: z
+    .array(z.object({ path: z.string(), message: z.string() }))
+    .default([]),
+});
+const stateSchema = z.object({
+  issues: z.array(z.object({ path: z.string(), message: z.string() })),
+  specUnreadable: z.string().optional(),
+});
+const toolSchema = z.object({
+  content: z.array(z.object({ text: z.string() })).min(1),
+});
+
+/** A spec that compiles and whose fixture holds `rows` rows: past the cap at {@link ROWS}. */
+const grownSpec = (rows: number) => ({
+  version: 1,
+  title: "Grown",
+  pages: [
+    {
+      id: "customers",
+      title: "Customers",
+      description: "Every customer.",
+      fixtures: {
+        rows: Array.from({ length: rows }, (_, index) => ({
+          id: index,
+          name: `Customer number ${index} with a long enough label`,
+          city: "Brussels",
+        })),
+      },
+      tree: [
+        {
+          id: "table",
+          type: "TableView",
+          options: {
+            caption: "Customers",
+            fetchUrl: "fixture:rows",
+            columns: { name: { type: "string" }, city: { type: "string" } },
+          },
+        },
+      ],
+    },
+  ],
+});
+const SMALL = { version: 1, title: "Fixed", pages: [] };
+
+describe("[unit] a spec past the size cap", () => {
+  const served = serveMockupRoutes(
+    JSON.stringify({ version: 1, title: "Desk", pages: [] }),
+  );
+  let owner: AxiosInstance;
+  let mockups: string;
+
+  before(() => {
+    const { owner: client, dir } = served();
+    owner = client;
+    mockups = join(dir, "mockups");
+  });
+
+  async function oversized(name: string): Promise<string> {
+    const head = JSON.stringify({ version: 1, title: name, pages: [] });
+    await mkdir(join(mockups, name), { recursive: true });
+    const path = join(mockups, name, "spec.json");
+    await writeFile(path, head + " ".repeat(SPEC_LIMIT + 1 - head.length));
+    return path;
+  }
+
+  it("is refused when the AI writes it, with its size and the cap, and leaves no file (fails when the write lands and locks the mockup)", async () => {
+    const name = parseMockupName("grown");
+    if (!name) throw new Error("no name");
+    const answer = toolSchema.parse(
+      await saveSpec(mockups, name, grownSpec(ROWS), { summary: "rows" }),
+    );
+    const written = writeSchema.parse(JSON.parse(answer.content[0].text));
+    expect(written.ok).to.equal(false);
+    expect(written.errors[0]?.message).to.match(
+      new RegExp(
+        `spec.json would be \\d+ bytes, more than the ${SPEC_LIMIT} bytes`,
+      ),
+    );
+    expect(await stat(join(mockups, "grown")).catch(() => undefined)).to.equal(
+      undefined,
+    );
+  });
+
+  it("is refused when the editor writes it, and the spec stays as it was (fails when PUT lands it)", async () => {
+    const before = JSON.stringify(SMALL);
+    await writeFile(join(mockups, "desk", "spec.json"), before);
+    const { status } = await owner.put(
+      `${MOCKUP_API}/desk/spec`,
+      { spec: grownSpec(ROWS) },
+      ANSWERED,
+    );
+    expect(status).to.be.at.least(400);
+    expect(await readFile(join(mockups, "desk", "spec.json"), "utf8")).to.equal(
+      before,
+    );
+  });
+
+  it("on disk keeps its mockup listed with why, opens with why, and is written over, refused a copy, and deleted (fails when a route answers 500 or leaves it out)", async () => {
+    await oversized("pastcap");
+    const listed = listSchema
+      .parse((await owner.get(MOCKUP_API, ANSWERED)).data)
+      .results.find(({ name }) => name === "pastcap");
+    expect(listed?.unreadable).to.contain(`larger than ${SPEC_LIMIT} bytes`);
+
+    const spec = await owner.get(`${MOCKUP_API}/pastcap/spec`, ANSWERED);
+    expect(spec.status).to.equal(422);
+    const state = await owner.get(`${MOCKUP_API}/pastcap`, ANSWERED);
+    expect(state.status).to.equal(200);
+    const opened = stateSchema.parse(state.data);
+    expect(opened.specUnreadable).to.equal(listed?.unreadable);
+    expect(opened.issues.map(({ message }) => message)).to.include(
+      listed?.unreadable,
+    );
+
+    const copy = await owner.post(
+      `${MOCKUP_API}/pastcap/duplicate`,
+      {},
+      ANSWERED,
+    );
+    expect(copy.status).to.equal(422);
+
+    const put = await owner.put(
+      `${MOCKUP_API}/pastcap/spec`,
+      { spec: SMALL },
+      ANSWERED,
+    );
+    expect(writeSchema.parse(put.data).ok).to.equal(true);
+    expect(
+      (await owner.get(`${MOCKUP_API}/pastcap/spec`, ANSWERED)).status,
+    ).to.equal(200);
+
+    await oversized("pastcap");
+    expect(
+      (await owner.delete(`${MOCKUP_API}/pastcap`, ANSWERED)).status,
+    ).to.equal(200);
+    expect(
+      await stat(join(mockups, "pastcap")).catch(() => undefined),
+    ).to.equal(undefined);
+  });
+
+  it("written over by the AI with a small spec (fails when the old spec blocks the repair)", async () => {
+    await oversized("repair");
+    const name = parseMockupName("repair");
+    if (!name) throw new Error("no name");
+    const answer = toolSchema.parse(
+      await saveSpec(mockups, name, SMALL, { summary: "repair" }),
+    );
+    expect(writeSchema.parse(JSON.parse(answer.content[0].text)).ok).to.equal(
+      true,
+    );
+    await rm(join(mockups, "repair"), { recursive: true });
+  });
+
+  it("is not the case of a spec linked to another mockup's spec inside mockups/, which reads (fails when only the mockup's own folder is allowed)", async () => {
+    await writeFile(join(mockups, "desk", "spec.json"), JSON.stringify(SMALL));
+    await mkdir(join(mockups, "shared"), { recursive: true });
+    await symlink("../desk/spec.json", join(mockups, "shared", "spec.json"));
+    try {
+      const { status } = await owner.get(`${MOCKUP_API}/shared/spec`, ANSWERED);
+      expect(status).to.equal(200);
+    } finally {
+      await rm(join(mockups, "shared"), { recursive: true });
+    }
+  });
+});
+
+/** Ends a read blocked on the pipe at `path`, if one is: a writer that opens and closes it sends the end of the file. */
+function releaseReader(path: string): void {
+  try {
+    closeSync(openSync(path, constants.O_WRONLY | constants.O_NONBLOCK));
+  } catch {
+    return;
+  }
+}
+
+describe("[unit] a project file swapped for a pipe after it was checked", () => {
+  let root: string;
+
+  before(async () => {
+    root = await mkdtemp(join(tmpdir(), "dms-swapped-"));
+  });
+  after(() => rm(root, { recursive: true, force: true }));
+
+  async function readSwapped(): Promise<
+    Awaited<ReturnType<typeof readRegularFile>>
+  > {
+    const path = join(root, "swapped.json");
+    await writeFile(path, "{}");
+    const { open, readFile } = fsPromises;
+    let isSwapped = false;
+    const swap = (target: string) => {
+      if (isSwapped || !target.endsWith("swapped.json")) return;
+      isSwapped = true;
+      execFileSync("rm", [path]);
+      execFileSync("mkfifo", [path]);
+    };
+    Object.defineProperties(fsPromises, {
+      open: {
+        configurable: true,
+        writable: true,
+        value: (target: string, flags: number) => {
+          swap(target);
+          return open(target, flags);
+        },
+      },
+      readFile: {
+        configurable: true,
+        writable: true,
+        value: (target: string, encoding: BufferEncoding) => {
+          swap(target);
+          return readFile(target, encoding);
+        },
+      },
+    });
+    try {
+      return await Promise.race([
+        readRegularFile(path, [root], 1024),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error("the read hung on the pipe")),
+            HANG_MS,
+          ),
+        ),
+      ]);
+    } finally {
+      Object.defineProperties(fsPromises, {
+        open: { value: open },
+        readFile: { value: readFile },
+      });
+      releaseReader(path);
+      await rm(path, { force: true });
+    }
+  }
+
+  it("refuses a pipe put in place after the checks, just before the file is opened, without waiting on it (fails when the file is read by its checked path instead of the open handle)", async () => {
+    expect(await readSwapped()).to.deep.equal({
+      kind: "refused",
+      reason: "is not a regular file",
+    });
+  });
+});

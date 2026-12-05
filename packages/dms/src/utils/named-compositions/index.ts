@@ -1,5 +1,5 @@
-import { readdir, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import {
   type CompositionChild,
   type CompositionDefinition,
@@ -12,14 +12,16 @@ import {
   undeclaredReferences,
 } from "@antelopejs/interface-dms/base/composition";
 import { z } from "zod";
+import { readRegularFile } from "../regular-file";
 
 type Json = z.core.util.JSONType;
 
 /** A JSON object, as a definition file holds one. */
 export type JsonObject = Record<string, Json>;
 
-const MISSING_FILE = "ENOENT";
-const fsError = z.object({ code: z.string().optional() }).catch({});
+/** The largest definition file read: a composition holds at most 500 atoms. */
+const MAX_DEFINITION_BYTES = 1024 * 1024;
+const SHOWN_PROBLEMS = 3;
 const jsonObject = z.record(z.string(), z.json());
 
 const DEFINITION_FILE = /^(.+)\.json$/;
@@ -54,6 +56,13 @@ export function issueText(issue: z.core.$ZodIssue): string {
   return at ? `${at}: ${issue.message}` : issue.message;
 }
 
+/** The first problems of a list, then how many more there are, so a reason stays short however broken a definition is. */
+export function problemsText(problems: readonly string[]): string {
+  const rest = problems.length - SHOWN_PROBLEMS;
+  const shown = problems.slice(0, SHOWN_PROBLEMS).join("; ");
+  return rest > 0 ? `${shown}; and ${rest} more problems` : shown;
+}
+
 function refusal(error: z.ZodError): DefinitionRead {
   const [issue] = error.issues;
   return {
@@ -77,14 +86,16 @@ export function readDefinition(json: Json): DefinitionRead {
   if (unknown.length > 0) {
     return {
       ok: false,
-      reason: `its tree refers to props it does not declare: ${unknown.join(", ")}`,
+      reason: `its tree refers to props it does not declare: ${problemsText(unknown)}`,
     };
   }
   const drawn = compositionTreeSchema.safeParse(expandComposition(definition));
   if (!drawn.success) {
     return {
       ok: false,
-      reason: `tree.${drawn.error.issues.map(issueText).join("; tree.")}`,
+      reason: problemsText(
+        drawn.error.issues.map((issue) => `tree.${issueText(issue)}`),
+      ),
     };
   }
   return { ok: true, definition, json: object.data };
@@ -102,49 +113,41 @@ function readText(text: string): DefinitionRead {
   }
 }
 
-/** Whether `path` is `directory` or lies under it, both already resolved. */
-export function isInside(directory: string, path: string): boolean {
-  const to = relative(directory, path);
-  return to !== ".." && !to.startsWith(`..${sep}`) && !isAbsolute(to);
-}
-
 /**
  * The named composition `name` of the project, or undefined when `name` is no
- * composition name or the project has no such file. A file that leads out of
- * `design/` through a link is refused.
+ * composition name or the project has no such file. A file that is no regular
+ * file under `design/` once links resolve, is larger than a definition can
+ * be, or that the file system refuses is a definition that does not read,
+ * with why: it never fails the caller.
  */
 export async function readDefinitionFile(
   projectRoot: string,
   name: string,
 ): Promise<DefinitionRead | undefined> {
   if (!compositionNameSchema.safeParse(name).success) return undefined;
-  try {
-    const [design, file] = await Promise.all([
-      realpath(join(projectRoot, "design")),
-      realpath(join(compositionsDirectory(projectRoot), `${name}.json`)),
-    ]);
-    if (!isInside(design, file))
-      return {
-        ok: false,
-        reason: "leads out of the design directory through a link",
-      };
-    return readText(await readFile(file, "utf8"));
-  } catch (error) {
-    if (fsError.parse(error).code === MISSING_FILE) return undefined;
-    throw error;
-  }
+  const read = await readRegularFile(
+    join(compositionsDirectory(projectRoot), `${name}.json`),
+    [join(projectRoot, "design")],
+    MAX_DEFINITION_BYTES,
+  );
+  if (read.kind === "missing") return undefined;
+  if (read.kind === "refused") return { ok: false, reason: read.reason };
+  return readText(read.text);
 }
 
-/** The named compositions of the project: each `design/components/<name>.json` whose name is one. */
+/**
+ * The named compositions of the project: each `design/components/<name>.json`
+ * whose name is one, read on its own. None when `design/components` is no
+ * folder the file system lists.
+ */
 export async function readDefinitions(
   projectRoot: string,
 ): Promise<Map<string, DefinitionRead>> {
   let files: string[];
   try {
     files = await readdir(compositionsDirectory(projectRoot));
-  } catch (error) {
-    if (fsError.parse(error).code === MISSING_FILE) return new Map();
-    throw error;
+  } catch {
+    return new Map();
   }
   const names = files.flatMap((file) => definitionNameOf(file) ?? []);
   const reads = await Promise.all(

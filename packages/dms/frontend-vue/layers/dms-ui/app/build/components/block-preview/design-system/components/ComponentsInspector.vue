@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from "vue";
 import type { ComponentsSelection } from "../../../../composables/block-preview/useComponentsCanvas";
+import type { MockupPlace } from "../../../../composables/block-preview/useMockupGoTo";
+import type { ProjectCompositions } from "../../../../composables/block-preview/useProjectCompositions";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
 import type { ComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import {
@@ -23,7 +25,7 @@ import { atomKey, defaultFillOf } from "../../../../utils/designComponents";
 import type {
   AgentRequest,
   AtomUsage,
-  MockupAtomUsage,
+  CompositionPlace,
 } from "../../../../utils/mockupAtomUsage";
 import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
 import DesignComposer from "../DesignComposer.vue";
@@ -33,6 +35,8 @@ import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsEmpty from "./ComponentsEmpty.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
+import CompositionInspector from "./CompositionInspector.vue";
+import type { MockupUses } from "../../../../utils/projectCompositions";
 import VariantTiles from "./VariantTiles.vue";
 
 /**
@@ -43,7 +47,9 @@ import VariantTiles from "./VariantTiles.vue";
  * of, each part a way to its card: it is tuned through its atoms, never on
  * its own. Both say which cards use them, where the mockup and the project's
  * code use what the current "Apply to" choice reaches, each place of the
- * mockup a way there, and end on a request to the agent about them.
+ * mockup a way there, and end on a request to the agent about them. A named
+ * composition of the project shows what it is, where it is used and its
+ * own history.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
  */
@@ -58,6 +64,9 @@ const props = defineProps<{
   usages: readonly AtomUsage[];
   /** How many elements the hovered "Apply to" choice would change are off the canvas. */
   offscreen: number;
+  compositions: ProjectCompositions;
+  placesOf: (name: string) => CompositionPlace[];
+  elsewhereOf: (name: string) => MockupUses[];
 }>();
 const emit = defineEmits<{
   select: [next: ComponentsSelection | undefined];
@@ -66,7 +75,7 @@ const emit = defineEmits<{
   preview: [test: ReachTest | undefined];
   /** Fit the canvas to everything the hovered choice would change. */
   fitReach: [];
-  goTo: [place: MockupAtomUsage];
+  goTo: [place: MockupPlace];
   ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
@@ -76,6 +85,12 @@ const card = computed(() =>
   props.selected ? cardById(props.selected.card) : undefined,
 );
 const isAtom = computed(() => card.value?.lane === "atom");
+const composition = computed(() => {
+  const name = props.selected?.composition;
+  return name
+    ? props.compositions.list.value.find((entry) => entry.name === name)
+    : undefined;
+});
 const variant = computed(() => props.selected?.variant);
 const variants = computed((): RegistryVariant[] => {
   const own = card.value?.family?.variants ?? [];
@@ -214,12 +229,22 @@ function titleOf(entry: ComponentCard): string {
       <div class="flex min-w-0 flex-1 flex-col">
         <h2
           class="text-highlighted truncate text-sm font-semibold"
+          :class="{ 'font-mono': composition }"
           data-dms-components-inspector-title
         >
-          {{ card ? titleOf(card) : t(`${K}.mode_components`) }}
+          {{
+            composition?.name ??
+            (card ? titleOf(card) : t(`${K}.mode_components`))
+          }}
         </h2>
         <p class="text-muted truncate text-xs">
-          <template v-if="card">
+          <template v-if="composition">
+            {{ t(`${K}.composition_level`) }} ·
+            <span class="font-mono text-[11px]">
+              design/components/{{ composition.name }}.json
+            </span>
+          </template>
+          <template v-else-if="card">
             {{ t(`${K}.level_${card.lane}`) }} ·
             <span class="font-mono text-[11px]">{{ card.source }}</span>
           </template>
@@ -247,6 +272,14 @@ function titleOf(entry: ComponentCard): string {
       />
       <div>
         <ComponentsEmpty v-if="!card" class="px-4 py-4" :lanes="lanes" />
+        <CompositionInspector
+          v-else-if="composition"
+          :composition="composition"
+          :places="placesOf(composition.name)"
+          :elsewhere="elsewhereOf(composition.name)"
+          @go-to="emit('goTo', $event)"
+          @changed="compositions.read()"
+        />
         <DesignTuner
           v-else-if="isAtom && target"
           v-model:rung="rung"
@@ -278,7 +311,7 @@ function titleOf(entry: ComponentCard): string {
           </p>
         </template>
         <div
-          v-if="card"
+          v-if="card && !composition"
           class="border-default flex flex-col gap-4 border-t px-4 py-4"
         >
           <ComponentPlaces

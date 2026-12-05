@@ -449,6 +449,25 @@ describe("one viewer", () => {
     expect(viewer.host.querySelector("textarea")).toBeNull();
   });
 
+  it("says why the spec does not read in place of the wait, with no page drawn (fails when a spec too large to read shows the AI writing)", async () => {
+    stubMockupRuntime();
+    viewer = await mountViewer();
+    const reason = "mockups/demo/spec.json is larger than 8388608 bytes";
+    await viewer.publish(
+      "state",
+      mockupState({
+        pages: [],
+        issues: [{ path: "", message: reason }],
+        specUnreadable: reason,
+      }),
+    );
+    const empty = viewer.host.querySelector("[data-dms-mockup-empty]");
+    expect(
+      empty?.querySelector("[data-dms-mockup-unreadable]")?.textContent?.trim(),
+    ).toBe(reason);
+    expect(empty?.textContent).not.toContain("dms.mockup.writing");
+  });
+
   it("says the AI is writing the mockup while its spec has no page, then draws the first page it writes (fails when an empty spec shows nothing)", async () => {
     stubMockupRuntime();
     viewer = await mountViewer();
