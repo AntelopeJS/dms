@@ -2,13 +2,14 @@
 
 ## Layout
 
-A pnpm workspace of published packages. The root holds the tool configs, the CI workflows and nothing else.
+A pnpm workspace of published packages. The root holds the tool configs and the CI workflows, plus three folders: `checks/` for the root tests and the CI gate scripts, `e2e/` for the Playwright suite, and `docs/` for the scenes of the docs screenshots.
 
 | Path                          | What it is                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------ |
 | `packages/dms`                | `@antelopejs/dms`, the runtime module: sources, playground, skills, docs       |
 | `packages/dms/frontend-vue`   | The Vue layer. ESLint and Prettier own it, not oxlint and oxfmt               |
 | `packages/interface-dms`      | `@antelopejs/interface-dms`, the public contracts every module imports         |
+| `packages/interface-dms-builder` | `@antelopejs/interface-dms-builder`, the contract a module calls to edit a DMS project's pages, blocks, resources and queries |
 | `packages/dms-design`         | `@antelopejs/dms-design`, the design system format and its compiler, which imports no other package of the workspace |
 | `packages/dms-eslint-plugin`  | `@antelopejs/dms-eslint-plugin`, the design-system lint, which imports no other package of the workspace and has no runtime dependency |
 
@@ -16,7 +17,7 @@ Run a package script from its own directory: `pnpm --dir packages/dms <script>`.
 
 ## Tests
 
-`pnpm run checks` builds `packages/dms` and runs its backend invariant checks (`pnpm --dir packages/dms check:backend`), then the interface tests. The backend and Vue suites run in their own CI jobs, so run the one your change touches:
+The test step of `pnpm run checks` runs the backend invariant checks (`pnpm --dir packages/dms check:backend`, which builds `packages/dms` first) and the tests of `interface-dms`, `dms-design`, `dms-eslint-plugin` and the playground. The backend and Vue suites run in their own CI jobs, so run the one your change touches:
 
 - `pnpm --dir packages/dms test:unit` and `test:integration`. They boot the module against an in-memory MongoDB. See `packages/dms/TESTING.md`.
 - `pnpm --dir packages/dms/frontend-vue test` and `typecheck`.
