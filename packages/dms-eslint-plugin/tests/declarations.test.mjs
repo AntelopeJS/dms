@@ -96,6 +96,10 @@ declarations.run(
         "a size in em or %, a variable and a keyword pass in a style",
         "<p style=\"font-size: 0.85em; font-size: 90%\" :style=\"{ fontSize: 'var(--text-md)', lineHeight: 'inherit' }\" />",
       ),
+      passes(
+        "a font shorthand of variables, a system font and a keyword pass",
+        '<p style="font: 600 var(--text-md)/var(--leading-tight) var(--font-sans); font: caption; font: inherit" />',
+      ),
     ],
     invalid: [
       fails(
@@ -105,6 +109,14 @@ declarations.run(
           use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
           use("var(--text-md) (13 px)", "fontSize: 0.8125rem", TEXT),
           use("var(--text-sm) (14 px)", "font-size: 15px !important", TEXT),
+        ],
+      ),
+      fails(
+        "a font shorthand reports its size, in a style and a bound style",
+        '<p style="font: 450 9.5px var(--font-mono)" :style="{ font: \'italic 600 13px/1.3 Inter, sans-serif\' }" />',
+        [
+          `'font: 450 9.5px var(--font-mono)' is under the smallest text step: use var(--text-3xs) (10 px), ${ADD_STEP}.`,
+          `Use var(--text-md) (13 px) for 13px in 'font: italic 600 13px/1.3 Inter, sans-serif': ${TEXT}.`,
         ],
       ),
       fails(
@@ -138,6 +150,15 @@ declarations.run(
           use("calc(var(--spacing) * 5) (20 px)", "line-height: 20px", TYPE),
           use("var(--tracking-widest) (0.1em)", "letter-spacing: 0.08em", TYPE),
           "'letter-spacing: 1px' is off the type scale: use var(--tracking-tighter), var(--tracking-tight), var(--tracking-normal), var(--tracking-wide), var(--tracking-wider) or var(--tracking-widest).",
+        ],
+      ),
+      fails(
+        "a font shorthand reports its weight and its line height, each once",
+        '<p style="font: 450 9.5px var(--font-mono); font: italic 650 13px/1.3 Inter, sans-serif" />',
+        [
+          `Use var(--font-weight-medium) (500) for 450 in 'font: 450 9.5px var(--font-mono)': ${TYPE}.`,
+          `Use var(--font-weight-semibold) (600) for 650 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
+          `Use var(--leading-tight) (1.25) for 1.3 in 'font: italic 650 13px/1.3 Inter, sans-serif': ${TYPE}.`,
         ],
       ),
     ],

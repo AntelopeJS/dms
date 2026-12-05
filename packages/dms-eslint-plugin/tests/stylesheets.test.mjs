@@ -101,6 +101,18 @@ css.run("every scale in a stylesheet", dms.rules["no-off-scale-text"], {
         },
       ],
     ),
+    sheetFails(
+      "the size of a font shorthand reports on the size alone",
+      ".a {\n  font: 450 14.5px var(--font-mono);\n}\n",
+      [
+        {
+          message: `Use var(--text-sm) (14 px) for 14.5px in 'font: 450 14.5px var(--font-mono)': ${TEXT}.`,
+          line: 2,
+          column: 13,
+          endColumn: 19,
+        },
+      ],
+    ),
   ],
 });
 
@@ -184,6 +196,29 @@ styleBlock.run("no-hard-colour in a style block", dms.rules["no-hard-colour"], {
     },
   ],
 });
+
+styleBlock.run(
+  "no-off-scale-typography in a style block",
+  dms.rules["no-off-scale-typography"],
+  {
+    valid: [],
+    invalid: [
+      {
+        name: "the line height of a font shorthand reports on itself, a slash apart",
+        filename: "Card.vue",
+        code: "<template><p /></template>\n<style>\n.a { font: 13px / 1.3 var(--font-sans) }\n</style>\n",
+        errors: [
+          {
+            message: `Use var(--leading-tight) (1.25) for 1.3 in 'font: 13px / 1.3 var(--font-sans)': ${TYPE}.`,
+            line: 3,
+            column: 19,
+            endColumn: 22,
+          },
+        ],
+      },
+    ],
+  },
+);
 
 styleBlock.run(
   "no-off-scale-spacing in a style block",
