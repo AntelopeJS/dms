@@ -8,15 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import {
-  dirname,
-  extname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-  sep,
-} from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileDesign,
@@ -34,7 +26,8 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
+import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { refuseLinksOut, servedFile } from "./dms-design-serving";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -57,7 +50,6 @@ const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
-const UNSERVABLE = /["#?\\\p{Cc}]/u;
 const INLINE_LOGO_LIMIT = 512 * 1024;
 const IMAGE_TYPES = new Map([
   [".avif", "image/avif"],
@@ -68,8 +60,6 @@ const IMAGE_TYPES = new Map([
   [".svg", "image/svg+xml"],
   [".webp", "image/webp"],
 ]);
-const FS_PREFIX = "/@fs/";
-const IGNORES_CASE = existsSync(STYLESHEET.toUpperCase());
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -96,86 +86,6 @@ type Compiled = Outputs | Error;
 interface Mode {
   readonly preview: boolean;
   readonly inline: boolean;
-}
-
-type Served = { readonly file: string } | { readonly problem: string };
-
-function isInside(directory: string, path: string): boolean {
-  const fromDirectory = relative(directory, path);
-  return (
-    fromDirectory !== "" &&
-    fromDirectory !== ".." &&
-    !fromDirectory.startsWith(`..${sep}`) &&
-    !isAbsolute(fromDirectory)
-  );
-}
-
-function requestedPath(url: string, base: string): string | undefined {
-  let pathname: string;
-  try {
-    pathname = decodeURI(new URL(url, "http://localhost").pathname);
-  } catch {
-    return undefined;
-  }
-  const path = pathname.startsWith(base)
-    ? `/${pathname.slice(base.length)}`
-    : pathname;
-  return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
-}
-
-function isOnDiskInside(directory: string, path: string): boolean {
-  return IGNORES_CASE
-    ? isInside(directory.toLowerCase(), path.toLowerCase())
-    : isInside(directory, path);
-}
-
-function leavesItsFolder(folders: readonly string[], request: string): boolean {
-  const file = resolve(request);
-  const folder = folders.find((candidate) => isOnDiskInside(candidate, file));
-  if (folder === undefined) return false;
-  try {
-    return !isOnDiskInside(folder, realpathSync(file));
-  } catch (error) {
-    return !(
-      error instanceof Error &&
-      "code" in error &&
-      error.code === "ENOENT"
-    );
-  }
-}
-
-function refuseLinksOut(
-  folders: readonly string[],
-  base: string,
-): Connect.NextHandleFunction {
-  return (request, response, next) => {
-    const file =
-      request.url === undefined ? undefined : requestedPath(request.url, base);
-    if (file !== undefined && leavesItsFolder(folders, file)) {
-      response.statusCode = 403;
-      response.end();
-      return;
-    }
-    next();
-  };
-}
-
-function servedFile(root: string, path: string): Served {
-  const file = join(root, path);
-  if (!existsSync(file)) return { problem: "does not exist" };
-  const real = realpathSync(file);
-  const folder = path.slice(0, path.indexOf("/"));
-  if (!isInside(join(root, folder), real)) {
-    return { problem: `leads out of ${folder}/ through a link` };
-  }
-  if (!statSync(real).isFile()) return { problem: "is not a file" };
-  const served = normalizePath(real);
-  return UNSERVABLE.test(served)
-    ? {
-        problem:
-          'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
-      }
-    : { file: served };
 }
 
 function servedLogos(
