@@ -12,7 +12,7 @@ const MAX_ACTION_LENGTH = 200;
 
 export const COLOR_MODES: readonly ColorMode[] = ["light", "dark"];
 
-const jsonValue: z.ZodType<DesignJson> = z.lazy(() =>
+export const jsonValue: z.ZodType<DesignJson> = z.lazy(() =>
   z.union([
     z.string(),
     z.number(),
