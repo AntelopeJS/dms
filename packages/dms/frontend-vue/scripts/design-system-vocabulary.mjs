@@ -1,0 +1,178 @@
+/**
+ * @typedef {readonly [name: string, value: number]} Step
+ */
+
+const REM = 16;
+
+const UI_RADIUS = (0.5 * REM) / 1.5;
+
+export const REM_PX = REM;
+
+/** @type {readonly Step[]} */
+export const TEXT_STEPS_BY_USE = [
+  ["text-xs", 12],
+  ["text-sm", 14],
+  ["text-md", 13],
+  ["text-2xs", 11],
+  ["text-3xs", 10],
+  ["text-lg", 18],
+  ["text-xl", 20],
+  ["text-base", 16],
+  ["text-2xl", 24],
+  ["text-3xl", 30],
+  ["text-4xl", 36],
+  ["text-5xl", 48],
+  ["text-6xl", 60],
+  ["text-7xl", 72],
+  ["text-8xl", 96],
+  ["text-9xl", 128],
+];
+
+export const SMALLEST_TEXT = 9.5;
+
+/** @type {readonly Step[]} */
+export const WEIGHT_STEPS_BY_USE = [
+  ["font-semibold", 600],
+  ["font-medium", 500],
+  ["font-normal", 400],
+];
+
+/** @type {readonly Step[]} */
+export const LEADING_STEPS = [
+  ["leading-none", 1],
+  ["leading-tight", 1.25],
+  ["leading-snug", 1.375],
+  ["leading-normal", 1.5],
+  ["leading-relaxed", 1.625],
+  ["leading-loose", 2],
+];
+
+/** @type {readonly Step[]} */
+export const TRACKING_STEPS = [
+  ["tracking-tighter", -0.05],
+  ["tracking-tight", -0.025],
+  ["tracking-normal", 0],
+  ["tracking-wide", 0.025],
+  ["tracking-wider", 0.05],
+  ["tracking-widest", 0.1],
+];
+
+/**
+ * Nuxt UI's radius steps at the DMS's `--ui-radius`.
+ *
+ * @type {readonly Step[]}
+ */
+export const RADIUS_STEPS_BY_USE = [
+  ["md", UI_RADIUS * 1.5],
+  ["lg", UI_RADIUS * 2],
+  ["xl", UI_RADIUS * 3],
+  ["sm", UI_RADIUS],
+  ["2xl", UI_RADIUS * 4],
+  ["xs", UI_RADIUS * 0.5],
+  ["3xl", UI_RADIUS * 6],
+];
+
+export const FULL_RADIUS = 9999;
+
+/** @type {Readonly<Record<string, string>>} */
+export const CONTROL_ATOMS = {
+  a: "ULink",
+  button: "UButton",
+  details: "UCollapsible",
+  dialog: "UModal",
+  hr: "USeparator",
+  input: "UInput",
+  kbd: "UKbd",
+  label: "UFormField",
+  progress: "UProgress",
+  select: "USelect",
+  table: "UTable",
+  textarea: "UTextarea",
+};
+
+/** @type {Readonly<Record<string, string>>} */
+export const INPUT_ATOMS = {
+  button: "UButton",
+  checkbox: "UCheckbox",
+  color: "UColorPicker",
+  file: "UFileUpload",
+  number: "UInputNumber",
+  radio: "URadioGroup",
+  range: "USlider",
+  reset: "UButton",
+  submit: "UButton",
+};
+
+/** @type {Readonly<Record<string, string>>} */
+export const ROLE_OF_PALETTE = {
+  dms: "primary",
+  red: "error",
+  rose: "error",
+  orange: "warning",
+  amber: "warning",
+  yellow: "warning",
+  lime: "success",
+  green: "success",
+  emerald: "success",
+  teal: "success",
+  cyan: "info",
+  sky: "info",
+  blue: "info",
+  indigo: "secondary",
+  violet: "secondary",
+  purple: "secondary",
+  fuchsia: "secondary",
+  pink: "secondary",
+  slate: "neutral",
+  gray: "neutral",
+  zinc: "neutral",
+  neutral: "neutral",
+  stone: "neutral",
+  mauve: "neutral",
+  olive: "neutral",
+  mist: "neutral",
+  taupe: "neutral",
+};
+
+/** @type {Readonly<Record<string, readonly string[]>>} */
+export const THEME_TOKENS = {
+  bg: ["default", "muted", "elevated", "accented", "inverted"],
+  text: ["dimmed", "muted", "toned", "default", "highlighted", "inverted"],
+  border: ["default", "muted", "accented", "inverted"],
+  divide: ["default", "muted", "accented", "inverted"],
+  ring: ["default", "muted", "accented", "inverted"],
+  "ring-offset": ["default", "muted", "accented", "inverted"],
+  outline: ["default", "inverted"],
+};
+
+/** @type {Readonly<Record<string, Readonly<Record<string, string>>>>} */
+export const WHITE_AND_BLACK_TOKENS = {
+  bg: { white: "default", black: "inverted" },
+  text: { white: "inverted", black: "highlighted" },
+};
+
+/** @type {Readonly<Record<string, readonly string[]>>} */
+export const SHADOW_STEPS = {
+  shadow: [
+    "shadow-xs",
+    "shadow-sm",
+    "shadow-md",
+    "shadow-lg",
+    "shadow-(--dms-shadow-card)",
+    "shadow-(--dms-shadow-pop)",
+  ],
+  "inset-shadow": ["inset-shadow-2xs", "inset-shadow-xs", "inset-shadow-sm"],
+  "drop-shadow": [
+    "drop-shadow-xs",
+    "drop-shadow-sm",
+    "drop-shadow-md",
+    "drop-shadow-lg",
+  ],
+  "text-shadow": [
+    "text-shadow-2xs",
+    "text-shadow-xs",
+    "text-shadow-sm",
+    "text-shadow-md",
+    "text-shadow-lg",
+  ],
+};

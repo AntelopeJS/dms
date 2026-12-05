@@ -16,6 +16,10 @@ import "./test-public-components.mjs";
 import "./test-dms-components.mjs";
 import "./check-autoimport-boundaries.mjs";
 import "./test-autoimport-boundaries.mjs";
+import { assertDesignSystemVocabulary } from "./check-design-system-vocabulary.mjs";
+import "./design-system-vocabulary.test.mjs";
+import "./eslint-plugin-rules.test.mjs";
+import "./eslint-plugin-steps.test.mjs";
 import { dig } from "./check-page-invariants.mjs";
 import "../../../../checks/notification-tone-contract.mjs";
 
@@ -542,6 +546,7 @@ const CHECKS = [
     "DMS components",
     () => assertDmsComponents({ layer: ROOT, sources: [join(ROOT, "../src")] }),
   ],
+  ["design-system lint vocabulary", assertDesignSystemVocabulary],
   ["core error fallback", checkCoreErrorFallback],
   ["translated accessible names", checkAccessibleNames],
   ["layer plugin registration", checkPluginRegistration],
