@@ -496,7 +496,7 @@ export function checkFixtureAnswer(
   const problems = [
     ...reader.problems(answer).map((problem) => ({
       problem,
-      fix: `rewrite the fixture at ${path} as ${descriptor.type} reads it: ${reader.expects}`,
+      fix: `rewrite the fixture as ${reader.expects}`,
     })),
     ...periodProblems(
       reader,

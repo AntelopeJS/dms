@@ -32,6 +32,18 @@ export function humanFix(fix: string): string {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
+/**
+ * A warning's message as the menu shows it: what is wrong, without the JSON
+ * pointer it names, which the row's location already gives, nor the
+ * consequence or the second sentence the backend adds for an agent.
+ */
+export function humanMessage(message: string): string {
+  return message
+    .replace(/ at (?:\/[^\s:,;]+)+/g, "")
+    .split(/, so |; |\. /, 1)[0]
+    .trim();
+}
+
 const PATH_SEPARATOR = " › ";
 
 function whereOf(
@@ -66,7 +78,7 @@ export function mockupProblems(
   }));
   const warningRows = warnings.map((warning): MockupProblem => ({
     severity: "warning",
-    message: warning.message,
+    message: humanMessage(warning.message),
     where: whereOf(warning.block ?? warning.path, spec, catalog),
     fix: warning.fix === undefined ? undefined : humanFix(warning.fix),
     target: warning,

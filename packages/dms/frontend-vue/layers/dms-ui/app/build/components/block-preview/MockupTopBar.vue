@@ -15,6 +15,7 @@ import {
 } from "../../utils/mockup";
 import type { MockupProblem } from "../../utils/mockupProblems";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import MockupProblemsHeading from "./MockupProblemsHeading.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
 
@@ -118,10 +119,16 @@ function isPanelOpen(side: MockupPanelSide): boolean {
   return props.panels[side] && !isPageHidden.value;
 }
 
-/** A problem row wraps its message and its location, which a long fix would stretch the menu for. */
+/** A problem row wraps its message and its location, which a long one would stretch the menu for. */
 const PROBLEM_ROW_UI = {
-  itemLabel: "whitespace-normal",
-  itemDescription: "whitespace-normal line-clamp-3",
+  itemLabel: "whitespace-normal line-clamp-2",
+  itemDescription: "whitespace-normal line-clamp-2",
+} as const;
+
+/** The group's heading in the menu's own type, 11px sans-serif as written, not the uppercase mono of an eyebrow. */
+const PROBLEMS_HEADING_UI = {
+  label:
+    "px-2 pt-1.5 pb-0.5 font-sans text-[11px] font-normal tracking-normal normal-case text-muted",
 } as const;
 
 function problemsGroup(): DropdownMenuItem[] {
@@ -139,6 +146,7 @@ function problemsGroup(): DropdownMenuItem[] {
       label: t("dms.mockup.problems"),
       badge: counts.join(" · "),
       slot: "problems-heading",
+      ui: PROBLEMS_HEADING_UI,
       "data-dms-mockup-problems": "",
     },
     ...props.problems.map((problem): DropdownMenuItem => ({
@@ -339,14 +347,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
               data-dms-mockup-more
             />
             <template #problems-heading-label="{ item }">
-              <span class="flex w-full items-center justify-between gap-3">
-                <span>{{ item.label }}</span>
-                <span
-                  class="bg-elevated text-muted rounded-full px-2 py-0.5 text-xs font-normal"
-                >
-                  {{ item.badge }}
-                </span>
-              </span>
+              <MockupProblemsHeading :label="item.label" :badge="item.badge" />
             </template>
             <template #problem-leading="{ item }">
               <span

@@ -28,8 +28,16 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, findAll, live, drawFrom, answerCapture, bootLive, measure } =
-  overviewDriver(() => viewer);
+const {
+  find,
+  findAll,
+  live,
+  drawFrom,
+  sayFrom,
+  answerCapture,
+  bootLive,
+  measure,
+} = overviewDriver(() => viewer);
 
 stubObjectUrls();
 
@@ -131,6 +139,31 @@ describe("the Overview of a mockup whose captures the server holds", () => {
     expect(livePages()).toEqual(["p1"]);
     expect(imageOf("p1")?.getAttribute("src")).toBe(SRC);
     expect(imageOf("p1")?.getAttribute("data-stale")).toBe("true");
+  });
+
+  it("keeps the height of a stale capture while the live frame takes over and lays out through the heights 1674, 800, 1849 and 2454, and takes the one it is drawn at (fails when a height the preview reports before it drew the page resizes the frame)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openBoard({
+      stored: {
+        p1: held(defined(PAGES[0]), { key: "c1-old", height: 1674 }),
+        p2: held(defined(PAGES[1])),
+        p3: held(defined(PAGES[2])),
+      },
+    });
+    const heightOf = () =>
+      find('[data-dms-mockup-overview-frame="p1"]')?.style.height;
+    const seen = [heightOf()];
+
+    for (const reported of [1674, 800, 1849, 2454]) {
+      await sayFrom("p1", { type: "resize", height: reported });
+      await sayFrom("p1", { type: "layout", blocks: LAYOUT });
+      await vi.advanceTimersByTimeAsync(1_000);
+      seen.push(heightOf());
+    }
+    await drawFrom("p1", LAYOUT);
+
+    expect(seen).toEqual(Array.from({ length: 5 }, () => "1674px"));
+    expect(heightOf()).toBe("2454px");
   });
 
   it("draws live the page whose stored capture was taken in another language than the viewer's, which the frame follows for a page that names none (fails when a capture is current whatever language it was drawn in)", async () => {

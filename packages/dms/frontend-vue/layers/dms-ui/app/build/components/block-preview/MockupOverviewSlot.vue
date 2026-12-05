@@ -45,8 +45,10 @@ import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
  * fixtures or, for a page on real data, its live routes, drawing `page` at
  * the desktop width and its full height, at least a desktop window's. The
  * iframe stays when `page` changes and redraws in place, so the Overview
- * moves a few iframes around instead of booting one per page. It reports the
- * page's height and where its blocks sit, for the frame's size and its pins,
+ * moves a few iframes around instead of booting one per page. It reports where
+ * the page's blocks sit, for its pins, and the page's height once the page is
+ * drawn and not before, for the frame's size: the height the preview reports
+ * while it lays out is a transient, which never resizes the frame,
  * and says once it booted, which lets the next iframe of the Overview boot:
  * on its preview's first `ready`, or after a while without one, so a preview
  * that fails does not hold the others back. The iframe says `data-drawn` once
@@ -215,7 +217,7 @@ const bridge = usePreviewFrame({
   onSelect: () => undefined,
   onLayout: (blocks, renderId) => {
     if (asked && renderId !== asked.render) return;
-    emit("report", props.page.id, { blocks, height: bridge.height.value });
+    emit("report", props.page.id, { blocks });
   },
   onDrawn: (scope, renderId) => {
     if (!asked || scope !== asked.scope || renderId !== asked.render) return;
@@ -284,8 +286,10 @@ watch(
 );
 watch(frame, reset);
 onBeforeUnmount(reset);
-watch(bridge.height, (height) => {
-  if (height !== undefined) emit("report", props.page.id, { height });
+watch([bridge.height, isDrawn], ([height, isShown]) => {
+  if (isShown && height !== undefined) {
+    emit("report", props.page.id, { height });
+  }
 });
 </script>
 

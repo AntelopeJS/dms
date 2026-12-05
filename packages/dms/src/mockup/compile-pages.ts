@@ -352,7 +352,7 @@ function unregisteredTargetWarning(
   return {
     path,
     message: `extends "${target}", which no running module registers: the viewer draws the page's blocks alone`,
-    fix: `install the module that registers ${target} (ask the user, then call mockup_install_modules with approved: true), or name a page the project has, { "op": "replace", "path": "${path}", "value": "<full page id>" }`,
+    fix: `install the module that registers ${target}, or name a page the project has, { "op": "replace", "path": "${path}", "value": "<full page id>" }`,
   };
 }
 
