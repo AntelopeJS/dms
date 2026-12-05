@@ -1,28 +1,13 @@
 import { expect } from "chai";
 import { z } from "zod";
-import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
-import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
-import {
-  previewDesign,
-  previewDocument,
-} from "../../../implementations/dms-builder/engine/design-preview";
-import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
+import { MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
   destroyDesignFixture,
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
+import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
-
-const ENGINE: DesignOperations = {
-  get: GetDesign,
-  update: UpdateDesign,
-  preview: previewDesign,
-  usages: projectCodeUsages,
-  compile: previewDocument,
-  export: exportDesign,
-};
 
 const settings = z.record(z.string(), z.record(z.string(), z.string()));
 
@@ -61,7 +46,7 @@ describe("[unit] mockup design routes, atom settings", function () {
     JSON.stringify({ version: 1, pages: [] }),
     undefined,
     undefined,
-    ENGINE,
+    ENGINE_DESIGN,
   );
 
   beforeEach(() => {

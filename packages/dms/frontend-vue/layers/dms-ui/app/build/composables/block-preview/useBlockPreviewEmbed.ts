@@ -46,6 +46,7 @@ import {
   useZoomForwarding,
 } from "./previewPointer";
 import { createSwapHold } from "./previewSwapHold";
+import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-config";
 import { applyVariables } from "./previewVariables";
 import { useBlockInspector } from "./useBlockInspector";
 import { usePreviewLinks } from "./usePreviewLinks";
@@ -89,6 +90,8 @@ export type PreviewLocaleSetter = (
 
 interface EmbedOptions {
   root: Readonly<ShallowRef<HTMLElement | null>>;
+  /** The dashboard's branding, whose logo a mockup's draft draws over in the preview. */
+  brand?: { logo?: DmsBrandingLogo };
   initialState: PreviewState | undefined;
   setLocale: PreviewLocaleSetter;
   /**
@@ -478,8 +481,8 @@ export function useBlockPreviewEmbed(options: EmbedOptions): BlockPreviewEmbed {
       if (message.type === "capture") answerCapture(options, message.id);
     },
     hello: () => postToParent(previewReadyMessage()),
-    variables: (message) => {
-      if (message.type === "variables") applyVariables(message.variables);
+    variables: (sent) => {
+      if (sent.type === "variables") applyVariables(sent.variables, options);
     },
   };
 

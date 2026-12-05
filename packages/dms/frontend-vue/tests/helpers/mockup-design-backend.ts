@@ -18,7 +18,7 @@ const json: z.ZodType<DesignJson> = z.lazy(() =>
   ]),
 );
 const group = z.record(z.string(), json);
-const writeBody = z.object({
+export const writeBody = z.object({
   action: z.string().default(""),
   theme: group.optional(),
   tokens: z
@@ -164,7 +164,7 @@ function lighter(hex: string): string {
 /** The step the fake palette puts its colour on: not 500, as for most seeds of the real one. */
 export const FAKE_SEED_ANCHOR = "600";
 
-function rolesOf(document: DesignDocument): Map<string, string> {
+export function rolesOf(document: DesignDocument): Map<string, string> {
   const own = ownRoles.safeParse(document.theme);
   return new Map([
     ...DEFAULT_ROLES,
@@ -271,7 +271,10 @@ export function fakeComponentsCss(document: DesignDocument): string {
     : `/* components ${JSON.stringify(components)} */`;
 }
 
-function merged(document: DesignDocument, body: DesignWrite): DesignDocument {
+export function merged(
+  document: DesignDocument,
+  body: DesignWrite,
+): DesignDocument {
   const { vision, ...rest } = document;
   const written = body.vision === undefined ? vision : body.vision;
   return {
@@ -366,7 +369,7 @@ function importAnswer(current: DesignDocument, read: ImportRead) {
   };
 }
 
-function snapshotAnswer(design: FakeDesign) {
+export function snapshotAnswer(design: FakeDesign) {
   return {
     ok: true,
     data: {
@@ -407,7 +410,8 @@ export function fakeDesign(
     writes: [],
     previews: [],
     imports: [],
-    answer: (url, init) => {
+    answer: (requested, init) => {
+      const [url] = requested.split("?");
       if (url === `${DESIGN_API}/import`) {
         const read = importBody.parse(init?.body);
         design.imports.push(read);

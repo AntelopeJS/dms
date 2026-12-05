@@ -4,14 +4,7 @@ import type { AxiosInstance } from "axios";
 import { expect } from "chai";
 import { z } from "zod";
 import { getBuilderConfig, setBuilderConfig } from "../../../config";
-import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
-import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
-import {
-  previewDesign,
-  previewDocument,
-} from "../../../implementations/dms-builder/engine/design-preview";
-import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
+import { MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
   designPath,
@@ -20,21 +13,13 @@ import {
   readDesignFile,
   writeDesignFile,
 } from "../builder/helpers/design-harness";
+import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
 
 const RADIUS = {
   ui: {
     radius: { $type: "dimension", $value: { value: 0.5, unit: "rem" } },
   },
-};
-
-const ENGINE: DesignOperations = {
-  get: GetDesign,
-  update: UpdateDesign,
-  preview: previewDesign,
-  usages: projectCodeUsages,
-  compile: previewDocument,
-  export: exportDesign,
 };
 
 const badRequest = z.object({ message: z.string() });
@@ -112,7 +97,7 @@ describe("[unit] mockup design routes", function () {
     JSON.stringify({ version: 1, pages: [] }),
     undefined,
     undefined,
-    ENGINE,
+    ENGINE_DESIGN,
   );
 
   beforeEach(() => {
@@ -254,7 +239,7 @@ describe("[unit] mockup design export route", function () {
     JSON.stringify({ version: 1, pages: [] }),
     undefined,
     undefined,
-    ENGINE,
+    ENGINE_DESIGN,
   );
 
   beforeEach(() => {

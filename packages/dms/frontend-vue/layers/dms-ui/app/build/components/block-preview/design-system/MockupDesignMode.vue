@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useDesignSurface } from "../../../composables/block-preview/useDesignSurface";
 import type { MockupWorkbench } from "../../../composables/block-preview/useMockupWorkbench";
 import { dotGridStyle } from "../../../utils/dotGrid";
@@ -26,7 +26,33 @@ const { snapshot, shown, status, problem } = design;
 
 const designDocument = computed(() => snapshot.value?.document);
 const { values: canvasValues } = useDesignSurface(props.workbench);
-const logos = useProjectLogos(designDocument);
+const logos = useProjectLogos(designDocument, design.draftAssets);
+
+/** The key this viewer's choice to close the drafts notice is kept under, one per project. */
+const noticeKey = computed(
+  () =>
+    `dms.mockup.design-draft-notice:${snapshot.value?.projectDirectory ?? ""}`,
+);
+const closedFor = ref<string>();
+
+/** Whether this viewer closed the notice that design changes stay in drafts, for this project; storage may be blocked, which shows it again. */
+const isNoticeSeen = computed(() => {
+  if (closedFor.value === noticeKey.value) return true;
+  try {
+    return globalThis.localStorage.getItem(noticeKey.value) === "seen";
+  } catch {
+    return false;
+  }
+});
+
+function closeNotice(): void {
+  closedFor.value = noticeKey.value;
+  try {
+    globalThis.localStorage.setItem(noticeKey.value, "seen");
+  } catch {
+    return;
+  }
+}
 </script>
 
 <template>
@@ -40,6 +66,30 @@ const logos = useProjectLogos(designDocument);
         :style="dotGridStyle()"
         data-dms-design-canvas
       >
+        <div
+          v-if="
+            design.edits.value === 'draft' &&
+            snapshot?.projectDirectory &&
+            !isNoticeSeen
+          "
+          class="border-default bg-default mx-auto mb-4 flex max-w-[68rem] items-center gap-3 rounded-lg border p-3"
+          role="note"
+          data-dms-design-draft-notice
+        >
+          <UIcon name="i-ph-note-pencil" class="text-muted size-4 shrink-0" />
+          <p class="text-default flex-1 text-sm">
+            {{ t("dms.mockup.design_system.draft_notice") }}
+          </p>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="outline"
+            class="rounded-md"
+            :label="t('dms.mockup.design_system.draft_notice_close')"
+            data-dms-design-draft-notice-close
+            @click="closeNotice"
+          />
+        </div>
         <DesignSpecimenBoard
           v-if="shown && canvasValues && snapshot"
           class="mx-auto max-w-[68rem]"

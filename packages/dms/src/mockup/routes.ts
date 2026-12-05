@@ -56,6 +56,7 @@ import { registerCaptureRoutes } from "./capture-routes";
 import {
   BUILDER_DESIGN,
   type DesignOperations,
+  registerDesignDraftRoutes,
   registerDesignRoutes,
 } from "./design-routes";
 import { registerPageCaptureRoutes } from "./page-capture-routes";
@@ -268,6 +269,7 @@ export function registerMockupRoutes(engine: MockupEngine) {
   registerHistoryRoutes(store.mockupsDir, engine.presence);
   registerManageRoutes(store.mockupsDir, engine.captures);
   registerDesignRoutes(engine.design);
+  registerDesignDraftRoutes(engine.design);
   registerCaptureRoutes(store);
   registerPageCaptureRoutes(store, engine.captures);
   registerFromPageRoute(store.mockupsDir, engine.presence, engine.pages);

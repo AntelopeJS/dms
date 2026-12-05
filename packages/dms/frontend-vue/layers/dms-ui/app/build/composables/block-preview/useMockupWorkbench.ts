@@ -5,6 +5,8 @@ import {
   ref,
   shallowRef,
   type Ref,
+  onBeforeUnmount,
+  watch,
 } from "vue";
 import type { PreviewVariables } from "../../utils/blockPreviewMessages";
 import type { DesignScheme } from "../../utils/designSystem";
@@ -13,6 +15,7 @@ import { mockupNavigation } from "../../utils/mockupFrame";
 import { mockupWorkspace } from "../../utils/mockupTenancy";
 import { selfContained } from "../../utils/schemeDeclarations";
 import { currentSketchScheme } from "../../utils/sketch";
+import { applyDraftFaces } from "./previewVariables";
 import { useDesignHealth } from "./useDesignHealth";
 import { useDesignStart } from "./useDesignStart";
 import { useDesignSystem } from "./useDesignSystem";
@@ -165,7 +168,11 @@ function useWorkbenchDesign(name: string, route: MockupRoutePage) {
   const design = useDesignSystem({
     authFetch: $authFetch,
     logoUrl: (scheme) => appConfig.branding?.logo?.default[scheme],
+    mockup: name,
+    base: import.meta.env.BASE_URL,
   });
+  watch(design.draftAssets, (assets) => applyDraftFaces(assets?.faces));
+  onBeforeUnmount(() => applyDraftFaces(undefined));
   const canvasScheme = ref<DesignScheme>("light");
   onMounted(() => {
     canvasScheme.value = currentSketchScheme();

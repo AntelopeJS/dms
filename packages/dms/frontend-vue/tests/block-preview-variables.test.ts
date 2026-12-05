@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, shallowRef, type App } from "vue";
 import type { JsonValue } from "../layers/dms-core/app/types/json";
+import { applyDraftLogo } from "../layers/dms-ui/app/build/composables/block-preview/previewVariables";
 import { useBlockPreviewEmbed } from "../layers/dms-ui/app/entries/composables/block-preview/useBlockPreviewEmbed";
 import {
   MAX_PREVIEW_VARIABLE_LENGTH,
@@ -262,5 +263,77 @@ describe("the editor posting the variables", () => {
 
     expect(ofType(posted, "variables")).toEqual([message(VARIABLES)]);
     expect(ofType(posted, "render")).toEqual([]);
+  });
+});
+
+const FACES = "/@dms-design/drafts/demo/faces.css?v=0123456789abcdef";
+const DRAFT_LOGO = "/@dms-design/drafts/demo/brand/logo-light-12ab34cd.svg";
+
+describe("the assets of a mockup's draft in the variables message", () => {
+  afterEach(() => {
+    app?.unmount();
+    app = undefined;
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  it("accepts the stylesheet and the logo a draft is served at (fails when a draft's assets are refused)", () => {
+    expect(
+      accepts({ assets: { faces: FACES, logo: { light: DRAFT_LOGO } } }),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["another origin", { faces: "https://example.test/faces.css" }],
+    ["a script URL", { faces: "javascript:alert(1)" }],
+    ["a path that climbs", { faces: "/@dms-design/drafts/demo/../x.css" }],
+    [
+      "a font for a logo",
+      { logo: { light: "/@dms-design/drafts/demo/fonts/a.woff2" } },
+    ],
+    [
+      "a logo of another site",
+      { logo: { light: "https://example.test/a.svg" } },
+    ],
+    ["another key", { script: "/x.js" }],
+  ])(
+    "refuses %s (fails when anything but a served draft asset passes)",
+    (_, assets) => {
+      expect(accepts({ assets })).toBe(false);
+    },
+  );
+
+  it("loads the draft's fonts into the preview, and drops them with a set that has none (fails when a draft's fonts never reach the frame or stay after it)", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    Object.defineProperty(window, "parent", {
+      value: parentWindow,
+      configurable: true,
+    });
+    mountPreview();
+    postFromParent(message({ assets: { faces: FACES } }));
+    expect(
+      document.head
+        .querySelector("link[data-dms-draft-faces]")
+        ?.getAttribute("href"),
+    ).toBe(FACES);
+
+    postFromParent(message({}));
+    expect(
+      document.head.querySelector("link[data-dms-draft-faces]"),
+    ).toBeNull();
+  });
+});
+
+describe("the draft's logo in a preview", () => {
+  it("draws the draft's logo in place of the project's, and the project's again without one (fails when the project's logo is lost)", () => {
+    const own = { light: "/brand/own.svg", dark: "/brand/own-dark.svg" };
+    const logo = { default: { ...own }, collapsed: { ...own } };
+
+    applyDraftLogo(logo, { light: DRAFT_LOGO });
+    expect(logo.default).toEqual({ light: DRAFT_LOGO, dark: DRAFT_LOGO });
+
+    applyDraftLogo(logo, undefined);
+    expect(logo.default).toEqual(own);
   });
 });
