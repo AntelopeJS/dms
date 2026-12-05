@@ -30,6 +30,9 @@ import BlockStatus from "../layers/dms-ui/app/entries/components/blocks/BlockSta
 import SegmentedControl from "../layers/dms-ui/app/components/segmented/SegmentedControl.vue";
 import CopyButton from "../layers/dms-ui/app/components/copy/CopyButton.vue";
 import ListRow from "../layers/dms-ui/app/components/list-row/ListRow.vue";
+import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue";
+import DropZone from "../layers/dms-ui/app/components/drop-zone/DropZone.vue";
+import RadioRow from "../layers/dms-ui/app/components/radio-row/RadioRow.vue";
 import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
 import FormSectionNav from "../layers/dms-ui/app/entries/components/form/FormSectionNav";
 import TableTabs from "../layers/dms-ui/app/entries/components/table/TableTabs";
@@ -77,7 +80,15 @@ const MONO_BADGES = ["chip", "tag", "pill"] as const;
 const PILL_SIZES = ["sm", "md"] as const;
 const SAVE_STATES = ["idle", "saving", "saved", "error"] as const;
 
-const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
+/**
+ * `controls` selects the hidden native controls inside an atom's root that
+ * carry its marker for the design-system lint but take none of its slot classes.
+ */
+const ATOMS: {
+  key: DmsAtomKey;
+  controls?: string;
+  renderings: AtomRendering[];
+}[] = [
   {
     key: "badge",
     renderings: [
@@ -296,6 +307,39 @@ const ATOMS: { key: DmsAtomKey; renderings: AtomRendering[] }[] = [
     ],
   },
   {
+    key: "rowButton",
+    renderings: [
+      {
+        name: "DmsRowButton",
+        render: () => h(RowButton, null, () => "Open"),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "dropZone",
+    controls: "input[type=file]",
+    renderings: [
+      {
+        name: "DmsDropZone",
+        render: () => h(DropZone, null, () => "Drop files"),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
+    key: "radioRow",
+    controls: "input[type=radio]",
+    renderings: [
+      {
+        name: "DmsRadioRow",
+        render: () =>
+          h(RadioRow, { value: "a", name: "choice" }, { label: () => "A" }),
+        roots: firstChild,
+      },
+    ],
+  },
+  {
     key: "formSectionNav",
     renderings: (["list", "chips"] as const).map((variant) => ({
       name: `a form's section nav as ${variant}`,
@@ -384,7 +428,7 @@ afterEach(() => {
   app = undefined;
 });
 
-describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
+describe.each(ATOMS)("ui.$key", ({ key, controls, renderings }) => {
   const marker = `v4p-${key}`;
   const root: string = DMS_ATOMS[key].root;
 
@@ -410,8 +454,10 @@ describe.each(ATOMS)("ui.$key", ({ key, renderings }) => {
         ui: { [key]: { compoundVariants: [{ class: { [root]: marker } }] } },
       });
       const elements = [...(await rendered(rendering)).querySelectorAll("*")];
-      const marked = elements.filter((element) =>
-        atomMarks(element).some((mark) => mark.atom === key),
+      const marked = elements.filter(
+        (element) =>
+          atomMarks(element).some((mark) => mark.atom === key) &&
+          !(controls && element.matches(controls)),
       );
 
       expect(marked.length).toBeGreaterThan(0);

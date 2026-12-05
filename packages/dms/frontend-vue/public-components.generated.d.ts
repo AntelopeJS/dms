@@ -41,6 +41,7 @@ declare module "vue" {
     DmsDisplayPassword: (typeof import("./layers/dms-ui/app/components/form/components/DisplayPassword.vue"))["default"];
     DmsDisplayRichText: (typeof import("./layers/dms-ui/app/components/form/components/DisplayRichText.vue"))["default"];
     DmsDisplayValue: (typeof import("./layers/dms-ui/app/components/form/components/DisplayValue.vue"))["default"];
+    DmsDropZone: (typeof import("./layers/dms-ui/app/components/drop-zone/DropZone.vue"))["default"];
     DmsEmptyState: (typeof import("./layers/dms-ui/app/components/empty-state/EmptyState.vue"))["default"];
     DmsEmptyStateBlock: (typeof import("./layers/dms-ui/app/components/blocks/EmptyStateBlock.vue"))["default"];
     DmsExportToastContent: (typeof import("./layers/dms-ui/app/components/table-view/ExportToastContent.vue"))["default"];
@@ -109,10 +110,12 @@ declare module "vue" {
     DmsPlaceholderBlock: (typeof import("./layers/dms-ui/app/components/PlaceholderBlock.vue"))["default"];
     DmsPresenceEditModal: (typeof import("./layers/dms-ui/app/components/table-view/PresenceEditModal.vue"))["default"];
     DmsRadioGroup: (typeof import("./layers/dms-ui/app/components/form/components/RadioGroup.vue"))["default"];
+    DmsRadioRow: (typeof import("./layers/dms-ui/app/components/radio-row/RadioRow.vue"))["default"];
     DmsRecordCard: (typeof import("./layers/dms-ui/app/components/record-card/RecordCard.vue"))["default"];
     DmsRecursiveComponent: (typeof import("./layers/dms-ui/app/components/RecursiveComponent.vue"))["default"];
     DmsRepeaterTable: (typeof import("./layers/dms-ui/app/components/form/components/RepeaterTable.vue"))["default"];
     DmsRichText: (typeof import("./layers/dms-ui/app/components/form/components/RichText.vue"))["default"];
+    DmsRowButton: (typeof import("./layers/dms-ui/app/components/row-button/RowButton.vue"))["default"];
     DmsSaveBar: (typeof import("./layers/dms-ui/app/components/save-bar/SaveBar.vue"))["default"];
     DmsSaveStatus: (typeof import("./layers/dms-ui/app/components/save-bar/SaveStatus.vue"))["default"];
     DmsSectionBlock: (typeof import("./layers/dms-ui/app/components/section/SectionPanel.vue"))["default"];
