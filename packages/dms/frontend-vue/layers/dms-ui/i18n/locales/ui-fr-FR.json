@@ -1391,7 +1391,8 @@
           "set_on": "Posé sur",
           "set_on_hint": "Aller à « {reach} », où cette valeur est posée",
           "offscreen": "+{count} hors champ",
-          "offscreen_hint": "Cadrer le canevas sur toutes les cartes touchées"
+          "offscreen_hint": "Cadrer le canevas sur toutes les cartes touchées",
+          "tune_atom": "Régler {atom}"
         },
         "variant_badge_success-solid": "succès, plein",
         "card_buttons": "Bouton",
@@ -1449,7 +1450,20 @@
         "keys_click": "Un clic choisit une carte ou une variante et zoome dessus.",
         "keys_walk": "Parcourir les lignes, les états, puis les cartes voisines",
         "keys_enter": "Entrer dans la carte",
-        "keys_climb": "Remonter à la carte, puis à tout le canevas"
+        "keys_climb": "Remonter à la carte, puis à tout le canevas",
+        "in_code": "aucune ligne de code | 1 ligne de code | {count} lignes de code",
+        "go_to": "Aller à",
+        "page_header": "En-tête de page",
+        "composer": {
+          "placeholder": "Demander un changement sur {subject}…",
+          "label": "Demander à l'agent un changement sur {subject}",
+          "send": "Envoyer à l'agent"
+        },
+        "card_to_create": "À créer",
+        "to_create_empty": "Rien à créer : chaque partie de la maquette est dessinée par le design system.",
+        "to_create_hint": "Les sketches dessinent ce que le design system n'a pas encore. Demandez à l'agent d'en faire des compositions.",
+        "to_create_sketch": "Sketch",
+        "change_atom": "réglage de composant"
       },
       "shortcut_group_components_canvas": "Canevas Composants"
     },

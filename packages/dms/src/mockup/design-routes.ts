@@ -26,6 +26,10 @@ import {
 import { z } from "zod";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "../config";
 import {
+  type CodeUsages,
+  projectCodeUsages,
+} from "../implementations/dms-builder/engine/code-usages";
+import {
   DESIGN_UPDATE_INPUT,
   designUpdateArgs,
 } from "../implementations/dms-builder/engine/design-input";
@@ -82,7 +86,7 @@ export interface MockupDesignAnswer {
   componentsCss: DesignPreview["componentsCss"];
 }
 
-/** What the design routes run: design_get, design_update, and a compile of an update that writes nothing. */
+/** What the design routes run: design_get, design_update, a compile of an update that writes nothing, and the public atoms the project's Vue code uses. */
 export interface DesignOperations {
   get(): Promise<OpResult<DesignStructure>>;
   update(
@@ -90,6 +94,7 @@ export interface DesignOperations {
     opts?: MutationOpts,
   ): Promise<OpResult<DesignUpdated>>;
   preview(update: DesignUpdate): Promise<OpResult<DesignPreview>>;
+  usages(): Promise<CodeUsages>;
 }
 
 /** The builder's design operations. */
@@ -97,6 +102,7 @@ export const BUILDER_DESIGN: DesignOperations = {
   get: () => GetDesign(),
   update: (update, opts) => UpdateDesign(update, opts),
   preview: previewDesign,
+  usages: projectCodeUsages,
 };
 
 const JSON_VALUE = z.json();
@@ -178,6 +184,13 @@ export function registerDesignRoutes(
         ...parsed(previewInput, body),
       });
       return design.preview(update);
+    }
+
+    @Get("usages")
+    async usages(): Promise<CodeUsages> {
+      await this.assertOwner();
+      if (!isBuilderEnabled(true)) throw new Error(BUILDER_DISABLED_MESSAGE);
+      return design.usages();
     }
 
     @Post("palette")

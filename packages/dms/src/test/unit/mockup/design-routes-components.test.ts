@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
 import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
 import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
@@ -14,6 +15,7 @@ const ENGINE: DesignOperations = {
   get: GetDesign,
   update: UpdateDesign,
   preview: previewDesign,
+  usages: projectCodeUsages,
 };
 
 const settings = z.record(z.string(), z.record(z.string(), z.string()));

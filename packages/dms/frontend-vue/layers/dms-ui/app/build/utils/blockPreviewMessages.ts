@@ -9,6 +9,7 @@ import {
   type PreviewNavigation,
 } from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
+import { parsePreviewAtom, type PreviewAtom } from "./previewAtom";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
@@ -199,6 +200,8 @@ export interface PreviewSelectMessage {
   type: "select";
   /** Layout path of the block: its root key `block-<i>`, then each child id, joined by dots. */
   path: string;
+  /** The innermost atom of the Components canvas the click landed on in that block. */
+  atom?: PreviewAtom;
 }
 
 /** Where one block of the preview sits. */
@@ -426,8 +429,16 @@ export function previewErrorMessage(message: string): PreviewErrorMessage {
   return { channel: PREVIEW_CHANNEL, type: "error", message };
 }
 
-export function previewSelectMessage(path: string): PreviewSelectMessage {
-  return { channel: PREVIEW_CHANNEL, type: "select", path };
+export function previewSelectMessage(
+  path: string,
+  atom?: PreviewAtom,
+): PreviewSelectMessage {
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "select",
+    path,
+    ...(atom && { atom }),
+  };
 }
 
 export function previewLayoutMessage(
@@ -526,6 +537,7 @@ interface PostedFields {
   x?: JsonValue;
   y?: JsonValue;
   renderId?: JsonValue;
+  atom?: JsonValue;
 }
 
 /** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
@@ -548,8 +560,10 @@ const OUTBOUND_PARSERS: Record<
       : undefined,
   error: ({ message }) =>
     isString(message) ? previewErrorMessage(message) : undefined,
-  select: ({ path }) =>
-    isString(path) ? previewSelectMessage(path) : undefined,
+  select: ({ path, atom }) =>
+    isString(path)
+      ? previewSelectMessage(path, parsePreviewAtom(atom))
+      : undefined,
   layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
     if (!parsed || (renderId !== undefined && !isNumber(renderId))) {

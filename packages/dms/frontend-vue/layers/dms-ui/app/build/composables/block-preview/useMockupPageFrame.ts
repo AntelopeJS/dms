@@ -1,4 +1,6 @@
 import { shallowRef, watch, type Ref, type WatchSource } from "vue";
+import { type CanvasAtom, reportedCanvasAtom } from "../../utils/canvasAtoms";
+import type { PreviewAtom } from "../../utils/previewAtom";
 import {
   previewInspectMessage,
   previewMinHeightMessage,
@@ -69,6 +71,22 @@ interface PageFrameOptions {
   onEscape: () => void;
 }
 
+/** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+function usePickedAtom(editing: MockupEditing) {
+  const atom = shallowRef<{ pointer: string; atom: CanvasAtom }>();
+  watch(editing.selection, (pointer) => {
+    if (atom.value && pointer !== atom.value.pointer) atom.value = undefined;
+  });
+  return {
+    atom,
+    record: (reported: PreviewAtom | undefined): void => {
+      const pointer = editing.selection.value;
+      const canvas = reported && reportedCanvasAtom(reported);
+      atom.value = pointer && canvas ? { pointer, atom: canvas } : undefined;
+    },
+  };
+}
+
 /** Draws the page again whenever what it draws from changes, the CSS variables aside, which are posted alone. */
 function watchDrawnInputs(
   options: PageFrameOptions,
@@ -113,6 +131,7 @@ export function useMockupPageFrame(options: PageFrameOptions) {
   const frames = useMockupFrameRender(options, sketchStates);
   const acks = renderAcknowledgments(options.onDrawn);
   let syncing = 0;
+  const picked = usePickedAtom(options.editing);
 
   async function sync(): Promise<void> {
     const page = options.currentPage.value;
@@ -145,8 +164,9 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     frame: elements.preview,
     onReady: () => void startDrawing(),
     onDrawn: acks.drawn,
-    onSelect: (layoutPath) => {
+    onSelect: (layoutPath, reported) => {
       options.editing.selectPath(layoutPath);
+      picked.record(reported);
       focusCanvas();
     },
     onSelectPage: deselect,
@@ -211,6 +231,8 @@ export function useMockupPageFrame(options: PageFrameOptions) {
     sketchStates,
     pageZoom,
     focusCanvas,
+    /** The atom of the canvas the last click landed on in the selected block, until another block is selected. */
+    picked: picked.atom,
     /** Opens the page a warning is about, selects its block and scrolls the canvas to it. */
     focusWarning,
     /** Deselects the block on a click on the canvas itself, around the page, and leaves a click on anything drawn in it to that. */

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { MockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
+import { componentSettings } from "../../utils/designComponents";
+import { registryVariantOf } from "../../utils/designTuner";
 import { dotGridStyle } from "../../utils/dotGrid";
 import { specCategories } from "../../utils/mockupSections";
 import MockupCanvasChrome from "./MockupCanvasChrome.vue";
@@ -77,7 +80,27 @@ const {
   boxStyle,
   stageStyle,
   onCanvasClick,
+  picked,
 } = props.workbench.frame;
+const DS = "dms.mockup.design_system";
+const tuneLabel = computed(() => {
+  const atom = picked.value?.atom.atom;
+  return atom
+    ? t(`${DS}.tuner.tune_atom`, { atom: t(`${DS}.atom_${atom}`) })
+    : undefined;
+});
+
+function tune(): void {
+  const found = picked.value?.atom;
+  if (!found) return;
+  const settings = componentSettings(
+    props.workbench.design.snapshot.value?.document,
+  );
+  props.workbench.components.land(
+    found.atom,
+    registryVariantOf(found.atom, found.variant, settings),
+  );
+}
 </script>
 
 <template>
@@ -155,6 +178,8 @@ const {
               :drop-line="editing.drop.value?.line"
               :text="editing.text.value"
               :scale="scale"
+              :tune="tuneLabel"
+              @tune="tune"
               @move-up="editing.moveBy(-1)"
               @move-down="editing.moveBy(1)"
               @duplicate="editing.duplicate"

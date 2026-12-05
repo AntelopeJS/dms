@@ -1,18 +1,26 @@
 import type { JsonValue } from "../../../../dms-core/app/types/json";
 import { isString } from "../../../../dms-core/app/utils/type-check";
+import { z } from "zod";
 import { type AtomName, atomKey } from "./designComponents";
 import { isJsonObject } from "./json";
+import type { MockupAnnotationDraft } from "./mockupAnnotations";
 import {
+  MOCKUP_SKETCH_TYPE,
   nodePointer,
   pageHeaderActions,
   type MockupSpecDocument,
   type MockupSpecNode,
+  type MockupSpecPage,
 } from "./mockupSpec";
 
-/** One place of the mockup that renders an atom variant. */
-export interface AtomUsage {
+interface UsageBase {
   atom: AtomName;
   variant: string;
+}
+
+/** One place of the mockup that renders an atom variant. */
+export interface MockupAtomUsage extends UsageBase {
+  kind: "mockup";
   page: string;
   pageTitle: string;
   block: string;
@@ -21,6 +29,17 @@ export interface AtomUsage {
   /** The spec pointer of the block, where a note about the atom is pinned; none for a page header button. */
   pointer?: string;
 }
+
+/** One instance of an atom variant in a `.vue` template of the project's own code. */
+export interface CodeAtomUsage extends UsageBase {
+  kind: "code";
+  /** The file, relative to the project root. */
+  file: string;
+  line: number;
+}
+
+/** Where an atom variant is used: a place of the mockup, or a line of the project's code, whose `variant` reads `?` in a part bound to an expression. */
+export type AtomUsage = MockupAtomUsage | CodeAtomUsage;
 
 type Found = Pick<AtomUsage, "atom" | "variant">;
 
@@ -67,34 +86,74 @@ function atomsOf(node: MockupSpecNode): Found[] {
   }
 }
 
-/** Every atom variant the mockup renders, with the page and block it is in. */
-export function mockupAtomUsages(spec: MockupSpecDocument): AtomUsage[] {
-  const usages: AtomUsage[] = [];
+function eachNode(
+  spec: MockupSpecDocument,
+  visit: (node: MockupSpecNode, pointer: string, page: MockupSpecPage) => void,
+): void {
   spec.pages.forEach((page, index) => {
-    const at = { page: page.id, pageTitle: page.title };
-    for (const action of pageHeaderActions(page)) {
-      const variant = `${action.color ?? "primary"}-${action.variant ?? "default"}`;
-      usages.push({ atom: "button", variant, ...at, block: "" });
-    }
     const walk = (nodes: readonly MockupSpecNode[], steps: number[]): void => {
       nodes.forEach((node, step) => {
-        const pointer = nodePointer({ page: index, steps: [...steps, step] });
-        for (const found of atomsOf(node)) {
-          const block = node.id ?? "";
-          usages.push({
-            ...found,
-            ...at,
-            block,
-            blockType: node.type,
-            pointer,
-          });
-        }
-        walk(node.children ?? [], [...steps, step]);
+        const at = [...steps, step];
+        visit(node, nodePointer({ page: index, steps: at }), page);
+        walk(node.children ?? [], at);
       });
     };
     walk(page.tree, []);
   });
+}
+
+/** Every atom variant the mockup renders, with the page and block it is in. */
+export function mockupAtomUsages(spec: MockupSpecDocument): MockupAtomUsage[] {
+  const usages: MockupAtomUsage[] = [];
+  const placeOf = (page: MockupSpecPage) => ({
+    kind: "mockup" as const,
+    page: page.id,
+    pageTitle: page.title,
+  });
+  for (const page of spec.pages) {
+    for (const action of pageHeaderActions(page)) {
+      const variant = `${action.color ?? "primary"}-${action.variant ?? "default"}`;
+      usages.push({ atom: "button", variant, ...placeOf(page), block: "" });
+    }
+  }
+  eachNode(spec, (node, pointer, page) => {
+    for (const found of atomsOf(node)) {
+      usages.push({
+        ...found,
+        ...placeOf(page),
+        block: node.id ?? "",
+        blockType: node.type,
+        pointer,
+      });
+    }
+  });
   return usages;
+}
+
+/** A sketch of the mockup: a part drawn outside the design system, which a composition should replace. */
+export interface MockupSketch {
+  page: string;
+  pageTitle: string;
+  pointer: string;
+  /** Its caption, else its id; none when it has neither. */
+  label?: string;
+}
+
+/** Every sketch of the mockup's pages, in page and tree order. */
+export function mockupSketches(spec: MockupSpecDocument): MockupSketch[] {
+  const sketches: MockupSketch[] = [];
+  eachNode(spec, (node, pointer, page) => {
+    if (node.type !== MOCKUP_SKETCH_TYPE) return;
+    const caption = node.options?.caption;
+    const label = isString(caption) && caption ? caption : node.id;
+    sketches.push({
+      page: page.id,
+      pageTitle: page.title,
+      pointer,
+      ...(label && { label }),
+    });
+  });
+  return sketches;
 }
 
 /** The usages of each atom variant, by `atomKey`. */
@@ -107,4 +166,67 @@ export function usagesByKey(
     byKey.set(key, [...(byKey.get(key) ?? []), usage]);
   }
   return byKey;
+}
+
+const CODE_ATOMS = [
+  "button",
+  "badge",
+  "input",
+  "card",
+  "status",
+  "segmented",
+  "kpi",
+] as const satisfies readonly AtomName[];
+
+const codeUsagesAnswer = z.object({
+  usages: z.array(
+    z.object({
+      atom: z.enum(CODE_ATOMS),
+      variant: z.string().max(80),
+      file: z.string().max(1024),
+      line: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+/** The instances of public atoms `GET /api/mockup-design/usages` answered, or none from an answer of another shape. */
+export function parseCodeUsages(answer: unknown): CodeAtomUsage[] {
+  const parsed = codeUsagesAnswer.safeParse(answer);
+  return parsed.success
+    ? parsed.data.usages.map((usage) => ({ kind: "code", ...usage }))
+    : [];
+}
+
+/** A request to the agent from the Components mode: what it is about, the text, and the usages it is about. */
+export interface AgentRequest {
+  subject: string;
+  text: string;
+  places: readonly AtomUsage[];
+}
+
+/**
+ * The note that carries a request to the agent, pinned at the middle of the
+ * first place of the mockup it is about, else of the first page (a place on
+ * a page the spec no longer has included), and the title of that page; none
+ * for a mockup with no page.
+ */
+export function requestNote(
+  request: AgentRequest,
+  spec: MockupSpecDocument,
+): { draft: MockupAnnotationDraft; pageTitle: string } | undefined {
+  const place = request.places.find(
+    (usage): usage is MockupAtomUsage => usage.kind === "mockup",
+  );
+  const own = place && spec.pages.find((entry) => entry.id === place.page);
+  const page = own ?? spec.pages[0];
+  if (!page) return undefined;
+  return {
+    pageTitle: page.title,
+    draft: {
+      page: page.id,
+      ...(own && place.pointer && { path: place.pointer }),
+      offset: { x: 0.5, y: 0.5 },
+      text: `${request.subject}: ${request.text}`,
+    },
+  };
 }

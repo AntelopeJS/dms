@@ -23,6 +23,7 @@ import {
   ownLogo,
   radiusChoice,
 } from "../../../utils/designSystemView";
+import DesignWriteStatus from "./DesignWriteStatus.vue";
 import DesignAdvanced from "./DesignAdvanced.vue";
 import DesignFontSelect from "./DesignFontSelect.vue";
 import DesignLogo from "./DesignLogo.vue";
@@ -48,7 +49,7 @@ const scheme = defineModel<DesignScheme>("scheme", { required: true });
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
-const { snapshot, shown, status, problem, last, isEditable } = props.design;
+const { snapshot, shown, status, isEditable } = props.design;
 const level = ref<"simple" | "advanced">("simple");
 const openRole = ref<DesignRole>();
 const LABEL = "text-muted mb-1.5 text-xs font-medium";
@@ -101,16 +102,6 @@ const schemes = computed(() =>
     label: t(`${K}.scheme_${value}`),
   })),
 );
-const statusText = computed(() => {
-  if (status.value === "failed")
-    return t(`${K}.write_failed`, { error: problem.value ?? "" });
-  if (status.value === "writing") return t(`${K}.writing`);
-  if (!isEditable.value)
-    return t(`${K}.not_editable`, { reason: snapshot.value?.reason ?? "" });
-  if (!last.value) return t(`${K}.source`);
-  const what = t(`${K}.change_${last.value.change.kind}`);
-  return t(last.value.undone ? `${K}.undone` : `${K}.written`, { what });
-});
 
 function apply(change: DesignChange): void {
   void props.design.apply(change);
@@ -280,15 +271,7 @@ function commitVision(): void {
       </div>
     </div>
     <footer class="border-default flex items-center gap-2 border-t px-4 py-2.5">
-      <p
-        class="min-w-0 flex-1 truncate text-xs"
-        :class="status === 'failed' ? 'text-error' : 'text-muted'"
-        role="status"
-        :title="statusText"
-        data-dms-design-status
-      >
-        {{ statusText }}
-      </p>
+      <DesignWriteStatus :design="design" />
     </footer>
   </aside>
 </template>

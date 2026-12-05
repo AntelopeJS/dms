@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useMockupWorkbench } from "../../composables/block-preview/useMockupWorkbench";
 import type { MockupDataMode, MockupWidth } from "../../utils/mockup";
-import { MOCKUP_MODES, type MockupMode } from "../../utils/mockupModes";
+import { drawnModes, type MockupMode } from "../../utils/mockupModes";
 import { MOCKUP_MODE_VIEWS } from "./mockupModeViews";
 import MockupPromptModal from "./MockupPromptModal.vue";
 import MockupShortcutsModal from "./MockupShortcutsModal.vue";
@@ -43,7 +43,9 @@ import MockupTopBar from "./MockupTopBar.vue";
  * mode: Pages, described above, or Design system, the project's design
  * system drawn on a board and tuned from its inspector. A mode's view is
  * drawn the first time it is opened and stays mounted, hidden, while another
- * shows, so the page previews of Pages never load again.
+ * shows, so the page previews of Pages never load again. The mode and the
+ * Components selection live in the URL, so a reload reopens them; a mode
+ * other than Pages is drawn once the workbench is mounted in the browser.
  */
 const props = defineProps<{
   name: string;
@@ -59,6 +61,9 @@ const { mode, editor, hasRequestFailed, history, handoff, showsShortcuts } =
 
 const opened = ref<ReadonlySet<MockupMode>>(new Set([mode.value]));
 watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
+const isMounted = ref(false);
+onMounted(() => (isMounted.value = true));
+const drawn = computed(() => drawnModes(opened.value, isMounted.value));
 </script>
 
 <template>
@@ -73,10 +78,9 @@ watch(mode, (shown) => (opened.value = new Set([...opened.value, shown])));
       :has-request-failed="hasRequestFailed"
       :history="history"
     />
-    <template v-for="view in MOCKUP_MODES" :key="view">
+    <template v-for="view in drawn" :key="view">
       <component
         :is="MOCKUP_MODE_VIEWS[view]"
-        v-if="opened.has(view)"
         v-show="view === mode"
         :workbench="workbench"
         :data-dms-mockup-mode-view="view"
