@@ -4,12 +4,17 @@ import { z } from "zod";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { JsonValueSchema } from "../json";
 import {
+  COMPUTE_BUSY_MESSAGE,
+  COMPUTE_QUEUE_LIMIT,
+  COMPUTE_QUEUE_WAIT_MS,
   COMPUTE_RESULT_CHARS,
   COMPUTE_TERMINATE_GRACE_MS,
   COMPUTE_TIMEOUT_MS,
   COMPUTE_WORKER_IDLE_MS,
   COMPUTE_WORKERS,
 } from "./constants";
+import { DataRefusal } from "./refusal";
+import { createSlots } from "./slots";
 import {
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,
@@ -24,6 +29,7 @@ export type SandboxOutcome =
   | { ok: false; error: string };
 
 const WORKER_FILE = join(__dirname, "sandbox-worker.js");
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const STOPPED_ERROR = "The sandbox stopped before the script finished.";
 
 const EnvelopeSchema = z.discriminatedUnion("ok", [
@@ -69,9 +75,20 @@ interface IdleWorker {
   retire: NodeJS.Timeout;
 }
 
-let running = 0;
 let idle: IdleWorker | undefined;
-const waiting: Array<() => void> = [];
+const slots = createSlots(
+  {
+    running: COMPUTE_WORKERS,
+    waiting: COMPUTE_QUEUE_LIMIT,
+    waitMs: COMPUTE_QUEUE_WAIT_MS,
+  },
+  () =>
+    new DataRefusal(
+      HTTP_SERVICE_UNAVAILABLE,
+      "compute_busy",
+      COMPUTE_BUSY_MESSAGE,
+    ),
+);
 
 function spawnWorker(): Worker {
   const worker = new Worker(WORKER_FILE, { workerData: SANDBOX_WORKER_MARK });
@@ -97,20 +114,6 @@ function keepWarm(worker: Worker): void {
     stop(worker);
   }, COMPUTE_WORKER_IDLE_MS).unref();
   idle = { worker, retire };
-}
-
-async function slot(): Promise<void> {
-  if (running < COMPUTE_WORKERS) {
-    running += 1;
-    return;
-  }
-  await new Promise<void>((resolve) => waiting.push(resolve));
-}
-
-function release(): void {
-  const next = waiting.shift();
-  if (next === undefined) running -= 1;
-  else next();
 }
 
 function runOn(worker: Worker, job: SandboxJob): Promise<SandboxOutcome> {
@@ -146,16 +149,20 @@ function runOn(worker: Worker, job: SandboxJob): Promise<SandboxOutcome> {
  * host function, module loader, timer or I/O, under the time, memory and stack
  * limits. `datasets` maps each name to its rows as one JSON array. Every
  * dataset is a global array under its name, and `datasets` maps the names to
- * them. At most {@link COMPUTE_WORKERS} scripts run at once, and a further
- * call waits its turn. The time limit counts from the run's start, reading the
+ * them. At most {@link COMPUTE_WORKERS} scripts run at once, and at most
+ * {@link COMPUTE_QUEUE_LIMIT} further calls wait their turn, each for at most
+ * {@link COMPUTE_QUEUE_WAIT_MS}. The time limit counts from the run's start, reading the
  * datasets included; past it, the host stops the thread. The function's return value
  * comes back as JSON.
+ *
+ * @throws DataRefusal 503 `compute_busy` when the queue is full or the wait
+ * ran out
  */
 export async function runDataScript(
   datasets: ReadonlyMap<string, string>,
   code: string,
 ): Promise<SandboxOutcome> {
-  await slot();
+  await slots.take();
   try {
     return await runOn(takeWorker(), {
       datasets: [...datasets],
@@ -165,6 +172,6 @@ export async function runDataScript(
   } catch (err) {
     return sandboxFailure(err instanceof Error ? err.message : String(err));
   } finally {
-    release();
+    slots.release();
   }
 }

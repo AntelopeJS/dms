@@ -11,8 +11,11 @@ export interface MemberTokenGrant {
   scope: MemberTokenScope;
   /** How long the token lives from now, in milliseconds. */
   ttlMs: number;
-  /** The sign-in session the token is bound to: it stops working once that session ends. */
-  sessionId?: string;
+  /**
+   * The member's sign-in session the token is bound to: it stops working once
+   * that session ends. Every member token is bound to one.
+   */
+  sessionId: string;
 }
 
 /** A member token as issued: the secret, shown once, and when it stops working. */

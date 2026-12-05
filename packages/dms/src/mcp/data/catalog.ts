@@ -6,7 +6,12 @@ import {
   ROW_ID_FIELD,
   SITE_LAYOUT_PATH,
 } from "./constants";
-import { type DataRow, DataRowSchema } from "./datasets";
+import {
+  type DatasetSource,
+  type DataRow,
+  DataRowSchema,
+  type RowsQuery,
+} from "./datasets";
 import {
   type DataPage,
   type DataTable,
@@ -102,9 +107,6 @@ async function readTableRows(
   };
 }
 
-/** The query of one page of rows, from `offset`, at most `limit` rows. */
-export type RowsQuery = (offset: number, limit: number) => URLSearchParams;
-
 /** Rows read from `start` until `wanted` are read or the rows run out, and the matching total. */
 export interface ReadRows {
   rows: DataRow[];
@@ -171,4 +173,23 @@ export async function readRows(
   }
   await readPages(reader, table, queryAt, pages, rows);
   return { rows, total: first.total };
+}
+
+/**
+ * Whether the member may still read a dataset's rows: its page still shows
+ * them the table, and its list route still answers them a row for the query
+ * that loaded it. A refusal of either answers false.
+ */
+export async function canStillRead(
+  reader: MemberReader,
+  source: DatasetSource,
+): Promise<boolean> {
+  try {
+    const table = await findTable(reader, source.page, source.table);
+    await readRows(reader, table, source.query, { start: 0, wanted: 1 });
+    return true;
+  } catch (error) {
+    if (error instanceof DataRefusal) return false;
+    throw error;
+  }
 }

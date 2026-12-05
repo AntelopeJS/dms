@@ -116,6 +116,18 @@ export const COMPUTE_TIMEOUT_MS = 5_000;
 export const COMPUTE_TERMINATE_GRACE_MS = 1_000;
 /** The sandbox threads that run at once; a further run waits for one to finish. */
 export const COMPUTE_WORKERS = 2;
+/** Scripts that may wait for a sandbox thread at once; a further one is refused. */
+export const COMPUTE_QUEUE_LIMIT = 4;
+/** How long a script waits for a sandbox thread before it is refused. */
+export const COMPUTE_QUEUE_WAIT_MS = 10_000;
+export const COMPUTE_BUSY_MESSAGE =
+  "Every sandbox thread is busy: run the script again in a few seconds.";
+/** Calls one member may make to `/dms/mcp` in a burst. */
+export const MEMBER_CALL_BURST = 120;
+/** Calls one member earns back per second, up to {@link MEMBER_CALL_BURST}. */
+export const MEMBER_CALLS_PER_SECOND = 2;
+/** Members whose call budget the process remembers at most. */
+export const MEMBER_CALL_KEYS = 10_000;
 /** How long a sandbox thread waits unused for its next run before it stops. */
 export const COMPUTE_WORKER_IDLE_MS = 60_000;
 export const COMPUTE_MEMORY_BYTES = 256 * 1024 * 1024;
@@ -135,3 +147,5 @@ export const DATA_COMPUTE_TOOL_NAME = "data_compute";
 
 export const DATASETS_EVICTED_MESSAGE =
   "These datasets were dropped to free memory and must be loaded again:";
+export const DATASETS_REVOKED_MESSAGE =
+  "These datasets were dropped because the member may no longer read their tables:";

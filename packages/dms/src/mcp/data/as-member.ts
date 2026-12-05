@@ -5,7 +5,6 @@ import { DATA_FETCH_TIMEOUT_MS } from "./constants";
 import { DataRefusal } from "./refusal";
 
 const HTTP_BAD_REQUEST = 400;
-const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_GATEWAY_TIMEOUT = 504;
 
@@ -15,13 +14,6 @@ export interface MemberReader {
 }
 
 function accessTokenOf(member: McpMember): string {
-  if (member.sessionId === undefined) {
-    throw new DataRefusal(
-      HTTP_UNAUTHORIZED,
-      "no_session",
-      "This member token is bound to no sign-in session, so it cannot read data as the member.",
-    );
-  }
   return generateAccessToken(member.tenantId, member.user, member.sessionId)
     .token;
 }

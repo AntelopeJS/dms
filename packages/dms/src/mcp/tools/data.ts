@@ -2,11 +2,11 @@ import { z } from "zod";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {
+  canStillRead,
   describePage,
   findTable,
   listPages,
   readRows,
-  type RowsQuery,
 } from "../data/catalog";
 import {
   COMPUTE_MEMORY_BYTES,
@@ -25,11 +25,14 @@ import {
   DATASET_SESSION_IDLE_MS,
   DATASET_SESSION_ROW_CAP,
   DATASETS_EVICTED_MESSAGE,
+  DATASETS_REVOKED_MESSAGE,
 } from "../data/constants";
 import {
   createDatasetRegistry,
+  type DatasetSource,
   type DataRow,
   isReservedDatasetName,
+  type RowsQuery,
   type SessionDatasets,
 } from "../data/datasets";
 import type { DataPage, DataTable } from "../data/layouts";
@@ -143,10 +146,15 @@ interface LoadAnswer {
   samples: DataRow[];
 }
 
-interface ComputeAnswer {
-  result: JsonValue;
+/** The datasets a run could not read, and why. */
+interface DatasetNotices {
   evicted?: string[];
+  revoked?: string[];
   warning?: string;
+}
+
+interface ComputeAnswer extends DatasetNotices {
+  result: JsonValue;
 }
 
 /** What a data tool answers, as JSON whose `undefined` fields are left out. */
@@ -254,6 +262,41 @@ function datasetsOf(
   );
 }
 
+/**
+ * Drops the datasets whose rows the member may no longer read, as the DMS
+ * answers now: their role, page or membership changed since they were loaded.
+ * Answers their names.
+ */
+async function dropRevoked(
+  reader: MemberReader,
+  datasets: SessionDatasets,
+): Promise<string[]> {
+  const revoked: string[] = [];
+  for (const [name, source] of datasets.sources()) {
+    if (!(await canStillRead(reader, source))) revoked.push(name);
+  }
+  datasets.drop(revoked);
+  return revoked;
+}
+
+function noticesOf(
+  evicted: readonly string[],
+  revoked: readonly string[],
+): DatasetNotices {
+  const notices: DatasetNotices = {};
+  const warnings: string[] = [];
+  if (evicted.length > 0) {
+    notices.evicted = [...evicted];
+    warnings.push(`${DATASETS_EVICTED_MESSAGE} ${evicted.join(", ")}`);
+  }
+  if (revoked.length > 0) {
+    notices.revoked = [...revoked];
+    warnings.push(`${DATASETS_REVOKED_MESSAGE} ${revoked.join(", ")}`);
+  }
+  if (warnings.length > 0) notices.warning = warnings.join(" ");
+  return notices;
+}
+
 const listPagesTool = defineTool({
   name: DATA_LIST_PAGES_TOOL_NAME,
   title: "List data pages",
@@ -344,7 +387,12 @@ const loadTool = defineTool({
         start: 0,
         wanted,
       });
-      const rowCount = datasets.put(args.name, read.rows);
+      const source: DatasetSource = {
+        page: args.page,
+        table: args.table,
+        query: rowsQuery(args),
+      };
+      const rowCount = datasets.put(args.name, read.rows, source);
       const kept = read.rows.slice(0, rowCount);
       return {
         name: args.name,
@@ -372,24 +420,17 @@ const computeTool = defineTool({
       ),
   }),
   run: ({ code }, sessionId, _client, member) =>
-    asMember(member, async (_reader, caller) => {
+    asMember(member, async (reader, caller) => {
       const datasets = datasetsOf(caller, sessionId);
+      const revoked = await dropRevoked(reader, datasets);
       const outcome = await runDataScript(datasets.all(), code);
-      const evicted = datasets.evicted();
-      if (outcome.ok) {
-        return evicted.length === 0
-          ? { result: outcome.value }
-          : {
-              result: outcome.value,
-              evicted: [...evicted],
-              warning: DATASETS_EVICTED_MESSAGE,
-            };
-      }
+      const notices = noticesOf(datasets.evicted(), revoked);
+      if (outcome.ok) return { result: outcome.value, ...notices };
       return failure(
         "script_failed",
-        evicted.length === 0
+        notices.warning === undefined
           ? outcome.error
-          : `${outcome.error} ${DATASETS_EVICTED_MESSAGE} ${evicted.join(", ")}`,
+          : `${outcome.error} ${notices.warning}`,
       );
     }),
 });

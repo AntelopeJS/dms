@@ -10,6 +10,7 @@ const VALID: MemberTokenGrant = {
   tenantId: "member-token-grant-tenant",
   scope: "read",
   ttlMs: 60_000,
+  sessionId: "member-token-grant-session",
 };
 
 async function refusal(grant: MemberTokenGrant): Promise<string> {
@@ -37,6 +38,14 @@ describe("[unit] member token grants", () => {
   it("refuses an empty tenantId", async () => {
     expect(await refusal({ ...VALID, tenantId: "" })).to.match(/tenantId/);
     expect(await refusal({ ...VALID, tenantId: "  " })).to.match(/tenantId/);
+  });
+
+  it("refuses a grant bound to no sign-in session", async () => {
+    expect(await refusal({ ...VALID, sessionId: "" })).to.match(/sessionId/);
+    expect(await refusal({ ...VALID, sessionId: "  " })).to.match(/sessionId/);
+    expect(
+      await refusal(Object.assign({}, VALID, { sessionId: undefined })),
+    ).to.match(/sessionId/);
   });
 
   it("refuses a scope other than read or read-write", async () => {
