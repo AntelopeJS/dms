@@ -151,6 +151,18 @@ await test("a new file counts every line; a check that reads only the diff of tr
   );
 });
 
+await test("a staged file whose name holds a space is linted; a diff reader that keeps the tab git writes after such a name finds no file and passes", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "my file.js"), NEW_CASE);
+  git(cwd, "add", "my file.js");
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.deepEqual(
+    lines.map((line) => line.split(" dms/")[0]?.replace(/:\d+$/, "")),
+    ["my file.js:1"],
+  );
+});
+
 await test("the staged content is linted, not the working tree; a check that reads the disk passes a case that is staged then removed from the disk", async () => {
   const cwd = repository();
   writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);

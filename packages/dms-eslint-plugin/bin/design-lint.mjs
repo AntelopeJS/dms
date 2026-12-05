@@ -63,7 +63,7 @@ export function addedLines(diff) {
       continue;
     }
     if (line.startsWith("+++ ")) {
-      const name = unquote(line.slice(4));
+      const name = unquote(line.slice(4).replace(/\t$/, ""));
       ranges = name === "/dev/null" ? undefined : [];
       if (ranges) added.set(name, ranges);
       continue;
