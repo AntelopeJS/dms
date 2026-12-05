@@ -28,7 +28,9 @@ import {
  * The dashboard's sidebar: the brand, the sidebar widgets, the search, the
  * menu and the account. Given a mockup's `navigation`, the app's own menu is
  * drawn first and acts on nothing, then the mockup's menu: its sections and
- * the pages that extend a Settings page. The Modules button is live: it
+ * the pages that extend a Settings page. The sections whose category is
+ * placed in the footer are pinned at the bottom, above Back and Modules, as
+ * the dashboard pins its footer categories. The Modules button is live: it
  * counts the modules the mockup installs and opens their store. While a page
  * of a module is current, the sidebar is inside that module as the dashboard
  * draws it: the module's header over its pages, with a Back entry to the
@@ -500,6 +502,14 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     </template>
 
     <template #footer="{ collapsed: sidebarRail }">
+      <MockupSidebarMenu
+        v-if="navigation"
+        v-model:open="openCategories"
+        placement="footer"
+        class="w-full"
+        :navigation="navigation"
+        :collapsed="isRail(sidebarRail)"
+      />
       <DmsNavigationMenu
         v-if="footerGroups.length > 0"
         v-model="openCategories"

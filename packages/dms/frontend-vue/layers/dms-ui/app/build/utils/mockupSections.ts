@@ -99,6 +99,7 @@ export function specSections(
 function categoryJson(category: MockupCategory): JsonObject {
   const written: JsonObject = { id: category.id, title: category.title };
   if (category.icon) written.icon = category.icon;
+  if (category.placement) written.placement = category.placement;
   return written;
 }
 
@@ -164,7 +165,7 @@ function updateCategory(
   const icon = edit.icon === undefined ? category.icon : edit.icon || undefined;
   if (title === category.title && icon === category.icon) return spec;
   const next = categories.map((entry, at) =>
-    at === index ? { id: entry.id, title, icon } : entry,
+    at === index ? { ...entry, title, icon } : entry,
   );
   return withCategories(spec, next);
 }
