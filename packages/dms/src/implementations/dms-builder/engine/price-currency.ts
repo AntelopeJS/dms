@@ -92,7 +92,7 @@ export function currencyOfSibling(
 
 /**
  * What a price writes for its currency: a code as written, a currency column of its relation the
- * page reads the code from, or none (euros).
+ * page reads the code from, or none (the project's currency).
  */
 export type PriceCurrency =
   | { currency: string }

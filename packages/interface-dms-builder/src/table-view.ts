@@ -16,11 +16,24 @@ export interface KanbanSetting {
   draggable?: boolean;
 }
 
+/**
+ * The order of the groups of a grouped display: `"items"` follows the items of a single select
+ * column, a list names the values in order.
+ */
+export type GroupOrderSetting = "items" | (string | number | boolean)[];
+
 /** The grid with a header row per group of rows. */
 export interface GroupedSetting {
   /** A sortable column of the table. `day` and `week` need a date column. */
   groupBy: string;
   by?: "value" | "day" | "week";
+  /**
+   * The order of the groups, with `by: "value"` only. `"items"` follows the items of a single
+   * select column; a list names 1 to 50 values once each. Rows holding another value, or none,
+   * follow. `null` removes the order. Left out, the page keeps its order while the grouped column
+   * stays and the rows group by value.
+   */
+  order?: GroupOrderSetting | null;
   /** A click on a group header folds its rows. */
   collapsible?: boolean;
   /** Group headers show how many rows they hold; needs a filterable `groupBy`. */
@@ -134,8 +147,11 @@ export interface ConfigureTableViewOpts extends MutationOpts {
  * Sets displays, named views and footer figures on the TableView of a page, checking each
  * against the columns of the table it reads: a kanban needs a single-choice column, a sum a
  * number or price column, a view's filters filterable columns and its sort sortable ones. A
- * footer figure also mounts the controller's summary route when it does not serve it. Nothing
- * is written when a choice is refused, or when the page would not typecheck.
+ * footer figure also mounts the controller's summary route when it does not serve it. A
+ * `kanban`, `grouped`, `card`, `displays` or `footer` option the page writes as code is refused
+ * by name rather than overwritten; `kanban: null`, `grouped: null` and `footer: null` still
+ * remove theirs. Nothing is written when a choice is refused, or when the page would not
+ * typecheck.
  */
 export const ConfigureTableView =
   InterfaceFunction<

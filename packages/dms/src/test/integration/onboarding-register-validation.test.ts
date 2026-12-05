@@ -12,7 +12,7 @@ describe("[integration] onboarding register validation", () => {
   beforeEach(() => seedUnclaimedInstance());
   after(() => seedUnclaimedInstance());
 
-  it("answers 400 naming each invalid field, and creates nobody", async () => {
+  it("answers 400 with the issue list naming each invalid field, and creates nobody (fails on a route that answers the first issue's bare message and so loses the field)", async () => {
     const response = await createClient().post("/api/onboarding/register", {
       email: "not-an-email",
       firstName: "",

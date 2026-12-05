@@ -25,7 +25,7 @@ import {
   parseRows,
   rewriteObject,
 } from "./fixtures";
-import type { JsonObject, MockupIssue, MockupNode } from "./model";
+import type { JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, zodIssues } from "./model";
 import { rewriteLinkObject, rewriteLinks } from "./page-links";
 import {
@@ -102,6 +102,7 @@ export const TABLE_SOURCE_PICKED = {
   realtimeTopic: true,
   liveHold: true,
   queryParamFilters: true,
+  routeParamFilters: true,
   rowIdKey: true,
   rowActions: true,
   footer: true,
@@ -128,7 +129,6 @@ const tableSourceSchema = TableViewSchema.pick(TABLE_SOURCE_PICKED)
     fetchRowUrl: z.string().optional(),
     periodScope: z.string().optional(),
     capabilities: capabilitiesSchema.optional(),
-    routeParamFilters: TableViewSchema.shape.routeParamFilters,
     formContainer: TableViewSchema.shape.formContainer,
     columns: z.record(z.string(), columnSchema),
     columnGroups: z.record(z.string(), columnGroupSchema).optional(),
@@ -306,7 +306,7 @@ function buildTable(
   );
   const issues = [
     ...checked.issues,
-    ...paramFilterIssues(source, pointer, scope.route),
+    ...paramFilterIssues(source, pointer, scope),
   ];
   if (issues.length > 0) {
     scope.issues.push(...issues);
@@ -318,6 +318,7 @@ function buildTable(
       ({ index, message }) => ({
         path: `${pointer}/quickFilters/${index}/field`,
         message: `TableView quickFilters: ${message}`,
+        fix: `remove the quick filter, { "op": "remove", "path": "${pointer}/quickFilters/${index}" }, or point its field at a select, boolean, status or relation column`,
       }),
     ),
   );
@@ -394,7 +395,7 @@ const tableView: ControllerBlock = {
       type: "string",
       optional: true,
       description:
-        'The title of the table, such as "Orders". A mockup table needs one: without it the real table moves its status tabs into the header and draws the views strip under them.',
+        'The title of the table, such as "Orders". A mockup table needs one: without it, on a page with two or more tables, the real table moves its status tabs into the header and draws the views strip under them.',
     },
     fetchUrl: {
       type: "string",
@@ -493,7 +494,7 @@ const RESOURCE_FORM_OWN_KEYS: ReadonlySet<string> = new Set(["mode"]);
 const resourceFormModeSchema = z.enum(RESOURCE_FORM_MODES);
 
 /** A warning when `written` sets a `mode` no `ResourceForm` has: the mockup draws the form editable. */
-function modeWarnings(written: JsonObject, pointer: string): MockupIssue[] {
+function modeWarnings(written: JsonObject, pointer: string): MockupWarning[] {
   if (
     !Object.hasOwn(written, "mode") ||
     resourceFormModeSchema.safeParse(written.mode).success
@@ -505,6 +506,7 @@ function modeWarnings(written: JsonObject, pointer: string): MockupIssue[] {
     {
       path: `${pointer}/mode`,
       message: `ResourceForm has no mode ${JSON.stringify(written.mode)}, so the mockup draws the form editable: a mode is one of ${modes}`,
+      fix: `replace ${pointer}/mode with one of ${modes}, or remove it`,
     },
   ];
 }

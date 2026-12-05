@@ -13,7 +13,11 @@ import { fileURLToPath } from "node:url";
 import { MongoClient } from "mongodb";
 import { pidIn } from "./helpers/pids.mjs";
 import { isRunning } from "./identity.mjs";
-import { mongodBinary, startMongod } from "./mongo.mjs";
+import {
+  defaultTenantProvisioned,
+  mongodBinary,
+  startMongod,
+} from "./mongo.mjs";
 import { stopRecorded } from "./processes.mjs";
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -129,4 +133,33 @@ await test("a mongod restarted on its port and data folder serves a change strea
     change.operationType === "insert" ? change.fullDocument.name : undefined,
     "after restart",
   );
+});
+
+await test("the default tenant counts as provisioned only with a row whose marker is not true (catches a check that reads a missing row, or a marker still true, as provisioned)", async (t) => {
+  const paths = runFolders(t);
+  const server = await startMongod(paths, [PACKAGE_ROOT]);
+  const client = new MongoClient(server.url);
+  paths.teardown = async () => {
+    await client.close();
+    await stopRecorded([server.record]);
+  };
+  const tenants = client.db("verify_tenant").collection("dms-core__tenants");
+  const provisioned = () =>
+    defaultTenantProvisioned(server.url, "verify_tenant", [PACKAGE_ROOT]);
+
+  assert.equal(await provisioned(), false);
+  await tenants.insertOne({ _id: "other", provisioningPending: false });
+  assert.equal(await provisioned(), false);
+  await tenants.insertOne({ _id: "default", provisioningPending: true });
+  assert.equal(await provisioned(), false);
+  await tenants.updateOne(
+    { _id: "default" },
+    { $set: { provisioningPending: false } },
+  );
+  assert.equal(await provisioned(), true);
+  await tenants.updateOne(
+    { _id: "default" },
+    { $unset: { provisioningPending: "" } },
+  );
+  assert.equal(await provisioned(), true);
 });

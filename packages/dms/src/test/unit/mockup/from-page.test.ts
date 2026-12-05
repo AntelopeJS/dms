@@ -242,6 +242,20 @@ describe("[unit] mockup conversion of a live page", () => {
     });
   });
 
+  it("gives a bound table the route parameter filters of the live one (fails a conversion that drops them, so the mockup lists every row)", () => {
+    const routeParamFilters = { id: { field: "authorId", mode: "is" } };
+    const [table] = convert([
+      {
+        name: "table",
+        type: "TableView",
+        controller: "book",
+        config: { routeParamFilters },
+      },
+    ]).page.tree;
+
+    expect(table?.options?.routeParamFilters).to.deep.equal(routeParamFilters);
+  });
+
   it("records the live page it was converted from", () => {
     const { page } = convert([]);
 
@@ -288,7 +302,10 @@ describe("[unit] mockup conversion of a data block's sample", () => {
   it("gives each data block a sample its fixture check reads without a warning (fails when a converted block reads null)", () => {
     const converted = convert(DATA_BLOCKS);
     const read = parseSpec(
-      JSON.stringify({ version: 1, pages: [converted.page] }),
+      JSON.stringify({
+        version: 1,
+        pages: [{ ...converted.page, description: "Books." }],
+      }),
     );
     if (!read.ok) throw new Error(JSON.stringify(read.issues));
     const compiled = compileSpec(NAME, read.spec);

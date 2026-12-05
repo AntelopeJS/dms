@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableProps, Data } from "../../../types/table";
 import type {
   TableViewConfig,
@@ -27,7 +28,7 @@ const BUILTIN_DISPLAYS: Record<
 const withBuiltinDefaults = (
   entry: TableViewDisplayConfig,
 ): TableViewDisplayConfig => {
-  const builtin = BUILTIN_DISPLAYS[entry.id];
+  const builtin = ownValue(BUILTIN_DISPLAYS, entry.id);
   if (!builtin) return entry;
 
   const capabilities =

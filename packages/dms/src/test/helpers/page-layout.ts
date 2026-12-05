@@ -7,6 +7,7 @@ import {
   type PageLayout,
 } from "@antelopejs/interface-dms/page";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { ownValue } from "../../utils/own-value";
 import { stubPageAccessModels } from "./page-access";
 import { userFixture } from "./user-fixture";
 
@@ -121,5 +122,8 @@ export async function layoutChildIds(
     roleModel: ANONYMOUS.roleModel,
     tenantId: "pe-tenant",
   });
-  return layout.components[rootKey]?.children?.map((child) => child.id) ?? [];
+  return (
+    ownValue(layout.components, rootKey)?.children?.map((child) => child.id) ??
+    []
+  );
 }

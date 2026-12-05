@@ -54,6 +54,10 @@ export interface ComposePlacement {
  */
 export interface ComposePageInput {
   page?: PageRef;
+  /**
+   * The page to create. With no `module`, it goes into the module that declares its category and
+   * every resource its blocks read, when one module declares them all; else the project's own.
+   */
   create?: CreatePageInput;
   /** An existing container to add the blocks under; omit for the page itself. */
   parent?: BlockPath;

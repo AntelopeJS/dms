@@ -49,6 +49,7 @@ export const DEFAULT_PRESETS: PeriodPreset[] = [
   "last-year",
   "last-7-days",
   "last-30-days",
+  "custom",
 ];
 
 export const DEFAULT_COMPARISONS: PeriodComparison[] = [

@@ -1,5 +1,9 @@
 import { getTableViewMetaFor } from "@antelopejs/interface-dms/base/table-view/internal/meta";
-import { ControllerMeta, type RequestContext } from "@antelopejs/interface-api";
+import {
+  ControllerMeta,
+  HTTPResult,
+  type RequestContext,
+} from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import {
@@ -29,6 +33,7 @@ import {
   getExportJobStatus,
   runExportJob,
   evaluateRowActionRule,
+  ownValue,
 } from "../../utils";
 import {
   acquireTableViewPresence,
@@ -48,6 +53,8 @@ import {
 } from "../../db";
 import { isNumber } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { z } from "zod";
+
+const HTTP_BAD_REQUEST = 400;
 
 /** Rows read from the database per export page. */
 export const EXPORT_BATCH_SIZE = 100;
@@ -98,11 +105,12 @@ function getPluckFields(
 ) {
   const pluckFields: Set<string> | undefined =
     controllerMetadata.pluck[listParams.pluckMode ?? "list"];
-  assert(
-    listParams.noPluck || pluckFields,
-    400,
-    `No fields found for pluckMode '${listParams.pluckMode ?? "list"}'`,
-  );
+  if (!(listParams.noPluck || pluckFields)) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.no_pluck_fields",
+      params: { pluckMode: listParams.pluckMode ?? "list" },
+    });
+  }
   return pluckFields;
 }
 
@@ -458,7 +466,7 @@ export async function validateRowsAgainstRule(
       model,
       row,
     );
-    const rowId = rowIdText(rowData[idField]);
+    const rowId = rowIdText(ownValue(rowData, idField));
 
     if (evaluateRowActionRule(rule, rowData)) {
       eligibleIds.push(rowId);
@@ -468,11 +476,10 @@ export async function validateRowsAgainstRule(
   }
 
   if (strictMode && rejectedIds.length > 0) {
-    assert(
-      false,
-      400,
-      `Rule validation failed for ${rejectedIds.length} row(s): ${rejectedIds.join(", ")}`,
-    );
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.table.rule_validation_failed",
+      params: { count: rejectedIds.length, ids: rejectedIds.join(", ") },
+    });
   }
 
   return { eligibleIds, rejectedIds };

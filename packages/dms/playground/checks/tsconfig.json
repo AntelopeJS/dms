@@ -1,4 +1,5 @@
 {
+  "antelopejs": { "editorOnly": true },
   "extends": "../../../../tsconfig.json",
   "compilerOptions": {
     "noEmit": true,

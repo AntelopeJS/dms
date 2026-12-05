@@ -1,4 +1,4 @@
-import type { RequestContext } from "@antelopejs/interface-api";
+import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetMetadata } from "@antelopejs/interface-core";
 import {
@@ -131,10 +131,11 @@ export async function resolveBulkRowIds(
     .slice(0, MAX_BULK_MATCHING_ROWS + 1)
     .pluck(idField)
     .run();
-  assert(
-    matching.length <= MAX_BULK_MATCHING_ROWS,
-    HTTP_PAYLOAD_TOO_LARGE,
-    `More than ${MAX_BULK_MATCHING_ROWS} rows match: narrow the filters.`,
-  );
+  if (matching.length > MAX_BULK_MATCHING_ROWS) {
+    throw new HTTPResult(HTTP_PAYLOAD_TOO_LARGE, {
+      message: "$dms.refusals.table.too_many_matching_rows",
+      params: { max: MAX_BULK_MATCHING_ROWS },
+    });
+  }
   return matching.map((row) => rowIdText(row[idField]));
 }

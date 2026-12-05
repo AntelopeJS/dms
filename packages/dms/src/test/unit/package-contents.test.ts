@@ -79,6 +79,13 @@ describe("[unit] published package contents", function () {
     ).to.deep.equal([]);
   });
 
+  it("ships no guide beside the README, since guides live on the docs site", () => {
+    const guides = files.filter(
+      (file) => file.endsWith(".md") && !file.includes("/"),
+    );
+    expect(guides.sort()).to.deep.equal(["CHANGELOG.md", "README.md"]);
+  });
+
   it("leaves the repository's tests and tooling out", () => {
     const shipped = files.filter((file) =>
       DEVELOPMENT_ONLY.some((pattern) => pattern.test(file)),

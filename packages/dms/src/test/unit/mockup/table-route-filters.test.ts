@@ -105,6 +105,18 @@ describe("[unit] mockup tables: route and query parameter filters", () => {
     ]);
   });
 
+  it("hands a table on a page converted from a live page, with no route of its own, any routeParamFilters parameter (fails when a converted page refuses the filters its live table holds)", () => {
+    const compiled = compile(
+      linesTable({ routeParamFilters: { status: { field: "orderId" } } }),
+      { livePage: { ref: "/order", version: "0123456789abcdef" } },
+    );
+
+    expect(compiled.issues).to.deep.equal([]);
+    expect(compiled.pages[1].tree[0].options?.routeParamFilters).to.deep.equal({
+      status: { field: "orderId" },
+    });
+  });
+
   it("refuses routeParamFilters on a table whose capabilities turn filter off (fails when the rows route is never asked to filter)", () => {
     const compiled = compile(
       linesTable({

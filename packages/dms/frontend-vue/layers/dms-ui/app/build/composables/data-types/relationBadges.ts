@@ -21,7 +21,8 @@ export function readRelationLabel(
   valueKey = DEFAULT_RELATION_VALUE_KEY,
 ): string {
   if (isObject(item) && item !== null) {
-    return String(item[labelKey] ?? "") || String(item[valueKey] ?? "");
+    const label = Object.hasOwn(item, labelKey) ? item[labelKey] : undefined;
+    return String(label ?? "") || String(item[valueKey] ?? "");
   }
   return String(item ?? "");
 }

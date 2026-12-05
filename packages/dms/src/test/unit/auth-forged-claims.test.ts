@@ -73,7 +73,10 @@ describe("[unit] auth forged claims", () => {
       status: HTTP_UNAUTHORIZED,
       body: "error.invalid_2fa_token",
     });
-    expect(assignment.status).to.equal(HTTP_UNAUTHORIZED);
+    expect(assignment).to.deep.equal({
+      status: HTTP_UNAUTHORIZED,
+      body: "$dms.refusals.auth.invalid_tenant_assignment_token",
+    });
     expect(handoff).to.deep.equal({
       status: HTTP_UNAUTHORIZED,
       body: "error.invalid_token",

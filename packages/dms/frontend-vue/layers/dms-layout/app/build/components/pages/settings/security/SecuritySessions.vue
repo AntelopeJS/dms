@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { isBoolean, isObject, isString } from "#dms-core/app/utils/type-check";
 import { MONO_CHIP_CLASS } from "#dms-ui/app/entries/utils/monoChip";
 import DmsModalEscHint from "#dms-ui/app/entries/components/modal/ModalEscHint";
@@ -103,8 +104,9 @@ const otherSessions = computed(() =>
 );
 
 const deviceIcon = (session: SessionInfo): string =>
-  (session.deviceType ? DEVICE_ICONS[session.deviceType] : undefined) ??
-  DEFAULT_DEVICE_ICON;
+  (session.deviceType
+    ? ownValue(DEVICE_ICONS, session.deviceType)
+    : undefined) ?? DEFAULT_DEVICE_ICON;
 
 const sessionName = (session: SessionInfo): string =>
   t("page.settings.security.sessions.device_name", {

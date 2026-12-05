@@ -5,7 +5,11 @@ import {
   requestPreviewPage,
   requestSectionEdit,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
-import { useMockupSectionEditing } from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import {
+  MOCKUP_SECTION_EDITING,
+  useMockupSectionEditing,
+} from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import { inject } from "vue";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import {
   mockupMenu,
@@ -14,16 +18,26 @@ import {
 } from "./mockupMenu";
 
 /**
- * The sidebar's menu of a mockup: the spec's own sections and pages alone,
- * the default section under the real menu's Pages header, drawn by the
- * dashboard's own menu (see `mockupMenu`). Picking a page tells the embedding page, which draws it. While the navigation is
- * `editable`, the sections are edited in place, as in the viewer's page
- * list, and each change is handed to the embedding page, which writes the
- * spec; otherwise the menu only navigates.
+ * The sidebar's menu of a mockup, drawn under the app's own menu: the spec's
+ * sections and pages, the default section under the real menu's Pages
+ * header, then the pages that extend a Settings page under a Settings
+ * header; while a page of a module is current, the module's pages alone,
+ * as the dashboard draws a module's menu (see `mockupMenu`). Picking a page
+ * tells the embedding page, which draws it. While the navigation is
+ * `editable`, the spec's sections are edited in place, as in the viewer's
+ * page list, and each change is handed to the embedding page, which writes
+ * the spec; the module and Settings rows are never edited. Otherwise the
+ * menu only navigates. With `placement="footer"` it draws the sections whose
+ * category is placed in the footer instead, and no button to add a section:
+ * the sidebar draws that menu pinned at its bottom, as the dashboard does its
+ * footer categories. It edits through the sidebar's provided
+ * {@link MOCKUP_SECTION_EDITING}, shared by both menus so a drag crosses
+ * them, and through its own when drawn alone.
  */
 const props = defineProps<{
   navigation: PreviewNavigation;
   collapsed: boolean;
+  placement?: "footer";
 }>();
 const openCategories = defineModel<string[]>("open", { required: true });
 
@@ -36,19 +50,29 @@ const DROP_LINE_CLASS =
 
 const { t } = useI18n();
 
-const editing = useMockupSectionEditing({
-  sections: () => props.navigation.sections,
-  edit: requestSectionEdit,
-  t,
-});
+const editing = inject(
+  MOCKUP_SECTION_EDITING,
+  () =>
+    useMockupSectionEditing({
+      sections: () => props.navigation.sections,
+      edit: requestSectionEdit,
+      t,
+    }),
+  true,
+);
 
 const isEditable = computed(() => props.navigation.editable === true);
 
 const menu = computed(() =>
   mockupMenu(props.navigation, {
     defaultSection: t("menu.section.pages"),
+    settingsSection: t("menu.section.settings"),
     select: requestPreviewPage,
   }),
+);
+
+const groups = computed(() =>
+  props.placement === "footer" ? menu.value.footer : menu.value.groups,
 );
 
 function sectionOf(item: NavigationMenuItem): MockupMenuSection | undefined {
@@ -80,11 +104,16 @@ function holdDrop(event: DragEvent): void {
 </script>
 
 <template>
-  <div @dragover="holdDrop" @drop="editing.dropHere" @dragend="editing.endDrag">
+  <div
+    v-if="placement !== 'footer' || groups.length > 0"
+    @dragover="holdDrop"
+    @drop="editing.dropHere"
+    @dragend="editing.endDrag"
+  >
     <DmsNavigationMenu
       v-model="openCategories"
       :collapsed="collapsed"
-      :items="menu.groups"
+      :items="groups"
       orientation="vertical"
     >
       <template #mockup-section-label="{ item }">
@@ -169,6 +198,16 @@ function holdDrop(event: DragEvent): void {
         </template>
       </template>
 
+      <template #mockup-settings-label="{ item }">
+        <span
+          class="flex min-w-0 items-center gap-1.5"
+          data-dms-preview-settings
+        >
+          <UIcon v-if="item.icon" :name="item.icon" class="size-4 shrink-0" />
+          <span class="truncate">{{ item.label }}</span>
+        </span>
+      </template>
+
       <template #mockup-page="{ item, active, ui }">
         <template v-for="entry in [pageOf(item)]" :key="entry?.page">
           <span
@@ -207,7 +246,7 @@ function holdDrop(event: DragEvent): void {
       </template>
     </DmsNavigationMenu>
 
-    <div v-if="isEditable && !collapsed" class="relative mt-1">
+    <div v-if="isEditable && !collapsed && !placement" class="relative mt-1">
       <span
         v-if="isSectionDropBefore(navigation.sections.length)"
         :class="DROP_LINE_CLASS"

@@ -105,7 +105,7 @@ describe("[unit] the builder tools over a resource mapped by dms 0.20.8 or befor
     expect(mappedBefore).to.not.include("own_open");
     expect(mappedBefore).to.not.include("own_low");
     restore();
-    await createOpsCategory();
+    await createOpsCategory(MODULE);
     await valueFree("builder_create_page", {
       name: "own-orders",
       displayName: "Own orders",
@@ -171,7 +171,7 @@ describe("[unit] the builder tools over a resource mapped by dms 0.20.8 or befor
   it("keeps the tabs of a moved page hidden when a module mapped before dms recorded them drops its badge", async () => {
     const orders = await mapOrdersWithRowValues();
     unrecordRowLiterals();
-    await createOpsCategory();
+    await createOpsCategory(MODULE);
     await valueFree("builder_configure_page", {
       pageRef: orders.page,
       patch: { category: "pages.ops" },

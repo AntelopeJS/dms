@@ -1,5 +1,6 @@
 import {
   Context,
+  HTTPResult,
   MultiParameter,
   Parameter,
   type RequestContext,
@@ -63,6 +64,8 @@ const MAX_BATCH_COUNT_QUERIES = 50;
 const MAX_BATCH_COUNT_TARGET_BYTES = 8_192;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_URI_TOO_LONG = 414;
+const INVALID_COUNT_BATCH_QUERY =
+  "$dms.refusals.table.invalid_count_batch_query";
 const COUNT_QUERY_SEPARATOR = "?";
 
 interface BatchCountQuery {
@@ -74,7 +77,7 @@ function decodeCountId(id: string): string {
   try {
     return decodeURIComponent(id);
   } catch {
-    assert(false, HTTP_BAD_REQUEST, "Invalid count batch query.");
+    assert(false, HTTP_BAD_REQUEST, INVALID_COUNT_BATCH_QUERY);
   }
 }
 
@@ -86,16 +89,16 @@ function parseBatchCountQueries(
     Buffer.byteLength(ctx.url.pathname + ctx.url.search, "utf8") <=
       MAX_BATCH_COUNT_TARGET_BYTES,
     HTTP_URI_TOO_LONG,
-    "Count batch URI too long.",
+    "$dms.refusals.table.count_batch_uri_too_long",
   );
   assert(
     values.length <= MAX_BATCH_COUNT_QUERIES,
     HTTP_BAD_REQUEST,
-    "Too many count batch queries.",
+    "$dms.refusals.table.too_many_count_batch_queries",
   );
   return values.map((value) => {
     const separator = value.indexOf(COUNT_QUERY_SEPARATOR);
-    assert(separator >= 0, HTTP_BAD_REQUEST, "Invalid count batch query.");
+    assert(separator >= 0, HTTP_BAD_REQUEST, INVALID_COUNT_BATCH_QUERY);
     return {
       id: decodeCountId(value.slice(0, separator)),
       query: new URLSearchParams(value.slice(separator + 1)),
@@ -124,7 +127,7 @@ const createBulkOperationRoute = (
   [RequestContext, string[]]
 > => ({
   func: function (ctx: RequestContext, ids: string[]) {
-    assert(ids.length > 0, 400, "Missing ids.");
+    assert(ids.length > 0, 400, "$dms.refusals.table.missing_ids");
     return operationFunc(this, ctx, ids);
   },
   args: [Context(), MultiParameter("ids", "query")],
@@ -194,7 +197,12 @@ function requestedSummaries(
   const summaries: Record<string, TableViewFooterSummary> = {};
   for (const id of ids) {
     const summary = meta.footerSummary(id);
-    assert(summary, 400, `Unknown footer summary "${id}".`);
+    if (!summary) {
+      throw new HTTPResult(HTTP_BAD_REQUEST, {
+        message: "$dms.refusals.table.unknown_footer_summary",
+        params: { id },
+      });
+    }
     summaries[id] = summary;
   }
   return summaries;

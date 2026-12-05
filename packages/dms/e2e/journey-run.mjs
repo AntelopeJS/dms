@@ -7,6 +7,7 @@ import { resolutionFolders } from "./launch.mjs";
 import { onboard } from "./session.mjs";
 import { ensureMail } from "./stack.mjs";
 import { freshDatabase } from "./backend.mjs";
+import { journeySuffix } from "./run-state.mjs";
 import { recordTiming, stopwatch, timed } from "./timing.mjs";
 
 /**
@@ -25,12 +26,12 @@ async function prepare(state, feature, journey, context) {
   const detail = { feature, journey: journey.id };
   await ensureMail(state);
   if (journey.database !== "shared") {
-    const index = String((state.journeyCount ?? 0) + 1).padStart(3, "0");
-    state.journeyCount = Number(index);
+    const count = (state.journeyCount ?? 0) + 1;
+    state.journeyCount = count;
     await timed(
       state,
       "fresh-database",
-      () => freshDatabase(state, `j${index}`, journey),
+      () => freshDatabase(state, journeySuffix(count), journey),
       detail,
     );
     const backend = state.processes.find((entry) => entry.name === "backend");

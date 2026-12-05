@@ -1,23 +1,43 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import {
+  EPHEMERAL_RANGE_FILE,
+  ephemeralRange,
+} from "./helpers/ephemeral-range.mjs";
 import { restartablePort } from "./processes.mjs";
 import { reservedPorts } from "./reserved-ports.mjs";
 import { assertFrontendBound } from "./frontend-bound.mjs";
 
 const LAST_PORT = 65535;
 const DRAWS = 64;
+const FIRST_UNPRIVILEGED_PORT = 1024;
+const IRC_PORT = 6668;
+const X11_PORT = 6000;
+const GOOD_PORT = 20_001;
 
 await test("a restartable port is never one of the reserved ports", async () => {
   const reserved = [];
   for (let port = 1; port <= LAST_PORT; port += 2) reserved.push(port);
   for (let draw = 0; draw < DRAWS; draw += 1) {
-    assert.equal((await restartablePort(reserved)) % 2, 0);
+    assert.equal(
+      (await restartablePort(
+        reservedPorts({ processes: reserved.map((port) => ({ port })) }),
+      )) % 2,
+      0,
+    );
   }
   await assert.rejects(
-    restartablePort(Array.from({ length: LAST_PORT }, (_, i) => i + 1)),
+    restartablePort(
+      reservedPorts({
+        processes: Array.from({ length: LAST_PORT }, (_, i) => ({
+          port: i + 1,
+        })),
+      }),
+    ),
   );
 });
 
@@ -47,3 +67,27 @@ await test("a dashboard whose log says its port is in use fails the run start", 
     /Port 26481 is already in use/,
   );
 });
+
+await test(
+  "a restartable port is one fetch reaches; a version that hands out 6668 or 6000 leaves every readiness probe of a backend on it failing with bad port",
+  {
+    skip:
+      (!existsSync(EPHEMERAL_RANGE_FILE) ||
+        ephemeralRange().low <= GOOD_PORT) &&
+      "the draws below name ports under the kernel's ephemeral range, read from /proc",
+  },
+  async (t) => {
+    const draws = [IRC_PORT, X11_PORT, GOOD_PORT].map(
+      (port) => port - FIRST_UNPRIVILEGED_PORT,
+    );
+    const port = await restartablePort(
+      reservedPorts({}),
+      () => draws.shift() ?? 0,
+    );
+    const server = createServer((_, response) => response.end("ok"));
+    await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+    t.after(() => server.close());
+    const response = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(await response.text(), "ok", `fetch reaches ${port}`);
+  },
+);

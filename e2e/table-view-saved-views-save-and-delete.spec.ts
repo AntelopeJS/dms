@@ -2,6 +2,13 @@ import { expect, test } from "@antelopejs/dms/e2e";
 
 const VIEWS_PAGE = "/table-view/table-view-views";
 
+/**
+ * A user's own views join the strip only once the signed-in user has loaded on
+ * a freshly loaded page, which can outlast the default expect timeout when the
+ * nightly run loads the host.
+ */
+const USER_VIEWS_LOADED_TIMEOUT_MS = 30_000;
+
 test("a user saves the Failing filter as a named view, finds it after a reload and in a second tab, reopens it, and deletes it", async ({
   adminPage,
   dms,
@@ -21,7 +28,7 @@ test("a user saves the Failing filter as a named view, finds it after a reload a
   await expect(saved).toHaveAttribute("aria-pressed", "true");
 
   await adminPage.reload();
-  await expect(saved).toBeVisible();
+  await expect(saved).toBeVisible({ timeout: USER_VIEWS_LOADED_TIMEOUT_MS });
 
   const second = await adminPage.context().newPage();
   await second.goto(VIEWS_PAGE);
@@ -29,7 +36,7 @@ test("a user saves the Failing filter as a named view, finds it after a reload a
     second
       .getByRole("toolbar", { name: "Views" })
       .getByRole("button", { name: new RegExp(`^${name}`) }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: USER_VIEWS_LOADED_TIMEOUT_MS });
   await second.close();
 
   await strip.getByRole("button", { name: "All runs" }).click();

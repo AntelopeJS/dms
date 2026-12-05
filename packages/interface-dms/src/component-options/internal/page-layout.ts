@@ -83,3 +83,11 @@ export type PageRecordStatus = "found" | "missing" | "error";
  * @internal
  */
 export const TABLE_VIEW_COMPONENT_NAME = "dms-table-view";
+
+/**
+ * The name a table view carries, and the roles editor lists it under, while it
+ * has no caption and its page gives it no title.
+ *
+ * @internal
+ */
+export const UNTITLED_TABLE_VIEW_NAME = "TableView";

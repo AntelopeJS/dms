@@ -6,6 +6,8 @@ import {
 } from "@antelopejs/interface-data-api/metadata";
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
+import { ownEntry } from "../../../internal/own-entry";
+import { validateBadgeTones } from "./validation-badge-tones";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
 import {
@@ -239,7 +241,7 @@ function validateKanbanField(
   meta: TableViewMeta,
   groupByField: string,
 ): void {
-  const groupColumn = meta.columns[groupByField];
+  const groupColumn = ownEntry(meta.columns, groupByField);
   if (!groupColumn) {
     throw new Error(
       `TableView kanban groupByField on ${controllerName} references unknown column "${groupByField}"`,
@@ -393,7 +395,7 @@ export function validateDefaultDisplay(
 
 function isSortableColumn(meta: TableViewMeta, key: string): boolean {
   const fields = GetMetadata(meta.target, DataAPIMeta).fields;
-  return fields[key]?.sortable !== undefined;
+  return ownEntry(fields, key)?.sortable !== undefined;
 }
 
 const DAY_GROUPING_TYPE_ID = "date";
@@ -595,7 +597,7 @@ export function assertTabsFrom(
       `TableView on ${controllerName} gives both tabs and tabsFrom: list the tabs or read them from a column, not both`,
     );
   }
-  if (!meta.columns[tabsFrom.column]?.filterable) {
+  if (!ownEntry(meta.columns, tabsFrom.column)?.filterable) {
     throw new Error(
       `TableView tabsFrom on ${controllerName} reads "${tabsFrom.column}", which is not a filterable column`,
     );
@@ -605,7 +607,7 @@ export function assertTabsFrom(
 /**
  * Every declaration check `TableView()` runs before it builds anything: the
  * options naming columns, displays, tabs and sizes name ones the table view
- * can have.
+ * can have, and a status badge gives every value a tone.
  *
  * @internal
  */
@@ -616,6 +618,7 @@ export function validateTableViewOptions<T extends object>(
 ): void {
   validateKanbanOptions(controllerName, meta, options.kanban);
   validateColumnConditions(controllerName, meta);
+  validateBadgeTones(controllerName, meta);
   assertKnownColumns(
     controllerName,
     meta,

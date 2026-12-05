@@ -83,6 +83,22 @@ export async function loadSuiteConfig(cwd, config) {
 }
 
 /**
+ * The `test-weights.json` of the journeys suite of the checkout holding
+ * `cwd`: the file of that name beside its journeys config.
+ *
+ * @param {string} cwd Where the suite runs
+ * @param {string} [config] A journeys config file, relative to the repository root; `e2e/journeys.config.ts` by default
+ * @returns {string} The absolute path, whether or not the file exists
+ */
+export function weightsFile(cwd, config) {
+  const repo = resolve(checkoutOf(cwd).root ?? cwd);
+  return join(
+    dirname(resolve(repo, config ?? JOURNEYS_CONFIG)),
+    "test-weights.json",
+  );
+}
+
+/**
  * The journeys module of a feature.
  *
  * @param {SuiteConfig} config The suite

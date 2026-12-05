@@ -33,6 +33,12 @@ const FIRST_UNPRIVILEGED_PORT = 1024;
 const LAST_PORT = 65_535;
 const RESTARTABLE_PORT_ATTEMPTS = 100;
 
+/** The ports below the ephemeral range that `fetch` and Chromium refuse to connect to (the Fetch standard's bad ports): a server that listens on one never answers a readiness probe. */
+export const BLOCKED_PORTS = new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666,
+  6667, 6668, 6669, 6679, 6697, 10080,
+]);
+
 /**
  * @param {string | import("node:net").AddressInfo | null} address What a listening server reports
  * @returns {address is import("node:net").AddressInfo} True for the address of a TCP listener
@@ -58,10 +64,10 @@ function handOut(port) {
  * Asks the kernel for a free loopback port outside `exclude` that this
  * process has not given before.
  *
- * @param {Iterable<number>} [exclude] Skipped ports
+ * @param {Iterable<number>} exclude Skipped ports
  * @returns {Promise<number>} The port
  */
-export async function freePort(exclude = []) {
+async function freePort(exclude) {
   const skip = new Set(exclude);
   for (let n = 0; n < RESTARTABLE_PORT_ATTEMPTS; n += 1) {
     const port = await kernelPort();
@@ -129,25 +135,27 @@ export function isRestartablePort(port) {
 }
 
 /**
- * A free loopback port outside the ephemeral range and `exclude`, which this
- * process has not given before, for a server that must listen on the same
+ * A free loopback port outside the ephemeral range, `exclude` and the
+ * {@link BLOCKED_PORTS} that `fetch` refuses, which this process has not given
+ * before, for a server that must listen on the same
  * port again after it restarts. No outgoing connection takes such a port as
  * its source port, so none can hold it in TIME_WAIT and make that listen
  * fail with `EADDRINUSE`, as a port from {@link freePort} can be held.
  *
- * @param {Iterable<number>} [exclude] Skipped ports
+ * @param {Iterable<number>} exclude Skipped ports, `reservedPorts(run)` of the run the server joins
+ * @param {(count: number) => number} [draw] Where each candidate's index comes from, a random one below `count` by default
  * @returns {Promise<RestartablePort>} The port
  * @throws When none is free
  */
-export async function restartablePort(exclude = []) {
-  const excluded = new Set(exclude);
+export async function restartablePort(exclude, draw = randomInt) {
+  const excluded = new Set([...exclude, ...BLOCKED_PORTS]);
   const range = ephemeralRange();
   const below =
     range === null ? 0 : Math.max(range.low - FIRST_UNPRIVILEGED_PORT, 0);
   const above = range === null ? 0 : Math.max(LAST_PORT - range.high, 0);
   if (range === null || below + above === 0) return restartableFree(excluded);
   for (let attempt = 0; attempt < RESTARTABLE_PORT_ATTEMPTS; attempt += 1) {
-    const index = randomInt(below + above);
+    const index = draw(below + above);
     const port =
       index < below
         ? FIRST_UNPRIVILEGED_PORT + index

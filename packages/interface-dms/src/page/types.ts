@@ -249,6 +249,7 @@ export interface MenuOptions {
   category?: CategoryInfo | ControllerClass;
   module?: string;
   urlSlug?: string;
+  /** What the page holds; a listed page without one is warned about. */
   description?: string;
   order?: number;
   icon?: string;

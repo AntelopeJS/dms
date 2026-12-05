@@ -1,15 +1,9 @@
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { decode, isNumber, recordOf } from "../e2e/json.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeMeanWeights } from "../e2e/weights.mjs";
 
 /** Where each sharded suite's CI runs record their seconds, and its weights file. */
 const SUITES = {
@@ -34,34 +28,6 @@ function jsonFiles(folder) {
     if (entry.isDirectory()) return jsonFiles(path);
     return entry.name.endsWith(".json") ? [path] : [];
   });
-}
-
-/**
- * The mean seconds per test or file over every run, to one decimal place,
- * sorted by key.
- *
- * @param {Record<string, number>[]} measurements One `{ key: seconds }` object per shard run
- * @returns {Record<string, number>}
- */
-export function meanWeights(measurements) {
-  /** @type {Map<string, number[]>} */
-  const samples = new Map();
-  for (const measurement of measurements) {
-    for (const [file, seconds] of Object.entries(measurement)) {
-      samples.set(file, [...(samples.get(file) ?? []), seconds]);
-    }
-  }
-  return Object.fromEntries(
-    [...samples]
-      .sort(([left], [right]) => (left < right ? -1 : 1))
-      .map(([file, seconds]) => [
-        file,
-        Math.round(
-          (seconds.reduce((sum, value) => sum + value, 0) / seconds.length) *
-            10,
-        ) / 10,
-      ]),
-  );
 }
 
 /**
@@ -102,17 +68,7 @@ if (
       );
       process.exit(1);
     }
-    const weights = meanWeights(
-      files.map((file) =>
-        decode(
-          recordOf(isNumber),
-          JSON.parse(readFileSync(file, "utf8")),
-          file,
-          "seconds per test",
-        ),
-      ),
-    );
-    writeFileSync(suite.weights, `${JSON.stringify(weights, null, 2)}\n`);
+    writeMeanWeights(fileURLToPath(suite.weights), files);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import type { TableViewTab } from "../../../composables/table-view/types";
 import { useNavBadges } from "../navigation/useNavBadges";
 import { usePermissionPreview } from "#dms-core/app/entries/composables/auth/usePermissionPreview";
@@ -115,8 +116,10 @@ export function useTableViewTabPresentation<T extends Data>(
       id: tab.id,
       label: tab.label,
       count: tab.to
-        ? linkTabCounts.value[tab.id]
-        : tabCountsData.value?.[tab.id],
+        ? ownValue(linkTabCounts.value, tab.id)
+        : tabCountsData.value
+          ? ownValue(tabCountsData.value, tab.id)
+          : undefined,
       countPending: isTabCountPending(tab),
       icon: tab.icon,
       textColor: tab.textColor,

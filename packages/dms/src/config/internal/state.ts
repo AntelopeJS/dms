@@ -288,6 +288,15 @@ export interface Config {
   auth?: AuthConfig;
   htmlRender?: DmsHtmlRenderConfig;
   homepage?: string;
+  /**
+   * The ISO 4217 code of the currency the dashboard writes an amount in when
+   * a block names none (`"USD"`). A block's own `currencyCode` and a value's
+   * own `currency` win. The one for the whole project, not per workspace.
+   * Unset, amounts are in `"EUR"`.
+   *
+   * The start is refused on a code `Intl.NumberFormat` rejects.
+   */
+  currency?: string;
   /** Prefills the login form once without submitting or enabling keep-login. */
   loginPrefill?: LoginPrefillConfig;
   apiBaseUrl?: string;

@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { newRun } from "./helpers/fake-run.mjs";
 import { hasProc } from "./identity.mjs";
 import { listenersOf, restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 import { readRun, saveRun } from "./run-state.mjs";
 
 /**
@@ -28,7 +29,7 @@ function kitWithoutBin(t) {
 await test("a copy of the kit with no bin/ beside it starts a run's mail sink (catches a stack that runs its services through a script outside the kit)", async (t) => {
   const kit = kitWithoutBin(t);
   const state = await newRun(t);
-  state.smtpPort = await restartablePort();
+  state.smtpPort = await restartablePort(reservedPorts({}));
   saveRun(state);
   const started = spawnSync(
     process.execPath,

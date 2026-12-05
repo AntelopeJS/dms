@@ -14,6 +14,11 @@ interface DmsLoginPrefillConfig {
 interface DmsPublicConfig {
   baseURL: string;
   homepage?: string;
+  /**
+   * ISO 4217 code blocks write an amount in when they name none. Absent: euros.
+   * Read through `useDefaultCurrency()`.
+   */
+  currency?: string;
   loginPrefill?: DmsLoginPrefillConfig;
   mustValidateEmail?: boolean;
   clientBaseUrl?: string;

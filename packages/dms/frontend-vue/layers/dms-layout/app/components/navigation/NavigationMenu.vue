@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { useSlots } from "vue";
 import type { NavigationMenuItem } from "@nuxt/ui";
 import { MENU_STATUS_CHIP_COLORS } from "#dms-core/app/utils/menu";
@@ -246,7 +247,9 @@ const { badges: navBadges } = useNavBadges();
 
 function badgeOf(item: DmsMenuItem): DmsMenuItem["badge"] {
   const live =
-    item.fullId === undefined ? undefined : navBadges.value[item.fullId];
+    item.fullId === undefined
+      ? undefined
+      : ownValue(navBadges.value, item.fullId);
   if (live === undefined) return resolveMenuBadge(item.badge, item.badgeTone);
   return live.label ? resolveMenuBadge(live.label, live.tone) : undefined;
 }

@@ -274,7 +274,6 @@ function projectSeries(
   buckets: DatetimeBuckets | null,
 ): ChartSeries[] {
   if (isCircular) return [];
-  void input.themeRevision;
   const mixed =
     input.type === "mixed"
       ? applyMixedSeriesDefs(input.series, input.seriesDefs)
@@ -399,7 +398,6 @@ function buildChartOptions(
   finalSeries: ChartSeries[],
   buckets: DatetimeBuckets | null,
 ): RawOptionSection {
-  void value.themeRevision;
   const ctx = buildChartOptionsContext(value, cfg, finalSeries);
 
   const baseOptions = buildBaseOptions(
