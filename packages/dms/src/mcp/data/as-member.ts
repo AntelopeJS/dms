@@ -1,5 +1,8 @@
 import type { z } from "zod";
-import { generateAccessToken } from "../../implementations/dms-auth";
+import {
+  generateAccessToken,
+  generateAgentAccessToken,
+} from "../../implementations/dms-auth";
 import type { McpMember } from "../member";
 import { DATA_FETCH_TIMEOUT_MS } from "./constants";
 import { DataRefusal } from "./refusal";
@@ -14,8 +17,14 @@ export interface MemberReader {
 }
 
 function accessTokenOf(member: McpMember): string {
-  return generateAccessToken(member.tenantId, member.user, member.sessionId)
-    .token;
+  const { binding } = member;
+  return binding.kind === "session"
+    ? generateAccessToken(member.tenantId, member.user, binding.sessionId).token
+    : generateAgentAccessToken(
+        member.tenantId,
+        member.user,
+        binding.connectionId,
+      ).token;
 }
 
 function parseBody<T>(text: string, schema: z.ZodType<T>): T | undefined {
@@ -45,9 +54,10 @@ async function fetchAs(
 
 /**
  * Calls the DMS's own HTTP routes as the member, with an access token minted
- * for their tenant and bound to their sign-in session: each route
- * authenticates, authorizes and scopes the request exactly as it would the
- * member's browser, and a signed-out session stops it. The credential only
+ * for their tenant and bound to what their member token lives with, their
+ * sign-in session or their agent connection: each route authenticates,
+ * authorizes and scopes the request exactly as it would the member's browser,
+ * and a signed-out session or a revoked connection stops it. The credential only
  * ever goes to the origin of the backend that received the member's call.
  */
 export function memberReader(member: McpMember): MemberReader {

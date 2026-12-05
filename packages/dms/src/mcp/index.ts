@@ -37,10 +37,12 @@ let stopServingLocalSession: (() => void) | undefined;
 
 /**
  * Registers `/dms/mcp`, which serves member tokens wherever the DMS runs, and
- * serves the builder MCP to the local process when it is enabled.
+ * the OAuth endpoints agents connect to it through, and serves the builder MCP
+ * to the local process when it is enabled.
  */
 export async function startMcp(dev: boolean): Promise<void> {
   const route = await import("./route");
+  await import("./oauth/routes");
   stopServingLocalSession = route.stopServingMcpSession;
   const settings = settingsOf(dev);
   if (settings === undefined) return;
