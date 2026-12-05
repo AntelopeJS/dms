@@ -80,9 +80,11 @@ for (const { context, filename, wrap } of CONTEXTS) {
     {
       valid: [
         {
-          name: "a variable size after a numeric weight, with a line height on the scale",
+          name: "a variable weight and a variable size, with a line height on the scale",
           filename,
-          code: wrap("font: 600 var(--text-sm)/var(--leading-normal) Inter"),
+          code: wrap(
+            `font: ${WEIGHT_VARIABLE} var(--text-sm)/var(--leading-normal) Inter`,
+          ),
         },
       ],
       invalid: [
@@ -93,13 +95,14 @@ for (const { context, filename, wrap } of CONTEXTS) {
           errors: [{ message: messages.leading }],
         },
         {
-          name: "a variable size keeps its off-scale line height reported",
+          name: "a variable size after a numeric weight keeps its off-scale line height reported",
           filename,
           code: wrap(SIZE_VARIABLE),
           errors: [
             {
-              message: offScale(SIZE_VARIABLE).leading,
+              message: `Use var(--font-weight-semibold) for 600 in '${SIZE_VARIABLE}': ${TYPE}.`,
             },
+            { message: offScale(SIZE_VARIABLE).leading },
           ],
         },
       ],

@@ -26,6 +26,32 @@ function isSize(text) {
 }
 
 /**
+ * @param {string} text
+ * @returns {boolean} Whether `text` is a `var()` call, alone or before a slash.
+ */
+function isVariable(text) {
+  const [head] = splitTopLevel(text, "/");
+  return head !== undefined && /^var\(/i.test(head.text);
+}
+
+/**
+ * A `var()` before a size written with a unit, a keyword or a math function is
+ * a weight, a style or a stretch; with no such size after it, the first `var()`
+ * is the size.
+ *
+ * @param {{ text: string, index: number }[]} parts The parts of the shorthand.
+ * @returns {number} The part that holds the size, or -1 when none does.
+ */
+function sizeIndex(parts) {
+  const first = parts.findIndex(
+    ({ text }) => !BEFORE_SIZE.test(text) && !isVariable(text),
+  );
+  const [size] = splitTopLevel(parts[first]?.text ?? "", "/");
+  if (size && !isVariable(size.text) && isSize(size.text)) return first;
+  return parts.findIndex(({ text }) => !BEFORE_SIZE.test(text));
+}
+
+/**
  * @param {{ text: string, index: number }[]} parts The parts of the shorthand.
  * @param {number} at The part that holds the size.
  * @param {{ text: string, index: number } | undefined} slashed What follows a slash inside that part.
@@ -49,7 +75,7 @@ function lineHeightAfter(parts, at, slashed) {
  */
 export function fontLonghands(value) {
   const parts = splitTopLevel(value, " ");
-  const at = parts.findIndex(({ text }) => !BEFORE_SIZE.test(text));
+  const at = sizeIndex(parts);
   const sizePart = parts[at];
   if (!sizePart) return [];
   const [size, slashed] = splitTopLevel(sizePart.text, "/");
