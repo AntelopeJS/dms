@@ -12,6 +12,7 @@ import {
   ordersInput,
   ordersPage,
   pageSource,
+  refusal,
   removeShopCatalog,
 } from "./helpers/table-view-shop";
 import { OP_TIMEOUT } from "./mapped-database";
@@ -125,6 +126,22 @@ describe("[unit] the grouped order of builder_configure_table_view", function ()
       },
       "order",
     );
+  });
+
+  it("refuses an empty list and a list of more than 50 values sent to ConfigureTableView, which the tool's schema does not guard", async () => {
+    const { ref } = await ordersPage();
+    for (const order of [
+      [],
+      Array.from({ length: 51 }, (_, index) => `value-${index}`),
+    ]) {
+      expect(
+        refusal(
+          await Builder.ConfigureTableView(ref, {
+            grouped: { groupBy: "status", order },
+          }),
+        ),
+      ).to.include("/grouped/order");
+    }
   });
 });
 

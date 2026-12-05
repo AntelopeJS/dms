@@ -130,7 +130,7 @@ export class Check {
     if (by && by !== "value") {
       this.refuse(
         pointer,
-        `an order lists groups of one value each, and "${groupBy}" is grouped by ${by}`,
+        `an order lists groups of one value each, and "${groupBy}" is grouped by ${by}: send \`by: "value"\` with the order`,
       );
       return;
     }
