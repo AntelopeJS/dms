@@ -1,4 +1,4 @@
-import { createSSRApp, h } from "vue";
+import { createSSRApp, h, resolveComponent } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { beforeAll, describe, expect, it } from "vitest";
 import UInput from "@nuxt/ui/runtime/components/Input.vue";
@@ -13,9 +13,11 @@ beforeAll(() => {
 });
 
 async function inputClasses(props: { size: string; class?: string }) {
-  const html = await renderToString(
-    createSSRApp({ render: () => h(UInput, props) }),
-  );
+  const app = createSSRApp({
+    render: () => h(resolveComponent("UInput"), props),
+  });
+  app.component("UInput", UInput);
+  const html = await renderToString(app);
   const root = /<div[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
   const field = /<input[^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
   return { root: root.split(" "), field: field.split(" ") };
