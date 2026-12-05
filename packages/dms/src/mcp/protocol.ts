@@ -1,8 +1,13 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { isToolAllowed, type McpAccess } from "./access";
+import {
+  isToolAllowed,
+  isToolAllowedForMember,
+  type McpAccess,
+} from "./access";
 import type { McpClient } from "./bridge";
 import { JsonObjectSchema, JsonValueSchema } from "./json";
+import type { McpMember } from "./member";
 import {
   type McpInputSchema,
   type McpTool,
@@ -10,6 +15,8 @@ import {
   ThrownReasonSchema,
   thrownResult,
 } from "./tool";
+
+export type { McpMember } from "./member";
 
 /** The protocol revisions this server speaks, newest first. */
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -43,10 +50,34 @@ const CallParamsSchema = z.object({
 
 type JsonRpcId = z.infer<typeof JsonRpcIdSchema>;
 
-/** One MCP session's view: the tools it may list and call. */
-export interface McpSession {
-  access: McpAccess;
-  tools: readonly McpTool[];
+/**
+ * One MCP session's view: the tools it may list and call. A local session,
+ * holding the process token, has an access level; a member session acts as
+ * the member its token names.
+ */
+export type McpSession =
+  | { access: McpAccess; tools: readonly McpTool[] }
+  | { member: McpMember; tools: readonly McpTool[] };
+
+function memberOf(session: McpSession): McpMember | undefined {
+  return "member" in session ? session.member : undefined;
+}
+
+function allows(session: McpSession, tool: McpTool): boolean {
+  return "member" in session
+    ? isToolAllowedForMember(tool, session.member.scope)
+    : isToolAllowed(tool, session.access);
+}
+
+function refusalOf(session: McpSession, tool: McpTool): string {
+  if ("member" in session) {
+    return tool.effect === "data"
+      ? `${tool.name} changes data, and this member token is read-only.`
+      : `${tool.name} is not available to a member token: it serves only the data tools.`;
+  }
+  return tool.effect === "data"
+    ? `${tool.name} is served only to a member token: it acts as a member of the project.`
+    : `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`;
 }
 
 class MethodError extends Error {
@@ -78,7 +109,7 @@ type ListedTool = {
 function listTools(session: McpSession): JsonValue {
   return {
     tools: session.tools
-      .filter((tool) => isToolAllowed(tool, session.access))
+      .filter((tool) => allows(session, tool))
       .map((tool) => {
         const listed: ListedTool = {
           name: tool.name,
@@ -87,7 +118,9 @@ function listTools(session: McpSession): JsonValue {
           inputSchema: tool.inputSchema,
           annotations: {
             title: tool.title,
-            readOnlyHint: tool.effect === "read",
+            readOnlyHint:
+              tool.effect === "read" ||
+              (tool.effect === "data" && tool.readOnly === true),
           },
         };
         if (tool.alwaysLoad === true) {
@@ -101,6 +134,7 @@ function listTools(session: McpSession): JsonValue {
 interface McpCaller {
   sessionId: string | undefined;
   client: McpClient | undefined;
+  member?: McpMember;
 }
 
 async function callTool(
@@ -119,13 +153,13 @@ async function callTool(
       `Unknown tool: ${parsed.data.name}`,
     );
   }
-  if (!isToolAllowed(tool, session.access)) {
-    throw new MethodError(
-      JSON_RPC_INVALID_PARAMS,
-      `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`,
-    );
+  if (!allows(session, tool)) {
+    throw new MethodError(JSON_RPC_INVALID_PARAMS, refusalOf(session, tool));
   }
-  const result = await runTool(tool, parsed.data.arguments ?? {}, caller);
+  const result = await runTool(tool, parsed.data.arguments ?? {}, {
+    ...caller,
+    member: memberOf(session),
+  });
   const content = result.content.map(({ type, text }) => ({ type, text }));
   return result.isError === true ? { content, isError: true } : { content };
 }
@@ -137,7 +171,12 @@ async function runTool(
   caller: McpCaller,
 ): Promise<McpToolResult> {
   try {
-    return await tool.call(args, caller.sessionId, caller.client);
+    return await tool.call(
+      args,
+      caller.sessionId,
+      caller.client,
+      caller.member,
+    );
   } catch (error) {
     return thrownResult(tool.name, ThrownReasonSchema.parse(error));
   }

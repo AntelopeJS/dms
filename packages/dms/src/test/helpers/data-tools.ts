@@ -1,0 +1,237 @@
+import { randomUUID } from "node:crypto";
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
+import type { JsonValue } from "@antelopejs/interface-dms/json";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { RoleModel } from "@antelopejs/interface-dms/db";
+import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
+import type { AxiosInstance } from "axios";
+import { expect } from "chai";
+import { z } from "zod";
+import { issueMemberToken } from "../../implementations/dms-auth/services";
+import { authorizedClient, parseAuthBody, registerUser } from "./auth";
+import { createClient } from "./http";
+
+export const MCP_ROUTE = "/dms/mcp";
+export const SALES_PAGE = "data-tools-test-sales";
+export const LEDGER_PAGE = "data-tools-test-ledger";
+export const FEED_PAGE = "data-tools-test-feed";
+export const SALES_ROUTE = "/api/data-tools-test/sales";
+export const LEDGER_ROUTE = "/api/data-tools-test/ledger";
+export const FEED_REQUESTS = "/api/data-tools-test/feed/requests";
+export const SALES_A = [
+  { label: "A-north", amount: 120, costPrice: 70 },
+  { label: "A-south", amount: 80, costPrice: 50 },
+];
+export const SALES_B = [{ label: "B-east", amount: 999, costPrice: 1 }];
+export const LEDGER_ACTIVE = ["L-open", "L-paid"];
+export const LEDGER_ARCHIVED = ["L-old"];
+
+const MEMBER_TOKEN_TTL_MS = 15 * 60 * 1000;
+const HTTP_OK = 200;
+const JWT_PAYLOAD_INDEX = 1;
+
+const ClaimsSchema = z.object({ id: z.string(), sessionId: z.string() });
+const ListedSchema = z.object({
+  results: z.array(z.object({ _id: z.string(), label: z.string() })),
+});
+
+/** A signed-in member of one tenant: their access and refresh tokens, and who they are. */
+export interface Person {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+  tenantId: string;
+}
+
+/** The claims of an access token this DMS signed, read without verifying it. */
+export function claimsOf(accessToken: string): z.infer<typeof ClaimsSchema> {
+  const payload = accessToken.split(".")[JWT_PAYLOAD_INDEX] ?? "";
+  return ClaimsSchema.parse(
+    JSON.parse(Buffer.from(payload, "base64url").toString("utf8")),
+  );
+}
+
+/** A member token for the person, bound to their sign-in session. */
+export async function memberTokenOf(
+  person: Person,
+  scope: MemberTokenScope = "read",
+  ttlMs: number = MEMBER_TOKEN_TTL_MS,
+): Promise<string> {
+  const { token } = await issueMemberToken({
+    userId: person.userId,
+    tenantId: person.tenantId,
+    scope,
+    ttlMs,
+    sessionId: claimsOf(person.accessToken).sessionId,
+  });
+  return token;
+}
+
+const ToolAnswerSchema = z.object({
+  result: z.object({
+    content: z.tuple([z.object({ text: z.string() })]),
+    isError: z.boolean().optional(),
+  }),
+});
+
+/** One tool call's answer: its JSON body and text, and whether it is an error. */
+export interface ToolAnswer {
+  isError: boolean;
+  text: string;
+  body: unknown;
+}
+
+/** A JSON-RPC message a test sends to `/dms/mcp`. */
+export interface McpMessage {
+  jsonrpc: "2.0";
+  id?: number;
+  method: string;
+  params?: { [key: string]: JsonValue };
+}
+
+/** Sends one JSON-RPC message to `/dms/mcp` with the bearer given. */
+export function mcpPost(
+  bearer: string | undefined,
+  message: McpMessage,
+  headers: Record<string, string> = {},
+) {
+  const sent = { ...headers };
+  if (bearer !== undefined) sent.authorization = `Bearer ${bearer}`;
+  return createClient().post(MCP_ROUTE, message, { headers: sent });
+}
+
+/** Calls one tool on `/dms/mcp` and reads its answer. */
+export async function callTool(
+  bearer: string,
+  name: string,
+  args: { [key: string]: JsonValue } = {},
+  sessionId = "data-tools-test",
+): Promise<ToolAnswer> {
+  const response = await mcpPost(
+    bearer,
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
+    { "mcp-session-id": sessionId },
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  const { result } = ToolAnswerSchema.parse(response.data);
+  const [{ text }] = result.content;
+  return { isError: result.isError === true, text, body: JSON.parse(text) };
+}
+
+/** The tool names `tools/list` hands the bearer. */
+export async function listedTools(
+  bearer: string,
+  headers: Record<string, string> = {},
+): Promise<string[]> {
+  const response = await mcpPost(
+    bearer,
+    { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    headers,
+  );
+  expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+  return z
+    .object({
+      result: z.object({ tools: z.array(z.object({ name: z.string() })) }),
+    })
+    .parse(response.data)
+    .result.tools.map(({ name }) => name);
+}
+
+/** The person's session switched to `tenantId`, where they hold `permissions` or own the tenant. */
+async function memberIn(
+  user: { userId: string; refreshToken: string },
+  tenantId: string,
+  permissions: string[] | "owner",
+): Promise<Person> {
+  const roleIds =
+    permissions === "owner"
+      ? []
+      : await GetModel(RoleModel, tenantId).insert({
+          name: `data tools ${randomUUID()}`,
+          permissions,
+        });
+  await applyTenantOwnership(GetModel(UserModel), user.userId, tenantId, {
+    roleIds,
+    isTenantOwner: permissions === "owner",
+  });
+  const switched = await createClient().post("/api/auth/switch-tenant", {
+    refreshToken: user.refreshToken,
+    tenantId,
+  });
+  expect(switched.status, JSON.stringify(switched.data)).to.equal(HTTP_OK);
+  const session = parseAuthBody(switched);
+  return {
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
+    userId: user.userId,
+    tenantId,
+  };
+}
+
+/**
+ * A new user, signed in, switched to `tenantId` with `permissions`; an
+ * `owner` is the platform owner, who holds every permission, owning the tenant.
+ */
+export async function newMember(
+  tenantId: string,
+  permissions: string[] | "owner",
+): Promise<Person> {
+  const user = await registerUser({ owner: permissions === "owner" });
+  return memberIn(user, tenantId, permissions);
+}
+
+/** The same user as `person`, switched to another tenant with `permissions`. */
+export function sameUserIn(
+  person: Person,
+  tenantId: string,
+  permissions: string[] | "owner",
+): Promise<Person> {
+  return memberIn(person, tenantId, permissions);
+}
+
+export function clientOf(person: Person): AxiosInstance {
+  return authorizedClient(person.accessToken);
+}
+
+/** The list permissions of a page's table view, with their ancestors. */
+export function readerOf(page: string): string[] {
+  return [page, `${page}.content`, `${page}.content.list`];
+}
+
+export async function addSales(
+  owner: Person,
+  sales: typeof SALES_A,
+): Promise<void> {
+  for (const sale of sales) {
+    const added = await clientOf(owner).post(`${SALES_ROUTE}/new`, sale);
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/** Adds the ledger's entries as the owner, then archives the archived ones. */
+export async function addLedger(owner: Person): Promise<void> {
+  const client = clientOf(owner);
+  for (const label of [...LEDGER_ACTIVE, ...LEDGER_ARCHIVED]) {
+    const added = await client.post(`${LEDGER_ROUTE}/new`, { label });
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+  const listed = ListedSchema.parse(
+    (await client.get(`${LEDGER_ROUTE}/list?limit=100`)).data,
+  );
+  for (const row of listed.results) {
+    if (!LEDGER_ARCHIVED.includes(row.label)) continue;
+    const archived = await client.put(`${LEDGER_ROUTE}/archive?ids=${row._id}`);
+    expect(archived.status, JSON.stringify(archived.data)).to.equal(HTTP_OK);
+  }
+}
+
+/** A tenant id no earlier run used, so its tenant tables start empty. */
+export function freshTenantId(name: string): string {
+  return `data-tools-${name}-${randomUUID().slice(0, 8)}`;
+}

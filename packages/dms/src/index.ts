@@ -101,6 +101,7 @@ let defaultTenantProvisioning: Promise<void> | undefined;
 let provisioningWait = new AbortController();
 
 let globalRealtimeConfig: RealtimeConfig | undefined;
+let mcp: typeof import("./mcp") | undefined;
 
 export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
@@ -135,7 +136,8 @@ export async function construct(config: Config): Promise<void> {
     await (await import("./mcp")).startMockupExport(defaultMockupsDir());
   }
 
-  await (await import("./mcp")).startMcp(dev);
+  mcp = await import("./mcp");
+  await mcp.startMcp(dev);
 }
 
 async function setupFrontendBootstrap(dev: boolean): Promise<void> {
@@ -290,6 +292,7 @@ function cancelDeferredNotifications(): void {
 }
 
 export function destroy(): void {
+  mcp?.stopMcp();
   cancelDeferredNotifications();
   closeDevReloadStreams();
   endMockupEngine();

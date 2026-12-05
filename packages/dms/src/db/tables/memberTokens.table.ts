@@ -1,0 +1,44 @@
+import {
+  Field,
+  Index,
+  RegisterTable,
+  Relation,
+  Table,
+} from "@antelopejs/interface-database-decorators";
+import type { MemberTokenScope } from "@antelopejs/interface-dms/auth";
+import { User } from "@antelopejs/interface-dms/auth/db/tables/users.table";
+import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+
+export const memberTokensTableName = "member_tokens";
+
+/**
+ * A credential an agent presents to act as one member in one tenant. The row
+ * is keyed by the SHA-256 of the secret, which is never stored: deleting the
+ * row revokes the token at once.
+ */
+@RegisterTable(memberTokensTableName, CORE_SCHEMA_NAME)
+export class MemberToken extends Table {
+  /** SHA-256 of the secret, in hex. */
+  @Field("string") declare _id: string;
+
+  @Index()
+  @Field("string")
+  @Relation({ to: () => User })
+  declare userId: string;
+
+  @Field("string") declare tenantId: string;
+
+  @Field("string") declare scope: MemberTokenScope;
+
+  @Index()
+  @Field("date")
+  declare expiresAt: Date;
+
+  /**
+   * The sign-in session the token ends with. Every token issued is bound to
+   * one; the verifier refuses a row without it.
+   */
+  @Field("string") declare sessionId?: string;
+
+  @Field("date") declare createdAt: Date;
+}
