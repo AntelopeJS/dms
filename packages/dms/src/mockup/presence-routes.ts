@@ -108,7 +108,7 @@ function refused(refusal: Refusal): HTTPResult {
     case "spec_invalid":
       return new HTTPResult(HTTP_CONFLICT, {
         message: "$dms.refusals.mockup.lock_spec_invalid",
-        errors: refusal.errors,
+        errors: refusal.errors.map(({ path, message }) => ({ path, message })),
       });
   }
 }

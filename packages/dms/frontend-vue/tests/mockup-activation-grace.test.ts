@@ -139,9 +139,12 @@ describe("the grace of a swap", () => {
 
     expect(activation.phase.value).toBe("swapping");
     expect(activation.isFrameInteractive.value).toBe(false);
+    expect(activation.frameClass.value).toContain("pointer-events-none");
+    expect(activation.frameClass.value).toContain("opacity-100");
     await vi.advanceTimersByTimeAsync(GRACE_MS);
 
     expect(activation.phase.value).toBe("drawn");
     expect(activation.isFrameInteractive.value).toBe(true);
+    expect(activation.frameClass.value).not.toContain("pointer-events-none");
   });
 });

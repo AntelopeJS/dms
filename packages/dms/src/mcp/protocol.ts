@@ -77,7 +77,7 @@ function refusalOf(session: McpSession, tool: McpTool): string {
   }
   return tool.effect === "data"
     ? `${tool.name} is served only to a member token: it acts as a member of the project.`
-    : `${tool.name} is not available in Safe mode: it changes the project past what the builder edits.`;
+    : `${tool.name} is not available in MCP mode: it changes the project past what the builder edits.`;
 }
 
 class MethodError extends Error {

@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { MockupVersions } from "../../composables/block-preview/useMockupVersions";
 import MockupVersionBanner from "./MockupVersionBanner.vue";
 
-defineProps<{
+const { history } = defineProps<{
   hasSaveFailed: boolean;
   hasRequestFailed: boolean;
   history: MockupVersions;
 }>();
 
 const { t } = useI18n();
+
+const { confirming } = history;
+const isConfirming = computed({
+  get: () => confirming.value !== undefined,
+  set: (open) => {
+    if (!open) confirming.value = undefined;
+  },
+});
 </script>
 
 <template>
@@ -32,7 +41,38 @@ const { t } = useI18n();
     :seq="history.previewing.value.seq"
     :has-newer="history.hasNewer.value"
     :is-restoring="history.isRestoring.value"
-    @restore="history.restore"
+    @restore="confirming = history.previewing.value.seq"
     @back="history.backToCurrent"
   />
+  <UModal
+    v-model:open="isConfirming"
+    :title="
+      t('dms.mockup.history_restore_title', {
+        number: confirming,
+      })
+    "
+  >
+    <template #body>
+      <p class="text-default text-sm">
+        {{ t("dms.mockup.history_restore_body") }}
+      </p>
+    </template>
+    <template #footer>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        data-dms-mockup-restore-cancel
+        @click="confirming = undefined"
+      >
+        {{ t("dms.mockup.history_cancel") }}
+      </UButton>
+      <UButton
+        color="primary"
+        data-dms-mockup-restore-confirm
+        @click="history.restore"
+      >
+        {{ t("dms.mockup.history_restore") }}
+      </UButton>
+    </template>
+  </UModal>
 </template>

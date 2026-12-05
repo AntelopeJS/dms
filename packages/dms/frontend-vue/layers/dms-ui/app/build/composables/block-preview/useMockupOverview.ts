@@ -21,40 +21,39 @@ import type {
 } from "../../utils/mockup";
 import {
   mockupCaptures,
+  shownCapture,
   type CapturedLayout,
   type PageCaptures,
 } from "../../utils/mockupCaptures";
 import {
-  assignSlots,
+  zoomAt,
+  zoomFloor,
+  ZOOM_STEP,
+  type CanvasView,
+  type ViewportPoint,
+  type ViewportSize,
+} from "../../../components/flow-canvas/canvasCamera";
+import {
   fitCamera,
   framesBounds,
   layoutSections,
   pageAt,
   revealCamera,
-  wantedLivePages,
-  zoomAt,
-  zoomFloor,
-  ZOOM_STEP,
-  type OverviewCamera,
   type OverviewFrame,
   type OverviewSectionLabel,
-  type ViewportPoint,
-  type ViewportSize,
 } from "../../utils/mockupOverview";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import {
   type OverviewSectionTitle,
   overviewSections,
 } from "../../utils/mockupOverviewSections";
 import type { PagePoint, PinCanvas } from "../../utils/mockupPins";
 import { pageForest } from "../../utils/mockupPageTree";
+import { pageDrawing, type PageDrawing } from "../../utils/mockupPageDrawing";
+import { currentSketchScheme } from "../../utils/sketch";
 import type { ClientPoint } from "./useMockupPins";
-import {
-  useOverviewCaptures,
-  type OverviewCaptures,
-} from "./useOverviewCaptures";
-
-/** How many pages the overview draws live at once, each in an iframe of its own: the pages in view at the zoom where a frame is still worth drawing live, and the picked one. The others are shown as images. */
-const LIVE_FRAMES = 5;
+import { useLiveSlots } from "./useLiveSlots";
+import { useOverviewCaptures } from "./useOverviewCaptures";
 
 /** The room kept between the viewport's edges and the frames a fit or a reveal shows, titles included. */
 const FIT_PADDING_PX = 56;
@@ -87,6 +86,8 @@ interface OverviewOptions {
   categories: ComputedRef<readonly MockupCategory[]>;
   /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** The installed modules, a row of frames each for the pages it adds or extends. */
   modules: ComputedRef<readonly MockupModule[]>;
   /** Whether a past version of the spec is shown, whose pages are drawn but never sent to the server as captures. */
@@ -100,7 +101,7 @@ export interface MockupOverview {
   frames: ComputedRef<OverviewFrame[]>;
   /** The label above each section's frames; none for a mockup without sections. */
   labels: ComputedRef<OverviewSectionLabel<OverviewSectionTitle>[]>;
-  camera: Readonly<Ref<OverviewCamera>>;
+  camera: Readonly<Ref<CanvasView>>;
   /**
    * The page each live slot draws. A slot is one iframe, kept across the
    * pages it draws; a page without a slot shows its capture, or a placeholder
@@ -121,6 +122,8 @@ export interface MockupOverview {
   captureKeys: ComputedRef<ReadonlyMap<string, string>>;
   /** The image each page's live frame drew, by page id, current or out of date. */
   captures: Readonly<Ref<PageCaptures>>;
+  /** What the live frame of `page` is to draw: the scheme, the key its capture is current for, and whether it is wanted; a background drawing is of the scheme the dashboard is not in, which the frame never shows. */
+  drawingOf: (page: string) => PageDrawing;
   /** Whether the page has no capture for `key`, and no failed try for it. */
   needsCapture: (page: string, key: string) => boolean;
   /** Keeps the image the live frame of `page` drew for `key`. */
@@ -131,6 +134,8 @@ export interface MockupOverview {
   canvases: ComputedRef<PinCanvas[]>;
   /** Hands the overview the element its frames are drawn in, or null once it is gone. */
   attach: (element: Element | null) => void;
+  /** The size of that element, 0 by 0 until it is measured. */
+  viewport: Readonly<Ref<ViewportSize>>;
   /** The page, and the point of its frame, under a point of the screen. */
   toFrame: (client: ClientPoint) => PagePoint | undefined;
   /** Records what the live frame of `page` reported. */
@@ -142,6 +147,8 @@ export interface MockupOverview {
   zoomBy: (factor: number, client?: ClientPoint) => void;
   /** One step in or out, around the middle of the viewport. */
   step: (direction: 1 | -1) => void;
+  /** Zooms to 100%, around the middle of the viewport. */
+  reset: () => void;
   /** Shows every page, and keeps showing them all as their heights come in, until the camera is moved. */
   fitAll: () => void;
   /** Pans the least that shows the frame of `page`. */
@@ -150,10 +157,10 @@ export interface MockupOverview {
 
 /** The camera between `from` and `to`, `progress` of the way. */
 function between(
-  from: OverviewCamera,
-  to: OverviewCamera,
+  from: CanvasView,
+  to: CanvasView,
   progress: number,
-): OverviewCamera {
+): CanvasView {
   const at = (start: number, end: number) => start + (end - start) * progress;
   return {
     x: at(from.x, to.x),
@@ -163,7 +170,7 @@ function between(
 }
 
 /** The camera, and its easing to where a control sends it, which reduced motion skips. */
-function useCamera(camera: Ref<OverviewCamera>) {
+function useCamera(camera: Ref<CanvasView>) {
   let easing: number | undefined;
 
   function stop(): void {
@@ -171,12 +178,12 @@ function useCamera(camera: Ref<OverviewCamera>) {
     easing = undefined;
   }
 
-  function jump(next: OverviewCamera): void {
+  function jump(next: CanvasView): void {
     stop();
     camera.value = next;
   }
 
-  function ease(next: OverviewCamera): void {
+  function ease(next: CanvasView): void {
     if (isReducedMotionActive()) {
       jump(next);
       return;
@@ -270,7 +277,9 @@ function usePageReports(options: OverviewOptions) {
           .map((page) => ({
             id: page.id,
             height:
-              heights.value.get(page.id) ?? captured.value.get(page.id)?.height,
+              heights.value.get(page.id) ??
+              shownCapture(captured.value, page.id, currentSketchScheme())
+                ?.height,
           })),
       })),
     );
@@ -282,7 +291,9 @@ function usePageReports(options: OverviewOptions) {
       const frame = frames.value.find((entry) => entry.id === page.id);
       if (!frame) return [];
       const blocks =
-        layouts.value.get(page.id) ?? captured.value.get(page.id)?.blocks ?? [];
+        layouts.value.get(page.id) ??
+        shownCapture(captured.value, page.id, currentSketchScheme())?.blocks ??
+        [];
       return [
         { page, blocks, width: frame.rect.width, height: frame.rect.height },
       ];
@@ -308,84 +319,6 @@ function usePageReports(options: OverviewOptions) {
   };
 }
 
-/** What the live slots are handed out by: where each frame sits, which is picked, and which still need an image. */
-interface LiveSlotPages {
-  frames: ComputedRef<OverviewFrame[]>;
-  picked: Readonly<Ref<string | undefined>>;
-  captured: OverviewCaptures;
-}
-
-/**
- * The pages drawn live while the overview is open: the picked page, the
- * frames in view while a frame is wide enough to be worth it, and the pages
- * with no current image, in that order, each holding a slot, at most
- * {@link LIVE_FRAMES}. The iframes of the overview share the window's main
- * thread, so the pool grows by one iframe at a time, once every iframe it
- * has booted: the page nearest the middle draws first, and the canvas keeps
- * answering while the others boot. Each page draws once, is captured, and
- * keeps that image for as long as it is not drawn live. No page is handed a
- * slot before the server's captures were read, or failed to be, so a page
- * whose capture the server holds boots no iframe. While the camera
- * moves, the slots stay as they are, since an iframe drawing another page or
- * booting holds the main thread for a whole frame or more; they follow the
- * camera once it rests. While the overview is closed, a page is open and the
- * slots stay as they are too, iframes booted and all, so coming back to the
- * overview draws no boot; they follow the camera again once it opens.
- */
-function useLiveSlots(
-  isOpen: Readonly<Ref<boolean>>,
-  { frames, picked, captured }: LiveSlotPages,
-  camera: Readonly<Ref<OverviewCamera>>,
-  isMoving: Readonly<Ref<boolean>>,
-  viewport: Viewport,
-) {
-  const slots = ref<(string | undefined)[]>([]);
-  const booted = shallowRef<ReadonlySet<number>>(new Set());
-  watch(
-    [
-      isOpen,
-      frames,
-      camera,
-      isMoving,
-      viewport.size,
-      booted,
-      picked,
-      captured.captures,
-      captured.keys,
-      captured.failed,
-      captured.isSettled,
-    ],
-    () => {
-      if (!isOpen.value) return;
-      if (!viewport.hasSize.value || isMoving.value) return;
-      if (!captured.isSettled.value) return;
-      const wanted = wantedLivePages({
-        frames: frames.value,
-        camera: camera.value,
-        viewport: viewport.size.value,
-        picked: picked.value,
-        needsCapture: (id) => {
-          const key = captured.keys.value.get(id);
-          return key !== undefined && captured.needsCapture(id, key);
-        },
-      });
-      const capacity = Math.min(LIVE_FRAMES, booted.value.size + 1);
-      const next = assignSlots(slots.value, wanted, capacity);
-      if (next.some((id, index) => id !== slots.value[index])) {
-        slots.value = next;
-      }
-    },
-  );
-  return {
-    slots,
-    booted: (slot: number) => {
-      if (!booted.value.has(slot)) {
-        booted.value = new Set(booted.value).add(slot);
-      }
-    },
-  };
-}
-
 /**
  * The camera and what moves it. It starts with every page fitted, and fitting
  * them again keeps them fitted, the camera following their bounds as heights
@@ -404,7 +337,7 @@ function useCameraControls(
   fitPadding: ComputedRef<number>,
 ) {
   const { camera, jump, ease } = useCamera(
-    useDmsState<OverviewCamera>(`dms.mockup.overview.camera:${name}`, () => ({
+    useDmsState<CanvasView>(`dms.mockup.overview.camera:${name}`, () => ({
       x: 0,
       y: 0,
       zoom: 1,
@@ -423,7 +356,7 @@ function useCameraControls(
     { immediate: false },
   );
 
-  function fitted(): OverviewCamera | undefined {
+  function fitted(): CanvasView | undefined {
     const bounds = framesBounds(frames.value);
     if (!bounds || !viewport.hasSize.value) return undefined;
     return fitCamera(bounds, viewport.size.value, fitPadding.value);
@@ -434,7 +367,7 @@ function useCameraControls(
     if (next) jump(next);
   });
 
-  function moved(next: OverviewCamera, isEased = false): void {
+  function moved(next: CanvasView, isEased = false): void {
     isFitted.value = false;
     isMoving.value = true;
     rest.start();
@@ -468,6 +401,10 @@ function useCameraControls(
         zoomAt(camera.value, zoom, viewport.middle(), zoomFloor(fitted())),
         true,
       );
+    },
+    reset: () => {
+      const at = viewport.middle();
+      moved(zoomAt(camera.value, 1, at, zoomFloor(fitted())), true);
     },
     fitAll: () => {
       const next = fitted();
@@ -519,7 +456,7 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     if (!isShown) picked.value = undefined;
   });
   const captured = useOverviewCaptures(options, drawnOf);
-  const { slots, booted } = useLiveSlots(
+  const { slots, background, booted } = useLiveSlots(
     isOpen,
     { frames, picked, captured },
     camera,
@@ -549,12 +486,23 @@ export function useMockupOverview(options: OverviewOptions): MockupOverview {
     ),
     captureKeys: captured.keys,
     captures: captured.captures,
+    drawingOf: (page) => {
+      const key = captured.keys.value.get(page);
+      return pageDrawing({
+        scheme: currentSketchScheme(),
+        key,
+        otherKey: captured.otherKeys.value.get(page),
+        isBackground: background.value.has(page),
+        needsCapture: key !== undefined && captured.needsCapture(page, key),
+      });
+    },
     needsCapture: captured.needsCapture,
     capture: captured.capture,
     captureFailed: captured.captureFailed,
     canvases,
     booted,
     attach: viewport.attach,
+    viewport: viewport.size,
     toFrame: (client) =>
       pageAt(frames.value, camera.value, viewport.toViewport(client)),
     report,

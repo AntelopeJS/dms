@@ -15,6 +15,7 @@ import {
   MOCKUP_API as BASE,
   serveMockupRoutes,
 } from "../../helpers/mockup-routes";
+import { agentText } from "../../helpers/mockup";
 
 const DEMO = mockupNameSchema.parse("demo");
 
@@ -134,7 +135,7 @@ describe("[unit] a mockup table without archive mode", () => {
       tableSpec({ rowActions: { archive: true, restore: { rule: {} } } }),
     );
 
-    expect(compiled.issues).to.deep.equal(
+    expect(agentText(compiled.issues)).to.deep.equal(
       ["archive", "restore"].map((key) => ({
         path: `/pages/0/tree/0/options/rowActions/${key}`,
         message:

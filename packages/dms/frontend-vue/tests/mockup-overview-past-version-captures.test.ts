@@ -18,7 +18,7 @@ import { stubObjectUrls } from "./helpers/object-urls";
 let viewer: MountedViewer;
 let runtime: MockupRuntime;
 
-const { find, sayFrom, answerCapture, bootLive, measure } = overviewDriver(
+const { find, drawFrom, answerCapture, bootLive, measure } = overviewDriver(
   () => viewer,
 );
 
@@ -83,7 +83,7 @@ async function click(selector: string): Promise<void> {
 
 async function previewPastVersion(): Promise<void> {
   await click("[data-dms-mockup-history]");
-  await click('[data-dms-mockup-version="1"]');
+  await click('[data-dms-mockup-version-preview="1"]');
   await vi.waitFor(() =>
     expect(find("[data-dms-mockup-version-banner]")).not.toBeNull(),
   );
@@ -93,7 +93,7 @@ async function previewPastVersion(): Promise<void> {
 async function captureLivePages(): Promise<void> {
   await bootLive();
   for (const page of ["p1", "p2"]) {
-    await sayFrom(page, { type: "layout", blocks: LAYOUT });
+    await drawFrom(page, LAYOUT);
     await answerCapture(page, webp(page));
   }
 }

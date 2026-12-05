@@ -221,7 +221,7 @@ function onLines(input: Readable, onLine: (line: string) => void): void {
  *
  * @param args The launcher's command-line arguments: `--client=chat` marks
  * every message of this bridge as the dashboard chat's, and `--access=safe`
- * asks the server to serve this bridge's session in Safe mode.
+ * asks the server to serve this bridge's session in MCP mode.
  */
 export function runBridge(
   configPath: string,

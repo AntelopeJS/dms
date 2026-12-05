@@ -1,7 +1,6 @@
 import {
   computed,
   ref,
-  shallowRef,
   watch,
   type ComputedRef,
   type Ref,
@@ -11,14 +10,12 @@ import { isString } from "../../../../../dms-core/app/utils/type-check";
 import type {
   PreviewBlockRect,
   PreviewFont,
+  PreviewItemRect,
   PreviewRect,
   PreviewTextMessage,
 } from "../../utils/blockPreviewMessages";
-import {
-  layoutPathFor,
-  specPointerFor,
-  type MockupPageState,
-} from "../../utils/mockup";
+import type { BlockItemAddress } from "../../utils/blockItems";
+import { specPointerFor, type MockupPageState } from "../../utils/mockup";
 import { newBlock, type MockupNewBlock } from "../../utils/mockupCatalog";
 import {
   dropEdit,
@@ -41,6 +38,7 @@ import {
   type MockupSpecNode,
 } from "../../utils/mockupSpec";
 import type { MockupCatalog } from "./useMockupCatalog";
+import { useMockupLayout, type MockupSelectedBox } from "./useMockupLayout";
 import type { MockupAdoption, MockupSpecEditor } from "./useMockupSpec";
 
 /** A text of a block being edited in place, and the option it is. */
@@ -65,6 +63,8 @@ interface EditingOptions {
   revision: ComputedRef<number | undefined>;
   /** The selection to use, when the caller shares it. */
   selection?: Ref<string | undefined>;
+  /** Runs each time the user picks a block on the page, including the one already selected. */
+  onSelect?: () => void;
   /** Whether another viewer holds the block at a pointer, or one it sits in or holds: an edit of such a block changes nothing. */
   isHeld?: (pointer: string) => boolean;
   /** Who holds each block another viewer edits, by pointer, which the outline names. */
@@ -81,6 +81,8 @@ export interface MockupPlacing {
 /** Edit mode's state: what is selected, dragged, armed and edited in place, and the actions on it. */
 export interface MockupEditing {
   selection: Ref<string | undefined>;
+  /** The item of the selected block's static items that is selected, when one is: it belongs to `selection` and goes with it. */
+  itemSelection: Ref<BlockItemAddress | undefined>;
   /** The open page's blocks as the Layers panel lists them; none without a spec. */
   rows: ComputedRef<MockupOutlineRow[]>;
   rects: ShallowRef<PreviewBlockRect[]>;
@@ -90,18 +92,21 @@ export interface MockupEditing {
   /** Where a drag, or the armed block, would land now. */
   drop: Ref<MockupDropTarget | undefined>;
   text: Ref<MockupInlineText | undefined>;
-  /** Where the selected block is drawn; undefined until the preview draws the edited spec. */
-  selected: ComputedRef<{ rect: PreviewRect; label: string } | undefined>;
+  /** Where the selected block, or its selected item, is drawn; undefined until the preview draws the edited spec. */
+  selected: ComputedRef<MockupSelectedBox | undefined>;
   canMoveUp: ComputedRef<boolean>;
   canMoveDown: ComputedRef<boolean>;
   edit: (edit: MockupEdit, coalesceKey?: string) => void;
-  /** Takes the boxes the preview reports for the state it draws now. */
-  setLayout: (blocks: PreviewBlockRect[]) => void;
+  /** Takes the boxes the preview reports for the state it draws now: its blocks, and the static items of its list blocks. */
+  setLayout: (blocks: PreviewBlockRect[], items?: PreviewItemRect[]) => void;
   /** Marks the drawn boxes stale until the next state: after an undo or a redo. */
   markMoved: () => void;
   /** Trusts the drawn boxes again: a write that changes nothing on screen. */
   settle: () => void;
-  selectPath: (layoutPath: string) => void;
+  /** Selects the block at `layoutPath`, and the item of its static items `item` names; a block that holds no such item is selected alone. */
+  selectPath: (layoutPath: string, item?: BlockItemAddress) => void;
+  /** Selects the node at `pointer` alone and reveals its panel, its selected item dropped even when it was already selected. */
+  selectBlock: (pointer: string) => void;
   moveBy: (delta: number) => void;
   /** Selects the block `delta` places along its siblings; stays put at either end. */
   selectSibling: (delta: number) => void;
@@ -281,6 +286,7 @@ function useInlineText(core: EditingCore) {
     )?.[0];
     if (!pointer) return;
     selection.value = pointer;
+    options.onSelect?.();
     if (key === undefined) return;
     text.value = {
       pointer,
@@ -356,24 +362,6 @@ function watchSelection(
   );
 }
 
-function selectedBlock(
-  core: EditingCore,
-  rects: ShallowRef<PreviewBlockRect[]>,
-  selectedNode: ComputedRef<MockupSpecNode | undefined>,
-  movedAt: Ref<number | undefined>,
-): { rect: PreviewRect; label: string } | undefined {
-  if (movedAt.value !== undefined) return undefined;
-  const page = core.options.page.value;
-  const path =
-    page && core.selection.value
-      ? layoutPathFor(page, core.selection.value)
-      : undefined;
-  const rect = rects.value.find((block) => block.path === path)?.rect;
-  const node = selectedNode.value;
-  if (!rect || !node) return undefined;
-  return { rect, label: node.type ?? node.componentName ?? "" };
-}
-
 /** The actions on the selected block: move it, select its neighbour, duplicate it, remove it. */
 function useNodeActions(
   core: EditingCore,
@@ -426,9 +414,6 @@ function useNodeActions(
 export function useMockupEditing(options: EditingOptions): MockupEditing {
   const { editor, catalog } = options;
   const selection = options.selection ?? ref<string>();
-  const rects = shallowRef<PreviewBlockRect[]>([]);
-  const movedAt = ref<number>();
-
   const spec = editor.spec;
   const core: EditingCore = {
     options,
@@ -439,28 +424,24 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     newNode,
     pageId,
   };
-  const dragging = useDragging(core, rects);
-  const { drag, drop, dragOver, dropAt } = dragging;
-  const { text, openText, commitText } = useInlineText(core);
   const selectedNode = computed(() =>
     spec.value && selection.value
       ? nodeAt(spec.value, selection.value)
       : undefined,
   );
+  const layout = useMockupLayout({
+    page: options.page,
+    revision: options.revision,
+    selection,
+    selectedNode,
+    catalog,
+  });
+  const { rects, markMoved } = layout;
+  const dragging = useDragging(core, rects);
+  const { drag, drop, dragOver, dropAt } = dragging;
+  const { text, openText, commitText } = useInlineText(core);
   const position = computed(() => positionOf(spec.value, selection.value));
   watchSelection(core, selectedNode, text);
-
-  function markMoved(): void {
-    movedAt.value = options.revision.value ?? -1;
-  }
-
-  function setLayout(blocks: PreviewBlockRect[]): void {
-    rects.value = blocks;
-    const drawn = options.revision.value ?? -1;
-    if (movedAt.value !== undefined && drawn > movedAt.value) {
-      movedAt.value = undefined;
-    }
-  }
 
   function edit(next: MockupEdit, coalesceKey?: string): void {
     if (editTargets(next).some((pointer) => options.isHeld?.(pointer))) return;
@@ -475,10 +456,12 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     selection.value = result.select;
   }
 
-  function selectPath(layoutPath: string): void {
+  function selectPath(layoutPath: string, item?: BlockItemAddress): void {
     if (editor.isPending.value) return;
     const page = options.page.value;
     selection.value = page ? specPointerFor(page, layoutPath) : undefined;
+    layout.selectItem(item);
+    if (selection.value !== undefined) options.onSelect?.();
   }
 
   function newNode(type: string): MockupNewBlock {
@@ -509,12 +492,9 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
   const placement = usePlacing(core, dragging, addBlock);
   const nodeActions = useNodeActions(core, position);
 
-  const selected = computed(() =>
-    selectedBlock(core, rects, selectedNode, movedAt),
-  );
-
   return {
     selection,
+    itemSelection: layout.itemSelection,
     rows: computed(() =>
       spec.value
         ? outlineRows(
@@ -529,12 +509,17 @@ export function useMockupEditing(options: EditingOptions): MockupEditing {
     drag,
     drop,
     text,
-    selected,
+    selected: layout.selected,
     edit,
-    setLayout,
+    setLayout: layout.setLayout,
     markMoved,
-    settle: () => (movedAt.value = undefined),
+    settle: layout.settle,
     selectPath,
+    selectBlock: (pointer) => {
+      selection.value = pointer;
+      layout.selectItem(undefined);
+      options.onSelect?.();
+    },
     ...nodeActions,
     ...placement,
     replaceWith: (pointer, type) =>

@@ -1,0 +1,32 @@
+/*
+ * How the chrome of a canvas keeps clear of its toolbar. The canvas's own
+ * width decides, not the window's: a canvas beside a sidebar is narrower than
+ * the screen. The toolbar sits bottom centre and wraps to the canvas's width;
+ * under 60rem a corner panel or minimap would reach under it, so it lifts
+ * above the toolbar, by two rows of it under 30rem, where the toolbar wraps.
+ * Under 40rem the minimap hides.
+ */
+.dms-canvas-container {
+  container: dms-canvas / inline-size;
+}
+
+@container dms-canvas (max-width: 59.99rem) {
+  .dms-canvas-corner,
+  .dms-flow-canvas .vue-flow__panel.bottom:not(.center) {
+    margin-bottom: 4.5rem;
+  }
+}
+
+@container dms-canvas (max-width: 39.99rem) {
+  .dms-canvas-minimap-chrome,
+  .dms-flow-canvas .vue-flow__minimap {
+    display: none;
+  }
+}
+
+@container dms-canvas (max-width: 29.99rem) {
+  .dms-canvas-corner,
+  .dms-flow-canvas .vue-flow__panel.bottom:not(.center) {
+    margin-bottom: 6.75rem;
+  }
+}

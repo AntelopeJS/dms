@@ -8,19 +8,18 @@ import {
   LIVE_FRAME_MIN_SCREEN_WIDTH,
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
-  OVERVIEW_ZOOM,
   pageAt,
   SECTION_LABEL_SCREEN_HEIGHT,
   sectionLabelScale,
   revealCamera,
-  toWorld,
   wantedLivePages,
-  wheelPixels,
-  wheelZoomFactor,
-  zoomAt,
-  zoomFloor,
   type OverviewFrame,
 } from "../layers/dms-ui/app/entries/utils/mockupOverview";
+import {
+  CANVAS_ZOOM,
+  zoomAt,
+  zoomFloor,
+} from "../layers/dms-ui/app/components/flow-canvas/canvasCamera";
 import { defined } from "./helpers/defined";
 
 const pages = (count: number) =>
@@ -111,58 +110,6 @@ describe("the frames' layout", () => {
   });
 });
 
-describe("zooming", () => {
-  it("keeps the point under the cursor in place (fails when zoom scales around the canvas's corner)", () => {
-    const camera = { x: 40, y: -120, zoom: 0.25 };
-    const cursor = { x: 700, y: 310 };
-
-    for (const zoom of [0.5, 0.1, 1.7]) {
-      const zoomed = zoomAt(camera, zoom, cursor);
-      expect(zoomed.zoom).toBe(zoom);
-      expect(toWorld(zoomed, cursor).x).toBeCloseTo(toWorld(camera, cursor).x);
-      expect(toWorld(zoomed, cursor).y).toBeCloseTo(toWorld(camera, cursor).y);
-    }
-  });
-
-  it("stops at the least and the most zoom, still around the cursor (fails when the clamp drifts the canvas)", () => {
-    const camera = { x: 0, y: 0, zoom: 1 };
-    const cursor = { x: 300, y: 200 };
-
-    const out = zoomAt(camera, 0.0001, cursor);
-    const zoomedIn = zoomAt(camera, 50, cursor);
-
-    expect(out.zoom).toBe(OVERVIEW_ZOOM.min);
-    expect(zoomedIn.zoom).toBe(OVERVIEW_ZOOM.max);
-    expect(toWorld(out, cursor).x).toBeCloseTo(300);
-    expect(toWorld(zoomedIn, cursor).y).toBeCloseTo(200);
-  });
-
-  it("zooms in on a wheel turned up and out on one turned down, one mouse notch a bounded step (fails when a notch jumps past the next step)", () => {
-    expect(wheelZoomFactor(-4)).toBeGreaterThan(1);
-    expect(wheelZoomFactor(4)).toBeLessThan(1);
-    expect(wheelZoomFactor(100)).toBe(wheelZoomFactor(1000));
-    expect(wheelZoomFactor(100)).toBeGreaterThan(0.7);
-  });
-
-  it("reads a wheel counted in lines as pixels, and Shift with a plain wheel as a sideways pan", () => {
-    const wheel = (init: Partial<WheelEvent>) => ({
-      deltaX: 0,
-      deltaY: 0,
-      deltaMode: 0,
-      shiftKey: false,
-      ...init,
-    });
-
-    expect(wheelPixels(wheel({ deltaY: 3, deltaMode: 1 }), VIEWPORT)).toEqual({
-      x: 0,
-      y: 48,
-    });
-    expect(
-      wheelPixels(wheel({ deltaY: 120, shiftKey: true }), VIEWPORT),
-    ).toEqual({ x: 120, y: 0 });
-  });
-});
-
 describe("fitting every page", () => {
   it("shows every frame inside the viewport, off its edges, centred (fails when a frame is cut off or the canvas sits in a corner)", () => {
     const frames = layoutFrames(pages(10));
@@ -191,7 +138,7 @@ describe("fitting every page", () => {
     const { frames } = layoutSections(sections);
     const camera = fitCamera(defined(framesBounds(frames)), VIEWPORT, 48);
 
-    expect(camera.zoom).toBeLessThan(OVERVIEW_ZOOM.min);
+    expect(camera.zoom).toBeLessThan(CANVAS_ZOOM.min);
     for (const frame of frames) {
       const box = onScreen(frame, camera);
       expect(box.top).toBeGreaterThanOrEqual(48 - 0.001);
@@ -204,8 +151,8 @@ describe("fitting every page", () => {
   });
 
   it("keeps the usual least zoom for pages that fit above it (fails when the floor follows a close fit)", () => {
-    expect(zoomFloor({ x: 0, y: 0, zoom: 0.3 })).toBe(OVERVIEW_ZOOM.min);
-    expect(zoomFloor(undefined)).toBe(OVERVIEW_ZOOM.min);
+    expect(zoomFloor({ x: 0, y: 0, zoom: 0.3 })).toBe(CANVAS_ZOOM.min);
+    expect(zoomFloor(undefined)).toBe(CANVAS_ZOOM.min);
   });
 
   it("never zooms a single page past its real size", () => {
@@ -406,8 +353,8 @@ describe("a section's label at low zoom", () => {
 
   it("keeps its screen size where it fits and shrinks below, never growing past it (fails when the scale ignores the zoom)", () => {
     expect(sectionLabelScale(0.5)).toBeCloseTo(2);
-    expect(sectionLabelScale(OVERVIEW_ZOOM.min)).toBeLessThan(
-      1 / OVERVIEW_ZOOM.min,
+    expect(sectionLabelScale(CANVAS_ZOOM.min)).toBeLessThan(
+      1 / CANVAS_ZOOM.min,
     );
     expect(sectionLabelScale(0.02)).toBeLessThanOrEqual(
       sectionLabelScale(0.04),

@@ -37,6 +37,9 @@ import {
   relationEdges,
 } from "../layers/dms-ui/app/entries/utils/mockupDiagram";
 
+/** The viewer's own toolbar: the diagram of the explorer draws the shared one too, which stays while the explorer shows. */
+const VIEWER_TOOLBAR = "[data-dms-mockup-zoom-scope]";
+
 afterEach(unmount);
 
 describe("the Pages / Database switch of the top bar", () => {
@@ -76,15 +79,16 @@ describe("the Pages / Database switch of the top bar", () => {
     expect(find(PAGES_SEGMENT)?.getAttribute("aria-checked")).toBe("true");
   });
 
-  it("hides the bottom toolbar while the explorer shows, and brings it back with the pages (fails when the toolbar floats over the explorer)", async () => {
+  it("hides the viewer toolbar while the explorer shows, and brings it back with the pages (fails when the viewer toolbar floats over the explorer)", async () => {
     await mount({ entities: ENTITIES });
-    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
+    expect(find(VIEWER_TOOLBAR)).not.toBeNull();
 
     await click(DATABASE_SEGMENT);
-    expect(find("[data-dms-mockup-viewer-toolbar]")).toBeNull();
+    expect(find(VIEWER_TOOLBAR)).toBeNull();
+    expect(find("[data-dms-canvas-toolbar]")).not.toBeNull();
 
     await click(PAGES_SEGMENT);
-    expect(find("[data-dms-mockup-viewer-toolbar]")).not.toBeNull();
+    expect(find(VIEWER_TOOLBAR)).not.toBeNull();
   });
 
   it("closes the explorer when the state on screen loses its data model (fails when the explorer stays over a mockup with nothing to explore)", async () => {

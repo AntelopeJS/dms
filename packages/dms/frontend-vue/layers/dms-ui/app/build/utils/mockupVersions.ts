@@ -9,6 +9,13 @@ import { parseAnnotations, type MockupAnnotation } from "./mockupAnnotations";
 /** Who wrote a version of a mockup: the AI's tools, this viewer, or an edit of the file. */
 export type MockupVersionAuthor = "ai" | "you" | "disk";
 
+/** How many pages a version added, changed and removed against the version before it. */
+export interface MockupVersionPageCounts {
+  added: number;
+  changed: number;
+  removed: number;
+}
+
 /** A version as the history lists it. */
 export interface MockupVersionSummary {
   seq: number;
@@ -16,6 +23,8 @@ export interface MockupVersionSummary {
   at: string;
   by: MockupVersionAuthor;
   summary: string;
+  /** Absent for a version recorded before counts were kept, and for a mockup's first. */
+  pages?: MockupVersionPageCounts;
 }
 
 /** A version as the history lists it, with how many comments were pinned on it, resolved ones included. */
@@ -47,6 +56,17 @@ function isAuthor(value: unknown): value is MockupVersionAuthor {
   return value === "ai" || value === "you" || value === "disk";
 }
 
+function isPageCounts(
+  value: Parameters<typeof isObject>[0],
+): value is MockupVersionPageCounts {
+  return (
+    isRecord(value) &&
+    isNumber(value.added) &&
+    isNumber(value.changed) &&
+    isNumber(value.removed)
+  );
+}
+
 function isSummary(
   value: Parameters<typeof isObject>[0],
 ): value is MockupVersionSummary {
@@ -55,7 +75,8 @@ function isSummary(
     isNumber(value.seq) &&
     isString(value.at) &&
     isAuthor(value.by) &&
-    isString(value.summary)
+    isString(value.summary) &&
+    (value.pages === undefined || isPageCounts(value.pages))
   );
 }
 
@@ -81,8 +102,8 @@ export function parseVersion(
   const state = parseMockupState(value.state);
   const annotations = parseAnnotations(value);
   if (!state || !annotations) return undefined;
-  const { seq, at, by, summary } = value;
-  return { seq, at, by, summary, state, annotations };
+  const { seq, at, by, summary, pages } = value;
+  return { seq, at, by, summary, pages, state, annotations };
 }
 
 /** What a restore answers: it landed, or the issue that refused it. */

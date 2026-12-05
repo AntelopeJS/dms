@@ -6,8 +6,6 @@ export const MENU_ITEM = {
   realData: "dms.mockup.real_data",
   mobile: "dms.mockup.width_mobile",
   desktop: "dms.mockup.width_desktop",
-  editPanel: "dms.mockup.edit_panel",
-  inspector: "dms.mockup.inspector",
   history: "dms.mockup.history",
   shortcuts: "dms.mockup.shortcuts_title",
 } as const;

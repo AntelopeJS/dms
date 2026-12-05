@@ -18,6 +18,7 @@ import {
 } from "./fixtures";
 import type { Json, JsonObject, MockupNode, MockupWarning } from "./model";
 import { jsonObjectSchema, jsonPointer, specValueAt } from "./model";
+import { userText } from "./warning-text";
 
 /** One key of the answer a block reads from its `fetchUrl`. */
 interface AnswerKey {
@@ -457,6 +458,10 @@ function periodProblems(
     {
       problem: `${keys} ${needs} a PeriodSelector on the page; the built page shows no change figure without one`,
       fix: `add a PeriodSelector block to the page, or remove ${keys} from the fixture`,
+      ...userText(
+        `${keys.charAt(0).toUpperCase()}${keys.slice(1)} ${needs} a PeriodSelector`,
+        "Add a PeriodSelector",
+      ),
     },
   ];
 }
@@ -465,6 +470,9 @@ function periodProblems(
 interface FixtureProblem {
   problem: string;
   fix: string;
+  /** The row's head and its fix line in the Problems menu. */
+  title: string;
+  hint: string;
 }
 
 /**
@@ -496,7 +504,11 @@ export function checkFixtureAnswer(
   const problems = [
     ...reader.problems(answer).map((problem) => ({
       problem,
-      fix: `rewrite the fixture at ${path} as ${descriptor.type} reads it: ${reader.expects}`,
+      fix: `rewrite the fixture as ${reader.expects}`,
+      ...userText(
+        `Fixture ${key} has the wrong shape for ${descriptor.type}`,
+        "Rewrite the fixture",
+      ),
     })),
     ...periodProblems(
       reader,
@@ -505,10 +517,12 @@ export function checkFixtureAnswer(
     ),
   ];
   scope.answers.warnings.push(
-    ...problems.map(({ problem, fix }) => ({
+    ...problems.map(({ problem, fix, title, hint }) => ({
       path,
       message: `fixture "${key}" read by ${descriptor.type} at ${pointer}: ${problem}`,
       fix,
+      title,
+      hint,
       block: pointer,
     })),
   );

@@ -10,13 +10,14 @@ import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
 import {
   MOCKUP_WIDTH_OPTIONS,
-  type MockupWarning,
+  type MockupProblemTarget,
   type MockupWidth,
 } from "../../utils/mockup";
+import type { MockupProblem } from "../../utils/mockupProblems";
 import { useMockupShortcutKeys } from "../../composables/block-preview/useMockupShortcutKeys";
+import MockupProblemsHeading from "./MockupProblemsHeading.vue";
 import MockupShortcutTip from "./MockupShortcutTip.vue";
 import MockupTitle from "./MockupTitle.vue";
-import MockupWarningsMenu from "./MockupWarningsMenu.vue";
 
 const MOCKUPS_PATH = "/mockups";
 
@@ -29,10 +30,8 @@ type MockupView = "pages" | "database";
 
 const props = defineProps<{
   title: string;
-  /** How many issues the spec has: errors, which the compiler cannot build. */
-  issueCount: number;
-  /** The warnings the compiler gave the spec, which a clean spec has none of. */
-  warnings: readonly MockupWarning[];
+  /** What the compiler reports on the spec: issues it cannot build, then warnings. A clean spec has none. */
+  problems: readonly MockupProblem[];
   isConnected: boolean;
   /** Whether the page has live routes to read: the Real data item acts only then, and is drawn off and disabled otherwise. */
   hasRealData: boolean;
@@ -51,6 +50,10 @@ const props = defineProps<{
   isExporting: boolean;
   /** How far the running PDF export is, once its job answered. */
   exportProgress?: PdfProgress;
+  /** Whether the open page links to a built page: Sync from build shows only then. */
+  canSync: boolean;
+  /** Whether the open page is being synced from its built page now. */
+  isSyncing: boolean;
 }>();
 const width = defineModel<MockupWidth>("width", { required: true });
 const realData = defineModel<boolean>("realData", { required: true });
@@ -58,12 +61,13 @@ const isPreviewing = defineModel<boolean>("previewing", { required: true });
 const emit = defineEmits<{
   build: [];
   export: [];
+  sync: [];
   panel: [side: MockupPanelSide];
   rename: [title: string];
   shortcuts: [];
   history: [];
   database: [];
-  warning: [warning: MockupWarning];
+  problem: [target: MockupProblemTarget];
 }>();
 
 const { t } = useI18n();
@@ -78,10 +82,12 @@ const exportLabel = computed(() => {
 });
 /** Whether no page is on screen to preview or size: the Overview, or the DB explorer over it. */
 const isPageHidden = computed(() => props.isOverview || props.isDatabaseOpen);
-/** Issues are errors; a spec with warnings only is not clean yet either, so its issues badge is not green. */
-const issueColor = computed(() => {
-  if (props.issueCount) return "error";
-  return props.warnings.length ? "neutral" : "success";
+/** The dot on the `⋯` button: red while the spec has errors, amber with warnings only, none when it is clean. */
+const problemDot = computed<"error" | "warning" | undefined>(() => {
+  if (props.problems.some((problem) => problem.severity === "error")) {
+    return "error";
+  }
+  return props.problems.length ? "warning" : undefined;
 });
 
 const viewItems = computed(() => [
@@ -98,6 +104,62 @@ const view = computed<MockupView>({
     if ((next === "database") !== props.isDatabaseOpen) emit("database");
   },
 });
+
+/** The icon toggles of the two side panels: the right one draws the left one mirrored, and both fill while their panel is open. */
+const PANEL_TOGGLES = [
+  { side: "left", label: "dms.mockup.edit_panel", shortcut: "left_panel" },
+  { side: "right", label: "dms.mockup.inspector", shortcut: "right_panel" },
+] as const satisfies readonly {
+  side: MockupPanelSide;
+  label: string;
+  shortcut: MockupShortcutId;
+}[];
+
+function isPanelOpen(side: MockupPanelSide): boolean {
+  return props.panels[side] && !isPageHidden.value;
+}
+
+/** A problem row wraps its message and its location, which a long one would stretch the menu for. */
+const PROBLEM_ROW_UI = {
+  itemLabel: "whitespace-normal line-clamp-2",
+  itemDescription: "whitespace-normal line-clamp-2",
+} as const;
+
+/** The group's heading in the menu's own type, 11px sans-serif as written, not the uppercase mono of an eyebrow. */
+const PROBLEMS_HEADING_UI = {
+  label:
+    "gap-0 px-2 pt-1.5 pb-0.5 font-sans text-[11px] font-normal tracking-normal normal-case text-muted",
+} as const;
+
+function problemsGroup(): DropdownMenuItem[] {
+  const errors = props.problems.filter((p) => p.severity === "error").length;
+  const warnings = props.problems.length - errors;
+  const counts = [
+    errors ? t("dms.mockup.problems_errors", { count: errors }, errors) : "",
+    warnings
+      ? t("dms.mockup.problems_warnings", { count: warnings }, warnings)
+      : "",
+  ].filter(Boolean);
+  return [
+    {
+      type: "label",
+      label: t("dms.mockup.problems"),
+      badge: counts.join(" · "),
+      slot: "problems-heading",
+      ui: PROBLEMS_HEADING_UI,
+      "data-dms-mockup-problems": "",
+    },
+    ...props.problems.map((problem): DropdownMenuItem => ({
+      label: problem.message,
+      description: [problem.where, problem.fix].filter(Boolean).join(" · "),
+      slot: "problem",
+      ui: PROBLEM_ROW_UI,
+      severity: problem.severity,
+      "data-dms-mockup-problem": problem.severity,
+      onSelect: () => emit("problem", problem.target),
+    })),
+  ];
+}
 
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const session: DropdownMenuItem[] = [
@@ -118,7 +180,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       realData.value = checked;
     },
   });
-  const groups: DropdownMenuItem[][] = [session];
+  const groups: DropdownMenuItem[][] = props.problems.length
+    ? [problemsGroup(), session]
+    : [session];
   if (!isPageHidden.value) {
     groups.push(
       MOCKUP_WIDTH_OPTIONS.map((option): DropdownMenuItem => ({
@@ -132,39 +196,17 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
       })),
     );
   }
-  groups.push(
-    [
-      {
-        label: t("dms.mockup.shortcuts_title"),
-        icon: "i-ph-keyboard",
-        kbds: keysOf("shortcuts"),
-        "data-dms-mockup-shortcuts-open": "",
-        onSelect: () => emit("shortcuts"),
-      },
-    ],
-    [
-      panelItem("left", t("dms.mockup.edit_panel"), "left_panel"),
-      panelItem("right", t("dms.mockup.inspector"), "right_panel"),
-    ],
-  );
+  groups.push([
+    {
+      label: t("dms.mockup.shortcuts_title"),
+      icon: "i-ph-keyboard",
+      kbds: keysOf("shortcuts"),
+      "data-dms-mockup-shortcuts-open": "",
+      onSelect: () => emit("shortcuts"),
+    },
+  ]);
   return groups;
 });
-
-function panelItem(
-  side: MockupPanelSide,
-  label: string,
-  shortcut: MockupShortcutId,
-): DropdownMenuItem {
-  return {
-    type: "checkbox",
-    label,
-    kbds: keysOf(shortcut),
-    icon: "i-ph-sidebar-simple",
-    checked: props.panels[side] && !isPageHidden.value,
-    disabled: isPageHidden.value,
-    onUpdateChecked: () => emit("panel", side),
-  };
-}
 </script>
 
 <template>
@@ -187,19 +229,6 @@ function panelItem(
       </MockupShortcutTip>
       <span class="text-dimmed" aria-hidden="true">/</span>
       <MockupTitle :title="title" @rename="emit('rename', $event)" />
-      <UBadge
-        :color="issueColor"
-        variant="subtle"
-        size="sm"
-        data-dms-mockup-issue-count
-      >
-        {{ t("dms.mockup.issues", { count: issueCount }) }}
-      </UBadge>
-      <MockupWarningsMenu
-        v-if="warnings.length"
-        :warnings="warnings"
-        @select="emit('warning', $event)"
-      />
       <span
         v-if="!isConnected"
         class="text-muted text-xs"
@@ -246,6 +275,20 @@ function panelItem(
           {{ exportLabel }}
         </UButton>
       </MockupShortcutTip>
+      <MockupShortcutTip v-if="canSync" :label="t('dms.mockup.resync_hint')">
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-arrows-clockwise"
+          :disabled="isSyncing"
+          :loading="isSyncing"
+          data-dms-mockup-sync-build
+          @click="emit('sync')"
+        >
+          {{ t("dms.mockup.resync") }}
+        </UButton>
+      </MockupShortcutTip>
       <MockupShortcutTip
         :label="t(isBuilding ? 'dms.mockup.run_hint' : 'dms.mockup.build_hint')"
       >
@@ -259,17 +302,62 @@ function panelItem(
           {{ t(isBuilding ? "dms.mockup.build_running" : "dms.mockup.build") }}
         </UButton>
       </MockupShortcutTip>
+      <MockupShortcutTip
+        v-for="toggle in PANEL_TOGGLES"
+        :key="toggle.side"
+        :label="t(toggle.label)"
+        :shortcut="toggle.shortcut"
+      >
+        <UButton
+          size="sm"
+          color="neutral"
+          :variant="isPanelOpen(toggle.side) ? 'soft' : 'ghost'"
+          :icon="
+            isPanelOpen(toggle.side)
+              ? 'i-ph-sidebar-simple-fill'
+              : 'i-ph-sidebar-simple'
+          "
+          :ui="{ leadingIcon: toggle.side === 'right' ? '-scale-x-100' : '' }"
+          :disabled="isPageHidden"
+          :aria-label="t(toggle.label)"
+          :aria-pressed="isPanelOpen(toggle.side)"
+          :data-dms-mockup-panel-toggle="toggle.side"
+          @click="emit('panel', toggle.side)"
+        />
+      </MockupShortcutTip>
       <MockupShortcutTip :label="t('dms.mockup.more')">
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
-          <UButton
-            size="sm"
-            color="neutral"
-            :variant="isHistoryOpen ? 'soft' : 'ghost'"
-            icon="i-ph-dots-three-bold"
-            :aria-label="t('dms.mockup.more')"
-            data-dms-mockup-more
-          />
-        </UDropdownMenu>
+        <UChip
+          :show="problemDot !== undefined"
+          :color="problemDot"
+          size="md"
+          inset
+          :data-dms-mockup-problem-dot="problemDot"
+        >
+          <UDropdownMenu
+            :items="menuItems"
+            :content="{ align: 'end' }"
+            :ui="{ content: 'max-h-[70vh] w-96 overflow-y-auto' }"
+          >
+            <UButton
+              size="sm"
+              color="neutral"
+              :variant="isHistoryOpen ? 'soft' : 'ghost'"
+              icon="i-ph-dots-three-bold"
+              :aria-label="t('dms.mockup.more')"
+              data-dms-mockup-more
+            />
+            <template #problems-heading-label="{ item }">
+              <MockupProblemsHeading :label="item.label" :badge="item.badge" />
+            </template>
+            <template #problem-leading="{ item }">
+              <span
+                class="mt-1.5 size-2 shrink-0 self-start rounded-full"
+                :class="item.severity === 'error' ? 'bg-error' : 'bg-warning'"
+                aria-hidden="true"
+              />
+            </template>
+          </UDropdownMenu>
+        </UChip>
       </MockupShortcutTip>
     </div>
   </header>

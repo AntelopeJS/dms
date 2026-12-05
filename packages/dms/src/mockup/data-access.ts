@@ -9,6 +9,7 @@ import {
   type MockupIssue,
   type MockupSpec,
 } from "./model";
+import { userText } from "./warning-text";
 
 /** The JSON Schema of a spec's `data`. */
 export const DATA_SCHEMA: JsonObject = {
@@ -137,6 +138,10 @@ function writingIssues(
         {
           path: jsonPointer([...path, "options", ...at]),
           message: `${optionText(at, value)} writes rows, and the connection "${connection}" is read-only (data.access is "read"): ${fix}`,
+          ...userText(
+            "Writes to a read-only connection",
+            "Turn the option off, or allow writes",
+          ),
         },
       ];
     },

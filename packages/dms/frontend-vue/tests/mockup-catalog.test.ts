@@ -172,6 +172,60 @@ describe("the catalog", () => {
     expect(parseBlockCatalog({ items: [] })).toBeUndefined();
   });
 
+  it("keeps the element shape of a list option as the backend sends it, and drops a block whose nested property is malformed (fails when the items and properties are cut away, or a bad one is let through)", () => {
+    const cell = {
+      type: "object",
+      properties: {
+        eyebrow: {
+          type: "union",
+          oneOf: [{ type: "string" }, { type: "object" }],
+          ui: { label: "Label", widget: "text" },
+        },
+        tone: {
+          type: "string",
+          enum: ["neutral", "primary"],
+          optional: true,
+          ui: { label: "Tone", widget: "select" },
+        },
+      },
+    };
+    const group = {
+      type: "StatGroup",
+      componentName: "dms-stat-group-block",
+      meta: { name: "Stat group" },
+      config: {
+        items: {
+          type: "array",
+          optional: true,
+          items: cell,
+          ui: { label: "Cells", group: "content" },
+        },
+      },
+      defaults: {},
+    };
+    const broken = {
+      ...group,
+      type: "Broken",
+      config: {
+        items: {
+          ...group.config.items,
+          items: { type: "object", properties: { tone: { type: 3 } } },
+        },
+      },
+    };
+
+    const parsed = parseBlockCatalog({ blocks: [group, broken] });
+
+    expect(parsed?.map((block) => block.type)).toEqual(["StatGroup"]);
+    expect(
+      Object.keys(parsed?.[0]?.config.items?.items?.properties ?? {}),
+    ).toEqual(["eyebrow", "tone"]);
+    expect(parsed?.[0]?.config.items?.items?.properties?.tone?.enum).toEqual([
+      "neutral",
+      "primary",
+    ]);
+  });
+
   it("groups the matching blocks by palette group, in palette order (fails on a case-sensitive search or a lost group)", () => {
     const sections = catalogSections([...CATALOG.values()], "CHART");
     expect(

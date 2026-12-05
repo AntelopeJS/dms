@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import { link, mkdir, rm, rmdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readExampleSpec } from "./example";
+import { type LivePages, BUILDER_PAGES } from "./live-page";
+import { seedOwnedPages } from "./seed-pages";
 import { mockupDirectory, parseFsError, SPEC_FILE } from "./files";
 import type { MockupNamed } from "./manage";
 import {
@@ -78,13 +80,21 @@ function* candidateNames(title: string): Generator<MockupName> {
  * a reader never sees half a spec, two creates of one name never share a
  * folder, and a link refuses a spec another mockup moved in meanwhile, by a
  * rename or a copy onto the empty folder, where a rename would replace it.
+ * The blank template starts from the pages the project owns, drawn as built
+ * (see {@link seedOwnedPages}), before anything is written.
  */
 export async function createMockup(
   mockupsDir: string,
   request: MockupCreation,
+  pages: LivePages = BUILDER_PAGES,
 ): Promise<CreateResult> {
-  const spec = await TEMPLATES[request.template](request.title);
-  if (!spec) return { kind: "no_template" };
+  const template = await TEMPLATES[request.template](request.title);
+  if (!template) return { kind: "no_template" };
+  const [firstName] = candidateNames(request.title);
+  const spec =
+    request.template === "blank" && firstName
+      ? await seedOwnedPages(template, firstName, pages)
+      : template;
   await mkdir(mockupsDir, { recursive: true });
   const staging = join(
     mockupsDir,

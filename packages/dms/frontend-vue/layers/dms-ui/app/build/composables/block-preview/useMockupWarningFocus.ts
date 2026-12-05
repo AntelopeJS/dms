@@ -3,7 +3,7 @@ import type {
   PreviewBlockRect,
   PreviewRect,
 } from "../../utils/blockPreviewMessages";
-import type { MockupPageState, MockupWarning } from "../../utils/mockup";
+import type { MockupPageState, MockupProblemTarget } from "../../utils/mockup";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
 import { warnedNode } from "../../utils/mockupSpec";
 
@@ -66,7 +66,7 @@ function drawnPageId(
  */
 export function useMockupWarningFocus(
   options: WarningFocusOptions,
-): (warning: MockupWarning) => void {
+): (warning: MockupProblemTarget) => void {
   const { selection, rects, selected } = options.editing;
   const pending = shallowRef<Target & Pick<Scroll, "stale">>();
   const scrolling = shallowRef<Scroll>();

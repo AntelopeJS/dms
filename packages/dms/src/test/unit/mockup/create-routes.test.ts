@@ -10,6 +10,7 @@ import {
   parseSpec,
 } from "../../../mockup";
 import { createClient } from "../../helpers/http";
+import { stubPages } from "../../helpers/live-page";
 import { shippedExampleSpec } from "../../helpers/mockup";
 import {
   MOCKUP_API,
@@ -46,7 +47,7 @@ async function specOf(
 }
 
 describe("[unit] POST /api/mockup: create a mockup", () => {
-  const served = serveMockupRoutes(SPEC);
+  const served = serveMockupRoutes(SPEC, undefined, stubPages([]));
 
   beforeEach(() => resetMockups(served()));
 

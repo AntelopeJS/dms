@@ -138,7 +138,7 @@ describe("edit mode", () => {
       field.dispatchEvent(new Event("input"));
     }
     expect(titles(await written())).toEqual(["Turnover", "Orders"]);
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
     expect(await written()).toEqual(spec());
   });
 
@@ -159,10 +159,10 @@ describe("edit mode", () => {
     ]);
     await click("[data-dms-mockup-remove]");
     expect(titles(await written())).toEqual(["Revenue", "Orders"]);
-    await click("[data-dms-mockup-undo]");
-    await click("[data-dms-mockup-undo]");
+    await click("[data-dms-canvas-undo]");
+    await click("[data-dms-canvas-undo]");
     expect(await written()).toEqual(duplicated);
-    await click("[data-dms-mockup-redo]");
+    await click("[data-dms-canvas-redo]");
     expect((await written()).pages[0]?.tree.map((node) => node.id)).toEqual([
       "revenue",
       "orders",

@@ -36,6 +36,10 @@ export interface MockupOptionSchema {
   default?: JsonValue;
   enum?: Array<string | number | boolean>;
   ui?: MockupOptionUi;
+  /** The shape of an array option's elements. */
+  items?: MockupOptionSchema;
+  /** The shape of an object option, keyed by property name. */
+  properties?: Record<string, MockupOptionSchema>;
 }
 
 /** A child a new block starts with (`BlockInitialChild`). */
@@ -113,6 +117,12 @@ function isEnumList(
   return Array.isArray(value) && value.every(isEnumValue);
 }
 
+function isProperties(
+  value: JsonValue,
+): value is Record<string, JsonObject & MockupOptionSchema> {
+  return isObjectValue(value) && Object.values(value).every(isOptionSchema);
+}
+
 function isOptionSchema(
   value: JsonValue,
 ): value is JsonObject & MockupOptionSchema {
@@ -121,7 +131,9 @@ function isOptionSchema(
     isString(value.type) &&
     isOptionalOf(value.optional, isBoolean) &&
     isOptionalOf(value.enum, isEnumList) &&
-    isOptionalOf(value.ui, isOptionUi)
+    isOptionalOf(value.ui, isOptionUi) &&
+    isOptionalOf(value.items, isOptionSchema) &&
+    isOptionalOf(value.properties, isProperties)
   );
 }
 

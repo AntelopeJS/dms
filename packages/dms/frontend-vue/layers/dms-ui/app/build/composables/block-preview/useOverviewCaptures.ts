@@ -1,11 +1,4 @@
-import {
-  computed,
-  onBeforeUnmount,
-  shallowRef,
-  watch,
-  type Ref,
-  type ShallowRef,
-} from "vue";
+import { computed, watch, type Ref, type ShallowRef } from "vue";
 import {
   MOCKUP_CAPTURE_SUFFIX,
   mockupEndpoint,
@@ -14,19 +7,20 @@ import {
   type MockupState,
 } from "../../utils/mockup";
 import {
-  captureKey,
   claimCaptureUpload,
+  findCapture,
   mockupCaptures,
+  otherScheme,
   releaseCaptureUpload,
   storePageCapture,
   type CapturedLayout,
 } from "../../utils/mockupCaptures";
+import type { MockupSidebarExtras } from "../../utils/mockupFrame";
 import { readsRealData } from "../../utils/mockupRealData";
+import { useCaptureFailures } from "./useCaptureFailures";
+import { useCaptureKeys } from "./useCaptureKeys";
 import { useMockupCaptureRelease } from "./useMockupCaptureRelease";
 import { usePersistedCaptures } from "./usePersistedCaptures";
-
-/** How long a page whose capture failed waits before its live frame is asked again: a slow page or a busy machine may draw it next time. */
-const CAPTURE_RETRY_MS = 60_000;
 
 /** What the captures of an Overview are kept by. */
 export interface OverviewCaptureOptions {
@@ -38,6 +32,8 @@ export interface OverviewCaptureOptions {
   pages: Readonly<Ref<readonly MockupPageState[]>>;
   /** The developer's Real data choice, if any: each page is captured by it. */
   dataMode: Readonly<Ref<MockupDataMode | undefined>>;
+  /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
+  sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** Whether a past version of the spec is shown: its pages are captured to be drawn, and nothing is sent to the server for them, which keeps the captures of the current pages. */
   isReadOnly: Readonly<Ref<boolean>>;
   /** The mockup's live state: its `firstPageDrawing` is sent with the first page's capture, and the captures it no longer calls for are released. */
@@ -45,11 +41,14 @@ export interface OverviewCaptureOptions {
 }
 
 /**
- * The images of the pages, which show a page whose frame is not drawn live:
- * kept by mockup, outside the viewer, which the dashboard builds again on a
+ * The images of the pages, which show a page whose frame is not drawn live,
+ * one per color scheme of the dashboard, so that switching scheme shows the
+ * images of the other at once: while nothing is left to capture in the
+ * scheme the dashboard is in, {@link OverviewCaptures.prefetch} lists the
+ * pages with no image yet in the other. Kept by mockup, outside the viewer, which the dashboard builds again on a
  * step of the browser's history, so a viewer built again finds them, with
  * the height and blocks each page had when it was captured. A capture is
- * current while its key is the page's own, which leaves out the sidebar, so
+ * current while its key is the page's own, which leaves out the sidebar's menu, so
  * changing one page recaptures that page alone. A page whose live frame could
  * not draw its image is not asked again for the same key until
  * {@link CAPTURE_RETRY_MS} passed, or the Overview opens again. The server
@@ -65,7 +64,8 @@ export interface OverviewCaptureOptions {
  * would replace the capture of the page it was before. A newer capture
  * cancels the send of an older first-page one, a failed send is dropped, and
  * a send outlives the Overview. The captures the live state no longer calls
- * for are released ({@link useMockupCaptureRelease}).
+ * for are released ({@link useMockupCaptureRelease}). A page that names its
+ * own theme draws the same in both schemes, so one capture serves both.
  */
 export function useOverviewCaptures(
   options: OverviewCaptureOptions,
@@ -73,36 +73,19 @@ export function useOverviewCaptures(
 ) {
   const captures = mockupCaptures(options.name);
   const { $authFetch } = useAuthFetch();
-  const { locale } = useI18n();
   const persisted = usePersistedCaptures(options.name);
   useMockupCaptureRelease(options.name, options.state);
   let upload: AbortController | undefined;
-  const failed = shallowRef<ReadonlyMap<string, string>>(new Map());
-  const retries = new Set<ReturnType<typeof setTimeout>>();
-  function forget(page: string, key: string): void {
-    if (failed.value.get(page) !== key) return;
-    const next = new Map(failed.value);
-    next.delete(page);
-    failed.value = next;
+  const failures = useCaptureFailures(options.isOpen);
+  const { scheme, keys, otherKeys } = useCaptureKeys(options);
+  function needsCapture(page: string, key: string): boolean {
+    return !findCapture(captures.value, page, key) && !failures.has(page, key);
   }
-  watch(options.isOpen, () => {
-    if (failed.value.size) failed.value = new Map();
-  });
-  onBeforeUnmount(() => {
-    for (const retry of retries) clearTimeout(retry);
-  });
-  const keys = computed(
-    () =>
-      new Map(
-        options.pages.value.map((page) => [
-          page.id,
-          captureKey(
-            page,
-            readsRealData(page, options.dataMode.value),
-            locale.value,
-          ),
-        ]),
-      ),
+  const prefetch = computed(() =>
+    options.pages.value.flatMap(({ id }) => {
+      const key = otherKeys.value.get(id);
+      return key !== undefined && needsCapture(id, key) ? [id] : [];
+    }),
   );
   const firstCapture = computed(() => {
     const first = options.pages.value[0];
@@ -117,12 +100,12 @@ export function useOverviewCaptures(
     }
     const page = first.id;
     const key = keys.value.get(page);
-    return key !== undefined && captures.value.get(page)?.key === key
+    return key !== undefined && findCapture(captures.value, page, key)
       ? { page, key, drawing }
       : undefined;
   });
   function send(page: string, key: string, drawing: string): void {
-    const url = captures.value.get(page)?.url;
+    const url = findCapture(captures.value, page, key)?.url;
     const claim = JSON.stringify([key, drawing]);
     if (!url || !claimCaptureUpload(options.name, page, claim)) return;
     upload?.abort();
@@ -153,31 +136,40 @@ export function useOverviewCaptures(
   );
   return {
     captures,
-    failed,
+    failed: failures.failed,
     keys,
-    needsCapture: (page: string, key: string) =>
-      captures.value.get(page)?.key !== key && failed.value.get(page) !== key,
+    /** The key each page draws from in the scheme the dashboard is not in; none for a page that draws the same in both. */
+    otherKeys,
+    /** The pages with no image yet for the scheme the dashboard is not in, in page order. */
+    prefetch,
+    needsCapture,
     isSettled: persisted.isSettled,
     capture: (page: string, key: string, image: Blob) => {
+      const taken =
+        keys.value.get(page) === key
+          ? scheme.value
+          : otherKeys.value.get(page) === key
+            ? otherScheme(scheme.value)
+            : undefined;
+      if (taken === undefined) return;
       const drawn = drawnOf(page);
-      storePageCapture(options.name, page, key, image, drawn);
+      storePageCapture(options.name, {
+        page,
+        scheme: taken,
+        key,
+        image,
+        ...drawn,
+      });
       const captured = options.pages.value.find((entry) => entry.id === page);
       if (
         captured &&
         !options.isReadOnly.value &&
         !readsRealData(captured, options.dataMode.value)
       ) {
-        persisted.send(page, key, image, drawn);
+        persisted.send(page, taken, key, image, drawn);
       }
     },
-    captureFailed: (page: string, key: string) => {
-      failed.value = new Map(failed.value).set(page, key);
-      const retry = setTimeout(() => {
-        retries.delete(retry);
-        forget(page, key);
-      }, CAPTURE_RETRY_MS);
-      retries.add(retry);
-    },
+    captureFailed: failures.add,
   };
 }
 

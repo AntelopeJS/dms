@@ -3,6 +3,7 @@ import { jsonPointer } from "./json";
 import type { MockupIssue, MockupSpec } from "./model";
 import { pointingFixtures } from "./entities";
 import { TENANT_ID_FIELD } from "./tenant-rows";
+import { userText } from "./warning-text";
 
 /** A tenant of the mockup's SaaS mode: its id, its name and, when it has one, its plan. */
 const tenantSchema = z
@@ -58,6 +59,10 @@ export function tenantIssues(spec: MockupSpec): MockupIssue[] {
           {
             path: jsonPointer(["fixtures", "tenants", index, "id"]),
             message: `another tenant already has the id "${tenant.id}"`,
+            ...userText(
+              `Two tenants share the id "${tenant.id}"`,
+              "Give one of them another id",
+            ),
           },
         ]
       : [];
@@ -81,6 +86,10 @@ export function tenantIssues(spec: MockupSpec): MockupIssue[] {
                     TENANT_ID_FIELD,
                   ]),
                   message: `no tenant has the id "${id}": the tenants are ${[...known].join(", ")}`,
+                  ...userText(
+                    `No tenant has the id "${id}"`,
+                    "Add the tenant, or fix the row's tenantId",
+                  ),
                 },
               ]
             : [];
