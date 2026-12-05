@@ -90,6 +90,19 @@ const FIELD_TEXT_COMPOUNDS = [
   { fixed: false, size: "xl", class: "md:text-sm" },
 ];
 
+/**
+ * The compact xs text field: its 12px size sits on the root, where a
+ * caller's class replaces it, and the field inherits it on every breakpoint
+ * over its own 16px line, so it stays 24px tall.
+ */
+const INPUT_COMPACT_TEXT_COMPOUND = {
+  size: "xs",
+  class: {
+    root: "text-xs",
+    base: "text-[length:inherit] md:text-[length:inherit] leading-4",
+  },
+};
+
 /** Room for a 16px icon plus the v2 8px gap after the side padding. */
 const FIELD_ICON_PADDING_COMPOUNDS = [
   { leading: true, size: "sm", class: "ps-7.5" },
@@ -375,7 +388,11 @@ export const formControlsTheme = {
   input: {
     ...inputTheme,
     slots: { ...inputTheme.slots, root: atomClassOf("input") },
-    compoundVariants: [...inputTheme.compoundVariants, leadingMarker("root")],
+    compoundVariants: [
+      ...inputTheme.compoundVariants,
+      INPUT_COMPACT_TEXT_COMPOUND,
+      leadingMarker("root"),
+    ],
   },
   textarea: {
     ...inputTheme,
