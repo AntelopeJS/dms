@@ -156,6 +156,14 @@ export const COMPONENT_CARDS: readonly ComponentCard[] = [
     parts: [],
     blocks: [],
   },
+  {
+    id: "to_create",
+    lane: "project",
+    icon: "i-ph-sparkle",
+    source: "sketch",
+    parts: [],
+    blocks: [],
+  },
 ];
 
 const CARD_BY_ID = new Map(COMPONENT_CARDS.map((card) => [card.id, card]));
@@ -233,6 +241,7 @@ export function cardUsages(
   }
   const seen = new Set<string>();
   return usages.filter((usage) => {
+    if (usage.kind !== "mockup") return false;
     const key = `${usage.page}${usage.pointer ?? ""}`;
     if (!usage.blockType || !card.blocks.includes(usage.blockType))
       return false;

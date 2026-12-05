@@ -1391,7 +1391,8 @@
           "set_on": "Set on",
           "set_on_hint": "Go to {reach}, where this value is set",
           "offscreen": "+{count} off screen",
-          "offscreen_hint": "Fit the canvas to every card this reaches"
+          "offscreen_hint": "Fit the canvas to every card this reaches",
+          "tune_atom": "Tune {atom}"
         },
         "variant_badge_success-solid": "success, solid",
         "card_buttons": "Button",
@@ -1449,7 +1450,20 @@
         "keys_click": "A click selects a card or a variant and zooms to it.",
         "keys_walk": "Move through rows, states, then the next cards",
         "keys_enter": "Go into the card",
-        "keys_climb": "Back up to the card, then the whole canvas"
+        "keys_climb": "Back up to the card, then the whole canvas",
+        "in_code": "no line of code | 1 line of code | {count} lines of code",
+        "go_to": "Go to",
+        "page_header": "Page header",
+        "composer": {
+          "placeholder": "Ask for a change to {subject}…",
+          "label": "Ask the agent for a change to {subject}",
+          "send": "Send to the agent"
+        },
+        "card_to_create": "To create",
+        "to_create_empty": "Nothing to create: every part of the mockup is drawn by the design system.",
+        "to_create_hint": "Sketches draw what the design system has no component for yet. Ask the agent to make each one a composition.",
+        "to_create_sketch": "Sketch",
+        "change_atom": "component setting"
       },
       "shortcut_group_components_canvas": "Components canvas"
     },

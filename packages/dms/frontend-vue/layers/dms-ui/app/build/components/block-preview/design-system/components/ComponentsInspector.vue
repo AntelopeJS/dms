@@ -5,6 +5,7 @@ import type { ReachTest } from "../../../../composables/block-preview/components
 import type { ComponentsDesign } from "../../../../composables/block-preview/useComponentsDesign";
 import {
   cardById,
+  cardUsages,
   CANVAS_LANES,
   COMPONENT_CARDS,
   usersOf,
@@ -14,12 +15,21 @@ import type { RegistryVariant } from "../../../../utils/designRegistry";
 import {
   designRungs,
   reaches,
+  rungUsages,
   tunerTarget,
   type TunerLevel,
 } from "../../../../utils/designTuner";
 import { atomKey, defaultFillOf } from "../../../../utils/designComponents";
-import type { AtomUsage } from "../../../../utils/mockupAtomUsage";
+import type {
+  AgentRequest,
+  AtomUsage,
+  MockupAtomUsage,
+} from "../../../../utils/mockupAtomUsage";
+import type { DesignSystem } from "../../../../composables/block-preview/useDesignSystem";
+import DesignComposer from "../DesignComposer.vue";
+import DesignWriteStatus from "../DesignWriteStatus.vue";
 import DesignTuner from "../tuner/DesignTuner.vue";
+import ComponentPlaces from "./ComponentPlaces.vue";
 import ComponentLinksList from "./ComponentLinksList.vue";
 import ComponentsEmpty from "./ComponentsEmpty.vue";
 import ComponentsSubject from "./ComponentsSubject.vue";
@@ -31,11 +41,18 @@ import VariantTiles from "./VariantTiles.vue";
  * body scrolls through a live tile per variant to switch, then "Apply to",
  * and the Tuner's controls. A molecule or an organism says what it is made
  * of, each part a way to its card: it is tuned through its atoms, never on
- * its own. Both say which cards use them.
+ * its own. Both say which cards use them, where the mockup and the project's
+ * code use what the current "Apply to" choice reaches, each place of the
+ * mockup a way there, and end on a request to the agent about them.
  * The inspector is the editor's chrome but for the tiles' samples, which
  * draw the project's design and follow the Tuner.
  */
 const props = defineProps<{
+  /** Where the design system stands, which the inspector's foot says. */
+  design: Pick<
+    DesignSystem,
+    "status" | "problem" | "last" | "isEditable" | "snapshot"
+  >;
   tuning: ComponentsDesign;
   selected: ComponentsSelection | undefined;
   usages: readonly AtomUsage[];
@@ -49,6 +66,8 @@ const emit = defineEmits<{
   preview: [test: ReachTest | undefined];
   /** Fit the canvas to everything the hovered choice would change. */
   fitReach: [];
+  goTo: [place: MockupAtomUsage];
+  ask: [request: AgentRequest];
 }>();
 const { t, te } = useI18n();
 const K = "dms.mockup.design_system";
@@ -102,6 +121,21 @@ const parts = computed(
     }) ?? [],
 );
 const users = computed(() => (card.value ? usersOf(card.value.id) : []));
+const places = computed((): AtomUsage[] => {
+  if (target.value) {
+    return rungUsages({
+      target: target.value,
+      usages: props.usages,
+      settings: props.tuning.settings.value,
+      level: rungs.value[rung.value]?.id ?? "atom",
+    });
+  }
+  return card.value ? cardUsages(card.value, props.usages) : [];
+});
+const subject = computed(() => {
+  const label = rungs.value[rung.value]?.label;
+  return label ?? (card.value ? titleOf(card.value) : "");
+});
 const lanes = computed(() =>
   CANVAS_LANES.filter((lane) => lane !== "project").map((lane) => ({
     lane,
@@ -247,6 +281,11 @@ function titleOf(entry: ComponentCard): string {
           v-if="card"
           class="border-default flex flex-col gap-4 border-t px-4 py-4"
         >
+          <ComponentPlaces
+            v-if="card.lane !== 'project'"
+            :usages="places"
+            @go-to="emit('goTo', $event)"
+          />
           <ComponentLinksList
             v-if="users.length"
             :title="t(`${K}.used_by`)"
@@ -258,5 +297,18 @@ function titleOf(entry: ComponentCard): string {
         </div>
       </div>
     </div>
+    <div
+      v-if="card && card.lane !== 'project'"
+      class="border-default border-t p-3"
+    >
+      <DesignComposer
+        :subject="subject"
+        :icon="card.icon"
+        @send="emit('ask', { subject, text: $event, places })"
+      />
+    </div>
+    <footer class="border-default flex items-center border-t px-4 py-2.5">
+      <DesignWriteStatus :design="design" />
+    </footer>
   </aside>
 </template>

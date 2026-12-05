@@ -31,6 +31,8 @@ const props = defineProps<{
   text?: InlineText;
   /** How much the frame is shrunk on screen: a pointer's offset is divided by it. */
   scale?: number;
+  /** "Tune <atom>", when the click that selected the block landed on an atom of the design system. */
+  tune?: string;
 }>();
 const emit = defineEmits<{
   moveUp: [];
@@ -46,6 +48,8 @@ const emit = defineEmits<{
   place: [point: { x: number; y: number }];
   textCommit: [value: string];
   textCancel: [];
+  /** Opens the Components mode on the atom the click landed on. */
+  tune: [];
 }>();
 
 const TOOLBAR_GAP_PX = 4;
@@ -208,6 +212,16 @@ function settle(commit: boolean): void {
             <UIcon name="i-ph-dots-six-vertical" class="size-4" />
           </span>
         </MockupShortcutTip>
+        <UButton
+          v-if="tune"
+          size="xs"
+          color="primary"
+          variant="soft"
+          icon="i-ph-sliders-horizontal"
+          :label="tune"
+          data-dms-mockup-tune
+          @click="emit('tune')"
+        />
         <MockupShortcutTip :label="t('dms.mockup.move_up')" shortcut="move_up">
           <UButton
             size="xs"

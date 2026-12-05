@@ -11432,7 +11432,7 @@
                       "field"
                     ]
                   },
-                  "description": "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state and fixtures. To follow the row a page with a route shows, prefer routeParamFilters."
+                  "description": "Filters the rows by a query parameter of the page's URL, as on a real TableView: { \"<param>\": { field, mode?, visible?, label? } }. In the viewer, the page's query is the viewer's, ?record= included, without the parameters the viewer reads itself: name, page, width, data, state, fixtures, mode and component. To follow the row a page with a route shows, prefer routeParamFilters."
                 },
                 "routeParamFilters": {
                   "type": "object",

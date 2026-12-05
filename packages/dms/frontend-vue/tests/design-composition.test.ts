@@ -6,7 +6,7 @@ import {
   COMPONENT_CARDS,
   compositionChain,
 } from "../layers/dms-ui/app/entries/utils/designComposition";
-import type { AtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
+import type { MockupAtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 
 const card = (id: string) => {
   const found = cardById(id);
@@ -14,7 +14,8 @@ const card = (id: string) => {
   return found;
 };
 
-const usage = (patch: Partial<AtomUsage>): AtomUsage => ({
+const usage = (patch: Partial<MockupAtomUsage>): MockupAtomUsage => ({
+  kind: "mockup",
   atom: "button",
   variant: "neutral-ghost",
   page: "customers",

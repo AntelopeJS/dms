@@ -1,5 +1,6 @@
-import { atomMarks, type MarkedAtom, markedAtoms } from "../../atoms/marker";
+import { atomMarks, markedAtoms } from "../../atoms/marker";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
+import { canvasAtomOf } from "../../utils/canvasAtoms";
 import { type CardReach, unitReach } from "../../utils/canvasReach";
 import { cardById } from "../../utils/designComposition";
 import { type AtomName, atomKey } from "../../utils/designComponents";
@@ -13,23 +14,10 @@ export interface CanvasReach {
   cards: ReadonlyMap<string, CardReach>;
 }
 
-const CANVAS_ATOM_OF_MARK: ReadonlyMap<MarkedAtom, AtomName> = new Map<
-  MarkedAtom,
-  AtomName
->([
-  ["button", "button"],
-  ["input", "input"],
-  ["badge", "badge"],
-  ["card", "card"],
-  ["table", "table"],
-  ["tableTabs", "tabs"],
-  ["segmentedControl", "segmented"],
-]);
-
 function isReachedInstance(element: Element, test: ReachTest): boolean {
   return atomMarks(element).some((mark) => {
-    const atom = CANVAS_ATOM_OF_MARK.get(mark.atom);
-    return atom !== undefined && test(atom, mark.variant);
+    const found = canvasAtomOf(mark);
+    return found !== undefined && test(found.atom, found.variant);
   });
 }
 

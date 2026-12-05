@@ -352,6 +352,9 @@ export function stubMockupRuntime(options: RuntimeOptions = {}): MockupRuntime {
       pushes.push(to.query);
       route.query = to.query;
     },
+    replace: async (to: { query?: Record<string, string> }) => {
+      if (to.query) route.query = to.query;
+    },
   }));
   vi.stubGlobal("useDmsRuntimeConfig", () => ({
     public: { dms: { baseURL: "http://backend/" } },
@@ -458,14 +461,16 @@ export async function mountViewer(
     }
     return current;
   };
-  const iframe = host.querySelector("iframe");
-  if (!iframe) throw new Error("The viewer drew no preview");
-  frameWindow();
+  if (host.querySelector("iframe")) frameWindow();
   const stream = FakeMockupFeed.instances[0];
   return {
     host,
     stream,
-    iframe,
+    get iframe() {
+      const drawn = host.querySelector("iframe");
+      if (!drawn) throw new Error("The viewer drew no preview");
+      return drawn;
+    },
     posted,
     publish: async (type, data) => {
       stream.emit(type, data);
