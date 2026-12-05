@@ -122,6 +122,19 @@ try {
     ["dms/no-hard-colour"],
     "the same hex in the layer's app is a hard colour",
   );
+  assert.deepEqual(
+    await designRules("layers/dms-core/server/api/colours.ts", RECORD_DATA),
+    [],
+    "the preset leaves the Nitro server folder of each layer alone",
+  );
+  assert.deepEqual(
+    await designRules(
+      "app/components/x/server/P.vue",
+      '<template><p style="color: #f59e0b" /></template>',
+    ),
+    ["dms/no-hard-colour"],
+    "a folder named server inside app is client code, and a hex there is a hard colour",
+  );
   /** @param {string} file @param {string} source @returns {Promise<string[]>} Every rule, and every fatal error, the whole config reports on `file`. */
   const everyRule = async (file, source) => {
     const [result] = await eslint.lintText(source, {
