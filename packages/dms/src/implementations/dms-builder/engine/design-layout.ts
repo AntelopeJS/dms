@@ -56,7 +56,7 @@ const RESOLVER: DesignJsonObject = {
   resolutionOrder: [{ $ref: "#/sets/base" }, { $ref: "#/modifiers/theme" }],
 };
 
-const LAYOUT_FILES = [
+export const LAYOUT_FILES = [
   THEME_FILE,
   VISION_FILE,
   RESOLVER_FILE,
@@ -114,8 +114,9 @@ export function designVersion(texts: ReadonlyMap<string, string>): string {
   );
 }
 
-export function readDesignFiles(): DesignFiles {
-  const directory = designDirectory();
+export function readDesignFiles(
+  directory: string = designDirectory(),
+): DesignFiles {
   const root = fs.existsSync(directory)
     ? fs.realpathSync(directory)
     : directory;
