@@ -31,7 +31,7 @@ export interface DesignSystemSettings {
   /**
    * Names of CSS variables a file may read besides those of the design:
    * a project's tokens, a layer's own stylesheet, a library's. A trailing `*`
-   * matches a prefix, as in `--reka-*`.
+   * matches a prefix, as in `--vf-*`.
    */
   variables?: string[];
 }

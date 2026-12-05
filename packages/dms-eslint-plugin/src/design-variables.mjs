@@ -26,7 +26,8 @@ if (!isNames(shipped))
 
 /**
  * The CSS variables of the compiled DMS default design, of Tailwind's theme
- * and of Nuxt UI, and the `--tw-` prefix, read from `design-variables.json`.
+ * and of Nuxt UI, and the prefixes `--tw-` and `--reka-` of Tailwind's and
+ * Reka UI's run-time variables, read from `design-variables.json`.
  * A trailing `*` matches a prefix. Rewrite the file with
  * `pnpm --dir packages/dms/frontend-vue run design-variables`.
  *

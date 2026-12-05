@@ -7,10 +7,10 @@ import dmsLayers from "./scripts/eslint-public-components.mjs";
 import dms, { variablesDeclaredIn } from "@antelopejs/dms-eslint-plugin";
 
 /**
- * The variables libraries set at run time, which no stylesheet of the layer
- * declares: Reka UI's, and the toaster's of Nuxt UI.
+ * The variable Nuxt UI's toaster sets at run time, which no stylesheet of the
+ * layer declares.
  */
-const LIBRARY_VARIABLES = ["--reka-*", "--front-height"];
+const LIBRARY_VARIABLES = ["--front-height"];
 
 export default antelopeNuxtConfig()
   .append(

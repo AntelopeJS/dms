@@ -35,7 +35,7 @@ The rules are `dms/no-raw-control`, `dms/no-hard-colour`, `dms/no-off-scale-text
 
 ```js [frontend-vue/eslint.config.mjs]
 export default antelopeNuxtConfig().append(dms.configs.recommended, {
-  settings: { dms: { variables: ["--reka-*", "--my-token"] } },
+  settings: { dms: { variables: ["--vf-*", "--my-token"] } },
 });
 ```
 

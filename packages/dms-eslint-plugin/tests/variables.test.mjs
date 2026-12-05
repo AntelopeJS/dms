@@ -20,8 +20,8 @@ const rule = dms.rules["no-unknown-variable"];
 vue.run("no-unknown-variable in a template", rule, {
   valid: [
     passes(
-      "a variable of the design, of Nuxt UI, of Tailwind and a --tw- variable pass in every class form",
-      '<div class="bg-(--ui-primary) text-(length:--text-md) bg-[var(--ui-bg-elevated)] [color:var(--ui-text-muted)] shadow-[var(--dms-shadow-card),var(--dms-shadow-pop)] ring-(--ui-chart-1) p-(--spacing) text-[color:var(--tw-ring-color)] rounded-[var(--radius-md)] bg-(--ui-color-neutral-100)/50" />',
+      "a variable of the design, of Nuxt UI, of Tailwind, a --tw- and a --reka- variable pass in every class form",
+      '<div class="bg-(--ui-primary) text-(length:--text-md) bg-[var(--ui-bg-elevated)] [color:var(--ui-text-muted)] shadow-[var(--dms-shadow-card),var(--dms-shadow-pop)] ring-(--ui-chart-1) p-(--spacing) text-[color:var(--tw-ring-color)] rounded-[var(--radius-md)] bg-(--ui-color-neutral-100)/50 w-(--reka-popper-anchor-width)" />',
     ),
     passes(
       "a variable the file declares passes, in a class, a style and a bound style",
@@ -30,8 +30,8 @@ vue.run("no-unknown-variable in a template", rule, {
     {
       name: "a variable the settings list passes, by name and by prefix",
       filename: "Card.vue",
-      code: '<template><div class="w-(--reka-popper-anchor-width) h-(--my-token) bg-[var(--reka-x)]" /></template>',
-      settings: { dms: { variables: ["--reka-*", "--my-token"] } },
+      code: '<template><div class="w-(--vf-node-width) h-(--my-token) bg-[var(--vf-x)]" /></template>',
+      settings: { dms: { variables: ["--vf-*", "--my-token"] } },
     },
     passes(
       "a string with no variable passes",
@@ -62,12 +62,12 @@ vue.run("no-unknown-variable in a template", rule, {
       ],
     ),
     fails(
-      "a near miss and a prefix that is not --tw- report",
-      '<div class="bg-(--ui-primry) bg-(--twx-foo) w-(--reka-popper-anchor-width)" />',
+      "a near miss, a prefix that is not --tw- and a library prefix the settings do not list report",
+      '<div class="bg-(--ui-primry) bg-(--twx-foo) w-(--vf-node-width)" />',
       [
         unknown("--ui-primry"),
         unknown("--twx-foo"),
-        unknown("--reka-popper-anchor-width"),
+        unknown("--vf-node-width"),
       ],
     ),
     {
