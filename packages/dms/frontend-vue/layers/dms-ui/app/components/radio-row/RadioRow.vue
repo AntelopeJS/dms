@@ -65,18 +65,24 @@ const checked = computed(() => model.value === props.value);
 const ui = computed(() =>
   radioRow({ checked: checked.value, disabled: props.disabled }),
 );
+
+function pick(event: MouseEvent) {
+  event.preventDefault();
+  model.value = props.value;
+}
 </script>
 
 <template>
   <label :class="ui.root()" data-dms-atom="radioRow">
     <input
-      v-model="model"
       type="radio"
       :name="name"
       :value="value"
+      :checked="checked"
       :disabled="disabled"
       :class="ui.input()"
       data-dms-atom="radioRow"
+      @click="pick"
     />
     <slot name="media" />
     <div :class="ui.row()">

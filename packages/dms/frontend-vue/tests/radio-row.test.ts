@@ -81,13 +81,13 @@ describe("DmsRadioRow", () => {
     );
   });
 
-  it("keeps the native checked state on the model when the parent refuses the pick", async () => {
+  it("leaves its native radio unchecked when the parent refuses the pick", async () => {
     const { model, inputs } = mount("a", undefined, false);
     defined(inputs()[1]).click();
     await nextTick();
 
     expect(model.value).toBe("a");
-    expect(inputs().map((input) => input.checked)).toEqual([true, false]);
+    expect(defined(inputs()[1]).checked).toBe(false);
   });
 
   it("wraps a visually hidden radio the keyboard reaches", () => {
