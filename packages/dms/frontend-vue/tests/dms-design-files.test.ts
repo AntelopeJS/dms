@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   realpathSync,
   symlinkSync,
@@ -77,6 +78,74 @@ it("refuses a logo whose real path leaves design/brand/; a plugin that follows t
   await expect(loadDesign(await serve())).rejects.toThrow(
     "theme.json brand.logo.default.light: leads out of brand/ through a link",
   );
+});
+
+it("refuses any file of design/brand/ or design/fonts/ whose real path leaves its folder, served, raw or as a URL; a plugin that lets Vite follow the link fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const designDir = join(realpathSync(dirs.project), "design");
+  mkdirSync(join(designDir, "fonts"), { recursive: true });
+  for (const link of ["brand/link.svg", "fonts/link.woff2"]) {
+    symlinkSync(join(designDir, "secret.txt"), join(designDir, link));
+  }
+  symlinkSync(
+    join(designDir, "brand/logo.svg"),
+    join(designDir, "brand/alias.svg"),
+  );
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const link of ["brand/link.svg", "fonts/link.woff2"]) {
+    expect(await status(`/@fs${designDir}/${link}`)).toBe(403);
+    expect(await status(`/@fs${designDir}/${link}?raw`)).toBe(403);
+    expect(await status(`/@fs${designDir}/${link}?url`)).toBe(403);
+  }
+  expect(await status(`/@fs${designDir}/brand/alias.svg`)).toBe(200);
+  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
+});
+
+it("refuses a link out of design/brand/ asked for through another case of a folder name, and serves the logo so on a disk that ignores case; a plugin that compares names case by case fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const projectDir = realpathSync(dirs.project);
+  const designDir = join(projectDir, "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/BRAND/link.svg`,
+    `/@fs${designDir}/Brand/link.svg?raw`,
+    `/@fs${projectDir}/DESIGN/brand/link.svg`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  const ignoresCase = existsSync(join(designDir, "BRAND"));
+  expect(await status(`/@fs${designDir}/BRAND/logo.svg`)).toBe(
+    ignoresCase ? 200 : 404,
+  );
+});
+
+it("refuses a link out of design/brand/ asked for with a trailing or doubled slash, which Vite drops before it reads the file; a plugin that checks the path as written fails it", async () => {
+  write("design/secret.txt", "not a logo");
+  write("design/brand/logo.svg", "<svg/>");
+  const designDir = join(realpathSync(dirs.project), "design");
+  symlinkSync(join(designDir, "secret.txt"), join(designDir, "brand/link.svg"));
+  design({});
+  const server = await serve();
+  const status = async (path: string) =>
+    (await fetch(new URL(path, origin(server)))).status;
+  for (const path of [
+    `/@fs${designDir}/brand/link.svg/`,
+    `/@fs${designDir}/brand/link.svg/?raw`,
+    `/@fs${designDir}/brand/link.svg//`,
+    `/@fs${designDir}//brand//link.svg/`,
+  ]) {
+    expect(await status(path), path).not.toBe(200);
+  }
+  expect(await status(`/@fs${designDir}/brand/logo.svg`)).toBe(200);
 });
 
 it("emits the e-mail logo as a file of the e-mail build, never as a data: URL; a plugin that lets Vite inline it fails it", async () => {

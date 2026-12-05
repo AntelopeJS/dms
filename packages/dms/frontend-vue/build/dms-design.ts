@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileDesign,
@@ -27,6 +27,7 @@ import {
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { refuseLinksOut, servedFile } from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -49,7 +50,6 @@ const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
-const UNSERVABLE = /["#?\\\p{Cc}]/u;
 const INLINE_LOGO_LIMIT = 512 * 1024;
 const IMAGE_TYPES = new Map([
   [".avif", "image/avif"],
@@ -86,36 +86,6 @@ type Compiled = Outputs | Error;
 interface Mode {
   readonly preview: boolean;
   readonly inline: boolean;
-}
-
-type Served = { readonly file: string } | { readonly problem: string };
-
-function isInside(directory: string, path: string): boolean {
-  const fromDirectory = relative(directory, path);
-  return (
-    fromDirectory !== "" &&
-    fromDirectory !== ".." &&
-    !fromDirectory.startsWith(`..${sep}`) &&
-    !isAbsolute(fromDirectory)
-  );
-}
-
-function servedFile(root: string, path: string): Served {
-  const file = join(root, path);
-  if (!existsSync(file)) return { problem: "does not exist" };
-  const real = realpathSync(file);
-  const folder = path.slice(0, path.indexOf("/"));
-  if (!isInside(join(root, folder), real)) {
-    return { problem: `leads out of ${folder}/ through a link` };
-  }
-  if (!statSync(real).isFile()) return { problem: "is not a file" };
-  const served = normalizePath(real);
-  return UNSERVABLE.test(served)
-    ? {
-        problem:
-          'has a ", #, ?, \\ or control character in its real path, which a URL cannot hold',
-      }
-    : { file: served };
 }
 
 function servedLogos(
@@ -312,22 +282,25 @@ function designFiles(directory: string): string[] {
   });
 }
 
+/** The folders of the `design/` folder of `projectRoot` the development server serves, by their real path. */
+function servedFolders(directory: string, projectRoot: string): string[] {
+  const root = existsSync(directory)
+    ? realpathSync(directory)
+    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
+  return SERVED_FOLDERS.map((folder) => join(root, folder));
+}
+
 /**
- * The folders of `design/` the development server may serve, and the
- * workspace root when the config allows nothing else, as Vite would.
+ * The `served` folders the development server may serve, and the workspace
+ * root when the config allows nothing else, as Vite would.
  */
 function servedAllowList(
   config: {
     readonly root?: string;
     readonly server?: { readonly fs?: { readonly allow?: readonly string[] } };
   },
-  directory: string,
-  projectRoot: string,
+  served: string[],
 ): string[] {
-  const root = existsSync(directory)
-    ? realpathSync(directory)
-    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-  const served = SERVED_FOLDERS.map((folder) => join(root, folder));
   return config.server?.fs?.allow === undefined
     ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
     : served;
@@ -396,8 +369,9 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  *   default, the brand's logos as URLs (inlined as `data:` URLs in a watching
  *   build, whose files no server serves), and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
- * - The development server serves `design/brand/` and `design/fonts/`, and
- *   no other file of `design/`.
+ * - The development server serves the files of `design/brand/` and
+ *   `design/fonts/` whose real path stays in their folder, and no other file
+ *   of `design/`.
  * - A watching build, such as the e-mail bundle the development dashboard
  *   renders, watches every file of `design/` and compiles it again when one
  *   changes.
@@ -420,6 +394,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   let building = false;
   let watching = false;
   let mode: Mode = { preview: true, inline: false };
+  let served: string[] = [];
 
   const compile = (): Compiled => {
     try {
@@ -458,10 +433,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     config(config, { command }) {
       building = command === "build";
       if (command !== "serve") return;
+      served = servedFolders(directory, projectRoot);
       return {
-        server: {
-          fs: { allow: servedAllowList(config, directory, projectRoot) },
-        },
+        server: { fs: { allow: servedAllowList(config, served) } },
       };
     },
     buildStart() {
@@ -478,6 +452,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
+      server.middlewares.use(refuseLinksOut(served, server.config.base));
     },
     resolveId(id) {
       return id === DESIGN_MODULE || id === RESOLVED_MODULE

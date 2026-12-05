@@ -7,6 +7,7 @@ import {
   invalidateInference,
   invalidateResourceIndex,
   invalidateSourceIndex,
+  recordProjectPath,
   resetWritableProject,
 } from "../../../implementations/dms-builder/engine";
 
@@ -188,6 +189,7 @@ export function createFixture(options: FixtureOptions = {}): Fixture {
   invalidateCatalog();
   invalidateInference();
   setBuilderConfig({ projectRoot: FIXTURE_ROOT });
+  recordProjectPath(FIXTURE_ROOT);
 
   return {
     root: FIXTURE_ROOT,
