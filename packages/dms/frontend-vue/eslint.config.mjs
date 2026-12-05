@@ -3,8 +3,9 @@ import { antelopeNuxtConfig } from "@antelopejs/tooling-configs/eslint";
 import globals from "globals";
 import dmsGlobals from "./eslint-globals.generated.mjs";
 import dmsLayers from "./scripts/eslint-public-components.mjs";
+import dms from "@antelopejs/dms-eslint-plugin";
 
-export default antelopeNuxtConfig().append({
+export default antelopeNuxtConfig().append(dms.configs.recommended, {
   files: ["**/*.{js,mjs,cjs,ts,vue}"],
   languageOptions: {
     parserOptions: { lib: ["esnext", "dom", "dom.iterable"] },

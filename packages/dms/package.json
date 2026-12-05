@@ -52,6 +52,7 @@
     "!frontend-vue/scripts/layer-auto-imports.mjs",
     "!frontend-vue/vitest.config.ts",
     "!frontend-vue/eslint.config.mjs",
+    "!frontend-vue/eslint-suppressions.json",
     "!frontend-vue/.prettierrc",
     "!frontend-vue/.vscode",
     "!frontend-vue/pnpm-lock.yaml",
