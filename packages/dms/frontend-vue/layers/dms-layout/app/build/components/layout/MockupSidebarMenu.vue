@@ -5,7 +5,11 @@ import {
   requestPreviewPage,
   requestSectionEdit,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
-import { useMockupSectionEditing } from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import {
+  MOCKUP_SECTION_EDITING,
+  useMockupSectionEditing,
+} from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import { inject } from "vue";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import {
   mockupMenu,
@@ -26,7 +30,9 @@ import {
  * menu only navigates. With `placement="footer"` it draws the sections whose
  * category is placed in the footer instead, and no button to add a section:
  * the sidebar draws that menu pinned at its bottom, as the dashboard does its
- * footer categories.
+ * footer categories. It edits through the sidebar's provided
+ * {@link MOCKUP_SECTION_EDITING}, shared by both menus so a drag crosses
+ * them, and through its own when drawn alone.
  */
 const props = defineProps<{
   navigation: PreviewNavigation;
@@ -44,11 +50,16 @@ const DROP_LINE_CLASS =
 
 const { t } = useI18n();
 
-const editing = useMockupSectionEditing({
-  sections: () => props.navigation.sections,
-  edit: requestSectionEdit,
-  t,
-});
+const editing = inject(
+  MOCKUP_SECTION_EDITING,
+  () =>
+    useMockupSectionEditing({
+      sections: () => props.navigation.sections,
+      edit: requestSectionEdit,
+      t,
+    }),
+  true,
+);
 
 const isEditable = computed(() => props.navigation.editable === true);
 

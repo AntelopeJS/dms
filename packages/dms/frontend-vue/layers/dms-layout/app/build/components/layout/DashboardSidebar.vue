@@ -22,7 +22,13 @@ import { widgetBelongsTo } from "#dms-ui/app/entries/utils/mockupModuleNavigatio
 import {
   PREVIEW_NAVIGATION_ATTRIBUTE,
   requestModuleStore,
+  requestSectionEdit,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
+import {
+  MOCKUP_SECTION_EDITING,
+  useMockupSectionEditing,
+} from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import { provide } from "vue";
 
 /**
  * The dashboard's sidebar: the brand, the sidebar widgets, the search, the
@@ -126,6 +132,15 @@ const siteLayout = useSiteLayout();
 const favoritePages = useFavoritePages();
 
 const isMockup = computed(() => props.navigation !== undefined);
+
+provide(
+  MOCKUP_SECTION_EDITING,
+  useMockupSectionEditing({
+    sections: () => props.navigation?.sections ?? [],
+    edit: requestSectionEdit,
+    t,
+  }),
+);
 
 if (!isMockup.value) {
   favoritePages.cleanupInvalidFavorites((path) =>

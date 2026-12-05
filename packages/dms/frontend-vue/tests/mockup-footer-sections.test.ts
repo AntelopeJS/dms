@@ -14,7 +14,7 @@ import { mockupNavigation } from "../layers/dms-ui/app/entries/utils/mockupFrame
 import { specCategories } from "../layers/dms-ui/app/entries/utils/mockupSections";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { mockupState } from "./helpers/mockup-runtime";
-import { flush, stubMenuRuntime } from "./helpers/mockup-sidebar";
+import { flush, posted, stubMenuRuntime } from "./helpers/mockup-sidebar";
 import {
   mountSidebar,
   stubSidebarRuntime,
@@ -146,10 +146,10 @@ describe("the footer sections of a mockup's navigation", () => {
   });
 });
 
-describe("the sidebar around a mockup with a footer section", () => {
-  let app: App | undefined;
-  let host: HTMLDivElement;
+let app: App | undefined;
+let host: HTMLDivElement;
 
+function useSidebarHost(): void {
   beforeEach(() => {
     stubMenuRuntime();
     host = document.createElement("div");
@@ -162,39 +162,42 @@ describe("the sidebar around a mockup with a footer section", () => {
     host.remove();
     vi.unstubAllGlobals();
   });
+}
 
-  const UDashboardSidebar = defineComponent({
-    inheritAttrs: false,
-    setup:
-      (_, { slots, attrs }) =>
-      () =>
-        h("aside", attrs, [
-          h("div", { "data-body": "" }, slots.default?.({ collapsed: false })),
-          h(
-            "footer",
-            { "data-sidebar-footer": "" },
-            slots.footer?.({ collapsed: false }),
-          ),
-        ]),
+const UDashboardSidebar = defineComponent({
+  inheritAttrs: false,
+  setup:
+    (_, { slots, attrs }) =>
+    () =>
+      h("aside", attrs, [
+        h("div", { "data-body": "" }, slots.default?.({ collapsed: false })),
+        h(
+          "footer",
+          { "data-sidebar-footer": "" },
+          slots.footer?.({ collapsed: false }),
+        ),
+      ]),
+});
+
+async function mount(navigationProp: PreviewNavigation): Promise<void> {
+  stubSidebarRuntime();
+  app = await mountSidebar(host, {
+    navigation: navigationProp,
+    extraComponents: { UDashboardSidebar },
   });
+}
 
-  async function mount(navigationProp: PreviewNavigation): Promise<void> {
-    stubSidebarRuntime();
-    app = await mountSidebar(host, {
-      navigation: navigationProp,
-      extraComponents: { UDashboardSidebar },
-    });
-  }
+const footerOf = () => host.querySelector<HTMLElement>("[data-sidebar-footer]");
+const bodyOf = () => host.querySelector<HTMLElement>("[data-body]");
+const labels = (root: Element | null) =>
+  [
+    ...(root?.querySelectorAll(
+      "[data-dms-preview-page], [data-dms-preview-modules], [data-dms-preview-back]",
+    ) ?? []),
+  ].map((button) => button.textContent?.trim());
 
-  const footerOf = () =>
-    host.querySelector<HTMLElement>("[data-sidebar-footer]");
-  const bodyOf = () => host.querySelector<HTMLElement>("[data-body]");
-  const labels = (root: Element | null) =>
-    [
-      ...(root?.querySelectorAll(
-        "[data-dms-preview-page], [data-dms-preview-modules], [data-dms-preview-back]",
-      ) ?? []),
-    ].map((button) => button.textContent?.trim());
+describe("the sidebar around a mockup with a footer section", () => {
+  useSidebarHost();
 
   it("draws the footer section in the sidebar's footer, below the scrolling menu and above the Modules entry, and keeps it out of the scrolling menu (fails when it is drawn in the body, before the scrolling menu, or after Modules)", async () => {
     await mount(navigation());
@@ -257,6 +260,44 @@ describe("the sidebar around a mockup with a footer section", () => {
     expect(
       footerOf()?.querySelector('[data-dms-preview-section="account"]'),
     ).not.toBeNull();
+  });
+});
+
+describe("editing across the scrolling and the footer menus of a mockup's sidebar", () => {
+  useSidebarHost();
+
+  it("while editing, moves a page dragged from the scrolling menu onto a page of the footer section (fails when each menu keeps its own drag state)", async () => {
+    await mount(navigation({ editable: true }));
+    await flush();
+    const orders = bodyOf()?.querySelector<HTMLElement>(
+      '[data-dms-preview-page="orders"] [draggable="true"]',
+    );
+    const profile = footerOf()?.querySelector<HTMLElement>(
+      '[data-dms-preview-page="profile"] [draggable="true"]',
+    );
+    if (!orders || !profile) throw new Error("no draggable rows");
+
+    orders.dispatchEvent(new MouseEvent("dragstart", { bubbles: true }));
+    profile.dispatchEvent(
+      new MouseEvent("dragover", { bubbles: true, cancelable: true }),
+    );
+    await flush();
+    profile.dispatchEvent(
+      new MouseEvent("drop", { bubbles: true, cancelable: true }),
+    );
+
+    expect(posted("section-edit")).toEqual([
+      {
+        channel: PREVIEW_CHANNEL,
+        type: "section-edit",
+        edit: {
+          kind: "movePageTo",
+          page: "orders",
+          category: "account",
+          index: 0,
+        },
+      },
+    ]);
   });
 });
 
