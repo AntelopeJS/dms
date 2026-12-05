@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { CallLimiter } from "../../../mcp/rate-limit";
+import { CallLimiter } from "../../../mcp/data";
 
 const BURST = 3;
 const PER_SECOND = 2;

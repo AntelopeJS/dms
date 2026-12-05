@@ -26,6 +26,7 @@ import {
 } from "../implementations/dms-auth/services";
 import { isLoopbackUrl } from "./backend-url";
 import {
+  CallLimiter,
   MEMBER_CALL_BURST,
   MEMBER_CALL_KEYS,
   MEMBER_CALLS_PER_SECOND,
@@ -33,7 +34,6 @@ import {
 import { JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
-import { CallLimiter } from "./rate-limit";
 import { DATA_TOOLS } from "./tools/data";
 
 const CONTROLLER_LOCATION = "/dms";

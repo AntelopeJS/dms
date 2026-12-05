@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "chai";
-import { createSlots } from "../../../mcp/data/slots";
+import { createSlots } from "../../../mcp/data";
 
 const WAIT_MS = 50;
 
