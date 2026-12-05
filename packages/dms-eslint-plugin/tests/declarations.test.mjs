@@ -153,6 +153,10 @@ declarations.run(
         "a variable, inherit and a zero pass",
         '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
       ),
+      passes(
+        "the full radius the rule offers for 50% passes",
+        '<p style="border-radius: calc(infinity * 1px); border-top-left-radius: calc(infinity * 1px)" />',
+      ),
     ],
     invalid: [
       fails(
