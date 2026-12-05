@@ -143,6 +143,23 @@ function choosesPaths(): void {
     expect(pointers(staged)).to.deep.equal(["/logos/default/light"]);
   });
 
+  it("refuses a file of brand/ that is not a logo format", () => {
+    project.writeDesign("brand/page.html", "<html></html>");
+    const staged = change({
+      logos: { default: { light: "brand/page.html" } },
+    });
+    expect(pointers(staged)).to.deep.equal(["/logos/default/light"]);
+  });
+
+  it("refuses a file of public/ that a link takes out of it, and copies nothing", () => {
+    project.linkOutOfPublic("branding/link.svg", SVG_LOGO);
+    const staged = change({
+      logos: { default: { light: "/branding/link.svg" } },
+    });
+    expect(pointers(staged)).to.deep.equal(["/logos/default/light"]);
+    expect(staged.writes).to.deep.equal([]);
+  });
+
   it("copies a file of the layer's public/ into brand/", () => {
     project.writePublic("branding/logo.png", PNG_LOGO);
     const staged = change({
@@ -234,6 +251,23 @@ function migratesTheAppConfig(): void {
       collapsed: { light: "brand/icon.svg" },
     });
     expect(staged.removals).to.deep.equal([]);
+  });
+
+  it("replaces the design's slot whole where the app config sets it, so its dark file follows the light one", () => {
+    project.writeDesign("brand/a.svg", SVG_LOGO);
+    project.writeDesign("brand/b.svg", SVG_LOGO);
+    project.writePublic("branding/legacy.png", PNG_LOGO);
+    const staged = stageLogoMigration({
+      appConfig: appConfig(
+        `export default defineDmsAppConfig({ branding: { logo: { default: { light: "/branding/legacy.png" } } } });\n`,
+      ),
+      publicDirectory: project.publicDirectory,
+      designDirectory: project.designDirectory,
+      current: { default: { light: "brand/a.svg", dark: "brand/b.svg" } },
+    });
+    expect(staged.logo).to.deep.equal({
+      default: { light: ownedName("default", "light", PNG_LOGO) },
+    });
   });
 
   it("drops branding from an app config it leaves empty", () => {

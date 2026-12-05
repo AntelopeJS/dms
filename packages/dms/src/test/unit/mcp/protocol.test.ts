@@ -330,11 +330,11 @@ function servesTheRealTools(): void {
     expect(full).to.have.lengthOf(safe.length + 4);
   });
 
-  it("serves the theme tools under safe access, since they edit through the builder", async () => {
+  it("serves the design tools under safe access, since they edit through the builder", async () => {
     expect(await listed("safe", MCP_TOOLS)).to.include.members([
-      "builder_get_theme",
-      "builder_set_theme",
-      "builder_create_theme_layer",
+      "design_get",
+      "design_update",
+      "builder_create_frontend_layer",
     ]);
   });
 
