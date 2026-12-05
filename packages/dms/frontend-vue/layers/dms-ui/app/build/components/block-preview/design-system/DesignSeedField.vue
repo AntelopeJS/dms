@@ -55,7 +55,7 @@ function flush(): void {
   commit(draft.value, true);
 }
 
-useEventListener(window, "pointerup", flush);
+useEventListener("pointerup", flush);
 </script>
 
 <template>
