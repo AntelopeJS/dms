@@ -10,7 +10,7 @@ It has no runtime dependency. A layer that only wants the lint installs this pac
 pnpm add -D @antelopejs/dms-eslint-plugin
 ```
 
-It runs on ESLint 9.24 or later.
+Its `eslint` peer range is `^9.24.0 || ^10.0.0`.
 
 ## Quick start
 
@@ -27,4 +27,4 @@ The rules are `dms/no-raw-control`, `dms/no-hard-colour`, `dms/no-off-scale-text
 
 ## The vocabulary
 
-`@antelopejs/dms-eslint-plugin/vocabulary` exports the scales and names the rules measure against: the text, weight, line height, letter spacing and radius steps, the atom of each raw control, and the theme role of each Tailwind palette. The DMS checks its own design against it, so the lint and the design cannot drift apart.
+`@antelopejs/dms-eslint-plugin/vocabulary` exports the scales and names the rules measure against: the text, weight, line height, letter spacing, radius and shadow steps, the atom of each raw control, and the theme role of each Tailwind palette. The lint of the DMS Vue layer compares the vocabulary with the theme roles and the `--ui-radius` of the layer and of the DMS default design, and fails when they differ.

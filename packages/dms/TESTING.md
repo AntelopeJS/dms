@@ -1,23 +1,17 @@
 # Backend testing
 
-Backend tests run through AntelopeJS's own test runner (`ajs module test`), which
-boots the DMS module with real dependency modules (mongodb, auth-jwt, data-api,
-api, file-storage-local, nodemailer) against an **in-memory MongoDB replica set**
-(`mongodb-memory-server-core`). Tests are written with Mocha + Chai.
-
-The harness, helpers, and a first slice of tests were brought forward from the
-old `test/components-coverage` branch and updated for the current `main`.
+Backend tests run through the AntelopeJS test runner (`ajs module test`). The runner boots the DMS module with real dependency modules (mongodb, auth-jwt, data-api, api, file-storage-local, and nodemailer) against an **in-memory MongoDB replica set** (`mongodb-memory-server-core`). The tests use Mocha and Chai.
 
 ## Layout
 
 ```
 src/test/
-  antelope.test.ts        # harness: boots modules, in-memory mongo, setup/cleanup
+  antelope.test.ts        # harness: boots modules, in-memory mongo, setup and cleanup
   helpers/
-    db.ts                 # resetDatabase() — clears app collections between tests
+    db.ts                 # resetDatabase(): clears app collections between tests
     http.ts               # axios client against the test API server
-    auth.ts               # registerUser / loginUser helpers
-    fixtures.ts           # seed invites / users / system-state via in-process models
+    auth.ts               # registerUser and loginUser helpers
+    fixtures.ts           # seeds invites, users, and settings through in-process models
   unit/                   # pure-logic tests (no HTTP, no cross-process state)
   integration/            # HTTP tests against the booted API
     setup.test.ts         # root before() hook: waits for the runtime to be ready
@@ -25,130 +19,75 @@ src/test/
 
 ## Running
 
-Every command below runs from `packages/dms`.
+Run every command below from `packages/dms`.
 
 ```bash
 pnpm test               # build + run every test under src/test
-pnpm test:unit          # build + run src/test/unit/** but the builder specs
+pnpm test:unit          # build + run src/test/unit/** except the builder specs
 pnpm test:integration   # build + run only src/test/integration/**
 pnpm test:builder       # build + run only src/test/unit/builder/**
 ```
 
-`test:integration` and `test:builder` narrow the runner's recursive discovery
-to a subdirectory by setting `DMS_TEST_DIR` (read by `antelope.test.ts`'s
-`test.folder`). `test:unit` hands the runner its files with
-`scripts/test-files.mjs`, which leaves out `unit/builder/`: the builder specs
-take about as long as the rest of the unit suite, so CI runs them in `BUILDER_SHARDS` jobs
-(`checks/affected-packages.mjs`), each `test:builder:shard` with
-`DMS_TEST_SHARD` set to its `<index>/<count>`, such as `1/4`. Each job takes the
-files that `scripts/test-files.mjs` assigns it by the seconds per file in
-`scripts/test-weights.json`, and still boots the full harness. With
-`DMS_TEST_DURATIONS` set to a path, `src/test/helpers/file-durations.ts` writes
-the seconds each file took there, and CI uploads it as the artifact
-`builder-durations-<n>`. After a few runs, `node scripts/refresh-test-weights.mjs
-builder <run-id>...` rewrites the weights from their artifacts. The Playwright
-suite of the root `e2e/` folder shards the same way: the e2e kit's reporter
-`e2e/weighted-shards.mjs` (added by `e2eConfig()`) cuts the suite into contiguous
-runs of equal seconds per test in `e2e/test-weights.json`, where `--shard` cuts
-runs of equal count, CI uploads each queue and nightly shard's seconds as
-`e2e-durations-<n>`, and `node scripts/refresh-test-weights.mjs e2e <run-id>...`
-rewrites those weights. The readiness gate lives in
-`integration/setup.test.ts` because only the HTTP tests race startup — unit
-tests are pure logic and don't touch the runtime. `[unit]` / `[integration]`
-tags in the `describe` titles are for readability.
+`test:integration` and `test:builder` narrow the recursive discovery of the runner to a subdirectory. They set `DMS_TEST_DIR`, which `test.folder` in `antelope.test.ts` reads. `test:unit` hands the runner its files through `scripts/test-files.mjs`, which leaves out `unit/builder/`.
 
-Each of these scripts builds the module, and the harness builds it once more
-when it loads it. With `DMS_PREBUILT=1` set, both skip that and use the `dist`
-already there (as does `pnpm typecheck` for the interface build): CI builds once
-per job and sets it. Leave it unset locally, or the tests run stale code.
+The builder specs take about as long as the rest of the unit suite, so CI runs them in `BUILDER_SHARDS` jobs (`checks/affected-packages.mjs`). Each job runs `test:builder:shard` with `DMS_TEST_SHARD` set to its `<index>/<count>`, such as `1/4`. It takes the files that `scripts/test-files.mjs` assigns it by the seconds per file in `scripts/test-weights.json`, and it still boots the full harness. With `DMS_TEST_DURATIONS` set to a path, `src/test/helpers/file-durations.ts` writes the seconds each file took to that path, and CI uploads the file as the artifact `builder-durations-<n>`. After a few runs, `node scripts/refresh-test-weights.mjs builder <run-id>...` rewrites the weights from their artifacts.
 
-First run downloads the MongoDB binary (`MONGO_BINARY_VERSION` in
-`antelope.test.ts`); later runs are fast.
+The Playwright suite of the root `e2e/` folder shards the same way. The reporter `e2e/weighted-shards.mjs` of the e2e kit in this package, which `e2eConfig()` adds, cuts the suite into contiguous runs of equal seconds per test, read from the root `e2e/test-weights.json`. Playwright's own `--shard` cuts runs of equal count instead. CI uploads the seconds of each queue and nightly shard as `e2e-durations-<n>`, and `node scripts/refresh-test-weights.mjs e2e <run-id>...` rewrites those weights.
+
+The readiness gate lives in `integration/setup.test.ts`, because only the HTTP tests race startup. The unit tests are pure logic and do not touch the runtime. The `[unit]` and `[integration]` tags in the `describe` titles are for readability.
+
+Each of these scripts builds the module, and the harness builds it again when it loads it. With `DMS_PREBUILT=1` set, both skip the build and use the `dist` that is already there, as `pnpm typecheck` does for the interface build. CI builds once per job and sets it. Leave it unset locally, or the tests run stale code.
+
+The first run downloads the MongoDB binary (`MONGO_BINARY_VERSION` in `antelope.test.ts`). Later runs reuse it.
 
 ## Never re-register a schema the module owns
 
-A test that needs a model just calls `GetModel(...)`: `start()` has already
-registered `CORE_SCHEMA_NAME` and `TENANT_SCHEMA_NAME`, and the harness boots
-the module before mocha runs. Calling `RegisterSchema` on either of them again
-constructs a second `Schema`, and every `Schema` re-provisions: the adapter
-replays `createCollection` / `collMod` / `createIndex` over collections the
-first pass is still building. MongoDB rejects the overlap ("an index build is
-currently running for collection ..."), the adapter keeps the failure until
-teardown, and its `destroy()` throws it — the whole run then exits non-zero
-with every test green.
+A test that needs a model calls `GetModel(...)`. `start()` has already registered `CORE_SCHEMA_NAME` and `TENANT_SCHEMA_NAME`, and the harness boots the module before Mocha runs.
 
-`RegisterSchema` is for a schema the test itself defines (the table-view
-suites declare their own), never for one the DMS provisions.
+A second `RegisterSchema` call on either schema constructs a second `Schema`, and every `Schema` provisions its collections again. The adapter replays `createCollection`, `collMod`, and `createIndex` over collections that the first pass is still building. MongoDB rejects the overlap ("an index build is currently running for collection ..."), and the adapter keeps the failure until teardown. Its `destroy()` then throws it, and the whole run exits non-zero with every test green.
 
-## What's covered today
+Use `RegisterSchema` for a schema that the test itself defines, as the table-view suites do, never for one that the DMS provisions.
 
-- **Unit:** data types, validation, forms, upload tokens, page/component
-  registration, permissions, and attachment-related behavior.
-- **Attachment integration:** real HTTP, MongoDB, and local storage. Coverage
-  includes immutable page/component provenance, live tenant and component access,
-  upload action permissions, private and public visibility, staging promotion,
-  failed-save retention, barriered concurrent saves, staged-key retries, canonical
-  metadata validation, physical cleanup, and refused keys with no recorded upload.
-- **Frontend:** run `pnpm --dir frontend-vue test`. Component tests cover native file
-  rendering and preview URL behavior.
+## Where the tests sit
 
-The attachment integration host registers its controllers before API startup and
-uses HTTP or raw MongoDB fixtures. It does not depend on test-side model registries.
-The api listens on a port the OS assigns, so a process already holding a fixed
-port cannot capture the suite. The `api-endpoint` test host consumes
-`${@api.API_LOCAL_BASE_URL}` and publishes it as `TEST_API_BASE_URL`; the HTTP
-helpers read it on every request.
+- **Unit:** one folder or file per area, such as `builder/`, `mcp/`, `mockup/`, `pages/`, `realtime/`, `validation/`, `utils/`, `attachments/`, the OAuth flow, and upload tokens.
+- **Integration:** HTTP flows against the booted API, such as auth, invitations, notifications, tenancy, table views, onboarding, the MCP routes, and attachments with real MongoDB and local storage.
+- **Frontend:** the Vue layer has its own suite. Run `pnpm --dir frontend-vue test`.
+
+The attachment integration host registers its controllers before the API starts and uses HTTP or raw MongoDB fixtures. It does not depend on test-side model registries.
+
+The API listens on a port that the OS assigns, so a process that already holds a fixed port cannot capture the suite. The `api-endpoint` test host reads `${@api.API_LOCAL_BASE_URL}` and publishes it as `TEST_API_BASE_URL`. The HTTP helpers read it on every request.
 
 ### Storage-provider development
 
-The harness uses the published API and MongoDB providers. To test changes in the
-local storage provider, set the optional `DMS_TEST_STORAGE_PATH` variable:
+The harness uses the published API and MongoDB providers. To test changes in the local storage provider, set the optional `DMS_TEST_STORAGE_PATH` variable to a checkout of `file-storage-local`:
 
 ```bash
 DMS_TEST_STORAGE_PATH=/path/to/file-storage-local \
 DMS_TEST_DIR=dist/test/integration/files \
-pnpm dlx @antelopejs/core@1.13.2 module test .
+pnpm exec ajs module test .
 ```
 
-Build the DMS first with `pnpm build`. Omit `DMS_TEST_STORAGE_PATH` to use the
-published local provider, and omit `DMS_TEST_DIR` to run the full suite. Registry
-credentials must be available through normal package-manager configuration;
-never put credentials in source or test output. Inspect the runner output for
-failed assertions rather than relying only on its exit status.
+Build the DMS first with `pnpm build`. Leave out `DMS_TEST_STORAGE_PATH` to use the published local provider, and leave out `DMS_TEST_DIR` to run the full suite. The package manager configuration must provide the registry credentials. Never put credentials in source or in test output. Read the runner output for failed assertions, and do not rely on its exit status alone.
 
-The storage interface and provider must support `UploadRequest.visibility` and
-trusted provider-owned `internal.promoteFile` replay. Until those versions are
-released, pin matching interface artifacts in both temporary DMS and provider
-manifests throughout the test run: the runner reinstalls dependencies and can
-otherwise restore an older interface. No local API or MongoDB checkout is needed.
+The provider checkout must implement `UploadRequest.visibility` and the provider-owned `internal.promoteFile` replay of the `@antelopejs/interface-file-storage` version that the DMS depends on. No local API or MongoDB checkout is needed.
 
 ## Seed over HTTP, not through test-side models
 
-Under `ajs module test`, the mocha-loaded test code and the runtime-loaded
-module code can resolve **different copies of `@antelopejs/interface-database`**.
-A row seeded in-process with `GetModel(...)` reaches the shared in-memory mongo,
-but a route's `Schema`/`CROSS_INSTANCE` view may not return it -- a signup route
-once reported `error.invalid_token` for an invite that was in the database. The
-auth suites that depended on that seeding were always skipped and have been
-removed; login, refresh, sessions and signup are covered over HTTP by
-`login-throttle`, `session-revocation`, `two-factor-*`, `password-reset` and
-`auth-key-rotation`.
+Under `ajs module test`, the test code that Mocha loads and the module code that the runtime loads can resolve **different copies of `@antelopejs/interface-database`**. A row seeded in-process with `GetModel(...)` reaches the shared in-memory MongoDB, but the `Schema` or `CROSS_INSTANCE` view of a route may not return it. A signup route once answered `error.invalid_token` for an invite that was in the database. The auth suites that depended on that seeding were always skipped and are gone. HTTP tests cover login, refresh, sessions, and signup: `login-throttle`, `session-revocation`, `two-factor-*`, `password-reset`, and `auth-key-rotation`.
 
-Drive state through the real endpoints (bootstrap the first owner with
-`POST /onboarding/register`, sending the `setupToken` that `SetupTokenModel.ensure(...)` stored, then create and consume invites over HTTP).
-`resetDatabase` cleans the shared mongo through a raw client, which works
-regardless.
+Drive state through the real endpoints:
 
-The runner calls `manager.startAll()` without awaiting it, so tests could begin
-before schemas and the API are ready; `integration/setup.test.ts` adds a
-readiness gate that closes that race.
+1. Bootstrap the first owner with `POST /onboarding/register`, and send the `setupToken` that `SetupTokenModel.ensure(...)` stored.
+2. Create and consume invites over HTTP.
+
+`resetDatabase` cleans the shared MongoDB through a raw client, which works whichever copy a test resolves.
+
+The runner calls `manager.startAll()` without awaiting it, so tests could begin before the schemas and the API are ready. `integration/setup.test.ts` adds a readiness gate that closes that race.
 
 ## Check realtime connections across tabs
 
-`realtime:tabs-check` signs in and opens several tabs in one browser profile. It counts
-the long-lived streams to the dashboard's origin, then times a request from each tab.
-HTTP/1.1 browsers allow at most six connections per host; streams that hold all of
-them leave ordinary requests waiting.
+`realtime:tabs-check` signs in and opens several tabs in one browser profile. It counts the long-lived streams to the dashboard's origin, then times a request from each tab. An HTTP/1.1 browser opens at most six connections per host, and streams that hold all of them leave ordinary requests waiting.
 
 ```bash
 pnpm --dir packages/dms realtime:tabs-check --email <email> --password <password> [--base-url <url>] [--tabs <n>] [--path </page>] [--channel <chrome|msedge>] [--max-streams <n>] [--timeout <ms>] [--legacy-streams <n>]
@@ -156,12 +95,12 @@ pnpm --dir packages/dms realtime:tabs-check --email <email> --password <password
 
 | Flag | Meaning | Default |
 | --- | --- | --- |
-| `--email` | Sign-in email | `DMS_CHECK_EMAIL`; required if unset |
-| `--password` | Sign-in password | `DMS_CHECK_PASSWORD`; required if unset |
+| `--email` | Sign-in email | `DMS_CHECK_EMAIL`. Required if unset |
+| `--password` | Sign-in password | `DMS_CHECK_PASSWORD`. Required if unset |
 | `--base-url` | DMS frontend URL | `http://localhost:3001` |
 | `--tabs` | Tabs in the shared profile | `8` |
 | `--path` | Page to open in each tab | `/` |
 | `--channel` | Browser channel | `chrome` |
-| `--max-streams` | Maximum shared long-lived streams | `2`: realtime and the development reload stream |
+| `--max-streams` | Maximum shared long-lived streams | `2`, for realtime and the development reload stream |
 | `--timeout` | Per-tab request deadline in milliseconds | `5000` |
-| `--legacy-streams` | Extra connection streams per tab to demonstrate the check failing | `0` |
+| `--legacy-streams` | Extra connection streams per tab, to show the check failing | `0` |
