@@ -712,15 +712,15 @@
         "caption": "Journal d'audit",
         "columns": {
           "at": "Quand",
-          "actor": "Par",
-          "actor_kind": "Type",
+          "actor": "Membre",
+          "actor_kind": "Par",
           "action": "Action",
           "action_id": "Action de l'agent",
           "outcome": "Issue",
           "table": "Table",
           "record": "Enregistrement",
-          "changed_fields": "Champs modifiés",
-          "surface": "Depuis",
+          "changed_fields": "Champs",
+          "surface": "Source",
           "client": "Client",
           "ip": "Adresse IP",
           "actor_id": "ID du membre"
@@ -735,9 +735,10 @@
         "details": {
           "open": "Détails",
           "title": "Activité",
-          "row_title": "Enregistrement {recordId}",
-          "open_record": "Ouvrir l'enregistrement",
+                    "open_record": "Ouvrir l'enregistrement",
           "changes": "Champs modifiés",
+          "deleted_values": "Valeurs à la suppression",
+          "secret": "Jamais enregistré : ce champ contient un secret.",
           "no_changes": "Cette modification ne nomme aucun champ.",
           "values_not_recorded": "Ce tableau enregistre les champs modifiés, pas leurs valeurs."
         },
@@ -747,11 +748,11 @@
           "system": "Système"
         },
         "action": {
-          "create": "Création",
-          "update": "Modification",
-          "delete": "Suppression",
-          "archive": "Archivage",
-          "restore": "Restauration",
+          "create": "Créé",
+          "update": "Modifié",
+          "delete": "Supprimé",
+          "archive": "Archivé",
+          "restore": "Restauré",
           "action": "Action d'agent"
         },
         "outcome": {

@@ -18,7 +18,18 @@ import {
 import { escapeRegex } from "./notification-feed-filter";
 
 const AT_INDEX = "at";
-const TEXT_FIELDS = ["table", "recordId", "actorId"] as const;
+/** A text filter of an audit query. */
+type AuditTextFilterKey = keyof Pick<
+  AuditEventQuery,
+  "table" | "recordId" | "actorId" | "actorName"
+>;
+
+const TEXT_FILTERS: AuditTextFilterKey[] = [
+  "table",
+  "recordId",
+  "actorId",
+  "actorName",
+];
 const EPOCH = new Date(0);
 const END_OF_TIME = new Date(8_640_000_000_000_000);
 const NEXT_MILLISECOND = 1;
@@ -62,6 +73,8 @@ function storedEventOf(row: AuditEventRow, tenantId: string): StoredAuditEvent {
   };
   if (row.before) event.before = row.before;
   if (row.after) event.after = row.after;
+  if (row.valueKinds) event.valueKinds = row.valueKinds;
+  if (row.recordLabel !== undefined) event.recordLabel = row.recordLabel;
   if (row.page) event.page = row.page;
   if (row.actionId) event.actionId = row.actionId;
   if (row.outcome) event.outcome = row.outcome;
@@ -82,6 +95,8 @@ function rowOf(event: AuditEvent, now: Date): Partial<AuditEventRow> {
   };
   if (event.before) row.before = event.before;
   if (event.after) row.after = event.after;
+  if (event.valueKinds) row.valueKinds = event.valueKinds;
+  if (event.recordLabel !== undefined) row.recordLabel = event.recordLabel;
   if (event.page) row.page = event.page;
   if (event.actionId) row.actionId = event.actionId;
   if (event.outcome) row.outcome = event.outcome;
@@ -138,12 +153,13 @@ export class AuditEventModel extends BasicDataModel(
 
   private matching(query: AuditEventQuery) {
     let rows = this.source(query);
-    for (const field of TEXT_FIELDS) {
-      const filter = query[field];
+    for (const key of TEXT_FILTERS) {
+      const filter = query[key];
       if (filter === undefined) continue;
       const { mode, value } = textMatchOf(filter);
       rows = rows.filter((row) => {
-        const stored = row.key(field);
+        const stored =
+          key === "actorName" ? row.key("actor").key("name") : row.key(key);
         switch (mode) {
           case "is":
             return stored.eq(value);
@@ -154,6 +170,22 @@ export class AuditEventModel extends BasicDataModel(
           case "not_contains":
             return stored.downcase().match(containsPattern(value)).not();
         }
+      });
+    }
+    const { action, actorKind } = query;
+    if (action) {
+      rows = rows.filter((row) =>
+        action.mode === "is"
+          ? row.key("action").eq(action.value)
+          : row.key("action").ne(action.value),
+      );
+    }
+    if (actorKind) {
+      rows = rows.filter((row) => {
+        const kind = row.key("actor").key("kind");
+        return actorKind.mode === "is"
+          ? kind.eq(actorKind.value)
+          : kind.ne(actorKind.value);
       });
     }
     return rows;

@@ -1,15 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { isString } from "#dms-core/app/utils/type-check";
-
-type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
-
-interface AuditEventChange {
-  field: string;
-  before?: JsonValue;
-  after?: JsonValue;
-}
+import { type AuditEventChange, auditValueLines } from "./auditValueLines";
 
 /** The audit log's row an audit event drawer shows. */
 interface AuditEventRow {
@@ -27,7 +18,6 @@ interface AuditEventRow {
   ip?: string;
   at?: string;
   changes?: AuditEventChange[];
-  hasValues?: boolean;
 }
 
 const props = defineProps<{ rowData?: AuditEventRow }>();
@@ -38,7 +28,26 @@ const { processI18n } = useTranslation();
 const TEXTS = "page.settings.audit_log";
 
 const row = computed<AuditEventRow>(() => props.rowData ?? {});
-const changes = computed(() => row.value.changes ?? []);
+const changes = computed(() =>
+  (row.value.changes ?? []).map((change) => ({
+    ...change,
+    lines: auditValueLines(change, locale.value),
+  })),
+);
+const heading = computed(() =>
+  t(
+    row.value.action === "delete"
+      ? `${TEXTS}.details.deleted_values`
+      : `${TEXTS}.details.changes`,
+  ),
+);
+const valuesNotRecorded = computed(
+  () =>
+    changes.value.length > 0 &&
+    changes.value.every(
+      (change) => change.lines.length === 0 && change.kind !== "secret",
+    ),
+);
 
 const when = computed(() => {
   const at = row.value.at;
@@ -81,15 +90,6 @@ const facts = computed(() =>
     { label: t(`${TEXTS}.columns.record`), value: row.value.recordId ?? "" },
   ].filter((fact) => fact.value !== ""),
 );
-
-function written(value: JsonValue | undefined): string {
-  if (value === undefined || value === null || value === "") return "—";
-  return isString(value) ? value : JSON.stringify(value);
-}
-
-function hasValues(change: AuditEventChange): boolean {
-  return change.before !== undefined || change.after !== undefined;
-}
 </script>
 
 <template>
@@ -129,8 +129,8 @@ function hasValues(change: AuditEventChange): boolean {
     </dl>
 
     <section class="flex flex-col gap-2">
-      <h3 class="text-highlighted text-sm font-semibold">
-        {{ t(`${TEXTS}.details.changes`) }}
+      <h3 class="text-highlighted text-sm font-semibold" data-audit-heading>
+        {{ heading }}
       </h3>
       <p v-if="changes.length === 0" class="text-muted text-sm">
         {{ t(`${TEXTS}.details.no_changes`) }}
@@ -146,23 +146,53 @@ function hasValues(change: AuditEventChange): boolean {
             {{ change.field }}
           </div>
           <div
-            v-if="hasValues(change)"
+            v-for="line in change.lines"
+            :key="line.language ?? ''"
             class="mt-1 flex flex-wrap items-center gap-2"
+            data-audit-line
           >
-            <span class="text-muted break-all line-through" data-audit-before>
-              {{ written(change.before) }}
+            <span
+              v-if="line.language"
+              class="text-dimmed font-mono text-xs uppercase"
+              data-audit-language
+            >
+              {{ line.language }}
             </span>
-            <UIcon name="i-ph-arrow-right" class="text-dimmed size-3.5" />
-            <span class="text-default break-all" data-audit-after>
-              {{ written(change.after) }}
+            <span
+              v-if="line.before !== undefined"
+              class="break-all"
+              :class="
+                line.after === undefined
+                  ? 'text-default'
+                  : 'text-muted line-through'
+              "
+              data-audit-before
+            >
+              {{ line.before }}
+            </span>
+            <UIcon
+              v-if="line.before !== undefined && line.after !== undefined"
+              name="i-ph-arrow-right"
+              class="text-dimmed size-3.5"
+            />
+            <span
+              v-if="line.after !== undefined"
+              class="text-default break-all"
+              data-audit-after
+            >
+              {{ line.after }}
             </span>
           </div>
+          <p
+            v-if="change.kind === 'secret'"
+            class="text-dimmed mt-1 text-xs"
+            data-audit-secret
+          >
+            {{ t(`${TEXTS}.details.secret`) }}
+          </p>
         </li>
       </ul>
-      <p
-        v-if="changes.length > 0 && !row.hasValues"
-        class="text-dimmed text-xs"
-      >
+      <p v-if="valuesNotRecorded" class="text-dimmed text-xs">
         {{ t(`${TEXTS}.details.values_not_recorded`) }}
       </p>
     </section>

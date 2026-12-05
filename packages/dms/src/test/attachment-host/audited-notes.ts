@@ -28,6 +28,7 @@ import {
 } from "@antelopejs/interface-dms/page";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import {
+  ArchiveField,
   Column,
   TableView,
   TableViewRoutes,
@@ -48,6 +49,8 @@ export class AuditedNote extends Table.with(
   @Field("string")
   declare secretNote?: string;
   @Field("string") declare status?: string;
+  @Field("date") declare due?: Date;
+  @Field("boolean") declare isArchived?: boolean;
 }
 
 class AuditedNoteModel extends BasicDataModel(
@@ -86,6 +89,13 @@ export class AuditedNoteController extends DataController(
   @Column({ name: "Status", type: new DefaultDataTypes.StringType() })
   @Access(AccessMode.ReadWrite)
   declare status: string;
+
+  @Column({ name: "Due", type: new DefaultDataTypes.DateType() })
+  @Access(AccessMode.ReadWrite)
+  declare due: string;
+
+  @ArchiveField()
+  declare isArchived: boolean;
 }
 
 @RegisterPage()
@@ -94,7 +104,15 @@ export class AuditedNotesPage extends RootPageController("audited-notes", {
 }) {
   static content = TableView(AuditedNoteController, {
     realtime: false,
-    rowActions: { add: true, edit: true, delete: true },
+    labelKey: "title",
+    archiveMode: true,
+    rowActions: {
+      add: true,
+      edit: true,
+      delete: true,
+      archive: true,
+      restore: true,
+    },
     audit: { fields: "all" },
   });
 }

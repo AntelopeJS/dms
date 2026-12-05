@@ -712,15 +712,15 @@
         "caption": "Audit log",
         "columns": {
           "at": "When",
-          "actor": "By",
-          "actor_kind": "Kind",
+          "actor": "Member",
+          "actor_kind": "By",
           "action": "Action",
           "action_id": "Agent action",
           "outcome": "Outcome",
           "table": "Table",
           "record": "Record",
-          "changed_fields": "Changed fields",
-          "surface": "From",
+          "changed_fields": "Fields",
+          "surface": "Source",
           "client": "Client",
           "ip": "IP address",
           "actor_id": "Member ID"
@@ -735,9 +735,10 @@
         "details": {
           "open": "Details",
           "title": "Activity",
-          "row_title": "Record {recordId}",
-          "open_record": "Open the record",
+                    "open_record": "Open the record",
           "changes": "Changed fields",
+          "deleted_values": "Values at deletion",
+          "secret": "Never recorded: this field holds a secret.",
           "no_changes": "This change names no field.",
           "values_not_recorded": "This table records which fields changed, not their values."
         },

@@ -189,6 +189,7 @@ describe("[integration] record audit trail", () => {
       const [, event] = await waitForEvents(id, 2);
       expect(event.action).to.equal("archive");
       expect(event.changedFields).to.deep.equal(["isArchived"]);
+      expect(event.before).to.equal(undefined);
       expect(event.actor.id).to.equal(ownerId);
     }
 
