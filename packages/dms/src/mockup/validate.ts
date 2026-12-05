@@ -13,7 +13,7 @@ import type {
   MockupNode,
   MockupWarning,
 } from "./model";
-import { jsonObjectSchema, jsonSchema } from "./model";
+import { jsonObjectSchema, jsonSchema, specValueAt } from "./model";
 import { unknownKeyWarnings } from "./unknown-keys";
 import { invalidValueText, userText, zodIssueText } from "./warning-text";
 
@@ -442,7 +442,11 @@ export function validateBlockOptions(
       path: `${pointer}${issue.pointer}`,
       message: issue.message,
       ...(issue.zodIssue
-        ? zodIssueText(issue.zodIssue, `${pointer}${issue.pointer}`)
+        ? zodIssueText(
+            issue.zodIssue,
+            `${pointer}${issue.pointer}`,
+            specValueAt(input, issue.pointer) === undefined,
+          )
         : invalidValueText(`${pointer}${issue.pointer}`)),
     })),
   );
