@@ -47,6 +47,7 @@ export interface TableViewSourceColumn extends Pick<
   | "cellWrap"
   | "size"
   | "display"
+  | "ai"
 > {
   /** The rows can be sorted on it (by the route, or by the browser). */
   sortable?: boolean;
@@ -218,6 +219,7 @@ function serializeSourceColumns(
       size: column.size,
       display: serializeColumnDisplay(column.display),
       readonlyBehavior: ReadonlyBehaviorType.default,
+      ...(column.ai === false && { ai: false }),
     }));
 }
 

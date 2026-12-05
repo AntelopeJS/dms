@@ -75,6 +75,7 @@ export function buildTableConfig(
           accessMode: meta.mode,
           readonlyBehavior:
             options.readonlyBehavior ?? ReadonlyBehaviorType.default,
+          ...(options.ai === false && { ai: false }),
         };
       }),
   };
