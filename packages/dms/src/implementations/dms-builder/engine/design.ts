@@ -139,10 +139,12 @@ export function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   };
 }
 
-/** The project's `design/` compiled over the DMS default, or undefined when it does not compile. */
-export function compileProjectDesign(): CompiledDesign | undefined {
+/** The design system in `directory`, `design/` unless given, compiled over the DMS default, or undefined when it does not compile. */
+export function compileProjectDesign(
+  directory: string = designDirectory(),
+): CompiledDesign | undefined {
   const compiled = compileOver(dmsDefaultDesign(), () =>
-    readDesign(readDesignFiles().directory),
+    readDesign(readDesignFiles(directory).directory),
   );
   return isCompiled(compiled) ? compiled : undefined;
 }
