@@ -11,12 +11,13 @@ import { canChoosePid, chooseNextPid } from "./helpers/pids.mjs";
 import { hasProc, isRunning, startTimeOf } from "./identity.mjs";
 import {
   descendantsOf,
-  freePort,
   killRecorded,
   listenersOf,
   startDetached,
   stopRecorded,
+  restartablePort,
 } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 
 const SLOW_STOP_MS = 5_000;
 const POLL_MS = 20;
@@ -116,7 +117,10 @@ await test(
       "the listeners of a port and the descendants of a process are read from /proc",
   },
   async (t) => {
-    const ports = [await freePort(), await freePort()];
+    const ports = [
+      await restartablePort(reservedPorts({})),
+      await restartablePort(reservedPorts({})),
+    ];
     const leader = await startTree(t, ports);
     const started = Date.now();
     const lines = await killRecorded([leader]);
