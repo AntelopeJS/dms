@@ -1,7 +1,7 @@
 import { Context, Get, type RequestContext } from "@antelopejs/interface-api";
 import {
+  AUDIT_EVENT_COUNT_LIMIT,
   ListAuditEvents,
-  type StoredAuditEvent,
 } from "@antelopejs/interface-dms/audit-trail";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
@@ -17,45 +17,35 @@ import {
   workspaceSettingsCategory,
 } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
+import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { auditLogFiltersOf, NO_EVENTS } from "./audit-log-filters";
+import {
+  AUDIT_LOG_TEXTS,
+  type AuditLogRow,
+  auditLogRowOf,
+} from "./audit-log-rows";
 
-const TEXTS = "$page.settings.audit_log";
+const TEXTS = AUDIT_LOG_TEXTS;
 const AUDIT_LOG_PATH = "/settings/workspace/audit";
 const EVENTS_URL = pageRoutePath(AUDIT_LOG_PATH, "/events");
 const AUDIT_LOG_ORDER = 4;
 const PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 
-/** One audit event as a row of the audit log. */
-interface AuditLogRow {
-  _id: string;
-  at: string;
-  table: string;
-  recordId: string;
-  action: string;
-  changedFields: string;
-  actorId: string;
-  actor: string;
-  actorKind: string;
-  surface: string;
-  client: string;
-  ip: string;
-}
+type Tone = NonNullable<
+  DefaultDisplays.StatusPillDisplayOptions["tones"]
+>[string];
 
-function rowOf(event: StoredAuditEvent): AuditLogRow {
+/** A badge column: each value labelled by its own i18n key, in its own tone. */
+function badgeColumn(group: string, tones: Record<string, Tone>) {
   return {
-    _id: event.id,
-    at: event.at.toISOString(),
-    table: event.table,
-    recordId: event.recordId,
-    action: event.action,
-    changedFields: event.changedFields.join(", "),
-    actorId: event.actor.id,
-    actor: event.actor.name,
-    actorKind: event.actor.kind,
-    surface: event.origin.surface,
-    client: event.origin.client ?? "",
-    ip: event.origin.ip ?? "",
+    type: new DefaultDataTypes.SelectType({
+      items: Object.keys(tones).map((value) => ({
+        value,
+        label: `${TEXTS}.${group}.${value}`,
+      })),
+    }),
+    display: new DefaultDisplays.StatusPillDisplay({ tones }),
   };
 }
 
@@ -78,57 +68,103 @@ export class AuditLogSettingsController extends PageController("audit", {
   icon: "i-ph-clipboard-text",
   order: AUDIT_LOG_ORDER,
   description: "$page.settings.description.audit_log",
+  permission: { description: `${AUDIT_LOG_TEXTS}.permission_description` },
 }) {
   static events = TableView.fromSource({
     caption: `${TEXTS}.caption`,
     fetchUrl: EVENTS_URL,
     capabilities: { paginate: true, filter: true },
     pageSize: PAGE_SIZE,
+    emptyStates: {
+      firstRun: {
+        title: `${TEXTS}.empty.title`,
+        description: `${TEXTS}.empty.description`,
+        icon: "i-ph-clipboard-text",
+      },
+    },
+    rowActions: {
+      custom: [
+        {
+          label: `${TEXTS}.details.open`,
+          icon: "i-ph-sidebar-simple",
+          isDefault: true,
+          target: {
+            type: "drawer",
+            direction: "right",
+            component: CustomComponent("DmsAuditEventDrawer"),
+            title: `${TEXTS}.details.title`,
+            rowTitle: `${TEXTS}.details.row_title`,
+          },
+        },
+      ],
+    },
     columns: {
       at: {
         name: `${TEXTS}.columns.at`,
         type: new DefaultDataTypes.DateType(),
+        display: new DefaultDisplays.TwoLineDisplay({ primaryField: "when" }),
         filterable: true,
         order: 1,
       },
       actor: {
         name: `${TEXTS}.columns.actor`,
         type: new DefaultDataTypes.StringType(),
+        display: new DefaultDisplays.TwoLineDisplay({
+          primaryField: "actor",
+          subField: "client",
+        }),
         order: 2,
       },
       actorKind: {
         name: `${TEXTS}.columns.actor_kind`,
-        type: new DefaultDataTypes.StringType(),
+        ...badgeColumn("kind", {
+          user: "neutral",
+          agent: "info",
+          system: "secondary",
+        }),
         order: 3,
       },
       action: {
         name: `${TEXTS}.columns.action`,
-        type: new DefaultDataTypes.StringType(),
+        ...badgeColumn("action", {
+          create: "success",
+          update: "info",
+          delete: "error",
+          archive: "warning",
+          restore: "secondary",
+        }),
         order: 4,
+      },
+      changedFields: {
+        name: `${TEXTS}.columns.changed_fields`,
+        type: new DefaultDataTypes.StringType(),
+        cellWrap: true,
+        order: 5,
       },
       table: {
         name: `${TEXTS}.columns.table`,
         type: new DefaultDataTypes.StringType(),
-        display: new DefaultDisplays.MonoDisplay(),
+        display: new DefaultDisplays.TwoLineDisplay({
+          primaryField: "tableTitle",
+        }),
         filterable: true,
-        order: 5,
+        order: 6,
       },
       recordId: {
         name: `${TEXTS}.columns.record`,
         type: new DefaultDataTypes.StringType(),
         display: new DefaultDisplays.MonoDisplay({ copy: true }),
         filterable: true,
-        order: 6,
-      },
-      changedFields: {
-        name: `${TEXTS}.columns.changed_fields`,
-        type: new DefaultDataTypes.StringType(),
-        cellWrap: true,
         order: 7,
       },
       surface: {
         name: `${TEXTS}.columns.surface`,
-        type: new DefaultDataTypes.StringType(),
+        ...badgeColumn("surface", {
+          dashboard: "neutral",
+          mcp: "info",
+          automation: "secondary",
+          cron: "secondary",
+        }),
         order: 8,
       },
       client: {
@@ -167,11 +203,11 @@ export class AuditLogSettingsController extends PageController("audit", {
     const page = await ListAuditEvents({
       tenantId: getRequestTenantId(ctx),
       ...filters,
-      offset: boundedNumber(query.get("offset"), 0, Number.MAX_SAFE_INTEGER),
+      offset: boundedNumber(query.get("offset"), 0, AUDIT_EVENT_COUNT_LIMIT),
       limit:
         boundedNumber(query.get("limit"), PAGE_SIZE, MAX_PAGE_SIZE) ||
         PAGE_SIZE,
     });
-    return { results: page.events.map(rowOf), total: page.total };
+    return { results: page.events.map(auditLogRowOf), total: page.total };
   }
 }

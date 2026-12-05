@@ -720,6 +720,40 @@
           "client": "Client",
           "ip": "IP address",
           "actor_id": "Member ID"
+        },
+        "when": "{at}",
+        "erased_member": "Deleted member",
+        "permission_description": "Shows the activity of every table in the workspace, including tables this role cannot open: who changed which record, when and from where.",
+        "empty": {
+          "title": "No activity recorded yet",
+          "description": "Every change made in a table, by a member or their agent, appears here."
+        },
+        "details": {
+          "open": "Details",
+          "title": "Activity",
+          "row_title": "Record {recordId}",
+          "open_record": "Open the record",
+          "changes": "Changed fields",
+          "no_changes": "This change names no field.",
+          "values_not_recorded": "This table records which fields changed, not their values."
+        },
+        "kind": {
+          "user": "Member",
+          "agent": "Agent",
+          "system": "System"
+        },
+        "action": {
+          "create": "Created",
+          "update": "Updated",
+          "delete": "Deleted",
+          "archive": "Archived",
+          "restore": "Restored"
+        },
+        "surface": {
+          "dashboard": "Dashboard",
+          "mcp": "AI agent (MCP)",
+          "automation": "Automation",
+          "cron": "Scheduled job"
         }
       }
     },
