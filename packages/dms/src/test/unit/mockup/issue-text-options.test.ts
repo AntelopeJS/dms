@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RegisterBlockType } from "@antelopejs/interface-dms/base/block-types";
 import { expect } from "chai";
-import type { JsonObject } from "../../../mockup/model";
+import type { JsonObject } from "../../../mockup";
 import { compiled, spec } from "../../helpers/mockup-issues";
 
 describe("[unit] mockup issue text: an option the block's schema refuses", () => {
