@@ -317,6 +317,88 @@
         }
       },
       "$description": "The v2 cool slate: its steps are the surfaces, borders and text colors of both themes."
+    },
+    "media-overlay": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000"
+      },
+      "$description": "Content over a photo or a video, dark in light and in dark since a picture is. Write it with an opacity: bg-media-overlay/60, from-media-overlay/75. dms.scrim and dms.scrim-strong are it at 60 % and 80 %.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "on-media-overlay": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Text and icons on color.media-overlay: text-on-media-overlay. dms.on-scrim is this color.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      }
+    },
+    "data": {
+      "$description": "The data palette as classes: eight categorical colors for channels, series, segments and tiers, each the dms.data step of the same number, so it follows the theme: bg-data-3, bg-data-3/12, text-data-3, fill-data-3.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      },
+      "1": {
+        "$value": "{dms.data.1}"
+      },
+      "2": {
+        "$value": "{dms.data.2}"
+      },
+      "3": {
+        "$value": "{dms.data.3}"
+      },
+      "4": {
+        "$value": "{dms.data.4}"
+      },
+      "5": {
+        "$value": "{dms.data.5}"
+      },
+      "6": {
+        "$value": "{dms.data.6}"
+      },
+      "7": {
+        "$value": "{dms.data.7}"
+      },
+      "8": {
+        "$value": "{dms.data.8}"
+      }
+    },
+    "brand": {
+      "$description": "Third-party marks, shown in their owner's color, which no theme role repaints. A project adds another mark as color.brand.<name> in its own design/ base tokens. The application's own brand is not here: it is the brand of theme.json and the primary role.",
+      "$extensions": {
+        "com.antelopejs.dms": {
+          "public": true
+        }
+      },
+      "claude": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.851, 0.4667, 0.3412],
+          "hex": "#d97757"
+        },
+        "$description": "Claude: text-brand-claude, bg-brand-claude/12."
+      },
+      "openai": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0627, 0.6392, 0.498],
+          "hex": "#10a37f"
+        },
+        "$description": "OpenAI: text-brand-openai, bg-brand-openai/12."
+      }
     }
   },
   "dms": {
@@ -352,11 +434,7 @@
     },
     "on-scrim": {
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [1.0, 1.0, 1.0],
-        "hex": "#ffffff"
-      },
+      "$value": "{color.on-media-overlay}",
       "$description": "Text and icons on dms.scrim and dms.scrim-strong.",
       "$extensions": {
         "com.antelopejs.dms": {

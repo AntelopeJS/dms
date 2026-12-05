@@ -7,7 +7,8 @@ import {
   resolveDesign,
 } from "../dist/index.js";
 import { wcagContrast } from "./helpers/contrast.mjs";
-import { blockOf } from "./helpers/designs.mjs";
+import { contextValues } from "./helpers/cascade.mjs";
+import { blockOf, srgb, tokensDesign } from "./helpers/designs.mjs";
 
 const STEPS = [
   "50",
@@ -53,6 +54,11 @@ const TAILWIND_PALETTES = [
 ];
 
 const PUBLIC_CONTRACT = [
+  "--color-brand-claude",
+  "--color-brand-openai",
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-data-${slot}`),
+  "--color-media-overlay",
+  "--color-on-media-overlay",
   "--dms-accent",
   "--dms-accent-fill",
   "--dms-accent-fill-hover",
@@ -94,6 +100,10 @@ const PUBLIC_CONTRACT = [
   "--radius-sm",
   "--radius-xl",
   "--radius-xs",
+  "--shadow-edge",
+  "--shadow-edge-end",
+  "--shadow-glow",
+  "--shadow-halo",
   "--shadow-lg",
   "--shadow-md",
   "--shadow-sm",
@@ -135,7 +145,7 @@ const compiledDefault = () => {
   return { dms, compiled: compileDesign(dms.sources, dms) };
 };
 
-await test("the DMS default holds every Tailwind 4.3.5 palette with its eleven steps 50 to 950 in OKLCH, Tailwind's neutral as Nuxt UI's old-neutral, leaves them out of its CSS since Tailwind and Nuxt UI declare them, and gives every step in sRGB to the resolved values, where each DMS formula then reduces to a value; a default missing a palette or a step, or one that writes them twice, fails it", () => {
+await test("the DMS default holds every Tailwind 4.3.5 palette with its eleven steps 50 to 950 in OKLCH, Tailwind's neutral as Nuxt UI's old-neutral, leaves them out of its CSS since Tailwind and Nuxt UI declare them, and gives every step in sRGB to the resolved values, where each DMS formula then reduces to a value, except a mix of currentColor, which only the element that paints it can read; a default missing a palette or a step, or one that writes them twice, fails it", () => {
   const { dms, compiled } = compiledDefault();
   const mirrored = [...resolveDesign(dms.sources, DEFAULT_INPUT)].filter(
     ([path, token]) =>
@@ -169,9 +179,13 @@ await test("the DMS default holds every Tailwind 4.3.5 palette with its eleven s
   };
   for (const theme of /** @type {const} */ (["light", "dark"])) {
     assert.deepEqual(
-      Object.keys(formulasOf[theme]).filter(
-        (variable) => compiled.resolved[theme][variable] === undefined,
-      ),
+      Object.entries(formulasOf[theme])
+        .filter(
+          ([variable, formula]) =>
+            compiled.resolved[theme][variable] === undefined &&
+            !/color-mix\([^)]*currentColor/u.test(formula),
+        )
+        .map(([variable]) => variable),
       [],
       theme,
     );
@@ -304,5 +318,151 @@ await test("the public contract of the DMS default is these variables, generated
   );
   for (const variable of compiled.publicVariables) {
     assert.ok(variable.description, `${variable.name} has a description`);
+  }
+});
+
+await test("--shadow-halo and --shadow-glow read currentColor, the same in light, in dark and on a .dark part of the page, and the accent glow they replace is gone; a halo or glow with a fixed color, one that differs per theme, or the old accent --shadow-glow fails it", () => {
+  const { css, resolved } = compiledDefault().compiled;
+  const halo = "0 0 0 3px color-mix(in srgb, currentColor 15%, transparent)";
+  const glow = "0 0 6px currentColor";
+  assert.deepEqual(
+    [...new Set(Object.values(contextValues(css, "--shadow-halo")))],
+    [halo],
+  );
+  assert.deepEqual(
+    [...new Set(Object.values(contextValues(css, "--shadow-glow")))],
+    [glow],
+  );
+  assert.equal(resolved.light["--shadow-glow"], glow);
+  assert.equal(resolved.dark["--shadow-glow"], glow);
+  assert.equal(css.includes("--dms-accent) 30%"), false);
+  assert.equal(css.includes("--dms-accent) 35%"), false);
+  assert.equal(css.match(/--shadow-glow:/gu)?.length, 1);
+});
+
+await test("--shadow-edge casts 2px toward the end and --shadow-edge-end casts the same edge toward the start, in the ink of the DMS at 6 % in light and black at 40 % in dark, on every context a theme reaches; an edge pair that does not mirror, or a dark edge that stays the light shade, fails it", (t) => {
+  const { css, resolved } = compiledDefault().compiled;
+  const values = {
+    light: "rgb(11 17 20 / 0.06)",
+    dark: "rgb(0 0 0 / 0.4)",
+  };
+  const start = contextValues(css, "--shadow-edge");
+  const end = contextValues(css, "--shadow-edge-end");
+  for (const theme of /** @type {const} */ (["light", "dark"])) {
+    assert.equal(start[theme], `2px 0px 0px 0px ${values[theme]}`);
+    assert.equal(end[theme], `-2px 0px 0px 0px ${values[theme]}`);
+  }
+  assert.equal(
+    end["a .dark part of a light page"],
+    `-2px 0px 0px 0px ${values.dark}`,
+  );
+  assert.equal(
+    resolved.light["--shadow-edge-end"],
+    "-2px 0px 0px 0px rgba(11, 17, 20, 0.06)",
+  );
+  assert.equal(
+    resolved.dark["--shadow-edge"],
+    "2px 0px 0px 0px rgba(0, 0, 0, 0.4)",
+  );
+  for (const theme of /** @type {const} */ (["light", "dark"])) {
+    const [, red, green, blue, alpha] =
+      /^[\d-]+px \d+px \d+px \d+px rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/u.exec(
+        resolved[theme]["--shadow-edge"] ?? "",
+      ) ?? [];
+    const row = resolved[theme]["--ui-bg"] ?? "";
+    const under = [1, 3, 5].map((index) =>
+      parseInt(row.slice(index, index + 2), 16),
+    );
+    const mixed = [red, green, blue].map((channel, index) =>
+      Math.round(
+        Number(channel) * Number(alpha) +
+          (under[index] ?? 0) * (1 - Number(alpha)),
+      ),
+    );
+    const edge = `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+    t.diagnostic(
+      `${theme} edge ${edge} on --ui-bg ${row}: ${wcagContrast(edge, row).toFixed(2)}:1`,
+    );
+    assert.notEqual(edge, row, theme);
+  }
+});
+
+await test("color.media-overlay is black and color.on-media-overlay is white in light and in dark, public, with dms.on-scrim the same color by alias, and dms.scrim and dms.scrim-strong are media-overlay at 60 % and 80 %; a pair that follows the theme, or a scrim that drifts from the overlay, fails it", () => {
+  const { compiled } = compiledDefault();
+  for (const theme of /** @type {const} */ (["light", "dark"])) {
+    const values = compiled.resolved[theme];
+    assert.equal(values["--color-media-overlay"], "#000000", theme);
+    assert.equal(values["--color-on-media-overlay"], "#ffffff", theme);
+    assert.equal(
+      values["--dms-on-scrim"],
+      values["--color-on-media-overlay"],
+      theme,
+    );
+    assert.equal(values["--dms-scrim"], "rgba(0, 0, 0, 0.6)", theme);
+    assert.equal(values["--dms-scrim-strong"], "rgba(0, 0, 0, 0.8)", theme);
+  }
+  const names = new Set(compiled.publicVariables.map(({ name }) => name));
+  assert.ok(names.has("--color-media-overlay"));
+  assert.ok(names.has("--color-on-media-overlay"));
+  assert.ok(
+    wcagContrast("#ffffff", "#000000") >= 4.5,
+    "text-on-media-overlay on bg-media-overlay",
+  );
+});
+
+await test("--color-data-1 to --color-data-8 are the --dms-data-N colors of the theme, in the CSS of each context and in the resolved values, public; an alias that fixes the light value, a slot that points at another number, or one the contract leaves out fails it", () => {
+  const { compiled } = compiledDefault();
+  for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const color = contextValues(compiled.css, `--color-data-${slot}`);
+    const source = contextValues(compiled.css, `--dms-data-${slot}`);
+    assert.deepEqual(color, source, `slot ${slot}`);
+    for (const theme of /** @type {const} */ (["light", "dark"])) {
+      assert.equal(
+        compiled.resolved[theme][`--color-data-${slot}`],
+        compiled.resolved[theme][`--dms-data-${slot}`],
+        `${theme} slot ${slot}`,
+      );
+    }
+  }
+  assert.notEqual(
+    compiled.resolved.light["--color-data-4"],
+    compiled.resolved.dark["--color-data-4"],
+  );
+  assert.equal(compiled.resolved.dark["--color-data-4"], "#d08700");
+});
+
+await test("--color-brand-claude and --color-brand-openai are the owners' colors, the same in light and in dark, public, and a project adds its own color.brand.<name> next to them; a mark that follows the theme, or one the contract leaves out, fails it", () => {
+  const dms = dmsDefaultDesign();
+  const project = tokensDesign({
+    base: {
+      color: {
+        brand: {
+          mistral: {
+            $type: "color",
+            $value: srgb("#fa520f"),
+            $extensions: { "com.antelopejs.dms": { public: true } },
+          },
+        },
+      },
+    },
+  });
+  const compiled = compileDesign([...dms.sources, project], dms);
+  for (const [variable, hex] of [
+    ["--color-brand-claude", "#d97757"],
+    ["--color-brand-openai", "#10a37f"],
+    ["--color-brand-mistral", "#fa520f"],
+  ]) {
+    assert.equal(compiled.resolved.light[variable], hex, variable);
+    assert.equal(compiled.resolved.dark[variable], hex, variable);
+    assert.ok(
+      compiled.publicVariables.some(({ name }) => name === variable),
+      variable,
+    );
+    assert.ok(
+      Object.values(contextValues(compiled.css, variable)).every(
+        (value) => value === hex,
+      ),
+      variable,
+    );
   }
 });
