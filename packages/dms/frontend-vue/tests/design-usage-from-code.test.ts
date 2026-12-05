@@ -15,6 +15,7 @@ import {
 } from "../layers/dms-ui/app/entries/utils/designTuner";
 import {
   type AtomUsage,
+  type MockupAtomUsage,
   mockupSketches,
   parseCodeUsages,
   requestNote,
@@ -29,7 +30,7 @@ const code = (variant: string, line = 1): AtomUsage => ({
   line,
 });
 
-const mockup = (variant: string): AtomUsage => ({
+const mockup = (variant: string): MockupAtomUsage => ({
   kind: "mockup",
   atom: "button",
   variant,
