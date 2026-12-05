@@ -116,13 +116,15 @@ const personalInfoForm = CustomComponent("DmsProfilePersonalInfo")
     icon: "i-ph-identification-card",
   });
 
-/** The 400 a profile that fails its schema answers with: the first issue, prefixed by its field. */
+/** The 400 a profile that fails its schema answers with: a translation key, naming the field of the first issue. */
 function profileRefusal(error: z.ZodError): HTTPResult {
   const [issue] = error.issues;
   const field = issue?.path.join(".");
   return new HTTPResult(
     HTTP_BAD_REQUEST,
-    issue ? (field ? `${field}: ${issue.message}` : issue.message) : "",
+    field
+      ? { message: "$dms.refusals.profile.invalid_field", params: { field } }
+      : "$dms.refusals.profile.invalid",
   );
 }
 
