@@ -1,0 +1,1726 @@
+{
+  "layers/dms-auth/app/build/components/AuthBackLink.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-auth/app/build/components/AuthFormAlert.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-auth/app/build/components/AuthResendCode.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-auth/app/custom-pages/auth/2fa.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-auth/app/custom-pages/auth/accounts.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-auth/app/custom-pages/auth/backup.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-auth/app/custom-pages/auth/login.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-auth/app/custom-pages/auth/signup.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/app.config.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 4
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/DashboardBanners.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/DashboardSidePanel.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/DashboardSidebar.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/GithubStarPrompt.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/LayoutFooter.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/PageHeader.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/PageSkeleton.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/QuickActionsPopover.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/RolePreviewBar.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/SidebarUserMenu.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/StageCard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/layout/UserIdentity.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/notification/NotificationPopover.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleStoreDependencyPicker.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleStoreOperation.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleStoreRequirements.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleStoreTile.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleTile.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/modules/ModuleTileSkeleton.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/members/MemberRolePicker.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/notification/NotificationInboxItem.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/notification/NotificationMatrixCategory.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/notification/NotificationMatrixSubject.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/profile/ProfileAvatar.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/profile/ProfilePersonalInfo.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/profile/ProfileSummaryRow.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/region/RegionFormatPreview.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/region/RegionTimeZoneInput.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RoleEditor.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolePanelHead.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolePermissionArea.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolePermissionLeaf.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolePermissionTree.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolePermissionWarning.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolesList.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/roles/RolesListItem.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/security/SecurityBackupCodesModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/security/SecurityCodeModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/security/SecurityPanelField.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/security/SecuritySessions.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/security/SecurityTotpSetupModal.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/shell/SettingsNav.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/theme/AppearanceOptionTile.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/build/components/pages/settings/theme/ThemePreview.vue": {
+    "dms/no-hard-colour": {
+      "count": 11
+    },
+    "dms/no-off-scale-radius": {
+      "count": 9
+    }
+  },
+  "layers/dms-layout/app/components/AppWidgetsDock.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/components/navigation/CollapsedMenuItem.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/custom-pages/modules-store.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/custom-pages/settings/shortcuts.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/emails/components/index.ts": {
+    "dms/no-hard-colour": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/theme/actions.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 5
+    },
+    "dms/no-off-scale-text": {
+      "count": 9
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-shadow": {
+      "count": 3
+    }
+  },
+  "layers/dms-layout/app/theme/choice-controls.ts": {
+    "dms/no-hard-colour": {
+      "count": 2
+    },
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 8
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/theme/data.ts": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/theme/form-controls.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 7
+    },
+    "dms/no-off-scale-text": {
+      "count": 17
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-layout/app/theme/navigation.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 5
+    },
+    "dms/no-off-scale-text": {
+      "count": 12
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "layers/dms-layout/app/theme/pin-input.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 6
+    }
+  },
+  "layers/dms-layout/app/theme/surfaces.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 11
+    },
+    "dms/no-off-scale-text": {
+      "count": 17
+    },
+    "dms/no-off-scale-typography": {
+      "count": 6
+    }
+  },
+  "layers/dms-onboarding/app/build/components/onboarding/StepMeta.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-onboarding/app/build/components/onboarding/steps/StepPlatform.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-onboarding/app/build/components/onboarding/steps/StepReady.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-onboarding/app/components/onboarding/steps/StepRegister.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/atoms/badge.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 3
+    },
+    "dms/no-off-scale-text": {
+      "count": 7
+    },
+    "dms/no-off-scale-typography": {
+      "count": 5
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/atoms/nuxtUiConfig.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 5
+    },
+    "dms/no-off-scale-text": {
+      "count": 8
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/BlockPreviewSketch.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupBlockCatalog.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupBuiltBy.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupConvertModal.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupDatabaseData.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupDatabaseDiagram.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupDatabaseRelationEdge.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupDatabaseTableNode.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupEditOverlay.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupEditPanel.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupHistoryPanel.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupIndex.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupInspector.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupInspectorField.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupLayers.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupModuleStore.vue": {
+    "dms/no-off-scale-text": {
+      "count": 7
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupOverviewFrameTitle.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupPageInspector.vue": {
+    "dms/no-raw-control": {
+      "count": 4
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupPagesList.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupPinLayer.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupPinTray.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupShortcutsModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupTenantBanner.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupTitle.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupWarningsMenu.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/MockupWorkspaceSwitcher.vue": {
+    "dms/no-hard-colour": {
+      "count": 2
+    },
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 7
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignAdvanced.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignInspector.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignLogo.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignRadiusDensity.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignRoleCard.vue": {
+    "dms/no-hard-colour": {
+      "count": 5
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignRoleRow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignScaleCard.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/DesignSeedField.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentCard.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentLinksList.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentPlaces.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsFocusView.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsInspector.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsOutline.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsQuickJump.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ComponentsSubject.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/CompositionInspector.vue": {
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/OutlineRow.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/ProjectCardBody.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/components/VariantTiles.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerChanged.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerDefaults.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerInherited.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerPad.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerReach.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerSizing.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/block-preview/design-system/tuner/TunerStep.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/blocks/BlockInlineStatus.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/chart/internal/ChartSkeleton.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/containers/drawer/DynamicDrawer.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/containers/modal/DynamicModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/containers/row/RowHeader.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/containers/row/drawerRowHeader.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/form/ChipGroup.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/form/FormEntries.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/form/FormErrorSummary.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/form/FormFieldControl.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/form/FormSectionNav.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/form/UnsavedStatus.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/period/PeriodRangeCalendar.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/permission/PermissionVeil.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/stat/StatCell.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 4
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/CardAvatar.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/CardGridSkeleton.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/CardsDisplay.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/ExpandedRowDetail.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/IdentityCell.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/table-view/LiveHoldBanner.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/table/FiltersRow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 4
+    },
+    "dms/no-raw-control": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/build/components/table/MenuSort.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table/RowSelection.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TableActions.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TableBody.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TablePagination.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 3
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TableRoot.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TableTabs.vue": {
+    "dms/no-hard-colour": {
+      "count": 4
+    },
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/table/TableViews.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/components/table/tableComponentTheme.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 3
+    },
+    "dms/no-off-scale-text": {
+      "count": 8
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/defaultChoiceTypes.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/defaultDateCells.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/defaultIdentityCells.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/defaultLinkTypes.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/metricCells.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/registerFieldTypes.ts": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/composables/data-types/twoLineCell.ts": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/build/composables/form/formLayout.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/mockups/MockupCard.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/mockups/MockupCards.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/mockups/MockupCreateModal.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/codeEditor.ts": {
+    "dms/no-hard-colour": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/dotGrid.ts": {
+    "dms/no-hard-colour": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/eyebrow.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/fieldTrigger.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/navBadge.ts": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/sketch.ts": {
+    "dms/no-hard-colour": {
+      "count": 22
+    }
+  },
+  "layers/dms-ui/app/build/utils/textLink.ts": {
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/tileRow.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/build/utils/tone.ts": {
+    "dms/no-hard-colour": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/activity/ActivityItem.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/banner/NoticeBanner.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/blocks/CodeBlock.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/blocks/LiveToggleBlock.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 9
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/blocks/NavCardGridBlock.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/blocks/PageToolbarBlock.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/components/card/NavCard.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/chart/ChartBlock.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/chart/ChartCard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/components/chart/internal/TrendBadge.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/check-list/CheckList.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/check-list/PasswordRules.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/code-snippet/CodeSnippet.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/confirm/ConfirmModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/components/copy/CopyButton.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/empty-state/EmptyState.vue": {
+    "dms/no-off-scale-text": {
+      "count": 4
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/field-error/FieldError.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/field-row/FieldRow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/flow-canvas/FlowCanvas.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/FormBlock.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/form/components/BooleanCard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/CopyableText.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/DisplayImage.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/ImagePresentation.vue": {
+    "dms/no-hard-colour": {
+      "count": 33
+    },
+    "dms/no-off-scale-text": {
+      "count": 9
+    },
+    "dms/no-raw-control": {
+      "count": 5
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputAddress.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputCascader.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputCode.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputColor.vue": {
+    "dms/no-hard-colour": {
+      "count": 2
+    },
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputImage.vue": {
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputNumber.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputPercentage.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputPhone.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputRepeater.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/InputSecret.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/RepeaterTable.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/form/components/RichText.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/form/components/SegmentedSelect.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/icon-well/IconWell.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 7
+    }
+  },
+  "layers/dms-ui/app/components/key-value-list/KeyValueList.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/kpi/KpiCard.vue": {
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 5
+    }
+  },
+  "layers/dms-ui/app/components/link/AutoLink.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/list-row/ListRow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 6
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/master-detail/MasterDetail.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/meter/MeterBar.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/meter/MeterBlock.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/period/PeriodSelector.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 3
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 4
+    },
+    "dms/no-raw-control": {
+      "count": 5
+    },
+    "dms/no-raw-shadow": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/period/periodSelectorPresentation.ts": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    }
+  },
+  "layers/dms-ui/app/components/record-card/RecordCard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    }
+  },
+  "layers/dms-ui/app/components/save-bar/SaveBar.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/save-bar/SaveStatus.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/section-header/EyebrowLabel.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/components/section-header/SectionHeader.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    }
+  },
+  "layers/dms-ui/app/components/section/SectionPanel.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/segmented/SegmentedControl.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 6
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/status/StatusSummary.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 5
+    },
+    "dms/no-raw-shadow": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/tab/TabBlock.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/table-view/KanbanBoard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 3
+    },
+    "dms/no-off-scale-text": {
+      "count": 6
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "layers/dms-ui/app/components/top-list/TopListCard.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/components/top-list/internal/TopListRow.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "layers/dms-ui/app/composables/chart/useChartTheme.ts": {
+    "dms/no-hard-colour": {
+      "count": 6
+    }
+  }
+}

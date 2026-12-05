@@ -40,7 +40,7 @@ export const STATUS_PILL = tv({
       false: { base: "font-sans" },
     },
     uppercase: {
-      true: { base: "tracking-[0.1em] uppercase" },
+      true: { base: "tracking-widest uppercase" },
     },
     live: {
       true: { dot: "shadow-[0_0_8px_currentColor]" },
