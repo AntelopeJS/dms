@@ -66,6 +66,11 @@ function cssString(text: string): string {
   return `"${escaped}"`;
 }
 
+/** Whether CSS reads the family name as a keyword rather than a font: a generic family or a system font name. */
+export function isKeywordFamily(family: string): boolean {
+  return KEYWORD_FAMILIES.has(family.toLowerCase());
+}
+
 function fontFamily(families: readonly string[]): string {
   return families
     .map(

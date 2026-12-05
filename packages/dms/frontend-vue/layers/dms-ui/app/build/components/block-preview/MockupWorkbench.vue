@@ -49,18 +49,16 @@ const props = defineProps<{
 }>();
 
 const workbench = useMockupWorkbench(props);
-const {
-  mode,
-  editor,
-  hasRequestFailed,
-  history,
-  handoff,
-  showsShortcuts,
-} = workbench;
+const { mode, editor, hasRequestFailed, history, handoff, showsShortcuts } =
+  workbench;
 </script>
 
 <template>
-  <div class="bg-default flex h-dvh flex-col" data-dms-mockup-viewer>
+  <div
+    class="bg-default flex h-dvh flex-col"
+    data-dms-mockup-viewer
+    data-dms-chrome
+  >
     <MockupTopBar :workbench="workbench" />
     <MockupStatusBanners
       :has-save-failed="editor.hasFailed.value"

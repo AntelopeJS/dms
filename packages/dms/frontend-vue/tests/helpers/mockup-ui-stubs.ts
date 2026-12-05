@@ -90,17 +90,20 @@ const USelect: FunctionalComponent<
 USelect.props = ["modelValue", "items"];
 USelect.emits = ["update:modelValue"];
 
-const UModal: FunctionalComponent<{ open?: boolean; title?: string }> = (
-  props,
-  { slots },
-) =>
+/** Stands in for Nuxt UI's modal: its `content` props land on the dialog, as Nuxt UI binds them to the dialog's content element. */
+const UModal: FunctionalComponent<{
+  open?: boolean;
+  title?: string;
+  content?: Record<string, string>;
+}> = (props, { slots }) =>
   props.open
-    ? h("div", { role: "dialog", "aria-label": props.title }, [
-        slots.body?.(),
-        slots.footer?.(),
-      ])
+    ? h(
+        "div",
+        { ...props.content, role: "dialog", "aria-label": props.title },
+        [slots.body?.(), slots.footer?.()],
+      )
     : null;
-UModal.props = ["open", "title"];
+UModal.props = ["open", "title", "content"];
 
 /** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text and the key badges it would show. */
 const UTooltip: FunctionalComponent<{ text?: string; kbds?: string[] }> = (
