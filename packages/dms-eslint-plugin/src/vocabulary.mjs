@@ -171,6 +171,14 @@ export const WHITE_AND_BLACK_TOKENS = {
   text: { white: "inverted", black: "highlighted" },
 };
 
+/**
+ * The halo steps of the DMS default, which `--shadow-halo-<step>` and
+ * `shadow-halo-<step>` name, by width in pixels.
+ *
+ * @type {readonly { name: string, width: number }[]}
+ */
+export const HALO_STEPS = [];
+
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const SHADOW_STEPS = {
   shadow: [

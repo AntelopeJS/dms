@@ -2,6 +2,8 @@ import { RuleTester } from "eslint";
 import dms from "../src/index.mjs";
 import {
   ADD_STEP,
+  HALO_TOKEN,
+  haloName,
   RADIUS,
   SPACING,
   TEXT,
@@ -216,15 +218,41 @@ declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
   ],
   invalid: [
     fails(
-      "a halo names shadow-halo and any other shadow names the shadow variables",
-      '<p style="box-shadow: 0 0 0 3px var(--dms-accent); box-shadow: 0 1px 2px #000" />',
+      "a halo of 3 px or more names the nearest halo token, the larger on a tie, and any other shadow names the shadow variables",
+      '<p style="box-shadow: 0 0 0 3px var(--dms-accent); box-shadow: 0 0 0 4px; box-shadow: 0 0 0 5px; box-shadow: 0 0 0 6px red; box-shadow: 0 0 0 7px; box-shadow: 0 0 0 8px; box-shadow: 0 0 0 12px; box-shadow: 0 1px 2px #000" />',
+      [
+        ...[
+          ["sm", 3, " var(--dms-accent)"],
+          ["base", 4, ""],
+          ["lg", 5, ""],
+          ["lg", 6, " red"],
+          ["xl", 7, ""],
+          ["xl", 8, ""],
+          ["xl", 12, ""],
+        ].map(([step, width, colour]) =>
+          use(
+            `var(--${haloName(step)})`,
+            `box-shadow: 0 0 0 ${width}px${colour}`,
+            HALO_TOKEN(step),
+          ),
+        ),
+        "'box-shadow: 0 1px 2px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo-sm), var(--shadow-halo), var(--shadow-halo-lg), var(--shadow-halo-xl), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card) or var(--dms-shadow-pop).",
+      ],
+    ),
+    fails(
+      "a line or an inset halo keeps the halo token",
+      '<p style="box-shadow: 0 0 0 2px var(--dms-accent); box-shadow: inset 0 0 0 6px red" />',
       [
         use(
           "var(--shadow-halo)",
-          "box-shadow: 0 0 0 3px var(--dms-accent)",
+          "box-shadow: 0 0 0 2px var(--dms-accent)",
           "a halo is the shadow-halo token",
         ),
-        "'box-shadow: 0 1px 2px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card) or var(--dms-shadow-pop).",
+        use(
+          "var(--shadow-halo)",
+          "box-shadow: inset 0 0 0 6px red",
+          "a halo is the shadow-halo token",
+        ),
       ],
     ),
   ],
