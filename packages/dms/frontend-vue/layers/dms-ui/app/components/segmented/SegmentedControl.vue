@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ownValue } from "#dms-core/app/utils/own-value";
-import { computed, ref } from "vue";
+import { type Slot, computed, ref } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { atomMarker } from "../../build/atoms/marker";
@@ -19,6 +19,11 @@ interface SegItem {
   /** Small mono counter after the label. */
   count?: string | number;
   disabled?: boolean;
+}
+
+interface SegmentedSlots {
+  /** Before a segment's icon and label: a status dot or a flag. */
+  leading?: (props: { item: SegItem; active: boolean }) => ReturnType<Slot>;
 }
 
 type SegmentedSize = "xs" | "sm" | "md" | "lg" | "xl";
@@ -121,6 +126,7 @@ const ui = computed(() =>
 );
 
 const model = defineModel<string | number>();
+defineSlots<SegmentedSlots>();
 
 const itemRefs = ref<HTMLButtonElement[]>([]);
 
@@ -222,6 +228,7 @@ function itemUi(item: SegItem, index: number) {
       @click="select(index)"
       @keydown="onKeydown($event, index)"
     >
+      <slot name="leading" :item="item" :active="model === item.value" />
       <UIcon
         v-if="item.icon"
         :name="item.icon"
