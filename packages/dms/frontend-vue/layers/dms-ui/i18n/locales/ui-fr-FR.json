@@ -806,6 +806,7 @@
       "invalid_node": "Un nœud de composition n’a pas été affiché : ce n’est ni un atome ni un texte.",
       "too_many_nodes": "La composition n’a pas été affichée : elle dessine plus de {value} atomes.",
       "too_deep": "La composition n’a pas été affichée : elle imbrique ses atomes sur plus de {value} niveaux.",
+      "invalid_use": "{name} n’a pas été affiché : design/components/{name}.json est absent, ou ce qu’il dessine ici sort du contrat des atomes.",
       "sketch_label": "Sur mesure"
     },
     "mockup": {

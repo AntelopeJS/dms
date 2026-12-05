@@ -99,3 +99,12 @@ export function drawComposition(tree: Json, lookup: ComponentLookup): VNode {
       })
     : drawNode(tree, lookup);
 }
+
+/**
+ * What the page draws for a Composition that uses the named composition
+ * `name` and came without its tree: the definition is missing, or what it
+ * draws with this instance's props is outside the atoms' contract.
+ */
+export function drawUnresolvedUse(name: string): VNode {
+  return h(BlockPreviewIssue, { issue: { key: "invalid_use", name } });
+}

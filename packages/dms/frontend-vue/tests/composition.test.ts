@@ -65,11 +65,14 @@ const UAlert: FunctionalComponent<{ title?: string }> = (props, { attrs }) =>
   h("div", { ...attrs, role: "alert" }, props.title);
 UAlert.props = ["title"];
 
-function compositionPage(tree: Json) {
+function compositionPage(
+  tree: Json,
+  options: { [key: string]: Json } = { tree },
+) {
   const [component] = resolveComponentChildren([
     {
       id: "composition",
-      component: { componentName: "dms-composition", options: { tree } },
+      component: { componentName: "dms-composition", options },
     },
   ]);
   return () =>
@@ -351,13 +354,23 @@ describe("a composition rendered on the server", () => {
 });
 
 describe("the Composition component", () => {
-  it("takes the tree as its one prop (fails when the tree reaches the element as an attribute)", () => {
+  it("takes the tree and the named composition as its props (fails when either reaches the element as an attribute)", () => {
     expect(
       Object.keys(
         z
           .object({ props: z.record(z.string(), z.unknown()) })
           .parse(Composition).props,
       ),
-    ).toEqual(["tree"]);
+    ).toEqual(["tree", "uses"]);
+  });
+
+  it("draws an issue for a named composition the page sent without its tree, and nothing of the name (fails when it draws an empty node or the raw options)", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = await renderToString(
+      appOf(compositionPage(null, { uses: "loyalty-banner" })),
+    );
+
+    expect(issues(host)).toEqual(["dms.block_preview.invalid_use"]);
+    expect(host.querySelector(".dms-card")).toBeNull();
   });
 });
