@@ -4,6 +4,7 @@ import appConfig from "../layers/dms-layout/app/app.config";
 import {
   type DmsDesign,
   designBrandingLogo,
+  designUi,
   designUiColors,
 } from "../layers/dms-layout/app/theme/design";
 
@@ -28,6 +29,7 @@ function design(overrides: Partial<DmsDesign> = {}): DmsDesign {
   return {
     uiColors: DMS_ROLES,
     inputRoles: { assistant: "secondary" },
+    ui: {},
     brand: {},
     preview: false,
     ...overrides,
@@ -126,5 +128,31 @@ describe("branding.logo from the compiled design", () => {
         DMS_LOGO,
       ).alt,
     ).toBe("AntelopeJS DMS");
+  });
+});
+
+describe("ui from the design's atom settings", () => {
+  const dms = {
+    button: {
+      slots: { base: "rounded-md" },
+      defaultVariants: { size: "md" },
+      compoundVariants: [{ color: "primary", class: "dms-own" }],
+    },
+    kbd: { slots: { base: "font-mono" } },
+  };
+  const tuned = { defaultVariants: { variant: "soft" } };
+
+  it("puts the settings' defaults over the DMS's, keeping its slots and compound variants (fails when the design replaces the DMS theme of the key)", () => {
+    expect(designUi(dms, design({ ui: { button: tuned } }))).toEqual({
+      button: {
+        slots: { base: "rounded-md" },
+        defaultVariants: { size: "md", variant: "soft" },
+        compoundVariants: [{ color: "primary", class: "dms-own" }],
+      },
+    });
+  });
+
+  it("touches no key the settings leave alone (fails when every theme is rewritten)", () => {
+    expect(designUi(dms, design())).toEqual({});
   });
 });

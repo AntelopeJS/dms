@@ -1,4 +1,10 @@
 import {
+  atomClassOf,
+  colorMarkers,
+  squareMarker,
+  variantMarkers,
+} from "#dms-ui/app/entries/utils/atoms";
+import {
   BADGE_UI,
   SOLID_FILL_COMPOUNDS,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
@@ -46,6 +52,7 @@ const buttonTheme = {
       "disabled:opacity-50 aria-disabled:opacity-50",
       "disabled:active:scale-100 aria-disabled:active:scale-100",
       "disabled:shadow-none aria-disabled:shadow-none",
+      atomClassOf("button"),
     ].join(" "),
   },
   variants: {
@@ -112,6 +119,9 @@ const buttonTheme = {
       class:
         "h-auto p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
     },
+    ...variantMarkers("base", [...FILLED_VARIANTS, "link"]),
+    ...colorMarkers("base"),
+    squareMarker("base"),
   ],
 };
 

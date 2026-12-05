@@ -65,6 +65,7 @@ Every field is optional. Paths are relative to the folder, written plain, withou
 | `resolver` | The DTCG resolver document that lists the token files. |
 | `roles` | The palette of each Nuxt UI color role: `primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`. A role's palette holds every step from 50 to 950 in light and in dark, since Nuxt UI and the DMS read each one: a missing step is an issue at `roles.<role>`. |
 | `inputRoles` | The role each DMS input role follows, such as `{ "assistant": "secondary" }`. The DMS declares its input roles; a design system only points them at one of the seven roles. |
+| `components` | The settings of the atoms the design system tunes, by atom and scope. See [Atom settings](#atom-settings). |
 
 ```json
 {
@@ -135,6 +136,28 @@ A group's value applies to each token below it, unless a nearer group or the tok
 
 A variable stays public when a later design system sets its value without the flag: a project changes a public value, not the contract. A project's own token joins the contract with `"public": true`.
 
+### Atom settings
+
+`components` tunes a closed list of atoms, each compiled to its Nuxt UI `ui` key. A setting sits under a scope: `*` for every instance, a color role such as `primary`, or a role and a fill such as `primary-solid`. A narrower scope wins over a wider one, and a later design system wins per atom, scope and setting.
+
+| Atom | Scopes | Settings |
+| --- | --- | --- |
+| `button` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`, `ghost`, `link`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
+| `badge` | `*`, a role, a role and a fill (`solid`, `outline`, `soft`, `subtle`) | `padX`, `padY`, `text`, `radius`; `fill` and `color` under `*` |
+| `input` | `*` | `padX`, `padY`, `text`, `radius`; `fill` (`outline`, `soft`, `subtle`, `ghost`, `none`) |
+| `card` | `*` | `radius` |
+
+Each setting takes a step: `padX` and `padY` a Tailwind spacing step (`3` is `calc(var(--spacing) * 3)`, so it follows the density), `text` a Tailwind text size (`xs` to `xl`), and `radius` `none`, `xs` to `2xl` from the radius scale, or `full`. `fill` and `color` are the variant and the color an instance draws when it names none.
+
+```json
+{
+  "components": {
+    "button": { "*": { "radius": "full" }, "neutral-ghost": { "padX": "2" } },
+    "card": { "*": { "radius": "lg" } }
+  }
+}
+```
+
 ## Outputs
 
 `compileDesign(sources, { formulas, onColours, inputRoles, publicFormulas })` returns:
@@ -142,6 +165,8 @@ A variable stays public when a later design system sets its value without the fl
 - `css`: the tokens of the sets in `@layer theme` on `:root, :host`, then one block per context in `@layer dms`: `:root`, `.dark`, `:root.dms-increase-contrast` and `:root.dms-increase-contrast.dark, .dms-increase-contrast .dark`. A token sits in the block of the context that declares it, a formula in its own block, and either again in a later block wherever the cascade would give another value, so a `.dark` set on a part of the page gets its own values. A token another package declares, `declaredBy`, is left out.
 - `uiColors`: the palette of each role, the later source winning, for the Nuxt UI app config.
 - `inputRoles`: the role each input role follows.
+- `ui`: what the atom settings add to the Nuxt UI app config, by key: `defaultVariants` for `fill` and `color`. `css` ends with the rules of the stepped settings in `@layer utilities`. They select the markers every instance carries, which the DMS's own `ui` config puts on Nuxt UI atoms and a DMS atom names in `data-dms-atom`: `dms-atom--<key>`, `dms-atom-color--<role>` for a role's scope, `dms-atom-variant--<role>-<fill>` for a variant's, so a narrower scope weighs more. The shape reaches labelled instances only (`dms-atom-square` keeps an icon-only button square), and a field's inline padding keeps its start when it has a leading icon (`dms-atom-leading`). None of these rules reaches inside an element marked `data-dms-chrome`, the mockup editor.
+- `componentsCss`: the same rules for the editor's design surfaces (`data-dms-design-surface`), which the editor puts in the page for the design it edits, a mockup's draft among them.
 - `resolved`: the value the CSS gives each variable in `light` and in `dark`, at normal contrast, for targets that run no CSS variables, such as e-mails. It holds the tokens, the palette steps of each role as Nuxt UI names them (`--ui-color-primary-400`, the `neutral` role read from the `old-neutral` palette as Nuxt UI reads it), and the formulas no token replaces, once their `var()` references resolve and their `color-mix(in srgb, …)` are computed. A formula that reads a variable no source declares, or mixes in another space, has no value here.
 
   Every color is sRGB, `#rrggbb` or `rgba(r, g, b, a)`: e-mail clients read no other color syntax reliably, and in Gmail an `oklch()` in an inline style drops every inline style of its element. A color of another space gives its `hex` fallback when it has one, or else its CSS Color 4 conversion, clipped to the sRGB gamut.

@@ -15,6 +15,24 @@ export {
   type ColorValue,
 } from "./color";
 export { compileDesign, type CompiledDesign, type CssBlock } from "./compile";
+export {
+  type AtomSettingKey,
+  type AtomSettings,
+  ATOM_MARKERS,
+  type AtomUi,
+  CHROME_ATTRIBUTE,
+  type ComponentAtom,
+  COMPONENT_ATOM_NAMES,
+  COMPONENT_ATOMS,
+  type ComponentAtomName,
+  type ComponentSettings,
+  type ComponentUi,
+  EVERY_INSTANCE,
+  SETTING_STEPS,
+  type SettingsPlacement,
+  type SteppedKey,
+  SURFACE_ATTRIBUTE,
+} from "./components";
 export { parseCssColor } from "./css-color";
 export { dmsDefaultDesign, type DmsDefaultDesign } from "./dms-default";
 export type { DmsLayer, Formulas } from "./formulas";

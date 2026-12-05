@@ -3,7 +3,7 @@ import type { DmsBrandingLogo } from "#dms-core/app/entries/shared/types/app-con
 import { EYEBROW_CLASS } from "#dms-ui/app/entries/utils/eyebrow";
 import { actionsTheme } from "./theme/actions";
 import { dataTheme } from "./theme/data";
-import { designBrandingLogo, designUiColors } from "./theme/design";
+import { designBrandingLogo, designUi, designUiColors } from "./theme/design";
 import { formControlsTheme } from "./theme/form-controls";
 import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
@@ -161,6 +161,11 @@ export default {
     ...navigationTheme,
 
     ...dataTheme,
+
+    ...designUi(
+      { ...actionsTheme, ...formControlsTheme, ...surfacesTheme, ...dataTheme },
+      design,
+    ),
     breadcrumb: {
       slots: {
         list: "gap-1",
