@@ -26,6 +26,10 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
       "a raw control that marks itself as the control of the atom registered for it passes",
       '<div><button data-dms-atom="rowButton" /><label data-dms-atom="dropZone"><input data-dms-atom="dropZone" type="file" /></label><label data-dms-atom="radioRow"><input data-dms-atom="radioRow" type="radio" /></label><table data-dms-atom="gridTable"><tbody /></table></div>',
     ),
+    passes(
+      "a dynamic component that renders no raw control, a component or an element the template cannot see passes",
+      '<div><component :is="\'span\'" /><component :is="link ? DmsLink : \'div\'" /><component :is="\'DmsAutoLink\'" /><component :is="tag" /><component :is="\'button\'" data-dms-atom="rowButton" /></div>',
+    ),
   ],
   invalid: [
     fails(
@@ -68,6 +72,20 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
         control("UFileUpload", "input", DROP_ZONE),
         control("UButton", "button", ROW_BUTTON),
         control("UButton", "button", ROW_BUTTON),
+      ],
+    ),
+    fails(
+      "a dynamic component names the atom of each raw control its is can render: a static is, a string, a template string, each branch of a conditional or a logical expression, and through a TypeScript cast",
+      "<div><component is=\"button\" /><Component :is=\"'textarea'\" /><component :is=\"`select`\" /><component :is=\"external ? 'a' : 'button'\" /><component :is=\"open ? 'span' : 'button'\" /><component :is=\"tag || 'input'\" type=\"checkbox\" /><component :is=\"(open ? 'label' : 'div') as string\" /></div>",
+      [
+        control("UButton", "button", ROW_BUTTON),
+        control("UTextarea", "textarea"),
+        control("USelect", "select"),
+        control("ULink", "a"),
+        control("UButton", "button", ROW_BUTTON),
+        control("UButton", "button", ROW_BUTTON),
+        control("UCheckbox", "input"),
+        control("UFormField", "label", `${DROP_ZONE} or ${RADIO_ROW}`),
       ],
     ),
     {

@@ -343,6 +343,10 @@ vue.run("no-raw-shadow", dms.rules["no-raw-shadow"], {
       "steps, tokens and rings pass",
       '<div class="shadow-sm shadow-(--dms-shadow-pop) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)] shadow-[var(--x)] shadow-[none] ring-2 ring-primary" />',
     ),
+    passes(
+      "a ring under 3 px, an opaque ring, a ring at full alpha, a ring with an offset and a width and a colour in two other states are no halo",
+      '<div><i class="ring-2 ring-primary/50" /><i class="ring-[2.5px] ring-primary/50" /><i class="ring-3 ring-(--ui-bg)" /><i class="ring-3 ring-primary/100" /><i class="ring-4 ring-primary/40 ring-offset-2" /><i class="hover:ring-3 focus:ring-primary/40" /></div>',
+    ),
   ],
   invalid: [
     fails(
@@ -382,6 +386,24 @@ vue.run("no-raw-shadow", dms.rules["no-raw-shadow"], {
           `${variant}${token}`,
           HALO_CLASS(step),
         ),
+      ),
+    ),
+    fails(
+      "a ring of 3 px or more in a translucent colour and with no offset is a halo: it names the nearest halo step on its width class, in that class's variants",
+      '<div><i class="ring-warning/15 ring-3" /><i class="has-[[data-state=open]]:ring-[3px] has-[[data-state=open]]:ring-primary/16" /><i class="ring-5 hover:ring-(--x)/30" /><i class="focus:ring-8 ring-[var(--y)]/[0.2]" /></div>',
+      [
+        ["sm", "ring-3", "ring-warning/15"],
+        [
+          "sm",
+          "ring-[3px]",
+          "has-[[data-state=open]]:ring-primary/16",
+          "has-[[data-state=open]]:",
+        ],
+        ["lg", "ring-5", "hover:ring-(--x)/30"],
+        ["xl", "ring-8", "ring-[var(--y)]/[0.2]", "focus:"],
+      ].map(
+        ([step, width, colour, variant = ""]) =>
+          `Use ${variant}${haloName(step)} instead of '${variant}${width}' with '${colour}': ${HALO_CLASS(step)}.`,
       ),
     ),
     fails(
