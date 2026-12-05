@@ -1,7 +1,6 @@
 import {
   computed,
   onBeforeUnmount,
-  onScopeDispose,
   ref,
   shallowRef,
   watch,
@@ -67,9 +66,6 @@ const EASE_MS = 220;
 
 /** How long the camera stays still before the live frames follow it: longer than an ease, shorter than a pause to look. */
 const REST_MS = 250;
-
-/** How long a live frame's height must hold still before it replaces the captured one it takes over from, which is final while the frame still lays out. */
-const HEIGHT_SETTLE_MS = 300;
 
 /** What a live frame's preview last said about its page. */
 export interface OverviewReport {
@@ -303,35 +299,14 @@ function usePageReports(options: OverviewOptions) {
       ];
     }),
   );
-  const settling = new Map<string, ReturnType<typeof setTimeout>>();
-  function setHeight(page: string, height: number): void {
-    if (heights.value.get(page) !== height) {
-      heights.value = new Map(heights.value).set(page, height);
-    }
-  }
   function report(page: string, { height, blocks }: OverviewReport): void {
-    if (height !== undefined) {
-      const isHeld =
-        !heights.value.has(page) &&
-        shownCapture(captured.value, page, currentSketchScheme())?.height !==
-          undefined;
-      if (!isHeld) setHeight(page, height);
-      else {
-        clearTimeout(settling.get(page));
-        settling.set(
-          page,
-          setTimeout(() => {
-            settling.delete(page);
-            setHeight(page, height);
-          }, HEIGHT_SETTLE_MS),
-        );
-      }
+    if (height !== undefined && heights.value.get(page) !== height) {
+      heights.value = new Map(heights.value).set(page, height);
     }
     if (blocks && !sameBlockRects(layouts.value.get(page), blocks)) {
       layouts.value = new Map(layouts.value).set(page, blocks);
     }
   }
-  onScopeDispose(() => settling.forEach((timer) => clearTimeout(timer)));
   return {
     frames,
     labels,

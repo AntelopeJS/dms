@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { useResizeObserver } from "@vueuse/core";
 import type {
   PreviewFont,
   PreviewRect,
@@ -54,6 +55,19 @@ const TOOLBAR_GAP_PX = 4;
 const { t } = useI18n();
 const draft = ref("");
 const input = useTemplateRef<HTMLInputElement>("input");
+const layer = useTemplateRef<HTMLElement>("layer");
+const toolbar = useTemplateRef<HTMLElement>("toolbar");
+/** The layer's width in the page's pixels, and the toolbar's as laid out before its scale: both 0 until measured. */
+const layerWidth = ref(0);
+const toolbarWidth = ref(0);
+
+function measure(): void {
+  layerWidth.value = layer.value?.offsetWidth ?? 0;
+  toolbarWidth.value = toolbar.value?.offsetWidth ?? 0;
+}
+
+useResizeObserver(layer, measure);
+useResizeObserver(toolbar, measure);
 let isSettled = false;
 
 watch(
@@ -77,12 +91,19 @@ function box(rect: PreviewRect) {
   };
 }
 
-/** Above the block, kept at its true size however much the frame is shrunk. */
+/** Above the block, kept at its true size however much the frame is shrunk, pulled left of the layer's edge so its last button stays on screen, and no wider than the layer is on screen, its label giving way. */
 const toolbarStyle = computed(() => {
   const rect = props.selected?.rect;
   if (!rect) return {};
+  const reach = layerWidth.value - toolbarWidth.value / (props.scale || 1);
+  const left =
+    layerWidth.value > 0 ? Math.max(0, Math.min(rect.x, reach)) : rect.x;
   return {
-    left: `${rect.x}px`,
+    left: `${left}px`,
+    maxWidth:
+      layerWidth.value > 0
+        ? `${layerWidth.value * (props.scale || 1)}px`
+        : undefined,
     top: `${rect.y - TOOLBAR_GAP_PX}px`,
     transform: `translateY(-100%) scale(${1 / (props.scale || 1)})`,
     transformOrigin: "bottom left",
@@ -151,7 +172,11 @@ function settle(commit: boolean): void {
 </script>
 
 <template>
-  <div class="pointer-events-none absolute inset-0" data-dms-mockup-overlay>
+  <div
+    ref="layer"
+    class="pointer-events-none absolute inset-0"
+    data-dms-mockup-overlay
+  >
     <div
       v-if="isDragging"
       class="pointer-events-auto absolute inset-0"
@@ -184,7 +209,8 @@ function settle(commit: boolean): void {
       />
       <div
         v-if="!selected.isItem"
-        class="border-primary/50 bg-default text-default absolute z-10 flex h-7 items-center gap-0.5 rounded-md border px-1 shadow-sm"
+        ref="toolbar"
+        class="border-primary/50 bg-default text-default absolute z-10 flex h-7 w-max items-center gap-0.5 rounded-md border px-1 shadow-sm"
         :class="
           isDragging ? 'pointer-events-none opacity-0' : 'pointer-events-auto'
         "

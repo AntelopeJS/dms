@@ -56,7 +56,7 @@ const FIXTURE: MockupWarning = {
   path: "/pages/1/fixtures/churn",
   message:
     'fixture "churn" read by KpiCard at /pages/1/tree/1: value must be a number',
-  fix: "rewrite the fixture at /pages/1/fixtures/churn as KpiCard reads it: { value, delta? }",
+  fix: "rewrite the fixture as { value, delta? }",
   block: "/pages/1/tree/1",
 };
 
@@ -142,8 +142,8 @@ describe("the Problems group of the menu", () => {
     expect(rows).toEqual([
       [DESCRIPTION.message, "Customers · Add one sentence"],
       [
-        FIXTURE.message,
-        "Customers › Churn · Rewrite the fixture at /pages/1/fixtures/churn as KpiCard reads it: { value, delta? }",
+        'fixture "churn" read by KpiCard: value must be a number',
+        "Customers › Churn · Rewrite the fixture as { value, delta? }",
       ],
       [MARGIN.message, "Orders › Margin · Remove the key"],
     ]);

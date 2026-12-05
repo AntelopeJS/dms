@@ -170,11 +170,12 @@ describe("the frames drawn live", () => {
     );
   });
 
-  it("draws each frame as tall as its page reported (fails when a long page is cut at the least height)", async () => {
+  it("draws each frame as tall as its page reported once it is drawn (fails when a long page is cut at the least height)", async () => {
     await mount(3);
     await openOverview();
 
     await sayFrom("p3", { type: "resize", height: 2100 });
+    await drawFrom("p3", LAYOUT);
 
     expect(frameRect("p3").height).toBe(2100);
     expect(frameRect("p1").height).toBe(800);

@@ -357,6 +357,18 @@ describe("stepping back from a picked item", () => {
     expect(find("[data-dms-mockup-selection]")).toBeNull();
   });
 
+  it("reopens a closed Inspector on the Escape that leaves the item, onto the block's own tabs (fails when Escape leaves the Inspector closed)", async () => {
+    await pick("block-0", { option: "items", index: 1 });
+    find('[data-dms-mockup-panel-toggle="right"]')?.click();
+    await flush();
+    expect(find("[data-dms-mockup-inspector]")).toBeNull();
+
+    await press("Escape");
+
+    expect(find("[data-dms-mockup-inspector-tab]")).not.toBeNull();
+    expect(outline()).toEqual(["0px", "40px", "400px", "100px"]);
+  });
+
   it("drops the item with the block when another block is picked (fails when the item stays in the next block's inspector)", async () => {
     await pick("block-0", { option: "items", index: 1 });
     await pick("block-1");
