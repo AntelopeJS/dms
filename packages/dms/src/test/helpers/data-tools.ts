@@ -19,6 +19,11 @@ export const FEED_PAGE = "data-tools-test-feed";
 export const SALES_ROUTE = "/api/data-tools-test/sales";
 export const LEDGER_ROUTE = "/api/data-tools-test/ledger";
 export const FEED_REQUESTS = "/api/data-tools-test/feed/requests";
+export const CUSTOMERS_PAGE = "data-tools-test-customers";
+export const CUSTOMERS_ROUTE = "/api/data-tools-test/customers";
+/** Where a workspace sets the fields it hides from AI. */
+export const AI_EXCLUSIONS_ROUTE =
+  "/dms/pages/settings/workspace/ai-exclusions";
 export const SALES_A = [
   { label: "A-north", amount: 120, costPrice: 70 },
   { label: "A-south", amount: 80, costPrice: 50 },
@@ -212,6 +217,39 @@ export async function addSales(
     const added = await clientOf(owner).post(`${SALES_ROUTE}/new`, sale);
     expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
   }
+}
+
+/** One customer row of the customers table. */
+export interface CustomerRow {
+  name: string;
+  email: string;
+  city: string;
+}
+
+export async function addCustomers(
+  owner: Person,
+  customers: readonly CustomerRow[],
+): Promise<void> {
+  for (const customer of customers) {
+    const added = await clientOf(owner).post(
+      `${CUSTOMERS_ROUTE}/new`,
+      customer,
+    );
+    expect(added.status, JSON.stringify(added.data)).to.equal(HTTP_OK);
+  }
+}
+
+/** Sets, as `person`, the fields their workspace hides from AI on a route. */
+export async function hideFromAi(
+  person: Person,
+  route: string,
+  fields: readonly string[],
+): Promise<number> {
+  const saved = await clientOf(person).put(`${AI_EXCLUSIONS_ROUTE}/entries`, {
+    route,
+    fields,
+  });
+  return saved.status;
 }
 
 /** Adds the ledger's entries as the owner, then archives the archived ones. */

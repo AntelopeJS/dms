@@ -15,6 +15,7 @@ import {
 import { MODULE } from "../unit/builder/mapped-database";
 import { mapOrders, type MappedProject } from "./helpers/mapped-project";
 import {
+  MEMBER_AMOUNT_VALUES,
   type McpMember,
   MEMBER_ROW_VALUES,
   MEMBER_SALES_ROWS,
@@ -81,6 +82,14 @@ const RowsSchema = z.object({ rows: z.array(z.unknown()), total: z.number() });
 
 let project: MappedProject;
 let sales: MemberSales;
+let hiding: MemberSales;
+
+const DATA_TOOLS = MCP_TOOLS.filter(({ effect }) => effect === "data");
+const PLAIN_SCRIPTS = [
+  "return datasets;",
+  "return sales.map((row) => row.amount);",
+  "return Object.keys(sales[0] ?? {});",
+];
 
 /** Whether a tool acts as a member: a `data` tool, called with the seeded one. */
 function asMember(tool: (typeof MCP_TOOLS)[number]): McpMember | undefined {
@@ -225,6 +234,56 @@ function reachedItsWork(text: string): boolean {
   return !text.split("\n").every((line) => SCHEMA_ISSUE.test(line));
 }
 
+/** Calls a `data` tool as the member whose workspace hides `amount`, and answers its text. */
+async function callHiding(name: string, args: JsonValue): Promise<string> {
+  const tool = DATA_TOOLS.find((candidate) => candidate.name === name);
+  const answer = await tool?.call(args, SESSION, undefined, hiding.member);
+  const text = answer?.content.map((block) => block.text).join("\n") ?? "";
+  expect(answer?.isError, `${name}: ${text}`).to.not.equal(true);
+  return text;
+}
+
+/**
+ * Reads the hidden `amount` the plainest way each tool allows: the table
+ * described and read, the rows loaded, and scripts returning the dataset,
+ * its amounts and its fields. Every call must answer, without an amount.
+ */
+async function expectHiddenFieldNeverAnswered(): Promise<void> {
+  const where = { page: hiding.page, table: hiding.table };
+  const texts = [
+    await callHiding("data_describe_page", { page: hiding.page }),
+    await callHiding("data_read_rows", where),
+    await callHiding("data_load", { name: "sales", ...where }),
+  ];
+  for (const code of PLAIN_SCRIPTS) {
+    texts.push(await callHiding("data_compute", { code }));
+  }
+  expect(texts[0], "amount is not marked redacted").to.include(
+    '"redacted":true',
+  );
+  for (const text of texts) {
+    expectNoRowValue("a data tool", text, MEMBER_AMOUNT_VALUES);
+  }
+  for (const tool of DATA_TOOLS) {
+    await fc.assert(
+      fc.asyncProperty(
+        argumentsOf(tool.inputSchema, dataOptions()),
+        async (args) => {
+          const answer = await tool.call(
+            args,
+            SESSION,
+            undefined,
+            hiding.member,
+          );
+          const text = answer.content.map((block) => block.text).join("\n");
+          expectNoRowValue(tool.name, text, MEMBER_AMOUNT_VALUES);
+        },
+      ),
+      { seed: SEED, numRuns: READ_RUNS },
+    );
+  }
+}
+
 describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders` or, for the `data` tools called as a member, of that member's rows, and every tool that writes refuses `{ $hidden }` sent back and writes nothing. `data_read_rows` and `data_compute` exist to answer a member the rows or the result they asked for, so the property leaves them out, and `data_read_rows` answers at most `DATA_ROW_CAP` rows a call instead", function () {
   this.timeout(0);
 
@@ -234,6 +293,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
   before(async () => {
     project = await mapOrders();
     sales = await memberSales();
+    hiding = await memberSales(["amount"]);
   });
 
   after(() => {
@@ -282,6 +342,11 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
       ).to.be.greaterThan(0);
     });
   }
+
+  it(
+    "every data tool answers no value of a field the member's workspace hides from AI, the rows and results it exists to answer included",
+    expectHiddenFieldNeverAnswered,
+  );
 
   it(
     `data_read_rows answers a member at most ${DATA_ROW_CAP} rows a call for the arguments it accepts`,

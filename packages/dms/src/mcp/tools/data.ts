@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpMember } from "../member";
 import { type MemberReader, memberReader } from "../data/as-member";
 import {
+  aiReadableFields,
   canStillRead,
   describePage,
   findTable,
@@ -274,7 +275,9 @@ function jsonTypeOf(value: JsonValue): JsonType {
  */
 function columnsOf(table: DataTable, rows: readonly DataRow[]): LoadedColumn[] {
   const valueTypes = new Map<string, Set<JsonType>>(
-    table.columns.map((column) => [column.field, new Set()]),
+    table.columns
+      .filter((column) => column.redacted !== true)
+      .map((column) => [column.field, new Set()]),
   );
   for (const row of rows) {
     for (const [field, value] of Object.entries(row)) {
@@ -360,7 +363,7 @@ const describePageTool = defineTool({
   name: DATA_DESCRIBE_PAGE_TOOL_NAME,
   title: "Describe a data page",
   description:
-    "Lists the tables a page shows the member, each with its id, whether it can be searched, and its columns: the field, header, type, whether it can be sorted, and the filter modes it accepts. `hasArchive` marks a table that keeps archived rows apart, and `canViewArchived` whether the member may read them. `followsPeriod` marks a table whose rows follow a period picked on the page: the data tools read its default period, so say so.",
+    "Lists the tables a page shows the member, each with its id, whether it can be searched, and its columns: the field, header, type, whether it can be sorted, and the filter modes it accepts. `hasArchive` marks a table that keeps archived rows apart, and `canViewArchived` whether the member may read them. `followsPeriod` marks a table whose rows follow a period picked on the page: the data tools read its default period, so say so. A `redacted` column is hidden from AI by the project or the workspace: no tool reads its values, filters, sorts or searches on it, and a table with one cannot be searched; tell the user it is hidden rather than guess it.",
   effect: "data",
   readOnly: true,
   input: z.object({ page: PAGE }),
@@ -377,7 +380,7 @@ const describePageTool = defineTool({
 const readRowsTool = defineTool({
   name: DATA_READ_ROWS_TOOL_NAME,
   title: "Read table rows",
-  description: `Shows the member rows they asked to see, exactly as the member sees them on that page: only its columns, and only the rows the member may list. Every row it returns leaves the DMS for the AI provider: call it only when the user asks to see specific rows, never to explore a table, look at examples, count, sum or average. For anything computed, load the rows with ${DATA_LOAD_TOOL_NAME} and compute with ${DATA_COMPUTE_TOOL_NAME} instead; ${DATA_DESCRIBE_PAGE_TOOL_NAME} and ${DATA_LOAD_TOOL_NAME} already give a table's columns and types. Filter with \`filters\` ({ field, mode, value } using a mode the column accepts), search with \`search\`, sort on a sortable column; a filter, search or sort the table does not serve is refused. On a table with \`hasArchive\`, \`archived: "archived"\` reads the archived rows instead of the active ones. Up to ${DATA_ROW_CAP} rows per call, paged from \`offset\`; \`total\` is the number of matching rows.`,
+  description: `Shows the member rows they asked to see, exactly as the member sees them on that page: only its columns that are not \`redacted\`, and only the rows the member may list. Every row it returns leaves the DMS for the AI provider: call it only when the user asks to see specific rows, never to explore a table, look at examples, count, sum or average. For anything computed, load the rows with ${DATA_LOAD_TOOL_NAME} and compute with ${DATA_COMPUTE_TOOL_NAME} instead; ${DATA_DESCRIBE_PAGE_TOOL_NAME} and ${DATA_LOAD_TOOL_NAME} already give a table's columns and types. Filter with \`filters\` ({ field, mode, value } using a mode the column accepts), search with \`search\`, sort on a sortable column; a filter, search or sort the table does not serve is refused. On a table with \`hasArchive\`, \`archived: "archived"\` reads the archived rows instead of the active ones. Up to ${DATA_ROW_CAP} rows per call, paged from \`offset\`; \`total\` is the number of matching rows.`,
   effect: "data",
   readOnly: true,
   input: z.object({
@@ -434,6 +437,7 @@ const loadTool = defineTool({
         page: args.page,
         table: args.table,
         query: rowsQuery(args),
+        fields: [...aiReadableFields(table)],
       };
       const rowCount = datasets.put(args.name, read.rows, source);
       const kept = read.rows.slice(0, rowCount);

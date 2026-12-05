@@ -1,3 +1,4 @@
+export * from "./aiExclusions.table";
 export * from "./attachments.table";
 export * from "./memberTokens.table";
 export * from "./setupToken.table";

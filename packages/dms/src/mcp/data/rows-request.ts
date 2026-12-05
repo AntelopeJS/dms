@@ -45,6 +45,25 @@ function notSupported(what: string): DataRefusal {
   );
 }
 
+function redactedRefusal(detail: string): DataRefusal {
+  return badRequest(
+    "redacted",
+    `${detail} Answer without it, and tell the user it is hidden from AI.`,
+  );
+}
+
+function redactedColumnRefusal(field: string): DataRefusal {
+  return redactedRefusal(
+    `The column "${field}" is hidden from AI: its values are never read, filtered or sorted.`,
+  );
+}
+
+function isRedacted(table: DataTable, field: string): boolean {
+  return table.columns.some(
+    (column) => column.field === field && column.redacted === true,
+  );
+}
+
 function forwardFilters(
   table: DataTable,
   query: URLSearchParams,
@@ -53,6 +72,9 @@ function forwardFilters(
   for (const [key, value] of query) {
     if (!key.startsWith(FILTER_QUERY_PREFIX)) continue;
     const field = key.slice(FILTER_QUERY_PREFIX.length);
+    if (isRedacted(table, field)) {
+      throw redactedColumnRefusal(field);
+    }
     const column = table.columns.find((c) => c.field === field);
     if (column === undefined) {
       throw badRequest(
@@ -84,6 +106,9 @@ function forwardSort(
 ): void {
   const sortKey = query.get(SORT_KEY_QUERY_KEY);
   if (sortKey === null) return;
+  if (isRedacted(table, sortKey)) {
+    throw redactedColumnRefusal(sortKey);
+  }
   if (table.source !== undefined && !table.source.sort) {
     throw notSupported("sort");
   }
@@ -105,6 +130,11 @@ function forwardSearch(
 ): void {
   const search = query.get(SEARCH_QUERY_KEY);
   if (search === null) return;
+  if (table.columns.some((column) => column.redacted === true)) {
+    throw redactedRefusal(
+      "This table has a column hidden from AI, which a search could match, so it cannot be searched: filter on a column that is not redacted instead.",
+    );
+  }
   if (table.source !== undefined) {
     if (!table.source.search) throw notSupported("search");
   } else if (!table.searchable) {

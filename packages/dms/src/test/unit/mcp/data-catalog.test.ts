@@ -39,6 +39,7 @@ const queryAt: RowsQuery = (offset, limit) =>
 function countingReader(paged: boolean) {
   const seen = { requests: 0, inFlight: 0, mostInFlight: 0 };
   const reader: MemberReader = {
+    excludedFields: async () => new Map(),
     async get(pathAndQuery, schema) {
       seen.requests += 1;
       seen.inFlight += 1;

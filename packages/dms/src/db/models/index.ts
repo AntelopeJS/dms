@@ -1,3 +1,4 @@
+export * from "./aiExclusions.model";
 export * from "./attachments.model";
 export * from "./memberTokens.model";
 export * from "./setupToken.model";
