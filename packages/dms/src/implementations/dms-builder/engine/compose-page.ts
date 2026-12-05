@@ -18,6 +18,7 @@ import type {
   ComposePageData,
   ComposePageInput,
   ComposePreviewBlock,
+  CreatePageInput,
   MutationOpts,
   OpResult,
   OpWarning,
@@ -35,11 +36,14 @@ import {
   stageBlock,
   staticPropertyNames,
 } from "./ops";
+import { moduleOfFile } from "./modules";
 import { pageDescriptionWarnings, stagePage } from "./ops-blocks";
 import { isIdentifier, parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
 import { requestIssues } from "./request-targets";
 import { tableViewOptionIssues } from "./table-view-checks";
+import { findResourceRecord } from "./resource-index";
+import { findCategoryRecord } from "./source-index";
 import { stageQuery } from "./query-ops-emit";
 import { stringLiteralValue } from "./literals";
 import { isPlainObject } from "./plain-object";
@@ -309,13 +313,38 @@ function stageEntry(
   });
 }
 
+/**
+ * The module a page created with no `module` goes into: the one that declares
+ * its category and every resource its blocks read, when that is one module.
+ * Elsewhere its imports would reach into another module's sources.
+ */
+function owningModule(
+  create: CreatePageInput,
+  blocks: ComposeBlock[],
+): string | undefined {
+  const files = walk(blocks, "/blocks").flatMap(({ block }) =>
+    [block.query?.resource, block.controller].flatMap((ref) =>
+      ref ? (findResourceRecord(ref)?.databaseFile ?? []) : [],
+    ),
+  );
+  const category = findCategoryRecord(create.category);
+  if (category?.importModule?.endsWith(".ts")) {
+    files.push(category.importModule);
+  }
+  const owners = new Set(files.map((file) => moduleOfFile(file)));
+  const [owner] = owners;
+  return owners.size === 1 && owner && !owner.isProject ? owner.id : undefined;
+}
+
 function openTarget(
   input: ComposePageInput,
   opts: MutationOpts | undefined,
 ): Target | OpResult<never> {
   if (input.create) {
     const transaction = new Transaction(openWritableProject());
-    const staged = stagePage(input.create, transaction);
+    const module =
+      input.create.module ?? owningModule(input.create, input.blocks);
+    const staged = stagePage({ ...input.create, module }, transaction);
     if ("ok" in staged) {
       return staged.ok
         ? { ok: false, error: { code: "not_found", ref: input.create.name } }

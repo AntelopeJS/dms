@@ -2,6 +2,7 @@ import { expect } from "chai";
 import type { BlockDraft, BlockNode } from "@antelopejs/interface-dms-builder";
 import {
   AddBlock,
+  CreatePage,
   CreateResource,
   GetPageStructure,
   MapResources,
@@ -64,6 +65,9 @@ const CREATE_FORM = {
   config: { mode: "new" },
 } satisfies BlockDraft;
 
+/** A project page holding a form that edits a project resource, off the read connection. */
+const NOTES = "/notes";
+
 const COUNTRIES_TABLE = {
   name: "countriesTable",
   type: "TableView",
@@ -90,8 +94,16 @@ describe("[unit] a page draft over a mapped table follows its connection's acces
       "a project resource",
     );
     expectOk(
+      await CreatePage({
+        name: "notes",
+        displayName: "Notes",
+        category: "pages",
+      }),
+      "a project page",
+    );
+    expectOk(
       await AddBlock({
-        page,
+        page: NOTES,
         name: "noteForm",
         type: "ResourceForm",
         controller: "note",
@@ -127,14 +139,14 @@ describe("[unit] a page draft over a mapped table follows its connection's acces
 
   it("is refused when it moves a form that edits rows onto the mapped table", async () => {
     expect(
-      refusalOf(await saveWith(page, "noteForm", { controller: COUNTRIES })),
+      refusalOf(await saveWith(NOTES, "noteForm", { controller: COUNTRIES })),
     ).to.include(
       `refused to add a form that edits rows of "${COUNTRIES}": ${READ_ONLY}`,
     );
   });
 
   it("is refused when it moves a form whose mode is a named constant onto the mapped table", async () => {
-    const pageFile = "../modules/erp-tables/src/sales-countries/page.ts";
+    const pageFile = "notes.ts";
     const named = erp
       .app()
       .read(pageFile)
@@ -146,7 +158,7 @@ describe("[unit] a page draft over a mapped table follows its connection's acces
     expect(named).to.include("mode: EDIT_MODE");
     erp.app().write(pageFile, named);
     expect(
-      refusalOf(await saveWith(page, "noteForm", { controller: COUNTRIES })),
+      refusalOf(await saveWith(NOTES, "noteForm", { controller: COUNTRIES })),
     ).to.include(
       `refused to add a form that edits rows of "${COUNTRIES}": ${READ_ONLY}`,
     );
