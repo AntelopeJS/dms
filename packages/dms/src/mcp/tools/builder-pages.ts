@@ -16,7 +16,7 @@ import {
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { hiddenOptionsOf } from "../hidden-values";
-import { type JsonObject, JsonObjectSchema } from "../json";
+import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import { repeatConfirmation } from "../confirmation-gate";
 import { defineTool, jsonResult, textResult } from "../tool";
 import {
@@ -295,8 +295,8 @@ const configureCategory = defineTool({
   effect: "builder",
   input: z.object({
     ref: z.string(),
-    patch: JsonObjectSchema.and(
-      z.object({
+    patch: z
+      .object({
         section: z
           .boolean()
           .optional()
@@ -310,8 +310,8 @@ const configureCategory = defineTool({
           .describe(
             '"footer" pins a sidebar section in the sidebar footer, above Modules; null returns it to the scrolling menu. Refused on what is not a section.',
           ),
-      }),
-    ),
+      })
+      .catchall(JsonValueSchema),
   }),
   run: async ({ ref, patch }) =>
     containsExprSentinel.parse(patch)
