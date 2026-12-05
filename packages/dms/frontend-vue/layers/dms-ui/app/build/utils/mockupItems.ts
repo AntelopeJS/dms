@@ -15,6 +15,13 @@ import {
 } from "./mockupInspector";
 import type { MockupSpecNode } from "./mockupSpec";
 
+function ownEntry<T>(
+  table: Record<string, T> | undefined,
+  key: string,
+): T | undefined {
+  return table && Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 function isScalar(value: JsonValue | undefined): boolean {
   return isString(value) || isNumber(value) || isBoolean(value);
 }
@@ -24,7 +31,7 @@ export function itemAt(
   node: MockupSpecNode | undefined,
   address: BlockItemAddress,
 ): JsonObject | undefined {
-  const list = node?.options?.[address.option];
+  const list = ownEntry(node?.options, address.option);
   const item = Array.isArray(list) ? list[address.index] : undefined;
   return isObjectValue(item) ? item : undefined;
 }
@@ -34,7 +41,7 @@ export function itemLabel(
   block: MockupBlockType | undefined,
   address: BlockItemAddress,
 ): string {
-  const label = block?.config[address.option]?.ui?.label ?? address.option;
+  const label = ownEntry(block?.config, address.option)?.ui?.label ?? address.option;
   return `${label} #${address.index + 1}`;
 }
 
@@ -50,7 +57,7 @@ export function itemFields(
   address: BlockItemAddress,
   item: JsonObject,
 ): MockupInspectorField[] {
-  const properties = block.config[address.option]?.items?.properties ?? {};
+  const properties = ownEntry(block.config, address.option)?.items?.properties ?? {};
   const fields = Object.entries(properties).flatMap(([key, option]) => {
     const control =
       option.ui?.hidden || option.ui?.advanced ? undefined : controlOf(option);
@@ -81,7 +88,7 @@ export function withItemField(
   key: string,
   value: JsonValue | undefined,
 ): JsonValue[] | undefined {
-  const list = node?.options?.[address.option];
+  const list = ownEntry(node?.options, address.option);
   if (!Array.isArray(list) || !itemAt(node, address)) return undefined;
   return list.map((entry, index) => {
     if (index !== address.index || !isObjectValue(entry)) return entry;
