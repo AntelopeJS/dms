@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { cssLanguage } from "./css-language.mjs";
 import { listen } from "./listen.mjs";
 
+export { variablesDeclaredIn } from "./variables.mjs";
+
 /**
  * @typedef {import("./debt.mjs").DesignRule} DesignRule
  * @typedef {import("eslint").Rule.RuleModule} RuleModule

@@ -1,5 +1,9 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { RuleTester } from "eslint";
-import dms from "../src/index.mjs";
+import dms, { variablesDeclaredIn } from "../src/index.mjs";
 import { VUE_OPTIONS, fails, passes } from "./helpers.mjs";
 
 /**
@@ -128,3 +132,33 @@ vue.run("no-unknown-variable in a style block", rule, {
     },
   ],
 });
+
+const layer = mkdtempSync(join(tmpdir(), "dms-eslint-plugin-variables-"));
+try {
+  mkdirSync(join(layer, "app", "assets"), { recursive: true });
+  mkdirSync(join(layer, "node_modules", "lib"), { recursive: true });
+  writeFileSync(
+    join(layer, "app", "assets", "main.css"),
+    ":root { --gap: 4px; }\n",
+  );
+  writeFileSync(
+    join(layer, "app", "Card.vue"),
+    "<template><div :style=\"{ '--col': '2rem' }\" /></template>\n",
+  );
+  writeFileSync(
+    join(layer, "app", "drag.ts"),
+    'el.style.setProperty("--row", "3rem");\n',
+  );
+  writeFileSync(
+    join(layer, "node_modules", "lib", "x.css"),
+    ":root { --vendor: 0; }\n",
+  );
+  writeFileSync(join(layer, "README.md"), "`--doc: 0`\n");
+  assert.deepEqual(
+    variablesDeclaredIn(layer),
+    ["--col", "--gap", "--row"],
+    "a layer's declared variables come from its stylesheets, components and scripts; a scan that reads node_modules or prose adds names no source declares",
+  );
+} finally {
+  rmSync(layer, { recursive: true, force: true });
+}

@@ -107,5 +107,15 @@ export interface DesignSystemPlugin {
   configs: { recommended: [DesignSystemConfig, DesignSystemConfig] };
 }
 
+/**
+ * The custom properties the sources under `folder` declare, sorted: `--x:` in
+ * a stylesheet, a `<style>` block, a style or a `[--x:…]` class, a `:style`
+ * key, or a string that names one alone. Pass them in
+ * `settings.dms.variables`, so a variable one file of a layer declares and
+ * another reads is known to both. `node_modules`, `.nuxt`, `.output` and
+ * `dist` are skipped.
+ */
+export declare function variablesDeclaredIn(folder: string): string[];
+
 declare const plugin: DesignSystemPlugin;
 export default plugin;

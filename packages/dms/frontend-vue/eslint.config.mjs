@@ -4,11 +4,13 @@ import { fileURLToPath } from "node:url";
 import globals from "globals";
 import dmsGlobals from "./eslint-globals.generated.mjs";
 import dmsLayers from "./scripts/eslint-public-components.mjs";
-import {
-  LIBRARY_VARIABLES,
-  declaredVariables,
-} from "./scripts/layer-variables.mjs";
-import dms from "@antelopejs/dms-eslint-plugin";
+import dms, { variablesDeclaredIn } from "@antelopejs/dms-eslint-plugin";
+
+/**
+ * The variables libraries set at run time, which no stylesheet of the layer
+ * declares: Reka UI's, and the toaster's of Nuxt UI.
+ */
+const LIBRARY_VARIABLES = ["--reka-*", "--front-height"];
 
 export default antelopeNuxtConfig()
   .append(
@@ -18,7 +20,7 @@ export default antelopeNuxtConfig()
         dms: {
           variables: [
             ...LIBRARY_VARIABLES,
-            ...declaredVariables(
+            ...variablesDeclaredIn(
               fileURLToPath(new URL("layers", import.meta.url)),
             ),
           ],

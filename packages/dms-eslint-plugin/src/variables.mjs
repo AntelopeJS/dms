@@ -1,6 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DESIGN_VARIABLES } from "./design-variables.mjs";
 
 const DECLARED = /(--[\w-]+)['"]?\s*:|['"`](--[\w-]+)['"`]/g;
+const SOURCE_FILE = /\.(?:css|vue|ts|mts|js|mjs)$/;
+const SKIPPED_FOLDERS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
 
 /** @type {WeakMap<readonly string[], (name: string) => boolean>} */
 const matchers = new WeakMap();
@@ -85,4 +89,31 @@ export function declaredVariables(file, text) {
     declaredByFile.set(file, declared);
   }
   return declared;
+}
+
+/**
+ * The custom properties the sources under `folder` declare, for
+ * `settings.dms.variables`: a variable one file of a layer declares and
+ * another reads is known to both.
+ *
+ * @param {string} folder
+ * @returns {string[]} The names, sorted, read from the `.css`, `.vue`, `.ts`, `.mts`, `.js` and `.mjs` files outside `node_modules`, `.nuxt`, `.output` and `dist`.
+ */
+export function variablesDeclaredIn(folder) {
+  /** @type {Set<string>} */
+  const names = new Set();
+  /** @type {string[]} */
+  const entries = readdirSync(folder, { recursive: true, encoding: "utf8" });
+  for (const entry of entries) {
+    if (
+      !SOURCE_FILE.test(entry) ||
+      entry.split(/[\\/]/).some((part) => SKIPPED_FOLDERS.has(part))
+    )
+      continue;
+    /** @type {string} */
+    const text = readFileSync(join(folder, entry), "utf8");
+    for (const match of text.matchAll(DECLARED))
+      names.add(match[1] ?? match[2]);
+  }
+  return [...names].sort();
 }
