@@ -1,8 +1,15 @@
 import { isMaskProperty } from "./properties.mjs";
 
 /**
- * @typedef {import("estree").Node} StyleNode
- * @typedef {import("estree").Literal | import("estree").TemplateElement} StyleString
+ * The ESTree nodes a `:style` expression is made of, read from ESLint's own
+ * types so that the plugin lists no type package.
+ *
+ * @typedef {Extract<import("eslint").AST.Program["body"][number], { type: "ExpressionStatement" }>["expression"]} Expression
+ * @typedef {Extract<Expression, { type: "ObjectExpression" }>["properties"][number]} ObjectMember
+ * @typedef {Extract<ObjectMember, { type: "Property" }>} PropertyNode
+ * @typedef {Extract<Expression, { type: "ArrayExpression" }>["elements"][number]} ArrayElement
+ * @typedef {PropertyNode["value"] | PropertyNode["key"] | ObjectMember | ArrayElement} StyleNode
+ * @typedef {Extract<Expression, { type: "Literal" }> | Extract<Expression, { type: "TemplateLiteral" }>["quasis"][number]} StyleString
  */
 
 /**
@@ -27,10 +34,10 @@ function wrapsExpression(node) {
 }
 
 /**
- * @param {import("estree").Node | null | undefined} key
+ * @param {StyleNode | undefined} key
  * @returns {string | undefined} The name an object property key writes, as a name or as a string.
  */
-export function keyName(key) {
+function keyName(key) {
   if (key?.type === "Identifier") return key.name;
   return key?.type === "Literal" && isString(key.value) ? key.value : undefined;
 }

@@ -96,7 +96,7 @@ export function isApplyNode(node) {
  * @param {string} text
  * @returns {StylesheetNode} The tree of `text`.
  */
-export function parseStylesheet(text) {
+function parseStylesheet(text) {
   const lineStarts = lineStartsOf(text);
   /**
    * @param {number} from

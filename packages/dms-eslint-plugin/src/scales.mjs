@@ -48,7 +48,7 @@ export function isTextSize(value) {
  * @param {string} value
  * @returns {Fix | undefined} The line height step closest to `value`.
  */
-export function leadingFix(value) {
+function leadingFix(value) {
   const length = measure(value);
   if (!length) return undefined;
   if (length.unit === "" || length.unit === "em" || length.unit === "%") {

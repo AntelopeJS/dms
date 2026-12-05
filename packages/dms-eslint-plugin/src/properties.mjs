@@ -65,7 +65,7 @@ const SPACING_UTILITIES = [
 ];
 
 /** @type {readonly Utility[]} */
-export const UTILITIES = [
+const UTILITIES = [
   utility("text", "font-size", "text", "text"),
   utility("font", "font-weight", "weight", "font-weight"),
   utility("leading", "line-height", "leading", "leading"),
@@ -154,7 +154,7 @@ for (const utility of UTILITIES)
  * @param {string} property A CSS property written in CSS (`font-size`, `-webkit-mask-image`) or in a script (`fontSize`, `WebkitMaskImage`).
  * @returns {string} The property in lower-case kebab form, a custom property as written.
  */
-export function kebabProperty(property) {
+function kebabProperty(property) {
   if (property.startsWith("--")) return property;
   const kebab = property.replace(
     /[A-Z]/g,
