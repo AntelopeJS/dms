@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
 import type {
@@ -25,6 +25,7 @@ const UNKNOWN_USER_ERROR = "The member token's user does not exist";
 const FOREIGN_SESSION_ERROR = "The sign-in session does not belong to the user";
 const NOT_A_MEMBER_ERROR = "The user is not a member of the tenant";
 const INVALID_TOKEN_ERROR = "Invalid member token";
+const MAX_CLIENT_LENGTH = 120;
 /** The longest a member token may live. */
 export const MEMBER_TOKEN_MAX_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -33,6 +34,7 @@ const GrantLimitsSchema = z.object({
   tenantId: z.string().trim().min(1),
   scope: z.enum(["read", "read-write"] satisfies MemberTokenScope[]),
   sessionId: z.string().trim().min(1),
+  client: z.string().trim().min(1).max(MAX_CLIENT_LENGTH).optional(),
 });
 
 /**
@@ -47,6 +49,10 @@ export type MemberTokenBinding =
 export interface MemberPrincipal extends RequestPrincipal {
   scope: MemberTokenScope;
   binding: MemberTokenBinding;
+  /** The token's public id, when it was issued with one. */
+  tokenId?: string;
+  /** The agent's client the token was issued to. */
+  client?: string;
 }
 
 function hashOf(token: string): string {
@@ -127,6 +133,7 @@ export async function issueMemberToken(
   const now = new Date();
   const token = `${MEMBER_TOKEN_PREFIX}${randomBytes(SECRET_BYTES).toString("base64url")}`;
   const expiresAt = new Date(now.getTime() + grant.ttlMs);
+  const tokenId = randomUUID();
   const record: Partial<MemberToken> = {
     _id: hashOf(token),
     userId: grant.userId,
@@ -135,9 +142,11 @@ export async function issueMemberToken(
     expiresAt,
     sessionId: grant.sessionId,
     createdAt: now,
+    tokenId,
   };
+  if (grant.client !== undefined) record.client = grant.client.trim();
   await tokens.insert(record);
-  return { token, expiresAt };
+  return { token, expiresAt, id: tokenId };
 }
 
 /**
@@ -146,7 +155,10 @@ export async function issueMemberToken(
  * checked the connection and the membership.
  */
 export async function issueConnectionMemberToken(
-  connection: Pick<AgentConnection, "_id" | "userId" | "tenantId" | "scope">,
+  connection: Pick<
+    AgentConnection,
+    "_id" | "userId" | "tenantId" | "scope" | "clientName"
+  >,
   ttlMs: number,
   now = new Date(),
 ): Promise<IssuedMemberToken> {
@@ -160,9 +172,11 @@ export async function issueConnectionMemberToken(
     expiresAt,
     connectionId: connection._id,
     createdAt: now,
+    tokenId: randomUUID(),
+    client: connection.clientName.slice(0, MAX_CLIENT_LENGTH),
   };
   await GetModel(MemberTokenModel).insert(record);
-  return { token, expiresAt };
+  return { token, expiresAt, id: record.tokenId };
 }
 
 /**
@@ -220,7 +234,15 @@ export async function verifyMemberToken(
   if (!(await readBeforeDeadline(() => belongsToTenant(user, tenantId)))) {
     throw new Error(INVALID_TOKEN_ERROR);
   }
-  return { user, tenantId, scope: record.scope, binding };
+  const principal: MemberPrincipal = {
+    user,
+    tenantId,
+    scope: record.scope,
+    binding,
+  };
+  if (record.tokenId !== undefined) principal.tokenId = record.tokenId;
+  if (record.client !== undefined) principal.client = record.client;
+  return principal;
 }
 
 /**

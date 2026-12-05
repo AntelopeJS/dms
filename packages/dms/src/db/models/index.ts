@@ -1,5 +1,6 @@
 export * from "./agentConnections.model";
 export * from "./attachments.model";
+export * from "./auditEvents.model";
 export * from "./memberTokens.model";
 export * from "./notification-feed-filter";
 export * from "./oauthAuthorizations.model";

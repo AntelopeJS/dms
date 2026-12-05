@@ -128,7 +128,10 @@ async function touchClient(clientId: string, now: Date): Promise<void> {
 }
 
 async function accessTokenFor(
-  connection: Pick<AgentConnection, "_id" | "userId" | "tenantId" | "scope">,
+  connection: Pick<
+    AgentConnection,
+    "_id" | "userId" | "tenantId" | "scope" | "clientName"
+  >,
   now: Date,
 ): Promise<string> {
   const { token } = await issueConnectionMemberToken(
@@ -260,6 +263,7 @@ export async function refreshAgentConnection(
         _id: connectionId,
         userId: connection.userId,
         tenantId: connection.tenantId,
+        clientName: connection.clientName,
         scope,
       },
       now,

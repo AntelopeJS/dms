@@ -1,4 +1,5 @@
 import type { PageMetadata } from "../../../page/metadata";
+import type { PageInfo } from "../../../page/types";
 import { pageMetadataByFullId } from "../../../page/internal/registry";
 import type { RowActionConfig } from "../../types/row-action";
 import type { TableViewCapabilities } from "./factory-helpers";
@@ -84,4 +85,19 @@ export function claimWritingTableView(
     );
   }
   claims.set(meta, claim);
+}
+
+/**
+ * The page carrying the writing TableView of `meta`, while that page's
+ * registration is live.
+ *
+ * @internal
+ */
+export function writingTableViewPage(
+  meta: TableViewMeta,
+): PageInfo | undefined {
+  const held = claims.get(meta);
+  const info = held?.page.pageInfo;
+  if (!held || !info) return undefined;
+  return pageMetadataByFullId.get(info.fullId) === held.page ? info : undefined;
 }

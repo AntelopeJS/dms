@@ -1,5 +1,6 @@
 export * from "./agentConnections.table";
 export * from "./attachments.table";
+export * from "./auditEvents.table";
 export * from "./memberTokens.table";
 export * from "./oauthAuthorizations.table";
 export * from "./oauthClients.table";

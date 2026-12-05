@@ -882,6 +882,9 @@
         "no_event_stream": "This viewer has no event stream open on the mockup",
         "block_held": "{holder} is editing this block"
       },
+      "audit_log": {
+        "unsupported_filter": "The audit log cannot filter {column} with \"{filter}\"."
+      },
       "system": {
         "state_not_found": "System state not found"
       },

@@ -14774,6 +14774,35 @@
             "group": "advanced",
             "widget": "switch"
           }
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "type": "union",
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "none"
+                  ]
+                }
+              ],
+              "optional": true
+            }
+          },
+          "optional": true,
+          "ui": {
+            "label": "Audit trail",
+            "group": "advanced"
+          }
         }
       },
       "defaults": {

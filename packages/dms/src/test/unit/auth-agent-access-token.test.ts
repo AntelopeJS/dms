@@ -5,7 +5,7 @@ import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { assert, expect } from "chai";
 import { AgentConnectionModel } from "../../db/models";
 import {
-  generateAgentAccessToken,
+  generateMemberAccessToken,
   internal,
   validateRefreshToken,
 } from "../../implementations/dms-auth";
@@ -24,6 +24,20 @@ async function expectUnauthorized<T>(run: () => Promise<T>): Promise<void> {
     return;
   }
   expect.fail("Expected authentication to reject the token");
+}
+
+/** The token the data tools sign for a connection's member, in `tenantId`. */
+function connectionToken(
+  user: User,
+  tenantId: string,
+  connectionId: string,
+): string {
+  return generateMemberAccessToken({
+    user,
+    tenantId,
+    scope: "read",
+    binding: { kind: "connection", connectionId },
+  }).token;
 }
 
 function validateAccess(token: string): Promise<User> {
@@ -74,7 +88,7 @@ describe("[unit] the access token of an agent connection", () => {
 
   it("opens the DMS's routes while its connection lives, and stops once it is revoked (fails if the routes ignore the connection's state)", async () => {
     const connectionId = await openConnection(HOUR_MS);
-    const { token } = generateAgentAccessToken(TENANT_ID, user, connectionId);
+    const token = connectionToken(user, TENANT_ID, connectionId);
     expect(String((await validateAccess(token))._id)).to.equal(
       String(user._id),
     );
@@ -85,19 +99,17 @@ describe("[unit] the access token of an agent connection", () => {
   it("is refused for an expired connection, and for a tenant the connection does not name (fails if expiry or the tenant is not checked)", async () => {
     const expired = await openConnection(-1);
     await expectUnauthorized(() =>
-      validateAccess(generateAgentAccessToken(TENANT_ID, user, expired).token),
+      validateAccess(connectionToken(user, TENANT_ID, expired)),
     );
     const live = await openConnection(HOUR_MS);
     await expectUnauthorized(() =>
-      validateAccess(
-        generateAgentAccessToken("another-tenant", user, live).token,
-      ),
+      validateAccess(connectionToken(user, "another-tenant", live)),
     );
   });
 
   it("is never a refresh token (fails if the refresh route accepts the agent purpose)", async () => {
     const connectionId = await openConnection(HOUR_MS);
-    const { token } = generateAgentAccessToken(TENANT_ID, user, connectionId);
+    const token = connectionToken(user, TENANT_ID, connectionId);
     await expectUnauthorized(() => validateRefreshToken(token));
   });
 });
