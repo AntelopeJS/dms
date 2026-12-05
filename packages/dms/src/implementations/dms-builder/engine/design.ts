@@ -45,6 +45,15 @@ import {
 } from "./design-layout";
 import { BRAND_DIRECTORY, type StagedDesignLogos } from "./design-logos";
 import { stageBrand, updatesLogos } from "./design-brand";
+import type { ThemeMigrationPlan } from "./design-migration";
+import {
+  layerStaleError,
+  pendingThemeLayer,
+  providedFonts,
+  stageLayerEdits,
+  stageMigratedDesign,
+  themeMigration,
+} from "./design-migration-apply";
 import { applyMergePatch, mergeTokens } from "./design-patch";
 import { COLOR_MODES, designUpdateIssues } from "./design-update";
 import { FileBatch, removeIfEmpty } from "./file-batch";
@@ -115,18 +124,22 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
 
 export async function getDesign(): Promise<OpResult<DesignStructure>> {
   const files = readDesignFiles();
-  const compiled = compileOver(dmsDefaultDesign(), () =>
-    readDesign(files.directory),
-  );
+  let source: DesignSource | undefined;
+  const compiled = compileOver(dmsDefaultDesign(), () => {
+    source = readDesign(files.directory);
+    return source;
+  });
   if (!isCompiled(compiled)) return invalidConfig(designIssues(compiled));
   const read = readDocument(files);
   if (read.kind === "problem") return fileProblem(read.problem);
-  const structure = {
+  const structure: Omit<DesignStructure, "editable" | "document" | "reason"> = {
     directory: files.directory,
     exists: files.texts.has(THEME_FILE),
     compiled: compiledValues(compiled),
     version: files.version,
   };
+  const themeLayer = await pendingThemeLayer(files.directory, source);
+  if (themeLayer !== undefined) structure.themeLayer = themeLayer;
   return {
     ok: true,
     data:
@@ -281,8 +294,10 @@ function writeUpdate(
   plan: PlannedUpdate,
   fonts: HostedFont[],
   fontFiles: readonly DownloadedFontFile[],
+  migration: ThemeMigrationPlan | undefined,
 ): FileChange[] {
   const batch = new FileBatch();
+  if (migration !== undefined) stageMigratedDesign(migration, batch);
   stageDocument(files, plan.texts, batch);
   for (const write of [...(plan.logos?.writes ?? []), ...fontFiles]) {
     batch.stageWrite(write.filePath, write.bytes);
@@ -293,6 +308,7 @@ function writeUpdate(
   ]) {
     batch.stageRemoval(orphan);
   }
+  if (migration !== undefined) stageLayerEdits(migration, batch);
   const changes = batch.flush();
   for (const folder of [TOKEN_DIRECTORY, FONT_DIRECTORY, BRAND_DIRECTORY]) {
     removeIfEmpty(path.join(files.directory, folder));
@@ -303,6 +319,7 @@ function writeUpdate(
 function updatedResult(
   plan: PlannedUpdate,
   changes: FileChange[],
+  migration: ThemeMigrationPlan | undefined,
 ): OpResult<DesignUpdated> {
   const { texts, before, after } = plan;
   const written = new Map<string, string>();
@@ -321,7 +338,13 @@ function updatedResult(
     },
     changes,
   };
-  const warnings = plan.logos?.warnings ?? [];
+  if (migration !== undefined && result.ok) {
+    result.data.themeLayer = migration.report;
+  }
+  const warnings = [
+    ...(migration?.warnings ?? []),
+    ...(plan.logos?.warnings ?? []),
+  ];
   if (warnings.length > 0) result.warnings = warnings;
   return result;
 }
@@ -332,16 +355,39 @@ export async function updateDesign(
 ): Promise<OpResult<DesignUpdated>> {
   const open = openForUpdate(update, opts);
   if ("ok" in open) return open;
-  const plan = planUpdate(open, update);
+  const requested = await themeMigration(update, open.files);
+  if ("designIssues" in requested) {
+    return invalidConfig(designIssues(requested.designIssues));
+  }
+  const migration = requested.plan;
+  const plan = planUpdate(
+    migration === undefined
+      ? open
+      : {
+          files: open.files,
+          document: updatedDocument(open.document, {
+            action: update.action,
+            theme: migration.theme,
+            tokens: migration.tokens,
+          }),
+        },
+    update,
+  );
   if ("ok" in plan) return plan;
   const fonts = hostedFontsOf(plan.source);
-  const fontFiles = await downloadMissingFontFiles(fonts, open.files.directory);
+  const fontFiles = await downloadMissingFontFiles(
+    fonts,
+    open.files.directory,
+    providedFonts(migration),
+  );
   if (isString(fontFiles)) return unsupported(fontFiles);
   const settled = readDesignFiles();
   if (settled.version !== open.files.version) return staleError(settled);
-  const changes = writeUpdate(open.files, plan, fonts, fontFiles);
+  const layerStale = layerStaleError(migration, settled.version);
+  if (layerStale !== undefined) return layerStale;
+  const changes = writeUpdate(open.files, plan, fonts, fontFiles, migration);
   Logging.Info(
     `[DMS] design/ updated (${changes.length} files): ${update.action}`,
   );
-  return updatedResult(plan, changes);
+  return updatedResult(plan, changes, migration);
 }

@@ -55,7 +55,7 @@ const getDesign = defineTool({
   name: "design_get",
   title: "Get design system",
   description: withEscalationNote(
-    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`.",
+    "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
   ),
   effect: "read",
   input: z.object({ variables: VARIABLES }),
@@ -177,6 +177,12 @@ const updateDesign = defineTool({
       .optional()
       .describe(
         "Logo files sent with the change, each for one slot in one mode. Each is checked, written to `design/brand/` under a name its content gives it, and set in `brand.logo` over what `theme` says; of two for one slot and mode, the last. An SVG is written sanitized, with an `svg_sanitized` warning when anything that runs or fetches was taken out.",
+      ),
+    migrateThemeLayer: z
+      .literal(true)
+      .optional()
+      .describe(
+        "Moves the theme the frontend layer still holds into `design/` and out of the layer, in the same write, before the rest of the update. The answer's `themeLayer` lists what moved and what stayed.",
       ),
     expectedVersion: z
       .string()
