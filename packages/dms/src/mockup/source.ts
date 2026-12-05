@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { IdStamp } from "./anchor";
 import { compileSpecWithModules } from "./compile-modules";
 import { parseSpec } from "./parse-spec";
+import { type RegularFileRead, readRegularFile } from "../utils";
 import { keepDefinitions } from "./composition-history";
 import {
   type CompositionDefinitions,
@@ -11,9 +12,7 @@ import {
   readDefinitions,
 } from "../utils/named-compositions";
 import {
-  MISSING_FILE,
   mockupDirectory,
-  parseFsError,
   projectRootOf,
   SPEC_FILE,
   writeAtomically,
@@ -48,7 +47,7 @@ export type SpecDigest = string;
 
 /** `spec.json` as written, and the digest of its text. */
 export interface SpecSource {
-  /** Undefined when the file holds no JSON object. */
+  /** Undefined when the file holds no JSON object, or does not read. */
   spec: JsonObject | undefined;
   digest: SpecDigest;
 }
@@ -80,30 +79,66 @@ export function parseSpecObject(text: string): JsonObject | undefined {
   }
 }
 
-/** The text of `spec.json`, or undefined when the mockup has none. */
+/** The largest spec read or written, in bytes. */
+export const MAX_SPEC_BYTES = 8 * 1024 * 1024;
+
+/** Why a spec of `text` is not written, when it is larger than {@link MAX_SPEC_BYTES}. */
+export function specTooLarge(text: string): string | undefined {
+  const bytes = Buffer.byteLength(text, "utf8");
+  return bytes > MAX_SPEC_BYTES
+    ? `spec.json would be ${bytes} bytes, more than the ${MAX_SPEC_BYTES} bytes a spec can hold: move rows out of the fixtures or split the mockup`
+    : undefined;
+}
+
+/**
+ * `spec.json` of mockup `name` as {@link readRegularFile} reads it: a regular
+ * file of at most {@link MAX_SPEC_BYTES} that lies, once links resolve, under
+ * `mockups/` or under the mockup's own folder, wherever that folder leads.
+ * A refusal names the file and why.
+ */
+export async function readSpecFile(
+  mockupsDir: string,
+  name: MockupName,
+): Promise<RegularFileRead> {
+  const folder = mockupDirectory(mockupsDir, name);
+  const read = await readRegularFile(
+    join(folder, SPEC_FILE),
+    [mockupsDir, folder],
+    MAX_SPEC_BYTES,
+  );
+  return read.kind === "refused"
+    ? { kind: "refused", reason: `mockups/${name}/${SPEC_FILE} ${read.reason}` }
+    : read;
+}
+
+/**
+ * The text of `spec.json`, or undefined when the mockup has none. A spec
+ * that {@link readSpecFile} refuses throws why, and is never read.
+ */
 export async function readSpecText(
   mockupsDir: string,
   name: MockupName,
 ): Promise<string | undefined> {
-  try {
-    return await readFile(
-      join(mockupDirectory(mockupsDir, name), SPEC_FILE),
-      "utf8",
-    );
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return undefined;
-    throw error;
-  }
+  const read = await readSpecFile(mockupsDir, name);
+  if (read.kind === "missing") return undefined;
+  if (read.kind === "refused") throw new Error(read.reason);
+  return read.text;
 }
 
-/** `spec.json` as written, or undefined when the mockup has none. */
+/**
+ * `spec.json` as written, or undefined when the mockup has none. A spec that
+ * does not read answers no spec and why, so a write can replace it.
+ */
 export async function readSpecSource(
   mockupsDir: string,
   name: MockupName,
 ): Promise<SpecSource | undefined> {
-  const text = await readSpecText(mockupsDir, name);
-  if (text === undefined) return undefined;
-  return { spec: parseSpecObject(text), digest: digestOf(text) };
+  const read = await readSpecFile(mockupsDir, name);
+  if (read.kind === "missing") return undefined;
+  if (read.kind === "refused") {
+    return { spec: undefined, digest: digestOf(read.reason) };
+  }
+  return { spec: parseSpecObject(read.text), digest: digestOf(read.text) };
 }
 
 /**
@@ -207,6 +242,8 @@ async function persist(
   name: MockupName,
   text: string,
 ): Promise<SpecDigest> {
+  const tooLarge = specTooLarge(text);
+  if (tooLarge) throw new Error(`mockups/${name}/${SPEC_FILE}: ${tooLarge}`);
   const directory = mockupDirectory(mockupsDir, name);
   await mkdir(directory, { recursive: true });
   await writeAtomically(join(directory, SPEC_FILE), text);
@@ -323,10 +360,14 @@ function writeNow(mockupsDir: string, name: MockupName): SpecWriter {
       };
     }
     const text = `${JSON.stringify(spec, null, JSON_INDENT)}${LF}`;
-    const previous = await readSpecText(mockupsDir, name);
-    if (previous !== undefined) {
+    const tooLarge = specTooLarge(text);
+    if (tooLarge) {
+      return { ok: false, errors: [{ path: "", message: tooLarge }], warnings };
+    }
+    const previous = await readSpecFile(mockupsDir, name);
+    if (previous.kind === "text") {
       await keepingHistory(name, () =>
-        recordDiskText(mockupsDir, name, previous),
+        recordDiskText(mockupsDir, name, previous.text),
       );
     }
     const digest = await persist(mockupsDir, name, text);

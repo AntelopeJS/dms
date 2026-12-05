@@ -166,6 +166,14 @@ const menu = computed(() => [
       >
         {{ meta }}
       </p>
+      <p
+        v-if="mockup.unreadable"
+        class="text-warning line-clamp-2 text-xs"
+        :title="mockup.unreadable"
+        data-dms-mockup-unreadable
+      >
+        {{ mockup.unreadable }}
+      </p>
       <ul
         v-if="mockup.status === 'built'"
         class="flex flex-wrap gap-x-3 gap-y-1"

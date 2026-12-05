@@ -7,6 +7,7 @@ import {
 } from "../../utils/designComposition";
 import type { RegistryVariant, SampleState } from "../../utils/designRegistry";
 import type { AtomName } from "../../utils/designComponents";
+import { COMPONENT_NAME_PATTERN } from "../../utils/mockupComponents";
 import type { MockupMode } from "../../utils/mockupModes";
 import type { ViewportRoom } from "../../utils/canvasRoom";
 import { useCanvasCamera, type CanvasCamera } from "./useCanvasCamera";
@@ -18,13 +19,18 @@ const FOCUS_PADDING_PX = 48;
 /**
  * What is selected on the Components canvas: a card, for an atom the variant
  * the inspector tunes, and the state of that variant the focus is on, one
- * cell of the card; no state while the focus is on the card itself.
+ * cell of the card; no state while the focus is on the card itself. In the
+ * project's compositions card, the named composition selected, by name.
  */
 export interface ComponentsSelection {
   card: string;
   variant?: RegistryVariant;
   state?: SampleState;
+  composition?: string;
 }
+
+/** The card that lists the project's named compositions. */
+export const COMPOSITIONS_CARD = "compositions";
 
 /** The Components mode's canvas: where its cards sit, its camera, and what is selected. */
 export interface ComponentsCanvas extends CanvasCamera {
@@ -49,9 +55,10 @@ export interface ComponentsCanvas extends CanvasCamera {
 
 const VARIANT_NAME = /^[\w?-]{1,80}$/;
 
-/** A selection as the URL's `?component=` names it: its card, then the atom and the variant, `buttons/button:neutral-ghost`. */
+/** A selection as the URL's `?component=` names it: its card, then the atom and the variant, `buttons/button:neutral-ghost`, or the composition, `compositions/loyalty-banner`. */
 export function componentKey(selection: ComponentsSelection): string {
-  const { card, variant } = selection;
+  const { card, variant, composition } = selection;
+  if (composition) return `${card}/${composition}`;
   return variant ? `${card}/${variant.atom}:${variant.variant}` : card;
 }
 
@@ -60,6 +67,11 @@ export function selectionOfKey(key: string): ComponentsSelection | undefined {
   const [id = "", named] = key.split("/");
   const card = cardById(id);
   if (!card) return undefined;
+  if (card.id === COMPOSITIONS_CARD) {
+    return named && COMPONENT_NAME_PATTERN.test(named)
+      ? { card: card.id, composition: named }
+      : { card: card.id };
+  }
   const [atom, variant = ""] = (named ?? "").split(":");
   const sample = card.family?.variants.find((entry) => entry.atom === atom);
   return sample && VARIANT_NAME.test(variant)
@@ -70,6 +82,25 @@ export function selectionOfKey(key: string): ComponentsSelection | undefined {
 /** Whether a card draws its variants as cells the keyboard walks: an atom's card. */
 export const hasCells = (card: ComponentCard | undefined): boolean =>
   card?.lane === "atom" && !!card.family;
+
+function settled(
+  next: ComponentsSelection,
+  current: ComponentsSelection | undefined,
+): ComponentsSelection {
+  const card = cardById(next.card);
+  const kept = current?.card === next.card ? current.variant : undefined;
+  const variant = hasCells(card)
+    ? (next.variant ?? kept ?? card?.family?.variants[0])
+    : undefined;
+  const composition =
+    next.card === COMPOSITIONS_CARD ? next.composition : undefined;
+  return {
+    card: next.card,
+    ...(variant && { variant }),
+    ...(variant && next.state && { state: next.state }),
+    ...(composition && { composition }),
+  };
+}
 
 /**
  * The Components mode's canvas, made with the editor so its camera and its
@@ -98,17 +129,7 @@ export function useComponentsCanvas(options: {
   const owed = ref<ComponentsSelection>();
 
   function select(next: ComponentsSelection | undefined): void {
-    const card = next && cardById(next.card);
-    const kept =
-      selected.value?.card === next?.card ? selected.value?.variant : undefined;
-    const variant = hasCells(card)
-      ? (next?.variant ?? kept ?? card?.family?.variants[0])
-      : undefined;
-    selected.value = next && {
-      card: next.card,
-      ...(variant && { variant }),
-      ...(variant && next.state && { state: next.state }),
-    };
+    selected.value = next && settled(next, selected.value);
     owed.value = selected.value;
     const key = selected.value && componentKey(selected.value);
     if (options.component && options.component.value !== key)

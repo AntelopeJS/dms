@@ -58,27 +58,46 @@ interface CardFound {
   found: HTMLElement[];
 }
 
+/** The named compositions of the project's card: each is reached whole, as a card of its own, never by a pad around one of its atoms. */
+export const COMPOSITION_UNITS = "[data-dms-project-composition]";
+
+function unitsReach(
+  body: HTMLElement,
+  units: readonly HTMLElement[],
+  isReached: (unit: HTMLElement) => boolean,
+): CardFound {
+  const marked = units.map((unit) => ({ unit, isReached: isReached(unit) }));
+  return {
+    reach: unitReach(
+      marked.map((entry) => ({
+        rect: rectIn(entry.unit, body),
+        isReached: entry.isReached,
+      })),
+    ),
+    found: marked.filter((entry) => entry.isReached).map(({ unit }) => unit),
+  };
+}
+
 function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   const id = card.dataset.dmsComponentCard ?? "";
   const body = card.querySelector<HTMLElement>(
     "[data-dms-component-card-body]",
   );
   if (!body) return { reach: undefined, found: [] };
-  const units = [...card.querySelectorAll<HTMLElement>(VARIANT_UNITS)];
-  if (units.length) {
-    const marked = units.map((unit) => {
+  const variants = [...card.querySelectorAll<HTMLElement>(VARIANT_UNITS)];
+  if (variants.length) {
+    return unitsReach(body, variants, (unit) => {
       const sample = unitVariant(id, unit);
-      return { unit, isReached: !!sample && test(sample.atom, sample.variant) };
+      return !!sample && test(sample.atom, sample.variant);
     });
-    return {
-      reach: unitReach(
-        marked.map(({ unit, isReached }) => ({
-          rect: rectIn(unit, body),
-          isReached,
-        })),
-      ),
-      found: marked.filter((entry) => entry.isReached).map(({ unit }) => unit),
-    };
+  }
+  const compositions = [
+    ...card.querySelectorAll<HTMLElement>(COMPOSITION_UNITS),
+  ];
+  if (compositions.length) {
+    return unitsReach(body, compositions, (unit) =>
+      markedAtoms(unit).some((element) => isReachedInstance(element, test)),
+    );
   }
   const found = markedAtoms(body).filter(
     (element): element is HTMLElement =>
@@ -91,7 +110,7 @@ function reachIn(card: HTMLElement, test: ReachTest): CardFound {
   return { reach: pads.length ? { kind: "pads", pads } : undefined, found };
 }
 
-/** Every row of an atom card and every instance elsewhere a change would reach, card by card. */
+/** Every row of an atom card, every named composition and every instance elsewhere a change would reach, card by card. */
 export function findReach(world: HTMLElement, test: ReachTest): CanvasReach {
   const rects: PreviewRect[] = [];
   const cards = new Map<string, CardReach>();

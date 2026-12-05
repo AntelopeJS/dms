@@ -6,7 +6,15 @@ import {
   Parameter,
   Post,
 } from "@antelopejs/interface-api";
-import { compositionNameSchema } from "@antelopejs/interface-dms/base/composition";
+import {
+  compositionNameSchema,
+  expandComposition,
+} from "@antelopejs/interface-dms/base/composition";
+import {
+  atomsOf,
+  type DefinitionRead,
+  readDefinitions,
+} from "../utils/named-compositions";
 import {
   listDefinitionVersions,
   readDefinitionVersion,
@@ -17,10 +25,11 @@ import {
   type ConvertRefusal,
   convertSection,
 } from "./convert-component";
+import { compositionUses, type MockupUses } from "./composition-uses";
 import { MOCKUP_API } from "./fixtures";
 import { projectRootOf } from "./files";
 import type { MockupVersionSummary } from "./history";
-import type { JsonObject } from "./model";
+import type { Json, JsonObject } from "./model";
 import { MockupOwnerController } from "./owner-controller";
 import { notFound } from "./refusals";
 
@@ -37,6 +46,42 @@ export interface DefinitionVersionList {
 /** What `GET /api/mockup-components/:name/history/:seq` answers. */
 export interface DefinitionVersionAnswer extends MockupVersionSummary {
   definition: JsonObject;
+}
+
+/** A named composition of the project as the editor lists it: its tree drawn with every prop at its default, or why its file does not read. */
+export interface ProjectComposition {
+  name: string;
+  description?: string;
+  props: JsonObject;
+  /** The registry atoms its tree draws, each once. */
+  atoms: string[];
+  tree?: Json;
+  invalid?: string;
+  /** The mockups whose Compositions use it, by mockup name. */
+  usedIn: MockupUses[];
+}
+
+/** What `GET /api/mockup-components` answers: the project's named compositions, by name. */
+export interface ProjectCompositionList {
+  compositions: ProjectComposition[];
+}
+
+function listed(
+  [name, read]: [string, DefinitionRead],
+  usedIn: MockupUses[] = [],
+): ProjectComposition {
+  if (!read.ok) {
+    return { name, props: {}, atoms: [], invalid: read.reason, usedIn };
+  }
+  const { description, props = {} } = read.definition;
+  return {
+    name,
+    ...(description !== undefined && { description }),
+    props,
+    atoms: atomsOf(read.definition),
+    tree: expandComposition(read.definition),
+    usedIn,
+  };
 }
 
 const HTTP_BAD_REQUEST = 400;
@@ -64,8 +109,8 @@ function seqOf(raw: string): number {
 }
 
 /**
- * The routes of the named compositions: the conversion of a custom section
- * into one (see {@link convertSection}), and a composition's own history,
+ * The routes of the named compositions: their list, the conversion of a
+ * custom section into one (see {@link convertSection}), and a composition's own history,
  * apart from any mockup's: its versions, one version, and a restore that
  * writes it back to `design/components/<name>.json`, which undoes or redoes
  * a change for every mockup that uses it. Development only, and platform
@@ -78,6 +123,20 @@ export function registerCompositionRoutes(mockupsDir: string) {
     COMPOSITION_API,
     MockupOwnerController,
   ) {
+    @Get("/")
+    async list(): Promise<ProjectCompositionList> {
+      await this.assertOwner();
+      const [reads, uses] = await Promise.all([
+        readDefinitions(projectRoot),
+        compositionUses(mockupsDir),
+      ]);
+      return {
+        compositions: [...reads]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map((entry) => listed(entry, uses.get(entry[0]))),
+      };
+    }
+
     @Post("/")
     async convert(@JSONBody() body: unknown): Promise<ConvertAnswer> {
       await this.assertOwner();

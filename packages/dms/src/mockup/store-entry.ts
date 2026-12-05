@@ -17,6 +17,8 @@ import type { TenantFixtures } from "./tenancy";
 /** The last read of a spec: what was good, and what is wrong now. */
 export interface Entry {
   revision: number;
+  /** Why the spec does not read, for an entry made of the last good one. */
+  unreadable?: string;
   /** The digest of the spec's text this entry was read from: the same text is the same entry, on the same day. */
   textHash: string;
   /** The start of the UTC day this entry was compiled on: a `$generate` fixture dates its rows back from it, so another day is another entry. */

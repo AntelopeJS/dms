@@ -38,3 +38,4 @@ export * from "./upload-token";
 export * from "./user-activity";
 export * from "./user-agent";
 export * from "./query-text";
+export * from "./regular-file";

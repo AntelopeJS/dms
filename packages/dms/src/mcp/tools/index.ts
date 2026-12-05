@@ -15,6 +15,7 @@ import { queryLogsTool } from "./query-logs";
 import { typecheckTool } from "./typecheck";
 
 export { judgedWriter } from "./mockup-apply-to-page";
+export { saveSpec } from "./mockup-support";
 export { createMockupFromPageTool } from "./mockup-from-page";
 export {
   createInstallModulesTool,

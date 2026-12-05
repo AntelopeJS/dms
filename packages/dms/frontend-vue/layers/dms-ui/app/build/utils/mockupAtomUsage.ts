@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type AtomName, atomKey } from "./designComponents";
 import { isJsonObject } from "./json";
 import type { MockupAnnotationDraft } from "./mockupAnnotations";
+import { builtByOf, COMPOSITION_TYPE } from "./mockupComponents";
 import {
   MOCKUP_SKETCH_TYPE,
   nodePointer,
@@ -154,6 +155,33 @@ export function mockupSketches(spec: MockupSpecDocument): MockupSketch[] {
     });
   });
   return sketches;
+}
+
+/** A Composition of the mockup that uses a named composition, and the custom component that builds it on the real page when it names one. */
+export interface CompositionPlace {
+  page: string;
+  pageTitle: string;
+  pointer: string;
+  builtBy?: string;
+}
+
+/** Every Composition of the mockup's pages that uses the named composition `name`, in page and tree order. */
+export function compositionPlaces(
+  spec: MockupSpecDocument,
+  name: string,
+): CompositionPlace[] {
+  const places: CompositionPlace[] = [];
+  eachNode(spec, (node, pointer, page) => {
+    if (node.type !== COMPOSITION_TYPE || node.options?.uses !== name) return;
+    const builtBy = builtByOf(node);
+    places.push({
+      page: page.id,
+      pageTitle: page.title,
+      pointer,
+      ...(builtBy && { builtBy }),
+    });
+  });
+  return places;
 }
 
 /** The usages of each atom variant, by `atomKey`. */

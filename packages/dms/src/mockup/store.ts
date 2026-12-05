@@ -1,6 +1,5 @@
 import { type FSWatcher, watch } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import type { RegularFileRead } from "../utils";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
@@ -19,8 +18,6 @@ import { type Clock, startOfDay } from "./generate";
 import { keepingHistory } from "./history";
 import {
   ANNOTATIONS_FILE,
-  MISSING_FILE,
-  parseFsError,
   mockupDirectory,
   projectRootOf,
   SPEC_FILE,
@@ -36,7 +33,7 @@ import type { PresenceSnapshot } from "./presence";
 import {
   digestOf,
   projectDefinitions,
-  readSpecText,
+  readSpecFile,
   recordDiskText,
   withSpecLock,
 } from "./source";
@@ -121,9 +118,10 @@ export class MockupStore {
       projectRootOf(mockupsDir),
       (name) => void this.rereadUsers(name),
     );
-    this.created = new CreatedWatcher(mockupsDir, (name) =>
-      this.readSpec(name),
-    );
+    this.created = new CreatedWatcher(mockupsDir, async (name) => {
+      const read = await this.readSpec(name);
+      return read.kind === "text" ? read.text : undefined;
+    });
   }
 
   /**
@@ -228,21 +226,36 @@ export class MockupStore {
     const kept =
       cached?.day === today && !this.isStale(cached) ? cached : undefined;
     if (kept && this.watches.has(name)) return kept;
-    const text = await this.readSpec(name);
-    if (text === undefined) return undefined;
-    return kept?.textHash === digestOf(text) ? kept : this.load(name, text);
+    const read = await this.readSpec(name);
+    if (read.kind === "missing") return undefined;
+    if (read.kind === "refused") return this.unreadable(name, read.reason);
+    return kept?.textHash === digestOf(read.text)
+      ? kept
+      : this.load(name, read.text);
   }
 
-  private async readSpec(name: MockupName): Promise<string | undefined> {
-    try {
-      return await readFile(
-        join(mockupDirectory(this.mockupsDir, name), SPEC_FILE),
-        "utf8",
-      );
-    } catch (error) {
-      if (parseFsError(error).code === MISSING_FILE) return undefined;
-      throw error;
-    }
+  private readSpec(name: MockupName): Promise<RegularFileRead> {
+    return readSpecFile(this.mockupsDir, name);
+  }
+
+  /**
+   * The entry of a spec that does not read: the last good pages, and why as
+   * the issue of the whole file, which the editor shows in place of a page.
+   */
+  private unreadable(name: MockupName, reason: string): Entry {
+    const textHash = digestOf(reason);
+    const held = this.entries.get(name);
+    if (held?.textHash === textHash) return held;
+    return this.keep(name, {
+      ...lastGood(
+        held,
+        this.nextRevision(name),
+        [{ path: "", message: reason }],
+        textHash,
+        startOfDay(this.clock()),
+      ),
+      unreadable: reason,
+    });
   }
 
   /**
@@ -253,9 +266,9 @@ export class MockupStore {
   private observeDisk(name: MockupName): Promise<void> {
     return keepingHistory(name, () =>
       withSpecLock(this.mockupsDir, name, async () => {
-        const text = await readSpecText(this.mockupsDir, name);
-        if (text !== undefined) {
-          await recordDiskText(this.mockupsDir, name, text);
+        const read = await readSpecFile(this.mockupsDir, name);
+        if (read.kind === "text") {
+          await recordDiskText(this.mockupsDir, name, read.text);
         }
       }),
     );
@@ -352,12 +365,20 @@ export class MockupStore {
     if (entry.firstPageDrawing !== undefined) {
       entry.state.firstPageDrawing = entry.firstPageDrawing;
     }
+    if (entry.unreadable !== undefined) {
+      entry.state.specUnreadable = entry.unreadable;
+    }
     return entry.state;
   }
 
   private async specEvent(name: MockupName): Promise<MockupEvent> {
-    const text = await this.readSpec(name);
-    const entry = text === undefined ? undefined : await this.load(name, text);
+    const read = await this.readSpec(name);
+    const entry =
+      read.kind === "text"
+        ? await this.load(name, read.text)
+        : read.kind === "refused"
+          ? this.unreadable(name, read.reason)
+          : undefined;
     if (entry) return { event: "state", data: this.toState(name, entry) };
     const previous = this.entries.get(name);
     const revision = previous?.revision ?? 0;

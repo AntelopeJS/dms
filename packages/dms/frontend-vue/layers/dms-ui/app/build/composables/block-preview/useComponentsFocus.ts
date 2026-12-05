@@ -41,6 +41,13 @@ function fitTarget(
   const { variant } = selection;
   if (!card) return undefined;
   const frame = rectIn(card, world);
+  const composition =
+    selection.composition &&
+    card.querySelector<HTMLElement>(
+      `[data-dms-project-composition="${CSS.escape(selection.composition)}"]`,
+    );
+  if (composition)
+    return { ...rectIn(composition, world), x: frame.x, width: frame.width };
   if (!variant || !selection.state) return frame;
   const key = atomKey(variant.atom, variant.variant);
   const row = card.querySelector<HTMLElement>(

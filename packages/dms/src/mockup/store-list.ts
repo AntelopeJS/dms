@@ -1,4 +1,4 @@
-import { readdir, stat } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { listAnnotations } from "./annotations";
@@ -17,6 +17,7 @@ import {
 } from "./files";
 import { type MockupName, type MockupSource, parseMockupName } from "./model";
 import { readSummaryFields } from "./summary-fields";
+import type { RegularFileRead } from "../utils";
 
 /** What `GET /api/mockup` lists of every mockup, drafts and built ones alike. */
 interface MockupSummaryBase {
@@ -30,6 +31,8 @@ interface MockupSummaryBase {
   updatedAt: string;
   /** When the image of the first page was last written, ISO 8601; absent when the mockup has none. */
   capturedAt?: string;
+  /** Why `spec.json` does not read, when it does not: the mockup lists with no pages, and can still be deleted or written over. */
+  unreadable?: string;
 }
 
 /** One mockup as `GET /api/mockup` lists it. */
@@ -52,8 +55,8 @@ export interface MockupListing {
   mockupsDir: string;
   /** Without it, as when the builder is off, no built page reads as changed. */
   livePages?: PageReader;
-  /** The text of a mockup's spec, or undefined when it has none. */
-  readSpec: (name: MockupName) => Promise<string | undefined>;
+  /** A mockup's spec as it reads. */
+  readSpec: (name: MockupName) => Promise<RegularFileRead>;
 }
 
 /** The annotations of `name` that are open; a file that cannot be read counts none. */
@@ -73,18 +76,21 @@ async function openComments(
   }
 }
 
-/** The text of a spec and when it changed, or undefined when the spec does not exist. */
+/** A spec as it reads and when its entry changed, or undefined when the spec does not exist. */
 async function specFile(
   listing: MockupListing,
   name: MockupName,
-): Promise<{ text: string; updatedAt: string } | undefined> {
-  const text = await listing.readSpec(name);
-  if (text === undefined) return undefined;
+): Promise<
+  | { read: Exclude<RegularFileRead, { kind: "missing" }>; updatedAt: string }
+  | undefined
+> {
+  const read = await listing.readSpec(name);
+  if (read.kind === "missing") return undefined;
   try {
-    const { mtime } = await stat(
+    const { mtime } = await lstat(
       join(mockupDirectory(listing.mockupsDir, name), SPEC_FILE),
     );
-    return { text, updatedAt: mtime.toISOString() };
+    return { read, updatedAt: mtime.toISOString() };
   } catch (error) {
     if (parseFsError(error).code === MISSING_FILE) return undefined;
     throw error;
@@ -102,17 +108,29 @@ async function summary(
 ): Promise<MockupSummary | undefined> {
   const file = await specFile(listing, name);
   if (!file) return undefined;
-  const { title, pages, source, built } = readSummaryFields(file.text);
+  const openCount = await openComments(listing.mockupsDir, name);
+  if (file.read.kind === "refused") {
+    return {
+      name,
+      pages: 0,
+      openComments: openCount,
+      updatedAt: file.updatedAt,
+      unreadable: file.read.reason,
+      status: "draft",
+    };
+  }
+  const text = file.read.text;
+  const { title, pages, source, built } = readSummaryFields(text);
   const base: MockupSummaryBase = {
     name,
     pages: pages.length,
-    openComments: await openComments(listing.mockupsDir, name),
+    openComments: openCount,
     updatedAt: file.updatedAt,
   };
   const capturedAt = await currentCaptureUpdatedAt(
     listing.mockupsDir,
     name,
-    file.text,
+    text,
   );
   if (capturedAt) base.capturedAt = capturedAt.toISOString();
   if (title !== undefined) base.title = title;
@@ -132,9 +150,25 @@ async function summary(
   };
 }
 
+/** The summary of `name`, or undefined when one of its files does not read, so one mockup never fails the list. */
+async function readableSummary(
+  listing: MockupListing,
+  name: MockupName,
+  reads: BuilderReads | undefined,
+): Promise<MockupSummary | undefined> {
+  try {
+    return await summary(listing, name, reads);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Every mockup whose directory holds a spec, the one changed last first and
- * by name among those changed at the same time.
+ * by name among those changed at the same time. A spec that does not read
+ * lists as {@link MockupSummaryBase.unreadable}; a mockup whose other files
+ * fail the summary is left out, and a mockups folder that does not list
+ * lists none.
  */
 export async function listMockups(
   listing: MockupListing,
@@ -142,15 +176,14 @@ export async function listMockups(
   let names: string[];
   try {
     names = await readdir(listing.mockupsDir);
-  } catch (error) {
-    if (parseFsError(error).code === MISSING_FILE) return [];
-    throw error;
+  } catch {
+    return [];
   }
   const reads = listing.livePages && new BuilderReads(listing.livePages);
   const summaries = await Promise.all(
     names.map(async (raw) => {
       const name = parseMockupName(raw);
-      return name ? summary(listing, name, reads) : undefined;
+      return name ? readableSummary(listing, name, reads) : undefined;
     }),
   );
   return summaries

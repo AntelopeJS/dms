@@ -132,7 +132,11 @@ function tune(): void {
         data-dms-mockup-canvas
         @click="onCanvasClick"
       >
-        <MockupEmptyState v-if="isEmpty" :is-writing="!!state" />
+        <MockupEmptyState
+          v-if="isEmpty"
+          :is-writing="!!state"
+          :unreadable="state?.specUnreadable"
+        />
         <div v-show="!isEmpty" class="mx-auto" :style="boxStyle">
           <div
             ref="stage"
