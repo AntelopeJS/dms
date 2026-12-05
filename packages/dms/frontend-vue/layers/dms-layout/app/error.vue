@@ -143,7 +143,7 @@ onMounted(() => {
         <DmsCopyButton :value="`${statusCode} ${visibleErrorMessage}`" />
       </div>
 
-      <div v-if="!isRecovering" class="mt-[22px] grid gap-2 sm:grid-cols-2">
+      <div v-if="!isRecovering" class="mt-5.5 grid gap-2 sm:grid-cols-2">
         <UButton
           :label="$t('button.go_home')"
           icon="i-ph-house"

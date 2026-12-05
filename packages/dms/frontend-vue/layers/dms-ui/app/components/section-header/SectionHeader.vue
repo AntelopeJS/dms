@@ -56,7 +56,7 @@ const theme = tv({
       section: {
         root: "items-end",
         title:
-          "text-highlighted text-sm leading-tight font-semibold tracking-[-0.01em]",
+          "text-highlighted text-sm leading-tight font-semibold tracking-normal",
         description: "text-muted mt-0.5 max-w-[72ch] text-md",
         trailing: "sm:ms-auto",
       },

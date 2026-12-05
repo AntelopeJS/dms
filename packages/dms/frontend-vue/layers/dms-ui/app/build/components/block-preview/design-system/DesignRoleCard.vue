@@ -107,7 +107,7 @@ const labelText = computed(() =>
   >
     <div
       class="flex h-20 flex-col justify-between p-3 transition-colors duration-300"
-      :class="isLightText ? 'text-white' : 'text-black'"
+      :class="isLightText ? 'text-on-media-overlay' : 'text-media-overlay'"
       :style="{ background: `var(${colourVariable})` }"
     >
       <div class="flex items-center justify-between gap-2">
@@ -119,39 +119,42 @@ const labelText = computed(() =>
           :text="markText"
           :content="{ 'data-dms-chrome': '' }"
         >
-          <button
-            type="button"
-            class="bg-default text-highlighted ms-auto flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] leading-none font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :icon="
+              worst.severity === 'error' ? 'i-ph-x-circle' : 'i-ph-warning'
+            "
+            class="bg-default text-highlighted text-2xs hover:bg-default ms-auto h-5 shrink-0 gap-1 rounded-md px-1.5 leading-none outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+            :ui="{
+              leadingIcon:
+                worst.severity === 'error'
+                  ? 'size-3.5 text-error'
+                  : 'size-3.5 text-warning',
+            }"
             :aria-label="markText"
             :data-dms-design-health-mark="worst.ratio"
             @click="emit('health')"
           >
-            <UIcon
-              :name="
-                worst.severity === 'error' ? 'i-ph-x-circle' : 'i-ph-warning'
-              "
-              class="size-3.5"
-              :class="
-                worst.severity === 'error' ? 'text-error' : 'text-warning'
-              "
-            />
             {{ t("dms.mockup.design_system.ratio", { ratio: worst.ratio }) }}
-          </button>
+          </UButton>
         </UTooltip>
         <UTooltip
           v-if="label"
           :text="labelText"
           :content="{ 'data-dms-chrome': '' }"
         >
-          <button
-            type="button"
-            class="flex h-5 shrink-0 items-center rounded-md px-1.5 text-[11px] leading-none font-semibold ring-1 ring-black/10 outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            label="Aa"
+            class="text-2xs ring-media-overlay/10 h-5 shrink-0 rounded-md px-1.5 leading-none ring-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
             :style="{ background: label.fill, color: label.ink }"
             :aria-label="labelText"
             :data-dms-design-on-fill="label.ratio"
-          >
-            Aa
-          </button>
+          />
         </UTooltip>
       </div>
       <p class="min-w-0 truncate text-xs opacity-85">

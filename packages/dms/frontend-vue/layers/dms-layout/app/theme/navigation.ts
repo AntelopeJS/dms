@@ -31,7 +31,7 @@ const stepperTheme = {
       },
       vertical: {
         root: "gap-5",
-        header: "gap-[18px]",
+        header: "gap-4.5",
         item: "gap-3",
         separator: "start-[calc(50%-0.5px)] -bottom-3 w-px",
         title: "font-semibold text-highlighted",
@@ -118,7 +118,7 @@ const stepperTheme = {
       size: "xs",
       class: {
         item: "gap-2.5",
-        wrapper: "-mt-[3px]",
+        wrapper: "-mt-0.75",
         separator: "top-4 start-[calc(50%-0.5px)]",
       },
     },
@@ -130,7 +130,7 @@ const stepperTheme = {
     {
       orientation: "vertical",
       size: "md",
-      class: { item: "gap-3", wrapper: "mt-[3px]", separator: "top-[30px]" },
+      class: { item: "gap-3", wrapper: "mt-0.75", separator: "top-[30px]" },
     },
     {
       orientation: "vertical",
@@ -204,7 +204,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
   {
     orientation: "horizontal",
     class: {
-      link: "h-8 gap-[7px] px-2.5 py-0 text-sm font-medium before:inset-0 before:rounded-lg",
+      link: "h-8 gap-1.75 px-2.5 py-0 text-sm font-medium before:inset-0 before:rounded-lg",
       linkLeadingIcon: "size-4",
       linkTrailingIcon: "size-3 text-dimmed",
       viewport: "rounded-lg bg-default ring-accented shadow-(--dms-shadow-pop)",
@@ -236,12 +236,12 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
     orientation: "horizontal",
     variant: "link",
     class: {
-      list: "gap-[18px]",
+      list: "gap-4.5",
       item: "py-0",
       link: "h-10 px-0.5 before:hidden",
 
       linkTrailingBadge:
-        "h-4 rounded-sm bg-elevated px-[5px] font-mono text-2xs text-dimmed ring-0",
+        "h-4 rounded-sm bg-elevated px-1.25 font-mono text-2xs text-dimmed ring-0",
     },
   },
   {

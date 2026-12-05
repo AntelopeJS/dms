@@ -111,7 +111,7 @@ const cardStyle = computed(() => ({
 <template>
   <DmsCardPanel
     :padded="false"
-    class="px-4 py-[22px] sm:px-[26px]"
+    class="px-4 py-5.5 sm:px-6.5"
     :style="cardStyle"
   >
     <div
@@ -139,7 +139,7 @@ const cardStyle = computed(() => ({
           <DmsEyebrowLabel v-if="statusLabel" :label="statusLabel" />
           <p
             :class="VALUE_TONE[status]"
-            class="mt-1.5 text-3xl leading-none font-semibold tracking-[-0.035em]"
+            class="mt-1.5 text-3xl leading-none font-semibold tracking-tight"
           >
             {{ statusValue }}
           </p>
@@ -165,13 +165,13 @@ const cardStyle = computed(() => ({
           :class="index > 0 && 'sm:border-muted sm:-ml-6 sm:border-l sm:pl-6'"
         >
           <p
-            class="text-dimmed text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed text-3xs font-mono font-semibold tracking-widest uppercase"
           >
             {{ m.label }}
           </p>
           <p
             :class="METRIC_TONE[m.tone || 'default']"
-            class="mt-[7px] font-mono text-xl leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums"
+            class="mt-1.75 font-mono text-xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums"
           >
             {{ m.value }}
             <span
@@ -192,7 +192,7 @@ const cardStyle = computed(() => ({
         class="border-muted grid basis-full gap-2 border-t pt-4"
       >
         <div
-          class="grid h-[26px] gap-[3px]"
+          class="grid h-[26px] gap-0.75"
           :style="{ gridTemplateColumns: `repeat(${history.length}, 1fr)` }"
         >
           <span

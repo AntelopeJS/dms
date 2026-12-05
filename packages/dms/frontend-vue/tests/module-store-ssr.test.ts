@@ -174,7 +174,7 @@ it("sizes the tile skeleton like the tile: icon well, pill, title, description a
   expect(installed).toContain('class="h-5 w-16 rounded-full"');
   expect(installed).toContain("flex h-7 items-center");
   expect(installed.match(/h-\[1\.45em\]/g)).toHaveLength(2);
-  expect(installed).toContain("py-[7px]");
+  expect(installed).toContain("py-1.75");
   expect(installed).toContain('class="h-6 w-16 rounded-md"');
   expect(installed).not.toContain("h-[30px]");
 

@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
     class="grid min-w-0 content-start gap-3"
     :class="props.wide && 'col-span-full'"
   >
-    <code class="text-dimmed font-mono text-[11px] leading-tight font-medium">
+    <code class="text-dimmed font-mono text-2xs leading-tight font-medium">
       {{ props.label }}
     </code>
     <slot />

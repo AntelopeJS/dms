@@ -142,7 +142,7 @@ const ui = computed(() => theme({ completion: completion.value }));
       v-if="props.isExpanded && hasRows"
       :id="childrenId"
       role="group"
-      class="border-default ms-[19px] mt-0.5 mb-1.5 border-s ps-1.5 @max-md/editor:ms-[9px] @max-md/editor:ps-0.5"
+      class="border-default ms-4.75 mt-0.5 mb-1.5 border-s ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
     >
       <slot />
     </div>

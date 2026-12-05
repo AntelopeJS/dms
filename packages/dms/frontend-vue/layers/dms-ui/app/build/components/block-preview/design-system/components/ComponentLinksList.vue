@@ -63,7 +63,7 @@ const rows = computed(() =>
           <span class="text-highlighted truncate text-xs font-medium">
             {{ t(`${K}.card_${card.id}`) }}
           </span>
-          <span class="text-muted truncate text-[11px]">
+          <span class="text-muted text-2xs truncate">
             {{ t(`${K}.level_${card.lane}`) }}
             <template v-if="reach">
               · {{ t(`${K}.tuner.reach_${reach}`) }}

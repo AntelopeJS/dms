@@ -36,7 +36,7 @@ export const STATUS_PILL = tv({
       },
     },
     mono: {
-      true: { base: "font-mono tracking-[0.02em]" },
+      true: { base: "font-mono tracking-wide" },
       false: { base: "font-sans" },
     },
     uppercase: {
@@ -51,7 +51,7 @@ export const STATUS_PILL = tv({
     {
       variant: ["soft", "outline"],
       size: "md",
-      class: { base: "h-[22px] px-[9px]" },
+      class: { base: "h-[22px] px-2.25" },
     },
     { variant: "text", size: "md", class: { base: "text-xs" } },
     {
@@ -71,7 +71,7 @@ export const STATUS_PILL = tv({
  */
 export const CELL_PILL = tv({
   slots: {
-    base: "inline-flex h-[22px] items-center gap-[5px] rounded-full border px-[9px] font-mono text-2xs whitespace-nowrap",
+    base: "inline-flex h-[22px] items-center gap-1.25 rounded-full border px-2.25 font-mono text-2xs whitespace-nowrap",
     label: "truncate",
     leadingIcon: "size-3",
   },
@@ -97,7 +97,7 @@ const SAVED_TONE = "border-success/40 bg-success/10 text-success";
 /** `DmsInstantSaveBadge`: an instant-save page's save state, in its header. */
 export const INSTANT_SAVE_BADGE = tv({
   slots: {
-    base: "inline-flex h-7 items-center gap-[7px] rounded-full border px-[11px] text-xs font-semibold whitespace-nowrap transition-shadow duration-300",
+    base: "inline-flex h-7 items-center gap-1.75 rounded-full border px-2.75 text-xs font-semibold whitespace-nowrap transition-shadow duration-300",
     leadingIcon: "size-3.5 shrink-0",
   },
   variants: {
@@ -119,12 +119,12 @@ export const MONO_BADGE = tv({
   slots: { base: "font-mono" },
   variants: {
     variant: {
-      chip: { base: "rounded-sm px-[5px] py-px" },
+      chip: { base: "rounded-sm px-1.25 py-px" },
       tag: {
-        base: "rounded-sm px-1.5 text-3xs font-semibold tracking-[0.08em] uppercase",
+        base: "rounded-sm px-1.5 text-3xs font-semibold tracking-widest uppercase",
       },
       pill: {
-        base: "inline-flex h-7 items-center gap-1.5 rounded-full border px-[11px] text-2xs font-semibold",
+        base: "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.75 text-2xs font-semibold",
       },
     },
   },

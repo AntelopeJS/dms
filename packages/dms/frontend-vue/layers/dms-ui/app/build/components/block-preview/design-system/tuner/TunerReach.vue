@@ -140,16 +140,18 @@ function leaveFocus(event: FocusEvent): void {
           :content="{ 'data-dms-chrome': '' }"
           :text="t(`${K}.offscreen_hint`)"
         >
-          <button
-            type="button"
-            class="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums outline-none focus-visible:ring-2"
+          <UButton
+            color="primary"
+            variant="soft"
+            size="xs"
+            icon="i-ph-arrows-out"
+            class="text-2xs shrink-0 rounded-full font-medium tabular-nums"
             :aria-label="`${t(`${K}.offscreen`, { count: offscreen })} · ${t(`${K}.offscreen_hint`)}`"
             data-dms-tuner-offscreen
             @click="fit"
           >
-            <UIcon name="i-ph-arrows-out" class="size-3.5" />
             {{ t(`${K}.offscreen`, { count: offscreen }) }}
-          </button>
+          </UButton>
         </UTooltip>
       </div>
     </template>

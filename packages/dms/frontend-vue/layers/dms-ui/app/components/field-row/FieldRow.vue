@@ -95,7 +95,7 @@ const theme = tv({
       },
     },
     inset: {
-      true: { body: "px-[18px]" },
+      true: { body: "px-4.5" },
     },
     spacing: {
       row: { root: "border-t border-muted first:border-t-0", body: "py-4" },

@@ -67,7 +67,7 @@ describe("FieldRow", () => {
     await mount({ label: "Name" });
     expect(host.querySelector("label")).toBeNull();
     expect(defined(host.firstElementChild).className).toContain("border-t");
-    expect(body().className).toContain("px-[18px]");
+    expect(body().className).toContain("px-4.5");
     expect(body().className).toContain("py-4");
   });
 
@@ -106,7 +106,7 @@ describe("FieldRow", () => {
       spacing: "list",
     });
     expect(defined(host.firstElementChild).className).not.toContain("border-t");
-    expect(body().className).not.toContain("px-[18px]");
+    expect(body().className).not.toContain("px-4.5");
     expect(body().className).not.toContain("py-4");
   });
 });

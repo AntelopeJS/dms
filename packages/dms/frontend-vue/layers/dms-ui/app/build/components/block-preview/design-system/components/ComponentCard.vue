@@ -87,7 +87,7 @@ const isAtom = computed(
         >
           {{ title }}
         </span>
-        <span class="text-dimmed min-w-0 truncate font-mono text-[11px]">
+        <span class="text-dimmed text-2xs min-w-0 truncate font-mono">
           {{ card.source }}
         </span>
         <span

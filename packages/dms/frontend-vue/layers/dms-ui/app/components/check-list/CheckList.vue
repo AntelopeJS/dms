@@ -126,7 +126,7 @@ const theme = tv({
   variants: {
     size: {
       md: {
-        list: "gap-[5px] text-xs",
+        list: "gap-1.25 text-xs",
         item: "gap-2",
         marker: "size-3.5",
       },

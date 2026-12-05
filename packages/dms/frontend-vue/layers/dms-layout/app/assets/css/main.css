@@ -160,7 +160,7 @@
 }
 .dms-fresh-modified {
   animation: dms-fresh-pulse 0.9s ease-out;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 /* The page skeleton shown while a navigated-to page loads waits before it

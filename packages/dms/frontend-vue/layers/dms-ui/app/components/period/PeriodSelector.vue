@@ -205,9 +205,7 @@ const segmentedItems = usePeriodSelectorSegments(
         >
           <span
             data-allow-mismatch="text"
-            :class="
-              isCustomActive && 'font-mono text-[0.92em] tracking-[0.01em]'
-            "
+            :class="isCustomActive && 'font-mono text-[0.92em] tracking-normal'"
           >
             {{ triggerLabel }}
           </span>
@@ -258,7 +256,7 @@ const segmentedItems = usePeriodSelectorSegments(
               >
                 <div
                   v-if="groupIndex > 0"
-                  class="-mx-1.5 my-[5px] hidden h-px bg-(--ui-border) sm:block"
+                  class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
                 <button
@@ -273,7 +271,7 @@ const segmentedItems = usePeriodSelectorSegments(
                   <span class="truncate">{{ entry.label }}</span>
                   <span
                     v-if="entry.short"
-                    class="text-2xs ms-auto font-mono font-medium tracking-[0.04em]"
+                    class="text-2xs ms-auto font-mono font-medium tracking-wider"
                     :class="
                       draft.preset.value === entry.preset
                         ? 'text-primary'
@@ -286,7 +284,7 @@ const segmentedItems = usePeriodSelectorSegments(
               </template>
               <template v-if="isCustomEnabled">
                 <div
-                  class="-mx-1.5 my-[5px] hidden h-px bg-(--ui-border) sm:block"
+                  class="-mx-1.5 my-1.25 hidden h-px bg-(--ui-border) sm:block"
                   role="separator"
                 />
                 <button

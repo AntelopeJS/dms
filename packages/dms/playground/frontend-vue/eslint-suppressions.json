@@ -4,126 +4,8 @@
       "count": 1
     }
   },
-  "app/components/FlowCanvasDemo.vue": {
-    "dms/no-off-scale-radius": {
-      "count": 2
-    },
-    "dms/no-off-scale-spacing": {
-      "count": 5
-    },
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
-    "dms/no-off-scale-typography": {
-      "count": 1
-    }
-  },
-  "app/components/OrderLinesDetail.vue": {
-    "dms/no-off-scale-text": {
-      "count": 2
-    },
-    "dms/no-raw-control": {
-      "count": 1
-    }
-  },
-  "app/components/PrimitivesShowcase.vue": {
-    "dms/no-off-scale-spacing": {
-      "count": 2
-    },
-    "dms/no-off-scale-text": {
-      "count": 29
-    },
-    "dms/no-off-scale-typography": {
-      "count": 19
-    }
-  },
-  "app/components/TaskCardsDisplay.vue": {
-    "dms/no-off-scale-radius": {
-      "count": 2
-    },
-    "dms/no-off-scale-spacing": {
-      "count": 2
-    },
-    "dms/no-off-scale-text": {
-      "count": 6
-    },
-    "dms/no-off-scale-typography": {
-      "count": 1
-    }
-  },
-  "app/components/ToolbarScopeChip.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/chrome/ChromeAppWidgetsGuide.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/chrome/ChromeCommandPaletteGuide.vue": {
-    "dms/no-off-scale-text": {
-      "count": 2
-    }
-  },
-  "app/components/chrome/ChromeHeaderActionsGuide.vue": {
-    "dms/no-off-scale-text": {
-      "count": 3
-    }
-  },
-  "app/components/chrome/ChromeSidebarWidgetsGuide.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/chrome/PageSetupLog.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/custom/ModuleToolkit.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/form/FormConfirmComposables.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/foundations/FoundationsFeedback.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
   "app/components/foundations/FoundationsLabels.vue": {
-    "dms/no-off-scale-spacing": {
-      "count": 1
-    },
-    "dms/no-off-scale-text": {
-      "count": 7
-    },
     "dms/no-raw-control": {
-      "count": 1
-    }
-  },
-  "app/components/foundations/FoundationsLists.vue": {
-    "dms/no-off-scale-spacing": {
-      "count": 6
-    }
-  },
-  "app/components/foundations/FoundationsOverlays.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/components/foundations/FoundationsSurfaces.vue": {
-    "dms/no-off-scale-text": {
-      "count": 6
-    }
-  },
-  "app/components/showcase/ShowcaseDemo.vue": {
-    "dms/no-off-scale-text": {
       "count": 1
     }
   },
@@ -131,31 +13,8 @@
     "dms/no-hard-colour": {
       "count": 10
     },
-    "dms/no-off-scale-radius": {
-      "count": 1
-    },
-    "dms/no-off-scale-spacing": {
-      "count": 1
-    },
-    "dms/no-off-scale-text": {
-      "count": 4
-    },
-    "dms/no-off-scale-typography": {
-      "count": 2
-    },
-    "dms/no-raw-control": {
-      "count": 1
-    },
     "dms/no-raw-shadow": {
       "count": 1
-    }
-  },
-  "app/components/welcome/PlaygroundWelcomeHero.vue": {
-    "dms/no-off-scale-radius": {
-      "count": 1
-    },
-    "dms/no-off-scale-text": {
-      "count": 4
     }
   },
   "server/docs-fixtures/helio.ts": {

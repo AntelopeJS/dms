@@ -130,7 +130,7 @@ function setOption(key: string, value: JsonValue | undefined): void {
             isSketch ? t("dms.mockup.sketch_title") : blockName(node, catalog)
           }}
         </h2>
-        <p class="text-dimmed truncate font-mono text-[11px]">
+        <p class="text-dimmed text-2xs truncate font-mono">
           {{ trail.join(" › ") }}
         </p>
       </header>

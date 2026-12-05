@@ -36,7 +36,7 @@ const { t } = useI18n();
           @keydown.space.prevent="pins.toggleCard(entry.note.id)"
         >
           <span
-            class="bg-primary text-inverted flex size-5 shrink-0 items-center justify-center rounded-full rounded-bl-none text-[10px] font-semibold"
+            class="bg-primary text-inverted text-3xs flex size-5 shrink-0 items-center justify-center rounded-full rounded-bl-none font-semibold"
           >
             {{ entry.number }}
           </span>

@@ -243,7 +243,7 @@ watch(props.tuning.revision, () => {
       />
       <p
         v-if="isIconOnly"
-        class="text-dimmed text-[11px]"
+        class="text-dimmed text-2xs"
         data-dms-tuner-icon-only
       >
         {{ t(`${K}.icon_only`) }}

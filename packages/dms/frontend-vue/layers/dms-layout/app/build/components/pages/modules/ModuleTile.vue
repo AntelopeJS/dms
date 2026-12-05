@@ -62,18 +62,18 @@ const theme = tv({
     isPlaceholder: {
       false: {
         root: "group text-inherit",
-        footer: "bg-(--dms-bg-muted) py-[9px]",
+        footer: "bg-(--dms-bg-muted) py-2.25",
       },
 
       true: {
         root: "rounded-(--dms-radius-card) border border-dashed border-(--ui-border-accented)",
-        footer: "py-[7px]",
+        footer: "py-1.75",
       },
     },
     isSolid: {
       true: {
         root: "border-solid",
-        footer: "bg-(--dms-bg-muted) py-[7px]",
+        footer: "bg-(--dms-bg-muted) py-1.75",
       },
     },
   },
@@ -113,9 +113,7 @@ const rootClass = computed(() =>
       />
     </div>
 
-    <div
-      class="text-highlighted truncate text-lg font-semibold tracking-[-0.02em]"
-    >
+    <div class="text-highlighted truncate text-lg font-semibold tracking-tight">
       {{ props.title }}
     </div>
     <p class="text-muted -mt-1.5 line-clamp-2 text-sm leading-normal">

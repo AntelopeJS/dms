@@ -33,7 +33,7 @@ const TONE_CLASSES: Record<TrendBadgeVariant, Record<TrendTone, string>> = {
 
 const VARIANT_CLASSES: Record<TrendBadgeVariant, string> = {
   pill: "h-5 gap-1 rounded-sm px-1.5 text-xs",
-  text: "gap-[3px] text-xs",
+  text: "gap-0.75 text-xs",
 };
 
 const DIRECTION_ICON: Record<TrendTone, string> = {

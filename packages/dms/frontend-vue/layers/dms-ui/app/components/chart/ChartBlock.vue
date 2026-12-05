@@ -361,7 +361,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     }"
     class="dms-chart"
     :class="
-      nestedContext ? undefined : cardUi.root({ class: 'p-3.5 sm:pr-[18px]' })
+      nestedContext ? undefined : cardUi.root({ class: 'p-3.5 sm:pr-4.5' })
     "
   >
     <div
@@ -370,7 +370,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     >
       <h3
         v-if="title"
-        class="text-highlighted text-sm leading-tight font-semibold tracking-[-0.01em]"
+        class="text-highlighted text-sm leading-tight font-semibold tracking-normal"
       >
         {{ processI18n(title) }}
       </h3>

@@ -124,11 +124,11 @@ const buttonTheme = {
 };
 
 const kbdTheme = {
-  base: "font-mono font-semibold tracking-[0.02em] rounded-sm",
+  base: "font-mono font-semibold tracking-wide rounded-sm",
   variants: {
     size: {
       sm: "h-[17px] min-w-[17px] px-1 text-3xs",
-      md: "h-5 min-w-5 px-[5px] text-2xs",
+      md: "h-5 min-w-5 px-1.25 text-2xs",
       lg: "h-7 min-w-[30px] px-2 text-xs rounded-md",
     },
   },
@@ -194,7 +194,7 @@ const TABS_LINK_COMPOUNDS = [
   {
     variant: "link",
     class: {
-      list: "p-0 gap-[18px]",
+      list: "p-0 gap-4.5",
       trigger: "px-0.5 rounded-none",
     },
   },
@@ -219,12 +219,12 @@ const tabsTheme = {
     trigger: "data-[state=active]:font-semibold",
 
     trailingBadge:
-      "font-mono text-2xs h-4 px-[5px] rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
+      "font-mono text-2xs h-4 px-1.25 rounded-(--dms-radius-tab-badge) ring-0 bg-elevated text-dimmed group-data-[state=active]:bg-(--dms-accent-tint) group-data-[state=active]:text-primary",
   },
   variants: {
     variant: {
       pill: {
-        list: "bg-(--dms-bg-muted) ring ring-inset ring-default p-[3px] gap-0.5 rounded-(--dms-radius-tab-list)",
+        list: "bg-(--dms-bg-muted) ring ring-inset ring-default p-0.75 gap-0.5 rounded-(--dms-radius-tab-list)",
         indicator:
           "ring ring-accented shadow-(--shadow-sm) rounded-(--dms-radius-tab)",
         trigger: "rounded-(--dms-radius-tab) before:rounded-(--dms-radius-tab)",

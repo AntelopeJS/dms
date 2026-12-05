@@ -10,6 +10,7 @@ interface DropZoneMount {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  class?: string;
   onSelect?: (files: File[]) => void;
 }
 
@@ -148,6 +149,14 @@ describe("DmsDropZone", () => {
     expect(input.multiple).toBe(true);
     expect(input.classList.contains("sr-only")).toBe(true);
     expect(input.tabIndex).toBe(0);
+  });
+
+  it("lets a caller's class replace the root class it conflicts with", () => {
+    const { label } = mount({ class: "rounded-md border-solid" });
+
+    expect(label.classList.contains("rounded-md")).toBe(true);
+    expect(label.classList.contains("rounded-lg")).toBe(false);
+    expect(label.classList.contains("border-dashed")).toBe(false);
   });
 
   it("carries the static dropZone atom marker on the label and the input", () => {

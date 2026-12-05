@@ -59,7 +59,7 @@ const theme = tv({
   },
   variants: {
     size: {
-      xs: { item: "px-[7px] text-xs" },
+      xs: { item: "px-1.75 text-xs" },
       sm: { item: "px-2.5 text-xs" },
       md: { item: "px-3 text-xs" },
       lg: { item: "px-3.5 text-md" },
@@ -67,7 +67,7 @@ const theme = tv({
     },
     variant: {
       default: "",
-      mono: { item: "font-mono tracking-[0.02em]" },
+      mono: { item: "font-mono tracking-wide" },
     },
     overflow: {
       scroll: { item: "h-full" },

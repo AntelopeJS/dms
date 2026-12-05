@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Slot, computed } from "vue";
+import { type HTMLAttributes, type Slot, computed } from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 
@@ -10,6 +10,8 @@ interface RadioRowProps {
   name?: string;
   /** Takes no pick and dims the row. */
   disabled?: boolean;
+  /** Classes merged over the root's, a conflicting one replacing the root's own. */
+  class?: HTMLAttributes["class"];
 }
 
 interface RadioRowSlots {
@@ -26,6 +28,7 @@ interface RadioRowSlots {
 const props = withDefaults(defineProps<RadioRowProps>(), {
   name: undefined,
   disabled: false,
+  class: undefined,
 });
 const model = defineModel<string | number>();
 const slots = defineSlots<RadioRowSlots>();
@@ -80,7 +83,7 @@ function pick(event: MouseEvent) {
 </script>
 
 <template>
-  <label :class="ui.root()" data-dms-atom="radioRow">
+  <label :class="ui.root({ class: props.class })" data-dms-atom="radioRow">
     <input
       type="radio"
       :name="name"

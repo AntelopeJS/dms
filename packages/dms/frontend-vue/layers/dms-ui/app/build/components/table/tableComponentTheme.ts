@@ -26,16 +26,15 @@ const ROW_EXPANDED_CELL_BG = "group-data-[expanded=true]:bg-elevated";
 const HEADER_SCROLL_SHADOW =
   "shadow-[0_8px_10px_-8px_color-mix(in_srgb,var(--ui-border-accented)_90%,transparent)]";
 
-const FIRST_HEAD_CELL_GUTTER = "first:ps-[18px] [th:empty:first-child+&]:ps-4";
-const FIRST_ROW_CELL_GUTTER = "first:ps-[18px] [td:empty:first-child+&]:ps-4";
+const FIRST_HEAD_CELL_GUTTER = "first:ps-4.5 [th:empty:first-child+&]:ps-4";
+const FIRST_ROW_CELL_GUTTER = "first:ps-4.5 [td:empty:first-child+&]:ps-4";
 
 const theme = tv({
   slots: {
     root: "flow-root overflow-hidden",
-    header:
-      "flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 ps-[18px] pe-3.5",
+    header: "flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3 ps-4.5 pe-3.5",
     caption:
-      "me-auto flex min-w-0 items-center gap-2.5 text-sm leading-tight font-semibold tracking-[-0.015em] text-highlighted",
+      "me-auto flex min-w-0 items-center gap-2.5 text-sm leading-tight font-semibold tracking-tight text-highlighted",
     captionLabel: "truncate",
     captionCount: "font-mono text-xs font-medium tabular-nums text-dimmed",
     captionCountPlaceholder: "h-3 w-6 rounded-sm",
@@ -55,7 +54,7 @@ const theme = tv({
     skeletonCell: "block h-2.5 rounded-md",
 
     archiveStrip:
-      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-[9px] ps-[18px] pe-3.5 text-md text-highlighted",
+      "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-2.25 ps-4.5 pe-3.5 text-md text-highlighted",
     archiveStripIcon: "size-[17px] shrink-0 text-warning",
     archiveStripText: "min-w-0",
     archiveStripTitle: "font-semibold",
@@ -66,7 +65,7 @@ const theme = tv({
       "border-b border-default bg-(--dms-bg-muted) p-0 whitespace-normal in-[tr:last-child]:border-b-0",
 
     expandedBody:
-      "sticky start-0 w-[var(--dms-table-viewport,auto)] pt-4 pb-[18px] pe-[18px] ps-[18px] sm:ps-[68px]",
+      "sticky start-0 w-[var(--dms-table-viewport,auto)] pt-4 pb-4.5 pe-4.5 ps-4.5 sm:ps-17",
 
     emptyBody:
       "sticky start-0 w-[var(--dms-table-viewport,auto)] whitespace-normal",
@@ -75,7 +74,7 @@ const theme = tv({
     headCellInternal: "flex w-full items-center justify-between gap-1",
     headLabel: "truncate",
     sortButton:
-      "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 py-[3px] uppercase transition-colors hover:bg-elevated hover:text-default",
+      "group/sort -mx-1.5 inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.75 uppercase transition-colors hover:bg-elevated hover:text-default",
     sortIconBox: "inline-flex size-3 shrink-0",
     sortIdleIcon:
       "size-3 shrink-0 text-dimmed transition-colors group-hover/sort:text-highlighted",
@@ -100,11 +99,11 @@ const theme = tv({
 
     groupCell: `${HEADER_MATCH_BG} border-b border-default p-0`,
     groupHeader:
-      "sticky start-0 flex h-9 w-[var(--dms-table-viewport,auto)] items-center gap-2 ps-[18px] pe-3.5 text-xs text-muted",
+      "sticky start-0 flex h-9 w-[var(--dms-table-viewport,auto)] items-center gap-2 ps-4.5 pe-3.5 text-xs text-muted",
     groupToggle:
       "inline-flex min-w-0 items-center gap-2 hover:text-highlighted",
     groupCount:
-      "rounded-sm bg-elevated px-[5px] py-px font-mono text-2xs font-semibold tabular-nums text-dimmed",
+      "rounded-sm bg-elevated px-1.25 py-px font-mono text-2xs font-semibold tabular-nums text-dimmed",
 
     handleHeadCell: `${HEADER_MATCH_BG} border-b-default w-8 border-b p-0`,
     handleCell:

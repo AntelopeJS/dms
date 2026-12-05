@@ -137,7 +137,7 @@ const visitedAt = computed(
     ),
 );
 
-const TOOLBAR_CLASS = "mb-[18px] flex flex-wrap items-center gap-2.5";
+const TOOLBAR_CLASS = "mb-4.5 flex flex-wrap items-center gap-2.5";
 
 const query = ref("");
 const category = ref<string>(MODULE_CATEGORY_ALL);

@@ -58,7 +58,7 @@ const { processI18n } = useTranslation();
 
 const theme = tv({
   slots: {
-    root: "group grid min-h-[42px] cursor-pointer items-center gap-2.5 rounded-md px-2 py-[5px] hover:bg-elevated",
+    root: "group grid min-h-[42px] cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.25 hover:bg-elevated",
 
     name: "flex flex-wrap items-center gap-2 text-md text-default wrap-break-word",
     description: "mt-px text-xs text-muted",
@@ -161,7 +161,7 @@ function onRowClick(): void {
         <span
           v-if="props.change"
           :class="[
-            'text-3xs inline-flex items-center gap-1 font-mono font-semibold tracking-[0.06em] uppercase before:size-1.5 before:rounded-full before:bg-current',
+            'text-3xs inline-flex items-center gap-1 font-mono font-semibold tracking-wider uppercase before:size-1.5 before:rounded-full before:bg-current',
             CHANGE_CLASSES[props.change],
           ]"
         >

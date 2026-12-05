@@ -24,7 +24,7 @@ const steps = computed(() => textSteps(props.values));
       class="flex items-baseline gap-3"
       :data-dms-design-text-step="step.name"
     >
-      <span class="text-dimmed w-16 shrink-0 font-mono text-[11px]">
+      <span class="text-dimmed text-2xs w-16 shrink-0 font-mono">
         {{ step.name }}
       </span>
       <span

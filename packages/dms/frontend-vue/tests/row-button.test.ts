@@ -9,6 +9,7 @@ let app: App | undefined;
 interface RowButtonMount {
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
+  class?: string;
   onClick?: (event: MouseEvent) => void;
 }
 
@@ -64,6 +65,14 @@ describe("DmsRowButton", () => {
 
     expect(button.disabled).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("lets a caller's class replace the root class it conflicts with", () => {
+    const button = mount({ class: "gap-2.5 rounded-md" });
+
+    expect(button.classList.contains("gap-2.5")).toBe(true);
+    expect(button.classList.contains("gap-3")).toBe(false);
+    expect(button.classList.contains("rounded-md")).toBe(true);
   });
 
   it("carries the static rowButton atom marker the design-system lint reads", () => {

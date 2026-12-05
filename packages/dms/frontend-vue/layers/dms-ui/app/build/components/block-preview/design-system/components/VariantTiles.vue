@@ -128,7 +128,7 @@ function pick(sample: RegistryVariant): void {
             aria-hidden="true"
           />
           <span
-            class="bg-default m-px flex h-[30px] items-center justify-center overflow-hidden rounded-t-[7px] px-1"
+            class="bg-default m-px flex h-[30px] items-center justify-center overflow-hidden rounded-t-md px-1"
             :class="surface.binding.value.class"
             :style="surface.binding.value.style"
             data-dms-design-surface
@@ -143,7 +143,7 @@ function pick(sample: RegistryVariant): void {
             </span>
           </span>
           <span
-            class="truncate px-2 pb-0.5 text-[11px] leading-4 first-letter:uppercase"
+            class="text-2xs truncate px-2 pb-0.5 leading-4 first-letter:uppercase"
             :class="[
               countOf(sample) ? 'text-toned' : 'text-dimmed',
               { 'text-highlighted font-medium': isCurrent(sample) },
@@ -175,7 +175,7 @@ function pick(sample: RegistryVariant): void {
           <span class="text-highlighted text-sm font-semibold tabular-nums">
             +{{ tiles.hidden }}
           </span>
-          <span class="text-muted text-[11px] leading-4">
+          <span class="text-muted text-2xs leading-4">
             {{ t(`${K}.variants_all`) }}
           </span>
         </button>

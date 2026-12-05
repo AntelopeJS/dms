@@ -155,7 +155,7 @@ const STATUS_METRICS = [
             <div
               class="border-default mt-2.5 flex items-center gap-2 justify-self-start rounded-md border bg-(--dms-bg-muted) py-1 ps-3 pe-1"
             >
-              <code class="text-toned font-mono text-[12px]">
+              <code class="text-toned font-mono text-xs">
                 npx ajs module add @acme/billing
               </code>
               <DmsCopyButton value="npx ajs module add @acme/billing" />

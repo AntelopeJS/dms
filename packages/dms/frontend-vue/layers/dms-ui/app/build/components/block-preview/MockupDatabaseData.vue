@@ -205,14 +205,14 @@ function cellClass(column: ExplorerColumn): string {
               data-dms-mockup-database-row
             >
               <td
-                class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
+                class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono tabular-nums"
               >
                 {{ index }}
               </td>
               <td
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default max-w-80 truncate border-r border-b px-2.5 py-1 font-mono text-[12.5px] whitespace-nowrap tabular-nums"
+                class="border-default max-w-80 truncate border-r border-b px-2.5 py-1 font-mono text-xs whitespace-nowrap tabular-nums"
                 :class="[
                   cellClass(column),
                   isNumber(row[column.name]) ? 'text-right' : '',
@@ -220,7 +220,7 @@ function cellClass(column: ExplorerColumn): string {
               >
                 <span
                   v-if="row[column.name] === null"
-                  class="text-dimmed rounded-sm border border-dashed border-current px-1 text-[10px]"
+                  class="text-dimmed text-3xs rounded-sm border border-dashed border-current px-1"
                 >
                   null
                 </span>

@@ -287,7 +287,7 @@ const gridStyle = computed(() => ({
   >
     <DmsSectionHeader
       size="card"
-      class="border-default border-b py-3.5 pr-4 pl-[18px]"
+      class="border-default border-b py-3.5 pr-4 pl-4.5"
       :title="processI18n(title)"
       :description="description ? processI18n(description) : undefined"
     >
@@ -359,7 +359,7 @@ const gridStyle = computed(() => ({
         v-else-if="hasError"
         :state="notFound ? 'not-found' : 'error'"
         :not-found="notFound"
-        class="min-h-48 px-[18px]"
+        class="min-h-48 px-4.5"
         @retry="refresh()"
       />
 
@@ -380,7 +380,7 @@ const gridStyle = computed(() => ({
         <div
           v-for="row in props.skeletonCount"
           :key="row"
-          class="flex items-center gap-3 px-[18px]"
+          class="flex items-center gap-3 px-4.5"
           :class="props.showBar ? 'h-[60px]' : 'h-14'"
         >
           <USkeleton

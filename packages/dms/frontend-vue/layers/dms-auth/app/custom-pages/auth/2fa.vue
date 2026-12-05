@@ -147,7 +147,7 @@ function switchMethod(method: TwoFactorMethod) {
     :title="$t('page.2fa.title')"
     :description="$t(METHOD_DESCRIPTION_KEYS[activeMethod])"
   >
-    <form class="mt-[22px] grid gap-4" @submit.prevent="verify">
+    <form class="mt-5.5 grid gap-4" @submit.prevent="verify">
       <AuthFormAlert :error="formError" />
 
       <UButton

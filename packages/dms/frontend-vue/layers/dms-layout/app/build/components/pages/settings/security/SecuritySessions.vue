@@ -219,7 +219,7 @@ const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
       />
     </template>
 
-    <div v-if="isLoading" class="grid gap-3 px-[18px] py-4">
+    <div v-if="isLoading" class="grid gap-3 px-4.5 py-4">
       <USkeleton
         v-for="index in SKELETON_COUNT"
         :key="index"

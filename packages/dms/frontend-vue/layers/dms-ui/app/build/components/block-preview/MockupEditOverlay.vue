@@ -195,7 +195,7 @@ function settle(commit: boolean): void {
         :aria-label="t('dms.mockup.toolbar')"
         data-dms-mockup-toolbar
       >
-        <span class="text-primary max-w-40 truncate px-1 font-mono text-[11px]">
+        <span class="text-primary text-2xs max-w-40 truncate px-1 font-mono">
           {{ selected.label }}
         </span>
         <MockupShortcutTip :label="t('dms.mockup.drag')">

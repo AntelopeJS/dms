@@ -56,7 +56,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
                 <th
                   v-for="size in WELL_SIZES"
                   :key="size"
-                  class="text-dimmed text-left font-mono text-[11px] font-medium"
+                  class="text-dimmed text-left font-mono text-2xs font-medium"
                 >
                   {{ size }}
                 </th>
@@ -64,7 +64,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             </thead>
             <tbody>
               <tr v-for="tone in WELL_TONES" :key="tone">
-                <td class="text-muted pe-2 font-mono text-[11.5px]">
+                <td class="text-muted pe-2 font-mono text-xs">
                   {{ tone }}
                 </td>
                 <td v-for="size in WELL_SIZES" :key="size">
@@ -84,10 +84,10 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
       >
         <div class="flex flex-wrap items-center gap-3">
           <DmsIconWell tone="primary" label="Claire Lambert">
-            <span class="text-[12px] font-semibold">CL</span>
+            <span class="text-xs font-semibold">CL</span>
           </DmsIconWell>
           <DmsIconWell tone="secondary" size="xl">
-            <span class="font-mono text-[13px] font-semibold">AI</span>
+            <span class="font-mono text-md font-semibold">AI</span>
           </DmsIconWell>
           <DmsIconWell tone="neutral" size="2xl" label="Loading">
             <UIcon name="i-ph-spinner-gap" class="size-5 animate-spin" />
@@ -139,7 +139,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
             :key="variant"
             class="flex flex-wrap items-center gap-2"
           >
-            <span class="text-muted w-16 font-mono text-[11.5px]">
+            <span class="text-muted w-16 font-mono text-xs">
               {{ variant }}
             </span>
             <DmsStatusPill
@@ -251,7 +251,7 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
         </div>
       </ShowcaseDemo>
       <ShowcaseDemo label="size='card' (inside a card) · count · #trailing">
-        <div class="dms-card p-[18px]">
+        <div class="dms-card p-4.5">
           <DmsSectionHeader
             size="card"
             title="Recent invoices"
@@ -281,12 +281,12 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
         <div
           class="border-default flex items-center gap-2 justify-self-start rounded-md border bg-(--dms-bg-muted) py-1 ps-3 pe-1"
         >
-          <code class="text-toned font-mono text-[12.5px]">{{ API_KEY }}</code>
+          <code class="text-toned font-mono text-xs">{{ API_KEY }}</code>
           <DmsCopyButton :value="API_KEY" />
         </div>
       </ShowcaseDemo>
       <ShowcaseDemo label="DmsAutoLink to='/route' · '#anchor' · 'https://…'">
-        <div class="grid gap-1.5 text-[13px]">
+        <div class="grid gap-1.5 text-md">
           <DmsAutoLink
             to="/foundations/foundations-lists"
             class="text-primary hover:underline"

@@ -179,7 +179,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
         <div
           v-for="index in placeholders"
           :key="index"
-          :class="cardUi.root({ class: 'flex flex-col gap-2.5 p-[18px]' })"
+          :class="cardUi.root({ class: 'flex flex-col gap-2.5 p-4.5' })"
           v-bind="atomMarker({ card: 'default' })"
         >
           <div class="flex items-center gap-3">
@@ -189,13 +189,13 @@ const cardUi = atomTheme("card", DMS_CARD)();
             />
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3.5 w-28" />
           </div>
-          <div class="grid h-[39px] content-center gap-[7.5px]">
+          <div class="grid h-[39px] content-center gap-2">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-4/5" />
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-3/5" />
           </div>
           <USkeleton
             :aria-label="t('dms.a11y.loading')"
-            class="my-[2.5px] h-3 w-28"
+            class="my-0.75 h-3 w-28"
           />
         </div>
       </template>

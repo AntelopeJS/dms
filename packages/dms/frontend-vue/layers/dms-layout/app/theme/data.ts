@@ -26,7 +26,7 @@ const treeTheme = {
         linkTrailingIcon: "size-3",
       },
       md: {
-        listWithChildren: "ms-[22px]",
+        listWithChildren: "ms-5.5",
         link: "h-[30px] px-2 py-0 text-md gap-2",
         linkLeadingIcon: "size-[15px]",
         linkTrailingIcon: "size-3.5",

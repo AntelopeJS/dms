@@ -211,7 +211,7 @@ function toggleArea(id: string): void {
     </template>
 
     <div
-      class="border-default grid gap-x-4 gap-y-3.5 border-b px-[18px] py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+      class="border-default grid gap-x-4 gap-y-3.5 border-b px-4.5 py-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
     >
       <UFormField
         :label="t('page.settings.roles.editor.field_name')"
@@ -258,7 +258,7 @@ function toggleArea(id: string): void {
     <!-- Phones (editor under 448px): the search takes the first line, the
          level tools and the count share the next. -->
     <div
-      class="border-muted flex flex-wrap items-center gap-2 border-b py-3 ps-[18px] pe-4"
+      class="border-muted flex flex-wrap items-center gap-2 border-b py-3 ps-4.5 pe-4"
     >
       <DmsSearchInput
         v-model="query"
@@ -342,7 +342,7 @@ function toggleArea(id: string): void {
       </div>
     </div>
 
-    <div v-if="ownerLevelLabels.length > 0" class="px-[18px] pt-3">
+    <div v-if="ownerLevelLabels.length > 0" class="px-4.5 pt-3">
       <DmsNoticeBanner
         size="sm"
         tone="warning"

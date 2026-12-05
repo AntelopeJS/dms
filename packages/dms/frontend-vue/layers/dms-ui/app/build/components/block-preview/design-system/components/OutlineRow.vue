@@ -31,16 +31,15 @@ const segments = computed(() => highlightSegments(props.label, props.text));
 
 <template>
   <li role="none">
-    <button
-      type="button"
+    <DmsRowButton
       role="treeitem"
       tabindex="-1"
-      class="group/row focus-visible:ring-primary flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2.5 text-start text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
-      :class="
+      :class="[
+        'group/row text-md h-8 gap-2 rounded-md px-2.5',
         props.isSelected
-          ? 'bg-primary/10 text-highlighted font-medium'
-          : 'text-toned hover:bg-elevated hover:text-highlighted'
-      "
+          ? 'bg-primary/10 hover:bg-primary/10 text-highlighted font-medium'
+          : 'text-toned hover:text-highlighted',
+      ]"
       :aria-selected="props.isSelected"
       :aria-level="props.level"
       :title="props.label"
@@ -64,7 +63,7 @@ const segments = computed(() => highlightSegments(props.label, props.text));
         <template v-for="(segment, at) in segments" :key="at">
           <mark
             v-if="segment.isMatch"
-            class="bg-primary/15 text-highlighted rounded-[3px]"
+            class="bg-primary/15 text-highlighted rounded-xs"
           >
             {{ segment.text }}
           </mark>
@@ -73,7 +72,7 @@ const segments = computed(() => highlightSegments(props.label, props.text));
       </span>
       <span
         v-if="props.used !== undefined && !props.isInvalid"
-        class="shrink-0 rounded-full px-1.5 text-[11px] leading-5 tabular-nums"
+        class="text-2xs shrink-0 rounded-full px-1.5 leading-5 tabular-nums"
         :class="
           props.used
             ? 'bg-elevated text-muted'
@@ -85,6 +84,6 @@ const segments = computed(() => highlightSegments(props.label, props.text));
       >
         {{ props.used }}
       </span>
-    </button>
+    </DmsRowButton>
   </li>
 </template>

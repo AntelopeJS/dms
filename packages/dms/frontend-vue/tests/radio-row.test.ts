@@ -141,6 +141,29 @@ describe("DmsRadioRow", () => {
     expect(host.textContent).toContain("About b");
   });
 
+  it("lets a caller's class replace the root class it conflicts with", () => {
+    const host = document.createElement("div");
+    app = createApp(
+      defineComponent({
+        setup: () => () =>
+          h(
+            RadioRow,
+            { value: "a", class: "gap-1.5 rounded-md" },
+            {
+              label: () => "Label",
+            },
+          ),
+      }),
+    );
+    app.mount(host);
+    const label = defined(host.querySelector("label"));
+
+    expect(label.classList.contains("gap-1.5")).toBe(true);
+    expect(label.classList.contains("gap-3")).toBe(false);
+    expect(label.classList.contains("rounded-md")).toBe(true);
+    expect(label.classList.contains("rounded-lg")).toBe(false);
+  });
+
   it("carries the static radioRow atom marker on the label and the input", () => {
     const { inputs, labels } = mount("a");
 

@@ -70,7 +70,7 @@ export default {
         modal:
           "sm:max-w-[680px] sm:rounded-xl ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
         input:
-          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-medium [&_input]:tracking-[-0.01em]",
+          "[&_input]:h-16 [&_input]:text-xl [&_input]:font-medium [&_input]:tracking-normal",
       },
       variants: {
         fullscreen: {
@@ -93,7 +93,7 @@ export default {
             item: "h-11 items-center gap-3 rounded-lg px-2.5 before:rounded-lg",
 
             itemLeadingIcon:
-              "size-7 rounded-lg border border-default bg-(--ui-bg) p-[5px] text-muted",
+              "size-7 rounded-lg border border-default bg-(--ui-bg) p-1.25 text-muted",
           },
         },
       },
@@ -169,7 +169,7 @@ export default {
     breadcrumb: {
       slots: {
         list: "gap-1",
-        link: "text-sm font-medium rounded-sm px-1.5 py-[3px] hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
+        link: "text-sm font-medium rounded-sm px-1.5 py-0.75 hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
         linkLeadingIcon: "size-[15px]",
         separatorIcon: "size-3.5",
       },

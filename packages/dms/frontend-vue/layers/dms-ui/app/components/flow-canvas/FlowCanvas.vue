@@ -336,7 +336,7 @@ defineExpose(flow);
   height: 9px;
   background: var(--ui-color-primary-500);
   border: 2px solid var(--dms-surface-card);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
 }
 
 .dms-flow-canvas .vue-flow__handle:hover {
@@ -371,7 +371,7 @@ defineExpose(flow);
   flex-direction: column;
   gap: 1px;
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
@@ -379,7 +379,7 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__controls-button {
   width: 28px;
   height: 28px;
-  padding: 6px;
+  padding: calc(var(--spacing) * 1.5);
   border: none;
   background: var(--dms-surface-card);
   color: var(--ui-text-muted, #71717a);
@@ -402,19 +402,19 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__controls-button.dms-flow-canvas__zoom-readout {
   width: auto;
   min-width: 28px;
-  padding: 4px 6px;
-  font-size: 10px;
-  font-weight: 600;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* Overview minimap on the DMS card surface. */
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -433,7 +433,7 @@ defineExpose(flow);
 
 /* Panels (toolbar/inspector slots) inherit the app typography. */
 .dms-flow-canvas .vue-flow__panel {
-  margin: 12px;
+  margin: calc(var(--spacing) * 3);
 }
 
 /* Delete affordance: a screen-space overlay (pointer-events pass through so
@@ -455,7 +455,7 @@ defineExpose(flow);
   padding: 0;
   transform: translate(-50%, -50%);
   border: 1px solid var(--ui-border);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
   background: var(--dms-surface-card);
   color: var(--ui-text-muted, #71717a);
   box-shadow: var(--shadow-md);

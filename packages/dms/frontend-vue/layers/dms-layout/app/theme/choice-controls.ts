@@ -9,7 +9,7 @@ const CHOICE_CARD_LABEL = "font-semibold text-highlighted";
 
 /** Group legends read as the mono eyebrow (`.check-group > legend`). */
 const CHOICE_LEGEND =
-  "mb-2.5 font-mono font-semibold uppercase tracking-[0.12em] text-dimmed";
+  "mb-2.5 font-mono font-semibold uppercase tracking-widest text-dimmed";
 
 /** Card padding, the accent border, the 12px gap and the disabled band. */
 function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {
@@ -31,12 +31,12 @@ function CHOICE_CARD_COMPOUNDS(slot: "root" | "item") {
     {
       variant: "card",
       indicator: "start",
-      class: { wrapper: "ms-3", description: "mt-[3px] leading-normal" },
+      class: { wrapper: "ms-3", description: "mt-0.75 leading-normal" },
     },
     {
       variant: "card",
       indicator: "end",
-      class: { wrapper: "me-3", description: "mt-[3px] leading-normal" },
+      class: { wrapper: "me-3", description: "mt-0.75 leading-normal" },
     },
   ];
 }

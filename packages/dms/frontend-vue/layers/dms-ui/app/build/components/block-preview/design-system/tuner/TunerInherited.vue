@@ -15,7 +15,7 @@ const K = "dms.mockup.design_system.tuner";
 
 <template>
   <p
-    class="text-dimmed flex min-w-0 items-center gap-1 text-[11px] leading-4"
+    class="text-dimmed text-2xs flex min-w-0 items-center gap-1 leading-4"
     data-dms-tuner-inherited
   >
     <span class="shrink-0">{{ t(`${K}.set_on`) }}</span>

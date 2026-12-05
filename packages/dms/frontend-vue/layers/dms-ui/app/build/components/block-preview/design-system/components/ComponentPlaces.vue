@@ -61,7 +61,7 @@ const pages = computed(
           <span class="text-highlighted truncate text-xs">
             {{ usage.pageTitle }}
           </span>
-          <span class="text-muted truncate font-mono text-[11px]">
+          <span class="text-muted text-2xs truncate font-mono">
             {{ usage.blockType ?? t(`${K}.page_header`) }}
           </span>
         </span>
@@ -80,7 +80,7 @@ const pages = computed(
       >
         <UIcon name="i-ph-file-code" class="text-muted size-4 shrink-0" />
         <span
-          class="text-toned min-w-0 flex-1 truncate font-mono text-[11px]"
+          class="text-toned text-2xs min-w-0 flex-1 truncate font-mono"
           :title="`${usage.file}:${usage.line}`"
         >
           {{ usage.file }}:{{ usage.line }}

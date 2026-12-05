@@ -50,7 +50,7 @@ function onDragStart(event: DragEvent, type: string): void {
     </p>
     <section v-for="section in sections" :key="section.group" class="space-y-1">
       <h3
-        class="text-dimmed px-1 text-[11px] font-semibold tracking-wider uppercase"
+        class="text-dimmed text-2xs px-1 font-semibold tracking-wider uppercase"
       >
         {{ t(`dms.mockup.group_${section.group}`) }}
       </h3>

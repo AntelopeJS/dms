@@ -72,16 +72,16 @@ export const FORM_SURFACE_CLASSES: Record<FormSurface, FormSurfaceClasses> = {
   },
 
   section: {
-    head: "border-default border-b px-[18px] py-4",
+    head: "border-default border-b px-4.5 py-4",
     body: "",
-    legend: "px-[18px] pb-4",
-    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-[18px] py-3 backdrop-blur-sm",
+    legend: "px-4.5 pb-4",
+    foot: "border-default sticky bottom-0 z-10 border-t bg-(--dms-bg-muted)/90 px-4.5 py-3 backdrop-blur-sm",
   },
   sections: {
     head: "pb-5",
     body: "",
     legend: "pt-3",
-    foot: "border-default sticky bottom-4 z-10 mt-5 px-[18px] py-3",
+    foot: "border-default sticky bottom-4 z-10 mt-5 px-4.5 py-3",
   },
 };
 

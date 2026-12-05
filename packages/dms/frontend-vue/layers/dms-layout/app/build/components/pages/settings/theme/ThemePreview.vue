@@ -38,7 +38,7 @@ const variant = computed(
       class="flex w-[36%] flex-col gap-1.5 rounded-md p-2"
       :style="{ background: variant.side.side }"
     >
-      <div class="mb-0.5 flex gap-[3px]">
+      <div class="mb-0.5 flex gap-0.75">
         <span class="size-[5px] rounded-full bg-[#f87171]" />
         <span class="size-[5px] rounded-full bg-[#fbbf24]" />
         <span class="size-[5px] rounded-full bg-[#34d399]" />
@@ -56,7 +56,7 @@ const variant = computed(
 
     <!-- Main -->
     <div
-      class="flex flex-1 flex-col gap-[7px] rounded-md p-2"
+      class="flex flex-1 flex-col gap-1.75 rounded-md p-2"
       :style="{ background: variant.main.bg }"
     >
       <div

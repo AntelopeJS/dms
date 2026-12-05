@@ -13,7 +13,7 @@ import { toneTextClass } from "../../utils/tone";
 
 const theme = tv({
   slots: {
-    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-[18px] pe-3.5 text-xs text-muted",
+    root: "flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-default bg-(--dms-bg-muted) py-2.5 ps-4.5 pe-3.5 text-xs text-muted",
 
     lead: "flex shrink-0 items-center gap-x-4",
     info: "shrink-0",

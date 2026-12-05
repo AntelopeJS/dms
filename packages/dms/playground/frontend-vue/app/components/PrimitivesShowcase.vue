@@ -225,11 +225,11 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
   <div class="grid grid-cols-1 gap-10 pb-10">
     <!-- Stepper -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">Stepper</h2>
+      <h2 class="text-highlighted text-sm font-semibold">Stepper</h2>
       <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div class="grid grid-cols-1 content-start gap-4">
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             Horizontal · sm (onboarding)
           </span>
@@ -242,7 +242,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             disabled
           />
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             DmsStepIndicator (onboarding page) · internal
           </span>
@@ -256,14 +256,14 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             steps-label="Setup progress"
           />
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             Horizontal · md · lg
           </span>
           <UStepper :items="onboardingItems(1)" :model-value="1" />
           <UStepper :items="onboardingItems(1)" :model-value="1" size="lg" />
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             Dot style · xs
           </span>
@@ -271,7 +271,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
         </div>
         <div class="grid grid-cols-1 content-start gap-4">
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             Vertical · md (security setup)
           </span>
@@ -281,7 +281,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             orientation="vertical"
           />
           <span
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >
             Vertical · dot style
           </span>
@@ -297,12 +297,12 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
     <!-- Pagination -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">Pagination</h2>
+      <h2 class="text-highlighted text-sm font-semibold">Pagination</h2>
       <div
         class="grid grid-cols-1 items-center gap-x-4 gap-y-2 sm:grid-cols-[90px_minmax(0,1fr)] sm:gap-y-5"
       >
         <span
-          class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >Solid</span
         >
         <UPagination
@@ -313,7 +313,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           show-edges
         />
         <span
-          class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >Outline</span
         >
         <UPagination
@@ -325,7 +325,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           :ui="{ first: 'hidden', last: 'hidden' }"
         />
         <span
-          class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
           >Sizes</span
         >
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -345,7 +345,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
     <!-- Input variants -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">
+      <h2 class="text-highlighted text-sm font-semibold">
         Field variants · outline · soft · ghost
       </h2>
       <!-- Three variants side by side need ~560px: phones scroll them. -->
@@ -357,10 +357,10 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           <span
             v-for="variant in ['outline', 'soft', 'ghost']"
             :key="variant"
-            class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
             >{{ variant }}</span
           >
-          <span class="text-muted self-center text-[12.5px]">UInput</span>
+          <span class="text-muted self-center text-xs">UInput</span>
           <UInput
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`input-${variant}`"
@@ -369,7 +369,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             icon="i-ph-magnifying-glass"
             placeholder="Search customers…"
           />
-          <span class="text-muted self-center text-[12.5px]">UTextarea</span>
+          <span class="text-muted self-center text-xs">UTextarea</span>
           <UTextarea
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`textarea-${variant}`"
@@ -378,7 +378,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :rows="2"
             placeholder="Internal note…"
           />
-          <span class="text-muted self-center text-[12.5px]">UInputNumber</span>
+          <span class="text-muted self-center text-xs">UInputNumber</span>
           <UInputNumber
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`number-${variant}`"
@@ -386,7 +386,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :variant="variant"
             orientation="vertical"
           />
-          <span class="text-muted self-center text-[12.5px]">UInputTags</span>
+          <span class="text-muted self-center text-xs">UInputTags</span>
           <UInputTags
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`tags-${variant}`"
@@ -394,7 +394,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :variant="variant"
             placeholder="Add a tag…"
           />
-          <span class="text-muted self-center text-[12.5px]">USelect</span>
+          <span class="text-muted self-center text-xs">USelect</span>
           <USelect
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`select-${variant}`"
@@ -402,7 +402,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :items="statusItems"
             :variant="variant"
           />
-          <span class="text-muted self-center text-[12.5px]">USelectMenu</span>
+          <span class="text-muted self-center text-xs">USelectMenu</span>
           <USelectMenu
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`selectmenu-${variant}`"
@@ -411,7 +411,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :variant="variant"
             placeholder="Select a company"
           />
-          <span class="text-muted self-center text-[12.5px]">UInputMenu</span>
+          <span class="text-muted self-center text-xs">UInputMenu</span>
           <UInputMenu
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`inputmenu-${variant}`"
@@ -420,7 +420,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             :variant="variant"
             placeholder="Type a company…"
           />
-          <span class="text-muted self-center text-[12.5px]">UInputDate</span>
+          <span class="text-muted self-center text-xs">UInputDate</span>
           <UInputDate
             v-for="variant in ['outline', 'soft', 'ghost'] as const"
             :key="`date-${variant}`"
@@ -430,7 +430,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       </div>
       <div class="grid grid-cols-1 gap-3">
         <span
-          class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
         >
           UPinInput · sm · md · lg · xl
         </span>
@@ -444,7 +444,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           />
         </div>
         <span
-          class="text-dimmed font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase"
+          class="text-dimmed font-mono text-2xs font-semibold tracking-widest uppercase"
         >
           UPinInput · otp · xl (the sign-in code look)
         </span>
@@ -456,7 +456,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
     <!-- Choice cards and switch -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">
+      <h2 class="text-highlighted text-sm font-semibold">
         Checkbox &amp; radio cards · switch states
       </h2>
       <UCheckboxGroup
@@ -479,9 +479,9 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             >
               <UIcon :name="item.well" class="size-[17px]" />
             </span>
-            <span class="grid gap-[3px]">
+            <span class="grid gap-0.75">
               <span>{{ item.label }}</span>
-              <span class="text-muted text-[12.5px] font-normal">{{
+              <span class="text-muted text-xs font-normal">{{
                 item.text
               }}</span>
             </span>
@@ -508,9 +508,9 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
             >
               <UIcon :name="item.well" class="size-[17px]" />
             </span>
-            <span class="grid gap-[3px]">
+            <span class="grid gap-0.75">
               <span>{{ item.label }}</span>
-              <span class="text-muted text-[12.5px] font-normal">{{
+              <span class="text-muted text-xs font-normal">{{
                 item.text
               }}</span>
               <span class="text-toned mt-1.5 font-mono text-xs font-semibold">{{
@@ -546,13 +546,13 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
     <!-- Horizontal navigation -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">
+      <h2 class="text-highlighted text-sm font-semibold">
         Horizontal navigation
       </h2>
       <div
         class="flex h-12 items-center rounded-(--dms-radius-card) max-sm:overflow-x-auto max-sm:overflow-y-hidden border border-default bg-(--dms-bg-muted) px-3"
       >
-        <span class="text-highlighted me-3.5 text-sm font-[650]">Acme</span>
+        <span class="text-highlighted me-3.5 text-sm font-semibold">Acme</span>
         <UNavigationMenu :items="portalItems" orientation="horizontal" />
       </div>
       <div
@@ -568,7 +568,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
 
     <!-- Data display -->
     <section class="grid grid-cols-1 gap-4">
-      <h2 class="text-highlighted text-[15px] font-[650]">
+      <h2 class="text-highlighted text-sm font-semibold">
         Tree · chip · separator · link · empty · table
       </h2>
       <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -596,7 +596,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
           </div>
           <USeparator label="or" />
           <USeparator />
-          <p class="text-muted text-[13px]">
+          <p class="text-muted text-md">
             Already have an account? <ULink to="#">Sign in</ULink>
           </p>
         </div>

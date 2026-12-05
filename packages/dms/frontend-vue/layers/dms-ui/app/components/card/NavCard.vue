@@ -50,7 +50,7 @@ const attrs = useAttrs();
 
 const theme = tv({
   slots: {
-    root: "group flex flex-col gap-3 p-[18px] text-start",
+    root: "group flex flex-col gap-3 p-4.5 text-start",
 
     title:
       "text-highlighted line-clamp-2 min-w-0 text-sm font-semibold [overflow-wrap:anywhere]",

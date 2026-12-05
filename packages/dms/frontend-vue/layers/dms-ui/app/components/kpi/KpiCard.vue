@@ -260,7 +260,7 @@ const isStat = computed(() => props.variant === "stat");
     v-else
     v-bind="blockAttributes"
     :padded="false"
-    class="flex min-h-[132px] flex-col gap-1.5 px-4 py-4 sm:px-[18px]"
+    class="flex min-h-[132px] flex-col gap-1.5 px-4 py-4 sm:px-4.5"
     :aria-busy="isFirstLoad"
   >
     <div class="flex min-w-0 items-center gap-2">
@@ -286,19 +286,19 @@ const isStat = computed(() => props.variant === "stat");
     />
     <p
       v-else
-      class="text-highlighted mt-1 text-3xl leading-none font-semibold tracking-[-0.035em] tabular-nums transition-opacity"
+      class="text-highlighted mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
       :class="isRefreshing && 'opacity-55'"
     >
       <span
         v-if="formattedParts.unit && formattedParts.unitIsPrefix"
-        class="text-muted mr-0.5 text-[0.6em] font-medium tracking-[-0.01em]"
+        class="text-muted mr-0.5 text-[0.6em] font-medium tracking-normal"
       >
         {{ formattedParts.unit }}
       </span>
       <span>{{ formattedParts.value }}</span>
       <span
         v-if="formattedParts.unit && !formattedParts.unitIsPrefix"
-        class="text-muted ml-0.5 text-[0.6em] font-medium tracking-[-0.01em]"
+        class="text-muted ml-0.5 text-[0.6em] font-medium tracking-normal"
       >
         {{ formattedParts.unit }}
       </span>

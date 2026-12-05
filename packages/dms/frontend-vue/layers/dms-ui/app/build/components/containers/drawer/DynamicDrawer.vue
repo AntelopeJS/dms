@@ -344,7 +344,7 @@ const { t } = useI18n();
         <div v-else class="min-w-0 flex-1 self-center">
           <DialogTitle
             as="h2"
-            class="text-highlighted text-lg leading-tight font-semibold tracking-[-0.02em]"
+            class="text-highlighted text-lg leading-tight font-semibold tracking-tight"
           >
             {{ title }}
           </DialogTitle>

@@ -259,14 +259,14 @@ function fitView() {
 .demo-node {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: calc(var(--spacing) * 2);
   min-width: 168px;
-  padding: 0.625rem 0.875rem;
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
   border: 1px solid var(--ui-border);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-lg);
   background: var(--dms-surface-card);
   box-shadow: var(--shadow-md);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--ui-text-highlighted);
 }
 
@@ -282,16 +282,16 @@ function fitView() {
 }
 
 .demo-node__label {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .demo-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 1);
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--ui-bg-elevated);
   box-shadow: var(--shadow-md);
 }
@@ -299,7 +299,7 @@ function fitView() {
 .demo-toolbar__divider {
   width: 1px;
   height: 1.25rem;
-  margin: 0 0.25rem;
+  margin: 0 calc(var(--spacing) * 1);
   background: var(--ui-border);
 }
 </style>

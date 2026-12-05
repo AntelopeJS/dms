@@ -82,7 +82,7 @@ onMounted(() => {
     :title="$t('page.accounts.title')"
     :description="$t('page.accounts.description')"
   >
-    <ul class="mt-[22px] grid gap-2">
+    <ul class="mt-5.5 grid gap-2">
       <DmsClientOnly>
         <li
           v-for="account in sortedAccounts"

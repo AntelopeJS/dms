@@ -137,14 +137,14 @@ const theme = tv({
   variants: {
     size: {
       md: {
-        root: "flex flex-wrap items-center gap-x-5 gap-y-2 px-[18px] py-3.5",
+        root: "flex flex-wrap items-center gap-x-5 gap-y-2 px-4.5 py-3.5",
         lead: "flex-[1_1_11rem] items-center",
         trailing: "ms-auto",
         title: "text-highlighted flex-wrap text-sm font-semibold",
-        meta: "text-muted mt-[3px] text-xs font-normal",
+        meta: "text-muted mt-0.75 text-xs font-normal",
       },
       sm: {
-        root: "grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-[18px] py-2.5",
+        root: "grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4.5 py-2.5",
         lead: "items-start",
         title: "text-md leading-snug",
         description: "leading-normal",

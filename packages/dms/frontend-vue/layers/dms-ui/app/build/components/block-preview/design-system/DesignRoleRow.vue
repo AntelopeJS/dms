@@ -63,7 +63,7 @@ const panelId = computed(() => `dms-design-role-${props.role}`);
       class="flex flex-col gap-2 px-2 pt-1 pb-2.5"
     >
       <div v-for="group in groups" :key="String(group.isProject)">
-        <p class="text-dimmed mb-1 text-[11px] font-medium">
+        <p class="text-dimmed text-2xs mb-1 font-medium">
           {{
             t(
               `dms.mockup.design_system.palettes_${group.isProject ? "project" : "all"}`,

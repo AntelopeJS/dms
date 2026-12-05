@@ -180,7 +180,7 @@ const CARD_MAX_WIDTH_FACTOR = 2;
  * and its cards stretch across the row instead of leaving a hole at its end.
  */
 export const CARD_GRID_CLASS =
-  "grid grid-cols-[repeat(auto-fit,minmax(min(var(--dms-card-min-width),100%),1fr))] gap-3 px-[18px] pt-4 pb-[18px]";
+  "grid grid-cols-[repeat(auto-fit,minmax(min(var(--dms-card-min-width),100%),1fr))] gap-3 px-4.5 pt-4 pb-4.5";
 
 /**
  * The style of a cards grid holding `count` cards of at least `minWidth` (a

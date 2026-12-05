@@ -154,7 +154,7 @@ const sharedDragged = new Map<string, unknown>();
 }
 .dms-sortable-drag {
   opacity: 1 !important;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--ui-bg);
   box-shadow:
     var(--shadow-lg),

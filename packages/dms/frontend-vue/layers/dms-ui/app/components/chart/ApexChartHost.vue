@@ -276,39 +276,39 @@ function redrawIfResizedWhileIdle() {
    The doubled class outranks Apex's injected light-theme rules. */
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip {
   min-width: 150px;
-  padding: 8px 0 6px;
+  padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
   border: 1px solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
   background: var(--ui-bg);
   box-shadow: var(--shadow-lg);
   color: var(--ui-text);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip .apexcharts-tooltip-title {
   margin: 0;
-  padding: 0 10px 4px;
+  padding: 0 calc(var(--spacing) * 2.5) calc(var(--spacing) * 1);
   border: 0;
   background: transparent;
   color: var(--ui-text-dimmed);
   font-family: var(--font-mono) !important;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
 }
 .dms-apex
   .apexcharts-tooltip.apexcharts-tooltip
   .apexcharts-tooltip-series-group {
-  gap: 8px;
-  padding: 0 10px;
+  gap: calc(var(--spacing) * 2);
+  padding: 0 calc(var(--spacing) * 2.5);
 }
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip .apexcharts-tooltip-y-group {
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 2px 0;
+  gap: calc(var(--spacing) * 3.5);
+  padding: calc(var(--spacing) * 0.5) 0;
 }
 .dms-apex
   .apexcharts-tooltip.apexcharts-tooltip
@@ -321,8 +321,8 @@ function redrawIfResizedWhileIdle() {
   margin-left: 0;
   color: var(--ui-text-highlighted);
   font-family: var(--font-mono) !important;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip .apexcharts-tooltip-marker {
@@ -330,7 +330,7 @@ function redrawIfResizedWhileIdle() {
   height: 8px;
   margin: 0;
   flex: none;
-  border-radius: 2.5px;
+  border-radius: var(--radius-xs);
   background: currentColor;
 }
 .dms-apex
@@ -340,15 +340,15 @@ function redrawIfResizedWhileIdle() {
 }
 /* Donut centre label as a mono eyebrow (Apex has no text-transform). */
 .dms-apex .apexcharts-pie .apexcharts-datalabel-label {
-  letter-spacing: 0.12em;
+  letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
 }
 .dms-apex .apexcharts-legend-text {
   color: var(--ui-text-muted) !important;
 }
 .dms-apex .apexcharts-legend-marker {
-  margin-right: 6px;
+  margin-right: calc(var(--spacing) * 1.5);
   overflow: hidden;
-  border-radius: 2.5px;
+  border-radius: var(--radius-xs);
 }
 </style>

@@ -34,7 +34,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
       </div>
     </div>
     <div
-      :class="cardUi.root({ class: 'space-y-4 p-[18px]' })"
+      :class="cardUi.root({ class: 'space-y-4 p-4.5' })"
       v-bind="atomMarker({ card: 'default' })"
     >
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3.5 w-40" />

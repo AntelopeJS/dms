@@ -38,7 +38,7 @@ const CLOSING_PANEL = `data-[state=closed]:pointer-events-none! ${UNCOVERED_PANE
 /** Menu rows: 30px, 13px labels, 16px icons, 6px hover box. */
 const MENU_MD_SIZE = {
   label: `${EYEBROW_CLASS} text-dimmed px-2 pt-2 pb-1`,
-  item: "px-2 py-[5px] text-md/5 gap-[9px] before:rounded-sm",
+  item: "px-2 py-1.25 text-md/5 gap-2.25 before:rounded-sm",
   empty: "p-2.5 text-md",
   itemLeadingIcon: "size-4 my-0.5",
   itemTrailingIcon: "size-4 my-0.5",
@@ -85,8 +85,8 @@ const tooltipTheme = {
 const modalTheme = {
   slots: {
     content: `bg-default divide-y-0 ${CLOSING_PANEL}`,
-    header: "items-start gap-3 min-h-0 px-5 pt-[18px] pb-0 sm:px-5",
-    title: "text-lg leading-tight font-semibold tracking-[-0.02em]",
+    header: "items-start gap-3 min-h-0 px-5 pt-4.5 pb-0 sm:px-5",
+    title: "text-lg leading-tight font-semibold tracking-tight",
     description: "mt-1 text-md",
     body: "px-5 pt-4 pb-5 sm:px-5 sm:pt-4 sm:pb-5",
     footer:
@@ -112,7 +112,7 @@ const slideoverTheme = {
     overlay: BACKDROP,
     content: `${OVERLAY_SURFACE} sm:shadow-(--dms-shadow-modal) ${CLOSING_PANEL}`,
     header: "px-5 sm:px-5",
-    title: "text-lg leading-tight font-semibold tracking-[-0.02em]",
+    title: "text-lg leading-tight font-semibold tracking-tight",
     description: "text-md",
     body: "p-5 sm:p-5",
     footer: "justify-end gap-2 px-5 py-3 sm:px-5 bg-(--dms-bg-muted)",
@@ -259,9 +259,9 @@ const avatarTheme = {
       },
     },
     size: {
-      "3xs": { root: "text-[7px]" },
-      "2xs": { root: "text-[8px]" },
-      xs: { root: "text-[9px]" },
+      "3xs": { root: "text-3xs" },
+      "2xs": { root: "text-3xs" },
+      xs: { root: "text-3xs" },
       sm: { root: "text-2xs" },
       md: { root: "text-xs" },
       lg: { root: "text-md" },

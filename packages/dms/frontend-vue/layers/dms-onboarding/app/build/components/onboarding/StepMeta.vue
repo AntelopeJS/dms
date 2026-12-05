@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<StepMetaProps>(), {
   <!-- v2 .ob-meta: "Step 2 of 3 · Administrator" with a mono aside. On a
        phone the aside wraps under the eyebrow instead of being cut short. -->
   <div
-    class="mb-[18px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+    class="mb-4.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
   >
     <DmsEyebrowLabel
       as="span"
@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<StepMetaProps>(), {
     />
     <span
       v-if="props.aside"
-      class="text-dimmed font-mono text-[11px] font-medium whitespace-nowrap"
+      class="text-dimmed text-2xs font-mono font-medium whitespace-nowrap"
     >
       {{ props.aside }}
     </span>

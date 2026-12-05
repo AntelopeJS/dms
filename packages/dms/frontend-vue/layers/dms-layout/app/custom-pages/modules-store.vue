@@ -27,7 +27,7 @@ import {
 } from "../build/utils/module-store-catalog";
 
 const SKELETON_PLACEHOLDER_COUNT = 6;
-const TOOLBAR_CLASS = "mb-[18px] flex flex-wrap items-center gap-2.5";
+const TOOLBAR_CLASS = "mb-4.5 flex flex-wrap items-center gap-2.5";
 
 const { t, locale } = useI18n();
 const { processI18n } = useTranslation();

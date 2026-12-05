@@ -132,7 +132,7 @@ export const MATRIX_CONTAINER_CLASS = "@container/matrix";
  * too.
  */
 const MATRIX_GRID_CLASS =
-  "grid grid-cols-[minmax(0,1fr)_80px_120px_168px] items-center gap-x-3 px-[18px] @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px_120px] @max-2xl/matrix:[&>:nth-child(4)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px] @max-md/matrix:[&>:nth-child(n+3)]:hidden";
+  "grid grid-cols-[minmax(0,1fr)_80px_120px_168px] items-center gap-x-3 px-4.5 @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px_120px] @max-2xl/matrix:[&>:nth-child(4)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px] @max-md/matrix:[&>:nth-child(n+3)]:hidden";
 
 /**
  * The grid without the email column, while no mail channel is registered:
@@ -140,7 +140,7 @@ const MATRIX_GRID_CLASS =
  * nothing a row could act on; the footer note says it once.
  */
 const MATRIX_GRID_IN_APP_ONLY_CLASS =
-  "grid grid-cols-[minmax(0,1fr)_80px_168px] items-center gap-x-3 px-[18px] @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px] @max-2xl/matrix:[&>:nth-child(3)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px]";
+  "grid grid-cols-[minmax(0,1fr)_80px_168px] items-center gap-x-3 px-4.5 @max-2xl/matrix:grid-cols-[minmax(0,1fr)_80px] @max-2xl/matrix:[&>:nth-child(3)]:hidden @max-md/matrix:grid-cols-[minmax(0,1fr)_60px]";
 
 /** The row grid of the matrix, with the email column while mail is delivered. */
 export const matrixGridClass = (emailChannel: boolean): string =>
@@ -150,7 +150,7 @@ export const matrixGridClass = (emailChannel: boolean): string =>
  * The subject's indent under its category: past the caret and the icon
  * well, under the category's title. Dropped where only two columns remain.
  */
-export const MATRIX_SUBJECT_INDENT_CLASS = "pl-[66px] @max-md/matrix:pl-0";
+export const MATRIX_SUBJECT_INDENT_CLASS = "pl-16.5 @max-md/matrix:pl-0";
 
 /** Id of the element holding a category's subjects, for `aria-controls`. */
 export const categorySubjectsElementId = (categoryId: string) =>

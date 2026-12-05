@@ -72,9 +72,9 @@ const theme = tv({
     displaySwitch:
       "inline-flex h-7 items-center gap-0.5 rounded-md border border-default bg-(--dms-bg-muted) p-0.5 max-sm:h-8",
     displaySwitchItem:
-      "inline-flex h-full items-center rounded-sm px-[7px] text-muted transition-colors hover:text-highlighted [&>svg]:size-[15px]",
+      "inline-flex h-full items-center rounded-sm px-1.75 text-muted transition-colors hover:text-highlighted [&>svg]:size-[15px]",
     groupBy:
-      "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-[11px] font-mono text-xs text-muted hover:text-highlighted max-sm:h-8",
+      "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-2.75 font-mono text-xs text-muted hover:text-highlighted max-sm:h-8",
     groupByValue: "font-semibold text-default",
 
     archiveToggle: "max-sm:h-8",

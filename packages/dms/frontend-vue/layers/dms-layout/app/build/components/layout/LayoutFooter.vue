@@ -35,7 +35,7 @@ function isExternal(to: string): boolean {
 
 const theme = tv({
   slots: {
-    root: "border-default text-dimmed flex flex-wrap items-center gap-x-[18px] gap-y-1.5 border-t px-5 py-3 text-xs max-sm:justify-center",
+    root: "border-default text-dimmed flex flex-wrap items-center gap-x-4.5 gap-y-1.5 border-t px-5 py-3 text-xs max-sm:justify-center",
     link: "hover:text-highlighted transition-colors max-sm:relative max-sm:after:absolute max-sm:after:-inset-x-1 max-sm:after:-inset-y-1.5 max-sm:after:content-['']",
     star: "border-default text-muted hover:text-highlighted hover:border-accented hover:bg-elevated inline-flex h-6 items-center gap-1.5 rounded-md border px-2 font-medium transition-colors max-sm:h-8",
     githubIcon: "size-3.5",
