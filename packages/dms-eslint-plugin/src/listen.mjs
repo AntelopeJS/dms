@@ -1,4 +1,4 @@
-import { controlDebt } from "./debt.mjs";
+import { controlDebt } from "./controls.mjs";
 import {
   CssSourceCode,
   isApplyNode,

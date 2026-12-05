@@ -4,6 +4,13 @@ import {
   utilityOfRoot,
 } from "./properties.mjs";
 import {
+  IMPORTANT,
+  classOf,
+  classSubject,
+  declarationSubject,
+  stepOf,
+} from "./subjects.mjs";
+import {
   isTextSize,
   measureLeading,
   measureRadius,
@@ -20,12 +27,8 @@ import {
   isTokenReference,
   measure,
   namedColourIn,
-  splitTopLevel,
 } from "./values.mjs";
 import {
-  ATOM_CONTROLS,
-  CONTROL_ATOMS,
-  INPUT_ATOMS,
   ROLE_OF_PALETTE,
   SHADOW_STEPS,
   THEME_TOKENS,
@@ -38,20 +41,9 @@ import {
  * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
- * @typedef {{ prefix: string, negative: boolean, utility: string, suffix: string }} ClassParts
- * @typedef {{ text: string, fix: Fix }} Replacement
- * @typedef {object} Subject
- * How a message names what it quotes and the step it offers: a class token
- * names classes, a CSS declaration names variables.
- * @property {string} quoted What the message quotes.
- * @property {(fix: Fix) => string} fix The class or the CSS value that writes `fix`.
- * @property {(root: string, name: string) => string} step A step in a list of choices.
- * @property {(className: string) => string} shadowStep A shadow class of the vocabulary.
- * @property {(value: string) => string[]} components The values of a shorthand, each measured alone.
- * @property {(found: string) => string} colour What a hard-colour message quotes of `found`.
- * @property {(replacements: Replacement[], reason: string) => string} replace The message that replaces each `text` with its fix.
- * @property {(width: string, inset: boolean, reference: string | undefined) => string} halo The fix of a halo.
- * @property {(advice: string) => string} haloReason Why a halo takes that fix.
+ * @typedef {import("./subjects.mjs").ClassParts} ClassParts
+ * @typedef {import("./subjects.mjs").Replacement} Replacement
+ * @typedef {import("./subjects.mjs").Subject} Subject
  * @typedef {(subject: Subject, root: string, value: string, modifier: string) => Debt | undefined} ScaleDebt
  */
 
@@ -72,10 +64,8 @@ const SHADOW_UTILITY = /^(?:inset-|drop-|text-)?shadow$/;
 const OVERLAY_ROOT = /^(?:from|via|to)$/;
 const TYPE_HINT = /^([a-z-]+):(.*)$/s;
 const VAR_ONLY = /^var\((--[\w-]+)\)$/;
-const SHADOW_TOKEN = /^(?:inset-|drop-|text-)?shadow-\((--[\w-]+)\)$/;
 const HALO = /^(inset )?0 0 0 (\d+)px(?: (.+))?$/;
 const NO_SHADOW = /^(?:inset )?0(?:px)? 0(?:px)? 0(?:px)? 0(?:px)?(?: .+)?$/;
-const IMPORTANT = /\s*!important\s*$/i;
 const KEYWORDS = new Set([
   "currentcolor",
   "inherit",
@@ -102,109 +92,6 @@ const declarationDebts = new Map();
  */
 function debt(rule, message, within) {
   return within ? { rule, message, within } : { rule, message };
-}
-
-/**
- * @param {Fix} fix
- * @returns {string} The CSS value that writes `fix`.
- */
-function cssOf({ root, name, negative }) {
-  const sign = negative ? "-" : "";
-  const theme = utilityOfRoot(root)?.theme ?? root;
-  if (name === "0" || (theme === "radius" && name === "none")) return "0";
-  if (name === "px") return `${sign}1px`;
-  if (theme === "radius" && name === "full") return "calc(infinity * 1px)";
-  if (theme === "leading" && name === "none") return "1";
-  if (/^\d+(?:\.\d+)?$/.test(name))
-    return `calc(var(--spacing) * ${sign}${name})`;
-  if (name.startsWith("(")) return `var(${name.slice(1, -1)})`;
-  return `var(--${theme}-${name})`;
-}
-
-/**
- * @param {string} root
- * @param {string} name
- * @returns {Fix} The fix of a step with no value and no modifier.
- */
-function stepOf(root, name) {
-  return { root, name, detail: "", modifier: "", negative: false };
-}
-
-/**
- * @param {string} detail
- * @returns {string} `detail` in parentheses after a space, or nothing.
- */
-function paren(detail) {
-  return detail ? ` (${detail})` : "";
-}
-
-/**
- * @param {ClassParts} parts
- * @param {Fix} fix
- * @returns {string} The class that writes `fix`, in the variants of `parts`.
- */
-function classOf(parts, fix) {
-  const sign = parts.negative !== fix.negative ? "-" : "";
-  const modifier = fix.modifier ? `/${fix.modifier}` : "";
-  return `${parts.prefix}${sign}${fix.root}-${fix.name}${modifier}${parts.suffix}`;
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @returns {Subject} The subject of a Tailwind class.
- */
-function classSubject(token, parts) {
-  return {
-    quoted: token,
-    fix: (fix) => classOf(parts, fix),
-    step: (root, name) => `${root}-${name}`,
-    shadowStep: (className) => className,
-    components: (value) => [value],
-    colour: () => token,
-    replace: ([{ fix }], reason) =>
-      `Use ${classOf(parts, fix)}${paren(fix.detail)} instead of '${token}': ${reason}.`,
-    halo: (width, inset, reference) => {
-      const ring = inset ? "inset-ring" : "ring";
-      const tint = reference
-        ? ` ${classOf(parts, stepOf(ring, `(${reference})`))}`
-        : "";
-      return `${classOf(parts, stepOf(ring, width))}${tint}`;
-    },
-    haloReason: (advice) =>
-      `a halo is a ring${advice}, or shadow-halo for a status halo`,
-  };
-}
-
-/**
- * @param {string} property
- * @param {string} value
- * @returns {Subject} The subject of a CSS declaration.
- */
-function declarationSubject(property, value) {
-  const quoted = `${property}: ${value}`;
-  return {
-    quoted,
-    fix: cssOf,
-    step: (root, name) => cssOf(stepOf(root, name)),
-    shadowStep: (className) => {
-      const token = SHADOW_TOKEN.exec(className);
-      return token ? `var(${token[1]})` : `var(--${className})`;
-    },
-    components: (text) => splitTopLevel(text, " ").map((part) => part.text),
-    colour: (found) => found,
-    replace: (replacements, reason) => {
-      const [only] = replacements;
-      if (
-        replacements.length === 1 &&
-        only.text === value.replace(IMPORTANT, "").trim()
-      )
-        return `Use ${cssOf(only.fix)}${paren(only.fix.detail)} instead of '${quoted}': ${reason}.`;
-      return `Use ${either([...new Set(replacements.map(({ text, fix }) => `${cssOf(fix)} for ${text}`))], "and")} in '${quoted}': ${reason}.`;
-    },
-    halo: () => "var(--shadow-halo)",
-    haloReason: () => "a halo is the shadow-halo token",
-  };
 }
 
 /**
@@ -623,60 +510,5 @@ export function unknownVariableDebt(name) {
   return debt(
     "no-unknown-variable",
     `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
-  );
-}
-
-/**
- * @param {string} element
- * @param {string | undefined} type
- * @returns {string} The control `element` is in `ATOM_CONTROLS`: `button`, `label` or `input:<type>`.
- */
-function controlKey(element, type) {
-  return element === "input" && type ? `input:${type}` : element;
-}
-
-/**
- * @param {string} atomKey
- * @returns {string} The case an atom is for, as words: `dropZone` gives `drop zone`.
- */
-function caseOf(atomKey) {
-  return atomKey.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
-}
-
-/**
- * @param {string} control
- * @returns {string[]} Each registered atom for `control`, as `<DmsDropZone> for a drop zone`.
- */
-function registeredAtoms(control) {
-  return Object.entries(ATOM_CONTROLS)
-    .filter(([, { controls }]) => controls.includes(control))
-    .map(([key, { component }]) => `<${component}> for a ${caseOf(key)}`);
-}
-
-/**
- * @param {string} element
- * @param {string | undefined} type
- * @param {string} [marker] The value of a static `data-dms-atom` attribute on the element.
- * @returns {Debt | undefined} The debt, naming the atom to use. An element that marks itself as the control of an atom registered for it has none.
- */
-export function controlDebt(element, type, marker) {
-  if (!Object.hasOwn(CONTROL_ATOMS, element)) return undefined;
-  if (element === "input" && type === "hidden") return undefined;
-  const control = controlKey(element, type);
-  if (
-    marker !== undefined &&
-    Object.hasOwn(ATOM_CONTROLS, marker) &&
-    ATOM_CONTROLS[marker].controls.includes(control)
-  )
-    return undefined;
-  const atom =
-    element === "input" && type && Object.hasOwn(INPUT_ATOMS, type)
-      ? INPUT_ATOMS[type]
-      : CONTROL_ATOMS[element];
-  const registered = registeredAtoms(control);
-  const alternative = registered.length ? `, or ${either(registered)}` : "";
-  return debt(
-    "no-raw-control",
-    `Use <${atom}> instead of a raw <${element}>${alternative}: controls come from the design system's atoms.`,
   );
 }
