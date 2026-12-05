@@ -55,7 +55,7 @@ describe("the message of a problem", () => {
 const ONE_OF_EACH_KIND: ReadonlyArray<[string, string]> = [
   [
     'extends "dms-members.members-list", which no running module registers: the viewer draws the page\'s blocks alone',
-    "Module page dms-members.members-list is not installed",
+    "Page dms-members.members-list is not installed",
   ],
   [
     'fixture "churn" read by KpiCard at /pages/1/tree/1: must be an object { value, delta?, label? }, got [{"month":"jan","value":12},{"month":"feb","value":15},{"month":"mar","value":19}]…',

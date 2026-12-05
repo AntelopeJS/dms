@@ -43,7 +43,7 @@ const HEADLINES: ReadonlyArray<(message: string) => string | undefined> = [
     const page = /^extends "([^"]+)", which no running module registers/.exec(
       message,
     );
-    return page ? `Module page ${page[1]} is not installed` : undefined;
+    return page ? `Page ${page[1]} is not installed` : undefined;
   },
   (message) => {
     const found = /^fixture "([^"]+)" read by (\S+)(?: at \S+)?: (.*)$/s.exec(
