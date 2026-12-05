@@ -146,3 +146,34 @@ describe("[unit] mcp project files", function () {
     );
   });
 });
+
+const PLAYGROUND = join(__dirname, "../../../../playground");
+const AGENT_ENTRY_FILES = [".mcp.json", ".codex/config.toml"];
+
+describe("[unit] mcp project files the playground commits", function () {
+  this.timeout(WRITE_TIMEOUT_MS);
+  let projectPath: string;
+
+  beforeEach(async () => {
+    projectPath = await mkdtemp(join(tmpdir(), "dms-mcp-playground-"));
+  });
+
+  afterEach(async () => {
+    await rm(projectPath, { recursive: true, force: true });
+  });
+
+  for (const file of AGENT_ENTRY_FILES) {
+    it(`holds the ${file} a start writes, so a playground start leaves git status clean`, async () => {
+      await publishBridge({
+        projectPath,
+        url: URL,
+        token: TOKEN,
+        writeMcpJson: true,
+        writeCodexConfig: true,
+      });
+      expect(readOptionalText(join(PLAYGROUND, file))).to.equal(
+        readOptionalText(join(projectPath, file)),
+      );
+    });
+  }
+});

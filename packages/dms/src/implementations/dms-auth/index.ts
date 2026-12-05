@@ -52,7 +52,8 @@ const HTTP_UNAUTHORIZED = 401;
 const OWNER_ONLY_ERROR_MESSAGE = "$dms.refusals.auth.owner_only";
 const EMAIL_NOT_VALIDATED_ERROR = "$dms.refusals.auth.email_not_validated";
 const NO_JWT_TOKEN_ERROR = "$dms.refusals.auth.no_token_provided";
-const INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR = "Invalid tenant assignment token";
+const INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR =
+  "$dms.refusals.auth.invalid_tenant_assignment_token";
 const INVALID_TWO_FACTOR_TOKEN_ERROR = "error.invalid_2fa_token";
 const TWO_FACTOR_TOKEN_PURPOSE = "2fa";
 const ACCESS_TOKEN_PURPOSE = "access";
@@ -275,8 +276,6 @@ function generateAgentAccessToken(
  * Sign the access token an agent holding the member token `principal` calls
  * the DMS's routes with: the member's, bound to their sign-in session, and
  * marked as the agent's with the member token's id and client.
- *
- * @throws Error when the member token is bound to no session
  */
 export function generateMemberAccessToken(
   principal: MemberPrincipal,
@@ -398,7 +397,9 @@ function isPurposeClaims(
 async function verifyPurposeToken(
   token: string,
   purpose: string,
-  refusal: string,
+  refusal:
+    | typeof INVALID_TENANT_ASSIGNMENT_TOKEN_ERROR
+    | typeof INVALID_TWO_FACTOR_TOKEN_ERROR,
 ): Promise<VerifiedPurposeToken> {
   const claims = verifyUserToken(token);
   if (!isPurposeClaims(claims, purpose)) {

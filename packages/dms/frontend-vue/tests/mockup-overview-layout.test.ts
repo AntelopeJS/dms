@@ -18,6 +18,7 @@ import {
   wheelPixels,
   wheelZoomFactor,
   zoomAt,
+  zoomFloor,
   type OverviewFrame,
 } from "../layers/dms-ui/app/entries/utils/mockupOverview";
 import { defined } from "./helpers/defined";
@@ -177,6 +178,34 @@ describe("fitting every page", () => {
     const left = Math.min(...boxes.map((box) => box.left));
     const right = Math.max(...boxes.map((box) => box.right));
     expect(left).toBeCloseTo(VIEWPORT.width - right);
+  });
+
+  it("shows every frame of 150 pages in ten sections, below the usual least zoom when they need it (fails when Fit stops at the least zoom)", () => {
+    const sections = Array.from({ length: 10 }, (_, section) => ({
+      label: section,
+      pages: Array.from({ length: 15 }, (_, index) => ({
+        id: `s${section}-p${index}`,
+        height: 2300,
+      })),
+    }));
+    const { frames } = layoutSections(sections);
+    const camera = fitCamera(defined(framesBounds(frames)), VIEWPORT, 48);
+
+    expect(camera.zoom).toBeLessThan(OVERVIEW_ZOOM.min);
+    for (const frame of frames) {
+      const box = onScreen(frame, camera);
+      expect(box.top).toBeGreaterThanOrEqual(48 - 0.001);
+      expect(box.bottom).toBeLessThanOrEqual(VIEWPORT.height - 48 + 0.001);
+    }
+    expect(zoomFloor(camera)).toBe(camera.zoom);
+    expect(
+      zoomAt(camera, camera.zoom / 2, { x: 0, y: 0 }, zoomFloor(camera)).zoom,
+    ).toBe(camera.zoom);
+  });
+
+  it("keeps the usual least zoom for pages that fit above it (fails when the floor follows a close fit)", () => {
+    expect(zoomFloor({ x: 0, y: 0, zoom: 0.3 })).toBe(OVERVIEW_ZOOM.min);
+    expect(zoomFloor(undefined)).toBe(OVERVIEW_ZOOM.min);
   });
 
   it("never zooms a single page past its real size", () => {

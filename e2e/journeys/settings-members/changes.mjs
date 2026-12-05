@@ -179,7 +179,7 @@ export const memberChangeJourneys = [
   {
     id: "change-member-roles",
     title: "Change roles swaps a member's role and the new role is what the API and the list show",
-    entryPoint: "Members > row menu > Change roles",
+    entryPoint: "Members > row icon > Change roles",
     async run(/** @type {Ctx} */ ctx) {
       const first = ctx.unique("Reader");
       const second = ctx.unique("Writer");
@@ -188,8 +188,8 @@ export const memberChangeJourneys = [
       const admin = await ctx.tab("admin");
       await admin.signIn("admin");
       const kim = await joinedMember(ctx, admin, { firstName: "Kim", roleName: first });
-      await rowActions(admin, "Kim");
-      await admin.click({ role: "menuitem", name: "Change roles" });
+      await admin.goto(MEMBERS);
+      await admin.click({ role: "button", name: "Change roles", exact: true, within: { role: "row", name: /Kim/ } });
       await pickRole(admin, first);
       await pickRole(admin, second);
       await admin.click({ role: "button", name: "Save changes" });

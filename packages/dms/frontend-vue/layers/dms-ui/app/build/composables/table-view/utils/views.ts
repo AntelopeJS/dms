@@ -285,7 +285,7 @@ export function readTableUrlKey(
 ): UrlKeyReading {
   const prefixed = scope.tableId ? query[`${scope.tableId}.${key}`] : undefined;
   if (isString(prefixed)) return readUrlValue(prefixed);
-  const short = query[key];
+  const short = Object.hasOwn(query, key) ? query[key] : undefined;
   if (!isString(short)) return {};
   if (scope.isSoleTableView) return readUrlValue(short);
   return short ? { ignoredShortKey: true } : {};

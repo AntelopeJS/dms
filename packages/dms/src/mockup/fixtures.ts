@@ -1,20 +1,14 @@
 import { z } from "zod";
+import { ownValue } from "../utils/own-value";
 import type {
   Json,
   JsonObject,
-  MockupIssue,
+  MockupWarning,
   MockupName,
   MockupNode,
 } from "./model";
-import { groupOrderSchema } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import { jsonObjectSchema } from "./model";
 import { type LinkScope, linkTo, pageLinkTarget } from "./page-links";
-import { archiveSide } from "./table-archive";
-import {
-  type ColumnFilter,
-  parseColumnFilters,
-  passesFilters,
-} from "./row-filters";
 
 /** Where the mockup API is served. */
 export const MOCKUP_API = "/api/mockup";
@@ -59,7 +53,7 @@ export interface GeneratedPage {
 /** The page a node is compiled on: where its fixture references and its links point. */
 export interface FixtureScope extends LinkScope {
   /** What the page's nodes likely do not show as meant, filled as they compile. */
-  warnings: MockupIssue[];
+  warnings: MockupWarning[];
   fixtures: JsonObject;
   /** The generated form pages the page's tables open, filled as its nodes compile. */
   generatedPages: GeneratedPage[];
@@ -74,6 +68,12 @@ export interface FixtureScope extends LinkScope {
    * An ancestor's rows are read one row at a time.
    */
   route?: { param: string; sample?: string };
+  /**
+   * Set when the page stands for a live page: with no `route`, its
+   * parameters are those of the live page's route, which the spec does not
+   * state.
+   */
+  livePage?: true;
   /**
    * The live route each fixture key stands for, when the page is compiled
    * with Real data; undefined compiles it on its fixtures alone.
@@ -96,7 +96,7 @@ const rowIdSchema = z.union([z.string(), z.number()]);
 /** The id of `row`: its `_id`, else its `id`, as text. */
 function rowIdOf(row: JsonObject | undefined): string | undefined {
   for (const key of ROW_ID_KEYS) {
-    const id = rowIdSchema.safeParse(row?.[key]);
+    const id = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
     if (id.success) return String(id.data);
   }
   return undefined;
@@ -108,7 +108,7 @@ export function rowIdAt(
   key?: string,
 ): string | undefined {
   if (key === undefined) return rowIdOf(row);
-  const value = rowIdSchema.safeParse(row?.[key]);
+  const value = rowIdSchema.safeParse(row ? ownValue(row, key) : undefined);
   return value.success ? String(value.data) : undefined;
 }
 
@@ -142,13 +142,13 @@ export function fixtureSource(
   scope: FixtureScope,
   key: string,
 ): FixtureSource | undefined {
-  if (Object.hasOwn(scope.fixtures, key)) {
-    return { pageId: scope.pageId, value: scope.fixtures[key] };
+  const own = ownValue(scope.fixtures, key);
+  if (own !== undefined) return { pageId: scope.pageId, value: own };
+  for (const page of scope.ancestors) {
+    const inherited = ownValue(page.fixtures, key);
+    if (inherited !== undefined) return { pageId: page.id, value: inherited };
   }
-  const holder = scope.ancestors.find((page) =>
-    Object.hasOwn(page.fixtures, key),
-  );
-  return holder && { pageId: holder.id, value: holder.fixtures[key] };
+  return undefined;
 }
 
 /**
@@ -257,174 +257,10 @@ export function rewriteObject(
   );
 }
 
-/** A list query's `groupOrder`, or `undefined` when it is no JSON list of values. */
-function readGroupOrder(
-  raw: string,
-): z.infer<typeof groupOrderSchema> | undefined {
-  try {
-    const parsed = groupOrderSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-const rowsQuerySchema = z.object({
-  offset: z.coerce.number().int().min(0).catch(0),
-  limit: z.coerce.number().int().min(1).optional().catch(undefined),
-  search: z.string().trim().toLowerCase().catch(""),
-  sortKey: z.string().optional().catch(undefined),
-  sortDirection: z.enum(["asc", "desc"]).catch("asc"),
-  showArchived: z
-    .enum(["true", "false"])
-    .transform((side) => side === "true")
-    .optional()
-    .catch(undefined),
-  groupOrder: z.string().transform(readGroupOrder).optional().catch(undefined),
-});
-
-/** The list query a table sends its `fetchUrl`. */
-export type RowsQuery = z.infer<typeof rowsQuerySchema> & {
-  /** Its `filter_<field>=<mode>:<value>` parameters. */
-  filters: ColumnFilter[];
-};
-
-/** Reads a list query; a malformed parameter falls back to its default. */
-export function parseRowsQuery(params: URLSearchParams): RowsQuery {
-  return {
-    ...rowsQuerySchema.parse({
-      offset: params.get("offset") ?? undefined,
-      limit: params.get("limit") ?? undefined,
-      search: params.get("search") ?? undefined,
-      sortKey: params.get("sortKey") ?? undefined,
-      sortDirection: params.get("sortDirection") ?? undefined,
-      showArchived: params.get("showArchived") ?? undefined,
-      groupOrder: params.get("groupOrder") ?? undefined,
-    }),
-    filters: parseColumnFilters(params),
-  };
-}
-
-/** One page of rows, as `TableView.fromSource` reads it. */
-export interface RowsPage {
-  results: JsonObject[];
-  total: number;
-}
-
 const rowsSchema = z.array(jsonObjectSchema);
 
 /** The rows of a fixture, or undefined when it is not an array of objects. */
 export function parseRows(fixture: Json): JsonObject[] | undefined {
   const parsed = rowsSchema.safeParse(fixture);
   return parsed.success ? parsed.data : undefined;
-}
-
-const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
-
-function matches(row: JsonObject, search: string): boolean {
-  return Object.values(row).some((value) => {
-    const scalar = scalarSchema.safeParse(value);
-    return scalar.success && String(scalar.data).toLowerCase().includes(search);
-  });
-}
-
-const numberSchema = z.number();
-
-const stringSchema = z.string();
-
-/**
- * Where a value sorts: numbers, and text that reads as one, by value; other
- * text as people read it; anything else by its JSON text. Each class sorts
- * before the next, so the order is total over mixed values.
- */
-type SortKey =
-  | { rank: 0; value: number }
-  | { rank: 1; text: string }
-  | { rank: 2; text: string };
-
-function sortKeyOf(value: Json): SortKey {
-  const number = numberSchema.safeParse(value);
-  if (number.success) return { rank: 0, value: number.data };
-  const text = stringSchema.safeParse(value);
-  if (!text.success) return { rank: 2, text: JSON.stringify(value) };
-  const numeric = Number(text.data);
-  return text.data.trim() !== "" && Number.isFinite(numeric)
-    ? { rank: 0, value: numeric }
-    : { rank: 1, text: text.data };
-}
-
-const TEXT_ORDER = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
-
-function compareValues(left: Json, right: Json): number {
-  const a = sortKeyOf(left);
-  const b = sortKeyOf(right);
-  if (a.rank !== b.rank) return a.rank - b.rank;
-  if (a.rank === 0 && b.rank === 0) return a.value - b.value;
-  if (a.rank !== 0 && b.rank !== 0) return TEXT_ORDER.compare(a.text, b.text);
-  return 0;
-}
-
-/** Sorts in `direction`, rows missing the value last either way. */
-function compareRows(
-  left: Json | undefined,
-  right: Json | undefined,
-  direction: number,
-): number {
-  const leftMissing = left === undefined || left === null;
-  const rightMissing = right === undefined || right === null;
-  if (leftMissing || rightMissing) {
-    return Number(leftMissing) - Number(rightMissing);
-  }
-  return compareValues(left, right) * direction;
-}
-
-/**
- * Where a value's group stands in a list query's `groupOrder`, reversed on a
- * descending sort; a value it leaves out, or none, after every listed one.
- */
-function groupRank(
-  order: RowsQuery["groupOrder"],
-  direction: number,
-): (value: Json | undefined) => number {
-  if (!order) return () => 0;
-  const listed = direction < 0 ? [...order].reverse() : order;
-  return (value) => {
-    const rank = listed.findIndex((entry) => entry === value);
-    return rank < 0 ? listed.length : rank;
-  };
-}
-
-/**
- * Filters, searches, sorts and pages `rows` as the list query asks. A table in
- * archive mode sends `showArchived`: it lists the archived rows, or the others,
- * each row carrying its archived state.
- */
-export function listRows(rows: JsonObject[], query: RowsQuery): RowsPage {
-  const sided =
-    query.showArchived === undefined
-      ? rows
-      : archiveSide(rows, query.showArchived);
-  const found = sided.filter(
-    (row) =>
-      passesFilters(row, query.filters) &&
-      (!query.search || matches(row, query.search)),
-  );
-  const { sortKey, groupOrder } = query;
-  if (sortKey) {
-    const direction = query.sortDirection === "desc" ? -1 : 1;
-    const valueOf = (row: JsonObject) =>
-      Object.hasOwn(row, sortKey) ? row[sortKey] : undefined;
-    const groupOf = groupRank(groupOrder, direction);
-    found.sort(
-      (a, b) =>
-        groupOf(valueOf(a)) - groupOf(valueOf(b)) ||
-        compareRows(valueOf(a), valueOf(b), direction),
-    );
-  }
-  const end =
-    query.limit === undefined ? undefined : query.offset + query.limit;
-  return { results: found.slice(query.offset, end), total: found.length };
 }

@@ -125,7 +125,7 @@ export const journeys = [
       await fillPasswordForm(tab, { current: admin.password, next: "weak" });
       await tab.click({ role: "button", name: "Update password" });
       await ctx.verify("a weak new password shows its unmet rules and is not saved", [
-        tab.shows(/At least 8 characters\s+not met/),
+        tab.shows(/Between 8 and 128 characters\s+not met/),
         tab.shows(/Password updated/, { not: true, timeoutMs: 1_500 }),
       ]);
       await fillPasswordForm(tab, { current: admin.password, next: fresh, confirm: `${fresh}z` });

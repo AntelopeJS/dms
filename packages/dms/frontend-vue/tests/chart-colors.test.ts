@@ -129,19 +129,17 @@ function registerChartTokenTests() {
     expect(resolveChartColor("--ui-text-muted")).toBe(FALLBACK);
   });
 
-  it("recomputes Apex colors after theme cache invalidation and revision", () => {
+  it("recomputes Apex colors after theme cache invalidation", () => {
     mockBrowser();
     const input = reactive<UseApexChartInput>({
       type: "line",
       series: [],
       colors: TOKENS,
-      themeRevision: 0,
     });
     const chart = useApexChart(() => input);
     expect(chart.options.value.colors).toEqual(TOKENS.map(() => LIGHT));
     computedColor = DARK;
     clearChartColorCache();
-    input.themeRevision = 1;
     expect(chart.options.value.colors).toEqual(TOKENS.map(() => DARK));
   });
 
@@ -169,7 +167,6 @@ function registerChartRenderingTests() {
       type: "mixed",
       series: [{ name: "usage", data: [] }],
       seriesDefs: [{ name: "usage", type: "line", color: "primary-500" }],
-      themeRevision: 0,
     });
     const chart = useApexChart(() => input);
     expect(chart.series.value).toEqual([
@@ -177,7 +174,6 @@ function registerChartRenderingTests() {
     ]);
     computedColor = DARK;
     clearChartColorCache();
-    input.themeRevision = 1;
     expect(chart.series.value).toEqual([
       expect.objectContaining({ color: DARK }),
     ]);

@@ -131,7 +131,7 @@ const { state: watchState } = useWatch(
 );
 
 const watchKey = computed(() => JSON.stringify(watchState.value));
-const themeRevision = useThemeRevision();
+useThemeRevision();
 
 const isCircular = computed(() => CIRCULAR_CHART_TYPES.includes(props.type));
 
@@ -290,7 +290,6 @@ const apex = useApexChart(() => ({
   donutData: finalDonutData.value,
   colors: props.color,
   rawOptions: props.rawOptions,
-  themeRevision: themeRevision.value,
   yRange: props.yRange,
   strokeWidth: props.strokeWidth,
   fillOpacity: props.fillOpacity,

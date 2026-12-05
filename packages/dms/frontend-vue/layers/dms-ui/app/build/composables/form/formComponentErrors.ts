@@ -1,3 +1,4 @@
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { ref, watch, type UnwrapRef } from "vue";
 import type { Form, FormSchema } from "@nuxt/ui";
 import type {
@@ -54,7 +55,7 @@ export function formComponentErrors(source: FormErrorsSource) {
     );
     for (const error of shown) {
       serverErrors.set(error.name, {
-        value: serverErrorValue(source.state()[error.name]),
+        value: serverErrorValue(ownValue(source.state(), error.name)),
         errors: target
           .getErrors(fieldErrorPattern(error.name))
           .map(({ name, message }: PlacedServerError) => ({ name, message })),

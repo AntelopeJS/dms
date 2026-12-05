@@ -57,6 +57,12 @@ export interface CreateCategoryInput {
    * name. A section takes no `parent`.
    */
   section?: boolean;
+  /**
+   * `"footer"` pins the section in the sidebar footer, above Modules, instead
+   * of the scrolling menu. Needs `section: true`: a category folded under a
+   * parent has no footer.
+   */
+  placement?: "footer";
 }
 
 /** Input for `AddBlock`. */

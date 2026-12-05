@@ -54,10 +54,6 @@ export const isActionEnabled = (
   value: boolean | RowActionConfig | undefined,
 ): boolean => normalizeActionConfig(value).isEnabled ?? false;
 
-export const isActionVisible = (
-  value: boolean | RowActionConfig | undefined,
-): boolean => normalizeActionConfig(value).isVisible === true;
-
 export const createActionValidator = (
   actionConfig: RowActionConfig,
   allRows: Parameters<RuleEvaluator>[1][],

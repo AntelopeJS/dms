@@ -45,6 +45,11 @@ describe("[unit] dms frontend module", () => {
     );
   });
 
+  it("hands the project's currency to the frontend, which falls back on euros when it is absent", () => {
+    expect(productionOptions({ currency: "USD" })?.currency).to.equal("USD");
+    expect(productionOptions({})).not.to.have.property("currency");
+  });
+
   it("forwards distinct public demo credentials and leaves an unconfigured login empty", () => {
     const loginPrefill = {
       email: "visitor@example.test",

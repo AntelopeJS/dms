@@ -47,6 +47,7 @@ function member(scope: McpMember["scope"]): McpSession {
       user: UserModel.fromPlainData({ _id: "member-1" }),
       tenantId: "tenant-1",
       scope,
+      sessionId: "session-1",
       origin: "http://127.0.0.1:1",
     },
     tools: TOOLS,

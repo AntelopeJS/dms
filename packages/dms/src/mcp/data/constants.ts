@@ -31,11 +31,12 @@ export const DATA_PAGE_SIZE = 100;
 export const DATA_PAGE_CONCURRENCY = 8;
 
 /**
- * The most rows one data_read_rows call gathers by paging. Past it the
- * answer says it is partial rather than guessing the rest.
+ * The most rows one data_read_rows call answers. It shows rows the member
+ * asked to see, and every row it answers reaches the AI provider: past it the
+ * answer says it is partial, and aggregates go through data_load and
+ * data_compute, which keep the rows in the DMS.
  */
-export const DATA_ROW_CAP = 200;
-export const DATA_DEFAULT_LIMIT = 20;
+export const DATA_ROW_CAP = 20;
 
 /** The most rows one MCP session's datasets hold together. */
 export const DATASET_SESSION_ROW_CAP = 50_000;
@@ -52,8 +53,6 @@ export const DATASET_PROCESS_BYTE_BUDGET = 256 * 1024 * 1024;
 export const DATASET_SESSION_IDLE_MS = 30 * 60 * 1000;
 /** The MCP sessions whose datasets the process keeps apart before it forgets the oldest. */
 export const DATASET_SESSION_LIMIT = 10_000;
-/** The rows of a loaded dataset data_load shows the model. */
-export const DATASET_SAMPLE_ROWS = 3;
 export const DATASET_NAME_PATTERN = /^[a-z][A-Za-z0-9_]{0,63}$/;
 /**
  * What a dataset may not be called besides a global or an `Object.prototype`
@@ -116,6 +115,18 @@ export const COMPUTE_TIMEOUT_MS = 5_000;
 export const COMPUTE_TERMINATE_GRACE_MS = 1_000;
 /** The sandbox threads that run at once; a further run waits for one to finish. */
 export const COMPUTE_WORKERS = 2;
+/** Scripts that may wait for a sandbox thread at once; a further one is refused. */
+export const COMPUTE_QUEUE_LIMIT = 4;
+/** How long a script waits for a sandbox thread before it is refused. */
+export const COMPUTE_QUEUE_WAIT_MS = 10_000;
+export const COMPUTE_BUSY_MESSAGE =
+  "Every sandbox thread is busy: run the script again in a few seconds.";
+/** Calls one member may make to `/dms/mcp` in a burst. */
+export const MEMBER_CALL_BURST = 120;
+/** Calls one member earns back per second, up to {@link MEMBER_CALL_BURST}. */
+export const MEMBER_CALLS_PER_SECOND = 2;
+/** Members whose call budget the process remembers at most. */
+export const MEMBER_CALL_KEYS = 10_000;
 /** How long a sandbox thread waits unused for its next run before it stops. */
 export const COMPUTE_WORKER_IDLE_MS = 60_000;
 export const COMPUTE_MEMORY_BYTES = 256 * 1024 * 1024;
@@ -135,3 +146,5 @@ export const DATA_COMPUTE_TOOL_NAME = "data_compute";
 
 export const DATASETS_EVICTED_MESSAGE =
   "These datasets were dropped to free memory and must be loaded again:";
+export const DATASETS_REVOKED_MESSAGE =
+  "These datasets were dropped because the member may no longer read their tables:";

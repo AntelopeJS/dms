@@ -1,4 +1,5 @@
 {
+  "antelopejs": { "editorOnly": true },
   "compilerOptions": {
     "composite": true,
     "emitDeclarationOnly": true,

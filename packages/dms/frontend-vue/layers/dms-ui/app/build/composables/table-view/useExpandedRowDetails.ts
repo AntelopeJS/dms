@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { shallowRef } from "vue";
 import { detach } from "../detach";
 
 /** Where the row a `lazyLoad` band shows stands. */
@@ -18,12 +18,12 @@ export interface ExpandedRowDetailEntry<T> {
 export function useExpandedRowDetails<T>(
   getRow: (id: string) => Promise<T | undefined>,
 ) {
-  const entries = ref<Record<string, ExpandedRowDetailEntry<T>>>({});
+  const entries = shallowRef(new Map<string, ExpandedRowDetailEntry<T>>());
   const errorPresenter = useApiErrorPresenter();
   let generation = 0;
 
   const setEntry = (id: string, entry: ExpandedRowDetailEntry<T>) => {
-    entries.value = { ...entries.value, [id]: entry };
+    entries.value = new Map(entries.value).set(id, entry);
   };
 
   async function load(id: string): Promise<void> {
@@ -45,17 +45,17 @@ export function useExpandedRowDetails<T>(
 
   function ensure(ids: string[]): void {
     for (const id of ids) {
-      if (!entries.value[id]) detach(load(id));
+      if (!entries.value.has(id)) detach(load(id));
     }
   }
 
   function reset(): void {
     generation += 1;
-    entries.value = {};
+    entries.value = new Map();
   }
 
   const entryOf = (id: string): ExpandedRowDetailEntry<T> | undefined =>
-    entries.value[id];
+    entries.value.get(id);
 
   return { entryOf, ensure, load, reset };
 }

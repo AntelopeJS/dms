@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { rename, rm, writeFile } from "node:fs/promises";
+import { rename as fsRename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import type { MockupName } from "./model";
 
@@ -10,8 +11,14 @@ export const SPEC_FILE = "spec.json";
 /** The annotations of a mockup, in its directory. */
 export const ANNOTATIONS_FILE = "annotations.json";
 
+/** The PDF `mockup_export_pdf` prints a mockup to, beside its spec. */
+export const EXPORT_PDF_FILE = "export.pdf";
+
 /** The base name of the image of a mockup's first page, which `.webp` or `.png` follows. */
 export const CAPTURE_BASENAME = "capture";
+
+/** What the image of a mockup's first page shows, in its directory. */
+export const CAPTURE_RECORD_FILE = "capture.json";
 
 /** `mockups/` under the backend's working directory, the project root. */
 export function defaultMockupsDir(): string {
@@ -39,18 +46,54 @@ export function parseFsError(cause: unknown): FsError {
 /** The code of an error saying the file does not exist. */
 export const MISSING_FILE = "ENOENT";
 
+/** The codes Windows answers a rename with while another handle, a reader or a scanner, holds the target for a moment. */
+const BUSY_CODES: ReadonlySet<string | undefined> = new Set([
+  "EPERM",
+  "EBUSY",
+  "EACCES",
+]);
+
+/** How many times a busy rename is tried, and the wait before the next try grows by this many milliseconds each time. */
+const RENAME_ATTEMPTS = 6;
+const RENAME_BACKOFF_MS = 15;
+
+/**
+ * Renames `from` over `to`, trying again after a short wait when the target
+ * is busy, as Windows answers while a reader still holds `to`. Any other
+ * error, and a busy target that stays busy, rejects.
+ */
+export async function renameOverBusyTarget(
+  from: string,
+  to: string,
+  rename: (from: string, to: string) => Promise<void> = fsRename,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await rename(from, to);
+    } catch (error) {
+      if (
+        attempt === RENAME_ATTEMPTS ||
+        !BUSY_CODES.has(parseFsError(error).code)
+      ) {
+        throw error;
+      }
+      await delay(attempt * RENAME_BACKOFF_MS);
+    }
+  }
+}
+
 /**
  * Replaces `path` with `content` at once: a reader sees the old file or the
  * new one, never half of it.
  */
 export async function writeAtomically(
   path: string,
-  content: string | Buffer,
+  content: string | Uint8Array,
 ): Promise<void> {
   const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
   try {
     await writeFile(temporary, content);
-    await rename(temporary, path);
+    await renameOverBusyTarget(temporary, path);
   } catch (error) {
     await rm(temporary, { force: true });
     throw error;

@@ -22,13 +22,14 @@ import {
   objectOf,
 } from "../json.mjs";
 import { isSameProcess, startTimeOf } from "../identity.mjs";
-import { freePort, restartablePort, stopRecorded } from "../processes.mjs";
+import { restartablePort, stopRecorded } from "../processes.mjs";
 import {
   backendsFolder,
   createRunFolders,
   readRun,
   saveRun,
 } from "../run-state.mjs";
+import { reservedPorts } from "../reserved-ports.mjs";
 import { down } from "../stack.mjs";
 
 /** How many runs the tests made, which tells their databases apart */
@@ -57,7 +58,7 @@ server.listen(Number(process.env.PORT), "127.0.0.1", () => {
 });
 `;
 
-/** A MongoDB driver that records the databases dropped through it. */
+/** A MongoDB driver that records the databases dropped through it and holds a provisioned `default` tenant in every database. */
 const FAKE_DRIVER = `
 const dropped = [];
 Object.defineProperty(globalThis, "fakeMongoDropped", { value: dropped, configurable: true });
@@ -65,7 +66,11 @@ class MongoClient {
   async connect() {}
   async close() {}
   db(name) {
-    return { admin: () => ({}), dropDatabase: async () => { dropped.push(name); } };
+    return {
+      admin: () => ({}),
+      collection: () => ({ findOne: async () => ({ _id: "default", provisioningPending: false }) }),
+      dropDatabase: async () => { dropped.push(name); },
+    };
   }
 }
 module.exports = { MongoClient };
@@ -124,7 +129,7 @@ const registry = createServer((request) => {
   });
 });
 registry.requestTimeout = 0;
-const registryPort = await freePort();
+const registryPort = await restartablePort(reservedPorts({}));
 await new Promise((resolve) =>
   registry.listen(registryPort, "127.0.0.1", resolve),
 );
@@ -235,7 +240,7 @@ export async function newRun(t) {
     join(playground, "node_modules/@antelopejs/interface-t"),
   );
   const paths = createRunFolders(join(parent, "run"));
-  const apiPort = await restartablePort();
+  const apiPort = await restartablePort(reservedPorts(paths));
   runs += 1;
   const prefix = `verify_t${runs}`;
   const state = {

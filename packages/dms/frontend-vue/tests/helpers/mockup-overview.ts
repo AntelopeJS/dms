@@ -6,10 +6,9 @@ import {
   type PreviewInboundMessage,
   type PreviewOutboundMessage,
 } from "../../layers/dms-ui/app/entries/utils/blockPreview";
-import type {
-  MockupAnnotation,
-  MockupPageState,
-} from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupPageState } from "../../layers/dms-ui/app/entries/utils/mockup";
+import type { MockupAnnotation } from "../../layers/dms-ui/app/entries/utils/mockupAnnotations";
+import type { FakePageCapturesOptions } from "./mockup-page-captures-backend";
 import {
   FakeEventSource,
   flush,
@@ -62,9 +61,10 @@ export async function mountOverviewViewer(
   notes: MockupAnnotation[] = [],
   query: Record<string, string> = { name: "demo", page: "p1" },
   pages: MockupPageState[] = overviewPages(count),
+  captures?: FakePageCapturesOptions,
 ): Promise<{ viewer: MountedViewer; runtime: MockupRuntime }> {
   sizeCallbacks.length = 0;
-  const runtime = stubMockupRuntime({ notes, query });
+  const runtime = stubMockupRuntime({ notes, query, captures });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
@@ -209,12 +209,22 @@ function liveFrames(find: Find, findAll: FindAll) {
       await flush();
       return true;
     },
-    /** Has the live frame of `page` say something, as its own window. */
+    /**
+     * Has the live frame of `page` say something, as its own window. A
+     * `layout` that names no render names the last one the frame was handed,
+     * as its preview does.
+     */
     sayFrom: async (
       page: string,
       message: WithoutChannel<PreviewOutboundMessage>,
     ): Promise<void> => {
-      say(windowOf(page), message);
+      const target = windowOf(page);
+      if (message.type === "layout" && message.renderId === undefined) {
+        const rendered = postedTo(target).messages.findLast(
+          (posted) => posted.type === "render",
+        );
+        say(target, { ...message, renderId: rendered?.renderId });
+      } else say(target, message);
       await flush();
     },
   };
@@ -292,7 +302,10 @@ export function overviewDriver(current: () => MountedViewer) {
   const findAll: FindAll = (selector) => [
     ...current().host.querySelectorAll<HTMLElement>(selector),
   ];
-  const overview = () => find("[data-dms-mockup-overview]");
+  const overview = () => {
+    const element = find("[data-dms-mockup-overview]");
+    return element?.style.display === "none" ? null : element;
+  };
   const frames = liveFrames(find, findAll);
 
   async function measure(): Promise<void> {

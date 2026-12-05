@@ -155,8 +155,9 @@ const TOOLBAR_PRESETS: PeriodPreset[] = [
  * 1H / 24H / 7D / 30D presets, on the last 24 hours by default. Its
  * comparison control depends on what the period offers: a menu naming the
  * compared window ("vs 16 – 17 Oct ▾") for more than one choice, `none`
- * included, on its first comparison besides `none`; none for a single
- * comparison, which then stays on and reads "vs …" beside the window.
+ * included; none for a single comparison, which then stays on and reads
+ * "vs …" beside the window. Either way it starts on the selector's default
+ * comparison, the first one besides `none`.
  */
 export const PAGE_TOOLBAR_PERIOD_DEFAULTS: PeriodSelectorProps = {
   variant: "segmented",
@@ -166,30 +167,22 @@ export const PAGE_TOOLBAR_PERIOD_DEFAULTS: PeriodSelectorProps = {
   defaultPreset: "last-24h",
 };
 
-const NO_COMPARISON: PeriodComparison = "none";
 const SELECTOR_DEFAULT_COMPARISONS: PeriodComparison[] = [
-  NO_COMPARISON,
+  "none",
   "previous-period",
   "previous-year",
 ];
 
-/** The comparison setup of a toolbar's period. */
-interface ToolbarComparisonSetup {
-  comparisonControl: PeriodComparisonControl;
-  defaultComparison?: PeriodComparison;
-}
-
-function toolbarComparisonSetup(
-  period: PeriodSelectorProps,
-): ToolbarComparisonSetup {
+/**
+ * The comparison control of a toolbar's period: a menu for more than one
+ * choice, none for a single one. The comparison it starts on is the
+ * selector's own default.
+ */
+function toolbarComparisonSetup(period: PeriodSelectorProps) {
   const offered = period.comparisons ?? SELECTOR_DEFAULT_COMPARISONS;
-  if (offered.length <= 1) return { comparisonControl: "hidden" };
-  const firstComparison = offered.find(
-    (comparison) => comparison !== NO_COMPARISON,
-  );
-  return firstComparison
-    ? { comparisonControl: "menu", defaultComparison: firstComparison }
-    : { comparisonControl: "menu" };
+  const comparisonControl: PeriodComparisonControl =
+    offered.length <= 1 ? "hidden" : "menu";
+  return { comparisonControl };
 }
 
 /** The child id of the toolbar's `LiveToggle` unless `live.childId` says otherwise. */

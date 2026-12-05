@@ -4,13 +4,20 @@ import {
   isNumber,
   isString,
 } from "../../../../dms-core/app/utils/type-check";
+import {
+  isPreviewNavigation,
+  type PreviewNavigation,
+} from "./blockPreviewNavigation";
 import { isObjectValue } from "./json";
 import { isPreviewHeader, type PreviewHeader } from "./previewHeader";
 import { parseBlockRects, parseFont, parseRect } from "./blockPreviewRects";
 import {
+  isPreviewFixtureBatch,
+  type PreviewFixtureBatch,
+} from "./previewFixtureAnswers";
+import {
   isPreviewTheme,
   isPreviewTree,
-  type PreviewSketch,
   type PreviewTheme,
   type PreviewTree,
 } from "./blockPreview";
@@ -32,44 +39,20 @@ import {
 export * from "./blockPreviewChannel";
 export * from "./blockPreviewCapture";
 
-/** One entry of the sidebar the preview draws around the blocks. */
-export interface PreviewNavigationItem {
-  id: string;
-  label: string;
-  icon?: string;
-}
-
-/** A category of the sidebar: the header its entries are listed under. */
-export interface PreviewNavigationCategory {
-  id: string;
-  title: string;
-  icon?: string;
-}
-
-/** A section of the sidebar: a category and its entries, or the default section's entries. */
-export interface PreviewNavigationSection {
-  /** None for the default section, which holds the pages without a category. */
-  category?: PreviewNavigationCategory;
-  items: PreviewNavigationItem[];
-}
-
-/** The sidebar the preview draws around the blocks, as a dashboard does. */
-export interface PreviewNavigation {
-  title?: string;
-  /** The default section first, then each category in the menu's order. */
-  sections: PreviewNavigationSection[];
-  /** The id of the entry drawn as the current one. */
-  active?: string;
-  /** The sidebar edits its sections, each change posted as a `section-edit`. */
-  editable?: boolean;
-  /** Sketches drawn below the sidebar's own widgets. */
-  widgets?: PreviewSidebarWidget[];
-}
-
-/** A sketch the sidebar draws among its widgets, `caption` over it. */
-export interface PreviewSidebarWidget extends PreviewSketch {
-  id: string;
-}
+export { isPreviewNavigation } from "./blockPreviewNavigation";
+export type {
+  PreviewHiddenRows,
+  PreviewNavigation,
+  PreviewNavigationCategory,
+  PreviewNavigationItem,
+  PreviewNavigationModule,
+  PreviewNavigationSection,
+  PreviewSettingsNavGroup,
+  PreviewSidebarWidget,
+  PreviewStoreModule,
+  PreviewStoreSetting,
+  PreviewWorkspace,
+} from "./blockPreviewNavigation";
 
 /** A box in the preview's document, in CSS pixels from its top-left corner. */
 export interface PreviewRect {
@@ -111,6 +94,19 @@ export interface PreviewRenderMessage {
   params?: Record<string, string>;
   /** The query parameters of the page the blocks are on, as its URL gives them; none when absent. */
   query?: Record<string, string>;
+  /**
+   * What the blocks drawn are of: a render of the same scope patches them in
+   * place, and one of another scope remounts them. A render with none
+   * remounts them, as every render did before scopes.
+   */
+  scope?: string;
+  /**
+   * The fixtures the page reads, which the frame answers its blocks' reads
+   * from with no request; the previous ones stay when absent.
+   */
+  fixtures?: PreviewFixtureBatch;
+  /** Names this render: each `layout` the preview posts names the last render it laid out, so a parent can tell a layout of an earlier render from the one it waits for. */
+  renderId?: number;
 }
 
 /** Parent → iframe: switch the color mode. */
@@ -141,17 +137,42 @@ export interface PreviewMinHeightMessage {
   height: number;
 }
 
+/**
+ * Parent → iframe: the pointer was pressed in the parent's document, outside
+ * the frame, which the frame's own document never sees. The frame closes the
+ * menus and popovers it holds open, as a press of its own outside them would.
+ */
+export interface PreviewDismissMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "dismiss";
+}
+
 export type PreviewInboundMessage =
   | PreviewRenderMessage
   | PreviewThemeMessage
   | PreviewInspectMessage
   | PreviewMinHeightMessage
+  | PreviewDismissMessage
   | PreviewCaptureRequestMessage;
 
 /** Iframe → parent: mounted, ready for `render`. */
 export interface PreviewReadyMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "ready";
+}
+
+/**
+ * Iframe → parent: the render that named this `scope` is drawn: no block of it
+ * is still loading its first answer and the fonts are loaded. Posted once per
+ * render that names a scope, whether the preview inspects or not, and not for
+ * a render another replaced before it settled; a frame that cannot draw says
+ * nothing, which the parent bounds with a time limit.
+ */
+export interface PreviewDrawnMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "drawn";
+  /** The `scope` of the render this acknowledges. */
+  scope: string;
 }
 
 /** Iframe → parent: the content is now this tall, in CSS pixels. */
@@ -192,6 +213,8 @@ export interface PreviewLayoutMessage {
   channel: typeof PREVIEW_CHANNEL;
   type: "layout";
   blocks: PreviewBlockRect[];
+  /** The `renderId` of the last render the preview received when it measured these blocks; absent when that render named none. */
+  renderId?: number;
 }
 
 /** Iframe → parent, while inspecting: a text of a block was double-clicked. */
@@ -219,6 +242,19 @@ export interface PreviewNavigateMessage {
   record?: string;
 }
 
+/** Iframe → parent: the workspace switcher picked a tenant, by its id. */
+export interface PreviewTenantMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "tenant";
+  id: string;
+}
+
+/** Iframe → parent: the sidebar's Modules button, or its Back entry inside a module, was picked: the module store is wanted. */
+export interface PreviewModulesMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "modules";
+}
+
 /** Iframe → parent: Escape was pressed in the page, and no menu or dialog of its own took it. */
 export interface PreviewEscapeMessage {
   channel: typeof PREVIEW_CHANNEL;
@@ -243,8 +279,27 @@ export interface PreviewPressMessage {
   button: number;
 }
 
+/**
+ * Iframe → parent: Ctrl or ⌘ and the wheel, or a pinch, turned over the page,
+ * which the parent's own document never sees. The preview keeps the browser
+ * from zooming the page itself. The wheel's deltas are as the event gave
+ * them, `deltaMode` included; `x` and `y` are the pointer's, in the frame's
+ * document.
+ */
+export interface PreviewZoomMessage {
+  channel: typeof PREVIEW_CHANNEL;
+  type: "zoom";
+  deltaX: number;
+  deltaY: number;
+  /** `WheelEvent.deltaMode`: 0 pixels, 1 lines, 2 pages. */
+  deltaMode: number;
+  x: number;
+  y: number;
+}
+
 export type PreviewOutboundMessage =
   | PreviewReadyMessage
+  | PreviewDrawnMessage
   | PreviewResizeMessage
   | PreviewErrorMessage
   | PreviewSelectMessage
@@ -252,73 +307,13 @@ export type PreviewOutboundMessage =
   | PreviewTextMessage
   | PreviewSelectPageMessage
   | PreviewNavigateMessage
+  | PreviewTenantMessage
+  | PreviewModulesMessage
   | PreviewEscapeMessage
   | PreviewSectionEditMessage
   | PreviewPressMessage
+  | PreviewZoomMessage
   | PreviewCaptureAnswer;
-
-function isOptionalString(value: Parameters<typeof isString>[0]): boolean {
-  return value === undefined || isString(value);
-}
-
-function isNavigationItem(value: unknown): value is PreviewNavigationItem {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.label) &&
-    isOptionalString(value.icon)
-  );
-}
-
-function isSidebarWidget(value: unknown): value is PreviewSidebarWidget {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.html) &&
-    isOptionalString(value.css) &&
-    isOptionalString(value.caption) &&
-    isNumber(value.height) &&
-    Number.isFinite(value.height)
-  );
-}
-
-function isNavigationCategory(
-  value: unknown,
-): value is PreviewNavigationCategory {
-  return (
-    isRecord(value) &&
-    isString(value.id) &&
-    isString(value.title) &&
-    isOptionalString(value.icon)
-  );
-}
-
-function isNavigationSection(
-  value: unknown,
-): value is PreviewNavigationSection {
-  return (
-    isRecord(value) &&
-    (value.category === undefined || isNavigationCategory(value.category)) &&
-    Array.isArray(value.items) &&
-    value.items.every(isNavigationItem)
-  );
-}
-
-/** Whether `value` is a sidebar a `render` may carry, every entry checked. */
-export function isPreviewNavigation(
-  value: unknown,
-): value is PreviewNavigation {
-  return (
-    isRecord(value) &&
-    isOptionalString(value.title) &&
-    isOptionalString(value.active) &&
-    (value.editable === undefined || isBoolean(value.editable)) &&
-    Array.isArray(value.sections) &&
-    value.sections.every(isNavigationSection) &&
-    (value.widgets === undefined ||
-      (Array.isArray(value.widgets) && value.widgets.every(isSidebarWidget)))
-  );
-}
 
 function isRenderMessage(
   value: Parameters<typeof isRecord>[0],
@@ -335,7 +330,21 @@ function isRenderMessage(
     (value.navigation === undefined || isPreviewNavigation(value.navigation)) &&
     (value.header === undefined || isPreviewHeader(value.header)) &&
     isOptionalPreviewPageLayout(value.pageLayout) &&
-    [value.params, value.query].every(isOptionalStringRecord)
+    [value.params, value.query].every(isOptionalStringRecord) &&
+    hasRenderData(value.scope, value.fixtures, value.renderId)
+  );
+}
+
+/** Whether the scope, the fixtures and the id of a `render`, when it has them, are well formed. */
+function hasRenderData(
+  scope: Parameters<typeof isString>[0],
+  fixtures: Parameters<typeof isPreviewFixtureBatch>[0],
+  renderId: Parameters<typeof isNumber>[0],
+): boolean {
+  return (
+    (scope === undefined || isString(scope)) &&
+    (fixtures === undefined || isPreviewFixtureBatch(fixtures)) &&
+    (renderId === undefined || isNumber(renderId))
   );
 }
 
@@ -374,6 +383,16 @@ function isMinHeightMessage(
   );
 }
 
+function isDismissMessage(
+  value: Parameters<typeof isRecord>[0],
+): value is PreviewDismissMessage {
+  return (
+    isRecord(value) &&
+    value.channel === PREVIEW_CHANNEL &&
+    value.type === "dismiss"
+  );
+}
+
 /**
  * The preview message `data` is, or undefined for anything else posted to the
  * window (another channel, a malformed tree): the page ignores those.
@@ -385,6 +404,7 @@ export function parsePreviewMessage(
     isThemeMessage(data) ||
     isInspectMessage(data) ||
     isMinHeightMessage(data) ||
+    isDismissMessage(data) ||
     isCaptureRequestMessage(data)
     ? data
     : undefined;
@@ -392,6 +412,10 @@ export function parsePreviewMessage(
 
 export function previewReadyMessage(): PreviewReadyMessage {
   return { channel: PREVIEW_CHANNEL, type: "ready" };
+}
+
+export function previewDrawnMessage(scope: string): PreviewDrawnMessage {
+  return { channel: PREVIEW_CHANNEL, type: "drawn", scope };
 }
 
 export function previewResizeMessage(height: number): PreviewResizeMessage {
@@ -412,8 +436,14 @@ export function previewSelectMessage(path: string): PreviewSelectMessage {
 
 export function previewLayoutMessage(
   blocks: PreviewBlockRect[],
+  renderId?: number,
 ): PreviewLayoutMessage {
-  return { channel: PREVIEW_CHANNEL, type: "layout", blocks };
+  return {
+    channel: PREVIEW_CHANNEL,
+    type: "layout",
+    blocks,
+    ...(renderId !== undefined && { renderId }),
+  };
 }
 
 export function previewTextMessage(
@@ -435,12 +465,26 @@ export function previewNavigateMessage(
     : { channel: PREVIEW_CHANNEL, type: "navigate", id, record };
 }
 
+export function previewTenantMessage(id: string): PreviewTenantMessage {
+  return { channel: PREVIEW_CHANNEL, type: "tenant", id };
+}
+
+export function previewModulesMessage(): PreviewModulesMessage {
+  return { channel: PREVIEW_CHANNEL, type: "modules" };
+}
+
 export function previewEscapeMessage(): PreviewEscapeMessage {
   return { channel: PREVIEW_CHANNEL, type: "escape" };
 }
 
 export function previewPressMessage(button: number): PreviewPressMessage {
   return { channel: PREVIEW_CHANNEL, type: "press", button };
+}
+
+export function previewZoomMessage(
+  zoom: Omit<PreviewZoomMessage, "channel" | "type">,
+): PreviewZoomMessage {
+  return { channel: PREVIEW_CHANNEL, type: "zoom", ...zoom };
 }
 
 export function previewSectionEditMessage(
@@ -460,6 +504,10 @@ export function previewInspectMessage(enabled: boolean): PreviewInspectMessage {
   return { channel: PREVIEW_CHANNEL, type: "inspect", enabled };
 }
 
+export function previewDismissMessage(): PreviewDismissMessage {
+  return { channel: PREVIEW_CHANNEL, type: "dismiss" };
+}
+
 export function previewMinHeightMessage(
   height: number,
 ): PreviewMinHeightMessage {
@@ -468,6 +516,7 @@ export function previewMinHeightMessage(
 
 /** The fields of a posted message the outbound parsers read, unchecked. */
 interface PostedFields {
+  scope?: JsonValue;
   height?: JsonValue;
   message?: JsonValue;
   path?: JsonValue;
@@ -479,6 +528,19 @@ interface PostedFields {
   record?: JsonValue;
   button?: JsonValue;
   edit?: JsonValue;
+  deltaX?: JsonValue;
+  deltaY?: JsonValue;
+  deltaMode?: JsonValue;
+  x?: JsonValue;
+  y?: JsonValue;
+  renderId?: JsonValue;
+}
+
+/** The `WheelEvent.deltaMode` values: pixels, lines, pages. */
+const WHEEL_DELTA_MODES: readonly number[] = [0, 1, 2];
+
+function isFiniteNumber(value: JsonValue | undefined): value is number {
+  return isNumber(value) && Number.isFinite(value);
 }
 
 const OUTBOUND_PARSERS: Record<
@@ -486,6 +548,8 @@ const OUTBOUND_PARSERS: Record<
   (data: PostedFields) => PreviewOutboundMessage | undefined
 > = {
   ready: () => previewReadyMessage(),
+  drawn: ({ scope }) =>
+    isString(scope) ? previewDrawnMessage(scope) : undefined,
   resize: ({ height }) =>
     isNumber(height) && Number.isFinite(height)
       ? { channel: PREVIEW_CHANNEL, type: "resize", height }
@@ -494,9 +558,12 @@ const OUTBOUND_PARSERS: Record<
     isString(message) ? previewErrorMessage(message) : undefined,
   select: ({ path }) =>
     isString(path) ? previewSelectMessage(path) : undefined,
-  layout: ({ blocks }) => {
+  layout: ({ blocks, renderId }) => {
     const parsed = parseBlockRects(blocks);
-    return parsed ? previewLayoutMessage(parsed) : undefined;
+    if (!parsed || (renderId !== undefined && !isNumber(renderId))) {
+      return undefined;
+    }
+    return previewLayoutMessage(parsed, renderId);
   },
   text: ({ path, text, rect, font }) => {
     const box = parseRect(rect);
@@ -510,6 +577,8 @@ const OUTBOUND_PARSERS: Record<
     isString(id) && (record === undefined || isString(record))
       ? previewNavigateMessage(id, record)
       : undefined,
+  tenant: ({ id }) => (isString(id) ? previewTenantMessage(id) : undefined),
+  modules: () => previewModulesMessage(),
   escape: () => previewEscapeMessage(),
   "section-edit": ({ edit }) => {
     const parsed = parseSectionEdit(edit);
@@ -518,6 +587,15 @@ const OUTBOUND_PARSERS: Record<
   press: ({ button }) =>
     isNumber(button) && Number.isInteger(button)
       ? previewPressMessage(button)
+      : undefined,
+  zoom: ({ deltaX, deltaY, deltaMode, x, y }) =>
+    isFiniteNumber(deltaX) &&
+    isFiniteNumber(deltaY) &&
+    isFiniteNumber(deltaMode) &&
+    WHEEL_DELTA_MODES.includes(deltaMode) &&
+    isFiniteNumber(x) &&
+    isFiniteNumber(y)
+      ? previewZoomMessage({ deltaX, deltaY, deltaMode, x, y })
       : undefined,
   capture: parseCaptureAnswer,
 };

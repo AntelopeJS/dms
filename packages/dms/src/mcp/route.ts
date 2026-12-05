@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   Context,
   Controller,
@@ -24,6 +25,12 @@ import {
   memberTokenAuthenticator,
 } from "../implementations/dms-auth/services";
 import { isLoopbackUrl } from "./backend-url";
+import {
+  CallLimiter,
+  MEMBER_CALL_BURST,
+  MEMBER_CALL_KEYS,
+  MEMBER_CALLS_PER_SECOND,
+} from "./data";
 import { JsonValueSchema } from "./json";
 import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
@@ -59,6 +66,9 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 /** A member call that arrived on no TCP address: its tools would have no origin to read from. */
 const HTTP_MISDIRECTED = 421;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const MS_PER_SECOND = 1000;
+const MEMBER_KEY_SEPARATOR = "\u0000";
 const JSON_RPC_PARSE_ERROR = -32700;
 
 type LocalSession = Extract<McpSession, { access: unknown }>;
@@ -69,6 +79,13 @@ interface ServedSession {
 }
 
 let served: ServedSession | undefined;
+let warnedBackendUrl: string | undefined;
+
+const memberCalls = new CallLimiter({
+  burst: MEMBER_CALL_BURST,
+  perSecond: MEMBER_CALLS_PER_SECOND,
+  maxKeys: MEMBER_CALL_KEYS,
+});
 
 export function serveMcpSession(session: LocalSession): string {
   const token = randomBytes(TOKEN_BYTES).toString("hex");
@@ -105,17 +122,28 @@ function holdsToken(bearer: string | undefined, token: Buffer): boolean {
   return presented.length === token.length && timingSafeEqual(presented, token);
 }
 
+function warnIgnoredBackendUrl(backendUrl: string): void {
+  if (warnedBackendUrl === backendUrl) return;
+  warnedBackendUrl = backendUrl;
+  Logging.Warn(
+    `[DMS] mcp.backendUrl (${backendUrl}) is not on this machine, so the MCP data tools ignore it and call the DMS on the address each member call arrives on: they send a member's credential only to this machine. Set it to a loopback URL, or remove it.`,
+  );
+}
+
 function configuredBackendOrigin(): string | undefined {
   const backendUrl = getConfig().mcp?.backendUrl;
-  if (backendUrl === undefined || !isLoopbackUrl(backendUrl)) return undefined;
-  return new URL(backendUrl).origin;
+  if (backendUrl === undefined) return undefined;
+  if (isLoopbackUrl(backendUrl)) return new URL(backendUrl).origin;
+  warnIgnoredBackendUrl(backendUrl);
+  return undefined;
 }
 
 /**
  * The origin of the backend a member's tools call the DMS's routes on, and the
  * only one the member's credential is sent to: `mcp.backendUrl` when it is set
- * on this machine, else the address of the socket that received the request.
- * None for a request that arrived on no TCP address, such as a unix socket,
+ * on this machine, else the address of the socket that received the request,
+ * with one warning per value that names a `mcp.backendUrl` it ignores. None
+ * for a request that arrived on no TCP address, such as a unix socket,
  * without `mcp.backendUrl`.
  */
 export function receivingOrigin(request: IncomingMessage): string | undefined {
@@ -150,9 +178,29 @@ async function memberOf(
 }
 
 /**
+ * A 429 for a member past their call budget, with when to call again; none
+ * for a call within it.
+ */
+function throttled(member: McpMember): HTTPResult | undefined {
+  const key = [String(member.user._id), member.tenantId].join(
+    MEMBER_KEY_SEPARATOR,
+  );
+  const waitMs = memberCalls.take(key, Date.now());
+  if (waitMs === 0) return undefined;
+  const retryAfterSeconds = Math.ceil(waitMs / MS_PER_SECOND);
+  const refusal = new HTTPResult(HTTP_TOO_MANY_REQUESTS, {
+    error: "rate_limited",
+    retryAfterSeconds,
+  });
+  refusal.addHeader("Retry-After", String(retryAfterSeconds));
+  return refusal;
+}
+
+/**
  * The session a request runs as: a member's, from a member token, from any
- * address and whether or not the builder MCP is served; else the local
- * process's, from its token, on a direct loopback call only.
+ * address and whether or not the builder MCP is served, within their call
+ * budget; else the local process's, from its token, on a direct loopback call
+ * only.
  */
 async function sessionOf(
   request: IncomingMessage,
@@ -166,7 +214,8 @@ async function sessionOf(
       return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
     }
     const member = await memberOf(bearer, origin);
-    return IsHTTPResult(member) ? member : { member, tools: DATA_TOOLS };
+    if (IsHTTPResult(member)) return member;
+    return throttled(member) ?? { member, tools: DATA_TOOLS };
   }
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });

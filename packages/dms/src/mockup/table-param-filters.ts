@@ -18,6 +18,8 @@ const VIEWER_QUERY_KEYS: ReadonlySet<string> = new Set([
   "fixtures",
 ]);
 
+type PageRoute = Pick<FixtureScope, "route" | "livePage">;
+
 interface ParamFilterOptions {
   queryParamFilters?: TableViewOptions["queryParamFilters"];
   routeParamFilters?: TableViewOptions["routeParamFilters"];
@@ -26,9 +28,10 @@ interface ParamFilterOptions {
 
 function routeParamIssue(
   param: string,
-  route: FixtureScope["route"],
+  { route, livePage }: PageRoute,
 ): string | undefined {
   if (!route) {
+    if (livePage) return undefined;
     return `the page has no route, so it has no parameter "${param}": give it a parent and "route": ":${param}"`;
   }
   if (route.param === param) return undefined;
@@ -39,12 +42,14 @@ function routeParamIssue(
  * What keeps a mockup table's `routeParamFilters` and `queryParamFilters`
  * from filtering its rows in the preview: a route parameter the page's route
  * does not name, a query parameter the viewer reads itself, or route filters
- * on a table whose rows route is not asked to filter.
+ * on a table whose rows route is not asked to filter. A page standing for a
+ * live page with no route of its own takes any route parameter: the live
+ * page's route, which the spec does not state, names its parameters.
  */
 export function paramFilterIssues(
   options: ParamFilterOptions,
   pointer: string,
-  route: FixtureScope["route"],
+  page: PageRoute,
 ): MockupIssue[] {
   const issues: MockupIssue[] = [];
   const routeParams = Object.keys(options.routeParamFilters ?? {});
@@ -63,7 +68,7 @@ export function paramFilterIssues(
     }
   }
   for (const param of routeParams) {
-    const message = routeParamIssue(param, route);
+    const message = routeParamIssue(param, page);
     if (message) {
       issues.push({ path: `${pointer}/routeParamFilters/${param}`, message });
     }
@@ -109,7 +114,7 @@ export function paramFilterOptions(config: BlockTypeDescriptor["config"]) {
       routeParamFilters: {
         ...routeParamFilters,
         description:
-          'Filters the rows by a route parameter of the page, as on a real TableView: { "<param>": { field, mode? } }, mode "is" by default. On a page with "route": ":id", { "id": { "field": "orderId" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page\'s route parameter.',
+          'Filters the rows by a route parameter of the page, as on a real TableView: { "<param>": { field, mode? } }, mode "is" by default. On a page with "route": ":id", { "id": { "field": "orderId" } } lists the rows whose orderId is the id of the row the page shows, its sample row until a link names one. The parameter must be the page\'s route parameter. A page converted from a live page, with no route of its own, takes any parameter of the live page\'s route, which the viewer leaves unfiltered.',
       },
     }),
     ...(queryParamFilters && {

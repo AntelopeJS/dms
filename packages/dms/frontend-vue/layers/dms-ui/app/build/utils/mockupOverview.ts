@@ -17,8 +17,32 @@ const COLUMN_GAP = 160;
 /** The space between two rows, which holds the titles of the row below. */
 const ROW_GAP = 400;
 
-/** How far the overview zooms out and in: 100% draws a page at its real size. */
+/**
+ * How far the overview and a page zoom out and in: 100% draws a page at its
+ * real size. A mockup too large to fit at `min` zooms out as far as it fits,
+ * see {@link zoomFloor}.
+ */
 export const OVERVIEW_ZOOM = { min: 0.02, max: 2 } as const;
+
+/** How much one step of a zoom button zooms, in the overview and in a page. */
+export const ZOOM_STEP = 1.5;
+
+/**
+ * The least zoom, in the percent the zoom control shows, at which a frame
+ * hovered or picked shows its Open button: below it the frames are too small
+ * for the button, and a double-click or Enter opens the page instead.
+ */
+export const OVERVIEW_OPEN_BUTTON_MIN_PERCENT = 40;
+
+/** `zoom` in the whole percent the zoom control shows. */
+export function zoomPercent(zoom: number): number {
+  return Math.round(zoom * 100);
+}
+
+/** Whether a frame drawn at `zoom` is large enough to show its Open button. */
+export function showsOpenButton(zoom: number): boolean {
+  return zoomPercent(zoom) >= OVERVIEW_OPEN_BUTTON_MIN_PERCENT;
+}
 
 /** How many screen pixels of wheel turn the zoom by a factor of e. */
 const WHEEL_PIXELS_PER_ZOOM = 100;
@@ -176,8 +200,20 @@ export function framesBounds(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-export function clampZoom(zoom: number): number {
-  return Math.min(OVERVIEW_ZOOM.max, Math.max(OVERVIEW_ZOOM.min, zoom));
+/** `zoom` within `floor` and {@link OVERVIEW_ZOOM}'s `max`. */
+export function clampZoom(
+  zoom: number,
+  floor: number = OVERVIEW_ZOOM.min,
+): number {
+  return Math.min(OVERVIEW_ZOOM.max, Math.max(floor, zoom));
+}
+
+/**
+ * The least zoom of an overview that `fit` shows whole: {@link OVERVIEW_ZOOM}'s
+ * `min`, or the fitted zoom when the pages fit only below it.
+ */
+export function zoomFloor(fit: OverviewCamera | undefined): number {
+  return Math.min(OVERVIEW_ZOOM.min, fit?.zoom ?? OVERVIEW_ZOOM.min);
 }
 
 /** The world point drawn at a viewport point. */
@@ -193,8 +229,9 @@ export function zoomAt(
   camera: OverviewCamera,
   zoom: number,
   at: ViewportPoint,
+  floor: number = OVERVIEW_ZOOM.min,
 ): OverviewCamera {
-  const next = clampZoom(zoom);
+  const next = clampZoom(zoom, floor);
   const world = toWorld(camera, at);
   return { x: at.x - world.x * next, y: at.y - world.y * next, zoom: next };
 }
@@ -229,7 +266,8 @@ export function wheelZoomFactor(pixels: number): number {
 /**
  * The camera that shows the whole of `bounds` inside the viewport, `padding`
  * pixels off each edge, centred, never past 100%, so a single small page is
- * drawn at its real size.
+ * drawn at its real size. It goes below {@link OVERVIEW_ZOOM}'s `min` when
+ * the pages fit only there.
  */
 export function fitCamera(
   bounds: PreviewRect,
@@ -238,9 +276,7 @@ export function fitCamera(
 ): OverviewCamera {
   const width = Math.max(1, viewport.width - padding * 2);
   const height = Math.max(1, viewport.height - padding * 2);
-  const zoom = clampZoom(
-    Math.min(width / bounds.width, height / bounds.height, 1),
-  );
+  const zoom = Math.min(width / bounds.width, height / bounds.height, 1);
   return {
     x: viewport.width / 2 - (bounds.x + bounds.width / 2) * zoom,
     y: viewport.height / 2 - (bounds.y + bounds.height / 2) * zoom,
@@ -417,3 +453,18 @@ export function assignSlots(
   }
   return next;
 }
+
+/** How far an arrow key pans the canvas, in screen pixels, and how far with Shift held. */
+export const ARROW_PAN_PX = 80;
+export const ARROW_PAN_FAST_PX = 400;
+
+/** Which way each arrow key moves the canvas: the view moves the arrow's way. */
+export const PAN_DIRECTIONS = new Map<string, readonly [number, number]>([
+  ["ArrowLeft", [1, 0]],
+  ["ArrowRight", [-1, 0]],
+  ["ArrowUp", [0, 1]],
+  ["ArrowDown", [0, -1]],
+]);
+
+/** The `button` of a pointer event of the middle button, which pans the canvas with a drag. */
+export const MIDDLE_BUTTON = 1;

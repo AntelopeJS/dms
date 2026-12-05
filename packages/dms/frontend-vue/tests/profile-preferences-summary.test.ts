@@ -83,7 +83,9 @@ const t: SummaryTranslate = (key, params = {}, plural) => {
   if (message === undefined) return key;
   const form = pickPlural(message.split(" | "), plural);
   return form.replace(/\{(\w+)\}/g, (_, name: string) =>
-    String(params[name] ?? `{${name}}`),
+    String(
+      (Object.hasOwn(params, name) ? params[name] : undefined) ?? `{${name}}`,
+    ),
   );
 };
 

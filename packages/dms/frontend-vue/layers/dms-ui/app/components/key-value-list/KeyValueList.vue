@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { isNumber } from "#dms-core/app/utils/type-check";
+import { useDefaultCurrency } from "#dms-core/app/composables/useDefaultCurrency";
 import { pageLink } from "../../build/composables/page/pageUrlValues";
 import { type Slot, computed } from "vue";
 import { regionalDateTimeFormat } from "#dms-core/app/utils/regional";
@@ -55,7 +56,7 @@ interface KeyValueListProps {
   /** Loading: values turn to skeletons, or `skeletonCount` rows are drawn. */
   loading?: boolean;
   skeletonCount?: number;
-  /** Default ISO 4217 code of `money` values. */
+  /** Default ISO 4217 code of `money` values; the project's currency when unset. */
   currency?: string;
 }
 
@@ -73,7 +74,6 @@ const props = withDefaults(defineProps<KeyValueListProps>(), {
   columns: 1,
   loading: false,
   skeletonCount: 3,
-  currency: "EUR",
 });
 const slots = defineSlots<KeyValueListSlots>();
 
@@ -146,7 +146,7 @@ function formatMoney(item: KeyValueItem, value: string | number): string {
   try {
     return readableNumberFormat(locale.value, {
       style: "currency",
-      currency: item.currency ?? props.currency,
+      currency: item.currency ?? props.currency ?? useDefaultCurrency(),
     }).format(value);
   } catch {
     return formatNumber(item, value);

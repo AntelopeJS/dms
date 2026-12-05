@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownValue } from "#dms-core/app/utils/own-value";
 import { isNumber, isString } from "../../../../dms-core/app/utils/type-check";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import type { TabProps } from "../../composables/tab/types";
@@ -54,7 +55,9 @@ function writtenBadge(
 }
 
 function badgeOf(item: TabProps["items"][number]) {
-  const fetched = fetchedBadges.value?.[item.slot];
+  const fetched = fetchedBadges.value
+    ? ownValue(fetchedBadges.value, item.slot)
+    : undefined;
   if (fetched === undefined) return writtenBadge(item.badge);
   return isNumber(fetched) ? countFormat.value.format(fetched) : fetched;
 }

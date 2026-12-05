@@ -30,7 +30,9 @@ function sketchKey(
 ): string | undefined {
   return page.custom && layoutPath === CUSTOM_PAGE_PATH
     ? CUSTOM_PAGE_SKETCH
-    : page.paths[layoutPath];
+    : Object.hasOwn(page.paths, layoutPath)
+      ? page.paths[layoutPath]
+      : undefined;
 }
 
 /** The names of the states a sketch's `states` option holds, in its order; none when it holds none. */
@@ -53,7 +55,10 @@ function drawnIn(
     return node;
   }
   const states = options.states;
-  const markup = isWritableObject(states) ? states[state] : undefined;
+  const markup =
+    isWritableObject(states) && Object.hasOwn(states, state)
+      ? states[state]
+      : undefined;
   return isString(markup)
     ? { ...node, options: { ...options, html: markup } }
     : node;

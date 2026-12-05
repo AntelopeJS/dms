@@ -103,7 +103,10 @@ export interface CardIdentity {
 const optionString = (
   options: NonNullable<TableViewColumn["display"]>["options"],
   key: string,
-): string | undefined => (isString(options?.[key]) ? options[key] : undefined);
+): string | undefined =>
+  options && Object.hasOwn(options, key) && isString(options[key])
+    ? options[key]
+    : undefined;
 
 /** The identity the title column (`labelKey`) declares, if it is one. */
 export function cardIdentity(
