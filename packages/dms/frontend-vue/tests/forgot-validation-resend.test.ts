@@ -17,6 +17,7 @@ import {
   PinInput,
 } from "./helpers/auth-settings-runtime";
 import { defined } from "./helpers/defined";
+import { UButton } from "./helpers/mockup-ui-stubs";
 
 const { default: ForgotValidationPage } =
   await import("../layers/dms-auth/app/custom-pages/auth/forgot-validation.vue");
@@ -97,7 +98,7 @@ function mountPage() {
   app.config.globalProperties.$t = (key: string) => key;
   app.component("UForm", Form);
   app.component("UAlert", Alert);
-  app.component("UButton", Passthrough);
+  app.component("UButton", UButton);
   app.component("UPinInput", PinInput);
   app.component("DmsLink", Passthrough);
   app.component("UIcon", Passthrough);

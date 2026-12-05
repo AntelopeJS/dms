@@ -149,6 +149,7 @@ function onSelect(event: MouseEvent, sectionId: string): void {
         <li v-for="section in group.sections" :key="section.id">
           <ULink
             raw
+            external
             :href="`#${props.anchorId(section.id)}`"
             :class="itemClass(section.id)"
             :aria-current="

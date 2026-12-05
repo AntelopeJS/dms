@@ -47,7 +47,7 @@ export const DMS_TONE_SOLID: Record<Tone, string> = {
   secondary: "bg-(--ui-color-secondary-400) text-(--ui-color-secondary-950)",
   success: "bg-(--ui-color-success-500) text-(--ui-color-success-950)",
   warning: "bg-(--ui-color-warning-400) text-(--ui-color-warning-950)",
-  error: "bg-(--ui-color-error-500) text-(--ui-color-error-50)",
+  error: "bg-(--ui-color-error-500) text-(--ui-on-error)",
   info: "bg-(--ui-color-info-400) text-(--ui-color-info-950)",
 };
 

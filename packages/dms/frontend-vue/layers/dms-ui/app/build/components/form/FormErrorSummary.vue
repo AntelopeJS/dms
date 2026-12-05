@@ -41,6 +41,7 @@ const isResolved = computed(() => props.items.length === 0);
         <li v-for="item in props.items" :key="item.id">
           <ULink
             raw
+            external
             :href="`#${item.id}`"
             class="underline decoration-current/40 underline-offset-2 hover:decoration-current"
             @click.prevent="emit('select', item.id)"
