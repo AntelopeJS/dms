@@ -9,18 +9,6 @@ import {
   WEIGHT_STEPS_BY_USE,
 } from "../src/vocabulary.mjs";
 
-/**
- * The shadow tokens that design/ gains with the design tokens, which the
- * shipped list holds once `pnpm --dir packages/dms/frontend-vue run
- * design-variables` rewrites it from them.
- */
-const PENDING = new Set([
-  "--shadow-halo",
-  "--shadow-glow",
-  "--shadow-edge",
-  "--shadow-edge-end",
-]);
-
 /** The declaration that each step of a scale is the closest to, so the message names it. */
 const DECLARATIONS = [
   ...TEXT_STEPS_BY_USE.map(([, size]) => ["font-size", `${size}px`]),
@@ -45,9 +33,7 @@ const variables = new Set(
 );
 
 const shipped = new Set(DESIGN_VARIABLES);
-const missing = [...variables].filter(
-  (name) => !PENDING.has(name) && !shipped.has(name),
-);
+const missing = [...variables].filter((name) => !shipped.has(name));
 
 assert.ok(
   variables.size > 20,
