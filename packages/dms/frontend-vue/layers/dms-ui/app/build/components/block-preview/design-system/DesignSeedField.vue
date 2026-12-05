@@ -48,16 +48,19 @@ function onPick(hex: string): void {
   emit("preview", hex);
 }
 
-useEventListener(window, "pointerup", () => {
+/** Writes the colour drawn since the last write: the pointer let go, or the picker closed after a keyboard change. */
+function flush(): void {
   if (!isDragging) return;
   isDragging = false;
   commit(draft.value, true);
-});
+}
+
+useEventListener(window, "pointerup", flush);
 </script>
 
 <template>
   <div class="flex items-center gap-2" data-dms-design-seed>
-    <UPopover>
+    <UPopover @update:open="(open) => open || flush()">
       <UButton
         color="neutral"
         variant="ghost"
