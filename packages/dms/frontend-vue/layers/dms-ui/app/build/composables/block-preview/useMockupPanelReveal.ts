@@ -1,5 +1,9 @@
 import { computed, watch, type Ref } from "vue";
-import type { MockupIssue, MockupWarning } from "../../utils/mockup";
+import type {
+  MockupIssue,
+  MockupProblemTarget,
+  MockupWarning,
+} from "../../utils/mockup";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import { mockupProblems } from "../../utils/mockupProblems";
 import type { MockupSpecDocument } from "../../utils/mockupSpec";
@@ -13,7 +17,7 @@ interface PanelRevealOptions {
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
   catalog: Readonly<Ref<ReadonlyMap<string, MockupBlockType>>>;
   /** Leads a problem to its page and block. */
-  focusWarning: (warning: MockupWarning) => void;
+  focusWarning: (warning: MockupProblemTarget) => void;
   closeDatabase: () => void;
 }
 
@@ -37,7 +41,7 @@ export function useMockupPanelReveal(options: PanelRevealOptions) {
     if (pointer !== undefined) panels.reveal("right");
   });
 
-  function focusProblem(target: MockupWarning): void {
+  function focusProblem(target: MockupProblemTarget): void {
     options.closeDatabase();
     options.focusWarning(target);
     panels.reveal("right");

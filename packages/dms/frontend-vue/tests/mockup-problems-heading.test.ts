@@ -21,6 +21,8 @@ describe("the Problems heading of the menu", () => {
     const warning = {
       path: "/pages/0/tree/0/options/to",
       message: 'KpiCard does not know the key "to"',
+      title: 'KpiCard does not know the key "to"',
+      hint: "Remove the key",
     };
     await viewer.publish(
       "state",

@@ -546,6 +546,10 @@ export interface MockupIssue {
 export interface MockupWarning extends MockupIssue {
   /** The exact change to the spec that clears the warning, such as a JSON Patch operation. */
   fix: string;
+  /** What is wrong, in a few words, as the Problems menu heads its row; at most 48 characters, on one line. */
+  title: string;
+  /** The change that clears it, in a few words, as the Problems menu shows it; at most 60 characters, on one line. */
+  hint: string;
   /** The pointer of the block the warning is about, when `path` is elsewhere, such as the fixture it reads. */
   block?: string;
 }

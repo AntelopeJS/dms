@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { Json, MockupWarning } from "./model";
+import { userText } from "./warning-text";
 import { isJsonObject, jsonPointer, jsonSchema } from "./model";
 
 type Segment = string | number;
@@ -63,6 +64,10 @@ export function unknownKeyWarnings(
         path: at,
         message: `${blockType} does not know the key "${path.join(".")}", so the mockup draws nothing from it`,
         fix: `remove the key, { "op": "remove", "path": ${JSON.stringify(at)} }, or move what it says to an option ${blockType} has`,
+        ...userText(
+          `${blockType} does not know the key "${path.join(".")}"`,
+          "Remove the key",
+        ),
       };
     });
 }

@@ -282,6 +282,8 @@ describe("issues", () => {
           {
             path: "/pages/0/tree/0/options/to",
             message: 'KpiCard does not know the key "to"',
+            title: 'KpiCard does not know the key "to"',
+            hint: "Remove the key",
           },
         ],
       }),
@@ -314,6 +316,8 @@ describe("issues", () => {
     const warning = {
       path: "/pages/0/tree/0/options/to",
       message: 'KpiCard does not know the key "to"',
+      title: 'KpiCard does not know the key "to"',
+      hint: "Remove the key",
     };
 
     await viewer.publish(
@@ -342,8 +346,18 @@ describe("issues", () => {
   });
 
   it("refuses a state whose warnings are not issues (fails when a malformed warning reaches the panel)", () => {
-    const bad = { ...mockupState(), warnings: [{ path: 0, message: "x" }] };
+    const bad = {
+      ...mockupState(),
+      warnings: [{ path: 0, message: "x", title: "x", hint: "x" }],
+    };
     expect(parseMockupState(bad)).toBeUndefined();
+  });
+
+  it("refuses a state whose warning has no title or hint (fails when the menu can draw a row from the agent's sentence)", () => {
+    const warning = { path: "/pages/0", message: "x", fix: "y" };
+    expect(
+      parseMockupState({ ...mockupState(), warnings: [warning] }),
+    ).toBeUndefined();
   });
 });
 
