@@ -9,9 +9,9 @@ import { rewriteObject } from "./fixtures";
 import { checkFixtureAnswer, type FixtureAnswers } from "./fixture-answers";
 import { withFieldInputs } from "./form-fields";
 import type { JsonObject, MockupIssue, MockupNode } from "./model";
-import { sketchLinks } from "./page-links";
 import { confineToFixtures } from "./sample-routes";
-import { compileSketch, SKETCH_TYPE } from "./sketch";
+import { SKETCH_TYPE } from "./sketch";
+import { compileSketchNode } from "./sketch-link";
 import {
   componentOptionsOf,
   validateBlockChildren,
@@ -74,8 +74,7 @@ function withOptions(
 const sketchKind: NodeKind = {
   resolve: (node, scope) =>
     node.type === SKETCH_TYPE
-      ? (pointer) =>
-          compileSketch(node, pointer, scope.issues, sketchLinks(scope))
+      ? (pointer) => compileSketchNode(node, pointer, scope)
       : undefined,
 };
 

@@ -9,18 +9,23 @@ import {
   planApply,
   summarize,
 } from "../../mockup";
+import {
+  type CompositionDefinitions,
+  NO_DEFINITIONS,
+} from "../../utils/named-compositions";
 import { BOOK_RESOURCE, type BlockDraft, structureOf } from "./live-page";
 
 const NAME = mockupNameSchema.parse("books");
 const REF = "/books";
 
-/** The plan of the live page `blocks`, converted, then edited by `edit`. */
+/** The plan of the live page `blocks`, converted, then edited by `edit`, against the named compositions `definitions`. */
 export function planEdited(
   blocks: BlockDraft[],
   edit: (page: MockupSpecPage) => void = () => undefined,
+  definitions: CompositionDefinitions = NO_DEFINITIONS,
 ): ApplyPlan & { summary: DraftSummary } {
   const structure = structureOf(REF, blocks);
-  const oracle = openOracle(NAME, "books");
+  const oracle = openOracle(NAME, "books", definitions);
   const resources = new Map([[BOOK_RESOURCE.ref, BOOK_RESOURCE]]);
   const reconverted = convertPage(structure, "books", { oracle, resources });
   const page = structuredClone(reconverted.page);
@@ -28,6 +33,7 @@ export function planEdited(
   const plan = planApply(page, structure, reconverted.page, {
     pointer: "/pages/0",
     oracle,
+    definitions,
   });
   return { ...plan, summary: summarize(plan.draft, structure) };
 }
