@@ -1,0 +1,134 @@
+import { controlDebt } from "./debt.mjs";
+import { scaleOfProperty } from "./properties.mjs";
+import { createReader } from "./reader.mjs";
+
+/**
+ * @typedef {import("./debt.mjs").DesignRule} DesignRule
+ * @typedef {import("eslint").Rule.RuleContext} RuleContext
+ * @typedef {import("eslint").Rule.RuleListener} RuleListener
+ * @typedef {import("./template-types.mjs").TemplateAttribute} TemplateAttribute
+ * @typedef {import("./template-types.mjs").TemplateDirective} TemplateDirective
+ * @typedef {import("./template-types.mjs").TemplateElement} TemplateElement
+ * @typedef {import("./template-types.mjs").TemplateServices} TemplateServices
+ */
+
+const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
+
+/**
+ * @param {unknown} value
+ * @returns {value is string} Whether `value` is a string.
+ */
+function isString(value) {
+  return typeof value === "string";
+}
+
+/**
+ * @param {unknown} services
+ * @returns {services is TemplateServices} Whether the parser that read the file is `vue-eslint-parser`.
+ */
+function hasTemplateVisitor(services) {
+  return (
+    typeof services === "object" &&
+    services !== null &&
+    "defineTemplateBodyVisitor" in services &&
+    typeof services.defineTemplateBodyVisitor === "function"
+  );
+}
+
+/**
+ * @param {TemplateAttribute | TemplateDirective} attribute
+ * @returns {attribute is TemplateAttribute} Whether `attribute` is the static `type` attribute.
+ */
+function isTypeAttribute(attribute) {
+  return !attribute.directive && attribute.key.name === "type";
+}
+
+/**
+ * @param {TemplateDirective} directive
+ * @returns {boolean} Whether `directive` is `:style` or `v-bind:style`.
+ */
+function isStyleBinding(directive) {
+  const { name, argument } = directive.key;
+  return (
+    name.name === "bind" &&
+    argument?.type === "VIdentifier" &&
+    argument.name === "style"
+  );
+}
+
+/**
+ * @param {RuleContext} context
+ * @param {TemplateServices | undefined} services
+ * @returns {RuleListener} The visitors that report each raw control of a template.
+ */
+function controlListener(context, services) {
+  if (!services) return {};
+  return services.defineTemplateBodyVisitor(
+    {
+      /** @param {TemplateElement} node */
+      VElement(node) {
+        if (node.namespace !== HTML_NAMESPACE || node.rawName !== node.name)
+          return;
+        const type =
+          node.startTag.attributes.find(isTypeAttribute)?.value?.value;
+        const found = controlDebt(node.rawName, type);
+        if (found && node.startTag.loc)
+          context.report({
+            loc: node.startTag.loc,
+            messageId: "debt",
+            data: { message: found.message },
+          });
+      },
+    },
+    {},
+  );
+}
+
+/**
+ * @param {RuleContext} context
+ * @param {DesignRule} rule
+ * @returns {RuleListener} The visitors that report `rule` in a `.vue` template and script or in a script file.
+ */
+export function listen(context, rule) {
+  /** @type {unknown} */
+  const services = context.sourceCode.parserServices;
+  const template = hasTemplateVisitor(services) ? services : undefined;
+  if (rule === "no-raw-control") return controlListener(context, template);
+  const reader = createReader(context, rule);
+  /** @type {RuleListener} */
+  const script = {
+    Literal(node) {
+      if (!isString(node.value)) return;
+      reader.classes(node, node.value);
+      reader.colour(node, node.value);
+    },
+    TemplateElement(node) {
+      const text = node.value.cooked ?? node.value.raw;
+      reader.classes(node, text);
+      reader.colour(node, text);
+    },
+  };
+  if (!template) return script;
+  return template.defineTemplateBodyVisitor(
+    {
+      ...script,
+      /** @param {TemplateAttribute | TemplateDirective} node */
+      VAttribute(node) {
+        if (node.directive) {
+          if (isStyleBinding(node)) reader.styleBinding(node.value);
+          return;
+        }
+        const { value } = node;
+        if (!value?.value) return;
+        const name = node.key.name;
+        if (CLASS_ATTRIBUTE.test(node.key.rawName))
+          reader.classes(value, value.value);
+        else if (name === "style") reader.declarations(value, value.value);
+        else if (scaleOfProperty(name) === "colour")
+          reader.declared(value, value.value, name);
+      },
+    },
+    script,
+  );
+}

@@ -1,0 +1,14 @@
+/**
+ * @typedef {import("eslint").AST.SourceLocation} SourceLocation
+ * @typedef {{ range?: [number, number], loc?: SourceLocation | null }} Spanned
+ * What the rules read of a `vue-eslint-parser` node.
+ * @typedef {Spanned & { value: string }} TemplateText
+ * @typedef {Spanned & { expression: import("estree").Node | null }} TemplateContainer
+ * @typedef {Spanned & { directive: false, key: { name: string, rawName: string }, value: TemplateText | null }} TemplateAttribute
+ * @typedef {Spanned & { directive: true, key: { name: { name: string }, argument: { type: string, name?: string } | null }, value: TemplateContainer | null }} TemplateDirective
+ * @typedef {Spanned & { namespace: string, name: string, rawName: string, startTag: Spanned & { attributes: (TemplateAttribute | TemplateDirective)[] } }} TemplateElement
+ * @typedef {Spanned & { type: string, value: string, name?: string, children: Spanned[], startTag: Spanned & { attributes: (TemplateAttribute | TemplateDirective)[] } }} TemplateBlock
+ * @typedef {{ defineTemplateBodyVisitor: (template: object, script: import("eslint").Rule.RuleListener) => import("eslint").Rule.RuleListener }} TemplateServices
+ */
+
+export {};

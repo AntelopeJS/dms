@@ -1,0 +1,199 @@
+import { RuleTester } from "eslint";
+import dms from "../src/index.mjs";
+import {
+  ADD_STEP,
+  RADIUS,
+  SPACING,
+  TEXT,
+  TYPE,
+  VUE_OPTIONS,
+  fails,
+  passes,
+  use,
+  vue,
+} from "./helpers.mjs";
+
+vue.run("no-off-scale-spacing", dms.rules["no-off-scale-spacing"], {
+  valid: [
+    passes(
+      "steps, variables, keywords, relative lengths and other units pass",
+      '<div class="p-4 p-px p-0 p-0.75 -mt-1 m-auto mx-auto px-(--x) p-[var(--x)] p-[calc(1rem+2px)] p-[2em] p-[5%] p-[3vw] gap-[inherit] [padding:var(--x)] [margin:auto]" style="padding: var(--x) calc(1rem + 2px); margin: 0 auto; gap: 1em; padding-left: 5%" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a length names its step, keeping variants, a minus sign and important",
+      '<div class="p-[7px] -mt-[3px] mt-[-3px] gap-[0.4rem] p-[1px] p-[0px] p-[2.5px] md:px-[10px] gap-x-[5px] space-y-[2px] ms-[6px] !p-[7px] p-[7px]! [padding-top:7px] pb-[length:7px]" />',
+      [
+        use("p-1.75 (7 px)", "p-[7px]", SPACING),
+        use("-mt-0.75 (3 px)", "-mt-[3px]", SPACING),
+        use("-mt-0.75 (3 px)", "mt-[-3px]", SPACING),
+        use("gap-1.5 (6 px)", "gap-[0.4rem]", SPACING),
+        use("p-px (1 px)", "p-[1px]", SPACING),
+        use("p-0", "p-[0px]", SPACING),
+        use("p-0.75 (3 px)", "p-[2.5px]", SPACING),
+        use("md:px-2.5 (10 px)", "md:px-[10px]", SPACING),
+        use("gap-x-1.25 (5 px)", "gap-x-[5px]", SPACING),
+        use("space-y-0.5 (2 px)", "space-y-[2px]", SPACING),
+        use("ms-1.5 (6 px)", "ms-[6px]", SPACING),
+        use("!p-1.75 (7 px)", "!p-[7px]", SPACING),
+        use("p-1.75! (7 px)", "p-[7px]!", SPACING),
+        use("pt-1.75 (7 px)", "[padding-top:7px]", SPACING),
+        use("pb-1.75 (7 px)", "pb-[length:7px]", SPACING),
+      ],
+    ),
+    fails(
+      "a declaration names the spacing step as a variable, once for a shorthand",
+      '<p style="padding: 7px 12px; margin: 0 auto 3px; gap: 8px; row-gap: 0px; padding-left: 7px" />',
+      [
+        `Use calc(var(--spacing) * 1.75) for 7px and calc(var(--spacing) * 3) for 12px in 'padding: 7px 12px': ${SPACING}.`,
+        `Use calc(var(--spacing) * 0.75) for 3px in 'margin: 0 auto 3px': ${SPACING}.`,
+        use("calc(var(--spacing) * 2) (8 px)", "gap: 8px", SPACING),
+        use("0", "row-gap: 0px", SPACING),
+        use("calc(var(--spacing) * 1.75) (7 px)", "padding-left: 7px", SPACING),
+      ],
+    ),
+    fails(
+      "a bound style reads each object key, camelCase or kebab, and a plain string",
+      "<p :style=\"{ paddingTop: '7px', 'margin-left': '3px' }\" v-bind:style=\"'gap: 6px'\" />",
+      [
+        use("calc(var(--spacing) * 1.75) (7 px)", "paddingTop: 7px", SPACING),
+        use("calc(var(--spacing) * 0.75) (3 px)", "margin-left: 3px", SPACING),
+        use("calc(var(--spacing) * 1.5) (6 px)", "gap: 6px", SPACING),
+      ],
+    ),
+    {
+      ...fails(
+        "the report sits on the length",
+        '<p\n  class="m-2 p-[7px]"\n  style="margin: 0 3px"\n/>',
+        [],
+      ),
+      errors: [
+        {
+          message: use("p-1.75 (7 px)", "p-[7px]", SPACING),
+          line: 2,
+          column: 14,
+          endColumn: 21,
+        },
+        {
+          message: `Use calc(var(--spacing) * 0.75) for 3px in 'margin: 0 3px': ${SPACING}.`,
+          line: 3,
+          column: 18,
+          endColumn: 23,
+        },
+      ],
+    },
+  ],
+});
+
+const declarations = new RuleTester({ languageOptions: VUE_OPTIONS });
+
+declarations.run(
+  "no-off-scale-text in a style",
+  dms.rules["no-off-scale-text"],
+  {
+    valid: [
+      passes(
+        "a size in em or %, a variable and a keyword pass in a style",
+        "<p style=\"font-size: 0.85em; font-size: 90%\" :style=\"{ fontSize: 'var(--text-md)', lineHeight: 'inherit' }\" />",
+      ),
+    ],
+    invalid: [
+      fails(
+        "a size in px or rem names its step as a variable, in a style and a bound style",
+        "<p style=\"font-size: 13px\" :style=\"{ fontSize: '0.8125rem', 'font-size': '15px !important' }\" />",
+        [
+          use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
+          use("var(--text-md) (13 px)", "fontSize: 0.8125rem", TEXT),
+          use("var(--text-sm) (14 px)", "font-size: 15px !important", TEXT),
+        ],
+      ),
+      fails(
+        "a tiny size names text-3xs as a variable and design/",
+        '<p style="font-size: 8px" />',
+        [
+          `'font-size: 8px' is under the smallest text step: use var(--text-3xs) (10 px), ${ADD_STEP}.`,
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "no-off-scale-typography in a style",
+  dms.rules["no-off-scale-typography"],
+  {
+    valid: [
+      passes(
+        "variables and keywords pass",
+        '<p style="font-weight: var(--x); line-height: normal; letter-spacing: inherit" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a weight, a line height and a letter spacing name their variables",
+        '<p style="font-weight: 650; line-height: 1.3; line-height: 20px; letter-spacing: 0.08em; letter-spacing: 1px" />',
+        [
+          use("var(--font-weight-semibold) (600)", "font-weight: 650", TYPE),
+          use("var(--leading-tight) (1.25)", "line-height: 1.3", TYPE),
+          use("calc(var(--spacing) * 5) (20 px)", "line-height: 20px", TYPE),
+          use("var(--tracking-widest) (0.1em)", "letter-spacing: 0.08em", TYPE),
+          "'letter-spacing: 1px' is off the type scale: use var(--tracking-tighter), var(--tracking-tight), var(--tracking-normal), var(--tracking-wide), var(--tracking-wider) or var(--tracking-widest).",
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "no-off-scale-radius in a style",
+  dms.rules["no-off-scale-radius"],
+  {
+    valid: [
+      passes(
+        "a variable, inherit and a zero pass",
+        '<p style="border-radius: var(--radius-md); border-radius: inherit; border-radius: 0; border-radius: var(--a) var(--b)" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a radius names its variable, one per distinct component of a shorthand",
+        '<p style="border-radius: 10px; border-top-left-radius: 6px; border-radius: 8px 8px 0 0; border-radius: 50%; border-radius: 0.5em" />',
+        [
+          use("var(--radius-lg) (10.67 px)", "border-radius: 10px", RADIUS),
+          use(
+            "var(--radius-sm) (5.33 px)",
+            "border-top-left-radius: 6px",
+            RADIUS,
+          ),
+          `Use var(--radius-md) for 8px in 'border-radius: 8px 8px 0 0': ${RADIUS}.`,
+          use("calc(infinity * 1px)", "border-radius: 50%", RADIUS),
+          "'border-radius: 0.5em' is off the radius scale: use var(--radius-xs), var(--radius-sm), var(--radius-md), var(--radius-lg), var(--radius-xl) or calc(infinity * 1px).",
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
+  valid: [
+    passes(
+      "tokens, variables and none pass",
+      '<p style="box-shadow: var(--shadow-sm); box-shadow: var(--a), var(--b); box-shadow: none" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a halo names shadow-halo and any other shadow names the shadow variables",
+      '<p style="box-shadow: 0 0 0 3px var(--dms-accent); box-shadow: 0 1px 2px #000" />',
+      [
+        use(
+          "var(--shadow-halo)",
+          "box-shadow: 0 0 0 3px var(--dms-accent)",
+          "a halo is the shadow-halo token",
+        ),
+        "'box-shadow: 0 1px 2px #000' draws a raw shadow: use var(--shadow-xs), var(--shadow-sm), var(--shadow-md), var(--shadow-lg), var(--shadow-halo), var(--shadow-glow), var(--shadow-edge), var(--shadow-edge-end), var(--dms-shadow-card) or var(--dms-shadow-pop).",
+      ],
+    ),
+  ],
+});

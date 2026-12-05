@@ -3,6 +3,8 @@ export type Step = readonly [name: string, value: number];
 
 /** The px of one rem at the default interface density. */
 export declare const REM_PX: number;
+/** The px of one spacing step; Tailwind v4 scales it by any multiple of 0.25. */
+export declare const SPACING_UNIT_PX: number;
 /** The text steps, most used first, which breaks ties between two steps. */
 export declare const TEXT_STEPS_BY_USE: readonly Step[];
 /** A text size under this many px follows its box and has no step. */
@@ -31,3 +33,5 @@ export declare const WHITE_AND_BLACK_TOKENS: Readonly<
 >;
 /** The shadow classes each shadow utility accepts. */
 export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;
+/** The CSS Color 4 named colours in lower case; `transparent`, `currentcolor` and the CSS-wide keywords are not colours to hard-code. */
+export declare const NAMED_COLOURS: readonly string[];

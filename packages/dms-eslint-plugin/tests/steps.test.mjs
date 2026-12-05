@@ -74,7 +74,7 @@ try {
   });
   const SOURCE = [
     "<template>",
-    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100">',
+    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100 p-[7px]">',
     "    <button>Save</button>",
     "  </div>",
     "</template>",
@@ -97,6 +97,7 @@ try {
     [
       "dms/no-hard-colour",
       "dms/no-off-scale-radius",
+      "dms/no-off-scale-spacing",
       "dms/no-off-scale-text",
       "dms/no-off-scale-typography",
       "dms/no-raw-control",

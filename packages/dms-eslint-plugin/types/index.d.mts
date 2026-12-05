@@ -5,7 +5,8 @@ export type DesignSystemRule =
   | "no-off-scale-text"
   | "no-off-scale-typography"
   | "no-off-scale-radius"
-  | "no-raw-shadow";
+  | "no-raw-shadow"
+  | "no-off-scale-spacing";
 
 /**
  * The flat config of `configs.recommended`: every design-system rule as an
@@ -23,8 +24,8 @@ export interface DesignSystemConfig {
 /**
  * The DMS design system's ESLint plugin. Its rules report, in `.vue`
  * templates and scripts and in script files, a raw HTML control, a hard
- * colour, and a text size, weight, line height, letter spacing, radius or
- * shadow off the design system's scales, and each message names the atom,
+ * colour, and a text size, weight, line height, letter spacing, radius, shadow
+ * or spacing off the design system's scales, and each message names the atom,
  * token or class to use. Append `configs.recommended` to the layer's flat
  * config, after the config that parses `.vue` and TypeScript.
  */
