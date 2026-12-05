@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpProposalRequest } from "../../db";
-import { evaluateRowActionRule } from "../../utils/row-action-rule-evaluator";
+import { evaluateRowActionRule } from "../../utils";
 import type { MemberClient } from "../data/as-member";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import { ownValue } from "../../utils/own-value";

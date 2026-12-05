@@ -4,8 +4,11 @@ import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import cron, { type ScheduledTask } from "node-cron";
 import { getAuditRetentionMs } from "../config";
-import { AuditEventModel, McpActionProposalModel } from "../db/models";
-import { PROPOSAL_UNDO_WINDOW_MS } from "../mcp/actions/constants";
+import {
+  AuditEventModel,
+  McpActionProposalModel,
+  PROPOSAL_UNDO_WINDOW_MS,
+} from "../db/models";
 import { runInBatches } from "../utils";
 
 export const PURGE_AUDIT_EVENTS_CRON_NAME = "purge-audit-events";

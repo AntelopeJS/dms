@@ -3,6 +3,9 @@ import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { McpActionProposal, mcpActionProposalsTableName } from "../tables";
 
 const EXPIRES_AT_INDEX = "expiresAt";
+
+/** How long a proposal is kept past its expiry, so its undo can still be proposed, before the nightly purge deletes it. */
+export const PROPOSAL_UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
 const EPOCH = new Date(0);
 
 /** What a reused proposal must match: its member, action and canonical input. */

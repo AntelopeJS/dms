@@ -2,8 +2,11 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { expect } from "chai";
 import { runPurgeAuditEvents } from "../../../crons";
-import { type McpActionProposal, McpActionProposalModel } from "../../../db";
-import { PROPOSAL_UNDO_WINDOW_MS } from "../../../mcp/actions/constants";
+import {
+  type McpActionProposal,
+  McpActionProposalModel,
+  PROPOSAL_UNDO_WINDOW_MS,
+} from "../../../db";
 
 const MINUTE_MS = 60 * 1000;
 const RATE_KEY = "token:proposals-unit";

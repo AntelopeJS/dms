@@ -1,6 +1,6 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import type { McpChannel } from "./channel";
+import type { McpChannel } from "../channel";
 
 const HTTP_OK = 200;
 const HTTP_ACCEPTED = 202;
