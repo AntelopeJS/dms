@@ -94,7 +94,9 @@ function parseExtraEnv(pairs) {
  * @param {() => Promise<number>} [pick] Where a candidate port comes from
  * @returns {Promise<{ apiPort: number, webPort: number, smtpPort: number }>} The ports
  */
-export async function runPorts(pick = restartablePort) {
+export async function runPorts(
+  pick = () => restartablePort(reservedPorts({})),
+) {
   /** @type {number[]} */
   const ports = [];
   while (ports.length < 3) {
