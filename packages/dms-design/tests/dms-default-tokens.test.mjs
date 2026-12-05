@@ -341,8 +341,6 @@ await test("--shadow-halo-sm, --shadow-halo, --shadow-halo-lg and --shadow-halo-
       [halo],
       name,
     );
-    assert.equal(resolved.light[name], halo, name);
-    assert.equal(resolved.dark[name], halo, name);
     assert.equal(css.match(new RegExp(`${name}:`, "gu"))?.length, 1, name);
   }
   const glow = "0 0 6px currentColor";

@@ -65,7 +65,7 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs,
   const registered = [...tailwindTheme.matchAll(/^ {2}(--[\w-]+):/gmu)].map(
     (match) => match[1] ?? "",
   );
-  assert.equal(registered.length, 49);
+  assert.equal(registered.length, 52);
   for (const variable of registered) {
     assert.ok(!css.includes(`${variable}:`), `Tailwind declares ${variable}`);
   }

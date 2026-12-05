@@ -172,12 +172,19 @@ export const WHITE_AND_BLACK_TOKENS = {
 };
 
 /**
- * The halo steps of the DMS default, which `--shadow-halo-<step>` and
- * `shadow-halo-<step>` name, by width in pixels.
+ * The halo steps of the DMS default, by ascending width in pixels. A step
+ * names both its class and its variable, `--shadow-halo` for the class
+ * `shadow-halo`. The plugin imports no other package of the workspace, so
+ * a test keeps this table equal to the halo tokens of `@antelopejs/dms-design`.
  *
  * @type {readonly { name: string, width: number }[]}
  */
-export const HALO_STEPS = [];
+export const HALO_STEPS = [
+  { name: "shadow-halo-sm", width: 3 },
+  { name: "shadow-halo", width: 4 },
+  { name: "shadow-halo-lg", width: 6 },
+  { name: "shadow-halo-xl", width: 8 },
+];
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const SHADOW_STEPS = {
@@ -186,7 +193,10 @@ export const SHADOW_STEPS = {
     "shadow-sm",
     "shadow-md",
     "shadow-lg",
+    "shadow-halo-sm",
     "shadow-halo",
+    "shadow-halo-lg",
+    "shadow-halo-xl",
     "shadow-glow",
     "shadow-edge",
     "shadow-edge-end",
