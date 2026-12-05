@@ -142,8 +142,8 @@ describe("the Problems group of the menu", () => {
     expect(rows).toEqual([
       [DESCRIPTION.message, "Customers · Add one sentence"],
       [
-        'fixture "churn" read by KpiCard: value must be a number',
-        "Customers › Churn · Rewrite the fixture as { value, delta? }",
+        "Fixture churn has the wrong shape for KpiCard",
+        "Customers › Churn · Rewrite the fixture to the shape the block reads",
       ],
       [MARGIN.message, "Orders › Margin · Remove the key"],
     ]);
