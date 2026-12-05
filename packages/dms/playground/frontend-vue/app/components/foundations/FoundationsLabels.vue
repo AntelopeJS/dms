@@ -59,8 +59,10 @@ const COPY_LABEL = `DmsCopyButton value='${API_KEY}'`;
           :columns="WELL_COLUMNS"
           :ui="{
             root: 'overflow-x-auto',
-            th: 'text-dimmed h-auto px-2 py-1 text-left font-mono text-2xs font-medium tracking-normal normal-case',
-            td: 'h-auto px-2 py-1',
+            base: 'w-auto min-w-0',
+            tbody: 'divide-y-0',
+            th: 'text-dimmed h-auto border-0 bg-transparent px-2 py-1 text-left font-mono text-2xs font-medium tracking-normal normal-case first:ps-2 last:pe-2',
+            td: 'h-auto px-2 py-1 first:ps-2 last:pe-2',
           }"
         >
           <template #tone-cell="{ row }">
