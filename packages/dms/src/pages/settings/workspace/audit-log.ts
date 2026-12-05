@@ -17,6 +17,7 @@ import {
   workspaceSettingsCategory,
 } from "@antelopejs/interface-dms/page";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { auditLogFiltersOf, NO_EVENTS } from "./audit-log-filters";
 import {
@@ -31,6 +32,8 @@ const EVENTS_URL = pageRoutePath(AUDIT_LOG_PATH, "/events");
 const AUDIT_LOG_ORDER = 4;
 const PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
+const CONTENT_LANGUAGE_HEADER = "x-content-language";
+const DEFAULT_LANGUAGE = "en";
 
 type Tone = NonNullable<
   DefaultDisplays.StatusPillDisplayOptions["tones"]
@@ -69,12 +72,14 @@ export class AuditLogSettingsController extends PageController("audit", {
   order: AUDIT_LOG_ORDER,
   description: "$page.settings.description.audit_log",
   permission: { description: `${AUDIT_LOG_TEXTS}.permission_description` },
+  noComponentPermissions: true,
 }) {
   static events = TableView.fromSource({
     caption: `${TEXTS}.caption`,
     fetchUrl: EVENTS_URL,
     capabilities: { paginate: true, filter: true },
     pageSize: PAGE_SIZE,
+    rowClick: "single",
     emptyStates: {
       firstRun: {
         title: `${TEXTS}.empty.title`,
@@ -88,12 +93,13 @@ export class AuditLogSettingsController extends PageController("audit", {
           label: `${TEXTS}.details.open`,
           icon: "i-ph-sidebar-simple",
           isDefault: true,
+          isVisible: true,
           target: {
             type: "drawer",
             direction: "right",
             component: CustomComponent("DmsAuditEventDrawer"),
             title: `${TEXTS}.details.title`,
-            rowTitle: `${TEXTS}.details.row_title`,
+            rowTitle: "{recordTitle}",
           },
         },
       ],
@@ -104,6 +110,7 @@ export class AuditLogSettingsController extends PageController("audit", {
         type: new DefaultDataTypes.DateType(),
         display: new DefaultDisplays.TwoLineDisplay({ primaryField: "when" }),
         filterable: true,
+        size: 175,
         order: 1,
       },
       actor: {
@@ -113,6 +120,8 @@ export class AuditLogSettingsController extends PageController("audit", {
           primaryField: "actor",
           subField: "client",
         }),
+        filterable: true,
+        size: 130,
         order: 2,
       },
       actorKind: {
@@ -122,6 +131,8 @@ export class AuditLogSettingsController extends PageController("audit", {
           agent: "info",
           system: "secondary",
         }),
+        filterable: true,
+        size: 110,
         order: 3,
       },
       action: {
@@ -134,6 +145,8 @@ export class AuditLogSettingsController extends PageController("audit", {
           restore: "secondary",
           action: "primary",
         }),
+        filterable: true,
+        size: 120,
         order: 4,
       },
       outcome: {
@@ -144,18 +157,21 @@ export class AuditLogSettingsController extends PageController("audit", {
           expired: "secondary",
           refused: "error",
         }),
+        isVisible: false,
         order: 5,
       },
       actionId: {
         name: `${TEXTS}.columns.action_id`,
         type: new DefaultDataTypes.StringType(),
         display: new DefaultDisplays.MonoDisplay(),
+        isVisible: false,
         order: 6,
       },
       changedFields: {
         name: `${TEXTS}.columns.changed_fields`,
         type: new DefaultDataTypes.StringType(),
         cellWrap: true,
+        size: 125,
         order: 7,
       },
       table: {
@@ -163,8 +179,11 @@ export class AuditLogSettingsController extends PageController("audit", {
         type: new DefaultDataTypes.StringType(),
         display: new DefaultDisplays.TwoLineDisplay({
           primaryField: "tableTitle",
+          subField: "recordTitle",
         }),
+        cellWrap: true,
         filterable: true,
+        size: 145,
         order: 8,
       },
       recordId: {
@@ -172,6 +191,7 @@ export class AuditLogSettingsController extends PageController("audit", {
         type: new DefaultDataTypes.StringType(),
         display: new DefaultDisplays.MonoDisplay({ copy: true }),
         filterable: true,
+        isVisible: false,
         order: 9,
       },
       surface: {
@@ -182,6 +202,7 @@ export class AuditLogSettingsController extends PageController("audit", {
           automation: "secondary",
           cron: "secondary",
         }),
+        isVisible: false,
         order: 10,
       },
       client: {
@@ -225,6 +246,11 @@ export class AuditLogSettingsController extends PageController("audit", {
         boundedNumber(query.get("limit"), PAGE_SIZE, MAX_PAGE_SIZE) ||
         PAGE_SIZE,
     });
-    return { results: page.events.map(auditLogRowOf), total: page.total };
+    const header = ctx.rawRequest.headers[CONTENT_LANGUAGE_HEADER];
+    const language = isString(header) ? header : DEFAULT_LANGUAGE;
+    return {
+      results: page.events.map((event) => auditLogRowOf(event, language)),
+      total: page.total,
+    };
   }
 }

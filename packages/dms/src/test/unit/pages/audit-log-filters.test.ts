@@ -32,6 +32,20 @@ describe("[unit] audit log filters", () => {
     });
   });
 
+  it("filters by the member's name, the action and whether a member or their agent wrote", () => {
+    expect(
+      filtersOf({
+        filter_actor: "contains:ada",
+        filter_action: "is:archive",
+        filter_actorKind: "is_not:agent",
+      }),
+    ).to.deep.equal({
+      actorName: { mode: "contains", value: "ada" },
+      action: { mode: "is", value: "archive" },
+      actorKind: { mode: "is_not", value: "agent" },
+    });
+  });
+
   it("reads the is mode a date column defaults to as the whole UTC day", () => {
     expect(filtersOf({ filter_at: "is:2026-11-30" })).to.deep.equal({
       from: new Date("2026-11-30T00:00:00.000Z"),
@@ -70,6 +84,7 @@ describe("[unit] audit log filters", () => {
     expect(filtersOf({ filter_table: "is_empty:" })).to.equal(NO_EVENTS);
     expect(filtersOf({ filter_at: "is_empty:" })).to.equal(NO_EVENTS);
     expect(filtersOf({ filter_table: "is_not_empty:" })).to.deep.equal({});
+    expect(filtersOf({ filter_action: "is_empty:" })).to.equal(NO_EVENTS);
   });
 
   it("refuses a mode the column does not offer, or a date it cannot read", async () => {
@@ -79,6 +94,9 @@ describe("[unit] audit log filters", () => {
       { filter_at: "is:yesterday" },
       { filter_at: "is_between:2026-11-01" },
       { filter_recordId: "no-mode" },
+      { filter_action: "contains:arch" },
+      { filter_action: "is:renamed" },
+      { filter_actorKind: "is:robot" },
     ];
     for (const params of refusedParams) {
       const refusal = await httpRejectionOf(

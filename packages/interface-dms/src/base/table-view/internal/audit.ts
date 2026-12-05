@@ -10,6 +10,7 @@ import {
   type AuditEvent,
   type AuditOrigin,
   type AuditPage,
+  type AuditRecordLabel,
   RecordAuditEvents,
 } from "../../../audit-trail";
 import { internal as authInternal } from "../../../auth";
@@ -30,6 +31,7 @@ import {
   auditedRowOf,
   changedFieldsOf,
   recordFieldsOf,
+  valueKindsOf,
   valuesOf,
 } from "./audit-rows";
 import { getAuthorizedRequestUser } from "./auth";
@@ -43,6 +45,11 @@ const PATH_PARAMETER = ":";
 const BEARER = /^Bearer\s+(?<token>\S+)$/i;
 const AGENT_CLAIMS = z.object({ [AGENT_TOKEN_CLAIM]: AgentTokenClaimSchema });
 const ROW_ID = z.union([z.string(), z.number()]).transform(String);
+const RECORD_LABEL: z.ZodType<AuditRecordLabel> = z.union([
+  z.string(),
+  z.number().transform(String),
+  z.record(z.string(), z.string()),
+]);
 /**
  * The answer of a `new` route, as far as the audit trail reads it: the
  * created row's primary key, a text or a number.
@@ -61,6 +68,8 @@ interface AuditedTable {
   table: string;
   idField: string;
   archiveField?: string;
+  /** The field naming a row, when the table view records its values. */
+  labelField?: string;
   page?: AuditPage;
   fieldKinds: AuditedFieldKinds;
   /** Whether the table view opted any field's values in. */
@@ -93,16 +102,51 @@ function auditedTableOf(controller: AuditedController): AuditedTable {
   const fieldKinds = auditedFieldKindsOf(dataMeta.tableClass, meta);
   const fields = meta.options.audit?.fields ?? "none";
   const listed = new Set(Array.isArray(fields) ? fields : []);
+  const valueFields = (field: string) =>
+    !fieldKinds.secrets.has(field) && (fields === "all" || listed.has(field));
+  const { labelKey } = meta.options;
   return {
     table: dataMeta.tableName || dataMeta.target.name,
     idField: meta.options.rowIdKey || DEFAULT_ROW_ID_FIELD,
     archiveField: meta.archiveField,
+    labelField: labelKey && valueFields(labelKey) ? labelKey : undefined,
     page: auditPageOf(meta),
     fieldKinds,
     recordsValues: fields === "all" || listed.size > 0,
-    valueFields: (field) =>
-      !fieldKinds.secrets.has(field) && (fields === "all" || listed.has(field)),
+    valueFields,
   };
+}
+
+function recordLabelOf(
+  row: AuditedRow | undefined,
+  audited: AuditedTable,
+): AuditRecordLabel | undefined {
+  if (!row || audited.labelField === undefined) return undefined;
+  const label = RECORD_LABEL.safeParse(row.get(audited.labelField)).data;
+  return label === "" ? undefined : label;
+}
+
+/** The event's `valueKinds` and `recordLabel`, for the fields it holds values of. */
+function annotated(
+  event: AuditEvent,
+  audited: AuditedTable,
+  row: AuditedRow | undefined,
+): AuditEvent {
+  const described = { ...event };
+  const fields = new Set([
+    ...Object.keys(event.before ?? {}),
+    ...Object.keys(event.after ?? {}),
+    ...(audited.recordsValues
+      ? event.changedFields.filter((field) =>
+          audited.fieldKinds.secrets.has(field),
+        )
+      : []),
+  ]);
+  const valueKinds = valueKindsOf([...fields], audited.fieldKinds);
+  if (valueKinds) described.valueKinds = valueKinds;
+  const recordLabel = recordLabelOf(row, audited);
+  if (recordLabel !== undefined) described.recordLabel = recordLabel;
+  return described;
 }
 
 /**
@@ -237,7 +281,7 @@ function rowWriteEvent(
   const afterValues = valuesOf(after, valueFields);
   if (beforeValues) event.before = beforeValues;
   if (afterValues) event.after = afterValues;
-  return event;
+  return annotated(event, audited, after);
 }
 
 /**
@@ -287,14 +331,23 @@ export async function beginAuditedRowWrite(
   };
 }
 
-/** The rows a delete is about to remove, by id, when the table view records values. */
+/**
+ * The rows a write is about to change, by id, when the event reads them: a
+ * delete's values on a table view that records values, an archive's or a
+ * restore's label.
+ */
 async function snapshotsBefore(
   controller: AuditedController,
   audited: AuditedTable,
+  action: "delete" | "archive" | "restore",
   ids: string[],
 ): Promise<Map<string, AuditedRow>> {
   const snapshots = new Map<string, AuditedRow>();
-  if (!audited.recordsValues) return snapshots;
+  const reads =
+    action === "delete"
+      ? audited.recordsValues
+      : audited.labelField !== undefined;
+  if (!reads) return snapshots;
   for (let start = 0; start < ids.length; start += SNAPSHOT_READS_AT_ONCE) {
     const batch = ids.slice(start, start + SNAPSHOT_READS_AT_ONCE);
     const rows = await Promise.all(
@@ -309,8 +362,32 @@ async function snapshotsBefore(
 
 /** What a `delete`, `archive` or `restore` hands the audit trail once it answered. */
 interface RowsWrite extends WriteContext {
+  action: "delete" | "archive" | "restore";
   ids: string[];
   snapshots: Map<string, AuditedRow>;
+}
+
+/** The archive flag before and after an archive or a restore, when its values are recorded. */
+function archiveValues(
+  audited: AuditedTable,
+  action: "archive" | "restore",
+): Pick<AuditEvent, "before" | "after"> {
+  const field = audited.archiveField;
+  if (field === undefined || !audited.valueFields(field)) return {};
+  const archived = action === "archive";
+  return { before: { [field]: !archived }, after: { [field]: archived } };
+}
+
+function deletedValues(
+  audited: AuditedTable,
+  snapshot: AuditedRow | undefined,
+): Pick<AuditEvent, "before"> {
+  if (!snapshot) return {};
+  const fields = recordFieldsOf(snapshot).filter(
+    (field) => audited.valueFields(field) && snapshot.get(field) !== null,
+  );
+  const before = valuesOf(snapshot, fields);
+  return before ? { before } : {};
 }
 
 function rowsWriteEvents(base: EventBase, write: RowsWrite): AuditEvent[] {
@@ -320,15 +397,12 @@ function rowsWriteEvents(base: EventBase, write: RowsWrite): AuditEvent[] {
   return ids.map((id) => {
     const snapshot = snapshots.get(id);
     const recordId = rowIdOf(snapshot, audited.idField) ?? id;
-    const event: AuditEvent = { ...base, recordId, changedFields };
-    const fields = snapshot
-      ? recordFieldsOf(snapshot).filter(
-          (field) => audited.valueFields(field) && snapshot.get(field) !== null,
-        )
-      : [];
-    const before = snapshot && valuesOf(snapshot, fields);
-    if (before) event.before = before;
-    return event;
+    const values =
+      action === "delete"
+        ? deletedValues(audited, snapshot)
+        : archiveValues(audited, action);
+    const event: AuditEvent = { ...base, recordId, changedFields, ...values };
+    return annotated(event, audited, snapshot);
   });
 }
 
@@ -348,10 +422,7 @@ async function prepareRowsWrite(
   const at = new Date();
   try {
     const audited = auditedTableOf(controller);
-    const snapshots =
-      action === "delete"
-        ? await snapshotsBefore(controller, audited, ids)
-        : new Map<string, AuditedRow>();
+    const snapshots = await snapshotsBefore(controller, audited, action, ids);
     return { ctx, audited, action, at, ids, snapshots };
   } catch (error) {
     logFailure(

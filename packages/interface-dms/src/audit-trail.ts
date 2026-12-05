@@ -62,6 +62,16 @@ export interface AuditPage {
 }
 
 /**
+ * How the audit log writes a field's recorded value: `localized`, texts by
+ * language (`{ en: "Draft", fr: "Brouillon" }`, a `@Localized()` field);
+ * `date`, an ISO 8601 date; `secret`, a field whose value is never recorded.
+ */
+export type AuditValueKind = "localized" | "date" | "secret";
+
+/** A record's name: a text, or texts by language for a `@Localized()` field. */
+export type AuditRecordLabel = string | Record<string, string>;
+
+/**
  * One write of one record, as the audit trail stores it. `before` and `after`
  * hold values only for the fields a table view opted in through its `audit`
  * option, never for a secret, hashed or encrypted field; `changedFields`
@@ -82,6 +92,13 @@ export interface AuditEvent {
   changedFields: string[];
   before?: Record<string, JsonValue>;
   after?: Record<string, JsonValue>;
+  /** How to write the values of the fields that are not plain values, by field. */
+  valueKinds?: Record<string, AuditValueKind>;
+  /**
+   * The record's name, the value of the table view's `labelKey` field, when
+   * the table view records that field's values.
+   */
+  recordLabel?: AuditRecordLabel;
   actor: AuditActor;
   origin: AuditOrigin;
   /** The page whose table view made the write, when one did. */
@@ -105,12 +122,22 @@ export type AuditTextFilter =
       value: string;
     };
 
+/** How a field of an event with a fixed set of values is matched. */
+export interface AuditChoiceFilter<T extends string> {
+  mode: "is" | "is_not";
+  value: T;
+}
+
 /** Which events {@link ListAuditEvents} returns, newest first. */
 export interface AuditEventQuery {
   tenantId: string;
   table?: AuditTextFilter;
   recordId?: AuditTextFilter;
   actorId?: AuditTextFilter;
+  /** The actor's name, as the event recorded it. */
+  actorName?: AuditTextFilter;
+  actorKind?: AuditChoiceFilter<AuditActorKind>;
+  action?: AuditChoiceFilter<AuditAction>;
   /** Inclusive lower bound on `at`. */
   from?: Date;
   /** Exclusive upper bound on `at`. */
