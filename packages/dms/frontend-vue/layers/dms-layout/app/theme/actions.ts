@@ -7,48 +7,94 @@ import {
   variantMarkers,
 } from "#dms-ui/app/entries/utils/nuxtUiConfig";
 
-const FILLED_VARIANTS = ["solid", "outline", "soft", "subtle", "ghost"];
+const BOXED_VARIANTS = ["solid", "outline", "soft", "subtle"];
+const FILLED_VARIANTS = [...BOXED_VARIANTS, "ghost"];
 
-/** Icon-only buttons are exact squares of the control height. */
-const BUTTON_SQUARE_COMPOUNDS = [
+/**
+ * A boxed button is a fixed 24 / 28 / 32 / 36 / 40px control that shrinks a
+ * little when pressed; an icon-only one is an exact square of that height.
+ */
+const BUTTON_BOX_COMPOUNDS = [
+  {
+    variant: BOXED_VARIANTS,
+    class:
+      "active:scale-[0.98] disabled:active:scale-100 aria-disabled:active:scale-100",
+  },
+  { size: "xs", variant: BOXED_VARIANTS, class: "h-6 py-0" },
+  { size: "sm", variant: BOXED_VARIANTS, class: "h-7 py-0" },
+  { size: "md", variant: BOXED_VARIANTS, class: "h-8 py-0" },
+  { size: "lg", variant: BOXED_VARIANTS, class: "h-9 py-0" },
+  { size: "xl", variant: BOXED_VARIANTS, class: "h-10 py-0" },
   {
     size: "xs",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-6 p-0 justify-center",
   },
   {
     size: "sm",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-7 p-0 justify-center",
   },
   {
     size: "md",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-8 p-0 justify-center",
   },
   {
     size: "lg",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-9 p-0 justify-center",
   },
   {
     size: "xl",
     square: true,
-    variant: FILLED_VARIANTS,
+    variant: BOXED_VARIANTS,
     class: "w-10 p-0 justify-center",
+  },
+];
+
+/**
+ * A ghost button has no fixed height, width or press scale: its padding
+ * rebuilds the boxed heights around one line of its text, or around its icon
+ * when it has no label, so a caller's own padding or height sizes it.
+ */
+const BUTTON_GHOST_COMPOUNDS = [
+  { size: "xs", variant: "ghost", class: "py-1" },
+  { size: "sm", variant: "ghost", class: "py-1.5" },
+  { size: "md", variant: "ghost", class: "py-1.5" },
+  { size: "lg", variant: "ghost", class: "py-2" },
+  { size: "xl", variant: "ghost", class: "py-2.5" },
+  {
+    size: "xs",
+    square: true,
+    variant: "ghost",
+    class: "p-1.25 justify-center",
+  },
+  { size: "sm", square: true, variant: "ghost", class: "p-1.5 justify-center" },
+  { size: "md", square: true, variant: "ghost", class: "p-2 justify-center" },
+  {
+    size: "lg",
+    square: true,
+    variant: "ghost",
+    class: "p-2.25 justify-center",
+  },
+  {
+    size: "xl",
+    square: true,
+    variant: "ghost",
+    class: "p-2.75 justify-center",
   },
 ];
 
 const buttonTheme = {
   slots: {
     base: [
-      "font-semibold transition active:scale-[0.98]",
+      "font-semibold transition",
       "disabled:opacity-50 aria-disabled:opacity-50",
-      "disabled:active:scale-100 aria-disabled:active:scale-100",
       "disabled:shadow-none aria-disabled:shadow-none",
       atomClassOf("button"),
     ].join(" "),
@@ -56,27 +102,27 @@ const buttonTheme = {
   variants: {
     size: {
       xs: {
-        base: "h-6 px-2 py-0 text-xs gap-1 rounded-sm",
+        base: "px-2 text-xs gap-1 rounded-sm",
         leadingIcon: "size-3.5",
         trailingIcon: "size-3.5",
       },
       sm: {
-        base: "h-7 px-2.5 py-0 text-xs gap-1.5",
+        base: "px-2.5 text-xs gap-1.5",
         leadingIcon: "size-[15px]",
         trailingIcon: "size-[15px]",
       },
       md: {
-        base: "h-8 px-3 py-0 text-md gap-1.5",
+        base: "px-3 text-md gap-1.5",
         leadingIcon: "size-4",
         trailingIcon: "size-4",
       },
       lg: {
-        base: "h-9 px-3.5 py-0 text-sm gap-1.5",
+        base: "px-3.5 text-sm gap-1.5",
         leadingIcon: "size-[17px]",
         trailingIcon: "size-[17px]",
       },
       xl: {
-        base: "h-10 px-4 py-0 text-sm gap-2 rounded-lg",
+        base: "px-4 text-sm gap-2 rounded-lg",
         leadingIcon: "size-[18px]",
         trailingIcon: "size-[18px]",
       },
@@ -110,12 +156,13 @@ const buttonTheme = {
       class:
         "hover:text-highlighted data-[state=open]:bg-elevated data-[state=open]:text-highlighted",
     },
-    ...BUTTON_SQUARE_COMPOUNDS,
+    ...BUTTON_BOX_COMPOUNDS,
+    ...BUTTON_GHOST_COMPOUNDS,
 
     {
       variant: "link",
       class:
-        "h-auto p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
+        "p-0 underline decoration-transparent underline-offset-[3px] hover:decoration-current",
     },
     ...variantMarkers("base", [...FILLED_VARIANTS, "link"]),
     ...colorMarkers("base"),

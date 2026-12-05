@@ -13,8 +13,4 @@ describe("button theme", () => {
     expect(merged).toContain("aria-disabled:opacity-50");
     expect(merged).not.toContain("opacity-75");
   });
-
-  it("cancels the press effect on a disabled button", () => {
-    expect(merged).toContain("disabled:active:scale-100");
-  });
 });

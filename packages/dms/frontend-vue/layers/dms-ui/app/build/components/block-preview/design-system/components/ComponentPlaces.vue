@@ -34,7 +34,7 @@ const pages = computed(
     <UButton
       color="neutral"
       variant="ghost"
-      class="text-toned hover:text-highlighted h-auto gap-1.5 p-0 text-xs font-medium hover:bg-transparent active:scale-100"
+      class="text-toned hover:text-highlighted gap-1.5 p-0 text-xs font-medium hover:bg-transparent"
       data-dms-component-places-summary
     >
       <UIcon

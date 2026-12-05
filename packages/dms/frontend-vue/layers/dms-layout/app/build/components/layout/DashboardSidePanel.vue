@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
       aria-hidden="true"
       tabindex="-1"
       data-dms-side-panel-backdrop
-      class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 h-auto rounded-none p-0 active:scale-100 lg:hidden"
+      class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 rounded-none p-0 lg:hidden"
       @click="close"
     />
 
