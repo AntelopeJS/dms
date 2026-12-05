@@ -13,10 +13,10 @@ import {
   TRACKING_STEPS,
   WEIGHT_STEPS_BY_USE,
   WHITE_AND_BLACK_TOKENS,
-} from "./design-system-vocabulary.mjs";
+} from "./vocabulary.mjs";
 
 /**
- * @typedef {import("./design-system-vocabulary.mjs").Step} Step
+ * @typedef {import("./vocabulary.mjs").Step} Step
  * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow"} DesignRule
  * @typedef {{ rule: DesignRule, message: string }} Debt
  * @typedef {{ prefix: string, utility: string, suffix: string }} ClassParts

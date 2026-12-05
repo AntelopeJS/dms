@@ -5,7 +5,7 @@ import {
   RADIUS_STEPS_BY_USE,
   REM_PX,
   ROLE_OF_PALETTE,
-} from "./design-system-vocabulary.mjs";
+} from "@antelopejs/dms-eslint-plugin/vocabulary";
 
 /**
  * @typedef {object} VocabularySources

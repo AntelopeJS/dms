@@ -36,6 +36,7 @@ jobs:
   release-packages-dms:
     needs:
       - release-packages-dms-design
+      - release-packages-dms-eslint-plugin
       - release-packages-interface-dms
       - release-packages-interface-dms-builder
     if: ${{ !failure() && !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.package-directory == 'packages/dms' || inputs.preview == true && inputs.package-directory == '') }}
@@ -59,6 +60,19 @@ jobs:
       dependency-ranges: ${{ inputs.dependency-ranges }}
       preview: ${{ inputs.preview == true }}
       package-directory: packages/dms-design
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  release-packages-dms-eslint-plugin:
+    if: github.event_name != 'workflow_dispatch' || inputs.package-directory == 'packages/dms-eslint-plugin' || inputs.preview == true && inputs.package-directory == ''
+    uses: AntelopeJS/.github/.github/workflows/release-npm-public.yml@v2
+    with:
+      release-version: ${{ inputs.release-version }}
+      release-commit: ${{ inputs.release-commit }}
+      dependency-ranges: ${{ inputs.dependency-ranges }}
+      preview: ${{ inputs.preview == true }}
+      package-directory: packages/dms-eslint-plugin
     secrets:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

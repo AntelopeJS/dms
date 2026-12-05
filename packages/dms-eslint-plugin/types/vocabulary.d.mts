@@ -1,0 +1,33 @@
+/** A step of a scale: its class or name, and its value in px or unitless. */
+export type Step = readonly [name: string, value: number];
+
+/** The px of one rem at the default interface density. */
+export declare const REM_PX: number;
+/** The text steps, most used first, which breaks ties between two steps. */
+export declare const TEXT_STEPS_BY_USE: readonly Step[];
+/** A text size under this many px follows its box and has no step. */
+export declare const SMALLEST_TEXT: number;
+/** The font weight steps, most used first. */
+export declare const WEIGHT_STEPS_BY_USE: readonly Step[];
+/** The unitless line height steps. */
+export declare const LEADING_STEPS: readonly Step[];
+/** The letter spacing steps, in em. */
+export declare const TRACKING_STEPS: readonly Step[];
+/** Nuxt UI's radius steps in px at the DMS's `--ui-radius`, most used first. */
+export declare const RADIUS_STEPS_BY_USE: readonly Step[];
+/** A radius of at least this many px reads as `rounded-full`. */
+export declare const FULL_RADIUS: number;
+/** The atom that replaces each raw HTML control. */
+export declare const CONTROL_ATOMS: Readonly<Record<string, string>>;
+/** The atom that replaces each `<input>` type. */
+export declare const INPUT_ATOMS: Readonly<Record<string, string>>;
+/** The theme role each Tailwind palette's shades become. */
+export declare const ROLE_OF_PALETTE: Readonly<Record<string, string>>;
+/** The theme tokens of each colour utility. */
+export declare const THEME_TOKENS: Readonly<Record<string, readonly string[]>>;
+/** The theme token that replaces white and black in each utility. */
+export declare const WHITE_AND_BLACK_TOKENS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+>;
+/** The shadow classes each shadow utility accepts. */
+export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;

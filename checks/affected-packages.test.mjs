@@ -139,6 +139,13 @@ await test("a layout stylesheet selects the design package, whose DMS default te
   );
 });
 
+await test("a lint rule change selects the plugin and the packages that load it (catches the DMS layer's vocabulary check left out)", () => {
+  assert.deepEqual(
+    affectedPackages(["packages/dms-eslint-plugin/src/debt.mjs"]),
+    ["dms-eslint-plugin", "dms", "frontend-vue", "playground", "e2e", "agents"],
+  );
+});
+
 await test("a documentation-only change selects no package (catches a docs path treated as shared tooling)", () => {
   assert.deepEqual(
     affectedPackages([
