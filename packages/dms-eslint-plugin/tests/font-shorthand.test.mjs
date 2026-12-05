@@ -9,6 +9,7 @@ const WEIGHT_VARIABLE = "var(--font-weight-semibold)";
 const OFF_SCALE = `font: ${WEIGHT_VARIABLE} 9.5px/1.5 Inter`;
 const SIZE_VARIABLE = "font: 600 var(--text-sm)/1.5 Inter";
 const BOTH_VARIABLES = `font: ${WEIGHT_VARIABLE} var(--text-sm)/var(--leading-normal) Inter`;
+const WEIGHT_AND_SIZE_VARIABLES = `font: ${WEIGHT_VARIABLE} var(--text-sm)/1.5 Inter`;
 
 /** The messages a `font` shorthand with a variable weight reports for its off-scale size and line height. */
 const offScale = (declaration) => ({
@@ -104,6 +105,12 @@ for (const { context, filename, wrap } of CONTEXTS) {
             },
             { message: offScale(SIZE_VARIABLE).leading },
           ],
+        },
+        {
+          name: "a variable weight before a variable size does not hide an off-scale line height",
+          filename,
+          code: wrap(WEIGHT_AND_SIZE_VARIABLES),
+          errors: [{ message: offScale(WEIGHT_AND_SIZE_VARIABLES).leading }],
         },
       ],
     },
