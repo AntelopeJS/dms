@@ -27,6 +27,7 @@ const kind = computed(() => target.value && linkKind(target.value));
   <ULink
     v-else
     raw
+    external
     :to="target"
     v-bind="kind === 'external' ? EXTERNAL_LINK_ATTRIBUTES : {}"
   >

@@ -43,7 +43,6 @@ const theme = tv({
     tableRoot: "relative overflow-x-auto whitespace-nowrap",
     tableBase: "inline-block min-w-full align-middle",
     table: "text-default w-full min-w-full table-fixed text-left text-md/5",
-    tableCaption: "sr-only",
 
     loadingBar:
       "pointer-events-none absolute inset-x-0 top-9 z-40 h-0.5 overflow-hidden",

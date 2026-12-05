@@ -577,12 +577,12 @@ defineShortcuts({
           </div>
 
           <div :class="uiTable.tableBase()">
-            <table :class="uiTable.table()">
-              <caption v-if="caption" :class="uiTable.tableCaption()">
-                {{ caption }}
-              </caption>
-
-              <thead ref="tableHead">
+            <DmsGridTable
+              ref="tableGrid"
+              :class="uiTable.table()"
+              :aria-label="caption || undefined"
+            >
+              <template #thead>
                 <tr
                   v-for="headerGroup in table.getHeaderGroups()"
                   :key="headerGroup.id"
@@ -645,10 +645,12 @@ defineShortcuts({
                     </slot>
                   </th>
                 </tr>
-              </thead>
+              </template>
 
-              <TableBodyOutlet />
-            </table>
+              <template #tbody>
+                <TableBodyOutlet />
+              </template>
+            </DmsGridTable>
           </div>
         </section>
       </div>

@@ -154,27 +154,19 @@ function cellClass(column: ExplorerColumn): string {
         />
       </div>
       <div class="min-h-0 flex-1 overflow-auto">
-        <table
+        <DmsGridTable
           class="w-max min-w-full table-fixed border-separate border-spacing-0"
         >
-          <colgroup>
-            <col class="w-14" />
-            <col
-              v-for="column in open.columns"
-              :key="column.name"
-              class="w-45"
-            />
-          </colgroup>
-          <thead class="sticky top-0 z-10">
+          <template #thead>
             <tr>
               <th
-                class="border-default bg-elevated sticky left-0 z-20 w-14 border-r border-b"
+                class="border-default bg-elevated sticky top-0 left-0 z-20 w-14 border-r border-b"
                 scope="col"
               />
               <th
                 v-for="column in open.columns"
                 :key="column.name"
-                class="border-default bg-elevated border-r border-b px-2.5 py-1.5 text-left font-medium whitespace-nowrap"
+                class="border-default bg-elevated sticky top-0 z-10 w-45 border-r border-b px-2.5 py-1.5 font-medium tracking-normal whitespace-nowrap normal-case"
                 scope="col"
                 :data-dms-mockup-database-column="column.name"
               >
@@ -196,8 +188,8 @@ function cellClass(column: ExplorerColumn): string {
                 </span>
               </th>
             </tr>
-          </thead>
-          <tbody>
+          </template>
+          <template #tbody>
             <tr
               v-for="{ index, row } in shown.rows"
               :key="index"
@@ -226,8 +218,8 @@ function cellClass(column: ExplorerColumn): string {
                 <template v-else>{{ cellText(row[column.name]) }}</template>
               </td>
             </tr>
-          </tbody>
-        </table>
+          </template>
+        </DmsGridTable>
         <p
           v-if="shown.total === 0"
           class="text-muted px-3 py-8 text-center text-sm"

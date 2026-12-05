@@ -103,30 +103,24 @@ function swatch(row: ImportRow): string | undefined {
 
 <template>
   <div class="flex flex-col gap-3 text-xs" data-dms-design-import-table>
-    <table class="w-full table-fixed">
-      <colgroup>
-        <col class="w-[34%]" />
-        <col class="w-[22%]" />
-        <col />
-        <col class="w-20" />
-      </colgroup>
-      <thead class="text-muted">
+    <DmsGridTable class="table-fixed text-xs">
+      <template #thead>
         <tr class="border-default border-b">
-          <th class="py-1.5 pe-2 text-start font-medium">
+          <th class="w-[34%] py-1.5 pe-2">
             {{ t(`${K}.import_col_source`) }}
           </th>
-          <th class="py-1.5 pe-2 text-start font-medium">
+          <th class="w-[22%] py-1.5 pe-2">
             {{ t(`${K}.import_col_value`) }}
           </th>
-          <th class="py-1.5 pe-2 text-start font-medium">
+          <th class="py-1.5 pe-2">
             {{ t(`${K}.import_col_target`) }}
           </th>
-          <th class="py-1.5 text-start font-medium">
+          <th class="w-20 py-1.5">
             {{ t(`${K}.import_col_confidence`) }}
           </th>
         </tr>
-      </thead>
-      <tbody>
+      </template>
+      <template #tbody>
         <DesignImportRow
           v-for="{ row, choice } in placedRows"
           :key="row.id"
@@ -137,8 +131,8 @@ function swatch(row: ImportRow): string | undefined {
           :disabled="disabled"
           @place="emit('place', row.id, $event, proposedOf(row, choice))"
         />
-      </tbody>
-    </table>
+      </template>
+    </DmsGridTable>
     <UCollapsible
       v-if="unplaced.length > 0"
       v-model:open="isUnplacedOpen"
@@ -153,14 +147,8 @@ function swatch(row: ImportRow): string | undefined {
         {{ t(`${K}.import_unplaced`, { count: String(unplaced.length) }) }}
       </UButton>
       <template #content>
-        <table class="mt-1 w-full table-fixed">
-          <colgroup>
-            <col class="w-[34%]" />
-            <col class="w-[22%]" />
-            <col />
-            <col class="w-20" />
-          </colgroup>
-          <tbody>
+        <DmsGridTable class="mt-1 table-fixed text-xs">
+          <template #tbody>
             <DesignImportRow
               v-for="{ row, choice } in unplaced.slice(0, shownUnplaced)"
               :key="row.id"
@@ -171,8 +159,8 @@ function swatch(row: ImportRow): string | undefined {
               :disabled="disabled"
               @place="emit('place', row.id, $event, proposedOf(row, choice))"
             />
-          </tbody>
-        </table>
+          </template>
+        </DmsGridTable>
         <UButton
           v-if="unplaced.length > shownUnplaced"
           size="xs"

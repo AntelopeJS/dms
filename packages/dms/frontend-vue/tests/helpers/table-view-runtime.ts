@@ -5,6 +5,8 @@ import { vi } from "vitest";
 import { stubBlockRuntime } from "./block-runtime";
 import { stubMiscActions } from "./misc-runtime";
 import { engine, mountInBrowser, serverRender } from "./api-data-runtime";
+import { UButton } from "./mockup-ui-stubs";
+import { ULink } from "./mockup-ui-stand-ins";
 import * as displays from "../../layers/dms-ui/app/composables/table-view/useTableViewDisplays";
 import { usePreferences } from "../../layers/dms-core/app/composables/user/usePreferences";
 import { useDataTypes } from "../../layers/dms-core/app/composables/data-types/useDataType";
@@ -134,6 +136,11 @@ function tableViewConfig(overrides: TableViewOverrides) {
   };
 }
 
+/** Registers the stand-ins of the Nuxt UI controls the table draws. */
+function registerControls(app: vue.App): void {
+  app.component("UButton", UButton).component("ULink", ULink);
+}
+
 export async function renderTableViewOnServer(
   pageData: { [option: string]: JsonValue },
   setup?: (app: vue.App) => void,
@@ -143,7 +150,10 @@ export async function renderTableViewOnServer(
   const props = { ...tableViewConfig({}), ...pageData };
   const { html } = await serverRender(
     vue.defineComponent({ setup: () => () => vue.h(block, props) }),
-    setup,
+    (app) => {
+      registerControls(app);
+      setup?.(app);
+    },
   );
   return html;
 }
@@ -167,6 +177,7 @@ export async function mountTableView(
     }),
     (app) =>
       app.runWithContext(() => {
+        registerControls(app);
         registrations.push(register(engine.useDmsApp()));
         registrations.push(registerDisplays(engine.useDmsApp()));
         prepare?.();

@@ -8,6 +8,7 @@ export const ULink = defineComponent({
     to: { type: null, default: undefined },
     href: { type: null, default: undefined },
     raw: { type: null, default: undefined },
+    external: { type: null, default: undefined },
   },
   setup(props, { slots, attrs }) {
     return () =>
