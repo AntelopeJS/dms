@@ -10,7 +10,7 @@ import type { MockupShortcutId } from "../../utils/mockupShortcuts";
 import type { PdfProgress } from "../../composables/block-preview/useMockupPdfExport";
 import {
   MOCKUP_WIDTH_OPTIONS,
-  type MockupWarning,
+  type MockupProblemTarget,
   type MockupWidth,
 } from "../../utils/mockup";
 import type { MockupProblem } from "../../utils/mockupProblems";
@@ -67,7 +67,7 @@ const emit = defineEmits<{
   shortcuts: [];
   history: [];
   database: [];
-  problem: [target: MockupWarning];
+  problem: [target: MockupProblemTarget];
 }>();
 
 const { t } = useI18n();

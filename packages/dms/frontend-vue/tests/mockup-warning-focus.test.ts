@@ -50,6 +50,8 @@ function spec(): MockupSpecDocument {
 const DESCRIPTION: MockupWarning = {
   path: "/pages/1",
   message: 'page "customers" has no description',
+  title: 'Page "customers" has no description',
+  hint: "Add a one-sentence description",
   fix: 'add one sentence, { "op": "add", "path": "/pages/1/description", "value": "<what the page is for>" }',
 };
 const FIXTURE: MockupWarning = {
@@ -57,12 +59,16 @@ const FIXTURE: MockupWarning = {
   message:
     'fixture "churn" read by KpiCard at /pages/1/tree/1: value must be a number',
   fix: "rewrite the fixture as { value, delta? }",
+  title: "Fixture churn has the wrong shape for KpiCard",
+  hint: "Rewrite the fixture",
   block: "/pages/1/tree/1",
 };
 
 const MARGIN: MockupWarning = {
   path: "/pages/0/tree/1/options/to",
   message: 'KpiCard does not know the key "to"',
+  title: 'KpiCard does not know the key "to"',
+  hint: "Remove the key",
   fix: 'remove the key, { "op": "remove", "path": "/pages/0/tree/1/options/to" }',
 };
 
@@ -133,19 +139,25 @@ afterEach(() => {
 describe("the Problems group of the menu", () => {
   beforeEach(() => mount());
 
-  it("lists each warning with where it is, as page › block, and its fix (fails when a row only gives the message, or names the pointer instead of the page and block)", () => {
+  it("heads each warning with the title the backend sent and shows where it is, as page › block, then its hint, whatever its message says (fails when a row is cut from the message or the fix, or names the pointer instead of the page and block)", () => {
     const rows = items().map((item) => [
       item.getAttribute("data-menu-item"),
       item.getAttribute("data-menu-description"),
     ]);
 
     expect(rows).toEqual([
-      [DESCRIPTION.message, "Customers · Add one sentence"],
+      [
+        'Page "customers" has no description',
+        "Customers · Add a one-sentence description",
+      ],
       [
         "Fixture churn has the wrong shape for KpiCard",
-        "Customers › Churn · Rewrite the fixture to the shape the block reads",
+        "Customers › Churn · Rewrite the fixture",
       ],
-      [MARGIN.message, "Orders › Margin · Remove the key"],
+      [
+        'KpiCard does not know the key "to"',
+        "Orders › Margin · Remove the key",
+      ],
     ]);
   });
 
