@@ -45,10 +45,27 @@ function hasTemplateVisitor(services) {
 
 /**
  * @param {TemplateAttribute | TemplateDirective} attribute
+ * @param {string} name
+ * @returns {attribute is TemplateAttribute} Whether `attribute` is the static attribute `name`; a bound one is not.
+ */
+function isStaticAttribute(attribute, name) {
+  return !attribute.directive && attribute.key.name === name;
+}
+
+/**
+ * @param {TemplateAttribute | TemplateDirective} attribute
  * @returns {attribute is TemplateAttribute} Whether `attribute` is the static `type` attribute.
  */
 function isTypeAttribute(attribute) {
-  return !attribute.directive && attribute.key.name === "type";
+  return isStaticAttribute(attribute, "type");
+}
+
+/**
+ * @param {TemplateAttribute | TemplateDirective} attribute
+ * @returns {attribute is TemplateAttribute} Whether `attribute` is the static `data-dms-atom` attribute that marks the control of an atom.
+ */
+function isAtomMarker(attribute) {
+  return isStaticAttribute(attribute, "data-dms-atom");
 }
 
 /**
@@ -107,7 +124,9 @@ function controlListener(context, services) {
           return;
         const type =
           node.startTag.attributes.find(isTypeAttribute)?.value?.value;
-        const found = controlDebt(node.rawName, type);
+        const marker =
+          node.startTag.attributes.find(isAtomMarker)?.value?.value;
+        const found = controlDebt(node.rawName, type, marker);
         if (found && node.startTag.loc)
           context.report({
             loc: node.startTag.loc,

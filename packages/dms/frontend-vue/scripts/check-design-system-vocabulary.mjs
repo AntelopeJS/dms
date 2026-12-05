@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import {
+  ATOM_CONTROLS,
   DESIGN_VARIABLES,
   RADIUS_STEPS_BY_USE,
   REM_PX,
   ROLE_OF_PALETTE,
 } from "@antelopejs/dms-eslint-plugin/vocabulary";
+import { atomComponents } from "./check-atoms.mjs";
 import {
   computeDesignVariables,
   designVariablesDrift,
@@ -114,10 +116,28 @@ export function designSystemVocabularyDrift(sources) {
   ];
 }
 
+/**
+ * @param {ReadonlyMap<string, readonly string[]>} atoms The components of each atom of `DMS_ATOMS`, by key.
+ * @returns {string[]} Each atom or component the lint's `no-raw-control` accepts and `DMS_ATOMS` lacks.
+ */
+export function atomControlsDrift(atoms) {
+  return Object.entries(ATOM_CONTROLS).flatMap(([key, { component }]) => {
+    const components = atoms.get(key);
+    if (!components)
+      return [`ATOM_CONTROLS names the atom ${key}, which DMS_ATOMS lacks`];
+    return components.includes(component)
+      ? []
+      : [
+          `ATOM_CONTROLS names ${component} for the atom ${key}, which DMS_ATOMS does not list there`,
+        ];
+  });
+}
+
 /** @param {URL} file */
 const readIfPresent = (file) =>
   existsSync(file) ? readFileSync(file, "utf8") : undefined;
 
+const LAYERS = new URL("../layers/", import.meta.url);
 const LAYOUT = new URL("../layers/dms-layout/app/", import.meta.url);
 const DMS_DESIGN = new URL("../../../dms-design/", import.meta.url);
 
@@ -135,6 +155,14 @@ export async function assertDesignSystemVocabulary() {
         ),
       }),
       ...designVariablesDrift(DESIGN_VARIABLES, await computeDesignVariables()),
+      ...atomControlsDrift(
+        atomComponents(
+          readFileSync(
+            new URL("dms-ui/app/build/atoms/atoms.ts", LAYERS),
+            "utf8",
+          ),
+        ),
+      ),
     ],
     [],
   );

@@ -31,12 +31,12 @@ export function assertCardFrames(input) {
 
 /**
  * @param {string} source The text of build/atoms/atoms.ts.
- * @returns {string[]} The keys of `DMS_ATOMS`.
+ * @returns {ts.ObjectLiteralExpression | undefined} The object `DMS_ATOMS` is.
  */
-export function atomKeys(source) {
+function atomsLiteral(source) {
   const file = ts.createSourceFile("atoms.ts", source, ts.ScriptTarget.Latest);
-  /** @type {string[]} */
-  const keys = [];
+  /** @type {ts.ObjectLiteralExpression | undefined} */
+  let literal;
   /** @param {ts.Node} node */
   const visit = (node) => {
     if (
@@ -50,15 +50,56 @@ export function atomKeys(source) {
         (ts.isSatisfiesExpression(value) || ts.isAsExpression(value))
       )
         value = value.expression;
-      if (value && ts.isObjectLiteralExpression(value))
-        for (const property of value.properties)
-          if (property.name && ts.isIdentifier(property.name))
-            keys.push(property.name.text);
+      if (value && ts.isObjectLiteralExpression(value)) literal = value;
     }
     ts.forEachChild(node, visit);
   };
   visit(file);
-  return keys;
+  return literal;
+}
+
+/**
+ * @param {string} source The text of build/atoms/atoms.ts.
+ * @returns {string[]} The keys of `DMS_ATOMS`.
+ */
+export function atomKeys(source) {
+  return (atomsLiteral(source)?.properties ?? []).flatMap((property) =>
+    property.name && ts.isIdentifier(property.name) ? [property.name.text] : [],
+  );
+}
+
+/**
+ * @param {string} source The text of build/atoms/atoms.ts.
+ * @returns {Map<string, string[]>} The components each atom of `DMS_ATOMS` lists, by atom key.
+ */
+export function atomComponents(source) {
+  /** @type {Map<string, string[]>} */
+  const atoms = new Map();
+  for (const property of atomsLiteral(source)?.properties ?? []) {
+    if (
+      !ts.isPropertyAssignment(property) ||
+      !ts.isIdentifier(property.name) ||
+      !ts.isObjectLiteralExpression(property.initializer)
+    )
+      continue;
+    const components = property.initializer.properties.find(
+      (member) =>
+        ts.isPropertyAssignment(member) &&
+        ts.isIdentifier(member.name) &&
+        member.name.text === "components",
+    );
+    atoms.set(
+      property.name.text,
+      components &&
+        ts.isPropertyAssignment(components) &&
+        ts.isArrayLiteralExpression(components.initializer)
+        ? components.initializer.elements.flatMap((element) =>
+            ts.isStringLiteralLike(element) ? [element.text] : [],
+          )
+        : [],
+    );
+  }
+  return atoms;
 }
 
 /**

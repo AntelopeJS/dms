@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { designSystemVocabularyDrift } from "./check-design-system-vocabulary.mjs";
+import {
+  atomControlsDrift,
+  designSystemVocabularyDrift,
+} from "./check-design-system-vocabulary.mjs";
 import {
   REWRITE_COMMAND,
   declaredNames,
@@ -151,6 +154,32 @@ assert.match(
   designVariablesDrift(["--a", "--old"], ["--a"]).join("\n"),
   /stale --old/,
   "a shipped variable the workspace no longer declares drifts",
+);
+
+const REGISTERED_ATOMS = new Map([
+  ["rowButton", ["DmsRowButton"]],
+  ["dropZone", ["DmsDropZone"]],
+  ["radioRow", ["DmsRadioRow", "UOther"]],
+]);
+
+assert.deepEqual(
+  atomControlsDrift(REGISTERED_ATOMS),
+  [],
+  "every atom and component the lint accepts a raw control for exists in DMS_ATOMS",
+);
+
+assert.match(
+  atomControlsDrift(new Map([["rowButton", ["DmsRowButton"]]])).join("\n"),
+  /dropZone[\s\S]*radioRow/,
+  "an atom the lint accepts that DMS_ATOMS lacks drifts",
+);
+
+assert.match(
+  atomControlsDrift(
+    new Map([...REGISTERED_ATOMS, ["dropZone", ["DmsFileDrop"]]]),
+  ).join("\n"),
+  /DmsDropZone for the atom dropZone/,
+  "a component the lint accepts that its atom does not list drifts",
 );
 
 console.log("PASS design-system lint vocabulary drift");

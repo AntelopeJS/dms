@@ -23,6 +23,13 @@ export declare const FULL_RADIUS: number;
 export declare const CONTROL_ATOMS: Readonly<Record<string, string>>;
 /** The atom that replaces each `<input>` type. */
 export declare const INPUT_ATOMS: Readonly<Record<string, string>>;
+/** A DMS atom whose implementation needs a raw control: its component, and the controls (`button`, `label`, `input:<type>`) it marks with `data-dms-atom`. */
+export interface AtomControls {
+  component: string;
+  controls: readonly string[];
+}
+/** The DMS atoms whose implementation needs a raw control, by atom key. */
+export declare const ATOM_CONTROLS: Readonly<Record<string, AtomControls>>;
 /** The theme role each Tailwind palette's shades become. */
 export declare const ROLE_OF_PALETTE: Readonly<Record<string, string>>;
 /** The theme tokens of each colour utility. */

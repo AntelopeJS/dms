@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  atomComponents,
   atomKeys,
   cardFramesOutsideAtom,
   undocumentedAtomKeys,
@@ -37,6 +38,20 @@ assert.deepEqual(
   ),
   ["badge", "tableTabs"],
   "Read the keys through as const and satisfies",
+);
+
+assert.deepEqual(
+  [
+    ...atomComponents(
+      `export const DMS_ATOMS = { badge: { components: ["UBadge", "DmsStatusPill"], root: "base" }, bare: { root: "x" }, tableTabs: {} } as const satisfies Record<string, DmsAtom>;`,
+    ),
+  ],
+  [
+    ["badge", ["UBadge", "DmsStatusPill"]],
+    ["bare", []],
+    ["tableTabs", []],
+  ],
+  "Read the components of each atom, none for an atom that lists no components",
 );
 
 assert.deepEqual(

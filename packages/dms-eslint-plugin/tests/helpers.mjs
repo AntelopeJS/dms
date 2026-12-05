@@ -66,9 +66,12 @@ export const HALO = "a halo is a ring, or shadow-halo for a status halo";
 export const SPACING =
   "spacing comes from the spacing scale, a multiple of 0.25 times --spacing";
 export const ADD_STEP = "or add a step to the type scale in design/";
-/** @param {string} atom @param {string} element */
-export const control = (atom, element) =>
-  `Use <${atom}> instead of a raw <${element}>: controls come from the design system's atoms.`;
+/** @param {string} atom @param {string} element @param {string} [alternative] The registered DMS atoms the message offers beside `atom`. */
+export const control = (atom, element, alternative) =>
+  `Use <${atom}> instead of a raw <${element}>${alternative ? `, or ${alternative}` : ""}: controls come from the design system's atoms.`;
+export const ROW_BUTTON = "<DmsRowButton> for a row button";
+export const DROP_ZONE = "<DmsDropZone> for a drop zone";
+export const RADIO_ROW = "<DmsRadioRow> for a radio row";
 /** @param {string} replacement @param {string} token @param {string} role @param {string} [category] The colour utility whose `data-1` to `data-8` colours the message offers for a category. */
 export const role = (replacement, token, role, category) =>
   use(

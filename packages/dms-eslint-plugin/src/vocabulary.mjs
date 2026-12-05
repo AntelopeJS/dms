@@ -108,6 +108,20 @@ export const INPUT_ATOMS = {
   submit: "UButton",
 };
 
+/**
+ * The DMS atoms whose implementation needs a raw control, by atom key. The
+ * raw element marks itself with a static `data-dms-atom="<key>"`, and
+ * `no-raw-control` accepts it when the atom registers that control: `button`,
+ * `label` or `input:<type>`.
+ *
+ * @type {Readonly<Record<string, { component: string, controls: readonly string[] }>>}
+ */
+export const ATOM_CONTROLS = {
+  rowButton: { component: "DmsRowButton", controls: ["button"] },
+  dropZone: { component: "DmsDropZone", controls: ["label", "input:file"] },
+  radioRow: { component: "DmsRadioRow", controls: ["label", "input:radio"] },
+};
+
 /** @type {Readonly<Record<string, string>>} */
 export const ROLE_OF_PALETTE = {
   dms: "primary",
