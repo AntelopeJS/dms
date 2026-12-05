@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref, type App } from "vue";
+import {
+  createApp,
+  h,
+  nextTick,
+  ref,
+  type App,
+  type FunctionalComponent,
+} from "vue";
 import {
   collectPreviewIssues,
   resolvePreviewTree,
@@ -106,6 +113,25 @@ describe("sketch tokens", () => {
 let app: App | undefined;
 let host: HTMLElement;
 
+/** Stands in for Nuxt UI's tooltip: it draws its trigger and records the text it would show and the side it opens on. */
+const UTooltip: FunctionalComponent<{
+  text?: string;
+  content?: { side?: string };
+}> = (props, { slots }) =>
+  h(
+    "span",
+    {
+      "data-tooltip": props.text ?? "",
+      "data-tooltip-side": props.content?.side ?? "",
+    },
+    slots.default?.(),
+  );
+UTooltip.props = ["text", "content"];
+
+const UIcon: FunctionalComponent<{ name?: string }> = (props) =>
+  h("i", { "data-icon": props.name });
+UIcon.props = ["name"];
+
 function mountSketch(
   sketch: PreviewSketch,
   routeParams?: Record<string, string>,
@@ -113,6 +139,8 @@ function mountSketch(
   app = createApp({
     render: () => h(BlockPreviewSketch, { sketch, routeParams }),
   });
+  app.component("UTooltip", UTooltip);
+  app.component("UIcon", UIcon);
   app.mount(host);
 }
 
@@ -208,15 +236,35 @@ describe("sketch frame", () => {
     );
   });
 
-  it("is labelled Custom, with its caption, so it is not taken for a block", async () => {
+  it("is labelled New component, its caption kept off screen behind a help icon whose tooltip shows it to the icon's right and which it describes (fails when the caption is drawn beside the label, the tooltip opens below the icon, or the icon loses its name or description)", async () => {
     mountSketch({ html: "<p>x</p>", height: 320, caption: "Hero idea" });
     await settle();
     expect(
       host.querySelector("[data-dms-preview-sketch-label]")?.textContent,
     ).toBe("dms.block_preview.sketch_label");
-    expect(
-      host.querySelector("[data-dms-preview-sketch-caption]")?.textContent,
-    ).toBe("Hero idea");
+    const caption = host.querySelector("[data-dms-preview-sketch-caption]");
+    expect(caption?.textContent?.trim()).toBe("Hero idea");
+    expect(caption?.classList.contains("sr-only")).toBe(true);
+    const help = host.querySelector<HTMLButtonElement>(
+      "[data-dms-preview-sketch-help]",
+    );
+    expect(help?.tagName).toBe("BUTTON");
+    expect(help?.getAttribute("aria-label")).toBe(
+      "dms.block_preview.sketch_caption_help",
+    );
+    expect(help?.getAttribute("aria-describedby")).toBe(caption?.id);
+    const tooltip = help?.closest("[data-tooltip]");
+    expect(tooltip?.getAttribute("data-tooltip")).toBe("Hero idea");
+    expect(tooltip?.getAttribute("data-tooltip-side")).toBe("right");
+    expect(frame()?.getAttribute("title")).toBe("Hero idea");
+  });
+
+  it("draws no help icon and no caption when the sketch has no caption (fails when an empty tooltip is offered)", async () => {
+    mountSketch({ html: "<p>x</p>", height: 320 });
+    await settle();
+    expect(host.querySelector("[data-dms-preview-sketch-help]")).toBeNull();
+    expect(host.querySelector("[data-dms-preview-sketch-caption]")).toBeNull();
+    expect(host.querySelector("[data-tooltip]")).toBeNull();
   });
 
   it("follows the dashboard's theme switch", async () => {
