@@ -25,6 +25,9 @@ export interface MockupProblem {
  * quotes, which an author cannot read, with its first letter capitalised.
  */
 export function humanFix(fix: string): string {
+  if (fix.startsWith("rewrite the fixture as ")) {
+    return "Rewrite the fixture to the shape the block reads";
+  }
   const quoted = fix.search(/\{\s*"op"/);
   const sentence = (quoted < 0 ? fix : fix.slice(0, quoted))
     .replace(/(?:[\s,:;]|such as|for example|e\.g\.)+$/, "")
@@ -32,16 +35,64 @@ export function humanFix(fix: string): string {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
+const MAX_HEADLINE = 90;
+
+/** Headlines for the warning kinds whose backend sentence has no clean cut; each returns undefined when the message is not its kind. */
+const HEADLINES: ReadonlyArray<(message: string) => string | undefined> = [
+  (message) => {
+    const page = /^extends "([^"]+)", which no running module registers/.exec(
+      message,
+    );
+    return page ? `Module page ${page[1]} is not installed` : undefined;
+  },
+  (message) => {
+    const found = /^fixture "([^"]+)" read by (\S+)(?: at \S+)?: (.*)$/s.exec(
+      message,
+    );
+    if (!found) return undefined;
+    const [, key, block, problem] = found;
+    return /\bmust be\b|\bis missing\b|^the block reads no /.test(problem)
+      ? `Fixture ${key} has the wrong shape for ${block}`
+      : undefined;
+  },
+  (message) => {
+    const found =
+      /^modules: the mockup installs (\S+) \([^)]*\), (which .*)$/s.exec(
+        message,
+      );
+    if (!found) return undefined;
+    const [, id, reason] = found;
+    if (reason.includes("does not have"))
+      return `Module ${id} is not installed`;
+    if (reason.includes("disables")) return `Module ${id} is disabled`;
+    return `Module ${id} is not running`;
+  },
+  (message) => {
+    const found =
+      /^((?:before|after) "[^"]+" names no block [^:]*? declares): /.exec(
+        message,
+      );
+    return found?.[1];
+  },
+];
+
 /**
- * A warning's message as the menu shows it: what is wrong, without the JSON
- * pointer it names, which the row's location already gives, nor the
- * consequence or the second sentence the backend adds for an agent.
+ * A warning's message as the menu shows it: one short line saying what is
+ * wrong, without the JSON pointer it names, which the row's location already
+ * gives, nor a fixture's JSON, the consequence or the second sentence the
+ * backend adds for an agent.
  */
 export function humanMessage(message: string): string {
-  return message
+  for (const headline of HEADLINES) {
+    const short = headline(message);
+    if (short !== undefined) return short;
+  }
+  const line = message
     .replace(/ at (?:\/[^\s:,;]+)+/g, "")
-    .split(/, so |; |\. /, 1)[0]
+    .split(/, so |; |\. |\n/, 1)[0]
     .trim();
+  const colon = line.indexOf(": ");
+  return line.length > MAX_HEADLINE && colon > 0 ? line.slice(0, colon) : line;
 }
 
 const PATH_SEPARATOR = " › ";
