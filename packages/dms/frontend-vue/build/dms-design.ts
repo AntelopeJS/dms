@@ -374,6 +374,7 @@ function folderWatch(directory: string): FolderWatch {
         created(file);
       });
       watcher.on("error", failed);
+      created(file);
     });
   };
   const close = (): void => {
