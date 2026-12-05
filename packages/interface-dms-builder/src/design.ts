@@ -79,6 +79,38 @@ export interface CompiledDesignValues {
   values: Record<ColorMode, Record<string, string>>;
 }
 
+/** A value the migration of the theme layer moves into `design/`, and where it goes. */
+export interface MovedThemeValue {
+  /** The file of the layer it is in, relative to the layer. */
+  from: string;
+  /** The declaration or the key, as `:root { --color-brand-500 }` or `ui.colors.primary = brand`. */
+  what: string;
+  /** Where it goes in `design/`, as `tokens/base.tokens.json color.brand.500`, or why nothing needs to hold it. */
+  to: string;
+}
+
+/** Something the migration of the theme layer leaves in the layer, and why. */
+export interface KeptThemeValue {
+  /** The file of the layer it is in, relative to the layer. */
+  from: string;
+  what: string;
+  reason: string;
+}
+
+/**
+ * The theme a project's frontend layer held before `design/`, as the
+ * migration reads it: the custom properties of the stylesheets its entry
+ * imports, the palettes of `ui.colors` and the logos of `branding.logo` in
+ * its app config, and the logo and font files of `public/branding/`. What
+ * moves leaves the layer, and what stays is listed with its reason.
+ */
+export interface ThemeLayerMigration {
+  /** Absolute path of the layer. */
+  layer: string;
+  moved: MovedThemeValue[];
+  kept: KeptThemeValue[];
+}
+
 /**
  * A project's design system as the builder reads it. A `design/` in a layout
  * other than the one the builder writes compiles all the same, but is
@@ -95,6 +127,12 @@ export type DesignStructure = {
   compiled: CompiledDesignValues;
   /** Hash of the design files (not the logo and font files) → pass back as `expectedVersion`. */
   version: string;
+  /**
+   * The values the project's frontend layer still holds from its theme, which
+   * an update with `migrateThemeLayer` moves into `design/`: absent when the
+   * layer holds none.
+   */
+  themeLayer?: ThemeLayerMigration;
 } & (
   | { editable: true; document: DesignDocument }
   | { editable: false; reason: string }
@@ -125,6 +163,12 @@ export interface DesignUpdate {
    * set for its slot and mode in `brand.logo`, over what `theme` says.
    */
   uploads?: LogoUpload[];
+  /**
+   * Moves the theme the project's frontend layer still holds into `design/`
+   * first, in the same write, and takes it out of the layer: the update's own
+   * patches apply over the result. `GetDesign`'s `themeLayer` lists what moves.
+   */
+  migrateThemeLayer?: true;
 }
 
 /** What an update changed. */
@@ -135,6 +179,8 @@ export interface DesignUpdated {
   colors: Partial<Record<DesignRole, string>>;
   /** Each variable whose value the update changed, in each mode: its new value, or `null` when the update removed it. */
   changed: Record<ColorMode, Record<string, string | null>>;
+  /** What `migrateThemeLayer` moved out of the layer, and what it left there. */
+  themeLayer?: ThemeLayerMigration;
 }
 
 /**

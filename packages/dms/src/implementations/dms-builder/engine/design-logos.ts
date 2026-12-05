@@ -127,7 +127,7 @@ function readFile(filePath: string): Buffer | undefined {
   return isFile(filePath) ? fs.readFileSync(filePath) : undefined;
 }
 
-function isFileInside(directory: string, relativePath: string): boolean {
+export function isFileInside(directory: string, relativePath: string): boolean {
   const filePath = path.join(directory, relativePath);
   if (!isFile(filePath)) {
     return false;
@@ -139,7 +139,7 @@ function isFileInside(directory: string, relativePath: string): boolean {
   return !inside.startsWith("..") && !path.isAbsolute(inside);
 }
 
-function readFileInside(
+export function readFileInside(
   directory: string,
   relativePath: string,
 ): Buffer | undefined {
