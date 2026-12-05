@@ -5,13 +5,14 @@ import { testCommands } from "./run-tests.mjs";
 
 const PLAYGROUND = "pnpm --dir packages/dms/playground test";
 const BUILD_INTERFACE = "pnpm --filter @antelopejs/interface-dms build";
+const BUILD_DESIGN = "pnpm --filter @antelopejs/dms-design build";
 
 await test("every package runs every step, the backend checks before the playground; a runner that drops a step or reorders the builds fails it", () => {
   const commands = testCommands(PACKAGES.map(({ name }) => name));
   assert.equal(commands[0], "pnpm --dir packages/dms check:backend");
   assert.ok(commands.indexOf(PLAYGROUND) > 0);
   assert.equal(commands.includes(BUILD_INTERFACE), false);
-  assert.equal(commands.length, 9);
+  assert.equal(commands.length, 10);
 });
 
 await test("a dms-design selection runs that package's tests; a runner without the step leaves the design compiler untested", () => {
@@ -36,6 +37,18 @@ await test("a playground-only selection builds interface-dms before the playgrou
   assert.equal(
     commands.some((command) => command.includes("check:backend")),
     false,
+  );
+});
+
+await test("an e2e selection builds dms-design before it lists the journeys; a runner that lists them unbuilt fails on a journey that imports the design compiler", () => {
+  const commands = testCommands(["e2e"]);
+  const build = commands.indexOf(BUILD_DESIGN);
+  assert.ok(build >= 0);
+  assert.ok(
+    build <
+      commands.findIndex((command) =>
+        command.includes("e2e/journey-list.test.mjs"),
+      ),
   );
 });
 

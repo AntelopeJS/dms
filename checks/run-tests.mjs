@@ -91,6 +91,10 @@ const STEPS = [
   },
   {
     when: (selected) => selected.has("e2e"),
+    command: "pnpm --filter @antelopejs/dms-design build",
+  },
+  {
+    when: (selected) => selected.has("e2e"),
     command: "node --test e2e/rows.test.mjs e2e/journey-list.test.mjs",
   },
   {
