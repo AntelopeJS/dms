@@ -13,10 +13,11 @@ import { fileURLToPath } from "node:url";
 import {
   build,
   createServer,
+  type InlineConfig,
   normalizePath,
-  type Rollup,
   type ViteDevServer,
 } from "vite";
+import { build as buildOnRolldown } from "vite-rolldown";
 import { afterEach, beforeEach } from "vitest";
 import { z } from "zod";
 import ui from "@nuxt/ui/vite";
@@ -68,7 +69,21 @@ export const MANROPE_FACES = `@font-face {
 export const dirs = { base: "", project: "", root: "" };
 const servers: ViteDevServer[] = [];
 const sockets: WebSocket[] = [];
-const watchers: Rollup.RollupWatcher[] = [];
+
+/** What the helpers read of an event of the watcher of either bundler. */
+interface BuildWatcherEvent {
+  readonly code: string;
+  readonly result?: { close(): Promise<void> } | null;
+  readonly error?: unknown;
+}
+
+/** What the helpers use of the watcher of either bundler. */
+interface BuildWatcher {
+  on(event: "event", listener: (event: BuildWatcherEvent) => void): void;
+  close(): Promise<void>;
+}
+
+const watchers: BuildWatcher[] = [];
 
 const logo = z.strictObject({ light: z.string(), dark: z.string().optional() });
 const designModule = z.object({
@@ -210,18 +225,23 @@ export async function loadPublic(server: ViteDevServer) {
   return publicVocabulary.parse(exported);
 }
 
+/** The bundlers a watching build runs on: Rollup under this workspace's Vite 7, and rolldown under the Vite 8 the dashboard's e-mail builder runs. */
+export const BUNDLERS = ["rollup", "rolldown"] as const;
+export type Bundler = (typeof BUNDLERS)[number];
+
 /**
  * A watching SSR build of `email.ts`, as the dashboard builds its e-mail
- * bundle in development: `next()` waits for the next build to end and returns
- * the code it wrote.
+ * bundle in development, on `bundler`: `next()` waits for the next build to
+ * end and returns the code it wrote.
  */
 export async function watchEmail(
   source: string,
   plugin = dmsDesign(dirs.project),
+  bundler: Bundler = "rollup",
 ) {
   writeFileSync(join(dirs.root, "email.ts"), source);
   const outDir = join(dirs.base, "out");
-  const watcher = await build({
+  const config = {
     root: dirs.root,
     logLevel: "silent",
     configFile: false,
@@ -233,7 +253,10 @@ export async function watchEmail(
       ssrEmitAssets: true,
       watch: {},
     },
-  });
+  } satisfies InlineConfig;
+  const watcher = await (bundler === "rolldown"
+    ? buildOnRolldown(config)
+    : build(config));
   if (!("on" in watcher)) throw new Error("the build started no watcher");
   watchers.push(watcher);
   let ended = 0;
@@ -241,7 +264,7 @@ export async function watchEmail(
   const waiting: (() => void)[] = [];
   watcher.on("event", (event) => {
     if (event.code === "BUNDLE_END") {
-      event.result.close().then(undefined, (error: unknown) => {
+      event.result?.close().then(undefined, (error: unknown) => {
         failure = error;
       });
     }
@@ -251,6 +274,21 @@ export async function watchEmail(
     for (const resolve of waiting.splice(0)) resolve();
   });
   let read = 0;
+  const written = (): string | undefined => {
+    try {
+      const chunk = readdirSync(outDir).find((file) => /\.m?js$/u.test(file));
+      return chunk === undefined
+        ? undefined
+        : readFileSync(join(outDir, chunk), "utf8");
+    } catch {
+      return undefined;
+    }
+  };
+  const pause = () =>
+    new Promise<void>((resolve) => {
+      waiting.push(resolve);
+      setTimeout(resolve, 1_000);
+    });
   return {
     close: () => watcher.close(),
     /** Waits for the next build; `nudge` runs again each second until it ends, as the watcher may start after it first ran. */
@@ -262,15 +300,14 @@ export async function watchEmail(
         if (Date.now() > deadline)
           throw new Error(`build ${read} did not end within 20 s`);
         nudge?.();
-        await new Promise<void>((resolve) => {
-          waiting.push(resolve);
-          setTimeout(resolve, 1_000);
-        });
+        await pause();
       }
-      const chunk = readdirSync(outDir).find((file) => /\.m?js$/u.test(file));
-      if (chunk === undefined) throw new Error("the build wrote no chunk");
-      return readFileSync(join(outDir, chunk), "utf8");
+      const code = written();
+      if (code === undefined) throw new Error("the build wrote no chunk");
+      return code;
     },
+    /** The code the builds wrote last, or undefined while a build has not written it. */
+    code: written,
   };
 }
 
