@@ -34,6 +34,7 @@ function fixOf(root, name, detail) {
 }
 
 const MATH = /^(?:calc|clamp|min|max)\(/;
+const RELATIVE_SIZE = new Set(["smaller", "larger"]);
 const WEIGHT_KEYWORDS = new Map([["bold", 700]]);
 
 /**
@@ -68,11 +69,12 @@ function leadingFix(value) {
 /**
  * @param {string} value
  * @param {string} [modifier] The class modifier, `13px/5` or `13px/[1.3]` giving `5` or `[1.3]`.
- * @returns {Measured | undefined} The text size step, or why there is none. A size in `em` or `%` follows its box and passes.
+ * @returns {Measured | undefined} The text size step, or why there is none. A size in `em` or `%`, `smaller` and `larger` follow their box and pass.
  */
 export function measureText(value, modifier = "") {
   const length = measure(value);
   if (length?.unit === "em" || length?.unit === "%") return undefined;
+  if (RELATIVE_SIZE.has(value.toLowerCase())) return undefined;
   const size = pixels(value);
   if (size === undefined) return { off: "scale" };
   if (size < SMALLEST_TEXT) return { off: "smallest" };

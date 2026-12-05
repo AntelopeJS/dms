@@ -15,7 +15,7 @@ const SINGLE_COLOUR =
 const WORD = /(?<![\w#.-])[a-z]+(?![\w(-])/gi;
 const OPAQUE = /url\([^)]*\)|"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi;
 const VARIABLE_REFERENCE = /var\(\s*(--[\w-]+)/g;
-const SHORTHAND_REFERENCE = /\(\s*(?:[a-z-]+:)?(--[\w-]+)\s*\)/g;
+const SHORTHAND_REFERENCE = /(?<=[\da-z]-)\(\s*(?:[a-z-]+:)?(--[\w-]+)\s*\)/g;
 const NAMED = new Set(NAMED_COLOURS);
 
 /**
@@ -57,6 +57,14 @@ export function nearest(steps, value) {
 export function measure(value) {
   const match = LENGTH.exec(value.trim());
   return match ? { number: Number(match[1]), unit: match[2] ?? "" } : undefined;
+}
+
+/**
+ * @param {string} value
+ * @returns {boolean} Whether `value` is a zero length or number, which every scale holds.
+ */
+export function isZeroLength(value) {
+  return measure(value)?.number === 0;
 }
 
 /**
@@ -151,7 +159,7 @@ export function colourLiteralIn(value) {
 
 /**
  * @param {string} text
- * @returns {{ name: string, index: number }[]} Each CSS variable `text` reads, with the offset of its name: `var(--x)` and the class shorthand `(--x)`.
+ * @returns {{ name: string, index: number }[]} Each CSS variable `text` reads, with the offset of its name: `var(--x)` and the class shorthand `bg-(--x)`, whose parenthesis follows a utility root.
  */
 export function variableReferences(text) {
   /** @type {Map<number, string>} */

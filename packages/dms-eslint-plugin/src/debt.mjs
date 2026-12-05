@@ -25,6 +25,7 @@ import {
   hasColourLiteral,
   isSingleColour,
   isTokenReference,
+  isZeroLength,
   measure,
   namedColourIn,
 } from "./values.mjs";
@@ -110,7 +111,7 @@ function readsVariable(value) {
  * @returns {Debt | undefined} The text size debt of `value`.
  */
 function textDebt(subject, _root, value, modifier) {
-  if (readsVariable(value)) return undefined;
+  if (readsVariable(value) || isZeroLength(value)) return undefined;
   const measured = measureText(value, modifier);
   if (!measured) return undefined;
   const addStep = `or add a step to the type scale in design/`;
@@ -147,7 +148,8 @@ const TYPOGRAPHY_ADVICE = {
  */
 function typographyDebt(scale, measureValue) {
   return (subject, _root, value) => {
-    if (readsVariable(value)) return undefined;
+    if (readsVariable(value) || (scale !== "weight" && isZeroLength(value)))
+      return undefined;
     const measured = measureValue(value);
     if ("off" in measured)
       return debt(
@@ -160,6 +162,17 @@ function typographyDebt(scale, measureValue) {
       subject.replace([{ text: value, fix: measured.fix }], TYPOGRAPHY_REASON),
     );
   };
+}
+
+/**
+ * @param {Subject} subject
+ * @param {Fix} fix
+ * @param {string} text
+ * @returns {boolean} Whether `text` already writes `fix`: the same text, or a zero where the fix is a zero, as `margin: 0px` is in a declaration.
+ */
+function writes(subject, fix, text) {
+  const written = subject.fix(fix);
+  return written === text || (isZeroLength(written) && isZeroLength(text));
 }
 
 /**
@@ -177,7 +190,7 @@ function radiusDebt(subject, root, value) {
       continue;
     const measured = measureRadius(text, root);
     if ("off" in measured) off = true;
-    else if (subject.fix(measured.fix) !== text)
+    else if (!writes(subject, measured.fix, text))
       replacements.push({ text, fix: measured.fix });
   }
   if (off)
@@ -204,7 +217,7 @@ function spacingDebt(subject, root, value) {
   const replacements = [];
   for (const text of subject.components(value)) {
     const fix = spacingFix(text, root);
-    if (fix && subject.fix(fix) !== text) replacements.push({ text, fix });
+    if (fix && !writes(subject, fix, text)) replacements.push({ text, fix });
   }
   return replacements.length
     ? debt(

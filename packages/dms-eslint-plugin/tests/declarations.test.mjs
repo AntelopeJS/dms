@@ -43,13 +43,12 @@ vue.run("no-off-scale-spacing", dms.rules["no-off-scale-spacing"], {
       ],
     ),
     fails(
-      "a declaration names the spacing step as a variable, once for a shorthand",
+      "a declaration names the spacing step as a variable, once for a shorthand, and a zero passes",
       '<p style="padding: 7px 12px; margin: 0 auto 3px; gap: 8px; row-gap: 0px; padding-left: 7px" />',
       [
         `Use calc(var(--spacing) * 1.75) for 7px and calc(var(--spacing) * 3) for 12px in 'padding: 7px 12px': ${SPACING}.`,
         `Use calc(var(--spacing) * 0.75) for 3px in 'margin: 0 auto 3px': ${SPACING}.`,
         use("calc(var(--spacing) * 2) (8 px)", "gap: 8px", SPACING),
-        use("0", "row-gap: 0px", SPACING),
         use("calc(var(--spacing) * 1.75) (7 px)", "padding-left: 7px", SPACING),
       ],
     ),
