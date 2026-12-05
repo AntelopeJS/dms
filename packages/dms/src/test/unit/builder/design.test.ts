@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "chai";
 import type {
   BuilderError,
@@ -5,10 +7,12 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
+import { recordProjectPath } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
 import {
   createDesignFixture,
   designFileNames,
+  designPath,
   destroyDesignFixture,
   isDesignLink,
   linkDesignFile,
@@ -76,12 +80,34 @@ describe("a project without design/", function () {
     expect(designFileNames()).to.deep.equal([]);
   });
 
+  it("reads and writes design/ in the AntelopeJS project folder, where the dashboard reads it, not in the builder's project root; a builder that joins its project root fails it", async () => {
+    const playground = path.join(path.dirname(designPath("")), "playground");
+    fs.mkdirSync(playground);
+    recordProjectPath(playground);
+    const before = expectOk(await GetDesign(), "GetDesign");
+    expect(before.directory).to.equal(path.join(playground, "design"));
+    expectOk(
+      await UpdateDesign(update({ theme: { roles: { primary: "violet" } } })),
+      "UpdateDesign",
+    );
+    const after = expectOk(await GetDesign(), "GetDesign");
+    expect(after.exists).to.equal(true);
+    expect(after.editable && after.document.theme).to.deep.equal({
+      roles: { primary: "violet" },
+    });
+    expect(designFileNames()).to.deep.equal([]);
+  });
+
   it("creates theme.json alone on its first update, with no token file", async () => {
     const updated = expectOk(
       await UpdateDesign(update({ theme: { roles: { primary: "violet" } } })),
       "UpdateDesign",
     );
-    expect(updated.colors).to.deep.equal({ ...DMS_ROLES, primary: "violet" });
+    expect(updated.colors).to.deep.equal({
+      ...DMS_ROLES,
+      primary: "violet",
+      assistant: "violet",
+    });
     expect(designFileNames()).to.deep.equal(["theme.json"]);
     expect(readDesignJson("theme.json")).to.deep.equal({
       roles: { primary: "violet" },
@@ -90,6 +116,70 @@ describe("a project without design/", function () {
     expect(design.exists).to.equal(true);
     expect(design.version).to.equal(updated.version);
     expect(design.compiled.colors.primary).to.equal("violet");
+  });
+
+  it("answers the palette and the variables of an input role it repoints; an answer that lists the roles alone fails it", async () => {
+    const updated = expectOk(
+      await UpdateDesign(
+        update({ theme: { inputRoles: { assistant: "info" } } }),
+      ),
+      "UpdateDesign",
+    );
+    expect(updated.colors).to.include({ info: "cyan", assistant: "cyan" });
+    const { values } = expectOk(await GetDesign(), "GetDesign").compiled;
+    for (const [mode, step] of [
+      ["light", 500],
+      ["dark", 400],
+    ] as const) {
+      const cyan = values[mode][`--ui-color-info-${step}`];
+      expect(updated.changed[mode]).to.include({
+        [`--ui-color-assistant-${step}`]: cyan,
+        "--ui-assistant": cyan,
+      });
+    }
+  });
+});
+
+describe("the dashboard values an update answers", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => {
+    createDesignFixture();
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("reads an input role's steps from its palette, as Nuxt UI does, when a token sets a step of its role; an answer that copies the role's step fails it", async () => {
+    const updated = expectOk(
+      await UpdateDesign(
+        update({
+          tokens: {
+            base: {
+              ui: {
+                color: {
+                  secondary: {
+                    500: {
+                      $type: "color",
+                      $value: { colorSpace: "srgb", components: [1, 0, 0] },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ),
+      "UpdateDesign",
+    );
+    expect(updated.changed.light["--ui-color-secondary-500"]).to.equal(
+      "#ff0000",
+    );
+    expect(updated.changed.light).to.not.have.any.keys(
+      "--ui-color-assistant-500",
+      "--ui-assistant",
+    );
   });
 });
 

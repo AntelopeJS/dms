@@ -8,7 +8,15 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+import {
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   compileDesign,
@@ -26,7 +34,7 @@ import {
   readDesign,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
@@ -60,6 +68,8 @@ const IMAGE_TYPES = new Map([
   [".svg", "image/svg+xml"],
   [".webp", "image/webp"],
 ]);
+const FS_PREFIX = "/@fs/";
+const IGNORES_CASE = existsSync(STYLESHEET.toUpperCase());
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
 type FontStyle = (typeof FONT_STYLES)[number];
@@ -98,6 +108,56 @@ function isInside(directory: string, path: string): boolean {
     !fromDirectory.startsWith(`..${sep}`) &&
     !isAbsolute(fromDirectory)
   );
+}
+
+function requestedPath(url: string, base: string): string | undefined {
+  let pathname: string;
+  try {
+    pathname = decodeURI(new URL(url, "http://localhost").pathname);
+  } catch {
+    return undefined;
+  }
+  const path = pathname.startsWith(base)
+    ? `/${pathname.slice(base.length)}`
+    : pathname;
+  return path.startsWith(FS_PREFIX) ? path.slice(FS_PREFIX.length - 1) : path;
+}
+
+function isOnDiskInside(directory: string, path: string): boolean {
+  return IGNORES_CASE
+    ? isInside(directory.toLowerCase(), path.toLowerCase())
+    : isInside(directory, path);
+}
+
+function leavesItsFolder(folders: readonly string[], request: string): boolean {
+  const file = resolve(request);
+  const folder = folders.find((candidate) => isOnDiskInside(candidate, file));
+  if (folder === undefined) return false;
+  try {
+    return !isOnDiskInside(folder, realpathSync(file));
+  } catch (error) {
+    return !(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    );
+  }
+}
+
+function refuseLinksOut(
+  folders: readonly string[],
+  base: string,
+): Connect.NextHandleFunction {
+  return (request, response, next) => {
+    const file =
+      request.url === undefined ? undefined : requestedPath(request.url, base);
+    if (file !== undefined && leavesItsFolder(folders, file)) {
+      response.statusCode = 403;
+      response.end();
+      return;
+    }
+    next();
+  };
 }
 
 function servedFile(root: string, path: string): Served {
@@ -312,22 +372,25 @@ function designFiles(directory: string): string[] {
   });
 }
 
+/** The folders of the `design/` folder of `projectRoot` the development server serves, by their real path. */
+function servedFolders(directory: string, projectRoot: string): string[] {
+  const root = existsSync(directory)
+    ? realpathSync(directory)
+    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
+  return SERVED_FOLDERS.map((folder) => join(root, folder));
+}
+
 /**
- * The folders of `design/` the development server may serve, and the
- * workspace root when the config allows nothing else, as Vite would.
+ * The `served` folders the development server may serve, and the workspace
+ * root when the config allows nothing else, as Vite would.
  */
 function servedAllowList(
   config: {
     readonly root?: string;
     readonly server?: { readonly fs?: { readonly allow?: readonly string[] } };
   },
-  directory: string,
-  projectRoot: string,
+  served: string[],
 ): string[] {
-  const root = existsSync(directory)
-    ? realpathSync(directory)
-    : join(realpathSync(projectRoot), DESIGN_DIRECTORY);
-  const served = SERVED_FOLDERS.map((folder) => join(root, folder));
   return config.server?.fs?.allow === undefined
     ? [searchForWorkspaceRoot(config.root ?? process.cwd()), ...served]
     : served;
@@ -396,8 +459,9 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
  *   default, the brand's logos as URLs (inlined as `data:` URLs in a watching
  *   build, whose files no server serves), and `virtual:dms-design/resolved` exports the
  *   resolved values `{ light, dark }`.
- * - The development server serves `design/brand/` and `design/fonts/`, and
- *   no other file of `design/`.
+ * - The development server serves the files of `design/brand/` and
+ *   `design/fonts/` whose real path stays in their folder, and no other file
+ *   of `design/`.
  * - A watching build, such as the e-mail bundle the development dashboard
  *   renders, watches every file of `design/` and compiles it again when one
  *   changes.
@@ -420,6 +484,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   let building = false;
   let watching = false;
   let mode: Mode = { preview: true, inline: false };
+  let served: string[] = [];
 
   const compile = (): Compiled => {
     try {
@@ -458,10 +523,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     config(config, { command }) {
       building = command === "build";
       if (command !== "serve") return;
+      served = servedFolders(directory, projectRoot);
       return {
-        server: {
-          fs: { allow: servedAllowList(config, directory, projectRoot) },
-        },
+        server: { fs: { allow: servedAllowList(config, served) } },
       };
     },
     buildStart() {
@@ -478,6 +542,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
+      server.middlewares.use(refuseLinksOut(served, server.config.base));
     },
     resolveId(id) {
       return id === DESIGN_MODULE || id === RESOLVED_MODULE

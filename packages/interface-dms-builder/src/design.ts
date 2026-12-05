@@ -175,9 +175,19 @@ export interface DesignUpdate {
 export interface DesignUpdated {
   /** The design's new `version`, for the next `expectedVersion`. */
   version: string;
-  /** The palette of each color role after the update. */
-  colors: Partial<Record<DesignRole, string>>;
-  /** Each variable whose value the update changed, in each mode: its new value, or `null` when the update removed it. */
+  /**
+   * The palette of each color role and each input role after the update, as
+   * the dashboard gives Nuxt UI its `ui.colors`: an input role takes the
+   * palette of the role it follows.
+   */
+  colors: Record<string, string>;
+  /**
+   * Each variable whose value the update changed, in each mode: its new
+   * value, or `null` when the update removed it. Besides the compiled values,
+   * the variables Nuxt UI derives from `colors` count: each input role's
+   * `--ui-color-<input role>-<step>`, and `--ui-<color>`, the 500 step in
+   * light and the 400 in dark, for a color the design gives no value.
+   */
   changed: Record<ColorMode, Record<string, string | null>>;
   /** What `migrateThemeLayer` moved out of the layer, and what it left there. */
   themeLayer?: ThemeLayerMigration;

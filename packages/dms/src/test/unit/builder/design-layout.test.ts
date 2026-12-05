@@ -148,3 +148,33 @@ describe("design/ files theme.json does not name", function () {
     await expectKeptByUpdate({ "theme.json": theme, "vision.md": VISION })();
   });
 });
+
+describe("a design/ whose resolver is missing", function () {
+  this.timeout(OP_TIMEOUT);
+
+  beforeEach(() => {
+    createDesignFixture();
+    writeDesignFile(
+      "theme.json",
+      `${JSON.stringify({ resolver: "tokens/design.resolver.json" })}\n`,
+    );
+    writeDesignFile(
+      "tokens/light.tokens.json",
+      `${JSON.stringify({ space: { $type: "dimension", $value: { value: 4, unit: "px" } } })}\n`,
+    );
+  });
+
+  afterEach(() => {
+    destroyDesignFixture();
+  });
+
+  it("names the missing resolver when it refuses an update; a check that reads the missing resolver as one listing other files fails it", async () => {
+    const result = await UpdateDesign(
+      update({ theme: { roles: { primary: "violet" } } }),
+    );
+    const error = errorOf(result);
+    const detail = error?.code === "unsupported" ? error.detail : "";
+    expect(detail).to.contain("tokens/design.resolver.json does not exist");
+    expect(detail).not.to.contain("other token files");
+  });
+});
