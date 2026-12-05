@@ -696,6 +696,10 @@
         "type_not_allowed": "Envoi refusé : le type \"{mimetype}\" n'est pas autorisé pour ce champ (autorisés : {allowed}).",
         "file_not_stored": "Un fichier envoyé n'a jamais été enregistré. Envoyez-le de nouveau."
       },
+      "profile": {
+        "invalid": "Le profil est invalide.",
+        "invalid_field": "Le champ {field} est invalide."
+      },
       "body": {
         "too_deep": "Le corps JSON est imbriqué sur plus de {maxDepth} niveaux.",
         "invalid_json": "Le corps de la requête n'est pas un JSON valide.",
