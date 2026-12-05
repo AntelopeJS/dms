@@ -58,7 +58,7 @@ const BADGE_SIZES = {
     trailingIcon: "size-3",
   },
   md: {
-    base: "h-[22px] px-2 py-0 text-xs leading-none gap-[5px] rounded-full",
+    base: "h-[22px] px-2 py-0 text-xs leading-none gap-1.25 rounded-full",
     leadingIcon: "size-[13px]",
     trailingIcon: "size-[13px]",
   },
@@ -123,10 +123,10 @@ export const CARD_UI = {
   slots: {
     root: atomClassOf("card"),
     header:
-      "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
+      "flex items-center gap-2.5 min-h-12 py-2 ps-4.5 pe-4 sm:ps-4.5 sm:pe-4",
     title: `${EYEBROW_CLASS} text-muted`,
     description: "mt-0.5 text-md",
-    body: "p-[18px] sm:p-5",
+    body: "p-4.5 sm:p-5",
     footer: "flex items-center gap-2 px-4 py-2.5 sm:px-4 bg-(--dms-bg-muted)",
   },
   variants: {
@@ -147,11 +147,11 @@ export const CARD_UI = {
 export const TABLE_UI = {
   slots: {
     root: "outline-(--dms-accent-tint-strong)",
-    th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-[18px] last:pe-4 bg-(--dms-bg-muted) border-b border-default text-dimmed`,
-    td: "h-11 px-3.5 py-0 first:ps-[18px] last:pe-4 text-md text-toned",
+    th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-4.5 last:pe-4 bg-(--dms-bg-muted) border-b border-default text-dimmed`,
+    td: "h-11 px-3.5 py-0 first:ps-4.5 last:pe-4 text-md text-toned",
     tbody:
       "divide-(--ui-border-muted) [&>tr]:data-[selectable=true]:hover:bg-elevated/60 [&>tr]:data-[selectable=true]:outline-(--dms-accent-tint-strong)",
-    tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--dms-accent)]",
+    tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:relative data-[selected=true]:[&>td:first-child]:before:absolute data-[selected=true]:[&>td:first-child]:before:inset-y-0 data-[selected=true]:[&>td:first-child]:before:start-0 data-[selected=true]:[&>td:first-child]:before:w-0.5 data-[selected=true]:[&>td:first-child]:before:bg-(--dms-accent)",
     separator: "hidden",
     empty: "py-11 text-md text-muted",
     loading: "py-11",

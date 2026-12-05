@@ -20,7 +20,7 @@ const PERCENT_UNIT = "%";
 
 const RING_SIZE = "min(78%, 16rem)";
 const RING_HOLE_MASK =
-  "radial-gradient(circle, transparent 54%, #000 calc(54% + 1px))";
+  "radial-gradient(circle, transparent 54%, var(--ui-bg) calc(54% + 1px))";
 
 const { t } = useI18n();
 </script>

@@ -11,7 +11,6 @@ const props = defineProps<{
 const {
   t,
   ariaAttrs,
-  fileInput,
   items,
   singleItem,
   detailItem,
@@ -22,15 +21,11 @@ const {
   isDetailOpen,
   invalid,
   isFull,
-  acceptString,
   formatsHint,
   pasteShortcut,
   dropZoneClass,
   rejections,
   rejectionId,
-  singleAltInputId,
-  detailAltInputId,
-  onFileInputChange,
   onDrop,
   onPaste,
   onImageLoad,
@@ -50,18 +45,6 @@ const {
 
 <template>
   <div class="@container" @paste="onPaste">
-    <input
-      ref="fileInput"
-      type="file"
-      :accept="acceptString"
-      :multiple="multiple"
-      class="sr-only"
-      tabindex="-1"
-      :aria-invalid="rejections.length > 0 || undefined"
-      :aria-describedby="rejections.length ? rejectionId : undefined"
-      @change="onFileInputChange"
-    />
-
     <div v-if="multiple" class="flex flex-col gap-3">
       <div
         class="grid grid-cols-[repeat(auto-fill,minmax(min(8.25rem,calc(50%-0.375rem)),1fr))] gap-3"
@@ -97,7 +80,7 @@ const {
             />
           </div>
           <span
-            class="text-3xs absolute bottom-1.5 left-1.5 z-[2] max-w-[calc(100%-0.75rem)] truncate rounded-md bg-neutral-900/55 px-1.5 py-0.5 font-medium text-white backdrop-blur-sm"
+            class="text-3xs bg-media-overlay/55 text-on-media-overlay absolute bottom-1.5 left-1.5 z-[2] max-w-[calc(100%-0.75rem)] truncate rounded-md px-1.5 py-0.5 font-medium backdrop-blur-sm"
           >
             {{ item.filename }}
           </span>
@@ -121,7 +104,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-white/90 text-neutral-600 shadow-sm backdrop-blur-sm hover:bg-white hover:text-(--ui-color-primary-700)"
+                class="bg-default/90 text-muted hover:bg-default hover:text-primary shadow-sm backdrop-blur-sm"
                 @click.stop="setPrincipal(item.id)"
               />
             </UTooltip>
@@ -131,7 +114,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-white/90 text-neutral-600 shadow-sm backdrop-blur-sm hover:bg-white hover:text-neutral-900"
+                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-sm"
                 @click.stop="openDetail(item.id)"
               />
             </UTooltip>
@@ -141,21 +124,23 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="hover:text-error bg-white/90 text-neutral-600 shadow-sm backdrop-blur-sm hover:bg-white"
+                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-sm"
                 @click.stop="removeItem(item.id)"
               />
             </UTooltip>
           </div>
           <div
             v-if="item.status === 'uploading'"
-            class="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 bg-neutral-900/40 text-white backdrop-blur-[2px]"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ item.progress }}%
             </span>
-            <span class="h-1 w-3/4 overflow-hidden rounded-full bg-white/30">
+            <span
+              class="bg-on-media-overlay/30 h-1 w-3/4 overflow-hidden rounded-full"
+            >
               <span
-                class="block h-full rounded-full bg-white transition-[width] duration-200"
+                class="bg-on-media-overlay block h-full rounded-full transition-[width] duration-200"
                 :style="{ width: `${item.progress}%` }"
               />
             </span>
@@ -165,7 +150,7 @@ const {
             class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
           >
             <span
-              class="bg-error text-2xs rounded-md px-2 py-0.5 font-semibold text-white"
+              class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
             >
               {{ item.errorMessage ?? t(failureLabelKey(item)!) }}
             </span>
@@ -176,7 +161,7 @@ const {
               size="xs"
               color="error"
               variant="outline"
-              class="bg-white"
+              class="bg-default"
               @click.stop="retryUpload(item.id)"
             />
             <UButton
@@ -186,15 +171,16 @@ const {
               size="xs"
               color="error"
               variant="outline"
-              class="bg-white"
+              class="bg-default"
               @click.stop="removeItem(item.id)"
             />
           </div>
         </div>
-        <button
+        <UButton
           v-if="!isFull && !disabled"
-          type="button"
-          class="text-muted hover:text-primary flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) transition-colors hover:bg-(--dms-accent-tint)"
+          color="neutral"
+          variant="ghost"
+          class="text-muted hover:text-primary flex aspect-square h-auto cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) p-0 font-normal transition-colors hover:bg-(--dms-accent-tint)"
           :class="dropZoneClass"
           v-bind="ariaAttrs"
           @click="openFilePicker"
@@ -209,7 +195,7 @@ const {
           <span class="text-2xs">
             {{ t("dms.form.image.drop_hint") }}
           </span>
-        </button>
+        </UButton>
       </div>
       <p class="text-dimmed flex items-center gap-1.5 text-xs">
         <UIcon name="i-lucide-image" class="size-3.5" />
@@ -219,10 +205,11 @@ const {
     </div>
 
     <div v-else>
-      <button
+      <UButton
         v-if="!singleItem"
-        type="button"
-        class="text-muted hover:text-primary flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) px-4 py-3 text-center transition-colors hover:bg-(--dms-accent-tint)"
+        color="neutral"
+        variant="ghost"
+        class="text-muted hover:text-primary flex h-auto min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-(--dms-bg-field) px-4 py-3 text-center font-normal transition-colors hover:bg-(--dms-accent-tint)"
         :class="dropZoneClass"
         v-bind="ariaAttrs"
         :disabled="disabled"
@@ -238,7 +225,7 @@ const {
         <span class="text-2xs">
           {{ t("dms.form.image.single_hint") }} · {{ formatsHint }}
         </span>
-      </button>
+      </UButton>
       <div
         v-else
         class="flex flex-col gap-4 @min-[480px]:flex-row @min-[480px]:items-stretch"
@@ -274,7 +261,7 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="bg-white/90 text-neutral-600 shadow-sm backdrop-blur-sm hover:bg-white hover:text-neutral-900"
+                class="bg-default/90 text-muted hover:bg-default hover:text-highlighted shadow-sm backdrop-blur-sm"
                 @click="openFilePicker"
               />
             </UTooltip>
@@ -284,21 +271,23 @@ const {
                 size="xs"
                 color="neutral"
                 variant="solid"
-                class="hover:text-error bg-white/90 text-neutral-600 shadow-sm backdrop-blur-sm hover:bg-white"
+                class="hover:text-error bg-default/90 text-muted hover:bg-default shadow-sm backdrop-blur-sm"
                 @click="removeItem(singleItem.id)"
               />
             </UTooltip>
           </div>
           <div
             v-if="singleItem.status === 'uploading'"
-            class="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 bg-neutral-900/40 text-white backdrop-blur-[2px]"
+            class="bg-media-overlay/40 text-on-media-overlay absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 backdrop-blur-[2px]"
           >
             <span class="text-sm font-semibold tabular-nums">
               {{ singleItem.progress }}%
             </span>
-            <span class="h-1 w-3/4 overflow-hidden rounded-full bg-white/30">
+            <span
+              class="bg-on-media-overlay/30 h-1 w-3/4 overflow-hidden rounded-full"
+            >
               <span
-                class="block h-full rounded-full bg-white transition-[width] duration-200"
+                class="bg-on-media-overlay block h-full rounded-full transition-[width] duration-200"
                 :style="{ width: `${singleItem.progress}%` }"
               />
             </span>
@@ -308,7 +297,7 @@ const {
             class="bg-error/15 absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 p-2 text-center backdrop-blur-[1px]"
           >
             <span
-              class="bg-error text-2xs rounded-md px-2 py-0.5 font-semibold text-white"
+              class="bg-error text-2xs text-inverted rounded-md px-2 py-0.5 font-semibold"
             >
               {{ singleItem.errorMessage ?? t(failureLabelKey(singleItem)!) }}
             </span>
@@ -319,7 +308,7 @@ const {
               size="xs"
               color="error"
               variant="outline"
-              class="bg-white"
+              class="bg-default"
               @click="retryUpload(singleItem.id)"
             />
             <UButton
@@ -329,7 +318,7 @@ const {
               size="xs"
               color="error"
               variant="outline"
-              class="bg-white"
+              class="bg-default"
               @click="removeItem(singleItem.id)"
             />
           </div>
@@ -349,22 +338,22 @@ const {
             </template>
             <template v-else>{{ itemMeta(singleItem) }}</template>
           </div>
-          <div class="mt-3">
-            <label
-              :for="singleAltInputId"
-              class="text-muted mb-1.5 block text-xs font-semibold"
-            >
-              {{ t("dms.form.image.alt_label") }}
-            </label>
+          <UFormField
+            :label="t('dms.form.image.alt_label')"
+            :ui="{
+              root: 'mt-3',
+              label: 'text-muted text-xs font-semibold',
+              container: 'mt-1.5',
+            }"
+          >
             <UInput
-              :id="singleAltInputId"
               v-model="singleItem.alt"
               :placeholder="t('dms.form.image.alt_placeholder')"
               :disabled="disabled || singleItem.status !== 'done'"
               class="w-full"
               @change="onSingleAltChange"
             />
-          </div>
+          </UFormField>
           <div v-if="!disabled" class="mt-auto flex gap-2 pt-4">
             <UButton
               icon="i-lucide-arrow-left-right"
@@ -408,19 +397,21 @@ const {
             </span>
           </div>
           <div class="flex flex-col gap-2 p-4">
-            <label
-              :for="detailAltInputId"
-              class="text-muted text-xs font-semibold"
+            <UFormField
+              :label="t('dms.form.image.alt_label')"
+              :ui="{
+                label: 'text-muted text-xs font-semibold',
+                container: 'mt-2',
+              }"
             >
-              {{ t("dms.form.image.alt_label") }}
-            </label>
-            <UTextarea
-              :id="detailAltInputId"
-              v-model="detailAltDraft"
-              :placeholder="t('dms.form.image.alt_placeholder')"
-              :rows="3"
-              autofocus
-            />
+              <UTextarea
+                v-model="detailAltDraft"
+                :placeholder="t('dms.form.image.alt_placeholder')"
+                :rows="3"
+                class="w-full"
+                autofocus
+              />
+            </UFormField>
             <div class="mt-2 flex items-center gap-2">
               <UButton
                 icon="i-lucide-star"

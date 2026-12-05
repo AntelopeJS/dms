@@ -108,7 +108,7 @@ const failureMessage = computed(() => {
         <DmsRowSkeleton
           v-for="row in PREFERENCES_SKELETON_ROWS"
           :key="row"
-          class="px-[18px] py-3.5"
+          class="px-4.5 py-3.5"
           well="size-[30px] rounded-lg"
           :lines="['h-3 w-40', 'h-2.5 w-64']"
           is-centered

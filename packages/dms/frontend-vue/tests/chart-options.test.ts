@@ -242,10 +242,9 @@ describe("annotations", () => {
     expect(line.strokeDashArray).toBe(0);
   });
 
-  it("resolves theme color names to usable CSS colors", () => {
+  it("resolves a theme color name to a CSS color, the primary variable where no document resolves it", () => {
     const line = yaxisLineOf({ y: 4, label: "cap", color: "warning" });
-    expect(line.borderColor).not.toBe("warning");
-    expect(String(line.borderColor)).toMatch(/^(#|rgb|hsl)/);
+    expect(line.borderColor).toBe("var(--ui-primary)");
     expect(sectionIn(line, "label").style).toMatchObject({
       color: line.borderColor,
     });

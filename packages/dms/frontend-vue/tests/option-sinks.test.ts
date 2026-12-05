@@ -58,6 +58,10 @@ const DmsLink: FunctionalComponent<{ to?: string }> = (
 ) => h("a", { ...attrs, href: props.to, "data-router": "" }, slots.default?.());
 DmsLink.props = ["to"];
 
+const ULink: FunctionalComponent<{ to?: string }> = (props, { attrs, slots }) =>
+  h("a", { ...attrs, href: props.to }, slots.default?.());
+ULink.props = ["to"];
+
 const Inert: FunctionalComponent = () => null;
 
 const GRID_ID = "grid";
@@ -75,6 +79,7 @@ function serverMarkup(
   app.component("UAlert", UAlert);
   app.component("UButton", UButton);
   app.component("DmsLink", DmsLink);
+  app.component("ULink", ULink);
   app.component("UIcon", Inert);
   app.component("USkeleton", Inert);
   return renderToString(app);

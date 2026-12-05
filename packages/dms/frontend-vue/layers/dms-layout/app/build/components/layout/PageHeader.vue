@@ -12,7 +12,7 @@ const theme = tv({
     content: "flex-1 min-w-0 md:flex-[1_1_16rem]",
 
     title:
-      "text-highlighted text-2xl font-semibold leading-tight tracking-[-0.03em]",
+      "text-highlighted text-2xl font-semibold leading-tight tracking-tight",
     description: "text-muted text-sm mt-1 max-w-[68ch]",
   },
 });

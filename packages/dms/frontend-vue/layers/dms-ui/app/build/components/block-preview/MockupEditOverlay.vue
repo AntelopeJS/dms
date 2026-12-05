@@ -56,7 +56,7 @@ const TOOLBAR_GAP_PX = 4;
 
 const { t } = useI18n();
 const draft = ref("");
-const input = useTemplateRef<HTMLInputElement>("input");
+const input = useTemplateRef<{ inputRef?: HTMLInputElement }>("input");
 let isSettled = false;
 
 watch(
@@ -66,8 +66,8 @@ watch(
     isSettled = false;
     if (!text) return;
     await nextTick();
-    input.value?.focus();
-    input.value?.select();
+    input.value?.inputRef?.focus();
+    input.value?.inputRef?.select();
   },
 );
 
@@ -195,7 +195,7 @@ function settle(commit: boolean): void {
         :aria-label="t('dms.mockup.toolbar')"
         data-dms-mockup-toolbar
       >
-        <span class="text-primary max-w-40 truncate px-1 font-mono text-[11px]">
+        <span class="text-primary text-2xs max-w-40 truncate px-1 font-mono">
           {{ selected.label }}
         </span>
         <MockupShortcutTip :label="t('dms.mockup.drag')">
@@ -276,11 +276,15 @@ function settle(commit: boolean): void {
         </MockupShortcutTip>
       </div>
     </template>
-    <input
+    <UInput
       v-if="text"
       ref="input"
       v-model="draft"
-      class="outline-primary bg-default pointer-events-auto absolute z-20 rounded-sm px-0.5 outline-2"
+      variant="none"
+      :ui="{
+        root: 'contents',
+        base: 'outline-primary bg-default pointer-events-auto absolute z-20 w-auto rounded-sm px-0.5 py-0 outline-2',
+      }"
       :style="textStyle"
       :aria-label="t('dms.mockup.inline_text')"
       data-dms-mockup-inline-text

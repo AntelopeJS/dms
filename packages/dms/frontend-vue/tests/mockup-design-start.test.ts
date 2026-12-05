@@ -10,6 +10,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -54,10 +55,11 @@ async function readPasted(text: string): Promise<void> {
 }
 
 async function openUnplaced(): Promise<void> {
-  const group = find("[data-dms-design-import-unplaced]");
-  if (!(group instanceof HTMLDetailsElement)) throw new Error("no group");
-  group.open = true;
-  group.dispatchEvent(new Event("toggle"));
+  const summary = find(
+    "[data-dms-design-import-unplaced] [data-dms-design-import-summary]",
+  );
+  if (!summary) throw new Error("no group");
+  summary.click();
   await settle();
 }
 
@@ -87,7 +89,7 @@ async function mount(theme = {}): Promise<void> {
   runtime = stubMockupRuntime({
     design: fakeDesign({ theme, tokens: { base: {}, light: {}, dark: {} } }),
   });
-  viewer = await mountViewer();
+  viewer = await mountViewer({ UCollapsible });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
@@ -126,14 +128,17 @@ describe("an import from the design system chip", () => {
       `${K}.import_confidence_medium`,
     ]);
     expect(
-      find("[data-dms-design-import-unplaced] summary")?.textContent,
+      find("[data-dms-design-import-unplaced] [data-dms-design-import-summary]")
+        ?.textContent,
     ).toContain(`${K}.import_unplaced`);
     expect(find('[data-dms-design-import-row="--chart-1"]')).toBeNull();
     await openUnplaced();
     expect(confidenceOf("--chart-1")).toBe(`${K}.import_confidence_low`);
     expect(find('[data-dms-design-import-palette="red"]')).not.toBeNull();
     expect(
-      find("[data-dms-design-import-leftovers] summary")?.textContent,
+      find(
+        "[data-dms-design-import-leftovers] [data-dms-design-import-summary]",
+      )?.textContent,
     ).toContain(`${K}.import_leftovers`);
     expect(findAll("[data-dms-design-import-warnings] li")).toHaveLength(2);
     expect(boardSide()).toBe("after");

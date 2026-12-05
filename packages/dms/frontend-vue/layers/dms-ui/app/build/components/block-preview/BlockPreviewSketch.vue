@@ -128,7 +128,7 @@ const frameHeight = computed(() => fit.height.value ?? props.sketch.height);
     </div>
     <figcaption
       v-if="isFramed"
-      class="text-muted flex items-center gap-2 font-mono text-[10.5px] font-[650] tracking-[0.08em] uppercase"
+      class="text-muted text-2xs flex items-center gap-2 font-mono font-semibold tracking-widest uppercase"
     >
       <span data-dms-preview-sketch-label>{{ label }}</span>
       <span

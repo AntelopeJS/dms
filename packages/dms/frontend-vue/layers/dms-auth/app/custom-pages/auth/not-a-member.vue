@@ -14,7 +14,7 @@ import StageCard from "#dms-layout/app/entries/components/layout/StageCard";
       leading-icon="i-ph-arrow-left"
       to="/auth"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
     />
   </StageCard>

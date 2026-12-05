@@ -81,7 +81,7 @@ const theme = tv({
       variant: "list",
       active: true,
       class: {
-        item: "bg-elevated font-semibold shadow-[inset_2px_0_0_var(--ui-primary)]",
+        item: "bg-elevated relative font-semibold before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-primary",
       },
     },
     { variant: "chips", active: true, class: { item: "bg-elevated" } },
@@ -147,7 +147,9 @@ function onSelect(event: MouseEvent, sectionId: string): void {
         :aria-labelledby="group.label ? groupHeadingId(groupIndex) : undefined"
       >
         <li v-for="section in group.sections" :key="section.id">
-          <a
+          <ULink
+            raw
+            external
             :href="`#${props.anchorId(section.id)}`"
             :class="itemClass(section.id)"
             :aria-current="
@@ -178,7 +180,7 @@ function onSelect(event: MouseEvent, sectionId: string): void {
             <span v-if="stateLabel(props.states[section.id])" class="sr-only">
               {{ stateLabel(props.states[section.id]) }}
             </span>
-          </a>
+          </ULink>
         </li>
       </ul>
     </div>

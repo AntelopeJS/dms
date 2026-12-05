@@ -79,9 +79,9 @@ try {
     "  </div>",
     "</template>",
   ].join("\n");
-  /** @param {string} file @returns {Promise<string[]>} The design-system rules the preset reports on `file`. */
-  const designRules = async (file) => {
-    const [result] = await eslint.lintText(SOURCE, {
+  /** @param {string} file @param {string} [source] @returns {Promise<string[]>} The design-system rules the preset reports on `file`. */
+  const designRules = async (file, source = SOURCE) => {
+    const [result] = await eslint.lintText(source, {
       filePath: join(root, file),
     });
     return [
@@ -110,6 +110,17 @@ try {
     await designRules("tests/Card.vue"),
     [],
     "the preset leaves test files alone",
+  );
+  const RECORD_DATA = 'export const BRAND_COLORS = ["#f59e0b", "#10b981"];\n';
+  assert.deepEqual(
+    await designRules("server/docs-fixtures/helio.ts", RECORD_DATA),
+    [],
+    "the preset leaves a layer's Nitro server folder alone: a hex there is record data, not styling",
+  );
+  assert.deepEqual(
+    await designRules("app/utils/brand.ts", RECORD_DATA),
+    ["dms/no-hard-colour"],
+    "the same hex in the layer's app is a hard colour",
   );
   /** @param {string} file @param {string} source @returns {Promise<string[]>} Every rule, and every fatal error, the whole config reports on `file`. */
   const everyRule = async (file, source) => {

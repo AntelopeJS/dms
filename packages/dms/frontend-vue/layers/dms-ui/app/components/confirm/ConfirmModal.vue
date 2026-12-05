@@ -383,7 +383,7 @@ function handleCancel() {
       <DmsIconWell v-if="headerIcon" :icon="headerIcon" :tone="props.color" />
       <div class="min-w-0 flex-1">
         <DialogTitle
-          class="text-highlighted text-lg leading-tight font-semibold tracking-[-0.02em]"
+          class="text-highlighted text-lg leading-tight font-semibold tracking-tight"
         >
           {{ props.title }}
         </DialogTitle>

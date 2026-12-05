@@ -22,7 +22,7 @@ const K = "dms.mockup.design_system";
     <div class="flex min-w-0 flex-1 flex-col">
       <p class="text-muted truncate text-xs">
         {{ t(`${K}.card_${props.card.id}`) }} ·
-        <span class="font-mono text-[11px]">{{ props.card.source }}</span>
+        <span class="text-2xs font-mono">{{ props.card.source }}</span>
       </p>
       <h2
         class="text-highlighted truncate text-base font-semibold first-letter:uppercase"

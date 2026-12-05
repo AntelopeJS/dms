@@ -21,7 +21,7 @@ const ButtonStub = defineComponent({
   props: { label: String, ariaLabel: String, to: String },
   emits: ["click"],
   setup:
-    (props, { emit }) =>
+    (props, { emit, slots }) =>
     () =>
       h(
         "button",
@@ -30,8 +30,16 @@ const ButtonStub = defineComponent({
           "data-to": props.to,
           onClick: () => emit("click"),
         },
-        props.label,
+        [props.label, slots.default?.()],
       ),
+});
+
+const FormFieldStub = defineComponent({
+  props: { label: String },
+  setup:
+    (props, { slots }) =>
+    () =>
+      h("label", [props.label, slots.default?.()]),
 });
 
 const I18nTStub = defineComponent({
@@ -72,6 +80,7 @@ function mount(
   for (const [name, stub] of Object.entries({
     UButton: ButtonStub,
     UCheckbox: defineComponent({ render: () => h("input") }),
+    UFormField: FormFieldStub,
     UIcon: defineComponent({ render: () => h("i") }),
     USkeleton: defineComponent({
       render: () => h("span", { "data-skeleton": "" }),

@@ -71,6 +71,6 @@ const box = (rect: PreviewRect) => ({
 }
 
 .dms-reach-pad {
-  box-shadow: 0 0 0 max(3px, calc(var(--dms-line, 1px) * 4)) var(--ui-primary);
+  outline: max(3px, calc(var(--dms-line, 1px) * 4)) solid var(--ui-primary);
 }
 </style>

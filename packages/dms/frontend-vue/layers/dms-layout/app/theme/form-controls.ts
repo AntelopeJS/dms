@@ -4,7 +4,10 @@ import {
   checkboxGroupTheme,
   switchTheme,
 } from "./choice-controls";
-import { atomClassOf, leadingMarker } from "#dms-ui/app/entries/utils/nuxtUiConfig";
+import {
+  atomClassOf,
+  leadingMarker,
+} from "#dms-ui/app/entries/utils/nuxtUiConfig";
 import { pinInputTheme } from "./pin-input";
 
 /**
@@ -136,7 +139,7 @@ const SELECT_TRIGGER_SIZES = {
 const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
   content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
-  label: "font-mono font-semibold uppercase tracking-[0.12em] text-dimmed",
+  label: "font-mono font-semibold uppercase tracking-widest text-dimmed",
   item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",
 };
@@ -146,7 +149,7 @@ const SELECT_MENU_SIZES = {
   md: {
     ...SELECT_TRIGGER_SIZES.md,
     label: "px-2 pt-2 pb-1 text-2xs/4",
-    item: "px-2 py-[5px] text-md/5 gap-2",
+    item: "px-2 py-1.25 text-md/5 gap-2",
     itemLeadingIcon: "size-4",
     itemLeadingChip: "size-4",
     itemTrailingIcon: "size-4",
@@ -318,7 +321,7 @@ const calendarTheme = {
     color: {
       primary: {
         headCell:
-          "font-mono text-3xs font-semibold uppercase tracking-[0.06em] text-dimmed",
+          "font-mono text-3xs font-semibold uppercase tracking-wider text-dimmed",
       },
     },
     view: {
@@ -351,7 +354,7 @@ const fileUploadTheme = {
   },
   variants: {
     dropzone: {
-      true: "data-[dragging=true]:border-solid data-[dragging=true]:border-primary data-[dragging=true]:bg-(--dms-accent-tint) data-[dragging=true]:shadow-[0_0_0_6px_var(--dms-accent-tint)]",
+      true: "data-[dragging=true]:border-solid data-[dragging=true]:border-primary data-[dragging=true]:bg-(--dms-accent-tint) data-[dragging=true]:ring-6 data-[dragging=true]:ring-(--dms-accent-tint)",
     },
     layout: { list: { file: "border-default rounded-md" } },
   },

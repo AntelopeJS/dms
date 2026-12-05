@@ -51,7 +51,7 @@ function onRegistered(owner: OnboardingAdministrator) {
 </script>
 
 <template>
-  <div class="grid justify-items-center gap-[18px]">
+  <div class="grid justify-items-center gap-4.5">
     <StepIndicator
       :labels="stepLabels"
       :current="currentIndex"

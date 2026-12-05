@@ -1,4 +1,9 @@
-import { computed, ref, useTemplateRef } from "vue";
+import {
+  type ComponentPublicInstance,
+  computed,
+  ref,
+  useTemplateRef,
+} from "vue";
 import { useElementSize } from "@vueuse/core";
 import type { Data, TableProps } from "./Table.types";
 import { cssLength } from "../../utils/renderSafety";
@@ -17,7 +22,12 @@ export function useTableComponentScroll<T extends Data>(props: TableProps<T>) {
   const tableRootRef = useTemplateRef<HTMLElement>("tableRoot");
   const { width: tableViewportWidth } = useElementSize(tableRootRef);
 
-  const tableHeadRef = useTemplateRef<HTMLElement>("tableHead");
+  const tableGridRef = useTemplateRef<ComponentPublicInstance>("tableGrid");
+  const tableHeadRef = computed(() => {
+    const table: unknown = tableGridRef.value?.$el;
+    if (table === undefined) return null;
+    return table instanceof HTMLTableElement ? table.tHead : null;
+  });
   const { height: tableHeadHeight } = useElementSize(tableHeadRef, undefined, {
     box: "border-box",
   });

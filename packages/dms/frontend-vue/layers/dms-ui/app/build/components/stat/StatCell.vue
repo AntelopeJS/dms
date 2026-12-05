@@ -104,10 +104,10 @@ const { t } = useI18n();
       />
       <!-- A placeholder keeps the loaded lines' boxes (eyebrow 13px, value
            24px, detail 16px), so the card keeps its height when it lands. -->
-      <div v-if="props.placeholder" class="grid flex-1 gap-[3px]">
+      <div v-if="props.placeholder" class="grid flex-1 gap-0.75">
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-[1.5px] h-2.5 w-20"
+          class="my-0.5 h-2.5 w-20"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
@@ -118,7 +118,7 @@ const { t } = useI18n();
           class="my-0.5 h-3 w-24"
         />
       </div>
-      <div v-else class="grid min-w-0 flex-1 gap-[3px]">
+      <div v-else class="grid min-w-0 flex-1 gap-0.75">
         <DmsEyebrowLabel tone="muted" :label="props.eyebrow" />
         <USkeleton
           v-if="props.loading"
@@ -127,7 +127,7 @@ const { t } = useI18n();
         />
         <p
           v-else
-          class="text-highlighted text-xl leading-none font-semibold tracking-[-0.035em] tabular-nums transition-opacity"
+          class="text-highlighted text-xl leading-none font-semibold tracking-tight tabular-nums transition-opacity"
           :class="props.refreshing && 'opacity-55'"
         >
           <slot name="value">{{ props.value }}</slot>
@@ -164,7 +164,7 @@ const { t } = useI18n();
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-[2.5px] h-3.5 w-24"
+          class="my-0.75 h-3.5 w-24"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"

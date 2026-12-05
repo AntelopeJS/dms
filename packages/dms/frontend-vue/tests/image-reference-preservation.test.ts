@@ -186,13 +186,12 @@ it("excludes a failed new upload while retaining existing references", async () 
   const { container } = mountImage();
   await settle();
   authFetch.mockRejectedValueOnce(new Error("Upload failed"));
-  const input = container.querySelector('input[type="file"]');
-  if (!(input instanceof HTMLInputElement))
-    throw new Error("Missing file input");
-  Object.defineProperty(input, "files", {
-    value: [new File(["bytes"], "new.png", { type: "image/png" })],
+  const file = new File(["bytes"], "new.png", { type: "image/png" });
+  const paste = new Event("paste", { bubbles: true });
+  Object.defineProperty(paste, "clipboardData", {
+    value: { items: [{ type: file.type, getAsFile: () => file }] },
   });
-  input.dispatchEvent(new Event("change", { bubbles: true }));
+  defined(container.firstElementChild).dispatchEvent(paste);
   await settle();
   expect(container.textContent).toContain("dms.form.image.upload_failed");
   expect(container.textContent).toContain("new.png");

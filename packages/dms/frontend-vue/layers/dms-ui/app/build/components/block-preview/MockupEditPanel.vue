@@ -45,23 +45,24 @@ const tab = ref<PanelTab>("add");
     data-dms-mockup-edit-panel
   >
     <div class="border-default flex border-b" role="tablist">
-      <button
+      <UButton
         v-for="entry in TABS"
         :key="entry"
-        type="button"
+        color="neutral"
+        variant="ghost"
         role="tab"
-        class="focus-visible:ring-primary -mb-px flex-1 border-b-2 px-2 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-        :class="
+        :class="[
+          '-mb-px h-auto flex-1 justify-center rounded-none border-b-2 px-2 py-2 text-sm font-normal hover:bg-transparent active:scale-100',
           entry === tab
             ? 'border-primary text-highlighted'
-            : 'text-muted hover:text-default border-transparent'
-        "
+            : 'text-muted hover:text-default border-transparent',
+        ]"
         :aria-selected="entry === tab"
         :data-dms-mockup-panel-tab="entry"
         @click="tab = entry"
       >
         {{ t(`dms.mockup.tab_${entry}`) }}
-      </button>
+      </UButton>
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto p-3">
       <template v-if="tab === 'add'">

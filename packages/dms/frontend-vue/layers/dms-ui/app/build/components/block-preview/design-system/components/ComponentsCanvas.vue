@@ -324,7 +324,7 @@ function isDimmed(card: Card): boolean {
 }
 
 .dms-components-column {
-  gap: 20rem;
+  gap: calc(var(--spacing) * 80);
 }
 
 .dms-components-lane-title {

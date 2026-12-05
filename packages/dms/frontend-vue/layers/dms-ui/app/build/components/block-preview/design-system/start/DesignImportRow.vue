@@ -22,10 +22,13 @@ const CONFIDENCE_COLOR = {
 
 <template>
   <tr class="border-default border-b" :data-dms-design-import-row="row.id">
-    <td class="text-default truncate py-1.5 pe-2 font-mono" :title="row.id">
+    <td
+      class="text-default w-[34%] truncate py-1.5 pe-2 font-mono"
+      :title="row.id"
+    >
       {{ row.id }}
     </td>
-    <td class="py-1.5 pe-2">
+    <td class="w-[22%] py-1.5 pe-2">
       <span class="flex min-w-0 items-center gap-1">
         <template v-if="row.type === 'color'">
           <span
@@ -53,7 +56,7 @@ const CONFIDENCE_COLOR = {
         @update:model-value="emit('place', String($event))"
       />
     </td>
-    <td class="py-1.5">
+    <td class="w-20 py-1.5">
       <UBadge
         size="sm"
         variant="soft"

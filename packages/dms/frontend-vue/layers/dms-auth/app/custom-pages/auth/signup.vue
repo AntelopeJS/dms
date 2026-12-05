@@ -209,7 +209,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       :label="$t('button.login')"
       to="/auth"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
     />
   </StageCard>

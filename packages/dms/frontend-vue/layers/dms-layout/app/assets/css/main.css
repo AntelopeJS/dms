@@ -160,7 +160,7 @@
 }
 .dms-fresh-modified {
   animation: dms-fresh-pulse 0.9s ease-out;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 /* The page skeleton shown while a navigated-to page loads waits before it
@@ -211,12 +211,12 @@
 }
 @keyframes dms-fresh-pulse {
   0% {
-    box-shadow: 0 0 0 0 transparent;
+    outline: 0 solid transparent;
   }
   35% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dms-accent) 45%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--dms-accent) 45%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    outline: 0 solid transparent;
   }
 }

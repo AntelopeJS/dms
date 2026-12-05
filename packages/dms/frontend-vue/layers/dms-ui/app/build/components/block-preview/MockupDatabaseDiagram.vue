@@ -71,7 +71,7 @@ function open({ node }: NodeMouseEvent): void {
       >
         <template #bottom-center>
           <div
-            class="border-default bg-elevated/90 text-muted flex gap-3 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-medium"
+            class="border-default bg-elevated/90 text-muted text-2xs flex gap-3 rounded-md border px-2.5 py-1.5 font-mono font-medium"
             data-dms-mockup-database-legend
           >
             <span class="inline-flex items-center gap-1.5">

@@ -86,14 +86,15 @@ function onBlur(): void {
       />
     </span>
     <UDropdownMenu v-else :items="items" :content="menuContent">
-      <button
-        type="button"
-        class="hover:bg-elevated data-[state=open]:bg-elevated focus-visible:ring-primary -mx-1 flex max-w-72 items-center gap-1.5 rounded-md px-1 py-0.5 focus-visible:ring-2 focus-visible:outline-none"
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="text-highlighted data-[state=open]:bg-elevated -mx-1 h-auto max-w-72 gap-1.5 rounded-md px-1 py-0.5 text-sm"
         data-dms-mockup-title-menu
       >
         <span class="truncate">{{ title }}</span>
         <UIcon name="i-ph-caret-down" class="text-muted size-3.5 shrink-0" />
-      </button>
+      </UButton>
     </UDropdownMenu>
   </h1>
 </template>

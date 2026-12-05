@@ -347,12 +347,14 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
 </script>
 
 <template>
-  <button
+  <UButton
     v-if="sidebarOpen"
     type="button"
+    color="neutral"
+    variant="ghost"
     aria-hidden="true"
     tabindex="-1"
-    class="bg-elevated/75 fixed inset-0 z-40 lg:hidden"
+    class="bg-elevated/75 hover:bg-elevated/75 active:bg-elevated/75 fixed inset-0 z-40 h-auto rounded-none p-0 active:scale-100 lg:hidden"
     v-bind="mockupAttrs"
     @click="closeMobileSidebar()"
   />
@@ -436,13 +438,13 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
           base: 'gap-2',
           leadingIcon: 'size-[15px]',
           trailing:
-            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-[5px] [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
+            '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
         }"
       />
 
       <div
         v-if="sidebarModule"
-        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-[7px]"
+        class="border-primary/35 bg-primary/5 flex items-center gap-2.5 rounded-md border px-2 py-1.75"
         :class="{ 'justify-center': isRail(sidebarRail) }"
         :data-dms-preview-module="isMockup ? sidebarModule.id : undefined"
       >

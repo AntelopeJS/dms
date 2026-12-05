@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFileDialog } from "@vueuse/core";
 import { computed, ref } from "vue";
 import type { SourceFile } from "../../../../composables/block-preview/useDesignStart";
 import type { ImportFormat } from "../../../../utils/designImport";
@@ -24,26 +25,28 @@ const ACCEPT = new Map<ImportFormat, string>([
   ["tokens-studio", ".json,application/json"],
 ]);
 const pasted = ref("");
-const input = ref<HTMLInputElement>();
 const isMultiple = computed(() => props.format === "figma");
+const dialog = useFileDialog({
+  accept: computed(() => ACCEPT.get(props.format) ?? "*"),
+  multiple: isMultiple,
+  reset: true,
+});
 const picked = computed(() =>
   props.files.length === 1
     ? (props.files[0]?.name ?? "")
     : t(`${K}.import_files_count`, { count: String(props.files.length) }),
 );
 
-async function pick(event: Event): Promise<void> {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement) || !target.files) return;
+dialog.onChange(async (chosen) => {
+  if (!chosen) return;
   const files = await Promise.all(
-    [...target.files].map(async (file) => ({
+    [...chosen].map(async (file) => ({
       name: file.name,
       text: await file.text(),
     })),
   );
-  target.value = "";
   if (files.length > 0) emit("source", files);
-}
+});
 
 function readPasted(): void {
   const text = pasted.value.trim();
@@ -66,20 +69,11 @@ function readPasted(): void {
         "
         :loading="isReading"
         data-dms-design-import-pick
-        @click="input?.click()"
+        @click="dialog.open()"
       />
       <span v-if="files.length > 0" class="text-muted min-w-0 truncate text-xs">
         {{ picked }}
       </span>
-      <input
-        ref="input"
-        type="file"
-        class="hidden"
-        :accept="ACCEPT.get(format)"
-        :multiple="isMultiple"
-        data-dms-design-import-file
-        @change="pick"
-      />
     </div>
     <UTextarea
       v-model="pasted"

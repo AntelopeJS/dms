@@ -136,7 +136,7 @@ const menu = computed(() => [
     >
       <div class="flex min-w-0 items-center gap-2">
         <h3
-          class="text-highlighted min-w-0 flex-1 truncate text-[13.5px] font-semibold"
+          class="text-highlighted min-w-0 flex-1 truncate text-sm font-semibold"
           :title="label"
         >
           <DmsLink
@@ -160,10 +160,7 @@ const menu = computed(() => [
           />
         </UDropdownMenu>
       </div>
-      <p
-        class="text-dimmed truncate font-mono text-[11.5px]"
-        data-dms-mockup-meta
-      >
+      <p class="text-dimmed truncate font-mono text-xs" data-dms-mockup-meta>
         {{ meta }}
       </p>
       <p
@@ -191,21 +188,23 @@ const menu = computed(() => [
           >
             {{ page.title }}
           </DmsLink>
-          <button
+          <UButton
             v-if="page.changed && page.pageId"
-            type="button"
-            class="text-warning relative text-xs hover:underline disabled:opacity-50"
+            color="warning"
+            variant="link"
+            size="xs"
+            class="relative font-normal"
             :disabled="resyncing !== undefined"
             :title="t('dms.mockup.resync_hint')"
             data-dms-mockup-resync
             @click="emit('resync', page.path)"
           >
             {{ t("dms.mockup.resync") }}
-          </button>
+          </UButton>
         </li>
       </ul>
       <div
-        class="border-default text-muted mt-auto flex items-center gap-3 border-t pt-2 font-mono text-[11.5px]"
+        class="border-default text-muted mt-auto flex items-center gap-3 border-t pt-2 font-mono text-xs"
       >
         <time
           class="truncate"

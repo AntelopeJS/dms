@@ -7,7 +7,7 @@ defineProps<Props>();
 </script>
 
 <template>
-  <div class="inline-flex shrink-0 items-center gap-[3px]">
+  <div class="inline-flex shrink-0 items-center gap-0.75">
     <UKbd v-for="(key, index) in keys" :key="index" :value="key" />
   </div>
 </template>

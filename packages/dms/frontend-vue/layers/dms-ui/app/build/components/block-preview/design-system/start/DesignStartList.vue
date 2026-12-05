@@ -31,9 +31,8 @@ const STARTS = DESIGN_STARTS.map((start) => ({
 <template>
   <ul class="flex flex-col gap-0.5" data-dms-design-starts>
     <li v-for="{ start, id, key } in STARTS" :key="id">
-      <button
-        type="button"
-        class="hover:bg-elevated focus-visible:ring-primary flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-start outline-none focus-visible:ring-2 disabled:opacity-50"
+      <DmsRowButton
+        class="rounded-md px-2 py-1.5"
         :disabled="disabled"
         :data-dms-design-start="id"
         @click="emit('pick', start)"
@@ -50,7 +49,7 @@ const STARTS = DESIGN_STARTS.map((start) => ({
             {{ t(`${K}.start_${key}_hint`) }}
           </span>
         </span>
-      </button>
+      </DmsRowButton>
     </li>
   </ul>
 </template>

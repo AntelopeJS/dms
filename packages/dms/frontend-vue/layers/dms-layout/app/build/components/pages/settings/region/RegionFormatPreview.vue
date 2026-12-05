@@ -61,14 +61,14 @@ const samples = computed<FormatSample[]>(() => {
   >
     <!-- Cells as wide as their sample, packed and stretched row by row:
          fixed columns overlapped the longer samples (a full date and time)
-         at every width. The hairlines are each cell's top-left shadow,
-         clipped by the card on its outer edges, so they follow however the
-         cells wrap. -->
-    <div class="flex flex-wrap bg-(--dms-bg-muted)">
+         at every width. The hairlines are each cell's top and start border,
+         pulled over its neighbours and clipped on the outer edges, so they
+         follow however the cells wrap. -->
+    <div class="flex flex-wrap overflow-hidden bg-(--dms-bg-muted)">
       <div
         v-for="sample in samples"
         :key="sample.labelKey"
-        class="min-w-0 flex-auto px-[18px] py-3 shadow-[-1px_-1px_0_var(--ui-border-muted)]"
+        class="border-muted -ms-px -mt-px min-w-0 flex-auto border-s border-t px-4.5 py-3"
       >
         <DmsEyebrowLabel
           as="span"

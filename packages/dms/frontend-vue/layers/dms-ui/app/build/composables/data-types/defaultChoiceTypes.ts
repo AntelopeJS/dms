@@ -134,7 +134,7 @@ export function renderIndicator(value: CellValue, options: CellOptions) {
     "span",
     {
       class: [
-        "inline-flex items-center gap-[5px]",
+        "inline-flex items-center gap-1.25",
         CELL_TEXT_CLASS,
         isOn
           ? toneClass(opts.onTone, "success")

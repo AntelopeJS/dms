@@ -81,9 +81,8 @@ function pick(seq: number): void {
     </p>
     <ul class="min-h-0 flex-1 overflow-y-auto p-1" data-dms-mockup-versions>
       <li v-for="version in versions" :key="version.seq">
-        <button
-          type="button"
-          class="hover:bg-elevated focus-visible:ring-primary flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-start text-xs outline-none focus-visible:ring-2"
+        <DmsRowButton
+          class="flex-col items-stretch gap-0.5 rounded-md px-2 py-1.5 text-xs"
           :class="{ 'bg-elevated': version.seq === previewing }"
           :aria-pressed="
             version.seq === previewing ||
@@ -117,7 +116,7 @@ function pick(seq: number): void {
               <span class="sr-only">{{ commentsLabel(version.comments) }}</span>
             </span>
           </span>
-        </button>
+        </DmsRowButton>
       </li>
     </ul>
   </aside>

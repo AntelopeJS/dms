@@ -48,7 +48,7 @@ const extendedTarget = computed(() =>
     <MockupPageLayoutLabel :layout="page?.layout" />
     <code
       v-if="extendedTarget"
-      class="text-dimmed min-w-0 shrink-[1000] truncate text-[11px]"
+      class="text-dimmed text-2xs min-w-0 shrink-[1000] truncate"
       data-dms-mockup-overview-target
     >
       {{ t("dms.mockup.overview_extends", { target: extendedTarget }) }}
@@ -62,7 +62,7 @@ const extendedTarget = computed(() =>
     />
     <span
       v-if="openComments"
-      class="bg-primary text-inverted flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-semibold"
+      class="bg-primary text-inverted text-3xs flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-semibold"
       :aria-label="
         t('dms.mockup.open_comments', { count: openComments }, openComments)
       "

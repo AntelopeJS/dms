@@ -32,7 +32,7 @@ const counts = computed(() =>
 
 <template>
   <p
-    class="bg-warning/10 text-default mx-4 mt-3 rounded-md px-2.5 py-1.5 text-[11.5px]"
+    class="bg-warning/10 text-default mx-4 mt-3 rounded-md px-2.5 py-1.5 text-xs"
     role="status"
     data-dms-mockup-tenant-banner
   >

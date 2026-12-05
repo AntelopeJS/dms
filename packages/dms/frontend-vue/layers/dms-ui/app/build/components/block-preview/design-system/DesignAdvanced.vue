@@ -86,7 +86,7 @@ function reset(token: AdvancedToken): void {
     />
     <div v-for="[group, rows] in groups" :key="group" class="flex flex-col">
       <p
-        class="text-dimmed border-default mt-1 border-t pt-2 pb-1 font-mono text-[11px]"
+        class="text-dimmed border-default text-2xs mt-1 border-t pt-2 pb-1 font-mono"
       >
         --{{ group }}
       </p>
@@ -97,9 +97,7 @@ function reset(token: AdvancedToken): void {
         :title="token.description"
         :data-dms-design-token="token.name"
       >
-        <span
-          class="text-default min-w-0 flex-1 truncate font-mono text-[11px]"
-        >
+        <span class="text-default text-2xs min-w-0 flex-1 truncate font-mono">
           {{ token.name }}
         </span>
         <UButton
@@ -128,10 +126,14 @@ function reset(token: AdvancedToken): void {
           class="ring-default size-4 shrink-0 rounded ring-1"
           :style="{ background: valueOf(token) }"
         />
-        <input
+        <UInput
           v-if="token.kind"
-          class="ring-default focus:ring-primary bg-default text-default w-28 rounded px-1.5 py-0.5 font-mono text-[11px] ring-1 outline-none focus:ring-2"
-          :value="valueOf(token)"
+          size="xs"
+          :ui="{
+            root: 'w-28',
+            base: 'ring-default focus-visible:ring-primary bg-default text-default text-2xs h-auto rounded px-1.5 py-0.5 font-mono ring-1 focus-visible:ring-2',
+          }"
+          :model-value="valueOf(token)"
           :aria-label="token.name"
           :disabled="disabled"
           spellcheck="false"
@@ -140,7 +142,7 @@ function reset(token: AdvancedToken): void {
         />
         <span
           v-else
-          class="text-muted w-28 truncate text-end font-mono text-[11px]"
+          class="text-muted text-2xs w-28 truncate text-end font-mono"
           :title="valueOf(token)"
         >
           {{ valueOf(token) }}

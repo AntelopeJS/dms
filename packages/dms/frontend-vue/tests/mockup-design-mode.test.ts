@@ -11,6 +11,7 @@ import {
   type MockupRuntime,
   type MountedViewer,
 } from "./helpers/mockup-runtime";
+import { UColorPicker } from "./helpers/mockup-ui-stand-ins";
 
 let runtime: MockupRuntime;
 let viewer: MountedViewer;
@@ -48,7 +49,7 @@ async function press(
 }
 
 function seedPicker(): HTMLInputElement {
-  const picker = find("[data-dms-design-seed-picker]");
+  const picker = find("[data-dms-design-seed-color]");
   if (!(picker instanceof HTMLInputElement)) throw new Error("no seed picker");
   return picker;
 }
@@ -60,7 +61,7 @@ async function dragSeed(...steps: string[]): Promise<void> {
     picker.dispatchEvent(new Event("input"));
     await settle();
   }
-  picker.dispatchEvent(new Event("change"));
+  window.dispatchEvent(new Event("pointerup"));
   await settle();
 }
 
@@ -105,7 +106,7 @@ async function pickPalette(role: string, palette: string): Promise<void> {
 
 beforeEach(async () => {
   runtime = stubMockupRuntime({ design: fakeDesign() });
-  viewer = await mountViewer();
+  viewer = await mountViewer({ UColorPicker });
   await viewer.publish("state", mockupState());
   await viewer.say({ type: "ready" });
   await settle();
@@ -330,7 +331,7 @@ describe("a seed colour picked in the Design system mode", () => {
   it("draws a seed colour being dragged in the previews, in both schemes, before it writes it (fails when a drag writes design/ or reaches only light)", async () => {
     await openDesign();
     viewer.posted.length = 0;
-    const picker = find("[data-dms-design-seed-picker]");
+    const picker = find("[data-dms-design-seed-color]");
     if (!(picker instanceof HTMLInputElement))
       throw new Error("no seed picker");
 
@@ -392,7 +393,7 @@ describe("a seed colour picked in the Design system mode", () => {
   it("posts a drag's variables to the previews at most once per wait, and its last step at the end (fails when every step redraws the frames)", async () => {
     await openDesign();
     viewer.posted.length = 0;
-    const picker = find("[data-dms-design-seed-picker]");
+    const picker = find("[data-dms-design-seed-color]");
     if (!(picker instanceof HTMLInputElement))
       throw new Error("no seed picker");
 

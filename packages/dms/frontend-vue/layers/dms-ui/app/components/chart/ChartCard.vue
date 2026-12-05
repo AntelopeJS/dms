@@ -194,7 +194,7 @@ const hasMeta = computed(
     :padded="false"
     class="flex min-w-0 flex-col"
   >
-    <div class="flex flex-wrap items-start gap-3 px-4 pt-4 pb-1.5 sm:px-[18px]">
+    <div class="flex flex-wrap items-start gap-3 px-4 pt-4 pb-1.5 sm:px-4.5">
       <div class="grid min-w-0 justify-items-start">
         <DmsEyebrowLabel
           tone="muted"
@@ -203,7 +203,7 @@ const hasMeta = computed(
           :label="processI18n(title)"
         />
         <div
-          class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-[-0.035em] tabular-nums"
+          class="text-highlighted mt-2 text-3xl leading-none font-semibold tracking-tight tabular-nums"
         >
           <USkeleton
             v-if="isFirstLoad"
@@ -268,7 +268,7 @@ const hasMeta = computed(
         </span>
       </div>
     </div>
-    <div class="px-3.5 pt-2.5 pb-3.5 sm:pr-[18px]">
+    <div class="px-3.5 pt-2.5 pb-3.5 sm:pr-4.5">
       <slot :series="cardSeries" :comparison-series="cardComparisonSeries" />
     </div>
   </DmsCardPanel>

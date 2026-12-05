@@ -410,7 +410,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
   <div>
     <div
       v-if="boardColumns.length === 0"
-      class="text-muted px-[18px] py-8 text-center text-sm"
+      class="text-muted px-4.5 py-8 text-center text-sm"
     >
       {{ t("dms.table.kanban.no_columns") }}
     </div>
@@ -418,7 +418,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
     <!-- v2 board: 240px columns on a muted band, inside the table card. -->
     <div
       v-else
-      class="flex items-start gap-3 overflow-x-auto px-[18px] pt-4 pb-[18px]"
+      class="flex items-start gap-3 overflow-x-auto px-4.5 pt-4 pb-4.5"
     >
       <div
         v-for="col in boardColumns"
@@ -466,7 +466,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             <div
               v-for="n in SKELETON_CARD_COUNT"
               :key="n"
-              class="border-default grid gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] shadow-xs"
+              class="border-default grid gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 shadow-xs"
             >
               <div class="-mb-0.5 flex min-h-5 items-center">
                 <USkeleton
@@ -521,7 +521,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                      rather than overflowing the card. -->
                 <div
                   v-else
-                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-[11px] text-xs shadow-xs transition-colors"
+                  class="border-default group hover:border-primary/35 grid cursor-pointer gap-2 rounded-lg border bg-(--dms-surface-card) px-3 pt-2.5 pb-2.75 text-xs shadow-xs transition-colors"
                   @click="emit('card-click', element)"
                 >
                   <div
@@ -601,7 +601,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 .dms-kanban-ghost {
   min-height: 58px;
   border: 1.5px dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }
 .dms-kanban-ghost > * {
@@ -615,8 +615,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 .dms-kanban-drag > * {
   transform: rotate(-2deg);
   border-color: var(--ui-primary);
-  box-shadow:
-    var(--shadow-lg),
-    0 0 0 1px var(--ui-primary);
+  box-shadow: var(--shadow-lg);
+  outline: 1px solid var(--ui-primary);
 }
 </style>

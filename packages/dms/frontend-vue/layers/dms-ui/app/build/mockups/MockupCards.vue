@@ -199,9 +199,8 @@ async function remove(mockup: MockupSummary): Promise<void> {
       data-dms-mockup-cards
     >
       <li class="flex">
-        <button
-          type="button"
-          class="border-accented text-muted hover:border-primary hover:text-highlighted focus-visible:outline-primary flex min-h-[280px] w-full flex-col items-center justify-center gap-3 rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        <DmsRowButton
+          class="border-accented text-muted hover:border-primary hover:text-highlighted min-h-[280px] flex-col justify-center rounded-[var(--dms-radius-card)] border border-dashed p-6 text-center hover:bg-transparent"
           data-dms-mockup-new
           @click="newMockup"
         >
@@ -218,7 +217,7 @@ async function remove(mockup: MockupSummary): Promise<void> {
               {{ t("dms.mockup.new_hint") }}
             </span>
           </span>
-        </button>
+        </DmsRowButton>
       </li>
       <MockupCard
         v-for="mockup in mockups"

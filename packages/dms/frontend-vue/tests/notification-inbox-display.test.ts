@@ -64,7 +64,10 @@ function mount() {
     "UButton",
     defineComponent({
       props: { label: String },
-      setup: (props) => () => h("button", props.label),
+      setup:
+        (props, { slots }) =>
+        () =>
+          h("button", slots.default?.() ?? props.label),
     }),
   );
   app.component(

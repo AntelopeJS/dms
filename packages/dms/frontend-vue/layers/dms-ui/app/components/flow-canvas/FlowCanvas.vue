@@ -267,10 +267,11 @@ defineExpose(flow);
       v-if="deletableNodes && deleteBadge"
       class="dms-flow-canvas__delete-layer"
     >
-      <button
+      <UButton
         v-for="affordance in deleteAffordances"
         :key="affordance.id"
-        type="button"
+        color="neutral"
+        variant="ghost"
         class="dms-flow-canvas__delete-button"
         :style="{ left: `${affordance.x}px`, top: `${affordance.y}px` }"
         :title="$t('dms.flow_canvas.delete_node')"
@@ -294,7 +295,7 @@ defineExpose(flow);
           <line x1="10" y1="11" x2="10" y2="17" />
           <line x1="14" y1="11" x2="14" y2="17" />
         </svg>
-      </button>
+      </UButton>
     </div>
   </div>
 </template>
@@ -327,7 +328,7 @@ defineExpose(flow);
    halo (which only targets the built-in node types), keeping node and edge
    selection states visually consistent. */
 .dms-flow-canvas .vue-flow__node.selected {
-  box-shadow: 0 0 0 1.5px var(--ui-color-primary-500);
+  outline: 1.5px solid var(--ui-color-primary-500);
 }
 
 /* Handles: primary accent, ringed with the card surface for contrast. */
@@ -336,7 +337,7 @@ defineExpose(flow);
   height: 9px;
   background: var(--ui-color-primary-500);
   border: 2px solid var(--dms-surface-card);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
 }
 
 .dms-flow-canvas .vue-flow__handle:hover {
@@ -371,7 +372,7 @@ defineExpose(flow);
   flex-direction: column;
   gap: 1px;
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
@@ -379,10 +380,10 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__controls-button {
   width: 28px;
   height: 28px;
-  padding: 6px;
+  padding: calc(var(--spacing) * 1.5);
   border: none;
   background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
+  color: var(--ui-text-muted);
   transition: background-color var(--dur-fast, 150ms) ease;
 }
 
@@ -402,19 +403,19 @@ defineExpose(flow);
 .dms-flow-canvas .vue-flow__controls-button.dms-flow-canvas__zoom-readout {
   width: auto;
   min-width: 28px;
-  padding: 4px 6px;
-  font-size: 10px;
-  font-weight: 600;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* Overview minimap on the DMS card surface. */
 .dms-flow-canvas .vue-flow__minimap {
   background: var(--dms-surface-card);
   border: 1px solid var(--ui-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
@@ -433,7 +434,7 @@ defineExpose(flow);
 
 /* Panels (toolbar/inspector slots) inherit the app typography. */
 .dms-flow-canvas .vue-flow__panel {
-  margin: 12px;
+  margin: calc(var(--spacing) * 3);
 }
 
 /* Delete affordance: a screen-space overlay (pointer-events pass through so
@@ -455,9 +456,9 @@ defineExpose(flow);
   padding: 0;
   transform: translate(-50%, -50%);
   border: 1px solid var(--ui-border);
-  border-radius: 9999px;
+  border-radius: calc(infinity * 1px);
   background: var(--dms-surface-card);
-  color: var(--ui-text-muted, #71717a);
+  color: var(--ui-text-muted);
   box-shadow: var(--shadow-md);
   cursor: pointer;
   pointer-events: auto;

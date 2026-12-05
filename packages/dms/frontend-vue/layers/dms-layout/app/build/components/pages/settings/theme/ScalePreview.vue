@@ -11,9 +11,9 @@ interface ScaleBarsConfig {
 }
 
 const SCALE_BARS: Record<InterfaceScale, ScaleBarsConfig> = {
-  small: { count: 6, barClass: "h-[3px]", gapClass: "gap-[5px]" },
-  normal: { count: 4, barClass: "h-[5px]", gapClass: "gap-[5px]" },
-  large: { count: 3, barClass: "h-2", gapClass: "gap-[9px]" },
+  small: { count: 6, barClass: "h-[3px]", gapClass: "gap-1.25" },
+  normal: { count: 4, barClass: "h-[5px]", gapClass: "gap-1.25" },
+  large: { count: 3, barClass: "h-2", gapClass: "gap-2.25" },
 };
 
 const BAR_WIDTH_BASE = 50;

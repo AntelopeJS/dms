@@ -19,7 +19,7 @@ import DmsRowSkeleton from "#dms-ui/app/entries/components/skeleton/RowSkeleton"
 const MAX_DISPLAYED_COUNT = 99;
 
 const POPOVER_SKELETON_LINES = [
-  "mt-[3px] mb-[5px] h-2.5 w-2/5",
+  "mt-0.75 mb-1.25 h-2.5 w-2/5",
   "my-1 h-2 w-11/12",
   "my-1 h-2 w-3/5",
   "mt-2 h-2 w-14",

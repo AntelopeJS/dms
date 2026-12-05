@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<EyebrowProps>(), {
 defineSlots<EyebrowSlots>();
 
 const theme = tv({
-  base: "font-mono font-semibold tracking-[0.12em] uppercase",
+  base: "font-mono font-semibold tracking-widest uppercase",
   variants: {
     tone: {
       dimmed: "text-dimmed",

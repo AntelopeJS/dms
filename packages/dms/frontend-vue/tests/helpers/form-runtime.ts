@@ -7,6 +7,7 @@ import { useWatch } from "../../layers/dms-core/app/composables/watch/useWatch";
 import { HttpMethod } from "../../layers/dms-core/app/types/http";
 import { Color } from "../../layers/dms-core/app/types/color";
 import { isString } from "../../layers/dms-core/app/utils/type-check";
+import { ULink } from "./mockup-ui-stand-ins";
 import type { FormProps } from "../../layers/dms-ui/app/composables/form/types/props";
 import en from "../../layers/dms-ui/app/entries/i18n/locales/ui-en-GB.json";
 import fr from "../../layers/dms-ui/app/entries/i18n/locales/ui-fr-FR.json";
@@ -193,6 +194,7 @@ export function registerFormComponents(app: Vue.App) {
     app.component(name, Slot);
   app.component("UForm", FormBoundary);
   app.component("UButton", Button);
+  app.component("ULink", ULink);
   app.component("UAlert", Alert);
   app.component(
     "DmsDisplayValue",

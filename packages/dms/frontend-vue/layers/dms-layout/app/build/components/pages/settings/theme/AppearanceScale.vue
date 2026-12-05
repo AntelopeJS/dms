@@ -36,7 +36,7 @@ function pickScale(value: string): void {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-3.5 p-[18px] sm:grid-cols-3">
+  <div class="grid grid-cols-1 gap-3.5 p-4.5 sm:grid-cols-3">
     <AppearanceOptionTile
       v-for="option in scaleOptions"
       :key="option.value"

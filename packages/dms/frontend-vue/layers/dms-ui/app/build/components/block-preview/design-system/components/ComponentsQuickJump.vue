@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import {
   jumpResults,
   type OutlineItem,
@@ -24,12 +24,11 @@ const K = "dms.mockup.design_system";
 const uid = useId();
 const text = ref("");
 const index = ref(0);
-const field = useTemplateRef<HTMLInputElement>("field");
 const results = computed(() => jumpResults(props.items, text.value));
 const optionId = (at: number) => `${uid}-option-${at}`;
 let returnTo: HTMLElement | undefined;
 
-watch(open, async (isOpen) => {
+watch(open, (isOpen) => {
   if (!isOpen) return;
   returnTo =
     document.activeElement instanceof HTMLElement
@@ -37,8 +36,6 @@ watch(open, async (isOpen) => {
       : undefined;
   text.value = "";
   index.value = 0;
-  await nextTick();
-  field.value?.focus();
 });
 watch(text, () => {
   index.value = 0;
@@ -78,7 +75,7 @@ function onKey(event: KeyboardEvent): void {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-50 flex items-start justify-center bg-black/20 pt-24"
+    class="bg-media-overlay/20 fixed inset-0 z-50 flex items-start justify-center pt-24"
     data-dms-chrome
     @click.self="close()"
   >
@@ -89,10 +86,14 @@ function onKey(event: KeyboardEvent): void {
       :aria-label="t(`${K}.jump_title`)"
       data-dms-quick-jump
     >
-      <input
-        ref="field"
+      <UInput
         v-model="text"
-        class="border-default text-highlighted w-full border-b bg-transparent px-4 py-3 text-sm outline-none"
+        variant="none"
+        autofocus
+        :ui="{
+          root: 'w-full',
+          base: 'border-default text-highlighted rounded-none border-b bg-transparent px-4 py-3 text-sm',
+        }"
         :placeholder="t(`${K}.jump_placeholder`)"
         role="combobox"
         aria-autocomplete="list"

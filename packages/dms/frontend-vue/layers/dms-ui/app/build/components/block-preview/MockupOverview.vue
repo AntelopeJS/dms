@@ -388,13 +388,30 @@ function onPointerDown(event: PointerEvent): void {
   transform-origin: bottom right;
 }
 
-.dms-overview-frame {
-  box-shadow: 0 0 0 var(--dms-line) var(--ui-border);
+.dms-overview-frame::before,
+.dms-overview-frame::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+  border-style: solid;
 }
 
-.dms-overview-frame:hover,
-.dms-overview-frame[data-picked] {
-  box-shadow: 0 0 0 calc(var(--dms-line) * 2) var(--ui-primary);
+.dms-overview-frame::before {
+  inset: calc(var(--dms-line) * -1);
+  border-width: var(--dms-line);
+  border-color: var(--ui-border);
+}
+
+.dms-overview-frame::after {
+  display: none;
+}
+
+.dms-overview-frame:hover::before,
+.dms-overview-frame[data-picked]::before {
+  inset: calc(var(--dms-line) * -2);
+  border-width: calc(var(--dms-line) * 2);
+  border-color: var(--ui-primary);
 }
 
 .dms-overview-frame[data-linked] {
@@ -402,9 +419,16 @@ function onPointerDown(event: PointerEvent): void {
   outline-offset: calc(var(--dms-line) * 4);
 }
 
-.dms-overview-frame:focus-visible {
-  box-shadow:
-    0 0 0 calc(var(--dms-line) * 4) var(--ui-bg-muted),
-    0 0 0 calc(var(--dms-line) * 6) var(--ui-primary);
+.dms-overview-frame:focus-visible::before {
+  inset: calc(var(--dms-line) * -4);
+  border-width: calc(var(--dms-line) * 4);
+  border-color: var(--ui-bg-muted);
+}
+
+.dms-overview-frame:focus-visible::after {
+  display: block;
+  inset: calc(var(--dms-line) * -6);
+  border-width: calc(var(--dms-line) * 2);
+  border-color: var(--ui-primary);
 }
 </style>

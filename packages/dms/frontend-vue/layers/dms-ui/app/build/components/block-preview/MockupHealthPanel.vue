@@ -117,9 +117,7 @@ function message(finding: HealthFinding): string {
             :class="SEVERITY_CLASS[finding.severity]"
           />
           <div class="min-w-0 flex-1">
-            <p
-              class="text-dimmed text-[11px] font-medium tracking-wide uppercase"
-            >
+            <p class="text-dimmed text-2xs font-medium tracking-wide uppercase">
               {{ kindLabel(finding) }}
             </p>
             <p class="text-default mt-0.5 text-sm break-words">

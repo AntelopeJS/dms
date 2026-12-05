@@ -4,7 +4,7 @@ export const DOT_GRID = Object.freeze({
   gap: 24,
   /** Diameter of a dot, in px at zoom 1. */
   size: 1.2,
-  color: "rgba(127, 140, 170, 0.25)",
+  color: "color-mix(in srgb, var(--ui-text-dimmed) 35%, transparent)",
 });
 
 /** Where a canvas looks: screen = `x` + world × `zoom`, as Vue Flow's viewport and the Overview's camera both measure it. */
@@ -17,9 +17,7 @@ export interface DotGridView {
 const FLAT_VIEW: DotGridView = { x: 0, y: 0, zoom: 1 };
 
 const radius = DOT_GRID.size / 2;
-const TILE = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${DOT_GRID.gap}" height="${DOT_GRID.gap}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="${DOT_GRID.color}"/></svg>`,
-)}")`;
+const DOT_EDGE_PX = 0.75;
 
 /**
  * The CSS background that draws {@link DOT_GRID} on a surface seen through
@@ -29,8 +27,9 @@ const TILE = `url("data:image/svg+xml,${encodeURIComponent(
 export function dotGridStyle(view: DotGridView = FLAT_VIEW) {
   const step = DOT_GRID.gap * view.zoom;
   const shift = 1 + step / 2;
+  const dotRadius = radius * view.zoom;
   return {
-    backgroundImage: TILE,
+    backgroundImage: `radial-gradient(circle at ${dotRadius}px ${dotRadius}px, ${DOT_GRID.color} ${dotRadius}px, transparent ${dotRadius + DOT_EDGE_PX}px)`,
     backgroundSize: `${step}px ${step}px`,
     backgroundPosition: `${view.x - shift}px ${view.y - shift}px`,
   };

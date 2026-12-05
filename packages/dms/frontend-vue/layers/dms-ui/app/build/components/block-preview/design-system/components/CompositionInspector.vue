@@ -121,7 +121,7 @@ async function restore(seq: number): Promise<void> {
             </span>
             <span
               v-if="row.fallback"
-              class="text-muted min-w-0 truncate font-mono text-[11px]"
+              class="text-muted text-2xs min-w-0 truncate font-mono"
               :title="row.fallback"
             >
               = {{ row.fallback }}
@@ -142,7 +142,7 @@ async function restore(seq: number): Promise<void> {
         <li
           v-for="atom in composition.atoms"
           :key="atom"
-          class="bg-elevated text-toned rounded px-1.5 py-0.5 font-mono text-[11px]"
+          class="bg-elevated text-toned text-2xs rounded px-1.5 py-0.5 font-mono"
         >
           {{ atom }}
         </li>
@@ -153,11 +153,10 @@ async function restore(seq: number): Promise<void> {
       <h3 class="text-highlighted text-xs font-semibold">
         {{ t(`${K}.composition_used`, { count: used }, used) }}
       </h3>
-      <button
+      <DmsRowButton
         v-for="place in places"
         :key="`${place.page}${place.pointer}`"
-        type="button"
-        class="hover:bg-elevated focus-visible:bg-elevated group/usage -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-start outline-none"
+        class="focus-visible:bg-elevated group/usage -mx-2 w-auto rounded-lg px-2 py-1.5"
         data-dms-composition-inspector-go-to
         @click="emit('goTo', place)"
       >
@@ -168,7 +167,7 @@ async function restore(seq: number): Promise<void> {
           </span>
           <span
             v-if="place.builtBy"
-            class="text-muted truncate font-mono text-[11px]"
+            class="text-muted text-2xs truncate font-mono"
           >
             {{ t(`${K}.composition_built_by`, { component: place.builtBy }) }}
           </span>
@@ -179,7 +178,7 @@ async function restore(seq: number): Promise<void> {
           {{ t(`${K}.go_to`) }}
           <UIcon name="i-ph-arrow-right" class="size-3.5" />
         </span>
-      </button>
+      </DmsRowButton>
     </section>
 
     <section
@@ -210,7 +209,7 @@ async function restore(seq: number): Promise<void> {
         {{ t(`${K}.composition_on_pages`) }}
       </h3>
       <code
-        class="bg-elevated text-toned rounded-lg px-2 py-1.5 font-mono text-[11px] break-all"
+        class="bg-elevated text-toned text-2xs rounded-lg px-2 py-1.5 font-mono break-all"
       >
         {{ compositionInstance(composition.name) }}
       </code>
@@ -245,7 +244,7 @@ async function restore(seq: number): Promise<void> {
           <span class="text-highlighted truncate text-xs">
             {{ version.summary }}
           </span>
-          <span class="text-muted text-[11px]">
+          <span class="text-muted text-2xs">
             {{ formatter.format(new Date(version.at)) }}
           </span>
         </span>

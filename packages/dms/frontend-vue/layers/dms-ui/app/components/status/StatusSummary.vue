@@ -111,7 +111,7 @@ const cardStyle = computed(() => ({
 <template>
   <DmsCardPanel
     :padded="false"
-    class="px-4 py-[22px] sm:px-[26px]"
+    class="px-4 py-5.5 sm:px-6.5"
     :style="cardStyle"
   >
     <div
@@ -120,11 +120,11 @@ const cardStyle = computed(() => ({
       <div class="flex shrink-0 items-center gap-4">
         <div
           :class="tone.text"
-          class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]"
+          class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) ring-6 ring-(--dms-status-tint)/50"
         >
           <UIcon :name="resolvedIcon" class="size-[30px]" :aria-hidden="true" />
           <span
-            class="absolute top-[3px] right-[3px] size-[11px] rounded-full shadow-[0_0_12px_currentColor] ring-[2.5px] ring-(--ui-bg)"
+            class="shadow-glow absolute top-[3px] right-[3px] size-[11px] rounded-full ring-[2.5px] ring-(--ui-bg)"
             :class="tone.dot"
             aria-hidden="true"
           >
@@ -139,7 +139,7 @@ const cardStyle = computed(() => ({
           <DmsEyebrowLabel v-if="statusLabel" :label="statusLabel" />
           <p
             :class="VALUE_TONE[status]"
-            class="mt-1.5 text-3xl leading-none font-semibold tracking-[-0.035em]"
+            class="mt-1.5 text-3xl leading-none font-semibold tracking-tight"
           >
             {{ statusValue }}
           </p>
@@ -165,13 +165,13 @@ const cardStyle = computed(() => ({
           :class="index > 0 && 'sm:border-muted sm:-ml-6 sm:border-l sm:pl-6'"
         >
           <p
-            class="text-dimmed text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed text-3xs font-mono font-semibold tracking-widest uppercase"
           >
             {{ m.label }}
           </p>
           <p
             :class="METRIC_TONE[m.tone || 'default']"
-            class="mt-[7px] font-mono text-xl leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums"
+            class="mt-1.75 font-mono text-xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums"
           >
             {{ m.value }}
             <span
@@ -192,7 +192,7 @@ const cardStyle = computed(() => ({
         class="border-muted grid basis-full gap-2 border-t pt-4"
       >
         <div
-          class="grid h-[26px] gap-[3px]"
+          class="grid h-[26px] gap-0.75"
           :style="{ gridTemplateColumns: `repeat(${history.length}, 1fr)` }"
         >
           <span

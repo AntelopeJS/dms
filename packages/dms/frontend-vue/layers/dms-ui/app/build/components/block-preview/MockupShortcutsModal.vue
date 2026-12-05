@@ -43,7 +43,7 @@ const canvasGroups = [
           :data-dms-mockup-shortcut-group="group"
         >
           <h3
-            class="text-dimmed text-[11px] font-semibold tracking-wider uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
           >
             {{ t(`dms.mockup.shortcut_group_${group}`) }}
           </h3>
@@ -78,7 +78,7 @@ const canvasGroups = [
           :data-dms-components-keys="group"
         >
           <h3
-            class="text-dimmed text-[11px] font-semibold tracking-wider uppercase"
+            class="text-dimmed text-2xs font-semibold tracking-wider uppercase"
           >
             {{ t(`dms.mockup.shortcut_group_${group}`) }}
           </h3>

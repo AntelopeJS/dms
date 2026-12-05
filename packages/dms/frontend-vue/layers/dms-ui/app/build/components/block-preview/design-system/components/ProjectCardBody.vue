@@ -41,15 +41,17 @@ const K = "dms.mockup.design_system";
           </p>
           <p class="text-muted truncate text-xs">{{ sketch.pageTitle }}</p>
         </div>
-        <button
-          type="button"
-          class="text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs outline-none focus-visible:ring-2"
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          class="text-muted hover:text-highlighted h-auto shrink-0 gap-1 rounded-md px-2 py-1 font-normal"
           data-dms-design-to-create-go-to
           @click.stop="project.goTo(sketch)"
         >
           {{ t(`${K}.go_to`) }}
           <UIcon name="i-ph-arrow-right" class="size-3.5" />
-        </button>
+        </UButton>
       </li>
     </ul>
     <p class="text-muted text-xs leading-relaxed">

@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<RowHeaderProps>(), {
   heading: undefined,
   positionLabel: undefined,
   navigation: undefined,
-  headingClass: "text-sm leading-tight font-semibold tracking-[-0.015em]",
+  headingClass: "text-sm leading-tight font-semibold tracking-tight",
   headingBreakAfter: undefined,
   subtitle: undefined,
   subtitleClass: undefined,

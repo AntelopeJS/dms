@@ -59,7 +59,7 @@ const NEXT_ACTIONS: NextAction[] = [
   },
 ];
 
-const ACTION_CLASS = `${TILE_ROW_INTERACTIVE_CLASS} w-full py-[11px] text-start text-[13px]`;
+const ACTION_CLASS = `${TILE_ROW_INTERACTIVE_CLASS} w-full py-2.75 text-start text-md`;
 
 const EXTERNAL_LINK_ATTRIBUTES = {
   target: "_blank",
@@ -125,7 +125,7 @@ async function open(destination?: string) {
   >
     <template #eyebrow>
       <div
-        class="bg-success/10 text-success mb-4 grid size-[52px] place-items-center rounded-full shadow-[0_0_0_8px_color-mix(in_srgb,var(--ui-success)_6%,transparent)]"
+        class="bg-success/10 text-success ring-success/6 mb-4 grid size-[52px] place-items-center rounded-full ring-8"
       >
         <UIcon name="i-ph-check-bold" class="size-[26px]" />
       </div>
@@ -144,7 +144,7 @@ async function open(destination?: string) {
       </i18n-t>
     </template>
 
-    <ul class="mt-[22px] grid gap-2">
+    <ul class="mt-5.5 grid gap-2">
       <li v-for="action in NEXT_ACTIONS" :key="action.id">
         <component
           :is="action.isExternal ? 'a' : 'button'"
@@ -181,11 +181,11 @@ async function open(destination?: string) {
       trailing-icon="i-ph-arrow-right"
       :ui="{ trailingIcon: 'ms-0' }"
       size="lg"
-      class="mt-[22px] justify-center"
+      class="mt-5.5 justify-center"
       block
       @click="open()"
     />
 
-    <DmsKeyValueList class="mt-[18px]" :items="recapItems" />
+    <DmsKeyValueList class="mt-4.5" :items="recapItems" />
   </StageCard>
 </template>

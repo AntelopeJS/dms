@@ -12,6 +12,7 @@ import {
   type App,
 } from "vue";
 import ErrorPage from "../layers/dms-layout/app/error.vue";
+import { UButton } from "./helpers/mockup-ui-stubs";
 import {
   PAGE_FILL_HEIGHT_CLASSES,
   providePageFillHeight,
@@ -78,7 +79,7 @@ function mountError(statusCode: number, message = TECHNICAL_MESSAGE) {
   app.component("DmsCardPanel", Passthrough);
   app.component("Icon", Passthrough);
   app.component("UIcon", Passthrough);
-  app.component("UButton", Passthrough);
+  app.component("UButton", UButton);
   app.mount(host);
   return host.textContent ?? "";
 }

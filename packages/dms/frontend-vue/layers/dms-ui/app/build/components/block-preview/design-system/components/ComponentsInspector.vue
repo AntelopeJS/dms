@@ -240,13 +240,13 @@ function titleOf(entry: ComponentCard): string {
         <p class="text-muted truncate text-xs">
           <template v-if="composition">
             {{ t(`${K}.composition_level`) }} ·
-            <span class="font-mono text-[11px]">
+            <span class="text-2xs font-mono">
               design/components/{{ composition.name }}.json
             </span>
           </template>
           <template v-else-if="card">
             {{ t(`${K}.level_${card.lane}`) }} ·
-            <span class="font-mono text-[11px]">{{ card.source }}</span>
+            <span class="text-2xs font-mono">{{ card.source }}</span>
           </template>
           <template v-else>{{ t(`${K}.canvas_label`) }}</template>
         </p>

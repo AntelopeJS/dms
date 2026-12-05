@@ -24,11 +24,13 @@ const kind = computed(() => target.value && linkKind(target.value));
 
 <template>
   <DmsLink v-if="kind === 'internal'" :to="target"><slot /></DmsLink>
-  <a
+  <ULink
     v-else
-    :href="target"
+    raw
+    external
+    :to="target"
     v-bind="kind === 'external' ? EXTERNAL_LINK_ATTRIBUTES : {}"
   >
     <slot />
-  </a>
+  </ULink>
 </template>

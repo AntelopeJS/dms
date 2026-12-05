@@ -41,11 +41,10 @@ const rows = computed(() =>
   <section class="flex flex-col gap-1.5" data-dms-component-links-list>
     <h3 class="text-muted text-xs font-medium">{{ title }}</h3>
     <div class="-mx-2 flex flex-col">
-      <button
+      <DmsRowButton
         v-for="{ card, reach } in rows"
         :key="card.id"
-        type="button"
-        class="hover:bg-elevated focus-visible:bg-elevated group/link flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-start outline-none"
+        class="focus-visible:bg-elevated group/link w-auto gap-2.5 rounded-lg px-2 py-1.5"
         :data-dms-component-link-to="card.id"
         @click="emit('go', card.id)"
         @pointerenter="emit('hover', card.id)"
@@ -63,7 +62,7 @@ const rows = computed(() =>
           <span class="text-highlighted truncate text-xs font-medium">
             {{ t(`${K}.card_${card.id}`) }}
           </span>
-          <span class="text-muted truncate text-[11px]">
+          <span class="text-muted text-2xs truncate">
             {{ t(`${K}.level_${card.lane}`) }}
             <template v-if="reach">
               · {{ t(`${K}.tuner.reach_${reach}`) }}
@@ -80,7 +79,7 @@ const rows = computed(() =>
           name="i-ph-arrow-right"
           class="text-dimmed group-hover/link:text-highlighted size-3.5 shrink-0"
         />
-      </button>
+      </DmsRowButton>
     </div>
   </section>
 </template>

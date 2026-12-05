@@ -29,9 +29,10 @@ const GAPS: Record<DensityChoice, string> = {
   comfortable: "6px",
 };
 const CHOICE_CLASS =
-  "focus-visible:ring-primary flex flex-col items-center gap-1.5 rounded-md py-2 text-[11px] outline-none ring-1 focus-visible:ring-2 hover:bg-elevated disabled:opacity-50";
-const PICKED = "bg-elevated ring-highlighted text-highlighted font-medium";
-const IDLE = "ring-default text-muted";
+  "h-auto flex-col items-center gap-1.5 rounded-md py-2 text-2xs font-normal ring-1 ring-inset";
+const PICKED =
+  "bg-elevated ring-highlighted text-highlighted font-medium hover:bg-elevated";
+const IDLE = "ring-default text-muted hover:bg-elevated";
 </script>
 
 <template>
@@ -41,10 +42,11 @@ const IDLE = "ring-default text-muted";
         {{ t("dms.mockup.design_system.radius") }}
       </h3>
       <div class="grid grid-cols-4 gap-1.5">
-        <button
+        <UButton
           v-for="choice in RADIUS_CHOICES"
           :key="choice"
-          type="button"
+          color="neutral"
+          variant="ghost"
           :class="[CHOICE_CLASS, choice === radius ? PICKED : IDLE]"
           :aria-pressed="choice === radius"
           :disabled="disabled"
@@ -57,7 +59,7 @@ const IDLE = "ring-default text-muted";
             aria-hidden="true"
           />
           {{ t(`dms.mockup.design_system.radius_${choice}`) }}
-        </button>
+        </UButton>
       </div>
     </div>
     <div role="group" :aria-label="t('dms.mockup.design_system.density')">
@@ -65,10 +67,11 @@ const IDLE = "ring-default text-muted";
         {{ t("dms.mockup.design_system.density") }}
       </h3>
       <div class="grid grid-cols-3 gap-1.5">
-        <button
+        <UButton
           v-for="choice in DENSITY_CHOICES"
           :key="choice"
-          type="button"
+          color="neutral"
+          variant="ghost"
           :class="[CHOICE_CLASS, choice === density ? PICKED : IDLE]"
           :aria-pressed="choice === density"
           :disabled="disabled"
@@ -87,7 +90,7 @@ const IDLE = "ring-default text-muted";
             />
           </span>
           {{ t(`dms.mockup.design_system.density_${choice}`) }}
-        </button>
+        </UButton>
       </div>
     </div>
   </div>

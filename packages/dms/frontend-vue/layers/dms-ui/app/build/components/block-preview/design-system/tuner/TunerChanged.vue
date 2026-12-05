@@ -18,9 +18,10 @@ const K = "dms.mockup.design_system.tuner";
     :content="{ 'data-dms-chrome': '' }"
     :text="t(`${K}.reset_one`, { name: props.label })"
   >
-    <button
-      type="button"
-      class="group/changed focus-visible:ring-primary relative z-10 inline-flex size-4 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+    <UButton
+      color="neutral"
+      variant="ghost"
+      class="group/changed relative z-10 size-4 shrink-0 justify-center rounded-full p-0 hover:bg-transparent active:scale-100"
       :aria-label="t(`${K}.reset_one`, { name: props.label })"
       data-dms-tuner-changed
       @pointerdown.stop
@@ -33,6 +34,6 @@ const K = "dms.mockup.design_system.tuner";
         name="i-ph-arrow-counter-clockwise"
         class="text-primary hidden size-3.5 group-hover/changed:block group-focus-visible/changed:block"
       />
-    </button>
+    </UButton>
   </UTooltip>
 </template>

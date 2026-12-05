@@ -542,9 +542,7 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
       @error="onValidationError"
     >
       <header v-if="props.title" :class="surfaceClasses.head">
-        <h2
-          class="text-highlighted text-lg/tight font-semibold tracking-[-0.02em]"
-        >
+        <h2 class="text-highlighted text-lg/tight font-semibold tracking-tight">
           {{ processI18n(props.title) }}
         </h2>
         <p v-if="props.description" class="text-muted text-md mt-0.5">

@@ -18,7 +18,7 @@ const CARD_FRAME = {
  */
 export const DMS_CARD = tv(CARD_FRAME);
 
-const CARD_BODY_PADDING = "p-[18px] sm:p-5";
+const CARD_BODY_PADDING = "p-4.5 sm:p-5";
 
 /** `DmsCardPanel`: the card with its head, its body and a muted foot. */
 export const CARD_PANEL = tv({
@@ -26,7 +26,7 @@ export const CARD_PANEL = tv({
   slots: {
     ...CARD_FRAME.slots,
     header:
-      "border-default @container flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b py-2 ps-[18px] pe-4",
+      "border-default @container flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b py-2 ps-4.5 pe-4",
     body: "min-w-0 flex-1",
     footer:
       "border-default flex items-center gap-2 border-t bg-(--dms-bg-muted) px-4 py-2.5",

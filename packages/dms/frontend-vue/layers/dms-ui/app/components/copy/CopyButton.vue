@@ -18,12 +18,12 @@ const label = computed(() =>
 
 const theme = tv({
   slots: {
-    base: "inline-grid size-7 shrink-0 place-items-center rounded-md transition-colors",
+    base: "inline-grid size-7 shrink-0 place-items-center rounded-md p-0 transition-colors",
     leadingIcon: "size-[15px]",
   },
   variants: {
     copied: {
-      true: { base: "text-success bg-success/10" },
+      true: { base: "text-success bg-success/10 hover:bg-success/10" },
       false: { base: "text-muted hover:bg-elevated hover:text-highlighted" },
     },
   },
@@ -33,8 +33,9 @@ const ui = computed(() => copyButton({ copied: copied.value }));
 </script>
 
 <template>
-  <button
-    type="button"
+  <UButton
+    color="neutral"
+    variant="ghost"
     :title="label"
     :aria-label="label"
     :class="ui.base()"
@@ -46,5 +47,5 @@ const ui = computed(() => copyButton({ copied: copied.value }));
       :class="ui.leadingIcon()"
       :aria-hidden="true"
     />
-  </button>
+  </UButton>
 </template>

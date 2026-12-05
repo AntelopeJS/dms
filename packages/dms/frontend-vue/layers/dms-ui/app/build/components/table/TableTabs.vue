@@ -57,7 +57,7 @@ const activeId = defineModel<string>({ required: true });
 
 const theme = tv({
   slots: {
-    root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-[18px]",
+    root: "no-scrollbar flex gap-5 overflow-x-auto border-b border-default px-4.5",
     tab: "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 px-0.5 text-md transition-colors [&>svg]:size-3.5",
     label: "",
     count: "bg-elevated text-2xs font-semibold tabular-nums text-dimmed",
@@ -133,10 +133,10 @@ useResizeObserver(navRef, syncFades);
 onMounted(syncFades);
 const fadeStyle = computed(() => {
   if (!fadeStart.value && !fadeEnd.value) return undefined;
-  const start = fadeStart.value ? "transparent" : "#000";
-  const end = fadeEnd.value ? "transparent" : "#000";
+  const start = fadeStart.value ? "transparent" : "var(--ui-bg)";
+  const end = fadeEnd.value ? "transparent" : "var(--ui-bg)";
   return {
-    maskImage: `linear-gradient(to right, ${start}, #000 ${FADE_EDGE}, #000 calc(100% - ${FADE_EDGE}), ${end})`,
+    maskImage: `linear-gradient(to right, ${start}, var(--ui-bg) ${FADE_EDGE}, var(--ui-bg) calc(100% - ${FADE_EDGE}), ${end})`,
   };
 });
 

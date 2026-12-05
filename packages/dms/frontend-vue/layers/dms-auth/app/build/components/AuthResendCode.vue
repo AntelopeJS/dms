@@ -38,14 +38,16 @@ const countdown = computed(() => {
       {{ $t("page.auth.code.resend_in") }}
       <span class="font-mono tabular-nums">{{ countdown }}</span>
     </span>
-    <button
+    <UButton
       v-else
       type="button"
-      :class="AUTH_LINK_CLASS"
+      color="primary"
+      variant="link"
+      :class="[AUTH_LINK_CLASS, 'hover:text-primary active:text-primary']"
       :disabled="props.disabled"
       @click="emit('resend')"
     >
       {{ $t("page.auth.code.resend") }}
-    </button>
+    </UButton>
   </p>
 </template>

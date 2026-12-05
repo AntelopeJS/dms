@@ -30,14 +30,16 @@ const pages = computed(
 </script>
 
 <template>
-  <details class="group/places" data-dms-component-places>
-    <summary
-      class="text-toned hover:text-highlighted flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium [&::-webkit-details-marker]:hidden"
+  <UCollapsible class="group/places" data-dms-component-places>
+    <UButton
+      color="neutral"
+      variant="ghost"
+      class="text-toned hover:text-highlighted h-auto gap-1.5 p-0 text-xs font-medium hover:bg-transparent active:scale-100"
       data-dms-component-places-summary
     >
       <UIcon
         name="i-ph-caret-right"
-        class="size-3.5 transition-transform group-open/places:rotate-90"
+        class="size-3.5 transition-transform group-data-[state=open]/places:rotate-90"
       />
       {{ t(`${K}.tuner.used_in`) }}
       <span class="text-muted font-normal">
@@ -46,46 +48,47 @@ const pages = computed(
           · {{ t(`${K}.in_code`, { count: lines.length }, lines.length) }}
         </template>
       </span>
-    </summary>
-    <div class="-mx-2 flex flex-col pt-1.5">
-      <button
-        v-for="(usage, index) in places"
-        :key="`${usage.page}${usage.pointer ?? ''}${index}`"
-        type="button"
-        class="hover:bg-elevated focus-visible:bg-elevated group/usage flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-start outline-none"
-        data-dms-component-go-to
-        @click="emit('goTo', usage)"
-      >
-        <UIcon name="i-ph-browser" class="text-muted size-4 shrink-0" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-highlighted truncate text-xs">
-            {{ usage.pageTitle }}
-          </span>
-          <span class="text-muted truncate font-mono text-[11px]">
-            {{ usage.blockType ?? t(`${K}.page_header`) }}
-          </span>
-        </span>
-        <span
-          class="text-muted group-hover/usage:text-highlighted flex shrink-0 items-center gap-1 text-xs"
+    </UButton>
+    <template #content>
+      <div class="-mx-2 flex flex-col pt-1.5">
+        <DmsRowButton
+          v-for="(usage, index) in places"
+          :key="`${usage.page}${usage.pointer ?? ''}${index}`"
+          class="focus-visible:bg-elevated group/usage rounded-lg px-2 py-1.5"
+          data-dms-component-go-to
+          @click="emit('goTo', usage)"
         >
-          {{ t(`${K}.go_to`) }}
-          <UIcon name="i-ph-arrow-right" class="size-3.5" />
-        </span>
-      </button>
-      <div
-        v-for="usage in lines"
-        :key="`${usage.file}:${usage.line}`"
-        class="flex items-center gap-3 px-2 py-1.5"
-        data-dms-component-code-line
-      >
-        <UIcon name="i-ph-file-code" class="text-muted size-4 shrink-0" />
-        <span
-          class="text-toned min-w-0 flex-1 truncate font-mono text-[11px]"
-          :title="`${usage.file}:${usage.line}`"
+          <UIcon name="i-ph-browser" class="text-muted size-4 shrink-0" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="text-highlighted truncate text-xs">
+              {{ usage.pageTitle }}
+            </span>
+            <span class="text-muted text-2xs truncate font-mono">
+              {{ usage.blockType ?? t(`${K}.page_header`) }}
+            </span>
+          </span>
+          <span
+            class="text-muted group-hover/usage:text-highlighted flex shrink-0 items-center gap-1 text-xs"
+          >
+            {{ t(`${K}.go_to`) }}
+            <UIcon name="i-ph-arrow-right" class="size-3.5" />
+          </span>
+        </DmsRowButton>
+        <div
+          v-for="usage in lines"
+          :key="`${usage.file}:${usage.line}`"
+          class="flex items-center gap-3 px-2 py-1.5"
+          data-dms-component-code-line
         >
-          {{ usage.file }}:{{ usage.line }}
-        </span>
+          <UIcon name="i-ph-file-code" class="text-muted size-4 shrink-0" />
+          <span
+            class="text-toned text-2xs min-w-0 flex-1 truncate font-mono"
+            :title="`${usage.file}:${usage.line}`"
+          >
+            {{ usage.file }}:{{ usage.line }}
+          </span>
+        </div>
       </div>
-    </div>
-  </details>
+    </template>
+  </UCollapsible>
 </template>

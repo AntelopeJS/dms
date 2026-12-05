@@ -68,14 +68,14 @@ function blur(): void {
 
 onBeforeUnmount(blur);
 
-function input(event: Event): void {
-  if (!(event.target instanceof HTMLInputElement)) return;
-  emit("change", Number(event.target.value));
+function input(next: number | number[] | undefined): void {
+  const value = Array.isArray(next) ? next[0] : next;
+  if (value !== undefined) emit("change", value);
 }
 </script>
 
 <template>
-  <label
+  <div
     class="bg-elevated/60 ring-default focus-within:ring-primary relative flex h-9 items-center overflow-hidden rounded-lg ring-1 focus-within:ring-2"
     data-dms-tuner-step
   >
@@ -94,19 +94,18 @@ function input(event: Event): void {
     >
       {{ readout }}
     </span>
-    <input
-      class="absolute inset-0 cursor-ew-resize opacity-0"
-      type="range"
-      min="0"
+    <USlider
+      :ui="{ root: 'absolute inset-0 cursor-ew-resize opacity-0' }"
+      :min="0"
       :max="count - 1"
-      step="1"
-      :value="index"
+      :step="1"
+      :model-value="index"
       :aria-label="label"
       :aria-valuetext="readout"
       @pointerdown="press"
       @keydown="key"
-      @blur="blur"
-      @input="input"
+      @focusout="blur"
+      @update:model-value="input"
     />
-  </label>
+  </div>
 </template>

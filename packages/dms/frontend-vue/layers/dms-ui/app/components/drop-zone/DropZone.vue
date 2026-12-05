@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { type Slot, computed, ref } from "vue";
+import {
+  type HTMLAttributes,
+  type Slot,
+  computed,
+  normalizeClass,
+  ref,
+} from "vue";
 import { tv } from "tailwind-variants";
 import { atomTheme } from "../../build/atoms/themeOverride";
 import { fileMatchesAccept } from "../../build/utils/fileAccept";
@@ -11,6 +17,8 @@ interface DropZoneProps {
   multiple?: boolean;
   /** Ignores drops and the picker, and dims the zone. */
   disabled?: boolean;
+  /** Classes merged over the root's, a conflicting one replacing the root's own. */
+  class?: HTMLAttributes["class"];
 }
 
 interface DropZoneSlots {
@@ -22,6 +30,7 @@ const props = withDefaults(defineProps<DropZoneProps>(), {
   accept: undefined,
   multiple: false,
   disabled: false,
+  class: undefined,
 });
 const emit = defineEmits<{
   /** The files chosen in the picker, or dropped and matching `accept`. */
@@ -93,7 +102,7 @@ function onPick() {
 
 <template>
   <label
-    :class="ui.root()"
+    :class="ui.root({ class: normalizeClass(props.class) })"
     data-dms-atom="dropZone"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent

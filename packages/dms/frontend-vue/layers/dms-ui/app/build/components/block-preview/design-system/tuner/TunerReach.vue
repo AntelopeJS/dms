@@ -101,16 +101,17 @@ function leaveFocus(event: FocusEvent): void {
         role="radiogroup"
         :aria-label="t(`${K}.apply_to`)"
       >
-        <button
+        <UButton
           v-for="(entry, index) in rungs"
           :key="entry.id"
-          type="button"
+          color="neutral"
+          variant="ghost"
           role="radio"
-          class="focus-visible:ring-primary flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
+          class="h-auto min-w-0 flex-auto justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-normal whitespace-nowrap active:scale-100"
           :class="
             index === rung
-              ? 'bg-default text-highlighted ring-default font-medium shadow-sm ring-1'
-              : 'text-muted hover:text-default'
+              ? 'bg-default text-highlighted ring-default hover:bg-default font-medium shadow-sm ring-1'
+              : 'text-muted hover:text-default hover:bg-transparent'
           "
           :aria-checked="index === rung"
           :data-dms-tuner-rung="entry.id"
@@ -125,7 +126,7 @@ function leaveFocus(event: FocusEvent): void {
             aria-hidden="true"
           />
           <span class="truncate">{{ entry.short }}</span>
-        </button>
+        </UButton>
       </div>
       <div v-if="shown" class="flex min-h-6 items-center gap-2">
         <p
@@ -140,16 +141,18 @@ function leaveFocus(event: FocusEvent): void {
           :content="{ 'data-dms-chrome': '' }"
           :text="t(`${K}.offscreen_hint`)"
         >
-          <button
-            type="button"
-            class="bg-primary/10 text-primary hover:bg-primary/15 focus-visible:ring-primary inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums outline-none focus-visible:ring-2"
+          <UButton
+            color="primary"
+            variant="soft"
+            size="xs"
+            icon="i-ph-arrows-out"
+            class="text-2xs shrink-0 rounded-full font-medium tabular-nums"
             :aria-label="`${t(`${K}.offscreen`, { count: offscreen })} · ${t(`${K}.offscreen_hint`)}`"
             data-dms-tuner-offscreen
             @click="fit"
           >
-            <UIcon name="i-ph-arrows-out" class="size-3.5" />
             {{ t(`${K}.offscreen`, { count: offscreen }) }}
-          </button>
+          </UButton>
         </UTooltip>
       </div>
     </template>

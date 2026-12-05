@@ -210,7 +210,7 @@ const openAcknowledge = () =>
       </ShowcaseDemo>
       <ShowcaseDemo label="Last result" wide>
         <p
-          class="border-default text-toned rounded-md border bg-(--dms-bg-muted) px-3 py-2 font-mono text-[12.5px]"
+          class="border-default text-toned rounded-md border bg-(--dms-bg-muted) px-3 py-2 font-mono text-xs"
         >
           {{ lastResult ?? "Open a dialog: its resolved value shows here." }}
           <template v-if="lastResult?.startsWith('Custom body')">

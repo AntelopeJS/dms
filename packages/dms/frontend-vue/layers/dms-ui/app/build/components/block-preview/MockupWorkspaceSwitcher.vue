@@ -51,29 +51,28 @@ function select(tenant: MockupTenant): void {
     v-bind="navigationAttribute"
     :content="popoverPlacement"
   >
-    <button
-      type="button"
-      class="border-default bg-elevated text-highlighted hover:border-accented relative flex items-center gap-2.5 rounded-md border text-left transition-colors duration-150"
-      :class="
-        collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-[9px]'
-      "
+    <DmsRowButton
+      :class="[
+        'border-default bg-elevated text-highlighted hover:border-accented relative gap-2.5 rounded-md border duration-150',
+        collapsed ? 'size-9 justify-center p-1' : 'px-2.5 py-2.25',
+      ]"
       :aria-label="t('dms.mockup.workspace_title')"
       data-dms-mockup-workspace-trigger
     >
       <span
-        class="from-primary-500 to-primary-600 inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br text-[13px] font-bold text-white"
+        class="from-primary-500 to-primary-600 text-md inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
       >
         {{ initialOf(current?.name ?? "") }}
       </span>
       <template v-if="!collapsed">
-        <span class="flex min-w-0 flex-1 flex-col leading-[1.25]">
+        <span class="flex min-w-0 flex-1 flex-col leading-tight">
           <span
-            class="text-primary font-mono text-[10px] tracking-[0.08em] uppercase"
+            class="text-primary text-3xs font-mono tracking-widest uppercase"
           >
             {{ current?.plan ?? t("dms.mockup.workspace_caption") }}
           </span>
           <span
-            class="text-highlighted truncate text-[13.5px] font-semibold tracking-[-0.01em]"
+            class="text-highlighted truncate text-sm font-semibold tracking-normal"
           >
             {{ current?.name ?? t("dms.mockup.workspace_none") }}
           </span>
@@ -83,7 +82,7 @@ function select(tenant: MockupTenant): void {
           class="text-dimmed ml-auto size-4 shrink-0"
         />
       </template>
-    </button>
+    </DmsRowButton>
 
     <template #content>
       <div
@@ -91,19 +90,18 @@ function select(tenant: MockupTenant): void {
         v-bind="navigationAttribute"
         data-dms-mockup-workspace-list
       >
-        <p class="text-dimmed px-2 pt-1 pb-0.5 text-[11px]">
+        <p class="text-dimmed text-2xs px-2 pt-1 pb-0.5">
           {{ t("dms.mockup.workspace_title") }}
         </p>
         <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
           <li v-for="tenant in workspace.tenants" :key="tenant.id">
-            <button
-              type="button"
-              class="hover:bg-elevated flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors"
-              :class="
+            <DmsRowButton
+              :class="[
+                'text-md gap-2.5 rounded-md px-2 py-1.5',
                 tenant.id === workspace.active
                   ? 'bg-primary/10'
-                  : 'bg-transparent'
-              "
+                  : 'bg-transparent',
+              ]"
               :aria-current="
                 tenant.id === workspace.active ? 'true' : undefined
               "
@@ -111,7 +109,7 @@ function select(tenant: MockupTenant): void {
               @click="select(tenant)"
             >
               <span
-                class="from-primary-500 to-primary-600 inline-flex size-[22px] shrink-0 items-center justify-center rounded-[5px] bg-linear-to-br text-[11px] font-bold text-white"
+                class="from-primary-500 to-primary-600 text-2xs inline-flex size-[22px] shrink-0 items-center justify-center rounded-sm bg-linear-to-br font-bold text-(--dms-accent-on-fill)"
                 aria-hidden="true"
               >
                 {{ initialOf(tenant.name) }}
@@ -120,10 +118,7 @@ function select(tenant: MockupTenant): void {
                 <span class="text-highlighted truncate font-medium">
                   {{ tenant.name }}
                 </span>
-                <span
-                  v-if="tenant.plan"
-                  class="text-muted truncate text-[11.5px]"
-                >
+                <span v-if="tenant.plan" class="text-muted truncate text-xs">
                   {{ tenant.plan }}
                 </span>
               </span>
@@ -133,7 +128,7 @@ function select(tenant: MockupTenant): void {
                 class="text-primary size-4 shrink-0"
                 :aria-label="t('dms.mockup.workspace_current')"
               />
-            </button>
+            </DmsRowButton>
           </li>
         </ul>
       </div>

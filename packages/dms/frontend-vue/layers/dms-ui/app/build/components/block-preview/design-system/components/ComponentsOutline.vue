@@ -329,7 +329,7 @@ function nudge(event: KeyboardEvent): void {
           >
             <span
               v-if="chip !== 'all'"
-              class="bg-primary text-inverted absolute -end-1 -top-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 tabular-nums"
+              class="bg-primary text-inverted text-3xs absolute -end-1 -top-1 min-w-4 rounded-full px-1 text-center leading-4 tabular-nums"
             >
               {{ counts[chip] }}
             </span>
@@ -413,11 +413,10 @@ function nudge(event: KeyboardEvent): void {
           role="none"
           data-dms-outline-branch
         >
-          <button
-            type="button"
+          <DmsRowButton
             role="treeitem"
             tabindex="-1"
-            class="bg-default text-muted hover:text-highlighted focus-visible:ring-primary sticky top-0 z-10 flex h-8 w-full items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
             :aria-expanded="isSectionOpen(tier.key)"
             aria-level="1"
             :data-dms-outline-forced="isSearching || undefined"
@@ -434,7 +433,7 @@ function nudge(event: KeyboardEvent): void {
             <span class="text-dimmed ms-auto font-normal tabular-nums">
               {{ tier.items.length }}
             </span>
-          </button>
+          </DmsRowButton>
           <ul v-if="isSectionOpen(tier.key)" role="group" class="mb-1">
             <OutlineRow
               v-for="item in tier.items"
@@ -452,11 +451,10 @@ function nudge(event: KeyboardEvent): void {
         </section>
 
         <section v-if="compositionCount" role="none" data-dms-outline-branch>
-          <button
-            type="button"
+          <DmsRowButton
             role="treeitem"
             tabindex="-1"
-            class="bg-default text-muted hover:text-highlighted focus-visible:ring-primary sticky top-0 z-10 flex h-8 w-full items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            class="bg-default text-muted hover:text-highlighted hover:bg-default sticky top-0 z-10 h-8 gap-1.5 rounded-md px-1.5 text-xs font-semibold"
             :aria-expanded="isSectionOpen(COMPOSITIONS)"
             aria-level="1"
             :data-dms-outline-forced="isSearching || undefined"
@@ -473,7 +471,7 @@ function nudge(event: KeyboardEvent): void {
             <span class="text-dimmed ms-auto font-normal tabular-nums">
               {{ compositionCount }}
             </span>
-          </button>
+          </DmsRowButton>
           <ul v-if="isSectionOpen(COMPOSITIONS)" role="group">
             <li
               v-for="group in groups"
@@ -481,11 +479,10 @@ function nudge(event: KeyboardEvent): void {
               role="none"
               data-dms-outline-branch
             >
-              <button
-                type="button"
+              <DmsRowButton
                 role="treeitem"
                 tabindex="-1"
-                class="text-toned hover:bg-elevated hover:text-highlighted focus-visible:ring-primary flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                class="text-toned hover:text-highlighted text-md h-8 gap-2 rounded-md px-2.5"
                 :aria-expanded="isGroupOpen(group.key, group.items.length)"
                 aria-level="2"
                 :data-dms-outline-forced="isGroupForced || undefined"
@@ -507,14 +504,14 @@ function nudge(event: KeyboardEvent): void {
                       : group.key
                   }}
                 </span>
-                <span class="text-dimmed shrink-0 text-[11px] tabular-nums">
+                <span class="text-dimmed text-2xs shrink-0 tabular-nums">
                   {{ group.items.length }}
                 </span>
-              </button>
+              </DmsRowButton>
               <ul
                 v-if="isGroupOpen(group.key, group.items.length)"
                 role="group"
-                class="border-default ms-[1.05rem] border-s ps-1"
+                class="border-default ms-4.25 border-s ps-1"
               >
                 <OutlineRow
                   v-for="item in group.items"

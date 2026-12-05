@@ -35,8 +35,13 @@ async function createToggle(
       h(LiveToggleBlock, { componentId: "live", pageId: "api.logs", ...props }),
   });
   toggle.component("UIcon", (_props, { attrs }) => h("i", attrs));
-  toggle.component("UButton", (buttonProps: { label?: string }, { attrs }) =>
-    h("button", { ...attrs, type: "button" }, buttonProps.label),
+  toggle.component(
+    "UButton",
+    (buttonProps: { label?: string }, { attrs, slots }) =>
+      h("button", { ...attrs, type: "button" }, [
+        buttonProps.label,
+        slots.default?.(),
+      ]),
   );
   toggle.mount(target);
   await nextTick();

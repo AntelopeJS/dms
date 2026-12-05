@@ -49,7 +49,9 @@ const role = computed(() => wide.value.color ?? "primary");
 const projectRoleColour = (value: string): string =>
   props.tuning.swatch(value) ?? "transparent";
 
-const ink = computed(() => props.tuning.ink(role.value) ?? "#ffffff");
+const ink = computed(
+  () => props.tuning.ink(role.value) ?? "var(--dms-accent-on-fill)",
+);
 const mix = (colour: string, percent: number): string =>
   `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 const readable = (colour: string): string =>
@@ -161,10 +163,11 @@ function reset(keys: readonly ("fill" | "color")[]): void {
           :content="{ 'data-dms-chrome': '' }"
           :text="item.label"
         >
-          <button
-            type="button"
+          <UButton
+            color="neutral"
+            variant="ghost"
             role="radio"
-            class="hover:bg-elevated focus-visible:outline-primary h-8 min-w-0 rounded-lg text-xs font-semibold outline-offset-2 transition-[background-color,outline-color] focus-visible:outline-2"
+            class="focus-visible:outline-primary h-8 min-w-0 justify-center rounded-lg px-0 text-xs outline-offset-2 transition-[background-color,outline-color] focus-visible:outline-2"
             :class="{
               'outline-2 outline-(--ui-text-highlighted)': item.value === fill,
             }"
@@ -175,7 +178,7 @@ function reset(keys: readonly ("fill" | "color")[]): void {
             @click="fill = item.value"
           >
             Aa
-          </button>
+          </UButton>
         </UTooltip>
       </div>
     </div>
@@ -201,10 +204,11 @@ function reset(keys: readonly ("fill" | "color")[]): void {
           :content="{ 'data-dms-chrome': '' }"
           :text="t(`${K}.value_${value}`)"
         >
-          <button
-            type="button"
+          <UButton
+            color="neutral"
+            variant="ghost"
             role="radio"
-            class="focus-visible:ring-primary size-6 rounded-full ring-offset-2 ring-offset-(--ui-bg) outline-none focus-visible:ring-2"
+            class="size-6 rounded-full p-0 ring-offset-2 ring-offset-(--ui-bg)"
             :class="value === role ? 'ring-2 ring-(--ui-text-highlighted)' : ''"
             :style="{ background: projectRoleColour(value) }"
             :aria-checked="value === role"

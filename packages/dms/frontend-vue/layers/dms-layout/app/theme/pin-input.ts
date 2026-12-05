@@ -45,6 +45,6 @@ export const pinInputTheme = {
     { fixed: false, size: "md", class: "md:text-lg" },
     { fixed: false, size: "lg", class: "md:text-xl" },
     { fixed: false, size: "xl", class: "md:text-xl" },
-    { size: "xl", class: { root: "gap-2 max-sm:gap-[5px]" } },
+    { size: "xl", class: { root: "gap-2 max-sm:gap-1.25" } },
   ],
 };

@@ -57,7 +57,7 @@ function isExpanded(node: RolePermissionNode): boolean {
         v-if="isExpanded(node)"
         :id="childrenElementId(node.id)"
         role="group"
-        class="border-default ms-[17px] border-s ps-1.5 @max-md/editor:ms-[9px] @max-md/editor:ps-0.5"
+        class="border-default ms-4.25 border-s ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
       >
         <RolePermissionBranch
           :nodes="node.children ?? []"

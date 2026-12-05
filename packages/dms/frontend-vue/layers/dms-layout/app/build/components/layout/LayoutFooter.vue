@@ -35,7 +35,7 @@ function isExternal(to: string): boolean {
 
 const theme = tv({
   slots: {
-    root: "border-default text-dimmed flex flex-wrap items-center gap-x-[18px] gap-y-1.5 border-t px-5 py-3 text-xs max-sm:justify-center",
+    root: "border-default text-dimmed flex flex-wrap items-center gap-x-4.5 gap-y-1.5 border-t px-5 py-3 text-xs max-sm:justify-center",
     link: "hover:text-highlighted transition-colors max-sm:relative max-sm:after:absolute max-sm:after:-inset-x-1 max-sm:after:-inset-y-1.5 max-sm:after:content-['']",
     star: "border-default text-muted hover:text-highlighted hover:border-accented hover:bg-elevated inline-flex h-6 items-center gap-1.5 rounded-md border px-2 font-medium transition-colors max-sm:h-8",
     githubIcon: "size-3.5",
@@ -61,22 +61,24 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
   <footer :class="ui.root()" v-bind="atomMarker({ layoutFooter: 'default' })">
     <span v-if="copyright">&copy; {{ copyright }}</span>
     <template v-for="link in links" :key="link.id">
-      <a
+      <ULink
         v-if="isExternal(link.to)"
+        raw
         :href="link.to"
         target="_blank"
         rel="noopener noreferrer"
         :class="ui.link()"
       >
         {{ t(link.label) }}
-      </a>
+      </ULink>
       <DmsLink v-else :to="link.to" :class="ui.link()">
         {{ t(link.label) }}
       </DmsLink>
     </template>
 
-    <a
+    <ULink
       v-if="showsGithubStar"
+      raw
       :href="GITHUB_REPOSITORY_URL"
       target="_blank"
       rel="noopener noreferrer"
@@ -91,7 +93,7 @@ async function onLocaleChange(code: Parameters<typeof changeLanguage>[0]) {
       />
       <UIcon name="i-ph-star" :class="ui.starIcon()" aria-hidden="true" />
       {{ t("empty_layout.footer.github_star") }}
-    </a>
+    </ULink>
 
     <USelect
       v-if="showsLocaleSwitcher"

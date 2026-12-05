@@ -29,6 +29,7 @@ import type { AtomUsage } from "../layers/dms-ui/app/entries/utils/mockupAtomUsa
 import type { MockupMode } from "../layers/dms-ui/app/entries/utils/mockupModes";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
+import { UCollapsible } from "./helpers/mockup-ui-stand-ins";
 
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
@@ -58,6 +59,7 @@ async function mount(
   app = createApp({ render });
   app.component("UButton", UButton);
   app.component("UIcon", UIcon);
+  app.component("UCollapsible", UCollapsible);
   app.component("UTextarea", UTextarea);
   if (provided) app.provide(...provided);
   app.mount(host);
@@ -109,9 +111,12 @@ describe("Used in", () => {
       h(ComponentPlaces, { usages: [PLACE, PLACE, LINE], onGoTo: goTo }),
     );
 
-    const summary = find("[data-dms-component-places-summary]").textContent;
+    const summaryButton = find("[data-dms-component-places-summary]");
+    const summary = summaryButton.textContent;
     expect(summary).toContain('used_pages {"count":1}');
     expect(summary).toContain('in_code {"count":1}');
+    summaryButton.click();
+    await nextTick();
     expect(host.querySelectorAll("[data-dms-component-go-to]")).toHaveLength(2);
     expect(find("[data-dms-component-code-line]").textContent).toContain(
       "frontend-vue/app/components/Card.vue:12",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFileDialog } from "@vueuse/core";
 import { TEXT_LINK_CLASS } from "#dms-ui/app/entries/utils/textLink";
 import {
   type AvatarFieldOptions,
@@ -79,7 +80,17 @@ watch(
 );
 const isUploading = ref(false);
 const isSaving = ref(false);
-const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
+const avatarDialog = useFileDialog({
+  accept: computed(
+    () =>
+      props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
+        ",",
+      ) || "image/*",
+  ),
+  multiple: false,
+  reset: true,
+});
+avatarDialog.onChange((files) => onFileChange(files?.[0]));
 
 const savedName = computed(() => saved.value.name ?? "");
 const isNameChanged = computed(() => name.value.trim() !== savedName.value);
@@ -108,14 +119,10 @@ function applyProfile(answer: ProfileResponse): void {
 }
 
 function pickFile(): void {
-  fileInput.value?.click();
+  avatarDialog.open();
 }
 
-async function onFileChange(event: Event): Promise<void> {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement)) return;
-  const file = input.files?.[0];
-  input.value = "";
+async function onFileChange(file: File | undefined): Promise<void> {
   if (!file) return;
   isUploading.value = true;
   fieldErrors.clear("avatar");
@@ -227,30 +234,16 @@ async function save(): Promise<void> {
               :message="fieldErrors.errors.avatar"
             />
           </div>
-          <input
-            ref="fileInput"
-            type="file"
-            class="hidden"
-            :accept="
-              props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
-                ',',
-              ) || 'image/*'
-            "
-            @change="onFileChange"
-          />
         </div>
       </DmsFieldRow>
 
       <DmsFieldRow
         layout="form"
+        label="$page.settings.profile.name"
+        :label-for="NAME_INPUT_ID"
         description="$page.settings.profile.name_description"
         required
       >
-        <template #label>
-          <label :for="NAME_INPUT_ID">
-            {{ t("page.settings.profile.name") }}
-          </label>
-        </template>
         <UInput
           :id="NAME_INPUT_ID"
           v-model="name"

@@ -243,11 +243,12 @@ function commitVision(): void {
         <section data-dms-design-neutral>
           <h3 :class="LABEL">{{ t(`${K}.role_neutral`) }}</h3>
           <div class="grid grid-cols-5 gap-1.5">
-            <button
+            <UButton
               v-for="palette in neutrals"
               :key="palette.name"
-              type="button"
-              class="hover:bg-elevated focus-visible:ring-primary flex flex-col items-center gap-1 rounded-md py-1.5 text-[11px] ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
+              color="neutral"
+              variant="ghost"
+              class="hover:bg-elevated focus-visible:ring-primary text-2xs flex h-auto flex-col items-center gap-1 rounded-md px-0 py-1.5 font-normal ring-1 outline-none focus-visible:ring-2 disabled:opacity-50"
               :class="
                 palette.name === snapshot?.colors.neutral
                   ? 'bg-elevated ring-highlighted text-highlighted font-medium'
@@ -270,7 +271,7 @@ function commitVision(): void {
                 />
               </span>
               {{ palette.name }}
-            </button>
+            </UButton>
           </div>
         </section>
         <section class="flex flex-col gap-1.5" data-dms-design-fonts>

@@ -93,9 +93,8 @@ const ui = computed(() => theme({ completion: completion.value }));
           class="size-[15px]"
         />
       </span>
-      <button
-        type="button"
-        class="min-w-0 cursor-pointer text-start"
+      <DmsRowButton
+        class="block w-auto hover:bg-transparent"
         :disabled="!hasRows"
         @click="emit('toggle-expanded')"
       >
@@ -120,7 +119,7 @@ const ui = computed(() => theme({ completion: completion.value }));
           compact
           class="mt-1"
         />
-      </button>
+      </DmsRowButton>
       <span :class="ui.count()">
         <span
           class="text-dimmed max-w-40 min-w-0 truncate font-medium opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 @max-xl/editor:hidden"
@@ -142,7 +141,7 @@ const ui = computed(() => theme({ completion: completion.value }));
       v-if="props.isExpanded && hasRows"
       :id="childrenId"
       role="group"
-      class="border-default ms-[19px] mt-0.5 mb-1.5 border-s ps-1.5 @max-md/editor:ms-[9px] @max-md/editor:ps-0.5"
+      class="border-default ms-4.75 mt-0.5 mb-1.5 border-s ps-1.5 @max-md/editor:ms-2.25 @max-md/editor:ps-0.5"
     >
       <slot />
     </div>

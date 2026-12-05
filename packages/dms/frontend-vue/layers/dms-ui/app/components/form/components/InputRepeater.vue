@@ -280,10 +280,11 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
       @dragover.prevent
       @drop.prevent="onDrop(index)"
     >
-      <button
+      <UButton
         v-if="props.sortable"
-        type="button"
-        class="text-dimmed hover:text-default grid h-8 cursor-grab place-items-center rounded-md"
+        color="neutral"
+        variant="ghost"
+        class="text-dimmed hover:text-default grid h-8 cursor-grab place-items-center rounded-md p-0 hover:bg-transparent"
         :draggable="!props.disabled"
         :disabled="props.disabled"
         :aria-label="t('dms.form.repeater.move', { row: index + 1 })"
@@ -292,7 +293,7 @@ const hasHeaders = computed(() => props.columns.some((column) => column.label));
         @keydown="onHandleKeydown($event, index)"
       >
         <UIcon name="i-ph-dots-six-vertical" class="size-4" />
-      </button>
+      </UButton>
       <div :class="STACKED_ROW_CLASSES.cells">
         <div
           v-for="(column, columnIndex) in props.columns"

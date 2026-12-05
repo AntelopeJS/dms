@@ -104,22 +104,22 @@ function key(event: KeyboardEvent): void {
     @keydown="key"
   >
     <span
-      class="text-dimmed pointer-events-none absolute start-2 top-1.5 text-[11px]"
+      class="text-dimmed text-2xs pointer-events-none absolute start-2 top-1.5"
     >
       {{ t(`${K}.pad_more_block`) }}
     </span>
     <span
-      class="text-dimmed pointer-events-none absolute end-2 top-1.5 text-[11px]"
+      class="text-dimmed text-2xs pointer-events-none absolute end-2 top-1.5"
     >
       {{ t(`${K}.pad_more_both`) }}
     </span>
     <span
-      class="text-dimmed pointer-events-none absolute start-2 bottom-1.5 text-[11px]"
+      class="text-dimmed text-2xs pointer-events-none absolute start-2 bottom-1.5"
     >
       {{ t(`${K}.pad_min`) }}
     </span>
     <span
-      class="text-dimmed pointer-events-none absolute end-2 bottom-1.5 text-[11px]"
+      class="text-dimmed text-2xs pointer-events-none absolute end-2 bottom-1.5"
     >
       {{ t(`${K}.pad_more_inline`) }}
     </span>

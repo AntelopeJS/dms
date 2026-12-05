@@ -10,7 +10,7 @@ import {
   resolveChartColors,
 } from "../layers/dms-ui/app/composables/chart/useChartTheme";
 
-const FALLBACK = "#7c3aed";
+const FALLBACK = "var(--ui-primary)";
 const LIGHT = "rgb(124, 58, 237)";
 const DARK = "rgb(167, 139, 250)";
 const TOKENS: ChartColorValue[] = [
@@ -125,7 +125,7 @@ function registerChartTokenTests() {
   it("keeps text and chart fallbacks independent for the same variable", () => {
     mockBrowser();
     computedColor = "transparent";
-    expect(readThemeMuted()).toBe("#6b7280");
+    expect(readThemeMuted()).toBe("var(--ui-text-muted)");
     expect(resolveChartColor("--ui-text-muted")).toBe(FALLBACK);
   });
 

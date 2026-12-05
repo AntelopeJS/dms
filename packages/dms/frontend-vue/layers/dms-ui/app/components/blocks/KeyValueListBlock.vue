@@ -103,7 +103,7 @@ const isEmpty = computed(
     resolvedItems.value.length === 0,
 );
 
-const listClass = computed(() => (props.card ? "px-[18px] py-2" : undefined));
+const listClass = computed(() => (props.card ? "px-4.5 py-2" : undefined));
 </script>
 
 <template>

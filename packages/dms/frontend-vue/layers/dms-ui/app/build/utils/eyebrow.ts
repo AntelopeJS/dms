@@ -4,7 +4,7 @@
  * head. Its colour is the caller's.
  */
 export const EYEBROW_CLASS =
-  "font-mono text-2xs font-semibold tracking-[0.12em] uppercase";
+  "font-mono text-2xs font-semibold tracking-widest uppercase";
 
 /** U+2060: no line break on either side, and no glyph to draw. */
 const WORD_JOINER = "⁠";

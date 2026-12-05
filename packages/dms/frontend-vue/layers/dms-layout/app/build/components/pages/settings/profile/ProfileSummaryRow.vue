@@ -55,7 +55,7 @@ const { t } = useI18n();
        there. Phones: the text keeps its place beside the icon, the button
        drops to a line of its own. -->
   <div
-    class="border-muted flex flex-wrap items-center gap-3.5 border-t px-[18px] py-3.5 first:border-t-0"
+    class="border-muted flex flex-wrap items-center gap-3.5 border-t px-4.5 py-3.5 first:border-t-0"
   >
     <USkeleton
       v-if="props.loading"

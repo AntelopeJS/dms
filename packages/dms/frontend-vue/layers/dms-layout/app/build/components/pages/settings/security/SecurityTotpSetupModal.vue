@@ -24,7 +24,7 @@ const CODE_LENGTH = 6;
 
 const STEP_NUMBER_CLASS =
   "grid size-6 place-items-center rounded-full border border-(--dms-accent-line) bg-(--dms-accent-tint) font-mono text-2xs font-semibold text-(--dms-accent)";
-const STEP_TITLE_CLASS = "text-highlighted mt-[3px] text-sm font-semibold";
+const STEP_TITLE_CLASS = "text-highlighted mt-0.75 text-sm font-semibold";
 const KEY_GROUP = /.{1,4}/g;
 
 const isOpen = defineModel<boolean>("open", { default: false });
@@ -80,11 +80,7 @@ function confirm(): void {
     :ui="{ content: 'max-w-2xl' }"
   >
     <template #body>
-      <form
-        v-if="props.setup"
-        class="grid gap-[18px]"
-        @submit.prevent="confirm"
-      >
+      <form v-if="props.setup" class="grid gap-4.5" @submit.prevent="confirm">
         <div class="grid grid-cols-[24px_minmax(0,1fr)] gap-3">
           <span :class="STEP_NUMBER_CLASS">1</span>
           <div>
@@ -115,7 +111,7 @@ function confirm(): void {
                 <!-- The key wraps between its groups rather than truncating:
                      it is typed by hand when the QR cannot be scanned. -->
                 <code
-                  class="text-highlighted border-accented flex min-h-8 items-center gap-1.5 rounded-md border bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-xs font-semibold tracking-[0.08em]"
+                  class="text-highlighted border-accented flex min-h-8 items-center gap-1.5 rounded-md border bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-xs font-semibold tracking-widest"
                 >
                   <span class="min-w-0 flex-1">{{ groupedKey }}</span>
                   <UButton

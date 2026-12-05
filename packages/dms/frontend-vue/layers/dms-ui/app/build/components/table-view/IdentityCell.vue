@@ -131,7 +131,7 @@ const SQUARE_FRAME = {
         <span class="truncate" :title="name">{{ name }}</span>
         <span
           v-if="isSelf && props.selfLabel"
-          class="text-dimmed text-3xs shrink-0 font-mono font-semibold tracking-[0.06em] uppercase"
+          class="text-dimmed text-3xs shrink-0 font-mono font-semibold tracking-wider uppercase"
         >
           {{ props.selfLabel }}
         </span>
