@@ -18,6 +18,7 @@ import { readDefinition } from "../../../utils/named-compositions";
 import type { BlockDraft } from "../../helpers/live-page";
 import { planEdited } from "../../helpers/mockup-apply";
 import { MOCKUP_SPEC_SCHEMA } from "../../helpers/mockup-spec-schema";
+import { recordProjectPath } from "../../../config";
 
 const DESK = mockupNameSchema.parse("desk");
 const BANNER = "loyalty-banner";
@@ -189,7 +190,6 @@ async function link(args: JsonValue) {
 }
 
 describe("[unit] mockup_link_component, in Safe mode", () => {
-  const cwd = process.cwd();
   let root = "";
   const specPath = () => join(root, "mockups", MOCKUP, "spec.json");
   const nodes = async () =>
@@ -210,11 +210,11 @@ describe("[unit] mockup_link_component, in Safe mode", () => {
       JSON.stringify({ tree: TREE }),
     );
     await writeFile(specPath(), JSON.stringify(SPEC));
-    process.chdir(root);
+    recordProjectPath(root);
   });
 
   afterEach(async () => {
-    process.chdir(cwd);
+    recordProjectPath(undefined);
     await rm(root, { recursive: true, force: true });
   });
 

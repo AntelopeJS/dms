@@ -401,6 +401,24 @@ export function resolveProjectRoot(): string {
   return process.cwd();
 }
 
+let projectPath: string | undefined;
+
+/**
+ * Records the AntelopeJS project folder, where the dashboard reads `design/`
+ * and `mockups/`, so the backend reads and writes the same folders;
+ * `undefined` clears it.
+ *
+ * @param folder `GetRuntimeInfo().projectPath`
+ */
+export function recordProjectPath(folder: string | undefined): void {
+  projectPath = folder;
+}
+
+/** The folder {@link recordProjectPath} recorded, or {@link resolveProjectRoot} before that. */
+export function resolveProjectPath(): string {
+  return projectPath ?? resolveProjectRoot();
+}
+
 /** Replaces the whole `builder` configuration; `undefined` clears it. */
 export function setBuilderConfig(config: BuilderConfig | undefined): void {
   globalConfig = { ...globalConfig, builder: config };

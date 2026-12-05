@@ -3,6 +3,7 @@ import { rename as fsRename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
+import { resolveProjectPath } from "../config";
 import type { MockupName } from "./model";
 
 /** The spec of a mockup, in its directory. */
@@ -20,9 +21,9 @@ export const CAPTURE_BASENAME = "capture";
 /** What the image of a mockup's first page shows, in its directory. */
 export const CAPTURE_RECORD_FILE = "capture.json";
 
-/** `mockups/` under the backend's working directory, the project root. */
+/** `mockups/` in the AntelopeJS project folder, where the dashboard reads it. */
 export function defaultMockupsDir(): string {
-  return join(process.cwd(), "mockups");
+  return join(resolveProjectPath(), "mockups");
 }
 
 /** The project a mockups directory belongs to: the directory that holds it. */

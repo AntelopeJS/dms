@@ -1,8 +1,6 @@
 import {
-  type Dirent,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   statSync,
@@ -255,24 +253,6 @@ function compileOutputs(
   };
 }
 
-/**
- * Every file of `design/` a watching build rebuilds on: linked folders are
- * not followed, and a folder it cannot read is skipped.
- */
-function designFiles(directory: string): string[] {
-  let entries: Dirent[];
-  try {
-    entries = readdirSync(directory, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  return entries.flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return designFiles(path);
-    return entry.isFile() ? [path] : [];
-  });
-}
-
 /** The folders of the `design/` folder of `projectRoot` the development server serves, by their real path. */
 function servedFolders(directory: string, projectRoot: string): string[] {
   const root = existsSync(directory)
@@ -379,8 +359,10 @@ function serveDesignFiles(
  *   `design/fonts/` whose real path stays in their folder, and no other file
  *   of `design/`.
  * - A watching build, such as the e-mail bundle the development dashboard
- *   renders, watches every file of `design/` and compiles it again when one
- *   changes.
+ *   renders, watches `design/`, one created after it started included, and
+ *   compiles it again when one of its files changes.
+ * - The development server keeps watching `design/` once it is deleted, so a
+ *   `design/` created again updates the outputs.
  * - On a change to a file of `design/`, the development server updates the
  *   outputs whose code changed and sends `dms:design-changed` with the file,
  *   before the updates themselves: a listener that reads the new values
@@ -458,6 +440,9 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
+      server.watcher.on("unlinkDir", (path) => {
+        if (normalizePath(path) === designPath) server.watcher.add(directory);
+      });
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
@@ -470,7 +455,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
         output !== undefined ||
         (path === STYLESHEET && !NOT_A_STYLESHEET.test(query));
       if (reads && building && watching) {
-        for (const file of designFiles(directory)) this.addWatchFile(file);
+        this.addWatchFile(directory);
       }
       if (output !== undefined) return code(output);
       return reads ? stylesheetWithTokens(writeTokens()) : undefined;

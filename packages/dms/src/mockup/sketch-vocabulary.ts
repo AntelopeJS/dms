@@ -7,7 +7,7 @@ import {
   readDesign,
   SKETCH_ALIASES,
 } from "@antelopejs/dms-design";
-import { resolveProjectRoot } from "../config";
+import { resolveProjectPath } from "../config";
 import type { MockupIssue } from "./model";
 import type { SketchDrawn } from "./sketch";
 import { type CssText, markupCss } from "./sketch-html";
@@ -81,7 +81,7 @@ export function sketchVocabulary(): SketchVocabulary {
   const dms = dmsDefaultDesign();
   try {
     const project = readDesign(
-      path.join(resolveProjectRoot(), DESIGN_DIRECTORY),
+      path.join(resolveProjectPath(), DESIGN_DIRECTORY),
     );
     return vocabularyOf(
       compileDesign(

@@ -2,7 +2,6 @@ import {
   ImplementInterface,
   type InterfaceToImpl,
 } from "@antelopejs/interface-core";
-import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import { BUILDER_DISABLED_MESSAGE, isBuilderEnabled } from "./config";
 
 type BuilderInterface = typeof import("@antelopejs/interface-dms-builder");
@@ -43,14 +42,9 @@ export async function startBuilder(dev: boolean, env: string): Promise<void> {
     ImplementInterface(declaration, disabledBuilder(declaration));
     return;
   }
-  const {
-    envFileText,
-    recordInheritedVariables,
-    recordLaunchEnvironment,
-    recordProjectPath,
-  } = await import("./implementations/dms-builder/engine");
+  const { envFileText, recordInheritedVariables, recordLaunchEnvironment } =
+    await import("./implementations/dms-builder/engine");
   recordLaunchEnvironment(env);
-  recordProjectPath((await GetRuntimeInfo()).projectPath);
   recordInheritedVariables(envFileText());
   void ImplementInterface(
     await import("@antelopejs/interface-dms-builder"),
