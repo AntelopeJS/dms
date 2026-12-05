@@ -242,6 +242,25 @@ await test("a file under the working directory is reported by its path from ther
   assert.match(lines[0] ?? "", /^new\.js:1:/);
 });
 
+await test("a hook that exports GIT_DIR still keeps the run to the working directory; a check that lets git read the hook's repository as rooted at the working directory lints every staged file of the repository", async () => {
+  const cwd = repository({ "layer/keep.js": CLEAN });
+  const layer = join(cwd, "layer");
+  writeFileSync(join(layer, "eslint.config.mjs"), PRESET);
+  writeFileSync(join(layer, "keep.js"), `${CLEAN}${CLEAN}`);
+  writeFileSync(join(cwd, "root.js"), NEW_CASE);
+  git(cwd, "add", ".");
+  process.env.GIT_DIR = join(cwd, ".git");
+  try {
+    assert.deepEqual(await lint(layer, ["--staged"]), {
+      status: 0,
+      lines: [],
+      errors: [],
+    });
+  } finally {
+    delete process.env.GIT_DIR;
+  }
+});
+
 await test("a bad invocation exits with 2 and a message, never 0 or 1; a check that lints nothing and passes a mistyped option is silent", async () => {
   const cwd = repository();
   for (const argv of [
