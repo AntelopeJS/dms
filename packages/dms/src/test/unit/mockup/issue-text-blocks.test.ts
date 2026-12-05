@@ -54,6 +54,19 @@ describeIssueText(
         ),
     ],
     [
+      "a block with block options takes a child no option names",
+      () =>
+        compiled(
+          spec([
+            {
+              type: "ChartCard",
+              options: { title: "x" },
+              children: [{ id: "other", type: "Section" }],
+            },
+          ]),
+        ),
+    ],
+    [
       "a child a container does not accept",
       () => compiled(spec([{ type: "Grid", children: [{ type: "Section" }] }])),
     ],

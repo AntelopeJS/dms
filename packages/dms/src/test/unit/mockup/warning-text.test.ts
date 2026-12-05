@@ -324,6 +324,24 @@ describe("[unit] mockup warning text: what the Problems menu shows", () => {
     expect(warning.fix).to.contain('"op": "remove"');
   });
 
+  it("names a nested unknown key by its owner and the key, never its path, within the cap (fails when the title carries the key path and is clipped mid-word)", () => {
+    const [warning] = warningsOf(
+      page([
+        {
+          type: "Form",
+          options: {
+            fields: [{ id: "ref", type: "string", placeholder: "Later" }],
+          },
+        },
+      ]),
+    );
+
+    expect(warning.title).to.equal(
+      "Field ref does not know the key placeholder",
+    );
+    expect(warning.title.length).to.be.at.most(WARNING_TITLE_MAX);
+  });
+
   it("names the module in the title and the way it is missing, never the shell command (fails when the install command or the tool name reaches the hint)", async () => {
     const [missing] = await modulesWarnings("missing");
     const [disabled] = await modulesWarnings("disabled");
