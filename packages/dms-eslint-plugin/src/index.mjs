@@ -34,7 +34,8 @@ const NOT_SOURCES = [
   "**/*.{test,spec,stories}.*",
   "**/*.d.{ts,mts,cts}",
   "**/{test,tests,__tests__,e2e,fixtures,playground,stories}/**",
-  "**/server/**",
+  "server/**",
+  "**/layers/*/server/**",
 ];
 
 /**

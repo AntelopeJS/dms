@@ -9,6 +9,7 @@ import {
   NAVIGATION_MENU_HORIZONTAL_COMPOUNDS,
   navigationTheme,
 } from "./theme/navigation";
+import { DMS_SHADOWS } from "./theme/shadows";
 import { surfacesTheme } from "./theme/surfaces";
 
 const ANTELOPE_ICON = "/images/antelope-logo/icon.svg";
@@ -27,6 +28,11 @@ function dmsLogo(): DmsBrandingLogo {
 
 export default {
   ui: {
+    tv: {
+      twMergeConfig: {
+        extend: { classGroups: { shadow: [{ shadow: [...DMS_SHADOWS] }] } },
+      },
+    },
     colors: designUiColors(design),
     icons: {
       arrowDown: "i-ph-arrow-down-light",

@@ -104,6 +104,9 @@ const PUBLIC_CONTRACT = [
   "--shadow-edge-end",
   "--shadow-glow",
   "--shadow-halo",
+  "--shadow-halo-lg",
+  "--shadow-halo-sm",
+  "--shadow-halo-xl",
   "--shadow-lg",
   "--shadow-md",
   "--shadow-sm",
@@ -321,14 +324,25 @@ await test("the public contract of the DMS default is these variables, generated
   }
 });
 
-await test("--shadow-halo and --shadow-glow read currentColor, the same in light, in dark and on a .dark part of the page, and the accent glow they replace is gone; a halo or glow with a fixed color, one that differs per theme, or the old accent --shadow-glow fails it", () => {
+const HALO_WIDTHS = {
+  "--shadow-halo-sm": 3,
+  "--shadow-halo": 4,
+  "--shadow-halo-lg": 6,
+  "--shadow-halo-xl": 8,
+};
+
+await test("--shadow-halo-sm, --shadow-halo, --shadow-halo-lg and --shadow-halo-xl are 3, 4, 6 and 8 px halos of the current color at 15 %, and --shadow-glow is a 6 px glow of the current color, each the same in light, in dark and on a .dark part of the page, and the accent glow they replace is gone; a halo that keeps one width for two steps, a fixed color, one that differs per theme, or the old accent --shadow-glow fails it", () => {
   const { css, resolved } = compiledDefault().compiled;
-  const halo = "0 0 0 3px color-mix(in srgb, currentColor 15%, transparent)";
+  for (const [name, width] of Object.entries(HALO_WIDTHS)) {
+    const halo = `0 0 0 ${width}px color-mix(in srgb, currentColor 15%, transparent)`;
+    assert.deepEqual(
+      [...new Set(Object.values(contextValues(css, name)))],
+      [halo],
+      name,
+    );
+    assert.equal(css.match(new RegExp(`${name}:`, "gu"))?.length, 1, name);
+  }
   const glow = "0 0 6px currentColor";
-  assert.deepEqual(
-    [...new Set(Object.values(contextValues(css, "--shadow-halo")))],
-    [halo],
-  );
   assert.deepEqual(
     [...new Set(Object.values(contextValues(css, "--shadow-glow")))],
     [glow],

@@ -204,7 +204,7 @@ export const switchTheme = {
       color: "error",
       highlight: true,
       class: {
-        base: "ring ring-error outline-4 outline-(--dms-error-tint)",
+        base: "ring ring-error text-error shadow-halo",
       },
     },
   ],

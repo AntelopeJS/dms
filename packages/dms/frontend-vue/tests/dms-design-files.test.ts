@@ -27,9 +27,6 @@ import {
   useDesignProjects,
 } from "./helpers/dms-design-server";
 
-/** How long a watching build takes to watch a missing `design/` after a build ends: chokidar misses a folder created sooner. */
-const WATCH_SETTLE_MS = 1_000;
-
 useDesignProjects();
 
 it("serves each logo of design/brand/ at the URL the brand gives, and leaves dark out where theme.json does; a plugin that names files it does not serve fails it", async () => {
@@ -207,17 +204,6 @@ it("rebuilds a watching e-mail build when a file of design/ changes; a plugin th
     'import resolved from "virtual:dms-design/resolved";\nexport const bg = resolved.light["--ui-bg"];\n',
   );
   expect(await email.next()).toContain("#123456");
-  expect(
-    await email.next(() => design({ ui: { bg: color("#654321") } })),
-  ).toContain("#654321");
-}, 45_000);
-
-it("rebuilds a watching e-mail build when design/ is created after it started; a plugin that only watches the files design/ held at its first build fails it", async () => {
-  const email = await watchEmail(
-    'import resolved from "virtual:dms-design/resolved";\nexport const bg = resolved.light["--ui-bg"];\n',
-  );
-  expect(await email.next()).toContain("#ffffff");
-  await new Promise((resolve) => setTimeout(resolve, WATCH_SETTLE_MS));
   expect(
     await email.next(() => design({ ui: { bg: color("#654321") } })),
   ).toContain("#654321");

@@ -65,7 +65,7 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs,
   const registered = [...tailwindTheme.matchAll(/^ {2}(--[\w-]+):/gmu)].map(
     (match) => match[1] ?? "",
   );
-  assert.equal(registered.length, 49);
+  assert.equal(registered.length, 52);
   for (const variable of registered) {
     assert.ok(!css.includes(`${variable}:`), `Tailwind declares ${variable}`);
   }
@@ -110,11 +110,14 @@ await test("the theme names, in Tailwind's color, font, text and default namespa
   );
 });
 
-await test("in a Tailwind v4 build, the theme of the DMS default gives the classes shadow-halo, shadow-glow, shadow-edge and shadow-edge-end, bg-media-overlay/60, from-media-overlay/75, text-on-media-overlay, bg-data-3, bg-data-3/12, text-data-3, fill-data-3, text-brand-claude and bg-brand-claude/12, each reading its variable so it follows the theme, and leaves Tailwind's shadow-xs to shadow-2xl as Tailwind writes them; a theme that inlines a shadow, names a class's color as a literal, or names --shadow-sm fails it", async () => {
+await test("in a Tailwind v4 build, the theme of the DMS default gives the classes shadow-halo-sm, shadow-halo, shadow-halo-lg, shadow-halo-xl, shadow-glow, shadow-edge and shadow-edge-end, bg-media-overlay/60, from-media-overlay/75, text-on-media-overlay, bg-data-3, bg-data-3/12, text-data-3, fill-data-3, text-brand-claude and bg-brand-claude/12, each reading its variable so it follows the theme, and leaves Tailwind's shadow-xs to shadow-2xl as Tailwind writes them; a theme that inlines a shadow, names a class's color as a literal, or names --shadow-sm fails it", async () => {
   const dms = dmsDefaultDesign();
   const { tailwindTheme } = compileDesign(dms.sources, dms);
   const css = await tailwindBuild(tailwindTheme, [
+    "shadow-halo-sm",
     "shadow-halo",
+    "shadow-halo-lg",
+    "shadow-halo-xl",
     "shadow-glow",
     "shadow-edge",
     "shadow-edge-end",
@@ -128,7 +131,15 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives the class
     "text-brand-claude",
     "bg-brand-claude/12",
   ]);
-  for (const name of ["halo", "glow", "edge", "edge-end"]) {
+  for (const name of [
+    "halo-sm",
+    "halo",
+    "halo-lg",
+    "halo-xl",
+    "glow",
+    "edge",
+    "edge-end",
+  ]) {
     assert.ok(
       ruleOf(css, `.shadow-${name}`).includes(
         `--tw-shadow: var(--shadow-${name});`,

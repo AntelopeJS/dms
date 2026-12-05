@@ -125,7 +125,7 @@ async function open(destination?: string) {
   >
     <template #eyebrow>
       <div
-        class="bg-success/10 text-success ring-success/6 mb-4 grid size-[52px] place-items-center rounded-full ring-8"
+        class="bg-success/10 text-success shadow-halo-xl mb-4 grid size-[52px] place-items-center rounded-full"
       >
         <UIcon name="i-ph-check-bold" class="size-[26px]" />
       </div>

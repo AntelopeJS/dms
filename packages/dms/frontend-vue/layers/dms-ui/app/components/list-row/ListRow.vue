@@ -120,7 +120,7 @@ const theme = tv({
     root: "dms-list-row border-muted grid min-w-0 [.dms-list-row+&]:border-t",
     lead: "flex min-w-0 gap-3",
     marker: "grid w-2.5 shrink-0 place-items-start content-center",
-    dot: "size-2 rounded-full bg-(--dms-accent-fill) ring-3 ring-(--dms-accent-tint)",
+    dot: "size-2 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
     body: "min-w-0 flex-1",
     title: "flex items-center gap-2",
     titleText: "",
@@ -132,7 +132,7 @@ const theme = tv({
     trailingText:
       "text-dimmed text-right font-mono text-xs font-medium whitespace-nowrap",
     trailingDot:
-      "size-[7px] shrink-0 rounded-full bg-(--dms-accent-fill) ring-3 ring-(--dms-accent-tint)",
+      "size-[7px] shrink-0 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
   },
   variants: {
     size: {

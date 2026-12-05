@@ -354,7 +354,7 @@ const fileUploadTheme = {
   },
   variants: {
     dropzone: {
-      true: "data-[dragging=true]:border-solid data-[dragging=true]:border-primary data-[dragging=true]:bg-(--dms-accent-tint) data-[dragging=true]:ring-6 data-[dragging=true]:ring-(--dms-accent-tint)",
+      true: "data-[dragging=true]:border-solid data-[dragging=true]:border-primary data-[dragging=true]:bg-(--dms-accent-tint) data-[dragging=true]:text-primary data-[dragging=true]:shadow-halo-lg",
     },
     layout: { list: { file: "border-default rounded-md" } },
   },

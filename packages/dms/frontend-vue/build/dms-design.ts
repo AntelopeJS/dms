@@ -1,11 +1,16 @@
 import {
   existsSync,
+  type FSWatcher,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   realpathSync,
+  rmSync,
   statSync,
+  watch,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -46,6 +51,7 @@ const STYLESHEET = normalizePath(
 );
 const TOKENS_MARKER = "/* @dms-design-tokens */";
 const TOKENS_STYLESHEET = "dms-design.css";
+const CREATION_MARKER = "dms-design-created";
 const NOT_A_STYLESHEET = /(?:^|&)(?:raw|url)(?:[&=]|$)/u;
 const EMITTED_FILE_URL = "?url&no-inline";
 const INLINE_LOGO_LIMIT = 512 * 1024;
@@ -297,6 +303,89 @@ function designFile(designPath: string, file: string): string | undefined {
     : undefined;
 }
 
+/** What {@link folderWatch} asks of the context of a build hook. */
+interface WatchContext {
+  addWatchFile(file: string): void;
+  readonly environment: { readonly logger: { warn(message: string): void } };
+}
+
+/** The watch {@link folderWatch} gives a plugin. */
+interface FolderWatch {
+  /** Makes the build in `context` watch the folder, one that does not exist yet included. */
+  readonly add: (context: WatchContext) => void;
+  /** Ends the watch for the folder's creation; a build that starts again watches for it again if the folder is still missing. */
+  readonly pause: () => void;
+  /** Ends the watch for the folder's creation and removes its marker. */
+  readonly close: () => void;
+}
+
+/**
+ * The watch of a `directory` for a watching build, one that does not exist yet
+ * included.
+ *
+ * While `directory` is missing, the build also watches a marker file in a
+ * folder of its own in the system's temporary folder. A watch of the parent
+ * folder of `directory` writes the marker once `directory` appears, and ends.
+ * A failure of the watch or the write goes to the logger of the build as a
+ * warning and ends that watch too.
+ */
+function folderWatch(directory: string): FolderWatch {
+  let marker: string | undefined;
+  let watcher: FSWatcher | undefined;
+  let warn: ((message: string) => void) | undefined;
+  const stop = (): void => {
+    watcher?.close();
+    watcher = undefined;
+  };
+  const failed = (error: Error): void => {
+    stop();
+    warn?.(`${directory} is not watched for its creation: ${error.message}`);
+  };
+  const attempt = (action: () => void): void => {
+    try {
+      action();
+    } catch (error) {
+      failed(error instanceof Error ? error : new Error(String(error)));
+    }
+  };
+  const created = (file: string): void => {
+    if (!existsSync(directory)) return;
+    stop();
+    attempt(() => writeFileSync(file, String(Date.now())));
+  };
+  const add = (context: WatchContext): void => {
+    context.addWatchFile(directory);
+    if (existsSync(directory)) return;
+    const { logger } = context.environment;
+    warn = (message) => logger.warn(message);
+    attempt(() => {
+      if (marker === undefined) {
+        const file = join(
+          mkdtempSync(join(tmpdir(), "dms-design-created-")),
+          CREATION_MARKER,
+        );
+        writeFileSync(file, "");
+        marker = file;
+      }
+      context.addWatchFile(marker);
+      if (watcher !== undefined) return;
+      const file = marker;
+      watcher = watch(dirname(directory), { persistent: false }, () => {
+        created(file);
+      });
+      watcher.on("error", failed);
+      created(file);
+    });
+  };
+  const close = (): void => {
+    stop();
+    if (marker === undefined) return;
+    rmSync(dirname(marker), { recursive: true, force: true });
+    marker = undefined;
+  };
+  return { add, pause: stop, close };
+}
+
 /** The module lookups of a Vite environment's module graph that {@link staleModules} reads. */
 interface ModuleLookup<Module> {
   getModulesByFile(file: string): Set<Module> | undefined;
@@ -359,8 +448,9 @@ function serveDesignFiles(
  *   `design/fonts/` whose real path stays in their folder, and no other file
  *   of `design/`.
  * - A watching build, such as the e-mail bundle the development dashboard
- *   renders, watches `design/`, one created after it started included, and
- *   compiles it again when one of its files changes.
+ *   renders, watches `design/`, one created after it started, or deleted and
+ *   created again, included, and compiles it again when one of its files
+ *   changes.
  * - The development server keeps watching `design/` once it is deleted, so a
  *   `design/` created again updates the outputs.
  * - On a change to a file of `design/`, the development server updates the
@@ -376,6 +466,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
   const designPath = normalizePath(directory);
   const dms = dmsDefaultDesign();
   let tokensFile: string | undefined;
+  const folder = folderWatch(directory);
   let compiled: Compiled | undefined;
   let compiledAt: number | undefined;
   let changed: readonly Output[] = [];
@@ -427,6 +518,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       };
     },
     buildStart() {
+      folder.pause();
       watching = this.meta.watchMode;
       mode = {
         preview: !building || watching,
@@ -438,6 +530,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     configResolved(config) {
       tokensFile = normalizePath(join(config.cacheDir, TOKENS_STYLESHEET));
     },
+    closeWatcher: folder.close,
     configureServer(server) {
       server.watcher.add(directory);
       server.watcher.on("unlinkDir", (path) => {
@@ -454,9 +547,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       const reads =
         output !== undefined ||
         (path === STYLESHEET && !NOT_A_STYLESHEET.test(query));
-      if (reads && building && watching) {
-        this.addWatchFile(directory);
-      }
+      if (reads && building && watching) folder.add(this);
       if (output !== undefined) return code(output);
       return reads ? stylesheetWithTokens(writeTokens()) : undefined;
     },

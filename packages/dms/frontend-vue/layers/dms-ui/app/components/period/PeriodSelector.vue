@@ -153,8 +153,8 @@ const {
   triggerLabel,
   triggerAppearance,
 } = usePeriodSelectorRangeLabels(presentation, presetPresentation);
-const OPEN_TRIGGER_CLASS =
-  "ring-primary outline-3 outline-(--dms-accent-tint-strong)";
+const OPEN_TRIGGER_CLASS = "ring-primary text-primary shadow-halo-sm";
+const PRESET_INK_CLASS = "text-highlighted";
 /** A preset row: auto-width in the scrolling strip, full width in the column, and the same tint under the pointer when it is the draft's. */
 const presetRowClass = (preset: PeriodPreset) => [
   presetItemClass(preset),
@@ -212,11 +212,17 @@ const segmentedItems = usePeriodSelectorSegments(
             controlHeightClass,
             isOpen && OPEN_TRIGGER_CLASS,
           ]"
-          :ui="{ trailingIcon: 'text-dimmed -me-0.5' }"
+          :ui="{
+            leadingIcon: isOpen && !isCustomActive ? PRESET_INK_CLASS : '',
+            trailingIcon: 'text-dimmed -me-0.5',
+          }"
         >
           <span
             data-allow-mismatch="text"
-            :class="isCustomActive && 'font-mono text-[0.92em] tracking-normal'"
+            :class="[
+              isCustomActive && 'font-mono text-[0.92em] tracking-normal',
+              isOpen && !isCustomActive && PRESET_INK_CLASS,
+            ]"
           >
             {{ triggerLabel }}
           </span>

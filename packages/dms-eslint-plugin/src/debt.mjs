@@ -32,6 +32,7 @@ import {
 import { fontLonghands } from "./font.mjs";
 import {
   ROLE_OF_PALETTE,
+  HALO_STEPS,
   SHADOW_STEPS,
   THEME_TOKENS,
   WHITE_AND_BLACK_TOKENS,
@@ -232,6 +233,18 @@ function spacingDebt(subject, root, value) {
 }
 
 /**
+ * @param {number} width A halo's width in pixels.
+ * @returns {string} The name of the halo step nearest to `width`, the wider one on a tie.
+ */
+function haloStepOf(width) {
+  let nearest = HALO_STEPS[0];
+  for (const step of HALO_STEPS)
+    if (Math.abs(step.width - width) <= Math.abs(nearest.width - width))
+      nearest = step;
+  return nearest.name;
+}
+
+/**
  * @param {Subject} subject
  * @param {string} root
  * @param {string} value
@@ -245,6 +258,13 @@ function shadowDebt(subject, root, value) {
       "no-raw-shadow",
       `'${subject.quoted}' draws a raw shadow: use ${either((SHADOW_STEPS[root] ?? []).map(subject.shadowStep))}.`,
     );
+  if (!halo[1] && Number(halo[2]) >= HALO_STEPS[0].width) {
+    const step = haloStepOf(Number(halo[2]));
+    return debt(
+      "no-raw-shadow",
+      `Use ${subject.haloStep(step)} instead of '${subject.quoted}': ${subject.haloStepReason(step)}.`,
+    );
+  }
   const colour = halo[3] ?? "";
   const reference = VAR_ONLY.exec(colour)?.[1];
   const advice =

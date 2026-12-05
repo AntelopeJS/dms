@@ -35,8 +35,14 @@ const FORMULAS: Formulas = {
     "--default-font-family": "var(--font-sans)",
     "--default-mono-font-family": "var(--font-mono)",
     "--font-heading": "var(--font-sans)",
-    "--shadow-halo":
+    "--shadow-halo-sm":
       "0 0 0 3px color-mix(in srgb, currentColor 15%, transparent)",
+    "--shadow-halo":
+      "0 0 0 4px color-mix(in srgb, currentColor 15%, transparent)",
+    "--shadow-halo-lg":
+      "0 0 0 6px color-mix(in srgb, currentColor 15%, transparent)",
+    "--shadow-halo-xl":
+      "0 0 0 8px color-mix(in srgb, currentColor 15%, transparent)",
     "--shadow-glow": "0 0 6px currentColor",
   },
   light: {
@@ -265,8 +271,14 @@ const PUBLIC_FORMULAS = {
   "--dms-halo-accent-sm":
     "A small accent halo around a small selected or active element: a row marker, a tab, an open trigger.",
   "--dms-halo-error-sm": "A small error halo around an invalid control.",
+  "--shadow-halo-sm":
+    "A halo of 3 px around a small element, such as a status dot, in its current color: shadow-halo-sm with a text color.",
   "--shadow-halo":
-    "A halo of 3 px around a status dot or badge, in its current color: shadow-halo with a text color.",
+    "A halo of 4 px around an element, such as a status badge or an active step, in its current color: shadow-halo with a text color.",
+  "--shadow-halo-lg":
+    "A halo of 6 px around a large target, such as a drop zone, in its current color: shadow-halo-lg with a text color.",
+  "--shadow-halo-xl":
+    "A halo of 8 px around a prominent element, such as a completed state, in its current color: shadow-halo-xl with a text color.",
   "--shadow-glow":
     "A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.",
 } as const satisfies Readonly<Record<string, string>>;

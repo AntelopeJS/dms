@@ -1,5 +1,6 @@
 import { utilityOfRoot } from "./properties.mjs";
 import { either, splitTopLevel } from "./values.mjs";
+import { HALO_STEPS } from "./vocabulary.mjs";
 
 /**
  * @typedef {import("./scales.mjs").Fix} Fix
@@ -17,6 +18,8 @@ import { either, splitTopLevel } from "./values.mjs";
  * @property {(replacements: Replacement[], reason: string) => string} replace The message that replaces each `text` with its fix.
  * @property {(width: string, inset: boolean, reference: string | undefined) => string} halo The fix of a halo.
  * @property {(advice: string) => string} haloReason Why a halo takes that fix.
+ * @property {(name: string) => string} haloStep The fix of a halo of 3 px or more, by the name of its step in `HALO_STEPS`.
+ * @property {(name: string) => string} haloStepReason Why a halo takes that step.
  */
 
 const SHADOW_TOKEN = /^(?:inset-|drop-|text-)?shadow-\((--[\w-]+)\)$/;
@@ -91,6 +94,10 @@ export function classSubject(token, parts) {
     },
     haloReason: (advice) =>
       `a halo is a ring${advice}, or shadow-halo for a status halo`,
+    haloStep: (name) =>
+      classOf(parts, stepOf("shadow", name.slice("shadow-".length))),
+    haloStepReason: (name) =>
+      `a halo is the ${name} step, drawn in the current colour: set the text colour to the halo's colour`,
   };
 }
 
@@ -120,7 +127,17 @@ export function declarationSubject(property, value) {
         return `Use ${cssOf(only.fix)}${paren(only.fix.detail)} instead of '${quoted}': ${reason}.`;
       return `Use ${either([...new Set(replacements.map(({ text, fix }) => `${cssOf(fix)} for ${text}`))], "and")} in '${quoted}': ${reason}.`;
     },
-    halo: () => "var(--shadow-halo)",
-    haloReason: () => "a halo is the shadow-halo token",
+    halo: () => `var(--${HALO_STEPS[0].name})`,
+    haloReason: () => haloTokenReason(HALO_STEPS[0].name),
+    haloStep: (name) => `var(--${name})`,
+    haloStepReason: haloTokenReason,
   };
+}
+
+/**
+ * @param {string} name The name of a halo step, such as `shadow-halo-sm`.
+ * @returns {string} Why a declaration's halo takes the token of that step.
+ */
+function haloTokenReason(name) {
+  return `a halo is the --${name} token, drawn in the current colour: set color to the halo's colour`;
 }

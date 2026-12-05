@@ -205,9 +205,9 @@ The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`
 
 `color.brand.claude` (`#d97757`) and `color.brand.openai` (`#10a37f`) are third-party marks, shown in their owner's color, which no role repaints: `text-brand-claude`, `bg-brand-claude/12`. A project adds another mark as `color.brand.<name>`, flagged `public`, in the base tokens of its `design/`. They are not the application's brand, which is the `brand` of `theme.json` and the `primary` role.
 
-Four shadows are classes besides `--shadow-xs` to `--shadow-xl`:
+Seven shadows are classes besides `--shadow-xs` to `--shadow-xl`:
 
-- `--shadow-halo` is a 3 px halo of the current color at 15 %, and `--shadow-glow` is a 6 px glow of the current color, for a status dot or badge: `shadow-halo`, `shadow-glow`, with a text color. DTCG shadow colors cannot hold `currentColor`, so both are formulas, the same in light and dark.
+- The halos are `--shadow-halo-sm` (3 px), `--shadow-halo` (4 px), `--shadow-halo-lg` (6 px) and `--shadow-halo-xl` (8 px), each a halo of the current color at 15 %. `--shadow-glow` is a 6 px glow of the current color. The classes are `shadow-halo-sm`, `shadow-halo`, `shadow-halo-lg`, `shadow-halo-xl` and `shadow-glow`, with a text color. DTCG shadow colors cannot hold `currentColor`, so both are formulas, the same in light and dark.
 - `--shadow-edge` and `--shadow-edge-end` are the 2 px edge that a pinned table column casts on the rows scrolling under it, toward the end and toward the start. They are `shadow` tokens, the DMS ink at 6 % in light and black at 40 % in dark.
 
 A few fixed values stay formulas, because no DTCG token holds them exactly. `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes. The fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.

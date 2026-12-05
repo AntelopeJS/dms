@@ -1,0 +1,73 @@
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import {
+  BUNDLERS,
+  color,
+  design,
+  dirs,
+  useDesignProjects,
+  watchEmail,
+} from "./helpers/dms-design-server";
+
+const SOURCE =
+  'import resolved from "virtual:dms-design/resolved";\nexport const bg = resolved.light["--ui-bg"];\n';
+
+const DEFAULT_BG = "#ffffff";
+
+const REBUILD = { timeout: 15_000, interval: 1_000 };
+
+const paint = (hex: string) => () => design({ ui: { bg: color(hex) } });
+const removeDesign = () =>
+  rmSync(join(dirs.project, "design"), { recursive: true, force: true });
+
+const background = (email: { code(): string | undefined }) =>
+  /"--ui-bg":\s*"(#[0-9a-f]{6})"/u.exec(email.code() ?? "")?.[1];
+
+useDesignProjects();
+
+describe.each(BUNDLERS)("a watching e-mail build on %s", (bundler) => {
+  it("rebuilds when design/ is created after it started; a plugin that leaves a design/ missing at its first build unwatched fails it", async () => {
+    const email = await watchEmail(SOURCE, undefined, bundler);
+    await vi.waitFor(() => expect(background(email)).toBe(DEFAULT_BG), REBUILD);
+    await vi.waitFor(() => {
+      paint("#654321")();
+      expect(background(email)).toBe("#654321");
+    }, REBUILD);
+  }, 45_000);
+
+  it("rebuilds each time a design/ that did not exist at its first build is deleted and created again; a plugin that stops watching with the first folder it saw fails it", async () => {
+    const email = await watchEmail(SOURCE, undefined, bundler);
+    await vi.waitFor(() => expect(background(email)).toBe(DEFAULT_BG), REBUILD);
+    await vi.waitFor(() => {
+      paint("#654321")();
+      expect(background(email)).toBe("#654321");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      removeDesign();
+      expect(background(email)).toBe(DEFAULT_BG);
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#abcdef")();
+      expect(background(email)).toBe("#abcdef");
+    }, REBUILD);
+  }, 60_000);
+
+  it("rebuilds each time a design/ that existed at its first build is deleted and created again; a plugin that stops watching with the folder it watched fails it", async () => {
+    paint("#123456")();
+    const email = await watchEmail(SOURCE, undefined, bundler);
+    await vi.waitFor(() => expect(background(email)).toBe("#123456"), REBUILD);
+    await vi.waitFor(() => {
+      removeDesign();
+      expect(background(email)).toBe(DEFAULT_BG);
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#abcdef")();
+      expect(background(email)).toBe("#abcdef");
+    }, REBUILD);
+    await vi.waitFor(() => {
+      paint("#fedcba")();
+      expect(background(email)).toBe("#fedcba");
+    }, REBUILD);
+  }, 60_000);
+});

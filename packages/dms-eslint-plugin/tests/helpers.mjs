@@ -61,8 +61,16 @@ export const THEME_VARIABLE =
 export const BG_CHOICES =
   "use a role such as bg-primary, or bg-default, bg-muted, bg-elevated, bg-accented or bg-inverted.";
 export const SHADOW_CHOICES =
-  "use shadow-xs, shadow-sm, shadow-md, shadow-lg, shadow-halo, shadow-glow, shadow-edge, shadow-edge-end, shadow-(--dms-shadow-card) or shadow-(--dms-shadow-pop).";
+  "use shadow-xs, shadow-sm, shadow-md, shadow-lg, shadow-halo-sm, shadow-halo, shadow-halo-lg, shadow-halo-xl, shadow-glow, shadow-edge, shadow-edge-end, shadow-(--dms-shadow-card) or shadow-(--dms-shadow-pop).";
 export const HALO = "a halo is a ring, or shadow-halo for a status halo";
+/** @param {string} step @returns {string} Why a class of 3 px or more takes the halo step `step`: `sm`, `base`, `lg` or `xl`. */
+export const HALO_CLASS = (step) =>
+  `a halo is the ${haloName(step)} step, drawn in the current colour: set the text colour to the halo's colour`;
+/** @param {string} step @returns {string} Why a declaration of 3 px or more takes the halo step `step`. */
+export const HALO_TOKEN = (step) =>
+  `a halo is the --${haloName(step)} token, drawn in the current colour: set color to the halo's colour`;
+export const haloName = (step) =>
+  step === "base" ? "shadow-halo" : `shadow-halo-${step}`;
 export const SPACING =
   "spacing comes from the spacing scale, a multiple of 0.25 times --spacing";
 export const ADD_STEP = "or add a step to the type scale in design/";

@@ -429,11 +429,8 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
           class="border-default flex h-10 items-center gap-2 border-b ps-3 pe-2"
         >
           <span
-            class="size-2 shrink-0 rounded-full"
-            :style="{
-              backgroundColor: dotColor(col.color),
-              boxShadow: `0 0 0 3px color-mix(in srgb, ${dotColor(col.color)} 12%, transparent)`,
-            }"
+            class="shadow-halo-sm size-2 shrink-0 rounded-full bg-current"
+            :style="{ color: dotColor(col.color) }"
           />
           <span class="text-highlighted text-md truncate font-semibold">
             {{ col.label }}

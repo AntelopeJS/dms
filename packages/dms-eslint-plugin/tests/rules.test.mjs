@@ -3,6 +3,8 @@ import {
   ADD_STEP,
   BG_CHOICES,
   HALO,
+  HALO_CLASS,
+  haloName,
   RADIUS,
   SHADOW_CHOICES,
   TEXT,
@@ -344,26 +346,43 @@ vue.run("no-raw-shadow", dms.rules["no-raw-shadow"], {
   ],
   invalid: [
     fails(
-      "a halo names its ring",
-      '<div class="shadow-[0_0_0_3px_var(--dms-accent-tint)] focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)] shadow-[0_0_0_3px] shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]" />',
+      "a line or an inset halo names its ring",
+      '<div class="focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)] shadow-[0_0_0_2px] shadow-[inset_0_0_0_6px_var(--x)]" />',
       [
-        use(
-          "ring-3 ring-(--dms-accent-tint)",
-          "shadow-[0_0_0_3px_var(--dms-accent-tint)]",
-          HALO,
-        ),
         use(
           "focus-within:inset-ring-2 focus-within:inset-ring-(--dms-accent-line)",
           "focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)]",
           HALO,
         ),
-        use("ring-3", "shadow-[0_0_0_3px]", HALO),
+        use("ring-2", "shadow-[0_0_0_2px]", HALO),
         use(
-          "ring-6",
-          "shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]",
-          "a halo is a ring coloured by a theme role or token, or shadow-halo for a status halo",
+          "inset-ring-6 inset-ring-(--x)",
+          "shadow-[inset_0_0_0_6px_var(--x)]",
+          HALO,
         ),
       ],
+    ),
+    fails(
+      "a halo of 3 px or more names the nearest halo step, the larger on a tie, and keeps its variants",
+      '<div class="shadow-[0_0_0_3px_var(--dms-accent-tint)] shadow-[0_0_0_4px] shadow-[0_0_0_5px] shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)] hover:shadow-[0_0_0_7px] shadow-[0_0_0_8px] shadow-[0_0_0_12px]" />',
+      [
+        ["sm", "shadow-[0_0_0_3px_var(--dms-accent-tint)]"],
+        ["base", "shadow-[0_0_0_4px]"],
+        ["lg", "shadow-[0_0_0_5px]"],
+        [
+          "lg",
+          "shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]",
+        ],
+        ["xl", "shadow-[0_0_0_7px]", "hover:"],
+        ["xl", "shadow-[0_0_0_8px]"],
+        ["xl", "shadow-[0_0_0_12px]"],
+      ].map(([step, token, variant = ""]) =>
+        use(
+          `${variant}${haloName(step)}`,
+          `${variant}${token}`,
+          HALO_CLASS(step),
+        ),
+      ),
     ),
     fails(
       "any other shadow names the shadow steps and tokens",

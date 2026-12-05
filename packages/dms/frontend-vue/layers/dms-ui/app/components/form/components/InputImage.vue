@@ -69,7 +69,7 @@ const isDraggingOver = ref(false);
 
 const dropZoneClass = computed(() => {
   if (isDraggingOver.value) {
-    return "border-primary text-primary border-solid bg-(--dms-accent-tint) ring-6 ring-(--dms-accent-tint)";
+    return "border-primary text-primary border-solid bg-(--dms-accent-tint) shadow-halo-lg";
   }
   return invalid.value
     ? "border-error hover:border-error"
