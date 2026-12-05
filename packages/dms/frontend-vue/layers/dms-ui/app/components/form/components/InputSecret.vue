@@ -77,7 +77,7 @@ async function rotate(): Promise<void> {
       autocomplete="off"
       spellcheck="false"
       class="min-w-0 flex-1"
-      :ui="{ base: 'font-mono text-[12.5px]' }"
+      :ui="{ base: 'font-mono text-xs' }"
       @update:model-value="model = String($event ?? '')"
     >
       <template v-if="props.revealable && value" #trailing>

@@ -344,14 +344,11 @@ const { t } = useI18n();
         <div v-else class="min-w-0 flex-1 self-center">
           <DialogTitle
             as="h2"
-            class="text-highlighted text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]"
+            class="text-highlighted text-lg leading-tight font-semibold tracking-[-0.02em]"
           >
             {{ title }}
           </DialogTitle>
-          <DialogDescription
-            v-if="description"
-            class="text-muted mt-1 text-[13px]"
-          >
+          <DialogDescription v-if="description" class="text-muted text-md mt-1">
             {{ description }}
           </DialogDescription>
           <VisuallyHidden v-else>

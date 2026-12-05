@@ -88,7 +88,7 @@ const packageBadge = monoBadge("chip", "bg-elevated text-xs");
     >
       <h4
         :id="fieldId(index, 'title')"
-        class="text-highlighted text-[13px] font-semibold"
+        class="text-highlighted text-md font-semibold"
       >
         <code v-bind="packageBadge">
           {{ group.missing.interfacePackage }}

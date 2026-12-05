@@ -10,7 +10,7 @@ import { uiColorVar } from "../../utils/tone";
 import { getAppTranslation } from "../../../../../dms-core/app/composables/translation/useTranslation";
 import { publicComponent } from "../../registry/publicComponent";
 
-const CELL_TEXT_CLASS = "text-[12.5px]";
+const CELL_TEXT_CLASS = "text-xs";
 
 type CellOptions = Parameters<DataTypeFormatter>[2];
 

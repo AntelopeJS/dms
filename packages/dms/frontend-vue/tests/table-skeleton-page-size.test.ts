@@ -26,7 +26,7 @@ function renderGrid(count: number, minWidth?: string): Promise<string> {
 
 async function renderCards(count: number): Promise<number> {
   const html = await renderGrid(count);
-  return html.match(/rounded-\[10px\] border/g)?.length ?? 0;
+  return html.match(/rounded-lg border/g)?.length ?? 0;
 }
 
 beforeEach(() => {

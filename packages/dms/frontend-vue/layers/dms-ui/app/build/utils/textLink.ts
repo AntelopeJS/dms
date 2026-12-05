@@ -4,4 +4,4 @@
  * accent, 550, underlined on hover. Its size is the caller's.
  */
 export const TEXT_LINK_CLASS =
-  "text-primary font-[550] hover:underline hover:underline-offset-[3px]";
+  "text-primary font-semibold hover:underline hover:underline-offset-[3px]";

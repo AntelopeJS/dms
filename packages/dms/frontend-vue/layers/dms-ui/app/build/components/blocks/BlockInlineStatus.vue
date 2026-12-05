@@ -45,7 +45,7 @@ const icon = computed(() =>
     :role="isError ? 'alert' : 'status'"
   >
     <p
-      class="flex min-w-0 items-center gap-1.5 text-[12.5px]"
+      class="flex min-w-0 items-center gap-1.5 text-xs"
       :class="isError ? 'text-error' : 'text-muted'"
     >
       <UIcon :name="icon" class="size-4 shrink-0" />

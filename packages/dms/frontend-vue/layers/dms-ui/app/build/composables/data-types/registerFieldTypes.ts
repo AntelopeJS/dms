@@ -20,9 +20,8 @@ import { getAppTranslation } from "../../../../../dms-core/app/composables/trans
 const SECRET_TAIL = 4;
 const SECRET_MASK = "••••";
 const TAGS_CLASS = "inline-flex flex-wrap items-center gap-1";
-const CODE_CLASS = "font-mono text-[12px] truncate";
-const CODE_FULL_CLASS =
-  "font-mono text-[12px] wrap-anywhere whitespace-pre-wrap";
+const CODE_CLASS = "font-mono text-xs truncate";
+const CODE_FULL_CLASS = "font-mono text-xs wrap-anywhere whitespace-pre-wrap";
 
 const countOf = (value: Parameters<DataTypeFormatter>[0]): number => {
   if (Array.isArray(value)) return value.length;

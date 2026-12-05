@@ -48,7 +48,7 @@ const outOfScope = computed(() => preview.result.value?.outOfScope ?? 0);
 <template>
   <div
     v-if="preview.isActive.value"
-    class="text-toned flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-[12.5px]"
+    class="text-toned flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-accent-line) bg-(--dms-accent-tint) py-1.5 ps-4 pe-3 text-xs"
     role="region"
     :aria-label="t('page.settings.roles.preview.region_label')"
   >

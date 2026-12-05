@@ -48,27 +48,27 @@ export const SOLID_FILL_COMPOUNDS = [
  */
 const BADGE_SIZES = {
   xs: {
-    base: "h-4 px-1.5 py-0 text-[10px] leading-none gap-1 rounded-full",
+    base: "h-4 px-1.5 py-0 text-3xs leading-none gap-1 rounded-full",
     leadingIcon: "size-[11px]",
     trailingIcon: "size-[11px]",
   },
   sm: {
-    base: "h-[18px] px-1.5 py-0 text-[10.5px] leading-none gap-1 rounded-full",
+    base: "h-[18px] px-1.5 py-0 text-2xs leading-none gap-1 rounded-full",
     leadingIcon: "size-3",
     trailingIcon: "size-3",
   },
   md: {
-    base: "h-[22px] px-2 py-0 text-[11.5px] leading-none gap-[5px] rounded-full",
+    base: "h-[22px] px-2 py-0 text-xs leading-none gap-[5px] rounded-full",
     leadingIcon: "size-[13px]",
     trailingIcon: "size-[13px]",
   },
   lg: {
-    base: "h-[26px] px-2.5 py-0 text-[12.5px] leading-none gap-1.5 rounded-full",
+    base: "h-[26px] px-2.5 py-0 text-xs leading-none gap-1.5 rounded-full",
     leadingIcon: "size-3.5",
     trailingIcon: "size-3.5",
   },
   xl: {
-    base: "h-7 px-3 py-0 text-[13px] leading-none gap-1.5 rounded-full",
+    base: "h-7 px-3 py-0 text-md leading-none gap-1.5 rounded-full",
     leadingIcon: "size-[15px]",
     trailingIcon: "size-[15px]",
   },
@@ -79,11 +79,11 @@ const BADGE_SIZES = {
  * padding instead of Nuxt UI's padding-only square.
  */
 const BADGE_SQUARE_COMPOUNDS = [
-  { size: "xs", square: true, class: "px-1 py-0 rounded-[4px]" },
-  { size: "sm", square: true, class: "px-1.5 py-0 rounded-[5px]" },
-  { size: "md", square: true, class: "px-2 py-0 rounded-[5px]" },
-  { size: "lg", square: true, class: "px-2.5 py-0 rounded-[5px]" },
-  { size: "xl", square: true, class: "px-3 py-0 rounded-[6px]" },
+  { size: "xs", square: true, class: "px-1 py-0 rounded-sm" },
+  { size: "sm", square: true, class: "px-1.5 py-0 rounded-sm" },
+  { size: "md", square: true, class: "px-2 py-0 rounded-sm" },
+  { size: "lg", square: true, class: "px-2.5 py-0 rounded-sm" },
+  { size: "xl", square: true, class: "px-3 py-0 rounded-sm" },
 ];
 
 /**
@@ -125,7 +125,7 @@ export const CARD_UI = {
     header:
       "flex items-center gap-2.5 min-h-12 py-2 ps-[18px] pe-4 sm:ps-[18px] sm:pe-4",
     title: `${EYEBROW_CLASS} text-muted`,
-    description: "mt-0.5 text-[13px]",
+    description: "mt-0.5 text-md",
     body: "p-[18px] sm:p-5",
     footer: "flex items-center gap-2 px-4 py-2.5 sm:px-4 bg-(--dms-bg-muted)",
   },
@@ -148,12 +148,12 @@ export const TABLE_UI = {
   slots: {
     root: "outline-(--dms-accent-tint-strong)",
     th: `${EYEBROW_CLASS} h-9 px-3.5 py-0 first:ps-[18px] last:pe-4 bg-(--dms-bg-muted) border-b border-default text-dimmed`,
-    td: "h-11 px-3.5 py-0 first:ps-[18px] last:pe-4 text-[13px] text-toned",
+    td: "h-11 px-3.5 py-0 first:ps-[18px] last:pe-4 text-md text-toned",
     tbody:
       "divide-(--ui-border-muted) [&>tr]:data-[selectable=true]:hover:bg-elevated/60 [&>tr]:data-[selectable=true]:outline-(--dms-accent-tint-strong)",
     tr: "data-[selected=true]:bg-(--dms-accent-tint) data-[selected=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--dms-accent)]",
     separator: "hidden",
-    empty: "py-11 text-[13px] text-muted",
+    empty: "py-11 text-md text-muted",
     loading: "py-11",
   },
   variants: {

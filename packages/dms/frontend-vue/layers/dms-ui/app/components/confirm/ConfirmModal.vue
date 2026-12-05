@@ -383,11 +383,11 @@ function handleCancel() {
       <DmsIconWell v-if="headerIcon" :icon="headerIcon" :tone="props.color" />
       <div class="min-w-0 flex-1">
         <DialogTitle
-          class="text-highlighted text-[17px] leading-[1.3] font-[650] tracking-[-0.02em]"
+          class="text-highlighted text-lg leading-tight font-semibold tracking-[-0.02em]"
         >
           {{ props.title }}
         </DialogTitle>
-        <DialogDescription class="text-muted mt-1 text-[13px]">
+        <DialogDescription class="text-muted text-md mt-1">
           {{ props.description }}
         </DialogDescription>
       </div>
@@ -412,7 +412,7 @@ function handleCancel() {
           <li
             v-for="entry in impact"
             :key="entry.label"
-            class="flex items-center gap-2.5 px-3 py-2 text-[13px]"
+            class="text-md flex items-center gap-2.5 px-3 py-2"
           >
             <UIcon
               :name="entry.icon"

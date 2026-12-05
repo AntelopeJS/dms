@@ -25,12 +25,12 @@ defineSlots<RolePanelHeadSlots>();
     <DmsIconWell :icon="props.icon" size="md" />
     <h2
       :id="props.titleId"
-      class="text-highlighted flex min-w-0 flex-wrap items-center gap-2 text-[15px] leading-[1.3] font-[650] tracking-[-0.01em]"
+      class="text-highlighted flex min-w-0 flex-wrap items-center gap-2 text-sm leading-tight font-semibold tracking-[-0.01em]"
     >
       <slot />
       <span
         v-if="props.meta"
-        class="text-dimmed font-mono text-[10.5px] font-medium"
+        class="text-dimmed text-2xs font-mono font-medium"
       >
         {{ props.meta }}
       </span>

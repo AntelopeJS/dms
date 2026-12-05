@@ -20,7 +20,7 @@ const ROW_SEPARATOR: Record<LayoutBannerVariant, string> = {
 };
 
 const ALERT_UI = {
-  description: "text-toned text-[13px]",
+  description: "text-toned text-md",
   icon: "size-4",
 };
 

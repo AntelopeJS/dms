@@ -113,7 +113,7 @@ const FieldValue = (fieldProps: { item: KeyValueItem }) =>
     class="flex items-center justify-between gap-2"
     role="alert"
   >
-    <p class="text-error flex min-w-0 items-center gap-1.5 text-[12.5px]">
+    <p class="text-error flex min-w-0 items-center gap-1.5 text-xs">
       <UIcon name="i-ph-warning-circle" class="size-4 shrink-0" />
       <span class="truncate">{{ t("dms.table.load_error_title") }}</span>
     </p>
@@ -156,7 +156,7 @@ const FieldValue = (fieldProps: { item: KeyValueItem }) =>
   </section>
   <p
     v-else-if="props.config.fields?.some((field) => field.hideEmpty)"
-    class="text-dimmed text-[12.5px]"
+    class="text-dimmed text-xs"
   >
     {{ t("dms.form.empty_value") }}
   </p>

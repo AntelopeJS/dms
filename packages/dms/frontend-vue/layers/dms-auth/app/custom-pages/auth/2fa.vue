@@ -183,7 +183,7 @@ function switchMethod(method: TwoFactorMethod) {
       </template>
     </form>
 
-    <div class="text-muted mt-5 flex flex-col items-center gap-1.5 text-[13px]">
+    <div class="text-muted text-md mt-5 flex flex-col items-center gap-1.5">
       <button
         v-if="hasEmail && activeMethod === 'totp'"
         type="button"

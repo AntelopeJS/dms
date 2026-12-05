@@ -543,11 +543,11 @@ const { showConcurrentEditBanner, handleDiscardAndRefresh, handleKeepEditing } =
     >
       <header v-if="props.title" :class="surfaceClasses.head">
         <h2
-          class="text-highlighted text-[17px]/[1.3] font-[650] tracking-[-0.02em]"
+          class="text-highlighted text-lg/tight font-semibold tracking-[-0.02em]"
         >
           {{ processI18n(props.title) }}
         </h2>
-        <p v-if="props.description" class="text-muted mt-0.5 text-[13px]">
+        <p v-if="props.description" class="text-muted text-md mt-0.5">
           {{ processI18n(props.description) }}
         </p>
       </header>

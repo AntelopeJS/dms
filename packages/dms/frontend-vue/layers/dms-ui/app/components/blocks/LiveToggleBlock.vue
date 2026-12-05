@@ -51,7 +51,7 @@ const theme = tv({
     polling: "dms-live-toggle__polling size-3.5 shrink-0",
     pill: "border-default bg-default inline-flex shrink-0 items-stretch gap-0.5 rounded-md border p-0.5",
     pillButton:
-      "focus-visible:outline-primary flex h-full items-center rounded-[5px] font-medium transition-colors focus-visible:outline-2",
+      "focus-visible:outline-primary flex h-full items-center rounded-sm font-medium transition-colors focus-visible:outline-2",
     dot: "dms-live-toggle__dot size-2 rounded-full",
     pauseIcon: "size-3",
   },
@@ -67,19 +67,19 @@ const theme = tv({
     },
     size: {
       xs: {
-        status: "text-[11.5px]",
-        updated: "text-[11.5px]",
-        pillButton: "gap-1 px-1.5 text-[11px]",
+        status: "text-xs",
+        updated: "text-xs",
+        pillButton: "gap-1 px-1.5 text-2xs",
       },
       sm: {
-        status: "text-[12.5px]",
-        updated: "text-[12.5px]",
-        pillButton: "gap-1.5 px-2 text-[12px]",
+        status: "text-xs",
+        updated: "text-xs",
+        pillButton: "gap-1.5 px-2 text-xs",
       },
       md: {
-        status: "text-[13px]",
-        updated: "text-[13px]",
-        pillButton: "gap-1.5 px-2.5 text-[13px]",
+        status: "text-md",
+        updated: "text-md",
+        pillButton: "gap-1.5 px-2.5 text-md",
       },
     },
     state: {

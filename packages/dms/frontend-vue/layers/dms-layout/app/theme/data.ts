@@ -10,7 +10,7 @@ const treeTheme = {
   slots: {
     listWithChildren: "border-s-0",
     itemWithChildren: "ps-0 ms-0",
-    link: "text-toned before:inset-y-0 before:rounded-[6px]",
+    link: "text-toned before:inset-y-0 before:rounded-sm",
     linkLeadingIcon: "text-muted",
     linkTrailingIcon: "text-dimmed",
   },
@@ -21,13 +21,13 @@ const treeTheme = {
     size: {
       sm: {
         listWithChildren: "ms-5",
-        link: "h-7 px-2 py-0 text-[12.5px] gap-2",
+        link: "h-7 px-2 py-0 text-xs gap-2",
         linkLeadingIcon: "size-3.5",
         linkTrailingIcon: "size-3",
       },
       md: {
         listWithChildren: "ms-[22px]",
-        link: "h-[30px] px-2 py-0 text-[13px] gap-2",
+        link: "h-[30px] px-2 py-0 text-md gap-2",
         linkLeadingIcon: "size-[15px]",
         linkTrailingIcon: "size-3.5",
       },
@@ -76,7 +76,7 @@ const chipTheme = {
 const separatorTheme = {
   slots: {
     container: `${EYEBROW_CLASS} text-dimmed`,
-    label: "text-[10.5px]",
+    label: "text-2xs",
     icon: "size-4 text-dimmed",
   },
   variants: {
@@ -94,17 +94,17 @@ const emptyTheme = {
   slots: {
     root: "gap-3 rounded-(--dms-radius-card)",
     avatar:
-      "rounded-[10px] bg-default bg-none ring ring-inset ring-accented shadow-(--shadow-sm) [&_[data-slot=icon]]:text-muted",
-    title: "font-[650] text-highlighted",
+      "rounded-lg bg-default bg-none ring ring-inset ring-accented shadow-(--shadow-sm) [&_[data-slot=icon]]:text-muted",
+    title: "font-semibold text-highlighted",
     description: "text-muted",
     actions: "mt-1",
   },
   variants: {
     size: {
       md: {
-        avatar: "size-11 text-[22px]",
+        avatar: "size-11 text-xl",
         title: "text-sm",
-        description: "text-[13px]",
+        description: "text-md",
       },
     },
     variant: {

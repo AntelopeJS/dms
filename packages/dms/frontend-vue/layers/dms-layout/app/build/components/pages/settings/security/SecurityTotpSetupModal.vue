@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const CODE_LENGTH = 6;
 
 const STEP_NUMBER_CLASS =
-  "grid size-6 place-items-center rounded-full border border-(--dms-accent-line) bg-(--dms-accent-tint) font-mono text-[11px] font-semibold text-(--dms-accent)";
+  "grid size-6 place-items-center rounded-full border border-(--dms-accent-line) bg-(--dms-accent-tint) font-mono text-2xs font-semibold text-(--dms-accent)";
 const STEP_TITLE_CLASS = "text-highlighted mt-[3px] text-sm font-semibold";
 const KEY_GROUP = /.{1,4}/g;
 
@@ -91,7 +91,7 @@ function confirm(): void {
             <div :class="STEP_TITLE_CLASS">
               {{ t("page.settings.security.totp.scan_title") }}
             </div>
-            <div class="text-muted mt-0.5 text-[12.5px]">
+            <div class="text-muted mt-0.5 text-xs">
               {{ t("page.settings.security.totp.scan_description") }}
             </div>
             <!-- Phones: the key column stretches to the modal (the QR keeps
@@ -106,7 +106,7 @@ function confirm(): void {
                     account: props.account,
                   })
                 "
-                class="border-accented size-[148px] shrink-0 rounded-[10px] border [image-rendering:pixelated]"
+                class="border-accented size-[148px] shrink-0 rounded-lg border [image-rendering:pixelated]"
               />
               <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                 <span class="text-muted text-xs">
@@ -115,7 +115,7 @@ function confirm(): void {
                 <!-- The key wraps between its groups rather than truncating:
                      it is typed by hand when the QR cannot be scanned. -->
                 <code
-                  class="text-highlighted border-accented flex min-h-8 items-center gap-1.5 rounded-md border bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-[12.5px] font-semibold tracking-[0.08em]"
+                  class="text-highlighted border-accented flex min-h-8 items-center gap-1.5 rounded-md border bg-(--dms-bg-field) py-1 ps-2.5 pe-1 font-mono text-xs font-semibold tracking-[0.08em]"
                 >
                   <span class="min-w-0 flex-1">{{ groupedKey }}</span>
                   <UButton
@@ -149,7 +149,7 @@ function confirm(): void {
             <div :class="STEP_TITLE_CLASS">
               {{ t("page.settings.security.totp.code_title") }}
             </div>
-            <div class="text-muted mt-0.5 text-[12.5px]">
+            <div class="text-muted mt-0.5 text-xs">
               {{ t("page.settings.security.totp.code_description") }}
             </div>
             <DmsOtpInput

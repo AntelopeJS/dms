@@ -35,7 +35,7 @@ const variant = computed(
   >
     <!-- Sidebar -->
     <div
-      class="flex w-[36%] flex-col gap-1.5 rounded-[7px] p-2"
+      class="flex w-[36%] flex-col gap-1.5 rounded-md p-2"
       :style="{ background: variant.side.side }"
     >
       <div class="mb-0.5 flex gap-[3px]">
@@ -44,35 +44,35 @@ const variant = computed(
         <span class="size-[5px] rounded-full bg-[#34d399]" />
       </div>
       <div
-        class="h-1.5 w-4/5 rounded-[3px]"
+        class="h-1.5 w-4/5 rounded-xs"
         :style="{ background: variant.side.bar }"
       />
       <div
-        class="h-1.5 w-3/5 rounded-[3px]"
+        class="h-1.5 w-3/5 rounded-xs"
         :style="{ background: variant.side.bar }"
       />
-      <div class="bg-primary h-1.5 w-1/2 rounded-[3px]" />
+      <div class="bg-primary h-1.5 w-1/2 rounded-xs" />
     </div>
 
     <!-- Main -->
     <div
-      class="flex flex-1 flex-col gap-[7px] rounded-[7px] p-2"
+      class="flex flex-1 flex-col gap-[7px] rounded-md p-2"
       :style="{ background: variant.main.bg }"
     >
       <div
-        class="h-1.5 w-2/5 rounded-[3px]"
+        class="h-1.5 w-2/5 rounded-xs"
         :style="{ background: variant.main.barD }"
       />
       <div
-        class="h-1.5 w-[90%] rounded-[3px]"
+        class="h-1.5 w-[90%] rounded-xs"
         :style="{ background: variant.main.bar }"
       />
       <div
-        class="h-1.5 w-3/4 rounded-[3px]"
+        class="h-1.5 w-3/4 rounded-xs"
         :style="{ background: variant.main.bar }"
       />
       <div
-        class="h-1.5 w-[85%] rounded-[3px]"
+        class="h-1.5 w-[85%] rounded-xs"
         :style="{ background: variant.main.bar }"
       />
     </div>

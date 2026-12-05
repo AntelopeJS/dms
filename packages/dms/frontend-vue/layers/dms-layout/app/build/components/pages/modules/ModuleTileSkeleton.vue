@@ -35,7 +35,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     <div class="flex items-start justify-between gap-2.5">
       <USkeleton
         :aria-label="t('dms.a11y.loading')"
-        class="size-9 rounded-[10px]"
+        class="size-9 rounded-lg"
       />
       <USkeleton
         v-if="!props.isStore"
@@ -48,7 +48,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
       <USkeleton :aria-label="t('dms.a11y.loading')" class="h-4 w-2/5" />
     </div>
     <!-- The description's two lines, each its line height tall. -->
-    <div class="-mt-1.5 text-sm leading-[1.45]">
+    <div class="-mt-1.5 text-sm leading-normal">
       <div class="flex h-[1.45em] items-center">
         <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-full" />
       </div>
@@ -60,7 +60,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     <USkeleton
       v-if="props.isStore"
       :aria-label="t('dms.a11y.loading')"
-      class="h-[30px] rounded-[8px]"
+      class="h-[30px] rounded-md"
     />
 
     <div

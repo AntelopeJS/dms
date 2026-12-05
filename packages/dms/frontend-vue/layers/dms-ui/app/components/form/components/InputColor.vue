@@ -54,7 +54,7 @@ const handleTextInput = (value: string | number) => {
     >
       <span
         aria-hidden="true"
-        class="size-full rounded-[5px]"
+        class="size-full rounded-sm"
         :class="!hasColor && 'border-accented border border-dashed'"
         :style="hasColor ? { backgroundColor: swatchValue } : undefined"
       />

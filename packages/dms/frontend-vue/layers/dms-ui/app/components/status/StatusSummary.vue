@@ -139,11 +139,11 @@ const cardStyle = computed(() => ({
           <DmsEyebrowLabel v-if="statusLabel" :label="statusLabel" />
           <p
             :class="VALUE_TONE[status]"
-            class="mt-1.5 text-[28px] leading-none font-[650] tracking-[-0.035em]"
+            class="mt-1.5 text-3xl leading-none font-semibold tracking-[-0.035em]"
           >
             {{ statusValue }}
           </p>
-          <p v-if="since" class="text-dimmed mt-1.5 font-mono text-[11.5px]">
+          <p v-if="since" class="text-dimmed mt-1.5 font-mono text-xs">
             {{ since }}
           </p>
         </div>
@@ -165,13 +165,13 @@ const cardStyle = computed(() => ({
           :class="index > 0 && 'sm:border-muted sm:-ml-6 sm:border-l sm:pl-6'"
         >
           <p
-            class="text-dimmed font-mono text-[10px] font-semibold tracking-[0.12em] uppercase"
+            class="text-dimmed text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
           >
             {{ m.label }}
           </p>
           <p
             :class="METRIC_TONE[m.tone || 'default']"
-            class="mt-[7px] font-mono text-xl leading-[1.1] font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums"
+            class="mt-[7px] font-mono text-xl leading-none font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums"
           >
             {{ m.value }}
             <span
@@ -181,7 +181,7 @@ const cardStyle = computed(() => ({
               {{ m.unit }}
             </span>
           </p>
-          <p v-if="m.sub" class="text-dimmed mt-1 text-[11.5px]">
+          <p v-if="m.sub" class="text-dimmed mt-1 text-xs">
             {{ m.sub }}
           </p>
         </div>
@@ -198,13 +198,13 @@ const cardStyle = computed(() => ({
           <span
             v-for="(day, index) in history"
             :key="index"
-            class="rounded-[2px]"
+            class="rounded-xs"
             :class="HISTORY_CELL[day]"
           />
         </div>
         <div
           v-if="historyLabels.length"
-          class="text-dimmed flex justify-between font-mono text-[11px]"
+          class="text-dimmed text-2xs flex justify-between font-mono"
         >
           <span v-for="label in historyLabels" :key="label">{{ label }}</span>
         </div>

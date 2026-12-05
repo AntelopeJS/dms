@@ -273,7 +273,7 @@ const segmentedItems = usePeriodSelectorSegments(
                   <span class="truncate">{{ entry.label }}</span>
                   <span
                     v-if="entry.short"
-                    class="ms-auto font-mono text-[10.5px] font-medium tracking-[0.04em]"
+                    class="text-2xs ms-auto font-mono font-medium tracking-[0.04em]"
                     :class="
                       draft.preset.value === entry.preset
                         ? 'text-primary'
@@ -355,7 +355,7 @@ const segmentedItems = usePeriodSelectorSegments(
                 >
                   <template #leading>
                     <span
-                      class="block h-[2.5px] w-3 shrink-0 rounded-[2px]"
+                      class="block h-[2.5px] w-3 shrink-0 rounded-xs"
                       :class="
                         comparisonKeyClass(draftComparison !== NO_COMPARISON)
                       "
@@ -382,9 +382,9 @@ const segmentedItems = usePeriodSelectorSegments(
               class="border-default -mx-4 flex flex-wrap items-center gap-2 border-t px-4 py-2.5"
             >
               <span
-                class="text-dimmed me-auto basis-full font-mono text-[11.5px] font-medium whitespace-nowrap tabular-nums md:basis-auto"
+                class="text-dimmed me-auto basis-full font-mono text-xs font-medium whitespace-nowrap tabular-nums md:basis-auto"
               >
-                <b class="text-toned font-[550]">{{ draftDurationLabel }}</b>
+                <b class="text-toned font-semibold">{{ draftDurationLabel }}</b>
                 <template v-if="draftCompareLabel">
                   ·
                   <span class="text-(--dms-chart-2)">
@@ -428,7 +428,7 @@ const segmentedItems = usePeriodSelectorSegments(
     >
       <template #leading>
         <span
-          class="h-[2.5px] w-3 shrink-0 rounded-[2px]"
+          class="h-[2.5px] w-3 shrink-0 rounded-xs"
           :class="comparisonKeyClass(hasComparison)"
           aria-hidden="true"
         />
@@ -456,7 +456,7 @@ const segmentedItems = usePeriodSelectorSegments(
       >
         <template #leading>
           <span
-            class="h-[2.5px] w-3 shrink-0 rounded-[2px]"
+            class="h-[2.5px] w-3 shrink-0 rounded-xs"
             :class="comparisonKeyClass(hasComparison)"
             aria-hidden="true"
           />
@@ -474,7 +474,7 @@ const segmentedItems = usePeriodSelectorSegments(
       class="dms-period-selector__range text-dimmed hidden font-mono font-medium whitespace-nowrap tabular-nums sm:inline"
       :class="[rangeLabelOrder, rangeLabelSizeClass]"
     >
-      <b class="text-toned font-[550]">{{ rangeLabelText }}</b>
+      <b class="text-toned font-semibold">{{ rangeLabelText }}</b>
       <template v-if="rangeLabelCompare">
         ·
         <span class="text-(--dms-chart-2)">

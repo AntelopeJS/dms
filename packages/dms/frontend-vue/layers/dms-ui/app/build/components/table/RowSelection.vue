@@ -13,7 +13,7 @@ import { tv } from "tailwind-variants";
 
 const theme = tv({
   slots: {
-    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-(--dms-accent-line) bg-linear-to-r from-(--dms-accent-tint-strong) to-(--dms-accent-tint) to-60% py-1.5 ps-[18px] pe-3.5 text-[13px]",
+    base: "flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-(--dms-accent-line) bg-linear-to-r from-(--dms-accent-tint-strong) to-(--dms-accent-tint) to-60% py-1.5 ps-[18px] pe-3.5 text-md",
     count: "inline-flex items-center gap-2.5 font-semibold text-highlighted",
     countNumber: "font-mono tabular-nums text-primary",
 

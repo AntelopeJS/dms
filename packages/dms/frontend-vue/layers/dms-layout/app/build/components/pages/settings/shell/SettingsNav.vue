@@ -24,17 +24,17 @@ const theme = tv({
   slots: {
     root: "flex gap-1.5 overflow-x-auto no-scrollbar max-lg:-mx-4 max-lg:px-4 lg:grid lg:gap-[18px] lg:overflow-visible",
     title:
-      "hidden px-2.5 text-[17px] font-[650] tracking-[-0.03em] text-highlighted lg:block",
+      "hidden px-2.5 text-lg font-semibold tracking-[-0.03em] text-highlighted lg:block",
     search: "hidden lg:block",
     group: "contents lg:grid lg:gap-px",
     groupLabel:
-      "hidden px-2.5 pb-1.5 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-dimmed uppercase lg:block",
-    item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border max-lg:border-default",
+      "hidden px-2.5 pb-1.5 font-mono text-2xs font-semibold tracking-[0.12em] text-dimmed uppercase lg:block",
+    item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border max-lg:border-default",
     itemIcon: "size-[17px] shrink-0",
     itemLabel: "min-w-0 truncate",
     trailBadge: "ms-auto hidden lg:inline",
     trailDot: "ms-auto hidden size-[7px] shrink-0 rounded-full lg:block",
-    empty: "hidden px-2.5 text-[12.5px] text-muted lg:block",
+    empty: "hidden px-2.5 text-xs text-muted lg:block",
     previewLock: "ms-auto size-3.5 shrink-0",
   },
   variants: {

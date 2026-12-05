@@ -25,7 +25,7 @@ const texts = computed(() =>
        admin knows they amount to owner-level access. -->
   <span
     v-if="props.compact"
-    class="bg-warning/10 text-warning inline-flex h-[18px] items-center gap-1 rounded px-1.5 font-mono text-[10.5px] font-medium whitespace-nowrap"
+    class="bg-warning/10 text-warning text-2xs inline-flex h-[18px] items-center gap-1 rounded px-1.5 font-mono font-medium whitespace-nowrap"
     :title="texts.join('\n')"
     data-permission-warning-below
   >

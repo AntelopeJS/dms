@@ -49,7 +49,7 @@ const theme = tv({
       "no-scrollbar flex items-center gap-1.5 overflow-x-auto pe-3.5 pb-3 ps-[18px]",
     eyebrow: `${EYEBROW_CLASS} me-1 shrink-0 text-dimmed`,
     pill: "inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full border border-default px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted [&>svg]:size-[13px]",
-    pillCount: "font-mono text-[10.5px] tabular-nums",
+    pillCount: "font-mono text-2xs tabular-nums",
     pillAdd: "border-dashed",
     dot: "size-1.5 shrink-0 rounded-full bg-current",
     modifiedDot: "size-1.5 shrink-0 rounded-full bg-warning",
@@ -254,7 +254,7 @@ const openTab = (id: string) => emit("open", id);
           v-if="view.countPending"
           :aria-label="t('dms.a11y.loading')"
           aria-hidden="true"
-          class="h-3 w-4 rounded-[3px]"
+          class="h-3 w-4 rounded-xs"
         />
         <span
           v-else-if="view.count !== undefined"

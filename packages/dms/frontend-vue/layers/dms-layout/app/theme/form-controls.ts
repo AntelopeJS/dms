@@ -82,9 +82,9 @@ const FIELD_STATE_COMPOUNDS = [
  * not zoom into a focused field; line heights stay, so heights do not move.
  */
 const FIELD_TEXT_COMPOUNDS = [
-  { fixed: false, size: "sm", class: "md:text-[12.5px]" },
-  { fixed: false, size: "md", class: "md:text-[13px]" },
-  { fixed: false, size: "xl", class: "md:text-[15px]" },
+  { fixed: false, size: "sm", class: "md:text-xs" },
+  { fixed: false, size: "md", class: "md:text-md" },
+  { fixed: false, size: "xl", class: "md:text-sm" },
 ];
 
 /** Room for a 16px icon plus the v2 8px gap after the side padding. */
@@ -123,9 +123,9 @@ const inputTheme = {
  * reads in one size.
  */
 const SELECT_TRIGGER_SIZES = {
-  sm: { base: "px-2 text-sm/4 md:text-[12.5px]/4" },
-  md: { base: "text-base/5 md:text-[13px]/5" },
-  xl: { base: "text-base/6 md:text-[15px]/6" },
+  sm: { base: "px-2 text-sm/4 md:text-xs/4" },
+  md: { base: "text-base/5 md:text-md/5" },
+  xl: { base: "text-base/6 md:text-sm/6" },
 };
 
 /**
@@ -137,7 +137,7 @@ const SELECT_MENU_SLOTS = {
   base: FIELD_DISABLED,
   content: "bg-default ring-accented rounded-lg shadow-(--shadow-lg)",
   label: "font-mono font-semibold uppercase tracking-[0.12em] text-dimmed",
-  item: "text-toned before:rounded-[6px] data-highlighted:not-data-disabled:before:bg-elevated",
+  item: "text-toned before:rounded-sm data-highlighted:not-data-disabled:before:bg-elevated",
   itemTrailingIcon: "text-primary",
 };
 
@@ -145,12 +145,12 @@ const SELECT_MENU_SIZES = {
   ...SELECT_TRIGGER_SIZES,
   md: {
     ...SELECT_TRIGGER_SIZES.md,
-    label: "px-2 pt-2 pb-1 text-[10.5px]/4",
-    item: "px-2 py-[5px] text-[13px]/5 gap-2",
+    label: "px-2 pt-2 pb-1 text-2xs/4",
+    item: "px-2 py-[5px] text-md/5 gap-2",
     itemLeadingIcon: "size-4",
     itemLeadingChip: "size-4",
     itemTrailingIcon: "size-4",
-    empty: "text-[13px]",
+    empty: "text-md",
     leadingIcon: "size-4",
     trailingIcon: "size-4",
   },
@@ -176,8 +176,8 @@ const inputNumberTheme = {
     size: { sm: "px-2" },
     orientation: {
       vertical: {
-        increment: `top-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-se-[7px] border-s border-b border-accented ${STEPPER_BUTTON}`,
-        decrement: `bottom-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-ee-[7px] border-s border-accented ${STEPPER_BUTTON}`,
+        increment: `top-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-se-md border-s border-b border-accented ${STEPPER_BUTTON}`,
+        decrement: `bottom-px end-px h-[calc(50%_-_1px)] w-6 pe-0 scale-100 overflow-hidden rounded-ee-md border-s border-accented ${STEPPER_BUTTON}`,
       },
     },
   },
@@ -203,8 +203,8 @@ const inputNumberTheme = {
 const inputTagsTheme = {
   slots: {
     base: FIELD_DISABLED,
-    item: "h-[22px] rounded-[6px] ring-0 bg-accented text-toned font-medium ps-2 pe-1",
-    itemDelete: "rounded-[4px]",
+    item: "h-[22px] rounded-sm ring-0 bg-accented text-toned font-medium ps-2 pe-1",
+    itemDelete: "rounded-sm",
   },
   variants: {
     variant: FIELD_VARIANTS,
@@ -223,7 +223,7 @@ const inputDateTheme = {
   slots: {
     base: "tabular-nums data-disabled:opacity-50",
     segment:
-      "rounded-[4px] font-mono focus:bg-(--dms-accent-tint-strong) focus:text-highlighted data-[segment=literal]:text-dimmed",
+      "rounded-sm font-mono focus:bg-(--dms-accent-tint-strong) focus:text-highlighted data-[segment=literal]:text-dimmed",
   },
   variants: {
     variant: {
@@ -280,11 +280,11 @@ const FIELD_ERROR_ICON =
 
 const formFieldTheme = {
   slots: {
-    label: "text-[13px] font-[550] text-highlighted",
-    description: "text-[12.5px] text-muted",
-    hint: "font-mono text-[11px] font-medium text-dimmed",
-    error: `mt-1.5 flex items-center gap-1.5 text-[12.5px] text-error empty:hidden ${FIELD_ERROR_ICON}`,
-    help: "mt-1.5 text-[12.5px] text-muted",
+    label: "text-md font-semibold text-highlighted",
+    description: "text-xs text-muted",
+    hint: "font-mono text-2xs font-medium text-dimmed",
+    error: `mt-1.5 flex items-center gap-1.5 text-xs text-error empty:hidden ${FIELD_ERROR_ICON}`,
+    help: "mt-1.5 text-xs text-muted",
   },
   variants: { orientation: { vertical: { container: "mt-1.5" } } },
 };
@@ -318,13 +318,13 @@ const calendarTheme = {
     color: {
       primary: {
         headCell:
-          "font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-dimmed",
+          "font-mono text-3xs font-semibold uppercase tracking-[0.06em] text-dimmed",
       },
     },
     view: {
-      day: { cellTrigger: "rounded-[7px] data-outside-view:text-dimmed" },
+      day: { cellTrigger: "rounded-md data-outside-view:text-dimmed" },
     },
-    size: { md: { cell: "text-xs", headingLabel: "text-[13px]" } },
+    size: { md: { cell: "text-xs", headingLabel: "text-md" } },
   },
   compoundVariants: [
     {
@@ -346,7 +346,7 @@ const fileUploadTheme = {
   slots: {
     base: "bg-(--dms-bg-field) border-(--dms-border-top) rounded-lg hover:bg-elevated/40",
     label: "font-semibold text-highlighted",
-    description: "font-mono text-[11.5px] text-dimmed",
+    description: "font-mono text-xs text-dimmed",
     file: "bg-default",
   },
   variants: {

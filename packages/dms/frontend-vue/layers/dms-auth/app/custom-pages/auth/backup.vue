@@ -122,7 +122,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       />
     </UForm>
 
-    <p class="text-muted mt-5 text-center text-[13px]">
+    <p class="text-muted text-md mt-5 text-center">
       <DmsLink :to="twoFactorTarget" :class="AUTH_LINK_CLASS">
         {{ $t("page.2fa.back_to_2fa") }}
       </DmsLink>

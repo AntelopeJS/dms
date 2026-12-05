@@ -18,7 +18,7 @@ const label = computed(() =>
 
 const theme = tv({
   slots: {
-    base: "inline-grid size-7 shrink-0 place-items-center rounded-[7px] transition-colors",
+    base: "inline-grid size-7 shrink-0 place-items-center rounded-md transition-colors",
     leadingIcon: "size-[15px]",
   },
   variants: {

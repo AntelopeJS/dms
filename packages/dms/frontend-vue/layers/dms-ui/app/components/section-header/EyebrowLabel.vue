@@ -46,8 +46,8 @@ const theme = tv({
       error: "text-error",
     },
     size: {
-      xs: "text-[9.5px] leading-[1.2]",
-      sm: "text-[10.5px] leading-[1.2]",
+      xs: "text-3xs leading-tight",
+      sm: "text-2xs leading-tight",
     },
     truncate: {
       true: "truncate",

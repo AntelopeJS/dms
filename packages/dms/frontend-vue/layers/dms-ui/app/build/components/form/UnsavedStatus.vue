@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<UnsavedStatusProps>(), {
 <template>
   <span
     class="text-muted flex min-w-0 items-center gap-2"
-    :class="props.isBand && 'text-[12.5px]'"
+    :class="props.isBand && 'text-xs'"
     role="status"
   >
     <span

@@ -187,10 +187,7 @@ const retryActions = computed(() => [
   },
 ]);
 
-const ipBadge = monoBadge(
-  "chip",
-  "bg-elevated text-toned text-[11.5px] font-medium",
-);
+const ipBadge = monoBadge("chip", "bg-elevated text-toned text-xs font-medium");
 </script>
 
 <template>
@@ -201,7 +198,7 @@ const ipBadge = monoBadge(
     description="$page.settings.security.sessions.description"
   >
     <template v-if="!isLoading && !hasLoadError" #badge>
-      <span class="text-muted font-mono text-[11.5px] font-medium tabular-nums">
+      <span class="text-muted font-mono text-xs font-medium tabular-nums">
         {{
           t(
             "page.settings.security.sessions_active",
@@ -355,7 +352,7 @@ const ipBadge = monoBadge(
               </small>
             </span>
             <span
-              class="ms-auto font-mono text-[11px] font-medium whitespace-nowrap"
+              class="text-2xs ms-auto font-mono font-medium whitespace-nowrap"
               :class="session.isCurrent ? 'text-success' : 'text-error'"
             >
               {{

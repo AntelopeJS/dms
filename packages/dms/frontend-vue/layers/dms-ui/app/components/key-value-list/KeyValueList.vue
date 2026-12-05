@@ -164,8 +164,8 @@ const FORMATTERS: Partial<Record<KeyValueType, ValueFormatter>> = {
 };
 
 const TYPE_CLASSES: Partial<Record<KeyValueType, string>> = {
-  link: "text-primary font-[550]",
-  mono: "font-mono text-[12.5px] tabular-nums",
+  link: "text-primary font-semibold",
+  mono: "font-mono text-xs tabular-nums",
   money: "tabular-nums",
 };
 
@@ -207,7 +207,7 @@ function keyOf(item: KeyValueItem, index: number): string {
   <div class="@container">
     <dl
       class="grid grid-cols-1"
-      :class="[columnClass, props.dense ? 'text-[12.5px]' : 'text-[13px]']"
+      :class="[columnClass, props.dense ? 'text-xs' : 'text-md']"
       :aria-busy="props.loading || undefined"
     >
       <template v-if="showPlaceholders">

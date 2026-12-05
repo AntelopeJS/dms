@@ -180,7 +180,7 @@ async function settle(event: Event): Promise<void> {
     />
     <span
       v-if="suffixText"
-      class="text-muted pointer-events-none absolute inset-y-0 end-8 flex items-center text-[13px] whitespace-nowrap"
+      class="text-muted text-md pointer-events-none absolute inset-y-0 end-8 flex items-center whitespace-nowrap"
       data-field-suffix
     >
       {{ suffixText }}

@@ -83,7 +83,7 @@ const { t } = useI18n();
   />
   <div
     v-else-if="showSkeleton"
-    class="border-default grid gap-2 rounded-[10px] border px-3.5 py-3"
+    class="border-default grid gap-2 rounded-lg border px-3.5 py-3"
     aria-busy="true"
   >
     <USkeleton

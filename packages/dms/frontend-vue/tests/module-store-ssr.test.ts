@@ -170,7 +170,7 @@ it("sizes the tile skeleton like the tile: icon well, pill, title, description a
 
   const installed = await render({});
   expect(installed).toContain("min-h-[228px]");
-  expect(installed).toContain('class="size-9 rounded-[10px]"');
+  expect(installed).toContain('class="size-9 rounded-lg"');
   expect(installed).toContain('class="h-5 w-16 rounded-full"');
   expect(installed).toContain("flex h-7 items-center");
   expect(installed.match(/h-\[1\.45em\]/g)).toHaveLength(2);
@@ -180,5 +180,5 @@ it("sizes the tile skeleton like the tile: icon well, pill, title, description a
 
   const store = await render({ isStore: true });
   expect(store).not.toContain("rounded-full");
-  expect(store).toContain('class="h-[30px] rounded-[8px]"');
+  expect(store).toContain('class="h-[30px] rounded-md"');
 });

@@ -304,7 +304,7 @@ const gridStyle = computed(() => ({
           <USkeleton
             v-else
             :aria-label="t('dms.a11y.loading')"
-            class="h-5 w-16 rounded-[5px]"
+            class="h-5 w-16 rounded-sm"
             aria-hidden="true"
           />
         </template>
@@ -386,7 +386,7 @@ const gridStyle = computed(() => ({
           <USkeleton
             v-if="showRank"
             :aria-label="t('dms.a11y.loading')"
-            class="size-[26px] shrink-0 rounded-[7px]"
+            class="size-[26px] shrink-0 rounded-md"
           />
           <div class="grid flex-1 gap-1.5">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-2/5" />

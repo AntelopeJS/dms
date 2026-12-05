@@ -314,7 +314,7 @@ async function save(): Promise<void> {
             :to="`${SECURITY_PAGE_PATH}${EMAIL_ANCHOR}`"
             :class="[
               TEXT_LINK_CLASS,
-              'inline-flex items-center gap-1.5 text-[12.5px]',
+              'inline-flex items-center gap-1.5 text-xs',
             ]"
           >
             {{ t("page.settings.profile.email_change_link") }}

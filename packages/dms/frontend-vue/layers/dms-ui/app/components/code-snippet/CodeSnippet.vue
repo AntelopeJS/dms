@@ -106,7 +106,7 @@ watch(language, loadHighlighter);
 
 <template>
   <div
-    class="border-default relative min-w-0 overflow-hidden rounded-[10px] border bg-(--ui-bg)"
+    class="border-default relative min-w-0 overflow-hidden rounded-lg border bg-(--ui-bg)"
   >
     <div
       v-if="hasHead"
@@ -114,11 +114,11 @@ watch(language, loadHighlighter);
     >
       <span
         v-if="props.title"
-        class="text-highlighted min-w-0 truncate text-[12.5px] font-semibold"
+        class="text-highlighted min-w-0 truncate text-xs font-semibold"
       >
         {{ props.title }}
       </span>
-      <span class="text-dimmed ms-auto font-mono text-[11px]">
+      <span class="text-dimmed text-2xs ms-auto font-mono">
         {{ codeLanguageLabel(language) }}
       </span>
       <DmsCopyButton v-if="props.copy" :value="props.code" />
@@ -132,7 +132,7 @@ watch(language, loadHighlighter);
     />
     <!-- Focusable: a keyboard scrolls the code when it overflows. -->
     <pre
-      class="text-highlighted m-0 overflow-auto py-2 ps-3.5 font-mono text-[12.5px] leading-[19px]"
+      class="text-highlighted m-0 overflow-auto py-2 ps-3.5 font-mono text-xs leading-4.75"
       :class="[wrapClass, hasFloatingCopy ? 'pe-10' : 'pe-3.5']"
       :style="sizeStyle"
       :data-language="language"

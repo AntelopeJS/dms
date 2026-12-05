@@ -27,20 +27,20 @@ const isOn = computed({
     <!-- No icon on phones: it left the text a narrow column. -->
     <span
       v-if="props.icon"
-      class="border-default bg-default text-muted grid size-[34px] shrink-0 place-items-center rounded-[9px] border max-sm:hidden"
+      class="border-default bg-default text-muted grid size-[34px] shrink-0 place-items-center rounded-md border max-sm:hidden"
     >
       <UIcon :name="props.icon" class="size-[18px]" />
     </span>
     <label :for="props.id" class="min-w-0 flex-1 cursor-pointer">
       <b
         v-if="props.label"
-        class="text-highlighted block text-[13px] font-semibold"
+        class="text-highlighted text-md block font-semibold"
       >
         {{ props.label }}
       </b>
       <span
         v-if="props.description"
-        class="text-muted mt-0.5 block text-[12.5px]/normal"
+        class="text-muted mt-0.5 block text-xs/normal"
       >
         {{ props.description }}
       </span>

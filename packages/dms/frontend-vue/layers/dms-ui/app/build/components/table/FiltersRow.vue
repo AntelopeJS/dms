@@ -27,13 +27,13 @@ const theme = tv({
     root: "flex flex-wrap items-center gap-2 border-b border-default bg-(--dms-bg-muted) py-2.5 ps-[18px] pe-3.5",
     list: "flex min-w-0 flex-wrap items-center gap-2",
 
-    item: "flex h-7 max-w-full min-w-0 items-stretch divide-x divide-default overflow-hidden rounded-md border border-accented bg-(--ui-bg) text-[12.5px] shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:ring-[3px] has-[[data-state=open]]:ring-primary/16",
+    item: "flex h-7 max-w-full min-w-0 items-stretch divide-x divide-default overflow-hidden rounded-md border border-accented bg-(--ui-bg) text-xs shadow-xs has-[[data-state=open]]:border-primary has-[[data-state=open]]:ring-[3px] has-[[data-state=open]]:ring-primary/16",
     chip: "flex min-w-0 items-stretch divide-x divide-default hover:bg-elevated/60",
     label:
-      "flex shrink-0 items-center gap-1.5 px-2 font-[550] whitespace-nowrap text-highlighted [&>svg]:size-3.5 [&>svg]:text-dimmed",
-    mode: "min-w-0 shrink-[3] truncate px-2 font-mono text-[11px] leading-[26px] font-medium text-muted",
+      "flex shrink-0 items-center gap-1.5 px-2 font-semibold whitespace-nowrap text-highlighted [&>svg]:size-3.5 [&>svg]:text-dimmed",
+    mode: "min-w-0 shrink-[3] truncate px-2 font-mono text-2xs leading-6.5 font-medium text-muted",
     value:
-      "max-w-48 min-w-9 truncate px-2 leading-[26px] font-[550] text-primary",
+      "max-w-48 min-w-9 truncate px-2 leading-6.5 font-semibold text-primary",
     remove:
       "grid w-[26px] place-items-center text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
     editor: "grid w-72 gap-2 p-3",
