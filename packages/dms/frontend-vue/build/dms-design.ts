@@ -21,6 +21,7 @@ import {
   type DmsDefaultDesign,
   readDesign,
   SETTING_STEPS,
+  SKETCH_ALIASES,
   THEME_FILE,
 } from "@antelopejs/dms-design";
 import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
@@ -36,6 +37,7 @@ const SERVED_FOLDERS = ["brand", "fonts"] as const;
 const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
 const DESIGN_MODULE = "virtual:dms-design";
 const RESOLVED_MODULE = "virtual:dms-design/resolved";
+const PUBLIC_MODULE = "virtual:dms-design/public";
 const DESIGN_CHANGED = "dms:design-changed";
 const STYLESHEET = normalizePath(
   realpathSync(
@@ -71,11 +73,30 @@ interface Outputs {
   readonly stylesheet: string;
   readonly design: string;
   readonly resolved: string;
+  readonly public: string;
 }
 
 type Output = keyof Outputs;
 
-const OUTPUTS: readonly Output[] = ["stylesheet", "design", "resolved"];
+type ModuleOutput = Exclude<Output, "stylesheet">;
+
+const MODULES: Readonly<Record<ModuleOutput, string>> = {
+  design: DESIGN_MODULE,
+  resolved: RESOLVED_MODULE,
+  public: PUBLIC_MODULE,
+};
+
+const MODULE_OUTPUTS: readonly ModuleOutput[] = [
+  "design",
+  "resolved",
+  "public",
+];
+
+const OUTPUTS: readonly Output[] = ["stylesheet", ...MODULE_OUTPUTS];
+
+const OUTPUT_OF: ReadonlyMap<string, ModuleOutput> = new Map(
+  MODULE_OUTPUTS.map((output) => [`\0${MODULES[output]}`, output]),
+);
 
 type Compiled = Outputs | Error;
 
@@ -227,6 +248,10 @@ function compileOutputs(
     stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
     design: designModule(compiled, project?.envelope.brand, logos, mode),
     resolved: `export default ${JSON.stringify(compiled.resolved)};\n`,
+    public: `export default ${JSON.stringify({
+      variables: compiled.publicVariables.map(({ name }) => name),
+      aliases: Object.fromEntries(SKETCH_ALIASES),
+    })};\n`,
   };
 }
 
@@ -306,11 +331,9 @@ function staleModules<Module>(
   return changed.flatMap((output) =>
     output === "stylesheet"
       ? [...(graph.getModulesByFile(STYLESHEET) ?? [])]
-      : [
-          graph.getModuleById(
-            `\0${output === "design" ? DESIGN_MODULE : RESOLVED_MODULE}`,
-          ),
-        ].filter((module) => module !== undefined),
+      : [graph.getModuleById(`\0${MODULES[output]}`)].filter(
+          (module) => module !== undefined,
+        ),
   );
 }
 
@@ -348,8 +371,10 @@ function serveDesignFiles(
  *   settingSteps, brand, preview }` by default, the atoms a design system
  *   tunes and their steps for the editor, which runs no package code of its
  *   own, the brand's logos as URLs (inlined as `data:` URLs in a watching
- *   build, whose files no server serves), and `virtual:dms-design/resolved` exports the
- *   resolved values `{ light, dark }`.
+ *   build, whose files no server serves), `virtual:dms-design/resolved` exports the
+ *   resolved values `{ light, dark }`, and `virtual:dms-design/public` the
+ *   vocabulary of sketches `{ variables, aliases }`: the names of the public
+ *   variables and the `--sketch-*` alias of each it keeps for older sketches.
  * - The development server serves the files of `design/brand/` and
  *   `design/fonts/` whose real path stays in their folder, and no other file
  *   of `design/`.
@@ -436,21 +461,18 @@ export function dmsDesign(projectRoot: string): VitePlugin {
       server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
-      return id === DESIGN_MODULE || id === RESOLVED_MODULE
-        ? `\0${id}`
-        : undefined;
+      return OUTPUT_OF.has(`\0${id}`) ? `\0${id}` : undefined;
     },
     load(id) {
       const [path, query = ""] = id.split("?", 2);
+      const output = OUTPUT_OF.get(id);
       const reads =
-        id === `\0${DESIGN_MODULE}` ||
-        id === `\0${RESOLVED_MODULE}` ||
+        output !== undefined ||
         (path === STYLESHEET && !NOT_A_STYLESHEET.test(query));
       if (reads && building && watching) {
         for (const file of designFiles(directory)) this.addWatchFile(file);
       }
-      if (id === `\0${DESIGN_MODULE}`) return code("design");
-      if (id === `\0${RESOLVED_MODULE}`) return code("resolved");
+      if (output !== undefined) return code(output);
       return reads ? stylesheetWithTokens(writeTokens()) : undefined;
     },
     watchChange(id) {

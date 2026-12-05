@@ -63,6 +63,7 @@ const faces = new Map(
       "dms-builder/engine/design-export",
       "dms-builder/engine/design-input",
       "dms-builder/engine/design-preview",
+      "dms-builder/engine/project",
       "dms-html-render/services",
       "dms-notifications/services",
     ],

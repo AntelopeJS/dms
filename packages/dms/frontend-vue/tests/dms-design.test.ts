@@ -10,6 +10,7 @@ import {
   serve,
   stylesheet,
   loadDesign,
+  loadPublic,
   loadResolved,
   hmrMessages,
   useDesignProjects,
@@ -76,6 +77,28 @@ it("exports the resolved light and dark values with the project's tokens; a plug
   const resolved = await loadResolved(await serve());
   expect(resolved.light["--ui-bg"]).toBe("#123456");
   expect(resolved.dark["--ui-bg"]).toBe("#10151a");
+});
+
+it("exports the public variables and the --sketch-* aliases for sketches, a token the project flags public included, and follows an edit; a list taken from the Tailwind theme or the resolved values fails it", async () => {
+  const flagged = (hex: string) =>
+    color(hex, { "com.antelopejs.dms": { public: true } });
+  design({ color: { brand: { 500: flagged("#d96233") } } });
+  const server = await serve();
+  const vocabulary = await loadPublic(server);
+  expect(vocabulary.variables).toContain("--ui-primary");
+  expect(vocabulary.variables).toContain("--color-brand-500");
+  expect(vocabulary.variables).not.toContain("--color-dms-500");
+  expect(vocabulary.variables).not.toContain("--ui-color-primary-500");
+  expect(vocabulary.aliases["--sketch-accent"]).toBe("--ui-primary");
+  await vi.waitFor(
+    async () => {
+      design({ color: { brand: { 600: flagged("#b8481f") } } });
+      expect((await loadPublic(server)).variables).toContain(
+        "--color-brand-600",
+      );
+    },
+    { timeout: 10_000, interval: 500 },
+  );
 });
 
 it("picks up a design/ created after the server started; a plugin that only watches a folder that exists at startup fails it", async () => {

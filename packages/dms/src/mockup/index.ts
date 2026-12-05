@@ -35,6 +35,7 @@ export * from "./convert-component";
 export * from "./definitions-watch";
 export * from "./design-import";
 export * from "./design-routes";
+export * from "./example";
 export * from "./compile-modules";
 export * from "./extensions";
 export * from "./parse-spec";

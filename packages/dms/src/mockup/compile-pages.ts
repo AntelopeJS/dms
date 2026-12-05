@@ -7,6 +7,7 @@ import {
   compileNode,
   type PageScope,
   ROOT_LAYOUT_PREFIX,
+  sketchScope,
 } from "./compile-nodes";
 import type { LiveChild, RegisteredPage } from "../types";
 import {
@@ -27,7 +28,7 @@ import type {
   MockupWarning,
 } from "./model";
 import { CUSTOM_PAGE_FIELDS } from "./model";
-import { headerActionLinks, type LinkedPage, sketchLinks } from "./page-links";
+import { ancestorsOf, headerActionLinks, type PageGraph } from "./page-links";
 import { leadOf, type PlacedEntry, type PlacedExtension } from "./places";
 import { compileSketchPage } from "./sketch";
 
@@ -58,40 +59,19 @@ function compileCustomPage(
     const value = page[field];
     if (value !== undefined) fields[field] = value;
   }
-  return [compileSketchPage(fields, pointer, scope.issues, sketchLinks(scope))];
-}
-
-/** The spec's pages as links and sub-pages see them: each one's parent and route parameter. */
-export type PageGraph = ReadonlyMap<string, LinkedPage>;
-
-/** The graph of `pages`, the ones the viewer draws: a page merged into another one is no page to link to. */
-export function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
-  return new Map(
-    pages.map((page) => [
-      page.id,
-      {
-        ...(page.parent !== undefined && { parent: page.parent }),
-        ...(page.route !== undefined && { param: page.route.slice(1) }),
-      },
-    ]),
-  );
-}
-
-/** The pages above `id`, nearest first, each once: a loop of parents, which the spec reports, ends the walk. */
-function ancestorsOf(id: string, graph: PageGraph): string[] {
-  const found: string[] = [];
-  for (let at = graph.get(id)?.parent; at !== undefined;) {
-    if (at === id || found.includes(at) || !graph.has(at)) break;
-    found.push(at);
-    at = graph.get(at)?.parent;
-  }
-  return found;
+  return [compileSketchPage(fields, pointer, sketchScope(scope))];
 }
 
 /** What a page is compiled against: its mockup, the spec's pages and the fixtures of each. */
 export interface SpecScope extends Pick<
   PageScope,
-  "catalog" | "definitions" | "used" | "issues" | "warnings" | "answers"
+  | "catalog"
+  | "definitions"
+  | "used"
+  | "issues"
+  | "warnings"
+  | "answers"
+  | "vocabulary"
 > {
   name: MockupName;
   /** The spec's custom layouts, by id. */
@@ -118,6 +98,7 @@ function scopeOf(
     catalog: spec.catalog,
     definitions: spec.definitions,
     used: spec.used,
+    vocabulary: spec.vocabulary,
     issues,
     warnings,
     name: spec.name,

@@ -43,13 +43,14 @@ async function productionVue(): Promise<typeof import("vue")> {
 describe("[unit] mcp page_verify probe", () => {
   afterEach(removeDom);
 
-  it("finds the blocks of an app mounted from Vue's production build, which keeps no app instance", async () => {
+  it("finds the blocks of an app mounted from Vue's production build, which keeps no app instance, and counts the values still marked data-fixture (fails when a sample value goes uncounted)", async () => {
     const dom = new JSDOM('<!doctype html><div id="app"></div>');
     installDom(dom);
     const { createApp, defineComponent, h } = await productionVue();
     const Block = defineComponent({
       props: ["layoutPath", "componentId", "pageId", "component"],
-      setup: () => () => h("section"),
+      setup: () => () =>
+        h("section", [h("b", { "data-fixture": "" }, "1,687")]),
     });
     const app = createApp({
       setup: () => () =>
@@ -75,6 +76,7 @@ describe("[unit] mcp page_verify probe", () => {
         .querySelector("section")
         ?.getAttribute("data-page-verify-path"),
     ).to.equal("table");
+    expect(probe.fixtures).to.equal(1);
   });
 
   it("reads the custom component a mockup block is built by, and a block whose component the dashboard cannot resolve as an unknown component (fails a probe that pairs a deleted component's block as drawn)", async () => {

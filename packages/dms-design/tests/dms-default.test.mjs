@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
+import {
+  compileDesign,
+  dmsDefaultDesign,
+  SKETCH_ALIASES,
+} from "../dist/index.js";
 import { blockOf, tokensDesign } from "./helpers/designs.mjs";
 import { layoutDeclarations, layoutFindings } from "./helpers/layout.mjs";
 
@@ -91,4 +95,15 @@ await test("the DMS default points each role at the palette the dashboard took f
     error: "red",
     neutral: "neutral",
   });
+});
+
+await test("each --sketch-* alias stands for a public variable of the DMS default; an alias whose variable is internal or renamed fails it", () => {
+  const dms = dmsDefaultDesign();
+  const names = new Set(
+    compileDesign(dms.sources, dms).publicVariables.map(({ name }) => name),
+  );
+  assert.deepEqual(
+    [...SKETCH_ALIASES].filter(([, name]) => !names.has(name)),
+    [],
+  );
 });

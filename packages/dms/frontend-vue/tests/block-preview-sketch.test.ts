@@ -11,7 +11,6 @@ import {
 import {
   SKETCH_CSP,
   SKETCH_LINK_RELAY,
-  sketchTokensCss,
 } from "../layers/dms-ui/app/entries/utils/sketch";
 import { previewSketchesFramed } from "../layers/dms-ui/app/entries/composables/block-preview/previewNavigation";
 import BlockPreviewSketch from "../layers/dms-ui/app/entries/components/block-preview/BlockPreviewSketch";
@@ -89,17 +88,6 @@ describe("sketch nodes", () => {
       colSpan: 2,
       sketch: { html: "<b>x</b>" },
     });
-  });
-});
-
-describe("sketch tokens", () => {
-  it("falls back to the dashboard default when a variable is unset or unsafe", () => {
-    const css = sketchTokensCss("dark", (variable) =>
-      variable === "--ui-primary" ? "#123456" : "red;}</style><script>",
-    );
-    expect(css).toContain("--sketch-accent:#123456;");
-    expect(css).toContain("--sketch-canvas:#07090b;");
-    expect(css).not.toContain("<script>");
   });
 });
 
