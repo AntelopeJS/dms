@@ -152,6 +152,7 @@ const categorySchema = z
     id: pageIdSchema,
     title: z.string(),
     icon: z.string().optional(),
+    placement: z.literal("footer").optional(),
   })
   .strict();
 
