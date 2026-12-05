@@ -35,7 +35,8 @@ import {
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
  * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing"} DesignRule
- * @typedef {{ rule: DesignRule, message: string }} Debt
+ * @typedef {{ offset: number, length: number }} Within
+ * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
  * @typedef {{ prefix: string, negative: boolean, utility: string, suffix: string }} ClassParts
  * @typedef {{ text: string, fix: Fix }} Replacement
  * @typedef {object} Subject
@@ -94,10 +95,11 @@ const declarationDebts = new Map();
 /**
  * @param {DesignRule} rule
  * @param {string} message
+ * @param {Within} [within] Where in the declaration's value the debt sits, when it is a part of it.
  * @returns {Debt} The debt.
  */
-function debt(rule, message) {
-  return { rule, message };
+function debt(rule, message, within) {
+  return within ? { rule, message, within } : { rule, message };
 }
 
 /**
@@ -351,9 +353,10 @@ function shadowDebt(subject, root, value) {
  * @param {Subject} subject
  * @param {string} root The colour utility root, or an empty string for a property.
  * @param {string} found
+ * @param {Within} [within]
  * @returns {Debt} The debt of a literal colour.
  */
-function literalColourDebt(subject, root, found) {
+function literalColourDebt(subject, root, found, within) {
   const tokens = THEME_TOKENS[root.replace(/-[xytrblse]$/, "")];
   let choices = THEME_VARIABLES;
   if (tokens)
@@ -363,6 +366,7 @@ function literalColourDebt(subject, root, found) {
   return debt(
     "no-hard-colour",
     `'${subject.colour(found)}' hard-codes a colour: use ${choices}.`,
+    within,
   );
 }
 
@@ -379,7 +383,10 @@ function colourDebt(named) {
         : undefined;
     return found === undefined
       ? undefined
-      : literalColourDebt(subject, "", found);
+      : literalColourDebt(subject, "", found, {
+          offset: Math.max(0, value.indexOf(found)),
+          length: found.length,
+        });
   };
 }
 

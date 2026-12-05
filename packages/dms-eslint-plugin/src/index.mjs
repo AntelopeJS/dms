@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { cssLanguage } from "./css-language.mjs";
 import { listen } from "./listen.mjs";
 
 /**
@@ -24,6 +25,7 @@ const RULES = {
 };
 
 const SOURCES = ["**/*.vue", "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
+const STYLESHEETS = ["**/*.css"];
 const NOT_SOURCES = [
   "**/*.{test,spec,stories}.*",
   "**/*.d.{ts,mts,cts}",
@@ -79,7 +81,11 @@ const rules = {
 const designRules = {};
 for (const rule of Object.keys(rules)) designRules[`dms/${rule}`] = "error";
 
-/** @type {Plugin & { rules: Record<DesignRule, RuleModule>, configs: { recommended: Config } }} */
+/** @type {import("eslint").Linter.RulesRecord} */
+const stylesheetRules = { ...designRules };
+delete stylesheetRules["dms/no-raw-control"];
+
+/** @type {Plugin & { rules: Record<DesignRule, RuleModule>, languages: { css: typeof cssLanguage }, configs: { recommended: Config[] } }} */
 const plugin = {
   meta: {
     name: "@antelopejs/dms-eslint-plugin",
@@ -87,15 +93,26 @@ const plugin = {
     namespace: "dms",
   },
   rules,
-  configs: { recommended: {} },
+  languages: { css: cssLanguage },
+  configs: { recommended: [] },
 };
 
-plugin.configs.recommended = {
-  name: "@antelopejs/dms-eslint-plugin/recommended",
-  files: SOURCES,
-  ignores: NOT_SOURCES,
-  plugins: { dms: plugin },
-  rules: designRules,
-};
+plugin.configs.recommended = [
+  {
+    name: "@antelopejs/dms-eslint-plugin/recommended",
+    files: SOURCES,
+    ignores: NOT_SOURCES,
+    plugins: { dms: plugin },
+    rules: designRules,
+  },
+  {
+    name: "@antelopejs/dms-eslint-plugin/recommended-css",
+    files: STYLESHEETS,
+    ignores: NOT_SOURCES,
+    plugins: { dms: plugin },
+    language: "dms/css",
+    rules: stylesheetRules,
+  },
+];
 
 export default plugin;

@@ -9,24 +9,86 @@ export type DesignSystemRule =
   | "no-off-scale-spacing";
 
 /**
- * The flat config of `configs.recommended`: every design-system rule as an
- * error on a frontend layer's `.vue` and script files, its tests, stories,
- * fixtures and declarations left out.
+ * One flat config object of `configs.recommended`: every design-system rule
+ * as an error. The first reads a frontend layer's `.vue` and script files; the
+ * second reads its `.css` files with the `dms/css` language and leaves out
+ * `no-raw-control`. Tests, stories, fixtures and declarations are left out.
  */
 export interface DesignSystemConfig {
   name: string;
   files: string[];
   ignores: string[];
   plugins: { dms: DesignSystemPlugin };
-  rules: Record<`dms/${DesignSystemRule}`, "error">;
+  language?: "dms/css";
+  rules: Partial<Record<`dms/${DesignSystemRule}`, "error">>;
+}
+
+/**
+ * The shared settings the rules read, under `settings.dms`.
+ */
+export interface DesignSystemSettings {
+  /**
+   * Names of CSS variables a file may read besides those of the design:
+   * a project's tokens, a layer's own stylesheet, a library's. A trailing `*`
+   * matches a prefix, as in `--reka-*`.
+   */
+  variables?: string[];
+}
+
+/** A file ESLint hands to a language. */
+export interface DesignSystemFile {
+  path: string;
+  physicalPath: string;
+  bom: boolean;
+  body: string | Uint8Array;
+}
+
+/** The root of a parsed stylesheet. */
+export interface DesignSystemStylesheet {
+  type: "Stylesheet";
+  range: [number, number];
+}
+
+/** What the `dms/css` language parses a stylesheet into. */
+export interface DesignSystemParsedStylesheet {
+  ok: true;
+  ast: DesignSystemStylesheet;
+}
+
+/** The source of a stylesheet, which the rules read through ESLint. */
+export interface DesignSystemSourceCode {
+  text: string;
+  lines: string[];
+  ast: DesignSystemStylesheet;
+}
+
+/** The options of the `dms/css` language, which has none. */
+export type DesignSystemLanguageOptions = Record<string, never>;
+
+/**
+ * The `dms/css` language: a stylesheet read for its declarations and its
+ * `@apply` lines, with no dependency.
+ */
+export interface DesignSystemLanguage {
+  fileType: "text";
+  lineStart: 0 | 1;
+  columnStart: 0 | 1;
+  nodeTypeKey: string;
+  validateLanguageOptions(options: DesignSystemLanguageOptions): void;
+  parse(file: DesignSystemFile): DesignSystemParsedStylesheet;
+  createSourceCode(
+    file: DesignSystemFile,
+    parsed: DesignSystemParsedStylesheet,
+  ): DesignSystemSourceCode;
 }
 
 /**
  * The DMS design system's ESLint plugin. Its rules report, in `.vue`
- * templates and scripts and in script files, a raw HTML control, a hard
- * colour, and a text size, weight, line height, letter spacing, radius, shadow
- * or spacing off the design system's scales, and each message names the atom,
- * token or class to use. Append `configs.recommended` to the layer's flat
+ * templates, scripts and `<style>` blocks, in script files and in `.css`
+ * files, a raw HTML control, a hard colour, and a text size, weight, line
+ * height, letter spacing, radius, shadow or spacing off the design system's
+ * scales, and each message names the atom, token or class to use. Append
+ * `configs.recommended`, an array of two config objects, to the layer's flat
  * config, after the config that parses `.vue` and TypeScript.
  */
 export interface DesignSystemPlugin {
@@ -40,7 +102,8 @@ export interface DesignSystemPlugin {
       ): Record<string, ((...nodes: unknown[]) => void) | undefined>;
     }
   >;
-  configs: { recommended: DesignSystemConfig };
+  languages: { css: DesignSystemLanguage };
+  configs: { recommended: [DesignSystemConfig, DesignSystemConfig] };
 }
 
 declare const plugin: DesignSystemPlugin;

@@ -8,6 +8,8 @@ import { isMaskValue, styleStrings } from "./style-expressions.mjs";
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
  * @typedef {import("./template-types.mjs").Spanned} Spanned
  * @typedef {import("./template-types.mjs").TemplateContainer} TemplateContainer
+ * @typedef {import("./css-language.mjs").DeclarationNode} DeclarationNode
+ * @typedef {import("./css-language.mjs").ApplyNode} ApplyNode
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
  * @typedef {{ property: string, value: string, start: number | undefined }} Declared
  */
@@ -70,7 +72,16 @@ function declarationFindings(declarations) {
   const findings = [];
   for (const { property, value, start } of declarations) {
     const found = declarationDebt(property, value);
-    if (found) findings.push({ found, start, length: value.length });
+    if (!found) continue;
+    const { offset, length } = found.within ?? {
+      offset: 0,
+      length: value.length,
+    };
+    findings.push({
+      found,
+      start: start === undefined ? undefined : start + offset,
+      length,
+    });
   }
   return findings;
 }
@@ -84,6 +95,9 @@ function declarationFindings(declarations) {
  *   declarations: (node: Spanned, text: string) => void,
  *   declared: (node: Spanned, text: string, property: string) => void,
  *   styleBinding: (container: TemplateContainer | null) => void,
+ *   styleText: (node: Spanned, text: string, base: number) => void,
+ *   cssDeclaration: (node: DeclarationNode) => void,
+ *   cssApply: (node: ApplyNode) => void,
  * }} The readers that report `rule` for the strings of a file.
  */
 export function createReader(context, rule) {
@@ -164,6 +178,24 @@ export function createReader(context, rule) {
     },
     declarations,
     declared,
+    styleText: (node, text, base) =>
+      check("declarations", node, () => {
+        const { declarations: written, applies } = parseStyleText(text, base);
+        return [
+          ...declarationFindings(written),
+          ...applies.flatMap(({ text: token, start }) =>
+            classFindings(token, start),
+          ),
+        ];
+      }),
+    cssDeclaration: (node) =>
+      check("declarations", node, () =>
+        declarationFindings([
+          { property: node.property, value: node.value, start: node.start },
+        ]),
+      ),
+    cssApply: (node) =>
+      check("classes", node, () => classFindings(node.token, node.range[0])),
     styleBinding: (container) =>
       styleStrings(
         container?.expression,

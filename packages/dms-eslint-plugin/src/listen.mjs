@@ -1,4 +1,9 @@
 import { controlDebt } from "./debt.mjs";
+import {
+  CssSourceCode,
+  isApplyNode,
+  isDeclarationNode,
+} from "./css-language.mjs";
 import { scaleOfProperty } from "./properties.mjs";
 import { createReader } from "./reader.mjs";
 
@@ -10,9 +15,11 @@ import { createReader } from "./reader.mjs";
  * @typedef {import("./template-types.mjs").TemplateDirective} TemplateDirective
  * @typedef {import("./template-types.mjs").TemplateElement} TemplateElement
  * @typedef {import("./template-types.mjs").TemplateServices} TemplateServices
+ * @typedef {import("./template-types.mjs").TemplateBlock} TemplateBlock
  */
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+const PLAIN_CSS = new Set(["css", "postcss"]);
 const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
 
 /**
@@ -58,6 +65,34 @@ function isStyleBinding(directive) {
 }
 
 /**
+ * @param {TemplateBlock} block
+ * @returns {boolean} Whether `block` is a `<style>` written in plain CSS, which is the only one read.
+ */
+function isPlainStyle(block) {
+  if (block.name !== "style") return false;
+  const lang = block.startTag.attributes.find(
+    (attribute) => !attribute.directive && attribute.key.name === "lang",
+  );
+  return (
+    !lang || (!lang.directive && PLAIN_CSS.has(lang.value?.value ?? "css"))
+  );
+}
+
+/**
+ * @param {TemplateServices} services
+ * @param {ReturnType<typeof createReader>} reader
+ * @returns {() => void} The visitor that reads each `<style>` block of the file.
+ */
+function styleBlocks(services, reader) {
+  return () => {
+    for (const block of services.getDocumentFragment?.()?.children ?? [])
+      if (isPlainStyle(block))
+        for (const text of block.children)
+          reader.styleText(text, text.value, text.range[0]);
+  };
+}
+
+/**
  * @param {RuleContext} context
  * @param {TemplateServices | undefined} services
  * @returns {RuleListener} The visitors that report each raw control of a template.
@@ -96,6 +131,15 @@ export function listen(context, rule) {
   const template = hasTemplateVisitor(services) ? services : undefined;
   if (rule === "no-raw-control") return controlListener(context, template);
   const reader = createReader(context, rule);
+  if (context.sourceCode instanceof CssSourceCode)
+    return {
+      Declaration(/** @type {unknown} */ node) {
+        if (isDeclarationNode(node)) reader.cssDeclaration(node);
+      },
+      Apply(/** @type {unknown} */ node) {
+        if (isApplyNode(node)) reader.cssApply(node);
+      },
+    };
   /** @type {RuleListener} */
   const script = {
     Literal(node) {
@@ -129,6 +173,6 @@ export function listen(context, rule) {
           reader.declared(value, value.value, name);
       },
     },
-    script,
+    { ...script, Program: styleBlocks(template, reader) },
   );
 }
