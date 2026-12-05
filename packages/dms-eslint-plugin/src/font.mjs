@@ -35,14 +35,30 @@ function isVariable(text) {
 }
 
 /**
- * A `var()` before a size written with a unit, a keyword or a math function is
- * a weight, a style or a stretch; with no such size after it, the first `var()`
- * is the size.
+ * @param {{ text: string, index: number }[]} parts The parts of the shorthand.
+ * @param {number} at
+ * @returns {boolean} Whether a slash follows the part at `at`, inside it or as the start of the next part.
+ */
+function slashFollows(parts, at) {
+  const [head, slashed] = splitTopLevel(parts[at]?.text ?? "", "/");
+  return (
+    (Boolean(head?.text) && slashed !== undefined) ||
+    Boolean(parts[at + 1]?.text.startsWith("/"))
+  );
+}
+
+/**
+ * Only the size takes a slash after it, so the part a slash follows is the
+ * size. With no slash, a `var()` before a size written with a unit, a keyword
+ * or a math function is a weight, a style or a stretch; with no such size
+ * after it, the first `var()` is the size.
  *
  * @param {{ text: string, index: number }[]} parts The parts of the shorthand.
  * @returns {number} The part that holds the size, or -1 when none does.
  */
 function sizeIndex(parts) {
+  const beforeSlash = parts.findIndex((_, at) => slashFollows(parts, at));
+  if (beforeSlash !== -1) return beforeSlash;
   const first = parts.findIndex(
     ({ text }) => !BEFORE_SIZE.test(text) && !isVariable(text),
   );
