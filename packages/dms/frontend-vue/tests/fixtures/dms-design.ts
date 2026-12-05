@@ -1,12 +1,24 @@
-const PRODUCTION = {
-  uiColors: {},
-  inputRoles: {},
-  brand: {},
-  preview: false,
-};
+import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
+
+let preview = false;
 
 /** `virtual:dms-design` in the tests: the DMS default roles, no brand, a production build until {@link renderAsPreview}. */
-const design = { ...PRODUCTION };
+const design = {
+  uiColors: {
+    primary: "dms",
+    secondary: "violet",
+    success: "emerald",
+    info: "cyan",
+    warning: "amber",
+    error: "red",
+    neutral: "neutral",
+  },
+  inputRoles: { assistant: "secondary" },
+  brand: {},
+  get preview() {
+    return preview;
+  },
+} satisfies DmsDesign;
 
 /**
  * Makes `virtual:dms-design` describe a development preview, as a watching
@@ -14,9 +26,9 @@ const design = { ...PRODUCTION };
  * build.
  */
 export function renderAsPreview(): () => void {
-  design.preview = true;
+  preview = true;
   return () => {
-    design.preview = PRODUCTION.preview;
+    preview = false;
   };
 }
 
