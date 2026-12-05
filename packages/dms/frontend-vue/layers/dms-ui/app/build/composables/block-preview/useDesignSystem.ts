@@ -88,7 +88,7 @@ function refusalText(error: DesignRefusal): string {
   const issue = error.issues?.[0];
   return issue
     ? `${issue.pointer}: ${issue.message}`
-    : (error.message ?? error.code);
+    : (error.detail ?? error.message ?? error.code);
 }
 
 /**
