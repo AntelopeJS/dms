@@ -16,7 +16,7 @@ const ESLINT_BIN = join(
 );
 const PRESET = `import dms from ${JSON.stringify(
   join(PACKAGE, "src", "index.mjs"),
-)};\nexport default [dms.configs.recommended];\n`;
+)};\nexport default [...dms.configs.recommended];\n`;
 const OLD_CASE = 'export const old = "text-[#ff0000]";\n';
 const NEW_CASE = 'export const added = "text-[#00ff00]";\n';
 const CLEAN = "export const clean = 1;\n";
