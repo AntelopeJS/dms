@@ -129,6 +129,22 @@ await test("in a git repository, every file of the repository is read from any f
   assert.equal(result.stderr, "");
 });
 
+await test("a repository whose listing passes 1 MiB is read whole; a check that keeps the default output buffer of a child process exits with 2", () => {
+  const long = "x".repeat(200);
+  const directory = repository(
+    "large",
+    [
+      ...Array.from({ length: 6000 }, (_, index) => `${long}${index}.ts`),
+      "deep/eslint-suppressions.json",
+    ],
+    "",
+  );
+  const result = run(directory, []);
+  assert.equal(result.stderr, "");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, `${join("deep", "eslint-suppressions.json")}\n`);
+});
+
 await test("a folder argument exits with 2 and a message; a check that reads only the folder it is given passes the rest of the repository", () => {
   const directory = tree("arguments", ["eslint-suppressions.json"]);
   const result = run(directory, ["frontend-vue"]);
