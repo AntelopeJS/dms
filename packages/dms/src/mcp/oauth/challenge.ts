@@ -1,6 +1,8 @@
 import { HTTPResult } from "@antelopejs/interface-api";
-import { protectedResourceMetadataUrl } from "./endpoints";
-import { READ_SCOPE } from "./scope";
+import {
+  protectedResourceMetadataUrl,
+  READ_SCOPE,
+} from "../../implementations/dms-auth/services";
 
 const HTTP_UNAUTHORIZED = 401;
 

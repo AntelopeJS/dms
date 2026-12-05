@@ -5,9 +5,9 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
-import { OAuthAuthorizationModel, OAuthClientModel } from "../../db/models";
-import type { OAuthAuthorization } from "../../db/tables";
-import { mayGrantWrite } from "../../implementations/dms-auth/services";
+import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
+import type { OAuthAuthorization } from "../../../db/tables";
+import { mayGrantWrite } from "../agent-connections";
 import { authorizationResponseUrl } from "./authorize";
 import { redirectHostOf } from "./redirect-uri";
 

@@ -11,6 +11,7 @@ const McpConfigSchema = z
     mcpJson: z.boolean().optional(),
     codexConfig: z.boolean().optional(),
     backendUrl: z.string().optional(),
+    publicUrl: z.url({ protocol: /^https?$/ }).optional(),
   })
   .strict()
   .optional() satisfies z.ZodType<McpConfig | undefined>;

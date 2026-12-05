@@ -2,16 +2,16 @@ import type { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
-import { OAuthAuthorizationModel, OAuthClientModel } from "../../db/models";
-import type { OAuthAuthorization } from "../../db/tables";
+import { OAuthAuthorizationModel, OAuthClientModel } from "../../../db/models";
+import type { OAuthAuthorization } from "../../../db/tables";
+import { belongsToTenant } from "../member-tokens";
 import {
-  belongsToTenant,
   grantableScope,
   type IssuedAgentTokens,
   openAgentConnection,
   refreshAgentConnection,
   revokeAgentConnection,
-} from "../../implementations/dms-auth/services";
+} from "../agent-connections";
 import { CODE_SEPARATOR, codeHashOf } from "./consent";
 import { namesThisResource } from "./endpoints";
 import { noStore, oauthError } from "./http";

@@ -8,27 +8,27 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
-import { revokeAgentCredential } from "../../implementations/dms-auth/services";
-import { CallLimiter } from "../data";
-import { startAuthorization } from "./authorize";
 import {
+  answerTokenRequest,
   AUTHORIZATION_SERVER_METADATA_PATH,
   AUTHORIZE_PATH,
-  MCP_RESOURCE_PATH,
-  OAUTH_ROUTE_PREFIX,
-  PROTECTED_RESOURCE_METADATA_PATH,
-  REGISTER_PATH,
-  REVOKE_PATH,
-  TOKEN_PATH,
-} from "./endpoints";
-import { JsonValueSchema } from "../json";
-import { noStore, oauthError, readForm } from "./http";
-import {
   authorizationServerMetadata,
+  MCP_RESOURCE_PATH,
+  noStore,
+  OAUTH_ROUTE_PREFIX,
+  oauthError,
+  PROTECTED_RESOURCE_METADATA_PATH,
   protectedResourceMetadata,
-} from "./metadata";
-import { registerClient } from "./register";
-import { answerTokenRequest } from "./token";
+  readForm,
+  REGISTER_PATH,
+  registerClient,
+  REVOKE_PATH,
+  revokeAgentCredential,
+  startAuthorization,
+  TOKEN_PATH,
+} from "../../implementations/dms-auth/services";
+import { CallLimiter } from "../data";
+import { JsonValueSchema } from "../json";
 
 const HTTP_OK = 200;
 const HTTP_TOO_MANY_REQUESTS = 429;

@@ -3,8 +3,8 @@ import type { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { OAuthClientModel } from "../../db/models";
-import type { OAuthClient } from "../../db/tables";
+import { OAuthClientModel } from "../../../db/models";
+import type { OAuthClient } from "../../../db/tables";
 import { noStore, oauthError } from "./http";
 import { isAllowedRedirectUri } from "./redirect-uri";
 

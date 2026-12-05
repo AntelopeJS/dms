@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { expect } from "chai";
-import { verifiesChallenge } from "../../../mcp/oauth/pkce";
 import {
   isAllowedRedirectUri,
   matchesRegisteredRedirectUri,
-} from "../../../mcp/oauth/redirect-uri";
-import { memberScopeOf, oauthScopeOf } from "../../../mcp/oauth/scope";
+  memberScopeOf,
+  oauthScopeOf,
+  verifiesChallenge,
+} from "../../implementations/dms-auth/services";
 
 const VERIFIER = "a".repeat(43);
 const CHALLENGE = createHash("sha256").update(VERIFIER).digest("base64url");

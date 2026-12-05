@@ -27,7 +27,7 @@ import {
   approveConsent,
   denyConsent,
   loadConsentRequest,
-} from "../../../mcp/oauth/consent";
+} from "../../../implementations/dms-auth/services";
 import {
   listMemberConnections,
   listWorkspaceConnections,

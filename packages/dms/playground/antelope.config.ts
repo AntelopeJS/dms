@@ -36,7 +36,10 @@ export default defineConfig({
         },
         apiBaseUrl: "${@api.API_PUBLIC_BASE_URL}",
         clientBaseUrl: dmsClientUrl,
-        mcp: { backendUrl: "${@api.API_LOCAL_BASE_URL}" },
+        mcp: {
+          backendUrl: "${@api.API_LOCAL_BASE_URL}",
+          publicUrl: "${@api.API_LOCAL_BASE_URL}",
+        },
         frontend: {
           bootstrapSecret: process.env.DMS_BOOTSTRAP_SECRET,
         },

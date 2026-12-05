@@ -1,5 +1,8 @@
-import { getApiBaseUrl } from "../../config";
-import { DEFAULT_API_BASE_URL } from "../../config/internal/state";
+import {
+  DEFAULT_API_BASE_URL,
+  getApiBaseUrl,
+  getConfig,
+} from "../../../config";
 
 /** Where the backend serves the MCP route, below its public origin. */
 export const MCP_RESOURCE_PATH = "/dms/mcp";
@@ -16,15 +19,15 @@ export const REVOKE_PATH = "revoke";
 const TRAILING_SLASHES = /\/+$/;
 
 /**
- * The OAuth issuer of `/dms/mcp`: the backend's public origin, `apiBaseUrl`,
- * without a trailing slash. Clients compare it, character for character, with
- * the issuer of the metadata they fetch.
+ * The OAuth issuer of `/dms/mcp`: the URL agents reach the backend on,
+ * `mcp.publicUrl`, else `apiBaseUrl`, without a trailing slash. Clients
+ * compare it, character for character, with the issuer of the metadata they
+ * fetch.
  */
 export function oauthIssuer(): string {
-  return (getApiBaseUrl() ?? DEFAULT_API_BASE_URL).replace(
-    TRAILING_SLASHES,
-    "",
-  );
+  const publicUrl =
+    getConfig().mcp?.publicUrl ?? getApiBaseUrl() ?? DEFAULT_API_BASE_URL;
+  return publicUrl.replace(TRAILING_SLASHES, "");
 }
 
 /** The canonical URI of the MCP server: the `resource` its tokens are issued for (RFC 8707). */
