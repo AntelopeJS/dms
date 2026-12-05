@@ -12,6 +12,7 @@ import {
 } from "@antelopejs/interface-dms/invites";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
+import { requireTenant } from "./action-support";
 import { fieldHint, nodeText, titledProperties } from "./i18n";
 import { runAsAutomation } from "./origin";
 import { sendNotificationAction } from "./send-notification";
@@ -231,6 +232,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
 
   async dryRun(input, ctx) {
     const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
+    await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {
       return { kind: "already-member", userId: existing.userId };
@@ -244,7 +246,7 @@ const inviteUserAction: ActionType<InviteUserInput, InviteUserOutput> = {
   },
   async execute(input, ctx) {
     const tenantId = input.tenantId?.trim() || DEFAULT_TENANT_ID;
-
+    await requireTenant(INVITE_USER_ACTION_ID, tenantId);
     const existing = await existingMembership(input.email, tenantId);
     if (existing.member) {
       ctx.log(

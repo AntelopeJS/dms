@@ -599,13 +599,13 @@
         },
         "tenantDeleted": {
           "name": "Espace de travail supprimé",
-          "description": "Se déclenche quand un espace de travail est supprimé, avec son nom et ses propriétaires d'avant la suppression"
+          "description": "Se déclenche quand un espace de travail est supprimé, avec son nom et ses propriétaires d'avant la suppression. C'est le déclencheur à utiliser : dms-saas déprécie le sien pour la suppression d'un espace de travail"
         }
       },
       "actions": {
         "sendEmail": {
           "name": "Envoyer un e-mail",
-          "description": "Envoie un e-mail HTML via le fournisseur d'e-mail configuré, rédigé tel quel ou généré à partir d'un modèle HTML enregistré",
+          "description": "Envoie un e-mail HTML via le fournisseur d'e-mail configuré, rédigé tel quel ou généré à partir d'un modèle HTML enregistré. Quand dms-mailing est installé et qu'un modèle existe pour le message, préférez mailing.send-template",
           "fields": {
             "template": "Nom d'un modèle HTML enregistré à générer à la place du HTML",
             "props": "Propriétés avec lesquelles le modèle est généré",
@@ -614,7 +614,7 @@
         },
         "sendNotification": {
           "name": "Envoyer une notification",
-          "description": "Envoie une notification dans l'application à des utilisateurs précis et/ou à tous les utilisateurs ayant l'un des rôles indiqués",
+          "description": "Envoie une notification dans l'application à des utilisateurs précis et/ou à tous les utilisateurs ayant l'un des rôles indiqués. Pour les avis de facturation ou destinés aux propriétaires dans les projets SaaS, saas.notify-tenant-owners convient mieux",
           "fields": {
             "userId": "Un destinataire, par ex. l'ID utilisateur d'un déclencheur",
             "tenantId": "Espace de travail dont les membres reçoivent la notification par rôle ; laissez vide pour l'espace par défaut",
@@ -831,6 +831,10 @@
       },
       "tenant": {
         "admission_paused": "L'admission du cycle de vie de l'espace est suspendue"
+      },
+      "member": {
+        "unknown_roles": "Rôle inconnu {roles} dans l'espace de travail « {tenantId} ».",
+        "not_a_member": "L'utilisateur « {userId} » n'est pas membre de l'espace de travail « {tenantId} »."
       },
       "invite": {
         "retired_while_reissued": "L'invitation a été retirée pendant sa réémission",

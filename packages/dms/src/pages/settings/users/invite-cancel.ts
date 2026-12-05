@@ -1,4 +1,4 @@
-import { HTTPResult } from "@antelopejs/interface-api";
+import { IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { UserInvite } from "@antelopejs/interface-dms/db";
 import { InviteResolutionsModel } from "@antelopejs/interface-dms/db/internal/inviteResolutions.model";
@@ -92,7 +92,7 @@ export async function cancelInviteIfPending(
   try {
     await cancelPendingInvite(tenantId, invite);
   } catch (error) {
-    if (error instanceof HTTPResult && error.getStatus() === HTTP_CONFLICT) {
+    if (IsHTTPResult(error) && error.getStatus() === HTTP_CONFLICT) {
       const raced = await decidedOtherwise(tenantId, inviteId);
       if (raced) return raced;
     }

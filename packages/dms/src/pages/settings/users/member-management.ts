@@ -1,3 +1,4 @@
+import { HTTPResult } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
@@ -338,11 +339,11 @@ async function assertKnownRoles(
   const roles = await GetModel(RoleModel, tenantId).getBy("_id", ...unique);
   const known = new Set(roles.map((role) => role._id));
   const unknown = unique.filter((id) => !known.has(id));
-  assert(
-    unknown.length === 0,
-    HTTP_BAD_REQUEST,
-    `unknown role ${unknown.map((id) => `"${id}"`).join(", ")} in workspace "${tenantId}"`,
-  );
+  if (unknown.length > 0)
+    throw new HTTPResult(HTTP_BAD_REQUEST, {
+      message: "$dms.refusals.member.unknown_roles",
+      params: { roles: unknown.map((id) => `"${id}"`).join(", "), tenantId },
+    });
 }
 
 async function requireMemberByUser(
@@ -350,11 +351,11 @@ async function requireMemberByUser(
   userId: string,
 ): Promise<TenantMember> {
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(userId);
-  assert(
-    member,
-    HTTP_NOT_FOUND,
-    `user "${userId}" is not a member of workspace "${tenantId}"`,
-  );
+  if (!member)
+    throw new HTTPResult(HTTP_NOT_FOUND, {
+      message: "$dms.refusals.member.not_a_member",
+      params: { userId, tenantId },
+    });
   return member;
 }
 

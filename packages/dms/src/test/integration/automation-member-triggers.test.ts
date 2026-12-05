@@ -299,7 +299,7 @@ describe("[integration] automation trigger dms.member-roles-changed", () => {
       tenantId: "another-tenant",
     });
     const veto = () => {
-      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "no role changes");
+      throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "$saas.refusals.seat_limit");
     };
     try {
       await editRoles(owner, member, []);

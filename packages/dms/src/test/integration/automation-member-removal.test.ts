@@ -220,11 +220,14 @@ describe("[integration] automation action dms.remove-member", () => {
     await withHook(
       Hook.MEMBER_BEING_CHANGED,
       () => {
-        throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "no removals");
+        throw new HTTPResult(
+          HTTP_PAYMENT_REQUIRED,
+          "$saas.refusals.seat_limit",
+        );
       },
       async () => {
         expect(await stepFailure(removeMember(member))).to.contain(
-          "no removals",
+          "$saas.refusals.seat_limit",
         );
       },
     );

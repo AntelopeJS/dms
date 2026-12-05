@@ -4,6 +4,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   TenantMemberModel,
+  TenantModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import { RegisterHtmlTemplate } from "@antelopejs/interface-dms/html-render";
@@ -112,6 +113,9 @@ describe("Automation actions in a test run", () => {
   });
 
   it("dms.invite-user reports what an invite would do and changes nothing", async () => {
+    await GetModel(TenantModel)
+      .table.insert({ _id: DEFAULT_TENANT_ID, name: "Default" })
+      .run();
     assert.deepEqual(await dryRun(INVITE_USER_ACTION_ID, { email: EMAIL }), {
       kind: "invited",
     });

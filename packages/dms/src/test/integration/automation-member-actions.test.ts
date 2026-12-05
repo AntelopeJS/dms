@@ -105,12 +105,15 @@ function registerRefusalCases(seeded: Seeded): void {
     await withHook(
       Hook.MEMBER_BEING_CHANGED,
       () => {
-        throw new HTTPResult(HTTP_PAYMENT_REQUIRED, "no role changes");
+        throw new HTTPResult(
+          HTTP_PAYMENT_REQUIRED,
+          "$saas.refusals.seat_limit",
+        );
       },
       async () => {
         expect(
           await stepFailure(setRoles({ userId: member, roleIds: [editor] })),
-        ).to.contain("no role changes");
+        ).to.contain("$saas.refusals.seat_limit");
       },
     );
     expect((await storedMember(member))?.roleIds).to.deep.equal([viewer]);

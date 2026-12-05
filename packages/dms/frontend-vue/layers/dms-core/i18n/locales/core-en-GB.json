@@ -599,13 +599,13 @@
         },
         "tenantDeleted": {
           "name": "Workspace deleted",
-          "description": "Fires when a workspace is deleted, with its name and owners as they were before deletion"
+          "description": "Fires when a workspace is deleted, with its name and owners as they were before deletion. This is the trigger to use: dms-saas deprecates its own workspace-deleted trigger"
         }
       },
       "actions": {
         "sendEmail": {
           "name": "Send email",
-          "description": "Send an HTML email through the configured email provider, written out or rendered from a registered HTML template",
+          "description": "Send an HTML email through the configured email provider, written out or rendered from a registered HTML template. When dms-mailing is installed and a template exists for the message, prefer mailing.send-template",
           "fields": {
             "template": "Name of a registered HTML template to render instead of the HTML",
             "props": "Props the template is rendered with",
@@ -614,7 +614,7 @@
         },
         "sendNotification": {
           "name": "Send notification",
-          "description": "Send an in-app notification to specific users and/or every user holding one of the given roles",
+          "description": "Send an in-app notification to specific users and/or every user holding one of the given roles. For billing or owner notices in SaaS projects, saas.notify-tenant-owners fits better",
           "fields": {
             "userId": "One recipient, e.g. a trigger's user ID",
             "tenantId": "Workspace whose members receive the role notification; leave empty for the default workspace",
@@ -831,6 +831,10 @@
       },
       "tenant": {
         "admission_paused": "Tenant lifecycle admission is paused"
+      },
+      "member": {
+        "unknown_roles": "Unknown role {roles} in workspace \"{tenantId}\".",
+        "not_a_member": "User \"{userId}\" is not a member of workspace \"{tenantId}\"."
       },
       "invite": {
         "retired_while_reissued": "Invitation was retired while it was reissued",

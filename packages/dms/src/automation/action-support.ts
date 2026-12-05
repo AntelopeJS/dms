@@ -1,7 +1,8 @@
-import { HTTPResult } from "@antelopejs/interface-api";
+import { type HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { TenantModel } from "@antelopejs/interface-dms/db";
+import * as z from "zod";
 
 const READABLE_REFUSALS = new Map([
   [
@@ -12,7 +13,42 @@ const READABLE_REFUSALS = new Map([
     "$page.settings.members.error.last_owner_delete",
     "the workspace or the platform would be left without an owner",
   ],
+  [
+    "$dms.refusals.tenant.admission_paused",
+    "the workspace's admission is paused: its member changes are refused",
+  ],
+  [
+    "$dms.refusals.member.unknown_roles",
+    'unknown role {roles} in workspace "{tenantId}"',
+  ],
+  [
+    "$dms.refusals.member.not_a_member",
+    'user "{userId}" is not a member of workspace "{tenantId}"',
+  ],
 ]);
+
+const keyedRefusal = z.object({
+  message: z.string(),
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+});
+
+function fillParams(
+  template: string,
+  params: Record<string, string | number> = {},
+): string {
+  return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    Object.hasOwn(params, name) ? String(params[name]) : placeholder,
+  );
+}
+
+function parsedRefusal(body: string): z.infer<typeof keyedRefusal> {
+  try {
+    const keyed = keyedRefusal.safeParse(JSON.parse(body));
+    return keyed.success ? keyed.data : { message: body };
+  } catch {
+    return { message: body };
+  }
+}
 
 /** The tenant an action acts in: its `tenantId` input, else the default one. */
 export function actionTenantId(tenantId: string | undefined): string {
@@ -34,8 +70,11 @@ export async function requireTenant(
 }
 
 function refusalMessage(result: HTTPResult): string {
-  const body = result.getBody();
-  return READABLE_REFUSALS.get(body) ?? `${body} (HTTP ${result.getStatus()})`;
+  const { message, params } = parsedRefusal(result.getBody());
+  const readable = READABLE_REFUSALS.get(message);
+  return readable
+    ? fillParams(readable, params)
+    : `${message} (HTTP ${result.getStatus()})`;
 }
 
 /**
@@ -50,7 +89,7 @@ export async function asStep<T>(
   try {
     return await run();
   } catch (error) {
-    if (error instanceof HTTPResult)
+    if (IsHTTPResult(error))
       throw new Error(`${actionId}: ${refusalMessage(error)}`);
     if (error instanceof Error && !error.message.startsWith(`${actionId}:`))
       throw new Error(`${actionId}: ${error.message}`, { cause: error });
