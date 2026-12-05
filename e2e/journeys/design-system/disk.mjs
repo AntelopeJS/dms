@@ -67,3 +67,14 @@ export function writeLightToken(root, hex, token = "bg") {
     ui: { [token]: { $type: "color", $value: { colorSpace: "srgb", components, hex } } },
   });
 }
+
+/**
+ * Sets the mockup editor to write `design/` directly (Direct mode) rather than each mockup's draft, as `mockups/settings.json` says.
+ *
+ * @param {string} root
+ */
+export function editDesignDirectly(root) {
+  const file = join(root, "mockups", "settings.json");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify({ designEdits: "direct" }, null, 2)}\n`);
+}

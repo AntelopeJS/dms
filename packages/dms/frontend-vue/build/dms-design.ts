@@ -19,28 +19,21 @@ import {
   type DesignIssue,
   dmsDefaultDesign,
   type DmsDefaultDesign,
-  type DesignSource,
-  type FaceWeights,
-  FONT_SUBSET_NAMES,
-  FONT_SUBSETS,
-  type FontSubset,
-  googleFontFace,
-  HOSTED_FONTS,
-  leadingFontFamilies,
   readDesign,
   SETTING_STEPS,
   THEME_FILE,
 } from "@antelopejs/dms-design";
-import { normalizePath, searchForWorkspaceRoot } from "vite";
+import { type Connect, normalizePath, searchForWorkspaceRoot } from "vite";
 import { refuseLinksOut, servedFile } from "./dms-design-serving.ts";
 import type { DmsVitePluginEntry } from "#dms/frontend-build";
+import { fontFaces } from "./dms-design-faces.ts";
+import { serveDesignDrafts } from "./dms-design-drafts.ts";
 
 type VitePlugin = Extract<DmsVitePluginEntry, { name: string }>;
 
 const DESIGN_DIRECTORY = "design";
 const SERVED_FOLDERS = ["brand", "fonts"] as const;
 const LOGO_SLOTS = ["default", "collapsed", "favicon", "email"] as const;
-const FONT_STYLES = ["normal", "italic"] as const;
 const DESIGN_MODULE = "virtual:dms-design";
 const RESOLVED_MODULE = "virtual:dms-design/resolved";
 const DESIGN_CHANGED = "dms:design-changed";
@@ -67,7 +60,6 @@ const IMAGE_TYPES = new Map([
 ]);
 
 type LogoSlot = (typeof LOGO_SLOTS)[number];
-type FontStyle = (typeof FONT_STYLES)[number];
 type Logo = NonNullable<NonNullable<DesignEnvelope["brand"]>["logo"]>;
 
 interface LogoFiles {
@@ -121,90 +113,6 @@ function servedLogos(
     }
   }
   return logos;
-}
-
-function fontFace(
-  family: string,
-  [from, to]: FaceWeights,
-  style: FontStyle,
-  subset: FontSubset,
-  file: string,
-): string {
-  return [
-    "@font-face {",
-    `  font-family: "${family}";`,
-    `  font-style: ${style};`,
-    `  font-weight: ${from === to ? from : `${from} ${to}`};`,
-    "  font-display: swap;",
-    `  src: url("${file}") format("woff2");`,
-    `  unicode-range: ${FONT_SUBSETS[subset]};`,
-    "}",
-  ].join("\n");
-}
-
-interface FaceFile {
-  readonly family: string;
-  readonly weights: FaceWeights;
-  readonly style: FontStyle;
-  readonly subset: FontSubset;
-  readonly name: string;
-}
-
-function hostedFaceFiles(present: ReadonlySet<string>): FaceFile[] {
-  return HOSTED_FONTS.flatMap((font) =>
-    FONT_STYLES.filter((style) => style === "normal" || font.italic).flatMap(
-      (style) =>
-        FONT_SUBSET_NAMES.map((subset) => ({
-          family: font.family,
-          weights: font.weights,
-          style,
-          subset,
-          name: `${font.packageName}-${font.version}-${subset}-wght-${style}.woff2`,
-        })).filter(({ name }) => present.has(name)),
-    ),
-  );
-}
-
-function googleFaceFiles(
-  present: ReadonlySet<string>,
-  project: DesignSource | undefined,
-): FaceFile[] {
-  const families = new Map(
-    leadingFontFamilies(project).map(({ family }) => [
-      family.toLowerCase(),
-      family,
-    ]),
-  );
-  return [...families.values()].flatMap((family) =>
-    [...present].sort().flatMap((name) => {
-      const face = googleFontFace(family, name);
-      return face === undefined
-        ? []
-        : [{ family, ...face, style: "normal" as const, name }];
-    }),
-  );
-}
-
-function fontFaces(
-  root: string,
-  project: DesignSource | undefined,
-  issues: DesignIssue[],
-): string {
-  const directory = join(root, "fonts");
-  if (!existsSync(directory)) return "";
-  const present = new Set(readdirSync(directory));
-  const rules = [
-    ...hostedFaceFiles(present),
-    ...googleFaceFiles(present, project),
-  ].flatMap(({ family, weights, style, subset, name }) => {
-    const served = servedFile(root, `fonts/${name}`);
-    if ("file" in served) {
-      return [fontFace(family, weights, style, subset, served.file)];
-    }
-    issues.push({ file: `fonts/${name}`, message: served.problem });
-    return [];
-  });
-  return rules.length === 0 ? "" : `${rules.join("\n\n")}\n`;
 }
 
 function objectCode(
@@ -308,7 +216,12 @@ function compileOutputs(
     root === undefined || logo === undefined
       ? {}
       : servedLogos(root, logo, issues);
-  const faces = root === undefined ? "" : fontFaces(root, project, issues);
+  const faces =
+    root === undefined
+      ? ""
+      : fontFaces(root, project, issues, (name) =>
+          servedFile(root, `fonts/${name}`),
+        );
   if (issues.length > 0) throw new DesignError(issues);
   return {
     stylesheet: `${faces}${htmlSafeCss(`${compiled.tailwindTheme}\n${compiled.css}`)}`,
@@ -405,6 +318,19 @@ function compiledCode(compiled: Compiled | undefined, output: Output) {
   return compiled instanceof Error
     ? `error: ${compiled.message}`
     : compiled?.[output];
+}
+
+/** Serves the files of `design/brand/` and `design/fonts/` that stay in their folder, and the mockups' drafts. */
+function serveDesignFiles(
+  served: readonly string[],
+  projectRoot: string,
+  server: { readonly config: { readonly base: string } },
+): Connect.NextHandleFunction {
+  const { base } = server.config;
+  const refuse = refuseLinksOut(served, base);
+  const drafts = serveDesignDrafts(projectRoot, base);
+  return (request, response, next) =>
+    refuse(request, response, () => drafts(request, response, next));
 }
 
 /**
@@ -507,7 +433,7 @@ export function dmsDesign(projectRoot: string): VitePlugin {
     },
     configureServer(server) {
       server.watcher.add(directory);
-      server.middlewares.use(refuseLinksOut(served, server.config.base));
+      server.middlewares.use(serveDesignFiles(served, projectRoot, server));
     },
     resolveId(id) {
       return id === DESIGN_MODULE || id === RESOLVED_MODULE

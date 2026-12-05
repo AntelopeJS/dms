@@ -44,6 +44,21 @@ const {
   build,
   showsShortcuts,
 } = props.workbench;
+const { design } = props.workbench;
+const { presentError } = useApiErrorPresenter();
+
+/** Switches where the editor writes the design system; a refusal, while drafts are pending, says which draft to apply or discard. */
+async function setEdits(isDirect: boolean): Promise<void> {
+  await design.setEdits(isDirect ? "direct" : "draft");
+  const refusal = design.editsRefusal.value;
+  if (!refusal) return;
+  presentError(refusal, {
+    fallbackKey: design.draftState.value
+      ? "dms.mockup.design_edits_refused_own"
+      : "dms.mockup.design_edits_refused_other",
+    params: { title: title.value },
+  });
+}
 const isBuilding = computed(() => runs.isRunning("build"));
 const HEALTH_LOOK = {
   error: { color: "error", icon: "i-ph-x-circle" },
@@ -110,6 +125,15 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     onUpdateChecked: (checked: boolean) => {
       realData.value = checked;
     },
+  });
+  session.push({
+    type: "checkbox",
+    label: t("dms.mockup.design_edits_direct"),
+    icon: "i-ph-lightning",
+    checked: design.edits.value === "direct",
+    disabled: mode.value === "pages" || design.edits.value === undefined,
+    "data-dms-mockup-design-edits": "",
+    onUpdateChecked: (checked: boolean) => void setEdits(checked),
   });
   const groups: DropdownMenuItem[][] = [session];
   if (!isPageHidden.value) {

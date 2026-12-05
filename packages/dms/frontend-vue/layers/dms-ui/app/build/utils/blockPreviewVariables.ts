@@ -10,7 +10,46 @@ import { isRecord, PREVIEW_CHANNEL } from "./blockPreviewChannel";
  */
 export type PreviewVariables = Partial<
   Record<PreviewTheme, Readonly<Record<string, string>>>
->;
+> & { assets?: PreviewDraftAssets };
+
+/**
+ * What a mockup's draft of the design system holds that variables cannot
+ * carry, as the development server serves it: the stylesheet of its fonts'
+ * `@font-face` rules, and its logo in each scheme.
+ */
+export type PreviewDraftAssets = {
+  faces?: string;
+  logo?: Partial<Record<PreviewTheme, string>>;
+};
+
+const DRAFT_URL =
+  /^\/(?:[\w-]+\/)*@dms-design\/drafts\/[a-z0-9][a-z0-9-]{0,63}\//u;
+const FACES_URL = new RegExp(
+  `${DRAFT_URL.source}faces\\.css(?:\\?v=[\\w-]{1,64})?$`,
+  "u",
+);
+const LOGO_URL = new RegExp(
+  `${DRAFT_URL.source}brand\\/[A-Za-z0-9][\\w.-]{0,199}$`,
+  "u",
+);
+
+/** Whether `value` is what a draft's assets may be: same-origin URLs of the drafts the development server serves, and nothing else. */
+export function isPreviewDraftAssets(
+  value: unknown,
+): value is PreviewDraftAssets {
+  if (!isRecord(value)) return false;
+  const { faces, logo, ...rest } = value;
+  return (
+    Object.keys(rest).length === 0 &&
+    (faces === undefined || (isString(faces) && FACES_URL.test(faces))) &&
+    (logo === undefined ||
+      (isRecord(logo) &&
+        Object.entries(logo).every(
+          ([scheme, url]) =>
+            isPreviewTheme(scheme) && isString(url) && LOGO_URL.test(url),
+        )))
+  );
+}
 
 /**
  * Parent → iframe: set these variables on the preview's own document, in
@@ -90,9 +129,11 @@ function isSchemeVariables(
 
 /** Whether `value` is a set of variables a `variables` message may carry, every name and value checked. */
 export function isPreviewVariables(value: unknown): value is PreviewVariables {
+  if (!isRecord(value)) return false;
+  const { assets, ...schemes } = value;
   return (
-    isRecord(value) &&
-    Object.entries(value).every(
+    (assets === undefined || isPreviewDraftAssets(assets)) &&
+    Object.entries(schemes).every(
       ([scheme, variables]) =>
         isPreviewTheme(scheme) && isSchemeVariables(variables),
     )

@@ -13,8 +13,8 @@ import type {
   OpResult,
 } from "@antelopejs/interface-dms-builder";
 import {
-  compileOver,
   compiledValues,
+  compileOver,
   designIssues,
   fileProblem,
   invalidConfig,
@@ -60,7 +60,7 @@ export function previewDocument(
 
 /**
  * Compiles the project's design with `update` applied, the way
- * {@link updateDesign} would before it writes, and writes nothing: the
+ * `updateDesign` would before it writes, and writes nothing: the
  * editor draws a change with it while it is still being made. Logos are
  * not previewed: an update with `uploads` is refused.
  */
@@ -91,8 +91,10 @@ export interface DesignExport {
  * ({@link renderDesignMarkdown}). Refused, like design_get, while `design/`
  * does not compile or a file it references cannot be read inside it.
  */
-export function exportDesign(): OpResult<DesignExport> {
-  const files = readDesignFiles();
+export function exportDesign(
+  directory: string = designDirectory(),
+): OpResult<DesignExport> {
+  const files = readDesignFiles(directory);
   if (files.refused) return fileProblem(files.refused);
   const compiled = compileOver(dmsDefaultDesign(), () =>
     readDesign(files.directory),

@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import {
-  logoUpload,
-  type DesignSystem,
-} from "../../../composables/block-preview/useDesignSystem";
+import type { DesignSystem } from "../../../composables/block-preview/useDesignSystem";
 import {
   DESIGN_ROLES,
   DESIGN_SCHEMES,
@@ -11,6 +8,7 @@ import {
   type DesignScheme,
   type DesignValues,
 } from "../../../utils/designSystem";
+import { logoUpload } from "../../../utils/designLogoUploads";
 import type { DesignChange } from "../../../utils/designSystemEdits";
 import {
   advancedTokens,
@@ -31,6 +29,7 @@ import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedField from "./DesignSeedField.vue";
+import DesignDraftChip from "./DesignDraftChip.vue";
 import DesignStartList from "./start/DesignStartList.vue";
 import type { DesignStart } from "../../../utils/designImport";
 
@@ -144,6 +143,7 @@ function commitVision(): void {
           {{ brandName(document) ?? t(`${K}.name`) }}
         </h2>
         <UBadge
+          v-if="design.edits.value === 'direct'"
           size="sm"
           color="neutral"
           variant="soft"
@@ -153,11 +153,13 @@ function commitVision(): void {
         <UPopover
           v-model:open="isStartsOpen"
           :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
+          :ui="{ content: 'rounded-lg' }"
         >
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
+            class="rounded-md"
             icon="i-ph-swap"
             :disabled="isLocked"
             :aria-label="t(`${K}.starts_title`)"
@@ -172,6 +174,9 @@ function commitVision(): void {
             </div>
           </template>
         </UPopover>
+      </div>
+      <div v-if="design.draftState.value" class="flex">
+        <DesignDraftChip :design="design" :is-locked="isLocked" />
       </div>
       <DmsSegmentedControl
         v-model="levelModel"

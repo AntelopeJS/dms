@@ -1618,7 +1618,42 @@
         "ratio": "{ratio}:1",
         "export": "Exporter",
         "export_dtcg": "Tokens DTCG (.tokens.json)",
-        "export_markdown": "DESIGN.md"
+        "export_markdown": "DESIGN.md",
+        "source_draft": "Les changements restent dans le brouillon de cette maquette jusqu’à ce qu’il soit appliqué.",
+        "written_draft": "Gardé dans le brouillon de la maquette : {what}",
+        "draft_settings": "Gardé dans le brouillon de la maquette : {settings}",
+        "change_apply_draft": "brouillon appliqué à design/",
+        "change_discard_draft": "brouillon abandonné",
+        "draft_notice": "Les changements de design restent dans le brouillon de cette maquette jusqu’à ce qu’il soit appliqué ou la maquette construite. Pour modifier design/ directement : Plus d’actions.",
+        "draft_notice_close": "Compris",
+        "draft": {
+          "title": "Brouillon de design de cette maquette",
+          "changes": "Brouillon · {count} changement | Brouillon · {count} changements",
+          "hint": "Les aperçus, le tableau, Health et les exports de cette maquette montrent le brouillon ; le dashboard montre design/ tant que le brouillon n’est pas appliqué.",
+          "empty_hint": "Les changements de design faits dans cette maquette restent ici jusqu’à ce que vous les appliquiez à design/.",
+          "keep_project": "Garder design/",
+          "take_draft": "Prendre le brouillon",
+          "unset": "non défini",
+          "apply": "Appliquer au projet",
+          "discard": "Abandonner le brouillon",
+          "discard_confirm": "Abandonner tous les changements ?",
+          "overlap_base": "Au début du brouillon",
+          "overlap_project": "design/ maintenant",
+          "overlap_draft": "Brouillon",
+          "setting_name": "Nom",
+          "logo_light": "Logo (clair)",
+          "logo_dark": "Logo (sombre)",
+          "logo_slot": "Logo {slot} ({mode})",
+          "font_sans": "Police du texte",
+          "font_heading": "Police des titres",
+          "font_mono": "Police mono",
+          "atom": "{atom} · {scope}",
+          "scope_all": "tous",
+          "advanced": "Avancé",
+          "default": "Défaut DMS",
+          "values": "Aucune valeur | 1 valeur | {count} valeurs",
+          "values_title": "Les valeurs que ce réglage change"
+        }
       },
       "shortcut_group_components_canvas": "Canevas Composants",
       "shortcut_group_components_focus": "Focus des composants",
@@ -1642,7 +1677,10 @@
         "contrast_role_text": "{ratio}:1 — texte {role} sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_muted_text": "{ratio}:1 — texte atténué sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1.",
         "contrast_dimmed_text": "{ratio}:1 — texte estompé sur le fond ({scheme}) : {text} sur {surface}. AA demande {aa}:1."
-      }
+      },
+      "design_edits_direct": "Modifier directement le design du projet",
+      "design_edits_refused_own": "{title} a un brouillon de design. Appliquez-le ou abandonnez-le avant de modifier directement le design du projet.",
+      "design_edits_refused_other": "Une autre maquette a un brouillon de design. Appliquez-le ou abandonnez-le avant de modifier directement le design du projet."
     },
     "drawer": {
       "resize": "Redimensionner le tiroir"

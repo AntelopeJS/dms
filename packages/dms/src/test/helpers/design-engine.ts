@@ -1,0 +1,29 @@
+import {
+  ApplyDesignDraft,
+  DiscardDesignDraft,
+  GetDesign,
+  RestoreDesignDraft,
+  SetDesignEdits,
+  UpdateDesign,
+} from "../../implementations/dms-builder";
+import { projectCodeUsages } from "../../implementations/dms-builder/engine/code-usages";
+import { exportDesign } from "../../implementations/dms-builder/engine/design-export";
+import {
+  previewDesign,
+  previewDocument,
+} from "../../implementations/dms-builder/engine/design-preview";
+import type { DesignOperations } from "../../mockup";
+
+/** The design routes' operations on the builder engine itself, without the interface in between. */
+export const ENGINE_DESIGN: DesignOperations = {
+  get: GetDesign,
+  update: UpdateDesign,
+  preview: previewDesign,
+  usages: projectCodeUsages,
+  compile: previewDocument,
+  export: exportDesign,
+  apply: ApplyDesignDraft,
+  discard: DiscardDesignDraft,
+  restore: RestoreDesignDraft,
+  setEdits: SetDesignEdits,
+};

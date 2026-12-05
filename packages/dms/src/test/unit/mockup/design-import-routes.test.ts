@@ -1,18 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect } from "chai";
 import { z } from "zod";
-import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
-import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
-import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
-import {
-  previewDesign,
-  previewDocument,
-} from "../../../implementations/dms-builder/engine/design-preview";
-import {
-  type DesignOperations,
-  IMPORT_BODY_LIMIT,
-  MOCKUP_DESIGN_API,
-} from "../../../mockup";
+import { IMPORT_BODY_LIMIT, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
   designPath,
@@ -20,16 +9,8 @@ import {
   OP_TIMEOUT,
 } from "../builder/helpers/design-harness";
 import { authorizedClient, registerUser } from "../../helpers/auth";
+import { ENGINE_DESIGN } from "../../helpers/design-engine";
 import { serveMockupRoutes } from "../../helpers/mockup-routes";
-
-const ENGINE: DesignOperations = {
-  get: GetDesign,
-  update: UpdateDesign,
-  preview: previewDesign,
-  usages: projectCodeUsages,
-  compile: previewDocument,
-  export: exportDesign,
-};
 
 const IMPORT_API = `${MOCKUP_DESIGN_API}/import`;
 
@@ -126,7 +107,7 @@ function serveDesign() {
     JSON.stringify({ version: 1, pages: [] }),
     undefined,
     undefined,
-    ENGINE,
+    ENGINE_DESIGN,
   );
   beforeEach(() => {
     createDesignFixture();

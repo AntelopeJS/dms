@@ -49,6 +49,7 @@ const items = computed(() =>
       size="xs"
       color="neutral"
       variant="outline"
+      class="rounded-md"
       icon="i-ph-download-simple"
       :label="t(`${K}.export`)"
       data-dms-design-export

@@ -1,4 +1,8 @@
 import { PREVIEW_THEMES, type PreviewTheme } from "../../utils/blockPreview";
+import type {
+  DmsBrandingLogo,
+  DmsLogoSources,
+} from "#dms-core/app/entries/shared/types/app-config";
 import type { PreviewVariables } from "../../utils/blockPreviewVariables";
 
 /** The selector each scheme's variables are set under, as the compiled design system sets them, so a dark part of a light page reads the dark values. */
@@ -32,7 +36,10 @@ function variablesSheet(): CSSStyleSheet | null {
  * it wins over the compiled design system. Each value goes through
  * `setProperty`, which reads it as one declaration's value and nothing more.
  */
-export function applyVariables(variables: PreviewVariables): void {
+export function applyVariables(
+  variables: PreviewVariables,
+  page?: { brand?: { logo?: DmsBrandingLogo } },
+): void {
   const sheet = variablesSheet();
   if (!sheet) return;
   while (sheet.cssRules.length > 0) sheet.deleteRule(0);
@@ -54,4 +61,53 @@ export function applyVariables(variables: PreviewVariables): void {
     PREVIEW_VARIABLES_ATTRIBUTE,
     String(count),
   );
+  applyDraftFaces(variables.assets?.faces);
+  applyDraftLogo(page?.brand?.logo, variables.assets?.logo);
+}
+
+const FACES_ATTRIBUTE = "data-dms-draft-faces";
+
+/**
+ * Loads the `@font-face` rules of a mockup's draft of the design system into
+ * `document`, in place of the last ones, or removes them with no URL: the
+ * fonts the draft names and `design/` does not then draw.
+ */
+export function applyDraftFaces(
+  href: string | undefined,
+  target: Document = document,
+): void {
+  const current = target.head.querySelector<HTMLLinkElement>(
+    `link[${FACES_ATTRIBUTE}]`,
+  );
+  if (href === undefined) {
+    current?.remove();
+    return;
+  }
+  if (current?.getAttribute("href") === href) return;
+  const link = target.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.setAttribute(FACES_ATTRIBUTE, "");
+  target.head.append(link);
+  link.addEventListener("load", () => current?.remove(), { once: true });
+}
+
+const ownLogos = new WeakMap<DmsBrandingLogo, DmsLogoSources>();
+
+/**
+ * Draws the logo of a mockup's draft in place of the project's in a page
+ * preview's sidebar and header, or the project's again with none.
+ */
+export function applyDraftLogo(
+  logo: DmsBrandingLogo | undefined,
+  draft: Partial<Record<PreviewTheme, string>> | undefined,
+): void {
+  if (!logo) return;
+  if (!ownLogos.has(logo)) ownLogos.set(logo, { ...logo.default });
+  const own = ownLogos.get(logo);
+  const light = draft?.light;
+  logo.default =
+    light === undefined || !own
+      ? (own ?? logo.default)
+      : { light, dark: draft?.dark ?? light };
 }

@@ -21,7 +21,7 @@ export type DensityChoice = (typeof DENSITY_CHOICES)[number];
 export type FontSlot = "sans" | "heading" | "mono";
 
 /** The name of the palette a seed colour writes (D39), which the primary role then reads. */
-const SEED_PALETTE = "seed";
+export const SEED_PALETTE = "seed";
 
 /** The palette of the DMS default's neutral role: picking it gives the surfaces back to the DMS default. */
 const DMS_NEUTRAL_PALETTE = "neutral";
@@ -104,7 +104,10 @@ const DENSITIES: Record<DensityChoice, number | null> = {
  * as the DMS default draws them from its own neutral; the light card
  * surface stays white.
  */
-const SURFACES: Record<DesignScheme, Record<string, PaletteStep>> = {
+export const NEUTRAL_SURFACES: Record<
+  DesignScheme,
+  Record<string, PaletteStep>
+> = {
   light: {
     "ui.bg-muted": "50",
     "ui.bg-elevated": "100",
@@ -182,7 +185,7 @@ function surfaces(palette: string): DesignPatch["tokens"] {
   const reset = palette === DMS_NEUTRAL_PALETTE;
   const file = (scheme: DesignScheme): DesignJsonObject =>
     tokensAt(
-      Object.entries(SURFACES[scheme]).map(([path, step]) => [
+      Object.entries(NEUTRAL_SURFACES[scheme]).map(([path, step]) => [
         path,
         reset ? null : { $type: "color", $value: `{color.${palette}.${step}}` },
       ]),

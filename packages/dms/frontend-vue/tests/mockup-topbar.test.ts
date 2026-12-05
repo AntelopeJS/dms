@@ -76,6 +76,7 @@ describe("the top bar", () => {
     expect(items()).toEqual([
       MENU_ITEM.history,
       MENU_ITEM.realData,
+      MENU_ITEM.designEdits,
       MENU_ITEM.desktop,
       MENU_ITEM.mobile,
       MENU_ITEM.shortcuts,
@@ -143,6 +144,7 @@ describe("the top bar over the Overview", () => {
     expect(items()).toEqual([
       MENU_ITEM.history,
       MENU_ITEM.realData,
+      MENU_ITEM.designEdits,
       MENU_ITEM.shortcuts,
       MENU_ITEM.editPanel,
       MENU_ITEM.inspector,

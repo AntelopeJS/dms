@@ -99,6 +99,7 @@ const isMockupPage = frameKind === MOCKUP_PAGE_FRAME_VALUE;
 const embed = props.embed
   ? useBlockPreviewEmbed({
       root,
+      brand: useDmsAppConfig().branding,
       initialState,
       setLocale: switchLocale,
       fixturesOnly: isFixturesOnly,

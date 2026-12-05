@@ -1618,7 +1618,42 @@
         "ratio": "{ratio}:1",
         "export": "Export",
         "export_dtcg": "DTCG tokens (.tokens.json)",
-        "export_markdown": "DESIGN.md"
+        "export_markdown": "DESIGN.md",
+        "source_draft": "Changes stay in this mockup's draft until it is applied.",
+        "written_draft": "Kept in this mockup's draft: {what}",
+        "draft_settings": "Kept in this mockup's draft: {settings}",
+        "change_apply_draft": "draft applied to design/",
+        "change_discard_draft": "draft discarded",
+        "draft_notice": "Design changes here stay in this mockup's draft until you apply it or build the mockup. To edit design/ directly, use More actions.",
+        "draft_notice_close": "Got it",
+        "draft": {
+          "title": "This mockup's design draft",
+          "changes": "Draft · {count} change | Draft · {count} changes",
+          "hint": "The previews, the board, Health and the exports of this mockup show the draft; the dashboard shows design/ until the draft is applied.",
+          "empty_hint": "Design changes made in this mockup stay here until you apply them to design/.",
+          "keep_project": "Keep design/",
+          "take_draft": "Take the draft",
+          "unset": "not set",
+          "apply": "Apply to project",
+          "discard": "Discard draft",
+          "discard_confirm": "Discard all changes?",
+          "overlap_base": "When the draft started",
+          "overlap_project": "design/ now",
+          "overlap_draft": "Draft",
+          "setting_name": "Name",
+          "logo_light": "Logo (light)",
+          "logo_dark": "Logo (dark)",
+          "logo_slot": "Logo {slot} ({mode})",
+          "font_sans": "Body font",
+          "font_heading": "Heading font",
+          "font_mono": "Mono font",
+          "atom": "{atom} · {scope}",
+          "scope_all": "all",
+          "advanced": "Advanced",
+          "default": "DMS default",
+          "values": "No value | 1 value | {count} values",
+          "values_title": "The values this setting changes"
+        }
       },
       "shortcut_group_components_canvas": "Components canvas",
       "shortcut_group_components_focus": "Components Focus",
@@ -1642,7 +1677,10 @@
         "contrast_role_text": "{ratio}:1 — {role} text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_muted_text": "{ratio}:1 — muted text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1.",
         "contrast_dimmed_text": "{ratio}:1 — dimmed text on the background ({scheme}): {text} on {surface}. AA needs {aa}:1."
-      }
+      },
+      "design_edits_direct": "Edit the project design directly",
+      "design_edits_refused_own": "{title} has a design draft. Apply it or discard it before editing the project design directly.",
+      "design_edits_refused_other": "Another mockup has a design draft. Apply it or discard it before editing the project design directly."
     },
     "drawer": {
       "resize": "Resize the drawer"

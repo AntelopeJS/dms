@@ -81,6 +81,32 @@ const publicVariable = z.object({
 });
 type DesignPublicVariable = z.infer<typeof publicVariable>;
 
+/** Where the editor writes the design system: a draft of each mockup, or `design/` at once. */
+export const DESIGN_EDITS = ["draft", "direct"] as const;
+export type DesignEdits = (typeof DESIGN_EDITS)[number];
+
+const overlapSchema = z.object({
+  pointer: z.string(),
+  base: json,
+  project: json,
+  draft: json,
+});
+
+/** A value both a mockup's draft and `design/` changed since the draft started: the value then, in `design/` now, and in the draft. */
+export type DesignOverlap = z.infer<typeof overlapSchema>;
+
+const draftSchema = z.object({
+  exists: z.boolean(),
+  changes: z.array(z.string()),
+  overlaps: z.array(overlapSchema),
+});
+
+/** For each overlapping value, the side an apply keeps, by pointer. */
+export type DesignOverlapChoices = Record<string, "project" | "draft">;
+
+/** A mockup's draft of the design system: whether it holds one, the pointers of the values it changes, and its overlaps. */
+export type DesignDraftState = z.infer<typeof draftSchema>;
+
 const answerSchema = z.object({
   ok: z.literal(true),
   data: z.object({
@@ -95,10 +121,20 @@ const answerSchema = z.object({
         values: schemeValues,
         increasedContrast: schemeValues,
       }),
+      edits: z.enum(DESIGN_EDITS).optional(),
+      draft: draftSchema.optional(),
     }),
     publicVariables: z.array(publicVariable),
     hostedFonts: z.array(z.string()),
     componentsCss: z.string(),
+    projectDirectory: z.string().optional(),
+    project: z
+      .object({
+        values: schemeValues,
+        increasedContrast: schemeValues,
+        document: designDocumentSchema.optional(),
+      })
+      .optional(),
   }),
 });
 
@@ -153,6 +189,16 @@ export interface DesignSnapshot {
   hostedFonts: readonly string[];
   /** The rules of the design's atom settings, scoped to the editor's design surfaces. */
   componentsCss: string;
+  /** Where the editor writes: a draft of the mockup, or `design/` at once. */
+  edits: DesignEdits;
+  /** The mockup's draft; none while the mockup holds no draft. */
+  draft: DesignDraftState | undefined;
+  /** What `design/` compiles to while a draft is read: what the dashboard's stylesheet draws under it. */
+  projectValues: CompiledValues | undefined;
+  /** What `design/` holds while a draft is read: what the draft's changes are made from. */
+  projectDocument: DesignDocument | undefined;
+  /** The project's `design/` directory, which names the project. */
+  projectDirectory: string | undefined;
 }
 
 export type DesignAnswer<T> =
@@ -165,8 +211,14 @@ export function parseDesignAnswer(
   const parsed = z.union([answerSchema, designRefusalSchema]).safeParse(answer);
   if (!parsed.success) return undefined;
   if (!parsed.data.ok) return parsed.data;
-  const { design, publicVariables, hostedFonts, componentsCss } =
-    parsed.data.data;
+  const {
+    design,
+    publicVariables,
+    hostedFonts,
+    componentsCss,
+    project,
+    projectDirectory,
+  } = parsed.data.data;
   return {
     ok: true,
     data: {
@@ -182,8 +234,24 @@ export function parseDesignAnswer(
       publicVariables,
       hostedFonts,
       componentsCss,
+      projectDirectory,
+      edits: design.edits ?? "direct",
+      draft: design.draft?.exists ? design.draft : undefined,
+      projectValues: project && {
+        ...project.values,
+        increasedContrast: project.increasedContrast,
+      },
+      projectDocument: project?.document,
     },
   };
+}
+
+/** Where the development server serves the drafts of the design system (`build/dms-design-drafts.ts`). */
+const DRAFTS_PATH = "@dms-design/drafts/";
+
+/** The URL the development server serves `file` of `mockup`'s draft at, such as `brand/logo.svg`, under the app's `base`. */
+export function draftFileUrl(base: string, mockup: string, file: string) {
+  return `${base}${DRAFTS_PATH}${mockup}/${file}`;
 }
 
 /** What a write answered: the new version, or why it was refused. */
@@ -194,6 +262,17 @@ export function parseWritten(
     .union([writtenSchema, designRefusalSchema])
     .safeParse(answer);
   return parsed.success ? parsed.data : undefined;
+}
+
+const doneSchema = z.object({ ok: z.literal(true) });
+
+/** What a route that acts on the draft or the edits answered: done, or why it refused. */
+export function parseDraftAnswer(
+  answer: unknown,
+): DesignAnswer<undefined> | undefined {
+  const parsed = z.union([doneSchema, designRefusalSchema]).safeParse(answer);
+  if (!parsed.success) return undefined;
+  return parsed.data.ok ? { ok: true, data: undefined } : parsed.data;
 }
 
 /** What a design compiles to: its values in each scheme, and the palette of each role when the route says. */
@@ -309,4 +388,12 @@ export function exportFile(
     text: files.dtcg,
     type: "application/json",
   };
+}
+
+/** Why a design route refused, in one line: the first issue, or the detail, the message or the code. */
+export function refusalText(error: DesignRefusal): string {
+  const issue = error.issues?.[0];
+  return issue
+    ? `${issue.pointer}: ${issue.message}`
+    : (error.detail ?? error.message ?? error.code);
 }
