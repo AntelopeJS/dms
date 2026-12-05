@@ -96,23 +96,6 @@ export const layoutDeclarations = () => {
 };
 
 /**
- * @returns {Record<string, string>}
- */
-export const appConfigColors = () => {
-  const source = readFileSync(join(LAYOUT, "app.config.ts"), "utf8");
-  const body = /function dmsColors\(\)[^{]*\{\s*return \{([^}]*)\}/u.exec(
-    source,
-  )?.[1];
-  if (body === undefined) throw new Error("app.config.ts has no dmsColors()");
-  return Object.fromEntries(
-    [...body.matchAll(/(\w+): "([\w-]+)"/gu)].map(([, role, palette]) => [
-      role ?? "",
-      palette ?? "",
-    ]),
-  );
-};
-
-/**
  * What is wrong with the variables the layout's stylesheets declare, now
  * that the DMS default holds the design values: a variable the DMS default
  * compiles is declared a second time, one it does not compile must be kept

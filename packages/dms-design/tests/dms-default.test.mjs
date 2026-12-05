@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { compileDesign, dmsDefaultDesign } from "../dist/index.js";
 import { blockOf, tokensDesign } from "./helpers/designs.mjs";
-import {
-  appConfigColors,
-  layoutDeclarations,
-  layoutFindings,
-} from "./helpers/layout.mjs";
+import { layoutDeclarations, layoutFindings } from "./helpers/layout.mjs";
 
 const ICON_ASSET =
   "the shape of the warning icon the field error line masks in its own ink: an asset, not a design value";
@@ -84,7 +80,15 @@ await test("a project points the assistant at another role and the assistant for
   }
 });
 
-await test("the DMS default points each role at the palette app.config gives the dashboard today; roles that drift from the dashboard fail it", () => {
+await test("the DMS default points each role at the palette the dashboard took from its app config before the design system; a role that drifts from it fails it", () => {
   const dms = dmsDefaultDesign();
-  assert.deepEqual(compileDesign(dms.sources, dms).uiColors, appConfigColors());
+  assert.deepEqual(compileDesign(dms.sources, dms).uiColors, {
+    primary: "dms",
+    secondary: "violet",
+    success: "emerald",
+    info: "cyan",
+    warning: "amber",
+    error: "red",
+    neutral: "neutral",
+  });
 });

@@ -20,7 +20,7 @@ const isLoading = ref(true);
 const hasFailed = ref(false);
 const eyebrowClass = [
   EYEBROW_CLASS,
-  "mb-2 flex items-center gap-1.5 text-secondary",
+  "mb-2 flex items-center gap-1.5 text-(--ui-assistant)",
 ];
 
 const SKELETON_WIDTHS = ["w-[82%]", "w-[64%]", "w-[40%]"];
@@ -56,7 +56,7 @@ onErrorCaptured((error) => {
       <template #fallback>
         <div
           role="status"
-          class="after:via-secondary/25 relative grid gap-2.5 overflow-hidden py-1.5 after:absolute after:inset-0 after:bg-linear-100 after:from-transparent after:from-30% after:to-transparent after:to-70% motion-safe:after:animate-[dms-assistant-sweep_1.6s_ease-out_infinite]"
+          class="relative grid gap-2.5 overflow-hidden py-1.5 after:absolute after:inset-0 after:bg-linear-100 after:from-transparent after:from-30% after:via-(--ui-assistant)/25 after:to-transparent after:to-70% motion-safe:after:animate-[dms-assistant-sweep_1.6s_ease-out_infinite]"
         >
           <span class="sr-only">
             {{ t("commandPalette.assistant.loading") }}

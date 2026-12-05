@@ -1,9 +1,19 @@
+import type { DmsDesign } from "../../layers/dms-layout/app/theme/design";
+
 const PRODUCTION = {
-  uiColors: {},
-  inputRoles: {},
+  uiColors: {
+    primary: "dms",
+    secondary: "violet",
+    success: "emerald",
+    info: "cyan",
+    warning: "amber",
+    error: "red",
+    neutral: "neutral",
+  },
+  inputRoles: { assistant: "secondary" },
   brand: {},
   preview: false,
-};
+} satisfies DmsDesign;
 
 /** `virtual:dms-design` in the tests: the DMS default roles, no brand, a production build until {@link renderAsPreview}. */
 const design = { ...PRODUCTION };
