@@ -24,7 +24,7 @@ const slots = defineSlots<GridTableSlots>();
 const theme = tv({
   slots: {
     root: "w-full text-md",
-    thead: `${EYEBROW_CLASS} border-b border-default text-dimmed [&_th]:text-start [&_th]:font-semibold`,
+    thead: `${EYEBROW_CLASS} border-b border-default text-dimmed [:where(&)_th]:text-start [:where(&)_th]:font-semibold`,
     tbody: "divide-y divide-(--ui-border-muted)",
   },
 });
