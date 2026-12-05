@@ -34,6 +34,11 @@ import MeterBar from "../layers/dms-ui/app/components/meter/MeterBar.vue";
 import HStack from "../layers/dms-layout/app/components/layout/HStack.vue";
 import VStack from "../layers/dms-layout/app/components/layout/VStack.vue";
 import { useRealDataEngine } from "./fixtures/dataEngine";
+import {
+  atomMarks,
+  markedAtoms,
+} from "../layers/dms-ui/app/entries/utils/atoms";
+import { compositionMarks } from "../layers/dms-ui/app/entries/utils/compositionMarks";
 
 type Json = z.core.util.JSONType;
 
@@ -372,5 +377,78 @@ describe("the Composition component", () => {
 
     expect(issues(host)).toEqual(["dms.block_preview.invalid_use"]);
     expect(host.querySelector(".dms-card")).toBeNull();
+  });
+});
+
+describe("the atom marks of a composition, read from its tree", () => {
+  const ALONE: Json[] = [
+    { component: "DmsCardPanel", props: { title: "Plain" } },
+    { component: "DmsCardPanel", props: { variant: "elevated", padded: true } },
+    { component: "DmsStatusPill", props: { label: "Gold" } },
+    {
+      component: "DmsStatusPill",
+      props: { label: "Gold", variant: "outline" },
+    },
+    {
+      component: "DmsStatGroup",
+      props: { items: [{ eyebrow: "A", value: 1 }] },
+    },
+    {
+      component: "DmsStatGroup",
+      props: {
+        layout: "cards",
+        items: [
+          { eyebrow: "B", value: 2 },
+          { eyebrow: "C", value: 3 },
+        ],
+      },
+    },
+    { component: "DmsMeterBar", props: { value: 1, max: 2 } },
+    { component: "DmsHStack", children: [] },
+  ];
+
+  it.each(ALONE.map((node) => [JSON.stringify(node), node] as const))(
+    "are, for %s alone, the marks it draws (fails when the table drifts from what one atom marks, which another node's marks would hide in a whole tree)",
+    async (_, node) => {
+      const host = await renderPage(node);
+      const drawn = new Set(
+        markedAtoms(host).flatMap((element) =>
+          atomMarks(element).map(({ atom, variant }) => `${atom}:${variant}`),
+        ),
+      );
+
+      expect(
+        compositionMarks(node).map(({ atom, variant }) => `${atom}:${variant}`),
+      ).toEqual([...drawn].sort());
+    },
+  );
+
+  it("are each mark of a tree once, sorted, from every node however deep (fails when a nested node or a slot is skipped)", () => {
+    const tree: Json = {
+      component: "DmsCardPanel",
+      props: { variant: "elevated" },
+      children: [
+        { component: "DmsStatusPill", props: { label: "Gold" } },
+        {
+          component: "DmsHStack",
+          children: [
+            {
+              component: "DmsStatGroup",
+              props: { layout: "cards", items: [{ eyebrow: "B", value: 2 }] },
+            },
+            { component: "DmsStatusPill", props: { label: "Gold" } },
+          ],
+        },
+      ],
+    };
+
+    expect(
+      compositionMarks(tree).map(({ atom, variant }) => `${atom}:${variant}`),
+    ).toEqual(["badge:soft", "card:default", "card:elevated"]);
+  });
+
+  it("are none for a tree that is not a composition node (fails when a broken definition throws)", () => {
+    expect(compositionMarks("text")).toEqual([]);
+    expect(compositionMarks({ component: 42 })).toEqual([]);
   });
 });

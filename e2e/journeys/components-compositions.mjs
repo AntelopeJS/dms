@@ -9,7 +9,7 @@ import { compiledPages, writeDefinition, writeSpec } from "./mockups/spec.mjs";
 
 const WAIT_MS = 30_000;
 const NAME = "e2e-tier-banner";
-const ENTRY = `[data-dms-project-composition="${NAME}"]`;
+const CARD = `[data-dms-component-card="composition:${NAME}"]`;
 
 const DEFINITION = {
   description: "The loyalty tiers, as a card",
@@ -50,7 +50,7 @@ export const journeys = [
     id: "components-mode-lists-the-project-compositions",
     frontend: "dev",
     backend: "dev",
-    title: "Components mode lists a named composition of design/components with its props, a live preview and the two Compositions of the mockup that use it; selecting it opens its inspector, a change to the badges it draws tints it whole, and Go to selects its use on Orders",
+    title: "Components mode draws a named composition of design/components as a card of the project grid with a live preview and its two uses; selecting it opens its inspector with its props, its uses and what builds it, a change to the badges it draws tints its card whole, and the inspector's Go to selects its use on Orders",
     entryPoint: "/mockup?name=<mockup>, Components mode",
     async run(/** @type {Ctx} */ ctx) {
       const root = ctx.state.runPlayground ?? ctx.state.playground;
@@ -62,42 +62,54 @@ export const journeys = [
         const tab = await ctx.tab("admin");
         await tab.signIn("admin");
         await tab.goto(`/mockup?name=${mockup}&mode=components`);
-        const listed = await shows(tab.page, `${ENTRY} [data-dms-project-composition-sample] [data-dms-atom]`);
-        const text = listed ? ((await tab.page.locator(ENTRY).textContent()) ?? "") : "";
+        const drawn = await shows(tab.page, `${CARD} [data-dms-project-composition-sample] [data-dms-atom]`);
+        const label = drawn ? ((await tab.page.locator(`${CARD} [data-dms-canvas-label]`).first().textContent()) ?? "") : "";
         await ctx.verify(
-          "the compositions card lists it with its props, a live preview and its two uses",
+          "the project grid draws it as a card of its own, named, with a live preview",
+          [ctx.holds("drawn with a preview", drawn, "card"), ctx.holds("named on its label", label.includes(NAME), label.slice(0, 120))],
+          { critical: true },
+        );
+
+        await tab.page.locator(CARD).dispatchEvent("click");
+        const inspected = await shows(tab.page, "[data-dms-composition-inspector]");
+        const outline = await tab.page.locator(`${CARD} [data-dms-component-card-body]`).evaluate((body) => {
+          const style = getComputedStyle(body);
+          return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth), offset: Number.parseFloat(style.outlineOffset) };
+        });
+        await ctx.verify("the selected composition card is outlined on its surface, as the registry cards are, so the outline follows the surface's corner", [
+          ctx.equal("outline style", outline.style, "solid"),
+          ctx.holds("an outline drawn at a distance", outline.width > 0 && outline.offset > 0, JSON.stringify(outline)),
+        ]);
+        const inspector = inspected ? ((await tab.page.locator("[data-dms-composition-inspector]").textContent()) ?? "") : "";
+        const link = inspected ? ((await tab.page.locator("[data-dms-composition-inspector-link]").textContent()) ?? "") : "";
+        await ctx.verify(
+          "selecting it opens its inspector, kept in the URL, with its props, its two uses and what builds it",
           [
-            ctx.holds("listed with a drawn preview", listed, "entry"),
-            ctx.holds("its prop", text.includes("title"), text.slice(0, 120)),
-            ctx.holds("used in 2 places", text.includes("Used in 2 places"), text.slice(0, 120)),
-            ctx.equal("a Go to per use", await tab.page.locator(`${ENTRY} [data-dms-project-composition-go-to]`).count(), 2),
+            ctx.holds("the inspector names it", (await tab.page.locator("[data-dms-components-inspector-title]").textContent())?.trim() === NAME, "title"),
+            ctx.holds("its prop", ((await tab.page.locator("[data-dms-composition-inspector-prop]").first().textContent()) ?? "").includes("title"), "prop"),
+            ctx.holds("used in 2 places", inspector.includes("Used in 2 places"), inspector.slice(0, 200)),
+            ctx.equal("a Go to per use", await tab.page.locator("[data-dms-composition-inspector-go-to]").count(), 2),
+            ctx.holds("it says what builds it", link.includes("TierBanner"), link.slice(0, 160)),
+            ctx.holds("the URL names it", new URL(tab.page.url()).searchParams.get("component") === `compositions/${NAME}`, tab.page.url()),
           ],
           { critical: true },
         );
 
-        await tab.page.locator(ENTRY).dispatchEvent("click");
-        const inspected = await shows(tab.page, "[data-dms-composition-inspector]");
-        const link = inspected ? ((await tab.page.locator("[data-dms-composition-inspector-link]").textContent()) ?? "") : "";
-        await ctx.verify("selecting it opens its inspector, kept in the URL", [
-          ctx.holds("the inspector names it", (await tab.page.locator("[data-dms-components-inspector-title]").textContent())?.trim() === NAME, "title"),
-          ctx.holds("it says what builds it", link.includes("TierBanner"), link.slice(0, 160)),
-          ctx.holds("the URL names it", new URL(tab.page.url()).searchParams.get("component") === `compositions/${NAME}`, tab.page.url()),
-        ]);
-
         await tab.page.locator('[data-dms-component-card="badges"]').dispatchEvent("click");
         await tab.page.locator("[data-dms-tuner-rung=atom]").hover({ timeout: WAIT_MS });
         const tint = await tab.page
-          .waitForFunction((entry) => document.querySelectorAll('[data-dms-component-card="compositions"] [data-dms-canvas-mark=reach]').length === 1 && document.querySelectorAll(`${entry} [data-dms-canvas-mark=reach]`).length === 0, ENTRY, { timeout: WAIT_MS })
+          .waitForFunction((card) => document.querySelector(card)?.hasAttribute("data-reached") === true && document.querySelectorAll(`${card} [data-dms-canvas-mark=reach][data-dms-canvas-mark-for=pad]`).length === 0, CARD, { timeout: WAIT_MS })
           .then(
             () => true,
             () => false,
           );
-        await ctx.verify("All badges tints the composition whole, never a pad around its pill", [ctx.holds("one tint on the card, none inside the entry", tint, "reach marks")]);
+        await ctx.verify("All badges tints the composition's card whole, never a pad around its pill", [ctx.holds("the card reached, no pad inside it", tint, "reach")]);
         await tab.page.mouse.move(1, 1);
 
-        await tab.page.locator(`${ENTRY} [data-dms-project-composition-go-to]`).nth(1).dispatchEvent("click");
+        await tab.page.locator(CARD).dispatchEvent("click");
+        await tab.page.locator("[data-dms-composition-inspector-go-to]").nth(1).dispatchEvent("click");
         const selected = await shows(tab.page, "[data-dms-mockup-selection]");
-        await ctx.verify("its Go to selects the use on Orders", [ctx.holds("Orders, its Composition selected", selected && new URL(tab.page.url()).searchParams.get("page") === "orders", tab.page.url())]);
+        await ctx.verify("the inspector's Go to selects the use on Orders", [ctx.holds("Orders, its Composition selected", selected && new URL(tab.page.url()).searchParams.get("page") === "orders", tab.page.url())]);
       } finally {
         rmSync(join(root, "mockups", mockup), { recursive: true, force: true });
         rmSync(join(root, "design", "components", `${NAME}.json`), { force: true });

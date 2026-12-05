@@ -11,6 +11,7 @@ import {
   type FunctionalComponent,
 } from "vue";
 import ProjectCardBody from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCardBody";
+import ProjectCompositionGrid from "../layers/dms-ui/app/entries/components/block-preview/design-system/components/ProjectCompositionGrid";
 import {
   COMPONENTS_PROJECT,
   type ComponentsProject,
@@ -18,14 +19,18 @@ import {
 import { findReach } from "../layers/dms-ui/app/entries/composables/block-preview/componentsReach";
 import {
   componentKey,
+  selectionCard,
+  selectionOfCard,
   selectionOfKey,
 } from "../layers/dms-ui/app/entries/composables/block-preview/useComponentsCanvas";
+import { compositionMarks } from "../layers/dms-ui/app/entries/utils/compositionMarks";
 import { compositionPlaces } from "../layers/dms-ui/app/entries/utils/mockupAtomUsage";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 import {
   parseProjectCompositions,
   type ProjectComposition,
 } from "../layers/dms-ui/app/entries/utils/projectCompositions";
+import { stubObservers } from "./helpers/fake-observers";
 import { UButton, UIcon } from "./helpers/mockup-runtime";
 
 const BANNER: ProjectComposition = {
@@ -107,6 +112,29 @@ async function mount(project: ComponentsProject): Promise<HTMLElement> {
   return root;
 }
 
+async function mountGrid(props: {
+  compositions: readonly ProjectComposition[];
+  onSelect: (name: string) => void;
+}): Promise<HTMLElement> {
+  const root = document.createElement("div");
+  mounted = root;
+  document.body.append(root);
+  app = createApp({
+    render: () =>
+      h(ProjectCompositionGrid, {
+        ...props,
+        reach: undefined,
+        selected: undefined,
+        usedOf: (composition: ProjectComposition) =>
+          composition.usedIn.reduce((sum, entry) => sum + entry.places, 0),
+      }),
+  });
+  app.component("UIcon", UIcon);
+  app.mount(root);
+  await nextTick();
+  return root;
+}
+
 function project(list: readonly ProjectComposition[]) {
   const compositions = shallowRef(list);
   const selected = ref<string>();
@@ -130,6 +158,7 @@ beforeEach(() => {
       values ? `${key} ${JSON.stringify(values)}` : key,
   }));
   vi.stubGlobal("resolveDmsComponent", Atom);
+  stubObservers();
 });
 
 afterEach(() => {
@@ -197,104 +226,86 @@ describe("where the mockup uses a named composition", () => {
   });
 });
 
-describe("the project compositions card", () => {
-  it("lists loyalty-banner with its props, its live preview, used in 5 places across mockups, the open mockup's 2 with the component that builds them and a way to each, the other mockup named, and selects it on a click (fails when the lane stays an empty state while design/components has one)", async () => {
-    const shop = project([BANNER]);
-    const host = await mount(shop);
-
-    const entry = host.querySelector<HTMLElement>(
-      '[data-dms-project-composition="loyalty-banner"]',
+describe("the project's compositions on the canvas", () => {
+  const names = (host: HTMLElement) =>
+    [...host.querySelectorAll("[data-dms-component-card]")].map((card) =>
+      card.getAttribute("data-dms-component-card"),
     );
-    expect(entry?.textContent).toContain("loyalty-banner");
-    expect(entry?.textContent).toContain(BANNER.description);
-    expect(host.textContent).not.toContain("compositions_empty");
-    expect(
-      host.querySelector("[data-dms-project-composition-prop]")?.textContent,
-    ).toContain("title");
+
+  it("gives each composition a card of its own in the order listed, its name and its uses above it, its composition drawn whole, and selects it on a click (fails when the compositions stay one card)", async () => {
+    const select = vi.fn();
+    const broken = { ...BANNER, name: "zz-broken", invalid: "is not JSON" };
+    const host = await mountGrid({
+      compositions: [BANNER, broken],
+      onSelect: select,
+    });
+
+    expect(names(host)).toEqual([
+      "composition:loyalty-banner",
+      "composition:zz-broken",
+    ]);
+    const label = host.querySelector("[data-dms-canvas-label]")?.textContent;
+    expect(label).toContain("loyalty-banner");
+    expect(label).toContain("5×");
     expect(
       host.querySelector("[data-dms-project-composition-sample]")?.textContent,
     ).toContain("Loyal customers");
-    expect(
-      host.querySelector("[data-dms-project-composition-used]")?.textContent,
-    ).toContain('composition_used {"count":5}');
-    expect(
-      host.querySelector("[data-dms-project-composition-elsewhere]")
-        ?.textContent,
-    ).toContain("crm (3)");
-    expect(entry?.textContent).toContain('{"component":"LoyaltyBanner"}');
 
-    const goTos = host.querySelectorAll<HTMLElement>(
-      "[data-dms-project-composition-go-to]",
-    );
-    expect(goTos).toHaveLength(2);
-    goTos[1]?.click();
-    expect(shop.goTo).toHaveBeenCalledWith(
-      expect.objectContaining({ page: "orders" }),
-    );
-    expect(shop.select).not.toHaveBeenCalled();
-
-    entry?.click();
-    await nextTick();
-    expect(shop.select).toHaveBeenCalledWith("loyalty-banner");
-    expect(entry?.getAttribute("aria-current")).toBe("true");
+    host
+      .querySelector<HTMLElement>('[data-dms-project-composition="zz-broken"]')
+      ?.click();
+    expect(select).toHaveBeenCalledWith("zz-broken");
   });
 
-  it("names at most three other mockups in the lane, then how many more (fails when a composition used in many mockups floods its entry)", async () => {
-    const many = {
-      ...BANNER,
-      usedIn: ["a", "b", "c", "d", "e"].map((mockup) => ({
-        mockup,
-        places: 1,
-      })),
-    };
-    const host = await mount(project([many]));
+  it("carries its name tile beside its label, the whole name in its tooltip, for the canvas to show one or the other by zoom, in a body that grows to its composition and never clips it to a set height (fails when a card has no tile to fall back on, a clamped name cannot be read whole, or a tall composition is cut)", async () => {
+    const host = await mountGrid({ compositions: [BANNER], onSelect: vi.fn() });
 
-    expect(
-      host.querySelector("[data-dms-project-composition-elsewhere]")
-        ?.textContent,
-    ).toBe(
-      'dms.mockup.design_system.composition_also_in {"mockups":"a (1), b (1), c (1)"} dms.mockup.design_system.composition_more_mockups {"count":2}',
-    );
+    const tile = host.querySelector("[data-dms-canvas-tile]");
+    expect(tile?.textContent).toContain("loyalty-banner");
+    expect(tile?.getAttribute("title")).toBe("loyalty-banner");
+    expect(host.querySelectorAll("[data-dms-canvas-label]")).toHaveLength(1);
+    const body = host.querySelector("[data-dms-component-card-body]");
+    expect(body?.className).not.toMatch(/(^|\s)(max-)?h-\[/);
   });
 
-  it("keeps the empty state only while the project has no composition, and says why one does not read (fails when a broken file is dropped)", async () => {
-    const shop = project([]);
-    const host = await mount(shop);
-    expect(host.textContent).toContain("compositions_empty");
-
-    shop.compositions.value = [
-      {
-        name: "broken",
-        props: {},
-        atoms: [],
-        invalid: "is not JSON",
-        usedIn: [],
-      },
-    ];
-    await nextTick();
-    expect(host.textContent).not.toContain("compositions_empty");
-    expect(
-      host.querySelector("[data-dms-project-composition-invalid]")?.textContent,
-    ).toContain("is not JSON");
-  });
-
-  it("is reached as a whole by a change to one of its atoms, never by a pad around that atom (fails when a composition gets an atom halo)", async () => {
-    const host = await mount(project([BANNER]));
+  it("is reached whole by a change to an atom its tree draws, drawn or not, and counted among the reached rects (fails when an undrawn or tiled composition is missed)", () => {
+    const world = document.createElement("div");
     const card = document.createElement("article");
-    card.dataset.dmsComponentCard = "compositions";
+    card.dataset.dmsComponentCard = "composition:loyalty-banner";
     const body = document.createElement("div");
     body.dataset.dmsComponentCardBody = "";
     card.append(body);
-    body.append(host);
-    const world = document.createElement("div");
     world.append(card);
-    document.body.append(world);
+    const marksOf = (name: string) =>
+      name === "loyalty-banner" ? compositionMarks(BANNER.tree) : [];
 
-    const { cards, rects } = findReach(world, (atom) => atom === "card");
-    expect(cards.get("compositions")?.kind).toBe("card");
-    expect(rects).toHaveLength(1);
-    expect(findReach(world, () => false).cards.size).toBe(0);
-    world.remove();
+    const reached = findReach(world, (atom) => atom === "card", marksOf);
+    expect(reached.cards.get("composition:loyalty-banner")).toEqual({
+      kind: "card",
+    });
+    expect(reached.rects).toHaveLength(1);
+    expect(
+      findReach(world, (atom) => atom === "badge", marksOf).cards.size,
+    ).toBe(0);
+  });
+
+  it("keeps the empty state while the project has no composition (fails when the lane shows nothing)", async () => {
+    const host = await mount(project([]));
+    expect(host.textContent).toContain("compositions_empty");
+  });
+});
+
+describe("a composition's card and the canvas selection", () => {
+  it("maps a composition's card to its selection and back, for the keyboard walk and the camera (fails when the walk selects a card the canvas has not)", () => {
+    expect(selectionOfCard("composition:loyalty-banner")).toEqual({
+      card: "compositions",
+      composition: "loyalty-banner",
+    });
+    expect(selectionOfCard("buttons")).toEqual({ card: "buttons" });
+    expect(
+      selectionCard({ card: "compositions", composition: "loyalty-banner" }),
+    ).toBe("composition:loyalty-banner");
+    expect(selectionCard({ card: "buttons" })).toBe("buttons");
   });
 });
 

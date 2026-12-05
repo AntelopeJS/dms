@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { inject } from "vue";
 import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
-import ProjectCompositionEntry from "./ProjectCompositionEntry.vue";
 
 /**
- * A card of the project lane: the project's own named compositions, each
- * with where the mockup uses it, or how they come while there is none; or
- * what is left to create, each sketch of the mockup, a part drawn outside the
- * design system, with a way to it. Those ways are the editor's own buttons,
- * not atoms, so a reach preview never counts them.
+ * A card of the project lane: how named compositions come, while the project
+ * has none (each one has a card of its own once it exists); or what is left
+ * to create, each sketch of the mockup, a part drawn outside the design
+ * system, with a way to it. That way is the editor's own button, not an
+ * atom, so a reach preview never counts it.
  */
 const props = defineProps<{ id: string }>();
 const project = inject(COMPONENTS_PROJECT, undefined);
@@ -62,23 +61,9 @@ const K = "dms.mockup.design_system";
     class="flex flex-col gap-3"
     data-dms-design-family="compositions"
   >
-    <template v-if="project?.compositions.value.length">
-      <ProjectCompositionEntry
-        v-for="composition in project.compositions.value"
-        :key="composition.name"
-        :composition="composition"
-        :places="project.placesOf(composition.name)"
-        :elsewhere="project.elsewhereOf(composition.name)"
-        :is-selected="project.selected.value === composition.name"
-        @select="project.select(composition.name)"
-        @go-to="project.goTo($event)"
-      />
-    </template>
-    <template v-else>
-      <p class="text-toned text-xs">{{ t(`${K}.compositions_empty`) }}</p>
-      <p class="text-muted text-xs leading-relaxed">
-        {{ t(`${K}.compositions_hint`) }}
-      </p>
-    </template>
+    <p class="text-toned text-xs">{{ t(`${K}.compositions_empty`) }}</p>
+    <p class="text-muted text-xs leading-relaxed">
+      {{ t(`${K}.compositions_hint`) }}
+    </p>
   </section>
 </template>

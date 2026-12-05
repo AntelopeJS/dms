@@ -2,6 +2,7 @@
 import { useResizeObserver } from "@vueuse/core";
 import {
   computed,
+  inject,
   nextTick,
   onMounted,
   toRef,
@@ -10,6 +11,7 @@ import {
 } from "vue";
 import { useCanvasGestures } from "../../../../composables/block-preview/useCanvasGestures";
 import type { ReachTest } from "../../../../composables/block-preview/componentsReach";
+import { COMPONENTS_PROJECT } from "../../../../composables/block-preview/componentsProject";
 import type { ComponentsCanvas } from "../../../../composables/block-preview/useComponentsCanvas";
 import { useComponentsFocus } from "../../../../composables/block-preview/useComponentsFocus";
 import { injectDesignSurface } from "../../../../composables/block-preview/useDesignSurface";
@@ -23,7 +25,10 @@ import type {
   SampleState,
 } from "../../../../utils/designRegistry";
 import { atomKey } from "../../../../utils/designComponents";
+import { compositionMarks } from "../../../../utils/compositionMarks";
+import type { ProjectComposition } from "../../../../utils/projectCompositions";
 import ComponentCard from "./ComponentCard.vue";
+import ProjectCompositionGrid from "./ProjectCompositionGrid.vue";
 import CompositionLinks from "./CompositionLinks.vue";
 
 /**
@@ -58,14 +63,36 @@ const reachTint = computed(() => ({
 }));
 
 const COLUMN_GAP = 200;
-const COLUMN_WIDTH = [40 * 16, 27 * 16, 40 * 16];
+const COLUMN_WIDTH = [40 * 16, 27 * 16, 40 * 16, (5 * 34 + 4 * 4) * 16];
 const COLUMNS: readonly (readonly Card["lane"][])[] = [
   ["atom"],
   ["molecule"],
-  ["organism", "project"],
+  ["organism"],
+  ["project"],
 ];
+/** Below this zoom every card shows its name tile in place of its components and its label. */
+const TILE_ZOOM = 0.35;
+const project = inject(COMPONENTS_PROJECT, undefined);
+const compositions = computed(() => project?.compositions.value ?? []);
+const marks = computed(
+  () =>
+    new Map(
+      compositions.value.map((entry) => [
+        entry.name,
+        compositionMarks(entry.tree),
+      ]),
+    ),
+);
+const isTile = computed(() => props.canvas.camera.value.zoom < TILE_ZOOM);
+const usedOf = (composition: ProjectComposition): number =>
+  (project?.placesOf(composition.name).length ?? 0) +
+  (project?.elsewhereOf(composition.name) ?? []).reduce(
+    (sum, entry) => sum + entry.places,
+    0,
+  );
 const columns = computed(() =>
   COLUMNS.map((laneIds, index) => ({
+    width: COLUMN_WIDTH[index] ?? 0,
     left: COLUMN_WIDTH.slice(0, index).reduce(
       (sum, width) => sum + width + COLUMN_GAP,
       0,
@@ -83,6 +110,7 @@ const focus = useComponentsFocus({
   canvas: props.canvas,
   world,
   reach: toRef(props, "reach"),
+  marksOf: (name) => marks.value.get(name) ?? [],
 });
 const {
   isSpaceHeld,
@@ -171,6 +199,7 @@ function isDimmed(card: Card): boolean {
     <div
       ref="world"
       class="dms-components-world absolute top-0 left-0 origin-top-left"
+      :data-tile="isTile || undefined"
       :style="reachTint"
       data-dms-components-world
       data-dms-design-surface
@@ -192,33 +221,53 @@ function isDimmed(card: Card): boolean {
           class="relative flex flex-col gap-32"
           :data-dms-components-lane="entry.lane"
         >
-          <ComponentCard
-            v-for="card in entry.cards"
-            :key="card.id"
-            :card="card"
-            :pages="pagesOf(card)"
-            :variant="selectedVariant"
-            :focused-cell="
-              selected?.card === card.id ? focus.focusedCell() : undefined
-            "
-            :is-selected="selected?.card === card.id"
-            :is-linked="
-              !reached &&
-              !!chain &&
-              (chain.below.has(card.id) || chain.above.has(card.id))
-            "
-            :reach="reached?.cards.get(card.id)"
-            :is-dimmed="isDimmed(card)"
-            @select="select(card, $event)"
-            @hover="hovered = $event ? card.id : undefined"
-          />
+          <template v-for="card in entry.cards" :key="card.id">
+            <ProjectCompositionGrid
+              v-if="card.id === 'compositions' && compositions.length"
+              :compositions="compositions"
+              :reach="reached?.cards"
+              :selected="selected?.composition"
+              :used-of="usedOf"
+              @select="project?.select($event)"
+            />
+            <ComponentCard
+              v-else
+              :card="card"
+              :pages="pagesOf(card)"
+              :variant="selectedVariant"
+              :focused-cell="
+                selected?.card === card.id ? focus.focusedCell() : undefined
+              "
+              :is-selected="selected?.card === card.id"
+              :is-linked="
+                !reached &&
+                !!chain &&
+                (chain.below.has(card.id) || chain.above.has(card.id))
+              "
+              :reach="reached?.cards.get(card.id)"
+              :is-dimmed="isDimmed(card)"
+              @select="select(card, $event)"
+              @hover="hovered = $event ? card.id : undefined"
+            />
+          </template>
           <h2
-            class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 text-sm font-semibold"
+            class="dms-components-lane-title text-highlighted absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 overflow-hidden text-sm font-semibold"
+            :style="{
+              maxWidth: `calc(${column.width}px * var(--dms-zoom, 1))`,
+            }"
+            :title="t(`${K}.lane_${entry.lane}`)"
             :data-dms-components-lane-title="entry.lane"
+            data-dms-canvas-label
           >
-            {{ t(`${K}.lane_${entry.lane}`) }}
-            <span class="text-dimmed text-xs font-normal">
-              {{ entry.cards.length }}
+            <span class="min-w-0 truncate">
+              {{ t(`${K}.lane_${entry.lane}`) }}
+            </span>
+            <span class="text-dimmed shrink-0 text-xs font-normal">
+              {{
+                entry.lane === "project"
+                  ? compositions.length
+                  : entry.cards.length
+              }}
             </span>
           </h2>
         </section>
@@ -233,6 +282,22 @@ function isDimmed(card: Card): boolean {
 </template>
 
 <style scoped>
+.dms-components-world[data-tile]
+  :deep([data-dms-canvas-label]:not([data-dms-components-lane-title])),
+.dms-components-world[data-tile] :deep([data-dms-canvas-mark]),
+.dms-components-world:not([data-tile]) :deep([data-dms-canvas-tile]) {
+  display: none;
+}
+
+.dms-components-world[data-tile] :deep([data-reached] [data-dms-canvas-tile]) {
+  background: color-mix(
+    in oklab,
+    var(--ui-primary) var(--dms-reach-tint),
+    var(--ui-bg)
+  );
+  color: var(--ui-primary);
+}
+
 .dms-components-world {
   --dms-line: calc(1px / var(--dms-zoom, 1));
 }

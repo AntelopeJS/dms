@@ -9,6 +9,7 @@ import type {
 import AtomVariants from "./AtomVariants.vue";
 import CompositionSample from "./CompositionSample.vue";
 import ProjectCardBody from "./ProjectCardBody.vue";
+import CanvasNameTile from "./CanvasNameTile.vue";
 import ReachTint from "./ReachTint.vue";
 
 /**
@@ -21,7 +22,8 @@ import ReachTint from "./ReachTint.vue";
  * selection, its chain or the pointer, an outline of its surface that
  * follows the surface's corner at a fixed distance, whatever the project's
  * radius; what a hovered "Apply to" choice reaches is tinted inside, and the
- * card's name takes the accent.
+ * card's name takes the accent. Its name tile replaces the label above it
+ * while the canvas is zoomed out past the tile zoom.
  */
 const props = defineProps<{
   card: ComponentCard;
@@ -74,6 +76,7 @@ const isAtom = computed(
   >
     <div
       class="dms-component-card-label absolute bottom-full left-0 origin-bottom-left"
+      data-dms-canvas-label
     >
       <div class="flex items-center gap-1.5 pb-2 text-xs">
         <UIcon :name="card.icon" class="text-muted size-3.5 shrink-0" />
@@ -112,6 +115,7 @@ const isAtom = computed(
       />
       <ProjectCardBody v-else-if="card.lane === 'project'" :id="card.id" />
       <CompositionSample v-else :id="card.id" />
+      <CanvasNameTile :name="title" />
       <ReachTint v-if="reach" :reach="reach" />
     </div>
   </article>

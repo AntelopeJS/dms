@@ -168,6 +168,18 @@ export const COMPONENT_CARDS: readonly ComponentCard[] = [
 
 const CARD_BY_ID = new Map(COMPONENT_CARDS.map((card) => [card.id, card]));
 
+const COMPOSITION_CARD_PREFIX = "composition:";
+
+/** The id of the canvas card that draws the named composition `name`. */
+export const compositionCardId = (name: string): string =>
+  `${COMPOSITION_CARD_PREFIX}${name}`;
+
+/** The named composition a canvas card draws, or undefined for a card of the registry. */
+export const compositionOfCard = (id: string): string | undefined =>
+  id.startsWith(COMPOSITION_CARD_PREFIX)
+    ? id.slice(COMPOSITION_CARD_PREFIX.length)
+    : undefined;
+
 export const cardById = (id: string): ComponentCard | undefined =>
   CARD_BY_ID.get(id);
 

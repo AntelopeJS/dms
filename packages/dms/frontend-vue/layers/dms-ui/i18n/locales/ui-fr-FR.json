@@ -1282,8 +1282,6 @@
         "compositions_empty": "Aucune composition pour l'instant.",
         "compositions_hint": "Une composition nommée réunit des atomes du registre, avec ses props, et chaque endroit qui l'utilise la suit. Convertissez une section personnalisée en mode Pages, ou demandez-le à l'agent, pour en créer une.",
         "composition_used": "Pas utilisée | Utilisée à 1 endroit | Utilisée à {count} endroits",
-        "composition_also_in": "Aussi dans {mockups}",
-        "composition_more_mockups": "+{count} autre maquette | +{count} autres maquettes",
         "composition_other_mockup": "Dans la maquette {mockup} · 1 endroit | Dans la maquette {mockup} · {count} endroits",
         "composition_props": "Props",
         "composition_no_props": "Ne prend aucune prop : chaque endroit la dessine à l'identique.",
