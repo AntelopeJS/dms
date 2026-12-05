@@ -7,7 +7,7 @@ import {
   readDesign,
   SKETCH_ALIASES,
 } from "@antelopejs/dms-design";
-import { resolveProjectRoot } from "../implementations/dms-builder/engine/project";
+import { resolveProjectRoot } from "../config";
 import type { MockupIssue } from "./model";
 import type { SketchDrawn } from "./sketch";
 import { type CssText, markupCss } from "./sketch-html";
