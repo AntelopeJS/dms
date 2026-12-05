@@ -3,6 +3,7 @@ import {
   MAX_GROUP_ORDER_VALUES,
 } from "@antelopejs/interface-dms/base/table-view/internal/group-order";
 import type {
+  ConfigObject,
   FooterSummarySetting,
   GroupOrderSetting,
   OpWarning,
@@ -10,12 +11,33 @@ import type {
   ValidationIssue,
   ViewSetting,
 } from "@antelopejs/interface-dms-builder";
+import { z } from "zod";
+import { buildResourceStructure } from "./resource-structure";
 
 const KANBAN_TYPES = new Set(["select", "boolean", "status"]);
 const ADDITIVE_TYPES = new Set(["number", "price"]);
 const VIEW_ID = /^[a-z0-9][a-z0-9-]*$/;
 const VALUELESS_MODES = new Set(["is_empty", "is_not_empty"]);
 const LIST_OPERATORS = new Set(["in", "notIn"]);
+
+/** The part of a block's `kanban` option its registration checks against the columns. */
+const kanbanOptionSchema = z.object({ groupByField: z.string() });
+
+/**
+ * The part of a block's `grouped` option its registration checks against the columns. The
+ * order's length is left to {@link Check.groupOrder}, which answers it.
+ */
+const groupedOptionSchema = z.object({
+  groupByField: z.string(),
+  by: z.string().optional(),
+  count: z.boolean().optional(),
+  order: z
+    .union([
+      z.literal("items"),
+      z.array(z.union([z.string(), z.number(), z.boolean()])),
+    ])
+    .optional(),
+});
 
 /** What the settings check about one column of the table the page reads. */
 export interface Column {
@@ -158,6 +180,23 @@ export class Check {
     }
   }
 
+  /** What the page's registration refuses of the `kanban` and `grouped` options as they are written. */
+  displayOptions(options: ConfigObject): void {
+    const kanban = kanbanOptionSchema.safeParse(options.kanban);
+    if (kanban.success) {
+      this.kanban(kanban.data.groupByField);
+    }
+    const grouped = groupedOptionSchema.safeParse(options.grouped);
+    if (!grouped.success) {
+      return;
+    }
+    const { groupByField, by, count, order } = grouped.data;
+    this.grouped(groupByField, by, count === true);
+    if (order !== undefined) {
+      this.groupOrder(groupByField, by, order);
+    }
+  }
+
   cardFields(fields: string[]): void {
     for (const name of fields) {
       const column = this.column("/cards/fields", name);
@@ -246,4 +285,43 @@ export class Check {
       }
     });
   }
+}
+
+/** Where the settings' `groupBy` sits in the options a block holds. */
+const OPTION_POINTERS = new Map([
+  ["/kanban/groupBy", "/kanban/groupByField"],
+  ["/grouped/groupBy", "/grouped/groupByField"],
+]);
+
+/**
+ * What a TableView's registration throws on in the `kanban` and `grouped` options written into
+ * a block, checked against the columns of the resource it reads: the refusals
+ * `configureTableView` answers, each under `pointer`, and a grouped column that is not sortable,
+ * which `configureTableView` marks sortable instead. Any other block, or a TableView whose
+ * resource the builder cannot read, has none.
+ */
+export function tableViewOptionIssues(
+  block: { type?: string; controller?: string },
+  options: ConfigObject,
+  pointer: string,
+): ValidationIssue[] {
+  if (block.type !== "TableView" || block.controller === undefined) {
+    return [];
+  }
+  const resource = buildResourceStructure(block.controller);
+  if (!resource.ok) {
+    return [];
+  }
+  const check = new Check(
+    new Map(resource.data.fields.map((field) => [field.name, columnOf(field)])),
+  );
+  check.displayOptions(options);
+  const unsortable = [...check.flags.sortable].map((name) => ({
+    pointer: "/grouped/groupBy",
+    message: `the grouped display lists the rows sorted on its column, and "${name}" is not sortable: mark it sortable with builder_configure_field, or set grouped with builder_configure_table_view, which marks it`,
+  }));
+  return [...check.issues, ...unsortable].map((issue) => ({
+    pointer: `${pointer}${OPTION_POINTERS.get(issue.pointer) ?? issue.pointer}`,
+    message: issue.message,
+  }));
 }

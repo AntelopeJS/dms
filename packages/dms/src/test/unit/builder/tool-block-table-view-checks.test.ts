@@ -15,7 +15,7 @@ import {
 import { OP_TIMEOUT } from "./mapped-database";
 
 const ITEMS_ON_TEXT = { groupByField: "channel", order: "items" };
-const ITEMS_REFUSAL = '"items" follows the items of a select column';
+const ITEMS_REFUSAL = "follows the items of a select column";
 
 async function configureTable(patch: Record<string, JsonValue>) {
   const { ref } = await ordersPage();
@@ -25,18 +25,30 @@ async function configureTable(patch: Record<string, JsonValue>) {
   });
 }
 
-async function addTable(config: Record<string, JsonValue>) {
-  const { ref } = await ordersPage();
+async function ordersRef(): Promise<string> {
   const orders = (await Builder.ListResources()).find(
     (resource) => resource.tableName === "orders",
   );
+  return defined(orders).ref;
+}
+
+async function addTable(config: Record<string, JsonValue>) {
+  const { ref } = await ordersPage();
   return run(mockupTool("builder_add_block"), {
     page: ref,
     name: "ordersAgain",
     type: "TableView",
-    controller: defined(orders).ref,
+    controller: await ordersRef(),
     config,
   });
+}
+
+/** Marks the status column sortable, which a grouped display needs to register. */
+async function sortableStatus(): Promise<void> {
+  const marked = await Builder.ConfigureField(`${await ordersRef()}#status`, {
+    sortable: true,
+  });
+  expect(marked.ok, JSON.stringify(marked)).to.equal(true);
 }
 
 async function expectRefused(
@@ -94,7 +106,16 @@ describe("[unit] the TableView checks of builder_configure_block and builder_add
     );
   });
 
-  it('builder_configure_block writes grouped order "items" on a select column (fails when the check refuses a valid order)', async () => {
+  it("builder_configure_block refuses grouped on a column that is not sortable (fails when the tool writes a grouped display registration throws on)", async () => {
+    await expectRefused(
+      () => configureTable({ grouped: { groupByField: "status" } }),
+      "/patch/grouped/groupByField",
+      "is not sortable",
+    );
+  });
+
+  it('builder_configure_block writes grouped order "items" on a sortable select column (fails when the check refuses a valid order)', async () => {
+    await sortableStatus();
     const { text, isError } = await configureTable({
       grouped: { groupByField: "status", order: "items" },
     });
@@ -120,7 +141,8 @@ describe("[unit] the TableView checks of builder_configure_block and builder_add
     );
   });
 
-  it("builder_add_block writes a TableView with a kanban and a grouped order on the status column (fails when the check refuses valid options)", async () => {
+  it("builder_add_block writes a TableView with a kanban and a grouped order on the sortable status column (fails when the check refuses valid options)", async () => {
+    await sortableStatus();
     const { text, isError } = await addTable({
       kanban: { groupByField: "status" },
       grouped: { groupByField: "status", order: ["paid", "pending"] },
