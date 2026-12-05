@@ -418,6 +418,42 @@ describe("[unit] builder sidebar sections pinned in the footer: refusals and the
     expect((await categoryOf("plain"))?.section).to.equal(true);
   });
 
+  it("refuses placement footer set with section: false on a section already pinned, and leaves its file (fails when the check reads only what the patch changes)", async () => {
+    expectOk(
+      await CreateCategory({
+        name: "pinned",
+        displayName: "Pinned",
+        section: true,
+        placement: "footer",
+      }),
+      "CreateCategory",
+    );
+    const before = app.read("pinned.category.ts");
+
+    const refused = refusalOf(
+      await ConfigureCategory("pinned", {
+        section: false,
+        placement: "footer",
+      }),
+    );
+
+    expect(refused.code).to.equal("invalid_config");
+    expect(app.read("pinned.category.ts")).to.equal(before);
+  });
+
+  it("lists no placement on a category under Pages written with one by hand, which the sidebar never pins", async () => {
+    app.write(
+      "tips.category.ts",
+      'import { Category, pagesCategory } from "@antelopejs/interface-dms/page";\n\nexport const tipsCategory = Category("tips", {\n  displayName: "Tips",\n  category: pagesCategory,\n  placement: "footer",\n});\n',
+    );
+    app.write("index.ts", `${app.read("index.ts")}import "./tips.category";\n`);
+
+    const listed = await categoryOf("pages.tips");
+
+    expect(listed?.displayName).to.equal("Tips");
+    expect(listed?.placement).to.equal(undefined);
+  });
+
   it("makes a footer section through the builder tools and lists it", async () => {
     const created = await mockupTool("builder_create_category").call(
       { name: "docs", displayName: "Docs", section: true, placement: "footer" },

@@ -23,7 +23,11 @@ import {
 import { slugError } from "./ops-blocks";
 import { indentationText, resolveProjectRoot } from "./project";
 import { resourceRefResolver } from "./resource-index";
-import { type CategoryRecord, DMS_PAGE_MODULE } from "./scan";
+import {
+  type CategoryRecord,
+  DMS_PAGE_MODULE,
+  isTopLevelSection,
+} from "./scan";
 import {
   findCategoryRecord,
   listCategoryRecords,
@@ -156,17 +160,21 @@ function openCategoryDeclaration(category: CategoryRecord) {
 
 /**
  * The refusal of a patch that pins the category `ref` in the footer while it
- * is not a section. `written` is what the patch changes from what the file
- * reads, so echoing a listing back is never refused.
+ * is not a top-level section once patched. `written` is what the patch
+ * changes from what the file reads, so echoing a listing back is never
+ * refused; a patch that turns the section into a category is refused for
+ * any footer it asks for, since the switch drops it.
  */
 function placementRefusal(
+  patch: Partial<EditableCategoryMeta>,
   written: Partial<EditableCategoryMeta>,
-  isSection: boolean,
+  pinnable: boolean,
   ref: string,
 ): OpResult<{ ref: CategoryRef }> | undefined {
-  return written.placement === "footer" && !isSection
+  const asked = patch.section === false ? patch.placement : written.placement;
+  return asked === "footer" && !pinnable
     ? invalidConfig<{ ref: CategoryRef }>(
-        `placement "footer" pins a sidebar section, and "${ref}" is not one: pass section: true with it, or leave placement out`,
+        `placement "footer" pins a section at the top of the sidebar, and "${ref}" is not one: pass section: true with it, or leave placement out`,
       )
     : undefined;
 }
@@ -201,8 +209,9 @@ export function configureCategory(
   }
   const written = optionsPatch(optionsArg, scalar, category.id);
   const misplaced = placementRefusal(
+    patch,
     written,
-    switched ?? category.section,
+    switched ?? isTopLevelSection(category),
     ref,
   );
   if (misplaced) {

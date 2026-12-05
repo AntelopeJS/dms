@@ -10,6 +10,7 @@ import {
 import { moduleOfFile } from "./modules";
 import {
   type CategoryRecord,
+  isTopLevelSection,
   type PageRecord,
   type ScanResult,
   scanProject,
@@ -106,6 +107,6 @@ export function listCategorySummaries(): CategorySummary[] {
     icon: category.icon,
     order: category.order,
     section: category.section || undefined,
-    placement: category.placement,
+    placement: isTopLevelSection(category) ? category.placement : undefined,
   }));
 }

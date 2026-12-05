@@ -101,6 +101,14 @@ function isFooterPlacement(value: unknown): value is "footer" {
   return value === "footer";
 }
 
+/**
+ * Whether `category` is a section at the top of the sidebar, the only entry
+ * the dashboard pins in its footer: a module's sections stay in its menu.
+ */
+export function isTopLevelSection(category: CategoryRecord): boolean {
+  return category.section && category.parentRef === undefined;
+}
+
 function isModuleRoot(category: CategoryRecord): boolean {
   return category.parentRef === "modules" && category.moduleId !== undefined;
 }
