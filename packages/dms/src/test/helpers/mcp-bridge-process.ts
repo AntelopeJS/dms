@@ -44,7 +44,7 @@ const ToolResultSchema = z.object({
   isError: z.boolean().optional(),
 });
 
-/** What a tool answered through the bridge: its text blocks joined, and whether it reported a failure. */
+/** What a tool answered through the bridge: its own answer, the first text block, and whether it reported a failure. */
 export interface ToolAnswer {
   text: string;
   isError: boolean;
@@ -59,7 +59,7 @@ export async function callTool(
   const answer = await bridge.request("tools/call", { name, arguments: args });
   const { content, isError } = ToolResultSchema.parse(answer.result);
   return {
-    text: content.map(({ text }) => text).join(""),
+    text: content[0]?.text ?? "",
     isError: isError === true,
   };
 }

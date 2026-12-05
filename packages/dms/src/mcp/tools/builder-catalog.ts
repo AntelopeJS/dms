@@ -152,6 +152,7 @@ export const builderCatalogTool = defineTool({
     'The block types, DataTypes and reusable components the page builder can emit. Without arguments it returns a compact index: each block type with a one-line description, its group, whether it is a `container` and whether it binds a resource (`controllerArg`); each DataType id with its config keys; each reusable component of the project (a named composition, `design/components/<name>.json`) with its description and prop names, or `invalid` with why its file does not read; and `reservedFieldNames`. Then pass `blocks`, `dataTypes` and/or `components` with the names you will use to get their full config schemas — always do so before adding or configuring a block of that type. A component\'s contract gives its `props` (each with its `default` and `description`), the registry `atoms` it draws, and the `instance` that places it: a `Composition` block with `{ uses: "<name>", props: {…} }`, giving only props it declares. For a config field whose schema is marked `x-dataType` (e.g. a Form field\'s `type`), pass a DataType value `{ $dataType: "<id>", config: {…} }` using an id and config from this catalog\'s `dataTypes` — never a raw `$expr`.',
   ),
   effect: "read",
+  designContext: true,
   input: CatalogSelectionSchema,
   async run(selection) {
     const [catalog, components] = await Promise.all([

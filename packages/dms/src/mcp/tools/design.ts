@@ -72,6 +72,7 @@ const getDesign = defineTool({
     "Reads the project's design system. `document` is what design_update changes, the project's own `design/`: `theme` (`theme.json`: `brand` name and logos, a palette per color role in `roles`, `inputRoles`), the `vision` text, and the DTCG `tokens` of its `base`, `light` and `dark` files. `compiled` lays it over the DMS default: the palette of each role (`colors`), the input roles, and the light and dark CSS values of the `variables` you name. Without `design/`, it reads the DMS default with `exists: false`, and the first design_update creates the files. A `design/` laid out by hand answers `editable: false` with the `reason`: design_update cannot change it. Pass `version` back as design_update's `expectedVersion`. `edits` says where the mockup editor writes: `draft` (changes made in a mockup stay in its draft) or `direct`. With `mockup`, it reads that mockup's draft, `design/` when it has none, and `draft` lists the values it changes and its `overlaps`: values `design/` changed since, differently. When the frontend layer still holds a theme from before `design/`, `themeLayer` lists what design_update with `migrateThemeLayer: true` moves, and what stays, each with its reason.",
   ),
   effect: "read",
+  designContext: true,
   input: z.object({ variables: VARIABLES, mockup: MOCKUP }),
   run: async ({ variables, mockup }) => {
     const answer = await GetDesign(mockup === undefined ? {} : { mockup });
@@ -305,6 +306,7 @@ const createFrontendLayer = defineTool({
     "Creates the project's frontend layer, for Vue code of its own: a custom component, a page, a plugin. The design system needs none: it lives in `design/` (design_update). It writes `frontend-vue/` at the project root, with a `package.json` and an entry, and the project's frontend module that declares it: `src/frontend-module.ts`, named as `dmsFrontend` in the project's `package.json` for the frontend loader, and registered from the project's `start()` above the DMS. A layer the project registers without declaring it gets declared; a declared layer is returned unchanged, and nothing is written. The backend reloads with the registration; the frontend dev server serves the layer once restarted.",
   ),
   effect: "builder",
+  designContext: true,
   input: z.object({}),
   run: async () => opResult(await CreateFrontendLayer()),
 });

@@ -133,6 +133,14 @@ function compiledValues(compiled: CompiledDesign): CompiledDesignValues {
   };
 }
 
+/** The project's `design/` compiled over the DMS default, or undefined when it does not compile. */
+export function compileProjectDesign(): CompiledDesign | undefined {
+  const compiled = compileOver(dmsDefaultDesign(), () =>
+    readDesign(readDesignFiles().directory),
+  );
+  return isCompiled(compiled) ? compiled : undefined;
+}
+
 /** What a read adds to the design it reads: where the editor writes, and the mockup's draft. */
 export type DesignReadContext = Pick<DesignStructure, "edits" | "draft">;
 
