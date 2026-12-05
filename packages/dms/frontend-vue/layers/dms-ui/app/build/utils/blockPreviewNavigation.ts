@@ -5,7 +5,11 @@ import {
 } from "../../../../dms-core/app/utils/type-check";
 import type { PreviewSketch } from "./blockPreview";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
-import { isOptionalString, isRecord } from "./recordGuards";
+import {
+  isOptionalFooterPlacement,
+  isOptionalString,
+  isRecord,
+} from "./recordGuards";
 
 /** One entry of the sidebar the preview draws around the blocks. */
 export interface PreviewNavigationItem {
@@ -25,6 +29,8 @@ export interface PreviewNavigationCategory {
   id: string;
   title: string;
   icon?: string;
+  /** `"footer"` draws the section pinned at the bottom of the sidebar. */
+  placement?: "footer";
 }
 
 /** A section of the sidebar: a category and its entries, or the default section's entries. */
@@ -149,7 +155,8 @@ function isNavigationCategory(
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
-    isOptionalString(value.icon)
+    isOptionalString(value.icon) &&
+    isOptionalFooterPlacement(value.placement)
   );
 }
 

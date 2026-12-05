@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { getAuthConfig, getHtmlRenderConfig } from "../../config";
 import {
+  assertCurrencyCode,
   assertProductionSecrets,
   resolveClientBaseUrl,
 } from "../../config/startup-config";
@@ -93,5 +94,22 @@ describe("[unit] client base url", () => {
         );
       }
     }
+  });
+});
+
+describe("[unit] project currency", () => {
+  it("accepts an unset currency and any code Intl.NumberFormat formats", () => {
+    for (const code of [undefined, "EUR", "USD", "usd", "JPY", "KWD"]) {
+      expect(() => assertCurrencyCode(code), String(code)).not.to.throw();
+    }
+  });
+
+  it("refuses a value Intl.NumberFormat rejects, naming the setting and the value", () => {
+    for (const raw of ["dollars", "US", "$", "US1", "", " USD", "USD "]) {
+      expect(() => assertCurrencyCode(raw), raw).to.throw(
+        /\[DMS\] currency must be an ISO 4217 code such as "USD"/,
+      );
+    }
+    expect(() => assertCurrencyCode("dollars")).to.throw(/got "dollars"/);
   });
 });

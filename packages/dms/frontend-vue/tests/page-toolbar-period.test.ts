@@ -171,10 +171,11 @@ describe("its comparison", () => {
       id: "sales",
       comparisons: ["previous-period", "previous-year", "none"],
     });
-    expect(options).toMatchObject({
-      comparisonControl: "menu",
-      defaultComparison: "previous-period",
-    });
+    expect(options.comparisonControl).toBe("menu");
+    expect(options.defaultComparison).toBeUndefined();
+    expect(menuTrigger()?.getAttribute("title")).toBe(
+      "dms.period.comparisons.previous-period",
+    );
     expect(comparisonMenu()?.getAttribute("data-menu")).toBe("3");
     const trigger = comparisonMenu()?.querySelector("button");
     expect(trigger?.className).toContain("h-7");

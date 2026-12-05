@@ -78,6 +78,50 @@ describe("[unit] mockup sections", () => {
     ).to.deep.equal(["/pages/0/category"]);
   });
 
+  it("accepts placement footer on a category and carries it into the compiled state, and refuses any other value at its pointer", () => {
+    const pinned = { id: "help", title: "Help", placement: "footer" };
+    const read = parseSpec(
+      JSON.stringify({
+        version: 1,
+        categories: [pinned],
+        pages: [pageOf("home")],
+      }),
+    );
+    if (!read.ok) throw new Error(JSON.stringify(read.issues));
+
+    expect(compileSpec(DEMO, read.spec).categories).to.deep.equal([pinned]);
+    expect(
+      issuesOf({
+        version: 1,
+        categories: [{ ...pinned, placement: "header" }],
+        pages: [pageOf("home")],
+      }),
+    ).to.deep.equal(["/categories/0/placement"]);
+  });
+
+  it("describes placement of a category in the JSON Schema as the footer", () => {
+    const schema = z
+      .object({
+        properties: z.object({
+          categories: z.object({
+            items: z.object({
+              properties: z.object({
+                placement: z.object({
+                  enum: z.array(z.string()),
+                  description: z.string(),
+                }),
+              }),
+            }),
+          }),
+        }),
+      })
+      .parse(buildMockupSchema(ListBlockTypes(), []));
+
+    expect(
+      schema.properties.categories.items.properties.placement.enum,
+    ).to.deep.equal(["footer"]);
+  });
+
   it("describes categories and a page's category in the JSON Schema", () => {
     const schema = schemaSchema.parse(buildMockupSchema(ListBlockTypes(), []));
 

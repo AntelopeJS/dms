@@ -51,7 +51,6 @@ const props = withDefaults(defineProps<KeyValueListBlockProps>(), {
   items: () => [],
   dense: false,
   columns: 1,
-  currency: "EUR",
   title: undefined,
   card: true,
   fetchUrl: undefined,

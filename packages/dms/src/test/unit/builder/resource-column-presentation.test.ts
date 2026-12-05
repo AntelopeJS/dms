@@ -211,6 +211,163 @@ function refusesWhatItCannotWrite(): void {
   });
 }
 
+const STATUS = {
+  $dataType: "select",
+  config: {
+    items: [
+      { value: "paid", label: "Paid", textColor: "success" },
+      { value: "refunded", label: "Refunded" },
+    ],
+  },
+};
+
+const TONED_STATUS = {
+  $dataType: "select",
+  config: {
+    items: [
+      { value: "paid", label: "Paid", textColor: "success" },
+      { value: "refunded", label: "Refunded", textColor: "error" },
+    ],
+  },
+};
+
+const UNTONED_REFUNDED =
+  /column "status" draws a status badge, but its value "refunded" has no tone: give it one in the status pill's tones or as the select item's textColor/;
+
+function refusesAnUntonedBadgeValue(): void {
+  it("refuses an added field whose status pill leaves a select item without a tone", async function () {
+    this.timeout(OP_TIMEOUT);
+    const before = app.read(DATA_API_FILE);
+    expect(
+      refusalOf(
+        await AddField("ticket", {
+          name: "status",
+          dataType: STATUS,
+          display: {
+            type: "status_pill",
+            options: { tones: { paid: "success" } },
+          },
+        }),
+      ),
+    ).to.match(UNTONED_REFUNDED);
+    expect(app.read(DATA_API_FILE)).to.equal(before);
+  });
+
+  it("refuses an added plain select that tones one item and not the other", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(
+      refusalOf(await AddField("ticket", { name: "status", dataType: STATUS })),
+    ).to.match(UNTONED_REFUNDED);
+  });
+
+  it("adds a status badge whose every value has a tone, a toneField, or no tone at all", async function () {
+    this.timeout(OP_TIMEOUT);
+    expectOk(
+      await AddField("ticket", {
+        name: "status",
+        dataType: STATUS,
+        display: {
+          type: "status_pill",
+          options: { tones: { refunded: "error" } },
+        },
+      }),
+      "tones cover the untoned item",
+    );
+    expectOk(
+      await AddField("ticket", {
+        name: "state",
+        dataType: TONED_STATUS,
+      }),
+      "every item toned",
+    );
+    expectOk(
+      await AddField("ticket", {
+        name: "outcome",
+        dataType: STATUS,
+        display: { type: "status_pill", options: { toneField: "outcomeTone" } },
+      }),
+      "the server tones each row",
+    );
+    expectOk(
+      await AddField("ticket", {
+        name: "kind",
+        dataType: {
+          $dataType: "select",
+          config: { items: [{ value: "a", label: "A" }] },
+        },
+      }),
+      "a plain select with no tone",
+    );
+  });
+
+  it("refuses a resource created with a status pill that leaves a value without a tone", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(
+      refusalOf(
+        await CreateResource({
+          name: "invoice",
+          fields: [
+            {
+              name: "status",
+              dataType: TONED_STATUS,
+              display: {
+                type: "status_pill",
+                options: { liveValues: ["paid", "syncing"] },
+              },
+            },
+          ],
+        }),
+      ),
+    ).to.match(
+      /column "status" draws a status badge, but its value "syncing" has no tone/,
+    );
+    expect(app.exists("invoice/data-api.ts")).to.equal(false);
+  });
+}
+
+function checksTheBadgeTonesOfAPatch(): void {
+  it("checks a patch that sets both the type and the display, a null display meaning none", async function () {
+    this.timeout(OP_TIMEOUT);
+    expect(
+      refusalOf(
+        await ConfigureField("ticket#title", {
+          dataType: STATUS,
+          display: { type: "status_pill" },
+        }),
+      ),
+    ).to.match(/its value "refunded" has no tone/);
+    expect(
+      refusalOf(
+        await ConfigureField("ticket#title", {
+          dataType: STATUS,
+          display: null,
+        }),
+      ),
+    ).to.match(/its value "refunded" has no tone/);
+    expectOk(
+      await ConfigureField("ticket#title", {
+        dataType: TONED_STATUS,
+        display: { type: "status_pill" },
+      }),
+      "every item toned",
+    );
+  });
+
+  it("leaves a patch that sets only one of the type and the display to the registration check", async function () {
+    this.timeout(OP_TIMEOUT);
+    expectOk(
+      await ConfigureField("ticket#title", { dataType: STATUS }),
+      "type only",
+    );
+    expectOk(
+      await ConfigureField("ticket#createdAt", {
+        display: { type: "status_pill" },
+      }),
+      "display only",
+    );
+  });
+}
+
 describe("the presentation options of a resource field", () => {
   beforeEach(async function () {
     this.timeout(120_000);
@@ -232,6 +389,8 @@ describe("the presentation options of a resource field", () => {
   writesEachOption();
   patchesEachOption();
   refusesWhatItCannotWrite();
+  refusesAnUntonedBadgeValue();
+  checksTheBadgeTonesOfAPatch();
 });
 
 describe("the column groups of a resource", () => {

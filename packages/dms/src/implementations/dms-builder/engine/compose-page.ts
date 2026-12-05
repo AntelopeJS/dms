@@ -39,6 +39,7 @@ import { pageDescriptionWarnings, stagePage } from "./ops-blocks";
 import { isIdentifier, parseBlockPath } from "./paths";
 import { runQueryPreview } from "./query-preview";
 import { requestIssues } from "./request-targets";
+import { tableViewOptionIssues } from "./table-view-checks";
 import { stageQuery } from "./query-ops-emit";
 import { stringLiteralValue } from "./literals";
 import { isPlainObject } from "./plain-object";
@@ -263,7 +264,10 @@ function stageEntry(
     config[block.query?.into ?? DEFAULT_ROUTE_KEY] = route;
   }
   if (staging.agent) {
-    staging.issues.push(...requestIssues(config, `${pointer}/config`));
+    staging.issues.push(
+      ...requestIssues(config, `${pointer}/config`),
+      ...tableViewOptionIssues(block, config, `${pointer}/config`),
+    );
   }
   const add: AddBlockInput = {
     page: target.page,

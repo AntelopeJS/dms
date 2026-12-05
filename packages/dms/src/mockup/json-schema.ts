@@ -501,6 +501,12 @@ export function buildMockupSchema(
               type: "string",
               description: "An icon name, e.g. i-ph-shopping-cart.",
             },
+            placement: {
+              type: "string",
+              enum: ["footer"],
+              description:
+                'The section is pinned in the sidebar footer, above Modules, as RootCategory\'s placement: "footer". Left out, it sits in the scrolling menu.',
+            },
           },
         },
       },

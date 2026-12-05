@@ -7,6 +7,7 @@ import {
 import { type DataType, getDataTypeId } from "../../data-types";
 import { type ColumnOptions, TableViewMeta } from "../meta";
 import { ownEntry } from "../../../internal/own-entry";
+import { validateBadgeTones } from "./validation-badge-tones";
 import { validateGroupOrder } from "./group-order";
 import { validateGroupedPinned } from "./grouped-pinned";
 import {
@@ -606,7 +607,7 @@ export function assertTabsFrom(
 /**
  * Every declaration check `TableView()` runs before it builds anything: the
  * options naming columns, displays, tabs and sizes name ones the table view
- * can have.
+ * can have, and a status badge gives every value a tone.
  *
  * @internal
  */
@@ -617,6 +618,7 @@ export function validateTableViewOptions<T extends object>(
 ): void {
   validateKanbanOptions(controllerName, meta, options.kanban);
   validateColumnConditions(controllerName, meta);
+  validateBadgeTones(controllerName, meta);
   assertKnownColumns(
     controllerName,
     meta,

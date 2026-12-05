@@ -30,8 +30,7 @@ const URL_REFRESH_LEAD_MS = 5000;
 
 /** The files of a mockup's fixtures: none is stored, so each is unavailable and none is read. */
 const FIXTURE_FILES = {
-  resolve: (_key: string, _force?: boolean): Promise<void> =>
-    Promise.resolve(),
+  resolve: (_key: string, _force?: boolean): Promise<void> => Promise.resolve(),
   metadata: (_key: string): FileMetadata | undefined => undefined,
   lastRead: (_key: string): FileMetadata | undefined => undefined,
   isUnavailable: (_key: string): boolean => true,

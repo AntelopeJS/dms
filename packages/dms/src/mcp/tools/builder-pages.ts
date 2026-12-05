@@ -16,7 +16,7 @@ import {
 } from "@antelopejs/interface-dms-builder";
 import { z } from "zod";
 import { hiddenOptionsOf } from "../hidden-values";
-import { type JsonObject, JsonObjectSchema } from "../json";
+import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import { repeatConfirmation } from "../confirmation-gate";
 import { defineTool, jsonResult, textResult } from "../tool";
 import {
@@ -36,7 +36,7 @@ const listPages = defineTool({
   name: "builder_list_pages",
   title: "List Builder pages",
   description: withEscalationNote(
-    "Answers { pages, categories }. `pages`: every builder-editable page with its route (`ref`), id, category, file and `section`, the ref of the sidebar section it shows under. `categories`: every category with its ref, parent, title, icon and order; a sidebar section (a header over its pages, such as the built-in Pages, ref `pages`) has `section: true`, any other category folds its pages away under its entry.",
+    'Answers { pages, categories }. `pages`: every builder-editable page with its route (`ref`), id, category, file and `section`, the ref of the sidebar section it shows under. `categories`: every category with its ref, parent, title, icon and order; a sidebar section (a header over its pages, such as the built-in Pages, ref `pages`) has `section: true` and, when it is pinned in the sidebar footer, `placement: "footer"`, any other category folds its pages away under its entry.',
   ),
   effect: "read",
   input: z.object({}),
@@ -252,7 +252,7 @@ const createCategory = defineTool({
   name: "builder_create_category",
   title: "Create category",
   description: withEscalationNote(
-    "Creates a navigation category under a parent category (Pages, ref `pages`, by default), which folds its pages away under its entry. With `section: true` it creates a sidebar section instead: a header at the top of the sidebar, beside Pages, listing its pages, as a mockup's `categories` draw. Answers its `ref`: `<parent>.<name>` for a category, `<name>` for a section. Create pages in either by passing that ref as their `category`.",
+    'Creates a navigation category under a parent category (Pages, ref `pages`, by default), which folds its pages away under its entry. With `section: true` it creates a sidebar section instead: a header at the top of the sidebar, beside Pages, listing its pages, as a mockup\'s `categories` draw. A section with `placement: "footer"` is pinned in the sidebar footer, above Modules, instead of the scrolling menu; `placement` needs `section: true`. Answers its `ref`: `<parent>.<name>` for a category, `<name>` for a section. Create pages in either by passing that ref as their `category`.',
   ),
   effect: "builder",
   input: z.object({
@@ -276,6 +276,12 @@ const createCategory = defineTool({
       .describe(
         "Writes a sidebar section (RootCategory) at the top of the sidebar instead of a category folded under a parent.",
       ),
+    placement: z
+      .literal("footer")
+      .optional()
+      .describe(
+        '"footer" pins the section in the sidebar footer, above Modules, instead of the scrolling menu. Needs section: true.',
+      ),
   }),
   run: async (input) => opResult(await CreateCategory(input)),
 });
@@ -284,21 +290,28 @@ const configureCategory = defineTool({
   name: "builder_configure_category",
   title: "Configure category",
   description: withEscalationNote(
-    "Updates a category's metadata (displayName, icon, order). `section: true` turns a category directly under Pages into a sidebar section and `section: false` a section into a category under Pages: its pages and routes stay, its ref changes, and the answer's `ref` is the new one.",
+    "Updates a category's metadata (displayName, icon, order, placement). `placement: \"footer\"` pins a sidebar section in the sidebar footer, above Modules, and `placement: null` returns it to the scrolling menu; it is refused on what is not a section. `section: true` turns a category directly under Pages into a sidebar section and `section: false` a section into a category under Pages: its pages and routes stay, its ref changes, and the answer's `ref` is the new one. Turning a section into a category drops its `placement`.",
   ),
   effect: "builder",
   input: z.object({
     ref: z.string(),
-    patch: JsonObjectSchema.and(
-      z.object({
+    patch: z
+      .object({
         section: z
           .boolean()
           .optional()
           .describe(
             "true makes a category under Pages a sidebar section; false makes a section a category under Pages.",
           ),
-      }),
-    ),
+        placement: z
+          .literal("footer")
+          .nullable()
+          .optional()
+          .describe(
+            '"footer" pins a sidebar section in the sidebar footer, above Modules; null returns it to the scrolling menu. Refused on what is not a section.',
+          ),
+      })
+      .catchall(JsonValueSchema),
   }),
   run: async ({ ref, patch }) =>
     containsExprSentinel.parse(patch)

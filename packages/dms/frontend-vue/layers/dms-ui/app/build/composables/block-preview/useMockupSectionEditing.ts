@@ -1,4 +1,10 @@
-import { computed, ref, type ComputedRef, type Ref } from "vue";
+import {
+  computed,
+  ref,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+} from "vue";
 import type { DropdownMenuItem } from "@nuxt/ui";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
 
@@ -150,6 +156,13 @@ function startDrag(event: DragEvent, id: string): void {
   event.dataTransfer.effectAllowed = "move";
   event.dataTransfer.setData("text/plain", id);
 }
+
+/**
+ * The section editing a mockup's sidebar provides to its menus, so a page or
+ * a section drags between its scrolling menu and its footer menu.
+ */
+export const MOCKUP_SECTION_EDITING: InjectionKey<MockupSectionEditing> =
+  Symbol("mockup-section-editing");
 
 /**
  * Edits the sidebar's sections, wherever a sidebar lists them: a new section

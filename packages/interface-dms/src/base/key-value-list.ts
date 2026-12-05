@@ -74,7 +74,7 @@ export interface KeyValueListProps
    * from 840px of its own width (a drawer, a card), one below.
    */
   columns?: number;
-  /** Default ISO 4217 code of `money` values. */
+  /** Default ISO 4217 code of `money` values; the project's currency when unset. */
   currency?: string;
   /** Eyebrow title of the card head. */
   title?: string;
@@ -180,7 +180,9 @@ export const KeyValueListSchema = z.object({
     z
       .string()
       .optional()
-      .describe("The currency of amounts, as a three-letter code such as EUR."),
+      .describe(
+        "The currency of amounts, as a three-letter code such as EUR. Defaults to the project's currency.",
+      ),
     { label: "Currency", group: "appearance" },
   ),
   ...blockItemsSourceOptions(),

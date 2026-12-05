@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { newRun } from "./helpers/fake-run.mjs";
-import { freePort } from "./processes.mjs";
+import { restartablePort } from "./processes.mjs";
+import { reservedPorts } from "./reserved-ports.mjs";
 import { freshDatabase, restartBackend } from "./backend.mjs";
 import { capturedMail } from "./mail.mjs";
 import * as entry from "./run.mjs";
@@ -17,7 +18,7 @@ await test("the e2e/run entry hands a test the very functions the kit runs on (c
 
 await test("runJourney of the entry runs an HTTP journey on a fresh database and judges it; a journey that asks for a tab fails with a message naming ctx.tab (catches a wrapper that skips the preparation, drops the judging or lets a tab reach a browser)", async (t) => {
   const run = await newRun(t);
-  run.smtpPort = await freePort();
+  run.smtpPort = await restartablePort(reservedPorts({}));
   saveRun(run);
   const base = { title: "t", entryPoint: "e", onboard: false };
 
