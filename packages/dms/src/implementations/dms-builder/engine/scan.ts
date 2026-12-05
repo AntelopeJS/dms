@@ -41,6 +41,8 @@ export interface CategoryRecord {
    * `label` at the top of the sidebar or of a module's.
    */
   section: boolean;
+  /** `"footer"` when the declaration pins the entry in the sidebar footer. */
+  placement?: "footer";
 }
 
 export const DMS_PAGE_MODULE = "@antelopejs/interface-dms/page";
@@ -93,6 +95,18 @@ function isSection(
   const label =
     type === "label" || (type === undefined && factory === SECTION_FACTORY);
   return label && (parent === undefined || isModuleRoot(parent));
+}
+
+function isFooterPlacement(value: unknown): value is "footer" {
+  return value === "footer";
+}
+
+/**
+ * Whether `category` is a section at the top of the sidebar, the only entry
+ * the dashboard pins in its footer: a module's sections stay in its menu.
+ */
+export function isTopLevelSection(category: CategoryRecord): boolean {
+  return category.section && category.parentRef === undefined;
 }
 
 function isModuleRoot(category: CategoryRecord): boolean {
@@ -367,6 +381,7 @@ class SourceScanner {
       importName: Node.isVariableDeclaration(decl) ? decl.getName() : undefined,
       importModule: decl.getSourceFile().getFilePath(),
       section: isSection(factory, opts, parent),
+      placement: readOption(opts, "placement", isFooterPlacement),
     };
     this.byDecl.set(decl, record);
     this.categories.set(record.ref, record);

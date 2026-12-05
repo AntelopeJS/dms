@@ -16,6 +16,7 @@ import {
   type MockupModule,
   type MockupPagePlace,
 } from "./mockupModules";
+import { isOptionalFooterPlacement } from "./recordGuards";
 import { isMockupSettings, type MockupSettings } from "./mockupSettings";
 import { isMockupTenants, type MockupTenant } from "./mockupTenants";
 
@@ -75,6 +76,8 @@ export interface MockupCategory {
   id: string;
   title: string;
   icon?: string;
+  /** `"footer"` pins the section at the bottom of the sidebar, as a root category with that placement; absent for the scrolling menu. */
+  placement?: "footer";
 }
 
 /** The route of a sub-page: its parameter, and the row it shows while no link names one. */
@@ -319,7 +322,8 @@ export function isMockupCategory(
     isRecord(value) &&
     isString(value.id) &&
     isString(value.title) &&
-    isOptionalString(value.icon)
+    isOptionalString(value.icon) &&
+    isOptionalFooterPlacement(value.placement)
   );
 }
 

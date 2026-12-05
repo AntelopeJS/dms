@@ -44,11 +44,14 @@ export type MockupMenuEntry = MockupMenuSection | MockupMenuPage;
 
 /**
  * A mockup's menu: the groups the sidebar draws, and what each entry of the
- * spec's own sections stands for. The rows of a module and of Settings are in
- * `groups` alone: they are read-only, so no entry stands for them.
+ * spec's own sections stands for. `footer` holds the sections whose category
+ * has `placement: "footer"`, which the sidebar pins at its bottom, and
+ * `groups` the others. The rows of a module and of Settings are in `groups`
+ * alone: they are read-only, so no entry stands for them.
  */
 export interface MockupMenu {
   groups: NavigationMenuItem[][];
+  footer: NavigationMenuItem[][];
   entries: ReadonlyMap<string, MockupMenuEntry>;
 }
 
@@ -142,10 +145,14 @@ function settingsGroup(
  * The sidebar's menu of a mockup, drawn after the app's own menu. While a
  * page of a module is current, the sidebar is inside that module, as the
  * dashboard draws it: one group of the module's pages, read-only, the active
- * one marked. Otherwise: the spec's own sections, then the Settings group.
- * A section is a label over its pages, the default one (pages without
- * category) under the real menu's Pages header, and each page a row with its
- * icon, the active one highlighted. A section with no page is left out,
+ * one marked, with the footer sections still pinned below, as the dashboard
+ * keeps its footer entries there. Otherwise: the spec's own sections, then
+ * the Settings group. A section whose category has `placement: "footer"` is
+ * in `footer`, not `groups`, with its entries and its section index; inside a
+ * module only those sections are listed. A section is a label over its
+ * pages, the default one (pages without category) under the real menu's
+ * Pages header, and each page a row with its icon, the active one
+ * highlighted. A section with no page is left out,
  * except while editing, when every category is listed. The default section
  * is the root category: it shows only when it holds a page. The pages that
  * extend a page of Settings follow under a Settings header, read-only: a row
@@ -157,19 +164,12 @@ export function mockupMenu(
   options: MockupMenuOptions,
 ): MockupMenu {
   const entries = new Map<string, MockupMenuEntry>();
-  if (navigation.module) {
-    return {
-      groups: [
-        navigation.module.items.map((item) =>
-          readOnlyPageItem(item, item.id === navigation.active, options.select),
-        ),
-      ],
-      entries,
-    };
-  }
   const isEditable = navigation.editable === true;
   const groups: NavigationMenuItem[][] = [];
+  const footer: NavigationMenuItem[][] = [];
   navigation.sections.forEach((section, index) => {
+    const isFooter = section.category?.placement === "footer";
+    if (navigation.module && !isFooter) return;
     const isEmpty = section.items.length === 0;
     const isListed = !isEmpty || (isEditable && section.category !== undefined);
     if (!isListed) return;
@@ -194,10 +194,21 @@ export function mockupMenu(
         pageItem(pageId, item, item.id === navigation.active, options.select),
       );
     });
-    groups.push(group);
+    (isFooter ? footer : groups).push(group);
   });
+  if (navigation.module) {
+    return {
+      groups: [
+        navigation.module.items.map((item) =>
+          readOnlyPageItem(item, item.id === navigation.active, options.select),
+        ),
+      ],
+      footer,
+      entries,
+    };
+  }
   if (navigation.settings && navigation.settings.length > 0) {
     groups.push(settingsGroup(navigation.settings, navigation.active, options));
   }
-  return { groups, entries };
+  return { groups, footer, entries };
 }
