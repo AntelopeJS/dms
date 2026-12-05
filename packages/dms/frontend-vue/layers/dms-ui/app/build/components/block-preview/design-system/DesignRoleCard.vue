@@ -22,7 +22,12 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const colourVariable = computed(() => `--ui-color-${props.role}-500`);
-const colour = computed(() => props.values[props.scheme][colourVariable.value]);
+const colour = computed(() => {
+  const values = props.values[props.scheme];
+  return Object.hasOwn(values, colourVariable.value)
+    ? values[colourVariable.value]
+    : undefined;
+});
 const isLightText = computed(() => {
   const value = colour.value;
   if (value === undefined) return true;

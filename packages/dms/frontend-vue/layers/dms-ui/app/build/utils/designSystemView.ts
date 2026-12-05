@@ -189,6 +189,14 @@ function kindOf(type: string | undefined, value: string | undefined) {
   return undefined;
 }
 
+/** The value `values` holds for the variable `name`, never one `Object.prototype` answers. */
+function valueAt(
+  values: Readonly<Record<string, string>>,
+  name: string,
+): string | undefined {
+  return Object.hasOwn(values, name) ? values[name] : undefined;
+}
+
 /** The public variables of the design, with what the Advanced inspector shows and writes of each. */
 export function advancedTokens(
   snapshot: DesignSnapshot,
@@ -196,13 +204,13 @@ export function advancedTokens(
 ): AdvancedToken[] {
   return snapshot.publicVariables.map((variable) => {
     const path = variable.token ?? variable.name.slice(2).replace("-", ".");
-    const light = shown.light[variable.name];
+    const light = valueAt(shown.light, variable.name);
     return {
       name: variable.name,
       path,
       kind: kindOf(variable.type, light),
       light,
-      dark: shown.dark[variable.name],
+      dark: valueAt(shown.dark, variable.name),
       ownFiles: TOKEN_FILES.filter(
         (file) =>
           tokenAt(snapshot.document?.tokens[file], path.split(".")) !==
