@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import type { DesignUpdate } from "@antelopejs/interface-dms-builder";
 import { UpdateDesign } from "../../../implementations/dms-builder";
-import { downloadGoogleFonts } from "../../../implementations/dms-builder/engine/design-google-fonts";
+import { downloadGoogleFonts } from "../../../implementations/dms-builder/engine";
 import { expectOk } from "./harness";
 import {
   designFileNames,
