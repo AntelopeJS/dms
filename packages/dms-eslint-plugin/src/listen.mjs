@@ -82,6 +82,19 @@ function isStyleBinding(directive) {
 }
 
 /**
+ * @param {TemplateAttribute} attribute
+ * @returns {boolean} Whether `attribute` sits on an HTML or SVG element, whose colour attribute is CSS, and not on a component, whose `color` is a prop.
+ */
+function isNativeElement(attribute) {
+  const element = attribute.parent?.parent;
+  return (
+    element !== undefined &&
+    element.rawName === element.name &&
+    !element.name.includes("-")
+  );
+}
+
+/**
  * @param {TemplateBlock} block
  * @returns {boolean} Whether `block` is a `<style>` written in plain CSS, which is the only one read.
  */
@@ -96,16 +109,23 @@ function isPlainStyle(block) {
 }
 
 /**
+ * Reads each `<style>` block from the file text between its tags, so a
+ * `v-bind()`, which the parser splits out of the block's text, and a CRLF
+ * line end, which it turns into LF, keep every offset of the file.
+ *
  * @param {TemplateServices} services
  * @param {ReturnType<typeof createReader>} reader
+ * @param {string} source The text of the file.
  * @returns {() => void} The visitor that reads each `<style>` block of the file.
  */
-function styleBlocks(services, reader) {
+function styleBlocks(services, reader, source) {
   return () => {
     for (const block of services.getDocumentFragment?.()?.children ?? [])
-      if (isPlainStyle(block))
-        for (const text of block.children)
-          reader.styleText(text, text.value, text.range[0]);
+      if (isPlainStyle(block)) {
+        const start = block.startTag.range[1];
+        const end = block.endTag?.range[0] ?? block.range[1];
+        reader.styleText(block, source.slice(start, end), start);
+      }
   };
 }
 
@@ -188,10 +208,15 @@ export function listen(context, rule) {
         if (CLASS_ATTRIBUTE.test(node.key.rawName))
           reader.classes(value, value.value);
         else if (name === "style") reader.declarations(value, value.value);
-        else if (scaleOfProperty(name) === "colour")
+        else if (scaleOfProperty(name) !== "colour") return;
+        else if (isNativeElement(node))
           reader.declared(value, value.value, name);
+        else reader.literalColour(value, value.value);
       },
     },
-    { ...script, Program: styleBlocks(template, reader) },
+    {
+      ...script,
+      Program: styleBlocks(template, reader, context.sourceCode.text),
+    },
   );
 }

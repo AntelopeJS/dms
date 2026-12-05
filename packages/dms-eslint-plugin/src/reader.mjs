@@ -133,6 +133,7 @@ function declarationFindings(declarations, known) {
  *   colour: (node: import("eslint").Rule.Node, text: string) => void,
  *   declarations: (node: Spanned, text: string) => void,
  *   declared: (node: Spanned, text: string, property: string) => void,
+ *   literalColour: (node: Spanned, text: string) => void,
  *   styleBinding: (container: TemplateContainer | null) => void,
  *   styleText: (node: Spanned, text: string, base: number) => void,
  *   cssDeclaration: (node: DeclarationNode) => void,
@@ -230,6 +231,13 @@ export function createReader(context, rule) {
     },
     declarations,
     declared,
+    literalColour: (node, text) => {
+      if (rule !== "no-hard-colour") return;
+      check("colour", node, () => {
+        const found = colourValueDebt(text);
+        return found ? [{ found, start: undefined, length: 0 }] : [];
+      });
+    },
     styleText: (node, text, base) =>
       check("declarations", node, () => {
         const { declarations: written, applies } = parseStyleText(text, base);
