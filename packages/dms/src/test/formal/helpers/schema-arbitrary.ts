@@ -226,16 +226,8 @@ class Generator {
 
   private object(node: SchemaNode, depth: number): fc.Arbitrary<JsonValue> {
     const properties = Object.entries(node.properties ?? {});
-    const extra = node.additionalProperties;
-    if (properties.length === 0 && extra !== undefined && extra !== false) {
-      const values =
-        extra === true ? this.open(depth) : this.build(extra, "", depth + 1);
-      return fc.dictionary(
-        fc.constantFrom("label", "title", "caption", "kind", "value", "tabs"),
-        values,
-        { maxKeys: MAX_KEYS },
-      );
-    }
+    const free = this.freeKeys(node.additionalProperties, depth);
+    if (properties.length === 0 && free) return free;
     const model = Object.fromEntries(
       properties.map(([name, child]) => [
         name,
@@ -243,8 +235,26 @@ class Generator {
       ]),
     );
     return fc
-      .record(model, { requiredKeys: node.required ?? [] })
-      .map((value) => JsonObjectSchema.parse(value));
+      .tuple(
+        free ?? fc.constant({}),
+        fc.record(model, { requiredKeys: node.required ?? [] }),
+      )
+      .map(([more, named]) => JsonObjectSchema.parse({ ...more, ...named }));
+  }
+
+  /** The keys an object's `additionalProperties` lets it hold beside its named ones, none when it lets none. */
+  private freeKeys(
+    extra: SchemaNode["additionalProperties"],
+    depth: number,
+  ): fc.Arbitrary<Record<string, JsonValue>> | undefined {
+    if (extra === undefined || extra === false) return undefined;
+    const values =
+      extra === true ? this.open(depth) : this.build(extra, "", depth + 1);
+    return fc.dictionary(
+      fc.constantFrom("label", "title", "caption", "kind", "value", "tabs"),
+      values,
+      { maxKeys: MAX_KEYS },
+    );
   }
 }
 

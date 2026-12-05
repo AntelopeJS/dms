@@ -219,15 +219,16 @@ function laidOver(current: ConfigValue | undefined, written: Config): Config {
 
 /**
  * The grouped display's options once `setting` is written. Its `by` and `order` describe the
- * grouped column: `by` is not kept when the column changes, and `order` goes when the column
- * changes or the rows group by day or week.
+ * grouped column: `by` is not kept when the column changes, and an `order` the setting leaves
+ * out goes when the column changes or the rows group by day or week. An `order` the setting
+ * gives is checked and written, and `null` removes it.
  */
 function groupedOption(
   check: Check,
   current: ConfigValue | undefined,
   setting: GroupedSetting,
 ): Config {
-  const { groupBy, by, collapsible, count } = setting;
+  const { groupBy, by, collapsible, count, order } = setting;
   const kept = optionsOf(current);
   const sameColumn = kept.groupByField === groupBy;
   const { by: _previousBy, ...keptWithoutBy } = kept;
@@ -239,6 +240,14 @@ function groupedOption(
   });
   const groupedBy = isString(grouped.by) ? grouped.by : undefined;
   check.grouped(groupBy, groupedBy, grouped.count === true);
+  if (order !== undefined) {
+    const { order: _replaced, ...unordered } = grouped;
+    if (order === null) {
+      return unordered;
+    }
+    check.groupOrder(groupBy, groupedBy, order);
+    return { ...unordered, order };
+  }
   const ordersTheSameValues = sameColumn && (groupedBy ?? "value") === "value";
   if (grouped.order === undefined || ordersTheSameValues) {
     return grouped;

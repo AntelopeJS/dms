@@ -194,11 +194,30 @@ async function trySubmit(
   };
 }
 
-async function openers(page: Page): Promise<Locator[]> {
+/** What `openers` reads of a button: its name and whether it shows. */
+type OpenerControl = Pick<Locator, "getAttribute" | "innerText" | "isVisible">;
+
+/** A page that lists its buttons as `OpenerControl`s. */
+interface OpenerPage<C extends OpenerControl> {
+  locator(selector: string): {
+    count(): Promise<number>;
+    nth(index: number): C;
+  };
+}
+
+/**
+ * The visible buttons named like an opener, the first of each name only:
+ * the Edit icon every row of a table draws opens the same form, so one of
+ * them stands for all.
+ */
+export async function openers<C extends OpenerControl>(
+  page: OpenerPage<C>,
+): Promise<C[]> {
   const candidates = page.locator(
     `[data-dms-page-header-actions] button, ${CONTENT} button:not(form *), ${CONTENT} a[role=button]:not(form *)`,
   );
-  const found: Locator[] = [];
+  const found: C[] = [];
+  const names = new Set<string>();
   const count = await candidates.count();
   for (
     let index = 0;
@@ -206,10 +225,15 @@ async function openers(page: Page): Promise<Locator[]> {
     index += 1
   ) {
     const candidate = candidates.nth(index);
+    const name = (await nameOf(candidate)).toLowerCase();
     const opens =
-      OPENER_NAME.test(await nameOf(candidate)) &&
+      OPENER_NAME.test(name) &&
+      !names.has(name) &&
       (await candidate.isVisible().catch(() => false));
-    if (opens) found.push(candidate);
+    if (opens) {
+      names.add(name);
+      found.push(candidate);
+    }
   }
   return found;
 }

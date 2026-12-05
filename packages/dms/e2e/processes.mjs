@@ -64,10 +64,10 @@ function handOut(port) {
  * Asks the kernel for a free loopback port outside `exclude` that this
  * process has not given before.
  *
- * @param {Iterable<number>} [exclude] Skipped ports
+ * @param {Iterable<number>} exclude Skipped ports
  * @returns {Promise<number>} The port
  */
-export async function freePort(exclude = []) {
+async function freePort(exclude) {
   const skip = new Set(exclude);
   for (let n = 0; n < RESTARTABLE_PORT_ATTEMPTS; n += 1) {
     const port = await kernelPort();
@@ -142,12 +142,12 @@ export function isRestartablePort(port) {
  * its source port, so none can hold it in TIME_WAIT and make that listen
  * fail with `EADDRINUSE`, as a port from {@link freePort} can be held.
  *
- * @param {Iterable<number>} [exclude] Skipped ports
+ * @param {Iterable<number>} exclude Skipped ports, `reservedPorts(run)` of the run the server joins
  * @param {(count: number) => number} [draw] Where each candidate's index comes from, a random one below `count` by default
  * @returns {Promise<RestartablePort>} The port
  * @throws When none is free
  */
-export async function restartablePort(exclude = [], draw = randomInt) {
+export async function restartablePort(exclude, draw = randomInt) {
   const excluded = new Set([...exclude, ...BLOCKED_PORTS]);
   const range = ephemeralRange();
   const below =

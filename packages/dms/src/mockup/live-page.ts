@@ -338,6 +338,7 @@ export function sectionCategory(
     title: section.displayName,
   };
   if (section.icon !== undefined) category.icon = section.icon;
+  if (section.placement !== undefined) category.placement = section.placement;
   return category;
 }
 

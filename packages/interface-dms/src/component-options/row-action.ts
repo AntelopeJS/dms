@@ -98,6 +98,11 @@ export interface RowActionConfig<
   T extends object = Record<string, unknown>,
 > {
   isEnabled?: boolean;
+  /**
+   * Whether the action is an icon on the row (`true`) or an entry of its ⋯
+   * menu (`false`). Unset, `details` and `edit` are icons and every other
+   * built-in action is in the menu.
+   */
   isVisible?: boolean;
   rule?: RowActionRule<T>;
   /**

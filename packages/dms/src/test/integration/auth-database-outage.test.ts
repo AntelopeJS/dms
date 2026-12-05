@@ -95,6 +95,21 @@ describe("[integration] auth while the database is down", function () {
     });
   }
 
+  it("refuses a member token on /dms/mcp with a 503 within a few seconds, not as an unknown token", async () => {
+    const started = Date.now();
+    const response = await client.post(
+      "/dms/mcp",
+      { jsonrpc: "2.0", id: 1, method: "tools/list" },
+      { headers: { authorization: `Bearer dmsm_${"A".repeat(43)}` } },
+    );
+    const elapsedMs = Date.now() - started;
+
+    expect(
+      { status: response.status, inTime: elapsedMs < ANSWER_WITHIN_MS },
+      `answered after ${elapsedMs} ms`,
+    ).to.deep.equal({ status: HTTP_SERVICE_UNAVAILABLE, inTime: true });
+  });
+
   it("still refuses a token whose signature does not check out with a 401", async () => {
     const forged = `${accessToken.slice(0, -4)}AAAA`;
 

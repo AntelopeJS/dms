@@ -66,9 +66,11 @@ function assertRuleAt(
         " must name an operator (and, or, not, equals, notEquals, in or notIn)",
       );
     }
-    if (
-      !(Object.hasOwn(rule, "field") && "field" in rule && isString(rule.field))
-    ) {
+    if (!(
+      Object.hasOwn(rule, "field") &&
+      "field" in rule &&
+      isString(rule.field)
+    )) {
       throw refusal(site, ".field must be a string");
     }
     const [operator, { isArray }] = comparison;

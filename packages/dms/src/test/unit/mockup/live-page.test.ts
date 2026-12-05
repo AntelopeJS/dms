@@ -456,6 +456,25 @@ describe("[unit] mockup of a live page in a sidebar section", () => {
     expect(spec.pages[0]?.category).to.equal("sales");
   });
 
+  it("carries the section's footer placement into the mockup category", async () => {
+    await t.open(
+      { pageRef: "/books" },
+      stubPages([inSection("sales")], undefined, [
+        { ...SALES, placement: "footer" },
+      ]),
+    );
+    const spec = await t.specOf("books");
+
+    expect(spec.categories).to.deep.equal([
+      {
+        id: "sales",
+        title: "Sales",
+        icon: "i-ph-storefront",
+        placement: "footer",
+      },
+    ]);
+  });
+
   it("leaves a page of the default Pages section without category", async () => {
     await t.open(
       { pageRef: "/books" },

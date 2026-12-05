@@ -1,4 +1,6 @@
 import { expect } from "chai";
+import path from "node:path";
+import { Project, ts } from "ts-morph";
 import type {
   AddQueryInput,
   ComposeBlock,
@@ -8,6 +10,7 @@ import {
   AddBlock,
   AddQuery,
   ComposePage,
+  CreateCategory,
   CreatePage,
   GetPageStructure,
   ListPages,
@@ -18,7 +21,7 @@ import {
   answerStatus,
   typecheckCount,
 } from "../../../implementations/dms-builder/engine";
-import { expectOk } from "./harness";
+import { expectOk, type Fixture } from "./harness";
 import {
   freshMappedApp,
   installShopCatalog,
@@ -44,6 +47,28 @@ function series(extra: AddQueryInput["params"]): AddQueryInput {
 }
 
 let ORDERS = "";
+let app: Fixture | undefined;
+
+/** The errors the project's own `tsc` reports, with its `rootDir: "src"`. */
+function projectErrors(): string[] {
+  const project = new Project({
+    tsConfigFilePath: path.join(defined(app).root, "tsconfig.json"),
+  });
+  return project
+    .getPreEmitDiagnostics()
+    .map(
+      (diagnostic) =>
+        `${diagnostic.getSourceFile()?.getBaseName() ?? ""}: TS${diagnostic.getCode()} ${ts.flattenDiagnosticMessageText(diagnostic.compilerObject.messageText, " ")}`,
+    );
+}
+
+/** A page created with no module, reading the module's orders table. */
+function overview(): ComposePageInput {
+  return {
+    create: { name: "overview", displayName: "Overview", category: "pages" },
+    blocks: [kpi("revenue", "Revenue", "sum")],
+  };
+}
 
 function kpi(name: string, title: string, op: string): ComposeBlock {
   const { name: _name, ...query } = series({
@@ -229,6 +254,57 @@ function composesANewPage(): void {
   });
 }
 
+function keepsPagesBesideTheirTables(): void {
+  it("writes a page created with no module into the module whose tables it reads", async () => {
+    const data = expectOk(await ComposePage(overview()), "ComposePage");
+    expect(projectErrors(), "the project still compiles").to.deep.equal([]);
+    const page = (await ListPages()).find((entry) => entry.id === "overview");
+    expect(page?.filepath, "the page file").to.include(
+      path.posix.join("modules", MODULE, "src"),
+    );
+    expect(data.page).to.equal("/overview");
+  });
+
+  it("refuses a page in a project category over a module's tables, naming the module and its categories", async () => {
+    expectOk(
+      await CreateCategory({ name: "reports", displayName: "Reports" }),
+      "CreateCategory",
+    );
+    const refused = await ComposePage({
+      ...overview(),
+      create: { ...defined(overview().create), category: "pages.reports" },
+    });
+    const text = JSON.stringify(refused.ok ? "" : refused.error);
+    expect(text).to.include(`module: \\"${MODULE}\\"`);
+    expect(text).to.include("a category that module declares");
+    expect(await pageFile("overview"), "nothing is written").to.equal("");
+    expect(projectErrors(), "the project still compiles").to.deep.equal([]);
+  });
+
+  it("refuses a query on a page of another module, naming the module that owns the table", async () => {
+    expectOk(
+      await CreatePage({
+        name: "overview",
+        displayName: "Overview",
+        category: "pages",
+      }),
+      "CreatePage",
+    );
+    const before = await pageFile("overview");
+    const refused = await AddQuery("/overview", {
+      ...series({ groupBy: "created_at", bucket: "day" }),
+      name: "revenue",
+    });
+    expect(refused.ok).to.equal(false);
+    const text = JSON.stringify(refused.ok ? "" : refused.error);
+    expect(text).to.include(`module \\"${MODULE}\\"`);
+    expect(await pageFile("overview"), "the page is unchanged").to.equal(
+      before,
+    );
+    expect(projectErrors(), "the project still compiles").to.deep.equal([]);
+  });
+}
+
 function extendsAPageAndPreviewsQueries(): void {
   it("lets a query route land under a name Object.prototype holds when the block's config lacks it", async () => {
     const card = kpi("revenue", "Revenue", "sum");
@@ -317,7 +393,7 @@ describe("composing a page in one call", function () {
   after(removeShopCatalog);
 
   beforeEach(async () => {
-    await freshMappedApp();
+    app = await freshMappedApp();
     ORDERS =
       (await ListResources()).find((entry) => entry.tableName === "orders")
         ?.ref ?? "";
@@ -325,6 +401,7 @@ describe("composing a page in one call", function () {
   });
 
   composesANewPage();
+  keepsPagesBesideTheirTables();
   extendsAPageAndPreviewsQueries();
 });
 

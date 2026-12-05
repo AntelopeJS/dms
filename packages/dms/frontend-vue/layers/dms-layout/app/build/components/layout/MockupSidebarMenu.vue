@@ -5,7 +5,11 @@ import {
   requestPreviewPage,
   requestSectionEdit,
 } from "#dms-ui/app/entries/composables/block-preview/previewNavigation";
-import { useMockupSectionEditing } from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import {
+  MOCKUP_SECTION_EDITING,
+  useMockupSectionEditing,
+} from "#dms-ui/app/entries/composables/block-preview/useMockupSectionEditing";
+import { inject } from "vue";
 import type { PreviewNavigation } from "#dms-ui/app/entries/utils/blockPreview";
 import {
   mockupMenu,
@@ -23,11 +27,17 @@ import {
  * `editable`, the spec's sections are edited in place, as in the viewer's
  * page list, and each change is handed to the embedding page, which writes
  * the spec; the module and Settings rows are never edited. Otherwise the
- * menu only navigates.
+ * menu only navigates. With `placement="footer"` it draws the sections whose
+ * category is placed in the footer instead, and no button to add a section:
+ * the sidebar draws that menu pinned at its bottom, as the dashboard does its
+ * footer categories. It edits through the sidebar's provided
+ * {@link MOCKUP_SECTION_EDITING}, shared by both menus so a drag crosses
+ * them, and through its own when drawn alone.
  */
 const props = defineProps<{
   navigation: PreviewNavigation;
   collapsed: boolean;
+  placement?: "footer";
 }>();
 const openCategories = defineModel<string[]>("open", { required: true });
 
@@ -40,11 +50,16 @@ const DROP_LINE_CLASS =
 
 const { t } = useI18n();
 
-const editing = useMockupSectionEditing({
-  sections: () => props.navigation.sections,
-  edit: requestSectionEdit,
-  t,
-});
+const editing = inject(
+  MOCKUP_SECTION_EDITING,
+  () =>
+    useMockupSectionEditing({
+      sections: () => props.navigation.sections,
+      edit: requestSectionEdit,
+      t,
+    }),
+  true,
+);
 
 const isEditable = computed(() => props.navigation.editable === true);
 
@@ -54,6 +69,10 @@ const menu = computed(() =>
     settingsSection: t("menu.section.settings"),
     select: requestPreviewPage,
   }),
+);
+
+const groups = computed(() =>
+  props.placement === "footer" ? menu.value.footer : menu.value.groups,
 );
 
 function sectionOf(item: NavigationMenuItem): MockupMenuSection | undefined {
@@ -85,11 +104,16 @@ function holdDrop(event: DragEvent): void {
 </script>
 
 <template>
-  <div @dragover="holdDrop" @drop="editing.dropHere" @dragend="editing.endDrag">
+  <div
+    v-if="placement !== 'footer' || groups.length > 0"
+    @dragover="holdDrop"
+    @drop="editing.dropHere"
+    @dragend="editing.endDrag"
+  >
     <DmsNavigationMenu
       v-model="openCategories"
       :collapsed="collapsed"
-      :items="menu.groups"
+      :items="groups"
       orientation="vertical"
     >
       <template #mockup-section-label="{ item }">
@@ -222,7 +246,7 @@ function holdDrop(event: DragEvent): void {
       </template>
     </DmsNavigationMenu>
 
-    <div v-if="isEditable && !collapsed" class="relative mt-1">
+    <div v-if="isEditable && !collapsed && !placement" class="relative mt-1">
       <span
         v-if="isSectionDropBefore(navigation.sections.length)"
         :class="DROP_LINE_CLASS"

@@ -1,6 +1,8 @@
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { expect } from "chai";
 import fc from "fast-check";
+import { z } from "zod";
+import { DATA_ROW_CAP } from "../../mcp/data";
 import { MCP_TOOLS } from "../../mcp/tools";
 import { redactVerifyReport } from "../../mcp/page-verify";
 import { useWorkspace } from "../helpers/mockup-mcp";
@@ -12,6 +14,13 @@ import {
 } from "../unit/builder/helpers/mapped-orders";
 import { MODULE } from "../unit/builder/mapped-database";
 import { mapOrders, type MappedProject } from "./helpers/mapped-project";
+import {
+  type McpMember,
+  MEMBER_ROW_VALUES,
+  MEMBER_SALES_ROWS,
+  type MemberSales,
+  memberSales,
+} from "./helpers/member-sales";
 import { argumentsOf, type GeneratorOptions } from "./helpers/schema-arbitrary";
 import { verifyReports } from "./helpers/verify-reports";
 
@@ -50,7 +59,48 @@ const TAKES_NO_FREE_FORM_VALUE: readonly string[] = [
   "mockup_install_modules",
 ];
 
+/**
+ * The tools that exist to answer a member row values, which the property
+ * leaves out: `data_read_rows` shows the rows a user asked to see, at most
+ * `DATA_ROW_CAP` a call, which the test holds it to instead, and
+ * `data_compute` answers what its script returns over rows that stay in the
+ * DMS. Every other `data` tool answers the shape of the member's tables.
+ */
+const ANSWERS_ROW_VALUES: readonly string[] = [
+  "data_read_rows",
+  "data_compute",
+];
+
+/** The tools whose answers this property covers. */
+const PROPERTY_TOOLS = MCP_TOOLS.filter(
+  ({ name }) => !ANSWERS_ROW_VALUES.includes(name),
+);
+
+const READ_ROWS = MCP_TOOLS.find(({ name }) => name === "data_read_rows");
+const RowsSchema = z.object({ rows: z.array(z.unknown()), total: z.number() });
+
 let project: MappedProject;
+let sales: MemberSales;
+
+/** Whether a tool acts as a member: a `data` tool, called with the seeded one. */
+function asMember(tool: (typeof MCP_TOOLS)[number]): McpMember | undefined {
+  return tool.effect === "data" ? sales.member : undefined;
+}
+
+/** The arguments a `data` tool takes, grounded in the member's sales table. */
+function dataOptions(): GeneratorOptions {
+  return {
+    echoHidden: false,
+    fallback: ["sales", "orders", "label", "amount"],
+    grounding: [
+      [/^page$/, [sales.page]],
+      [/^table$/, [sales.table]],
+      [/^name$/, ["sales", "orders"]],
+      [/field/, ["label", "amount", "_id"]],
+      [/^mode$/, ["eq", "contains", "gt"]],
+    ],
+  };
+}
 
 function options(echoHidden: boolean): GeneratorOptions {
   const { ref, page } = project.orders;
@@ -81,24 +131,90 @@ function options(echoHidden: boolean): GeneratorOptions {
   };
 }
 
+/** Whether a tool changes anything: a `read` tool and a read-only `data` tool do not. */
+function writes(tool: (typeof MCP_TOOLS)[number]): boolean {
+  return tool.effect !== "read" && tool.readOnly !== true;
+}
+
 /** Calls a tool as an agent would, twice for a tool that asks to see its call repeated before it writes. */
 async function callTwice(
   tool: (typeof MCP_TOOLS)[number],
   args: JsonValue,
 ): Promise<{ text: string; isError: boolean }> {
-  const first = await tool.call(args, SESSION);
-  const answer =
-    tool.effect === "read" ? first : await tool.call(args, SESSION);
+  const member = asMember(tool);
+  const first = await tool.call(args, SESSION, undefined, member);
+  const answer = writes(tool)
+    ? await tool.call(args, SESSION, undefined, member)
+    : first;
   return {
     text: answer.content.map(({ text }) => text).join("\n"),
     isError: answer.isError === true,
   };
 }
 
-function expectNoRowValue(name: string, text: string): void {
-  for (const value of ROW_VALUES) {
+function expectNoRowValue(
+  name: string,
+  text: string,
+  values: readonly string[] = ROW_VALUES,
+): void {
+  for (const value of values) {
     expect(text, `${name} answered ${value}`).to.not.include(value);
   }
+}
+
+const NamedArgumentsSchema = z.object({
+  properties: z.record(z.string(), z.unknown()),
+});
+
+/**
+ * Calls a `data` tool with the fewest arguments that reach the member's
+ * sales rows (the dataset name, page and table its schema names), which
+ * generated filters and sorts the table refuses rarely reach, and expects an
+ * answer without an error and without a value of those rows.
+ */
+async function expectPlainCallServed(
+  tool: (typeof MCP_TOOLS)[number],
+): Promise<void> {
+  const { properties } = NamedArgumentsSchema.parse(tool.inputSchema);
+  const plain = { name: "sales", page: sales.page, table: sales.table };
+  const args = Object.fromEntries(
+    Object.entries(plain).filter(([key]) => Object.hasOwn(properties, key)),
+  );
+  const { text, isError } = await callTwice(tool, args);
+  expect(isError, `${tool.name}: ${text}`).to.equal(false);
+  expectNoRowValue(tool.name, text, MEMBER_ROW_VALUES);
+}
+
+/** Holds data_read_rows to its cap over more rows than it, as a plain call and for generated arguments. */
+async function readRowsStaysUnderCap(): Promise<void> {
+  const tool = READ_ROWS;
+  expect(tool, "data_read_rows is not in the registry").to.not.equal(undefined);
+  if (tool === undefined) return;
+  const whole = await callTwice(tool, {
+    page: sales.page,
+    table: sales.table,
+  });
+  const first = RowsSchema.parse(JSON.parse(whole.text));
+  expect(first.total).to.equal(MEMBER_SALES_ROWS);
+  expect(first.rows).to.have.length(DATA_ROW_CAP);
+  const past = await callTwice(tool, {
+    page: sales.page,
+    table: sales.table,
+    limit: DATA_ROW_CAP + 1,
+  });
+  expect(past.isError, past.text).to.equal(true);
+  await fc.assert(
+    fc.asyncProperty(
+      argumentsOf(tool.inputSchema, dataOptions()),
+      async (args) => {
+        const { text, isError } = await callTwice(tool, args);
+        if (isError) return;
+        const { rows } = RowsSchema.parse(JSON.parse(text));
+        expect(rows.length, text).to.be.at.most(DATA_ROW_CAP);
+      },
+    ),
+    { seed: SEED, numRuns: READ_RUNS },
+  );
 }
 
 /** An answer a tool's own argument check gave: the arguments never reached its work. */
@@ -109,7 +225,7 @@ function reachedItsWork(text: string): boolean {
   return !text.split("\n").every((line) => SCHEMA_ISSUE.test(line));
 }
 
-describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders`, and every tool that writes refuses `{ $hidden }` sent back and writes nothing", function () {
+describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders` or, for the `data` tools called as a member, of that member's rows, and every tool that writes refuses `{ $hidden }` sent back and writes nothing. `data_read_rows` and `data_compute` exist to answer a member the rows or the result they asked for, so the property leaves them out, and `data_read_rows` answers at most `DATA_ROW_CAP` rows a call instead", function () {
   this.timeout(0);
 
   useWorkspace();
@@ -117,6 +233,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
 
   before(async () => {
     project = await mapOrders();
+    sales = await memberSales();
   });
 
   after(() => {
@@ -125,30 +242,38 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
 
   it("names every tool of the registry as driven here or driven apart", () => {
     const names = MCP_TOOLS.map((tool) => tool.name);
-    for (const name of DRIVEN_APART) expect(names).to.include(name);
+    for (const name of [...DRIVEN_APART, ...ANSWERS_ROW_VALUES]) {
+      expect(names).to.include(name);
+    }
   });
 
-  for (const tool of MCP_TOOLS.filter(
+  for (const tool of PROPERTY_TOOLS.filter(
     ({ name }) => !DRIVEN_APART.includes(name),
   )) {
     it(`${tool.name} answers no value of a row for the arguments it accepts`, async () => {
+      const member = asMember(tool) !== undefined;
+      if (member) await expectPlainCallServed(tool);
       let reached = 0;
       await fc.assert(
         fc.asyncProperty(
-          argumentsOf(tool.inputSchema, options(false)),
+          argumentsOf(
+            tool.inputSchema,
+            member ? dataOptions() : options(false),
+          ),
           async (args) => {
             const { text } = await callTwice(tool, args);
-            if (tool.effect !== "read") {
+            if (writes(tool)) {
               project.restore();
               mockups.clear();
             }
             if (reachedItsWork(text)) reached += 1;
             expectNoRowValue(tool.name, text);
+            if (member) expectNoRowValue(tool.name, text, MEMBER_ROW_VALUES);
           },
         ),
         {
           seed: SEED,
-          numRuns: tool.effect === "read" ? READ_RUNS : WRITE_RUNS,
+          numRuns: writes(tool) ? WRITE_RUNS : READ_RUNS,
         },
       );
       expect(
@@ -157,6 +282,11 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
       ).to.be.greaterThan(0);
     });
   }
+
+  it(
+    `data_read_rows answers a member at most ${DATA_ROW_CAP} rows a call for the arguments it accepts`,
+    readRowsStaysUnderCap,
+  );
 
   it("page_verify answers a report of a page no value of a row, whatever the page quoted", () => {
     fc.assert(
@@ -170,7 +300,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     );
   });
 
-  for (const tool of MCP_TOOLS.filter(({ effect }) => effect !== "read")) {
+  for (const tool of PROPERTY_TOOLS.filter(writes)) {
     it(`${tool.name} refuses a $hidden value sent back and writes nothing`, async () => {
       const before = project.files();
       let sent = 0;

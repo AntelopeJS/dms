@@ -33,11 +33,27 @@ function settingsOf(dev: boolean): McpSettings | undefined {
   };
 }
 
+let stopServingLocalSession: (() => void) | undefined;
+
+/**
+ * Registers `/dms/mcp`, which serves member tokens wherever the DMS runs, and
+ * serves the builder MCP to the local process when it is enabled.
+ */
 export async function startMcp(dev: boolean): Promise<void> {
+  const route = await import("./route");
+  stopServingLocalSession = route.stopServingMcpSession;
   const settings = settingsOf(dev);
   if (settings === undefined) return;
   const { serveMcp } = await import("./server");
   await serveMcp(settings);
+}
+
+/**
+ * Stops serving the local process's MCP session, if {@link startMcp} ran:
+ * member tokens keep being served.
+ */
+export function stopMcp(): void {
+  stopServingLocalSession?.();
 }
 
 /**

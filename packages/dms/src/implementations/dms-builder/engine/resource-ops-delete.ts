@@ -15,6 +15,7 @@ import { Node, type Project, type SourceFile } from "ts-morph";
 import { applyImportRef, ensureNamedImport } from "./emit";
 import {
   patchedPresentation,
+  badgeToneRefusal,
   presentationRefusal,
 } from "./column-presentation";
 import { dropResourceData } from "./resource-data";
@@ -208,7 +209,9 @@ export function addField(
   if (reserved) {
     return reserved;
   }
-  const refusal = presentationRefusal(spec);
+  const refusal =
+    presentationRefusal(spec) ??
+    badgeToneRefusal(spec.name, spec.dataType, spec.display);
   if (refusal) {
     return invalidConfig(refusal);
   }
@@ -373,7 +376,11 @@ export function configureField(
 ): OpResult {
   const located = locateField(fieldPath, opts);
   if (!("opened" in located)) return located;
-  const refusal = presentationRefusal(patch);
+  const refusal =
+    presentationRefusal(patch) ??
+    (patch.dataType && patch.display !== undefined
+      ? badgeToneRefusal(located.parsed.field, patch.dataType, patch.display)
+      : undefined);
   if (refusal) {
     return invalidConfig(refusal);
   }

@@ -1,9 +1,11 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { Logging } from "@antelopejs/interface-core/logging";
 import {
   Context,
   Controller,
   HTTPResult,
+  IsHTTPResult,
   Parameter,
   Post,
   ReadBody,
@@ -17,8 +19,22 @@ import {
   MCP_SESSION_HEADER,
   McpClientSchema,
 } from "./bridge";
+import { getConfig } from "../config";
+import {
+  DatabaseUnavailable,
+  memberTokenAuthenticator,
+} from "../implementations/dms-auth/services";
+import { isLoopbackUrl } from "./backend-url";
+import {
+  CallLimiter,
+  MEMBER_CALL_BURST,
+  MEMBER_CALL_KEYS,
+  MEMBER_CALLS_PER_SECOND,
+} from "./data";
 import { JsonValueSchema } from "./json";
+import type { McpMember } from "./member";
 import { answerMcpMessage, type McpSession } from "./protocol";
+import { DATA_TOOLS } from "./tools/data";
 
 const CONTROLLER_LOCATION = "/dms";
 const HANDLER_LOCATION = "mcp";
@@ -27,7 +43,8 @@ export const MCP_ROUTE_PATH = `${CONTROLLER_LOCATION}/${HANDLER_LOCATION}`;
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const TOKEN_BYTES = 32;
-const BEARER_PREFIX = "Bearer ";
+const BEARER_SCHEME = /^Bearer\s+(\S+)$/i;
+const IPV4_MAPPED_PREFIX = "::ffff:";
 const LOOPBACK_IPV6 = "::1";
 /** The whole `127.0.0.0/8` range, plain or IPv4-mapped (Debian names the host `127.0.1.1`). */
 const LOOPBACK_IPV4_PREFIXES = ["127.", "::ffff:127."];
@@ -47,19 +64,41 @@ const HTTP_ACCEPTED = 202;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+/** A member call that arrived on no TCP address: its tools would have no origin to read from. */
+const HTTP_MISDIRECTED = 421;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const MS_PER_SECOND = 1000;
+const MEMBER_KEY_SEPARATOR = "\u0000";
 const JSON_RPC_PARSE_ERROR = -32700;
 
+type LocalSession = Extract<McpSession, { access: unknown }>;
+
 interface ServedSession {
-  session: McpSession;
+  session: LocalSession;
   token: Buffer;
 }
 
 let served: ServedSession | undefined;
+let warnedBackendUrl: string | undefined;
 
-export function serveMcpSession(session: McpSession): string {
+const memberCalls = new CallLimiter({
+  burst: MEMBER_CALL_BURST,
+  perSecond: MEMBER_CALLS_PER_SECOND,
+  maxKeys: MEMBER_CALL_KEYS,
+});
+
+export function serveMcpSession(session: LocalSession): string {
   const token = randomBytes(TOKEN_BYTES).toString("hex");
   served = { session, token: Buffer.from(token) };
   return token;
+}
+
+/**
+ * Stops serving the local process's session: its token is refused from now
+ * on, while member tokens keep being served.
+ */
+export function stopServingMcpSession(): void {
+  served = undefined;
 }
 
 function isDirectLocalCall(request: IncomingMessage): boolean {
@@ -73,10 +112,122 @@ function isDirectLocalCall(request: IncomingMessage): boolean {
   );
 }
 
-function holdsToken(authorization: string | undefined, token: Buffer): boolean {
-  if (authorization?.startsWith(BEARER_PREFIX) !== true) return false;
-  const presented = Buffer.from(authorization.slice(BEARER_PREFIX.length));
+function bearerOf(authorization: string | undefined): string | undefined {
+  return authorization?.match(BEARER_SCHEME)?.[1];
+}
+
+function holdsToken(bearer: string | undefined, token: Buffer): boolean {
+  if (bearer === undefined) return false;
+  const presented = Buffer.from(bearer);
   return presented.length === token.length && timingSafeEqual(presented, token);
+}
+
+function warnIgnoredBackendUrl(backendUrl: string): void {
+  if (warnedBackendUrl === backendUrl) return;
+  warnedBackendUrl = backendUrl;
+  Logging.Warn(
+    `[DMS] mcp.backendUrl (${backendUrl}) is not on this machine, so the MCP data tools ignore it and call the DMS on the address each member call arrives on: they send a member's credential only to this machine. Set it to a loopback URL, or remove it.`,
+  );
+}
+
+function configuredBackendOrigin(): string | undefined {
+  const backendUrl = getConfig().mcp?.backendUrl;
+  if (backendUrl === undefined) return undefined;
+  if (isLoopbackUrl(backendUrl)) return new URL(backendUrl).origin;
+  warnIgnoredBackendUrl(backendUrl);
+  return undefined;
+}
+
+/**
+ * The origin of the backend a member's tools call the DMS's routes on, and the
+ * only one the member's credential is sent to: `mcp.backendUrl` when it is set
+ * on this machine, else the address of the socket that received the request,
+ * with one warning per value that names a `mcp.backendUrl` it ignores. None
+ * for a request that arrived on no TCP address, such as a unix socket,
+ * without `mcp.backendUrl`.
+ */
+export function receivingOrigin(request: IncomingMessage): string | undefined {
+  const configured = configuredBackendOrigin();
+  if (configured !== undefined) return configured;
+  const { localAddress, localPort } = request.socket;
+  if (localAddress === undefined || localPort === undefined) return undefined;
+  const protocol =
+    "encrypted" in request.socket && request.socket.encrypted === true
+      ? "https"
+      : "http";
+  const address = localAddress.replace(IPV4_MAPPED_PREFIX, "");
+  const host = address.includes(":") ? `[${address}]` : address;
+  return `${protocol}://${host}:${localPort}`;
+}
+
+/**
+ * The member a token names, a 401 for a token that does not hold, or the 503
+ * the database answers when it cannot be read to verify it.
+ */
+async function memberOf(
+  token: string,
+  origin: string,
+): Promise<McpMember | HTTPResult> {
+  try {
+    const principal = await memberTokenAuthenticator.authenticate(token);
+    return { ...principal, origin };
+  } catch (error: unknown) {
+    if (error instanceof DatabaseUnavailable) return error;
+    return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
+  }
+}
+
+/**
+ * A 429 for a member past their call budget, with when to call again; none
+ * for a call within it.
+ */
+function throttled(member: McpMember): HTTPResult | undefined {
+  const key = [String(member.user._id), member.tenantId].join(
+    MEMBER_KEY_SEPARATOR,
+  );
+  const waitMs = memberCalls.take(key, Date.now());
+  if (waitMs === 0) return undefined;
+  const retryAfterSeconds = Math.ceil(waitMs / MS_PER_SECOND);
+  const refusal = new HTTPResult(HTTP_TOO_MANY_REQUESTS, {
+    error: "rate_limited",
+    retryAfterSeconds,
+  });
+  refusal.addHeader("Retry-After", String(retryAfterSeconds));
+  return refusal;
+}
+
+/**
+ * The session a request runs as: a member's, from a member token, from any
+ * address and whether or not the builder MCP is served, within their call
+ * budget; else the local process's, from its token, on a direct loopback call
+ * only.
+ */
+async function sessionOf(
+  request: IncomingMessage,
+  authorization: string | undefined,
+  requestedAccess: string | undefined,
+): Promise<McpSession | HTTPResult> {
+  const bearer = bearerOf(authorization);
+  if (bearer !== undefined && memberTokenAuthenticator.recognizes(bearer)) {
+    const origin = receivingOrigin(request);
+    if (origin === undefined) {
+      return new HTTPResult(HTTP_MISDIRECTED, { error: "no_tcp_origin" });
+    }
+    const member = await memberOf(bearer, origin);
+    if (IsHTTPResult(member)) return member;
+    return throttled(member) ?? { member, tools: DATA_TOOLS };
+  }
+  if (!isDirectLocalCall(request)) {
+    return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
+  }
+  const current = served;
+  if (current === undefined || !holdsToken(bearer, current.token)) {
+    return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
+  }
+  return {
+    ...current.session,
+    access: narrowedAccess(current.session.access, requestedAccess),
+  };
 }
 
 function parseMessage(body: Buffer): JsonValue | undefined {
@@ -103,22 +254,18 @@ export class McpController extends Controller(CONTROLLER_LOCATION) {
     @Parameter(MCP_CLIENT_ACCESS_HEADER, "header")
     requestedAccess: string | undefined,
   ): Promise<HTTPResult> {
-    if (!isDirectLocalCall(ctx.rawRequest)) {
-      return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
-    }
-    const current = served;
-    if (current === undefined || !holdsToken(authorization, current.token)) {
-      return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
-    }
+    const session = await sessionOf(
+      ctx.rawRequest,
+      authorization,
+      requestedAccess,
+    );
+    if (IsHTTPResult(session)) return session;
     const message = parseMessage(await ReadBody(ctx, MAX_BODY_BYTES));
     if (message === undefined) {
       return new HTTPResult(HTTP_BAD_REQUEST, PARSE_ERROR);
     }
     const answer = await answerMcpMessage(
-      {
-        ...current.session,
-        access: narrowedAccess(current.session.access, requestedAccess),
-      },
+      session,
       message,
       sessionId,
       McpClientSchema.safeParse(client).data,

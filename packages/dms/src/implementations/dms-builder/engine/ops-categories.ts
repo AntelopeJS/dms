@@ -23,7 +23,11 @@ import {
 import { slugError } from "./ops-blocks";
 import { indentationText, resolveProjectRoot } from "./project";
 import { resourceRefResolver } from "./resource-index";
-import { type CategoryRecord, DMS_PAGE_MODULE } from "./scan";
+import {
+  type CategoryRecord,
+  DMS_PAGE_MODULE,
+  isTopLevelSection,
+} from "./scan";
 import {
   findCategoryRecord,
   listCategoryRecords,
@@ -41,6 +45,7 @@ import { applyPatch, optionsPatch, pruningOrphans } from "./options-patch";
 import {
   commit,
   duplicate,
+  invalidConfig,
   moduleError,
   invalidValue,
   notFound,
@@ -98,6 +103,11 @@ export function createCategory(
   if (invalid) {
     return invalid;
   }
+  if (input.placement !== undefined && !input.section) {
+    return invalidConfig<{ ref: CategoryRef }>(
+      `placement "${input.placement}" pins a sidebar section: pass section: true, or leave placement out`,
+    );
+  }
   const placed = placementOf(input);
   if ("ok" in placed) {
     return placed;
@@ -148,6 +158,27 @@ function openCategoryDeclaration(category: CategoryRecord) {
   return { sourceFile, decl };
 }
 
+/**
+ * The refusal of a patch that pins the category `ref` in the footer while it
+ * is not a top-level section once patched. `written` is what the patch
+ * changes from what the file reads, so echoing a listing back is never
+ * refused; a patch that turns the section into a category is refused for
+ * any footer it asks for, since the switch drops it.
+ */
+function placementRefusal(
+  patch: Partial<EditableCategoryMeta>,
+  written: Partial<EditableCategoryMeta>,
+  pinnable: boolean,
+  ref: string,
+): OpResult<{ ref: CategoryRef }> | undefined {
+  const asked = patch.section === false ? patch.placement : written.placement;
+  return asked === "footer" && !pinnable
+    ? invalidConfig<{ ref: CategoryRef }>(
+        `placement "footer" pins a section at the top of the sidebar, and "${ref}" is not one: pass section: true with it, or leave placement out`,
+      )
+    : undefined;
+}
+
 export function configureCategory(
   ref: string,
   patch: Partial<EditableCategoryMeta>,
@@ -176,6 +207,16 @@ export function configureCategory(
   if ("ok" in target) {
     return target;
   }
+  const written = optionsPatch(optionsArg, scalar, category.id);
+  const misplaced = placementRefusal(
+    patch,
+    written,
+    switched ?? isTopLevelSection(category),
+    ref,
+  );
+  if (misplaced) {
+    return misplaced;
+  }
   const transaction = new Transaction(opened.sourceFile.getProject());
   transaction.track(opened.sourceFile);
   const { ctx, imports } = createImportCollector({
@@ -183,12 +224,7 @@ export function configureCategory(
   });
   try {
     pruningOrphans(opened.sourceFile, () => {
-      applyPatch(
-        optionsArg,
-        optionsPatch(optionsArg, scalar, category.id),
-        false,
-        ctx,
-      );
+      applyPatch(optionsArg, written, false, ctx);
       if (switched !== undefined) {
         switchSection(
           { sourceFile: opened.sourceFile, call, options: optionsArg },

@@ -142,3 +142,48 @@ it("resizes the table's actions column once the rows arrive", async () => {
     emptyWidth,
   );
 });
+
+function iconsColumnSize(actions: typeof rowActions): number | undefined {
+  const { columns } = useTableColumns<Row>({
+    data: computed(() => [{ _id: "1" }]),
+    columns: [{ accessorKey: "email", header: "Email" }],
+    rowIdKey: "_id",
+    rowActions: actions,
+    emits: () => undefined,
+    ui: computed(() => TABLE_STYLE_SLOTS),
+  });
+  return columns.value.find((column) => column.id === "actions")?.size;
+}
+
+const ICONS_ONLY: typeof rowActions = {
+  ...rowActions,
+  details: true,
+  edit: true,
+  custom: [],
+};
+
+it("reserves the ⋯ button's room only when a row has a menu (fails when a details and edit table, whose actions are both icons, still reserves it)", () => {
+  const icons = defined(iconsColumnSize(ICONS_ONLY));
+  const withMenu = defined(iconsColumnSize({ ...ICONS_ONLY, delete: true }));
+  const menuOnly = defined(
+    iconsColumnSize({
+      ...ICONS_ONLY,
+      details: false,
+      edit: false,
+      delete: true,
+    }),
+  );
+
+  expect(withMenu).toBeGreaterThan(icons);
+  expect(menuOnly).toBe(55);
+});
+
+it("keeps the ⋯ button's room for a built-in action an author moved to the menu with isVisible false (fails when the room follows only the action's key)", () => {
+  const menuEdit = iconsColumnSize({
+    ...ICONS_ONLY,
+    details: false,
+    edit: { isEnabled: true, isVisible: false },
+  });
+
+  expect(menuEdit).toBe(55);
+});
