@@ -65,6 +65,7 @@ export const DMS_ATOMS = {
   copyButton: { components: ["DmsCopyButton"], root: "base" },
   dropZone: { components: ["DmsDropZone"], root: "root" },
   formSectionNav: { components: ["DmsFormSectionNav"], root: "root" },
+  gridTable: { components: ["DmsGridTable"], root: "root" },
   layoutFooter: { components: ["DmsLayoutFooter"], root: "root" },
   listRow: { components: ["DmsListRow"], root: "root" },
   liveToggle: { components: ["DmsLiveToggleBlock"], root: "root" },

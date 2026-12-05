@@ -120,6 +120,7 @@ export const ATOM_CONTROLS = {
   rowButton: { component: "DmsRowButton", controls: ["button"] },
   dropZone: { component: "DmsDropZone", controls: ["label", "input:file"] },
   radioRow: { component: "DmsRadioRow", controls: ["label", "input:radio"] },
+  gridTable: { component: "DmsGridTable", controls: ["table"] },
 };
 
 /** @type {Readonly<Record<string, string>>} */
