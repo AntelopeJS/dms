@@ -468,9 +468,9 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas__delete-button:hover {
-  border-color: var(--color-error, #ef4444);
+  border-color: var(--ui-error);
   background: var(--ui-bg-elevated);
-  color: var(--color-error, #ef4444);
+  color: var(--ui-error);
 }
 
 .dms-flow-canvas__delete-button:focus-visible {
