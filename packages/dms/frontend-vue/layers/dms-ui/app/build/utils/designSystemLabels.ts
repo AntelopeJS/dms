@@ -32,6 +32,8 @@ function described(change: DesignChange): string {
         : `Set the ${change.key} of ${change.atom} ${change.scope} to ${change.value}`;
     case "atoms":
       return change.changes.map(described).join("; ");
+    case "start":
+      return `Start the design system from ${change.start}`;
   }
 }
 

@@ -2,7 +2,10 @@ import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
-import { previewDesign } from "../../../implementations/dms-builder/engine/design-preview";
+import {
+  previewDesign,
+  previewDocument,
+} from "../../../implementations/dms-builder/engine/design-preview";
 import { type DesignOperations, MOCKUP_DESIGN_API } from "../../../mockup";
 import {
   createDesignFixture,
@@ -16,6 +19,7 @@ const ENGINE: DesignOperations = {
   update: UpdateDesign,
   preview: previewDesign,
   usages: projectCodeUsages,
+  compile: previewDocument,
 };
 
 const settings = z.record(z.string(), z.record(z.string(), z.string()));

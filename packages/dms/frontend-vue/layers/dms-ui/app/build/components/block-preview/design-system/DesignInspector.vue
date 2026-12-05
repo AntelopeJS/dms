@@ -30,13 +30,16 @@ import DesignLogo from "./DesignLogo.vue";
 import DesignRadiusDensity from "./DesignRadiusDensity.vue";
 import DesignRoleRow from "./DesignRoleRow.vue";
 import DesignSeedField from "./DesignSeedField.vue";
+import DesignStartList from "./start/DesignStartList.vue";
+import type { DesignStart } from "../../../utils/designImport";
 
 /**
  * The Design system inspector, at two levels. Simple opens on the logo, then
  * the canvas's scheme, the seed colour, the roles, the neutral, the fonts,
  * radius and density, and the brand vision; Advanced lists every public
  * variable. Each change is written to `design/` at once: there is no Save.
- * The footer says what was written last, or why a write failed.
+ * The header offers the starting points. The footer says what was written
+ * last, or why a write failed.
  */
 const props = defineProps<{
   design: DesignSystem;
@@ -46,6 +49,8 @@ const props = defineProps<{
   canvasValues: DesignValues | undefined;
 }>();
 const scheme = defineModel<DesignScheme>("scheme", { required: true });
+const emit = defineEmits<{ start: [start: DesignStart] }>();
+const isStartsOpen = ref(false);
 const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
@@ -103,6 +108,11 @@ const schemes = computed(() =>
   })),
 );
 
+function pickStart(start: DesignStart): void {
+  isStartsOpen.value = false;
+  emit("start", start);
+}
+
 function apply(change: DesignChange): void {
   void props.design.apply(change);
 }
@@ -139,6 +149,28 @@ function commitVision(): void {
           class="font-mono"
           label="design/"
         />
+        <UPopover
+          v-model:open="isStartsOpen"
+          :content="{ side: 'bottom', align: 'end', 'data-dms-chrome': '' }"
+        >
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-ph-swap"
+            :disabled="isLocked"
+            :aria-label="t(`${K}.starts_title`)"
+            data-dms-design-starts-open
+          />
+          <template #content>
+            <div class="w-80 p-1.5">
+              <p class="text-muted px-2 pt-1 pb-1.5 text-xs font-medium">
+                {{ t(`${K}.starts_title`) }}
+              </p>
+              <DesignStartList @pick="pickStart" />
+            </div>
+          </template>
+        </UPopover>
       </div>
       <DmsSegmentedControl
         v-model="levelModel"

@@ -76,7 +76,8 @@ export type DesignChange =
   | { kind: "vision"; text: string | null }
   | AtomChange
   | AtomsChange
-  | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null };
+  | { kind: "logo"; mode: DesignScheme; upload: DesignUpload | null }
+  | { kind: "start"; start: string; patch: DesignPatch };
 
 const rem = (value: number): DesignJsonObject => ({
   $type: "dimension",
@@ -198,6 +199,18 @@ function seedTokens(palette: DesignPaletteTokens): DesignJsonObject {
   );
 }
 
+function radiusPatch(choice: RadiusChoice): DesignPatch {
+  const radius = RADII[choice];
+  return {
+    tokens: {
+      base: tokensAt([
+        ["ui.radius", radius ? rem(radius.ui) : null],
+        ["dms.radius-card", radius ? rem(radius.card) : null],
+      ]),
+    },
+  };
+}
+
 /** The merge patches that make `change`. */
 export function patchOf(change: DesignChange): DesignPatch {
   switch (change.kind) {
@@ -241,17 +254,8 @@ export function patchOf(change: DesignChange): DesignPatch {
           ),
         },
       };
-    case "radius": {
-      const radius = RADII[change.choice];
-      return {
-        tokens: {
-          base: tokensAt([
-            ["ui.radius", radius ? rem(radius.ui) : null],
-            ["dms.radius-card", radius ? rem(radius.card) : null],
-          ]),
-        },
-      };
-    }
+    case "radius":
+      return radiusPatch(change.choice);
     case "density": {
       const spacing = DENSITIES[change.choice];
       return {
@@ -271,6 +275,8 @@ export function patchOf(change: DesignChange): DesignPatch {
       };
     case "vision":
       return { vision: change.text };
+    case "start":
+      return change.patch;
     case "logo":
       return change.upload
         ? { uploads: [change.upload] }

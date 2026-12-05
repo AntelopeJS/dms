@@ -497,10 +497,10 @@ describe("tooltips with the keys", () => {
 
   it("gives every button of the top bar and the canvas toolbar a tooltip, with no badge where it has no shortcut", () => {
     const buttons = [
-      ...viewer.host.querySelectorAll(
-        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu]), [data-dms-canvas-toolbar] button:not([role="radio"], [data-dms-design-open])',
+      ...viewer.host.querySelectorAll<HTMLElement>(
+        '[data-dms-mockup-topbar] button:not([data-menu-item], [role="radio"], [data-dms-mockup-title-menu]), [data-dms-canvas-toolbar] button',
       ),
-    ];
+    ].filter((button) => !button.closest("[data-dms-design-chip-panel]"));
     expect(buttons.length).toBeGreaterThanOrEqual(5);
     for (const button of buttons) {
       expect(button.closest("[data-tooltip]"), button.outerHTML).not.toBeNull();

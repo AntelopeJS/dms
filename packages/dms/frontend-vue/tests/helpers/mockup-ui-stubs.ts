@@ -19,8 +19,9 @@ UAlert.props = ["title"];
 const UTextarea: FunctionalComponent<
   { modelValue?: string },
   ["update:modelValue"]
-> = (props, { emit }) =>
+> = (props, { emit, attrs }) =>
   h("textarea", {
+    ...attrs,
     value: props.modelValue,
     onInput: (event: Event) => {
       if (event.target instanceof HTMLTextAreaElement) {
