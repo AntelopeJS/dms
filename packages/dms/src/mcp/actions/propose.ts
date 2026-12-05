@@ -65,14 +65,6 @@ async function findAction(
   return { action, title };
 }
 
-function isOpen(proposal: McpActionProposal, now: Date): boolean {
-  return (
-    proposal.usedAt === undefined &&
-    proposal.answer === undefined &&
-    proposal.expiresAt > now
-  );
-}
-
 async function store(
   member: McpMember,
   drafted: Drafted,
@@ -83,12 +75,9 @@ async function store(
   const model = GetModel(McpActionProposalModel, member.tenantId);
   const rateKey = rateKeyOf(member);
   const userId = String(member.user._id);
-  const open = (await model.ofRateKey(rateKey)).find(
-    (proposal) =>
-      proposal.userId === userId &&
-      proposal.actionId === drafted.action.id &&
-      proposal.canonicalInput === canonicalInput &&
-      isOpen(proposal, now),
+  const open = await model.findOpen(
+    { rateKey, userId, actionId: drafted.action.id, canonicalInput },
+    now,
   );
   if (open !== undefined) return open.preview;
   const id = randomBytes(PROPOSAL_ID_BYTES).toString("hex");

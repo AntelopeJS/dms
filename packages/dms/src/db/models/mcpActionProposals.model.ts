@@ -2,6 +2,17 @@ import { randomUUID } from "node:crypto";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { McpActionProposal, mcpActionProposalsTableName } from "../tables";
 
+const EXPIRES_AT_INDEX = "expiresAt";
+const EPOCH = new Date(0);
+
+/** What a reused proposal must match: its member, action and canonical input. */
+export interface OpenProposalKey {
+  rateKey: string;
+  userId: string;
+  actionId: string;
+  canonicalInput: string;
+}
+
 /** A tenant's agent action proposals: open it with `GetModel(McpActionProposalModel, tenantId)`. */
 export class McpActionProposalModel extends BasicDataModel(
   McpActionProposal,
@@ -22,12 +33,34 @@ export class McpActionProposalModel extends BasicDataModel(
     return row;
   }
 
-  /** The proposals of one rate key: what its open and used proposals are read from. */
-  async ofRateKey(rateKey: string): Promise<McpActionProposal[]> {
-    const rows = await this.table.getAll(rateKey, "rateKey").run();
-    return rows
+  /** The proposal of `key` still open at `now`, neither answered, used nor expired, if one is. */
+  async findOpen(
+    key: OpenProposalKey,
+    now: Date,
+  ): Promise<McpActionProposal | undefined> {
+    const rows = await this.table
+      .getAll(key.rateKey, "rateKey")
+      .filter((row) =>
+        row
+          .key("userId")
+          .eq(key.userId)
+          .and(row.key("actionId").eq(key.actionId))
+          .and(row.key("canonicalInput").eq(key.canonicalInput))
+          .and(row.key("expiresAt").gt(now))
+          .and(row.key("usedAt").default(null).eq(null))
+          .and(row.key("answer").default(null).eq(null)),
+      )
+      .slice(0, 1)
+      .run();
+    const [row] = rows
       .map((stored) => McpActionProposalModel.fromDatabase(stored))
       .filter((stored) => stored !== undefined);
+    return row;
+  }
+
+  /** Deletes the proposals that expired before `threshold`. */
+  async deleteExpiredBefore(threshold: Date): Promise<void> {
+    await this.table.between(EXPIRES_AT_INDEX, EPOCH, threshold).delete().run();
   }
 
   /** How many proposals of the rate key sent their requests since `since`; one answered without running is not counted. */

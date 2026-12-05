@@ -25,7 +25,8 @@ export interface McpProposalRequest {
  * A dashboard action an agent proposed for a member: single use, bound to the
  * member, the token's rate key and the canonical input, and expired after ten
  * minutes. Every state change goes through `revision`, so two backend
- * instances cannot both answer or run it.
+ * instances cannot both answer or run it. The nightly purge deletes it a day
+ * after it expired.
  */
 @RegisterTable(mcpActionProposalsTableName, TENANT_SCHEMA_NAME)
 export class McpActionProposal extends Table {
@@ -62,7 +63,9 @@ export class McpActionProposal extends Table {
 
   @Field("date") declare createdAt: Date;
 
-  @Field("date") declare expiresAt: Date;
+  @Index()
+  @Field("date")
+  declare expiresAt: Date;
 
   @Index()
   @Field("string")

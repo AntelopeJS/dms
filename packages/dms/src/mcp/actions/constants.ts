@@ -15,6 +15,8 @@ export const EXECUTES_PER_WINDOW = 30;
 export const MAX_PROPOSAL_ROWS = 20;
 export const NAMED_ROWS = 3;
 export const ANSWER_POLL_MS = 500;
+/** How long a proposal is kept past its expiry, so its undo can still be proposed, before the nightly purge deletes it. */
+export const PROPOSAL_UNDO_WINDOW_MS = 24 * 60 * MILLISECONDS_PER_MINUTE;
 /** How far a row that `get` does not answer is looked for in the list: ten pages. */
 export const LIST_SCAN_ROWS = 1000;
 
