@@ -31,11 +31,12 @@ export const DATA_PAGE_SIZE = 100;
 export const DATA_PAGE_CONCURRENCY = 8;
 
 /**
- * The most rows one data_read_rows call gathers by paging. Past it the
- * answer says it is partial rather than guessing the rest.
+ * The most rows one data_read_rows call answers. It shows rows the member
+ * asked to see, and every row it answers reaches the AI provider: past it the
+ * answer says it is partial, and aggregates go through data_load and
+ * data_compute, which keep the rows in the DMS.
  */
-export const DATA_ROW_CAP = 200;
-export const DATA_DEFAULT_LIMIT = 20;
+export const DATA_ROW_CAP = 20;
 
 /** The most rows one MCP session's datasets hold together. */
 export const DATASET_SESSION_ROW_CAP = 50_000;
@@ -52,8 +53,6 @@ export const DATASET_PROCESS_BYTE_BUDGET = 256 * 1024 * 1024;
 export const DATASET_SESSION_IDLE_MS = 30 * 60 * 1000;
 /** The MCP sessions whose datasets the process keeps apart before it forgets the oldest. */
 export const DATASET_SESSION_LIMIT = 10_000;
-/** The rows of a loaded dataset data_load shows the model. */
-export const DATASET_SAMPLE_ROWS = 3;
 export const DATASET_NAME_PATTERN = /^[a-z][A-Za-z0-9_]{0,63}$/;
 /**
  * What a dataset may not be called besides a global or an `Object.prototype`
