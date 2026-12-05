@@ -29,6 +29,7 @@ function design(overrides: Partial<DmsDesign> = {}): DmsDesign {
     uiColors: DMS_ROLES,
     inputRoles: { assistant: "secondary" },
     brand: {},
+    preview: false,
     ...overrides,
   };
 }
