@@ -66,9 +66,16 @@ const ui = computed(() =>
   radioRow({ checked: checked.value, disabled: props.disabled }),
 );
 
+/**
+ * Cancels the native toggle and takes the pick in a later task, once the
+ * browser has restored the group of the cancelled click, so the radios change
+ * only when the model does.
+ */
 function pick(event: MouseEvent) {
   event.preventDefault();
-  model.value = props.value;
+  setTimeout(() => {
+    model.value = props.value;
+  });
 }
 </script>
 
