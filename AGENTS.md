@@ -70,6 +70,8 @@ The docs tsconfig in `packages/interface-dms/docs` maps `@antelopejs/interface-d
 
 A change to a colour, a font, a radius, a spacing or a shadow goes through `design/` or the `design_*` tools, with or without a mockup. Never make it through classes, `app.config.ts` or a stylesheet.
 
+`@antelopejs/dms-eslint-plugin` lints the Vue layer and the playground: classes, `style` and `:style`, `<style>` blocks, `.css` files and script strings. When it reports a case, write the step, token, variable or atom its message names. A value with no token gets one in `packages/dms-design/dms-default/`, and a control with no atom gets a DMS atom that marks its raw element with a static `data-dms-atom` registered in the plugin's `ATOM_CONTROLS`. Never add a case to an `eslint-suppressions.json` and never write a lint directive for one: the commit hook runs `dms-design-lint --staged`, which fails on a case on any line you add or edit, and both suppressions files of this repository go to 0, then away. After a change to the DMS default's variables, run `pnpm --dir packages/dms/frontend-vue run design-variables`, or the layer's lint reports the drift.
+
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->
 

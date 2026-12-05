@@ -1,3 +1,5 @@
+export { DESIGN_VARIABLES } from "./design-variables.mjs";
+
 /**
  * @typedef {readonly [name: string, value: number]} Step
  */
@@ -7,6 +9,9 @@ const REM = 16;
 const UI_RADIUS = (0.5 * REM) / 1.5;
 
 export const REM_PX = REM;
+
+/** The px of one spacing step, which Tailwind v4 scales by any multiple of 0.25. */
+export const SPACING_UNIT_PX = 4;
 
 /** @type {readonly Step[]} */
 export const TEXT_STEPS_BY_USE = [
@@ -103,6 +108,20 @@ export const INPUT_ATOMS = {
   submit: "UButton",
 };
 
+/**
+ * The DMS atoms whose implementation needs a raw control, by atom key. The
+ * raw element marks itself with a static `data-dms-atom="<key>"`, and
+ * `no-raw-control` accepts it when the atom registers that control: `button`,
+ * `label` or `input:<type>`.
+ *
+ * @type {Readonly<Record<string, { component: string, controls: readonly string[] }>>}
+ */
+export const ATOM_CONTROLS = {
+  rowButton: { component: "DmsRowButton", controls: ["button"] },
+  dropZone: { component: "DmsDropZone", controls: ["label", "input:file"] },
+  radioRow: { component: "DmsRadioRow", controls: ["label", "input:radio"] },
+};
+
 /** @type {Readonly<Record<string, string>>} */
 export const ROLE_OF_PALETTE = {
   dms: "primary",
@@ -158,6 +177,10 @@ export const SHADOW_STEPS = {
     "shadow-sm",
     "shadow-md",
     "shadow-lg",
+    "shadow-halo",
+    "shadow-glow",
+    "shadow-edge",
+    "shadow-edge-end",
     "shadow-(--dms-shadow-card)",
     "shadow-(--dms-shadow-pop)",
   ],
@@ -176,3 +199,160 @@ export const SHADOW_STEPS = {
     "text-shadow-lg",
   ],
 };
+
+/**
+ * The CSS Color 4 named colours, in lower case. `transparent`, `currentcolor`
+ * and the CSS-wide keywords are not colours to hard-code, so they are absent.
+ *
+ * @type {readonly string[]}
+ */
+export const NAMED_COLOURS = [
+  "aliceblue",
+  "antiquewhite",
+  "aqua",
+  "aquamarine",
+  "azure",
+  "beige",
+  "bisque",
+  "black",
+  "blanchedalmond",
+  "blue",
+  "blueviolet",
+  "brown",
+  "burlywood",
+  "cadetblue",
+  "chartreuse",
+  "chocolate",
+  "coral",
+  "cornflowerblue",
+  "cornsilk",
+  "crimson",
+  "cyan",
+  "darkblue",
+  "darkcyan",
+  "darkgoldenrod",
+  "darkgray",
+  "darkgreen",
+  "darkgrey",
+  "darkkhaki",
+  "darkmagenta",
+  "darkolivegreen",
+  "darkorange",
+  "darkorchid",
+  "darkred",
+  "darksalmon",
+  "darkseagreen",
+  "darkslateblue",
+  "darkslategray",
+  "darkslategrey",
+  "darkturquoise",
+  "darkviolet",
+  "deeppink",
+  "deepskyblue",
+  "dimgray",
+  "dimgrey",
+  "dodgerblue",
+  "firebrick",
+  "floralwhite",
+  "forestgreen",
+  "fuchsia",
+  "gainsboro",
+  "ghostwhite",
+  "gold",
+  "goldenrod",
+  "gray",
+  "green",
+  "greenyellow",
+  "grey",
+  "honeydew",
+  "hotpink",
+  "indianred",
+  "indigo",
+  "ivory",
+  "khaki",
+  "lavender",
+  "lavenderblush",
+  "lawngreen",
+  "lemonchiffon",
+  "lightblue",
+  "lightcoral",
+  "lightcyan",
+  "lightgoldenrodyellow",
+  "lightgray",
+  "lightgreen",
+  "lightgrey",
+  "lightpink",
+  "lightsalmon",
+  "lightseagreen",
+  "lightskyblue",
+  "lightslategray",
+  "lightslategrey",
+  "lightsteelblue",
+  "lightyellow",
+  "lime",
+  "limegreen",
+  "linen",
+  "magenta",
+  "maroon",
+  "mediumaquamarine",
+  "mediumblue",
+  "mediumorchid",
+  "mediumpurple",
+  "mediumseagreen",
+  "mediumslateblue",
+  "mediumspringgreen",
+  "mediumturquoise",
+  "mediumvioletred",
+  "midnightblue",
+  "mintcream",
+  "mistyrose",
+  "moccasin",
+  "navajowhite",
+  "navy",
+  "oldlace",
+  "olive",
+  "olivedrab",
+  "orange",
+  "orangered",
+  "orchid",
+  "palegoldenrod",
+  "palegreen",
+  "paleturquoise",
+  "palevioletred",
+  "papayawhip",
+  "peachpuff",
+  "peru",
+  "pink",
+  "plum",
+  "powderblue",
+  "purple",
+  "rebeccapurple",
+  "red",
+  "rosybrown",
+  "royalblue",
+  "saddlebrown",
+  "salmon",
+  "sandybrown",
+  "seagreen",
+  "seashell",
+  "sienna",
+  "silver",
+  "skyblue",
+  "slateblue",
+  "slategray",
+  "slategrey",
+  "snow",
+  "springgreen",
+  "steelblue",
+  "tan",
+  "teal",
+  "thistle",
+  "tomato",
+  "turquoise",
+  "violet",
+  "wheat",
+  "white",
+  "whitesmoke",
+  "yellow",
+  "yellowgreen",
+];

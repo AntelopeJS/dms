@@ -3,6 +3,8 @@ export type Step = readonly [name: string, value: number];
 
 /** The px of one rem at the default interface density. */
 export declare const REM_PX: number;
+/** The px of one spacing step; Tailwind v4 scales it by any multiple of 0.25. */
+export declare const SPACING_UNIT_PX: number;
 /** The text steps, most used first, which breaks ties between two steps. */
 export declare const TEXT_STEPS_BY_USE: readonly Step[];
 /** A text size under this many px follows its box and has no step. */
@@ -21,6 +23,13 @@ export declare const FULL_RADIUS: number;
 export declare const CONTROL_ATOMS: Readonly<Record<string, string>>;
 /** The atom that replaces each `<input>` type. */
 export declare const INPUT_ATOMS: Readonly<Record<string, string>>;
+/** A DMS atom whose implementation needs a raw control: its component, and the controls (`button`, `label`, `input:<type>`) it marks with `data-dms-atom`. */
+export interface AtomControls {
+  component: string;
+  controls: readonly string[];
+}
+/** The DMS atoms whose implementation needs a raw control, by atom key. */
+export declare const ATOM_CONTROLS: Readonly<Record<string, AtomControls>>;
 /** The theme role each Tailwind palette's shades become. */
 export declare const ROLE_OF_PALETTE: Readonly<Record<string, string>>;
 /** The theme tokens of each colour utility. */
@@ -31,3 +40,7 @@ export declare const WHITE_AND_BLACK_TOKENS: Readonly<
 >;
 /** The shadow classes each shadow utility accepts. */
 export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;
+/** The CSS Color 4 named colours in lower case; `transparent`, `currentcolor` and the CSS-wide keywords are not colours to hard-code. */
+export declare const NAMED_COLOURS: readonly string[];
+/** The CSS variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-*` prefix; a trailing `*` matches a prefix. */
+export declare const DESIGN_VARIABLES: readonly string[];

@@ -20,7 +20,7 @@ const VUE_OPTIONS = {
 const linter = new Linter({ configType: "flat" });
 const LINT_CONFIG = [
   { files: ["**/*.vue"], languageOptions: VUE_OPTIONS },
-  dms.configs.recommended,
+  ...dms.configs.recommended,
 ];
 
 /**
@@ -74,7 +74,7 @@ try {
   });
   const SOURCE = [
     "<template>",
-    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100">',
+    '  <div class="text-[13px] font-[650] rounded-[10px] shadow-[0_0_12px_red] bg-gray-100 p-[7px] w-(--brand)">',
     "    <button>Save</button>",
     "  </div>",
     "</template>",
@@ -97,10 +97,12 @@ try {
     [
       "dms/no-hard-colour",
       "dms/no-off-scale-radius",
+      "dms/no-off-scale-spacing",
       "dms/no-off-scale-text",
       "dms/no-off-scale-typography",
       "dms/no-raw-control",
       "dms/no-raw-shadow",
+      "dms/no-unknown-variable",
     ],
     "appended to antelopeNuxtConfig, the preset runs every design-system rule on a layer's component",
   );
@@ -108,6 +110,50 @@ try {
     await designRules("tests/Card.vue"),
     [],
     "the preset leaves test files alone",
+  );
+  /** @param {string} file @param {string} source @returns {Promise<string[]>} Every rule, and every fatal error, the whole config reports on `file`. */
+  const everyRule = async (file, source) => {
+    const [result] = await eslint.lintText(source, {
+      filePath: join(root, file),
+    });
+    assert.deepEqual(
+      result.messages.filter((message) => message.fatal),
+      [],
+      `${file} must lint without a fatal error`,
+    );
+    return [
+      ...new Set(result.messages.map((message) => message.ruleId ?? "(none)")),
+    ].sort((left, right) => left.localeCompare(right));
+  };
+  assert.deepEqual(
+    await everyRule(
+      "app/assets/css/main.css",
+      ".a { color: #fff; padding: 7px; font-size: 13px; border-radius: 10px; font-weight: 650; box-shadow: 0 1px #000 }\n",
+    ),
+    [
+      "dms/no-hard-colour",
+      "dms/no-off-scale-radius",
+      "dms/no-off-scale-spacing",
+      "dms/no-off-scale-text",
+      "dms/no-off-scale-typography",
+      "dms/no-raw-shadow",
+    ],
+    "appended to antelopeNuxtConfig, the preset reads a stylesheet, and the JavaScript rules of the rest of the config neither crash nor report on it",
+  );
+  assert.deepEqual(
+    await everyRule(
+      "app/assets/css/clean.css",
+      ".a { color: var(--ui-primary) }\n",
+    ),
+    [],
+    "a stylesheet that reads the theme passes the whole config",
+  );
+  assert.deepEqual(
+    (await everyRule("tests/assets/main.css", ".a { color: #fff }\n")).filter(
+      (ruleId) => ruleId.startsWith("dms/"),
+    ),
+    [],
+    "the preset leaves the stylesheets of tests alone",
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

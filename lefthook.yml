@@ -11,3 +11,11 @@ pre-commit:
     antelopejs-lint:
       glob: "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}"
       run: pnpm exec antelopejs-lint-staged {staged_files}
+    design-lint-frontend-vue:
+      root: packages/dms/frontend-vue/
+      glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
+      run: ../node_modules/.bin/dms-design-lint --staged
+    design-lint-playground:
+      root: packages/dms/playground/frontend-vue/
+      glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
+      run: ../node_modules/.bin/dms-design-lint --staged --config ../checks/client-lint.config.mjs

@@ -4,6 +4,20 @@
       "count": 1
     }
   },
+  "app/components/FlowCanvasDemo.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-spacing": {
+      "count": 5
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
   "app/components/OrderLinesDetail.vue": {
     "dms/no-off-scale-text": {
       "count": 2
@@ -13,6 +27,9 @@
     }
   },
   "app/components/PrimitivesShowcase.vue": {
+    "dms/no-off-scale-spacing": {
+      "count": 2
+    },
     "dms/no-off-scale-text": {
       "count": 29
     },
@@ -22,6 +39,9 @@
   },
   "app/components/TaskCardsDisplay.vue": {
     "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-spacing": {
       "count": 2
     },
     "dms/no-off-scale-text": {
@@ -77,11 +97,19 @@
     }
   },
   "app/components/foundations/FoundationsLabels.vue": {
+    "dms/no-off-scale-spacing": {
+      "count": 1
+    },
     "dms/no-off-scale-text": {
       "count": 7
     },
     "dms/no-raw-control": {
       "count": 1
+    }
+  },
+  "app/components/foundations/FoundationsLists.vue": {
+    "dms/no-off-scale-spacing": {
+      "count": 6
     }
   },
   "app/components/foundations/FoundationsOverlays.vue": {
@@ -101,7 +129,13 @@
   },
   "app/components/welcome/PlaygroundEcosystem.vue": {
     "dms/no-hard-colour": {
-      "count": 6
+      "count": 10
+    },
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-spacing": {
+      "count": 1
     },
     "dms/no-off-scale-text": {
       "count": 4
@@ -110,6 +144,9 @@
       "count": 2
     },
     "dms/no-raw-control": {
+      "count": 1
+    },
+    "dms/no-raw-shadow": {
       "count": 1
     }
   },

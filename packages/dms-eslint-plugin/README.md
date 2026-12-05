@@ -1,6 +1,8 @@
 # `@antelopejs/dms-eslint-plugin`
 
-The design-system ESLint plugin of the AntelopeJS DMS. It reports what a frontend layer writes outside the design system: a raw HTML control an atom replaces, a hard colour, and a text size, weight, line height, letter spacing, radius or shadow off the scales. Each message names the atom, token or class to use instead.
+The design-system ESLint plugin of the AntelopeJS DMS. It reports what a frontend layer writes outside the design system: a raw HTML control an atom replaces, a hard colour, a CSS variable the design does not name, and a text size, weight, line height, letter spacing, radius, shadow or spacing off the scales. Each message names the atom, token, class or variable to use instead. A message never asks for a lint directive: a value with no token gets one in `design/`, and a control with no atom gets an atom.
+
+It reads the class attributes, the `style` attribute and every `:style` binding of a `.vue` template, the `<style>` blocks of plain CSS, every `.css` file, the `@apply` lines of both, and every string of a script. A class and a declaration are measured on the same scale: a class names a class (`p-1.75`) and a declaration names a variable (`calc(var(--spacing) * 1.75)`).
 
 It has no runtime dependency. A layer that only wants the lint installs this package, not `@antelopejs/dms`.
 
@@ -23,8 +25,43 @@ import dms from "@antelopejs/dms-eslint-plugin";
 export default antelopeNuxtConfig().append(dms.configs.recommended);
 ```
 
-The rules are `dms/no-raw-control`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius` and `dms/no-raw-shadow`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how to record a layer's existing debt in `eslint-suppressions.json`.
+`configs.recommended` is an array of two config objects, one for `.vue` and script files and one for `.css` files, which the plugin reads with its own `dms/css` language. `.append` takes the array. In a plain config, spread it: `...dms.configs.recommended`.
+
+The rules are `dms/no-raw-control`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius`, `dms/no-raw-shadow`, `dms/no-off-scale-spacing` and `dms/no-unknown-variable`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how a layer pays its existing debt down.
+
+## Variables
+
+`dms/no-unknown-variable` accepts a variable of the compiled DMS design, of Tailwind and of Nuxt UI, one that the file declares itself, and one that `settings.dms.variables` lists. A trailing `*` matches a prefix:
+
+```js [frontend-vue/eslint.config.mjs]
+export default antelopeNuxtConfig().append(dms.configs.recommended, {
+  settings: { dms: { variables: ["--vf-*", "--my-token"] } },
+});
+```
+
+## Commands
+
+The package ships two commands. Neither adds a dependency: `dms-design-lint` uses the `eslint` peer.
+
+`dms-no-suppressions [directory...]` prints the path of each `eslint-suppressions.json` under the directories, the working directory by default, and exits with 1. It skips `node_modules`, `.git`, `dist`, `.nuxt` and `.output`. It prints nothing and exits with 0 when it finds none, and exits with 2 on a directory it cannot read. A module that publishes calls it from its own script:
+
+```js
+import { checkNoSuppressions } from "@antelopejs/dms-eslint-plugin/no-suppressions";
+
+process.exitCode = checkNoSuppressions(["frontend-vue"]);
+```
+
+`dms-design-lint [--staged | --base <ref>] [--config <file>] [file...]` lints the files without the suppressions file and keeps the `dms/*` messages on the lines the change adds, so a case swapped into a file whose suppression count stays equal fails and untouched debt does not block a commit. `--staged` reads the staged files and their staged content, `--base <ref>` the files that differ from `<ref>`, and with neither every line of the given files counts. It prints each finding as `file:line:col rule message` and exits with 1 when it prints any, and with 2 on a bad invocation. Run it from the layer's folder, in the commit hook:
+
+```yaml [lefthook.yml]
+pre-commit:
+  commands:
+    design-lint:
+      root: frontend-vue/
+      glob: "*.{vue,js,mjs,cjs,ts,mts,cts,css}"
+      run: pnpm exec dms-design-lint --staged
+```
 
 ## The vocabulary
 
-`@antelopejs/dms-eslint-plugin/vocabulary` exports the scales and names the rules measure against: the text, weight, line height, letter spacing, radius and shadow steps, the atom of each raw control, and the theme role of each Tailwind palette. The lint of the DMS Vue layer compares the vocabulary with the theme roles and the `--ui-radius` of the layer and of the DMS default design, and fails when they differ.
+`@antelopejs/dms-eslint-plugin/vocabulary` exports the scales and names the rules measure against: the text, weight, line height, letter spacing, radius, shadow and spacing steps, the atom of each raw control and `ATOM_CONTROLS` for the DMS atoms that need one, the CSS Color 4 colour keywords, the theme role of each Tailwind palette, and `DESIGN_VARIABLES`. The lint of the DMS Vue layer compares the vocabulary with the theme roles, the `--ui-radius`, the variables and the atoms of the layer and of the DMS default design, and fails when they differ.

@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { designSystemVocabularyDrift } from "./check-design-system-vocabulary.mjs";
+import {
+  atomControlsDrift,
+  designSystemVocabularyDrift,
+} from "./check-design-system-vocabulary.mjs";
+import {
+  REWRITE_COMMAND,
+  declaredNames,
+  designVariablesDrift,
+} from "./design-variables.mjs";
 
 const MAIN_CSS = ":root {\n  --ui-radius: calc(0.5rem / 1.5);\n}\n";
 
@@ -118,6 +126,60 @@ assert.match(
   }).join("\n"),
   /roles[\s\S]*--ui-radius|--ui-radius[\s\S]*roles/,
   "a layout where no source declares the roles or the radius drifts instead of passing unchecked",
+);
+
+assert.deepEqual(
+  declaredNames(
+    ".a { --x: 1px; color: var(--y); --z:2 }\n@theme { --color-brand: red }",
+  ),
+  ["--x", "--z", "--color-brand"],
+  "a custom property declared in a rule or a theme counts, one the stylesheet only reads does not",
+);
+
+assert.deepEqual(
+  designVariablesDrift(["--a", "--tw-*"], ["--a", "--tw-*"]),
+  [],
+  "the shipped list that equals the workspace's does not drift",
+);
+
+assert.match(
+  designVariablesDrift(["--a"], ["--a", "--shadow-halo"]).join("\n"),
+  new RegExp(
+    `missing --shadow-halo[\\s\\S]*${REWRITE_COMMAND.replaceAll("/", "\\/")}`,
+  ),
+  "a variable the workspace declares and the lint does not ship drifts, and the message names the command that rewrites the list",
+);
+
+assert.match(
+  designVariablesDrift(["--a", "--old"], ["--a"]).join("\n"),
+  /stale --old/,
+  "a shipped variable the workspace no longer declares drifts",
+);
+
+const REGISTERED_ATOMS = new Map([
+  ["rowButton", ["DmsRowButton"]],
+  ["dropZone", ["DmsDropZone"]],
+  ["radioRow", ["DmsRadioRow", "UOther"]],
+]);
+
+assert.deepEqual(
+  atomControlsDrift(REGISTERED_ATOMS),
+  [],
+  "every atom and component the lint accepts a raw control for exists in DMS_ATOMS",
+);
+
+assert.match(
+  atomControlsDrift(new Map([["rowButton", ["DmsRowButton"]]])).join("\n"),
+  /dropZone[\s\S]*radioRow/,
+  "an atom the lint accepts that DMS_ATOMS lacks drifts",
+);
+
+assert.match(
+  atomControlsDrift(
+    new Map([...REGISTERED_ATOMS, ["dropZone", ["DmsFileDrop"]]]),
+  ).join("\n"),
+  /DmsDropZone for the atom dropZone/,
+  "a component the lint accepts that its atom does not list drifts",
 );
 
 console.log("PASS design-system lint vocabulary drift");

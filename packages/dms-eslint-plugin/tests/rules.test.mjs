@@ -1,75 +1,25 @@
-import tsParser from "@typescript-eslint/parser";
-import { RuleTester } from "eslint";
-import vueParser from "vue-eslint-parser";
 import dms from "../src/index.mjs";
-
-/**
- * @typedef {import("eslint").RuleTester.ValidTestCase} ValidCase
- * @typedef {import("eslint").RuleTester.InvalidTestCase} InvalidCase
- */
-
-const VUE_OPTIONS = {
-  parser: vueParser,
-  parserOptions: {
-    parser: tsParser,
-    ecmaVersion: "latest",
-    sourceType: "module",
-  },
-};
-const vue = new RuleTester({ languageOptions: VUE_OPTIONS });
-const typescript = new RuleTester({ languageOptions: { parser: tsParser } });
-
-/**
- * @param {string} name
- * @param {string} html
- * @returns {ValidCase} A template that passes.
- */
-const passes = (name, html) => ({
-  name,
-  filename: "Card.vue",
-  code: `<template>${html}</template>`,
-});
-
-/**
- * @param {string} name
- * @param {string} code
- * @param {string[]} messages
- * @returns {InvalidCase} A `.vue` file that reports `messages` in order.
- */
-const fails = (name, code, messages) => ({
-  name,
-  filename: "Card.vue",
-  code: code.startsWith("<script") ? code : `<template>${code}</template>`,
-  errors: messages.map((message) => ({ message })),
-});
-
-/**
- * @param {string} replacement
- * @param {string} token
- * @param {string} reason
- * @returns {string} The message that names `replacement` for `token`.
- */
-const use = (replacement, token, reason) =>
-  `Use ${replacement} instead of '${token}': ${reason}.`;
-const TEXT = "text sizes come from the type scale";
-const TYPE =
-  "weights, line heights and letter spacing come from the type scale";
-const RADIUS = "radii come from the radius scale";
-const THEME_VARIABLE =
-  "use a theme variable such as var(--ui-primary), var(--ui-bg-elevated), var(--ui-text-muted) or var(--ui-chart-1).";
-const BG_CHOICES =
-  "use a role such as bg-primary, or bg-default, bg-muted, bg-elevated, bg-accented or bg-inverted.";
-const SHADOW_CHOICES =
-  "use shadow-xs, shadow-sm, shadow-md, shadow-lg, shadow-(--dms-shadow-card) or shadow-(--dms-shadow-pop).";
-/** @param {string} atom @param {string} element */
-const control = (atom, element) =>
-  `Use <${atom}> instead of a raw <${element}>: controls come from the design system's atoms.`;
-/** @param {string} replacement @param {string} token @param {string} role */
-const role = (replacement, token, role) =>
-  use(replacement, token, `colours come from the theme roles, here ${role}`);
-/** @param {string} literal */
-const hardColour = (literal) =>
-  `'${literal}' hard-codes a colour: ${THEME_VARIABLE}`;
+import {
+  ADD_STEP,
+  BG_CHOICES,
+  HALO,
+  RADIUS,
+  SHADOW_CHOICES,
+  TEXT,
+  THEME_VARIABLE,
+  TYPE,
+  DROP_ZONE,
+  RADIO_ROW,
+  ROW_BUTTON,
+  control,
+  fails,
+  hardColour,
+  passes,
+  role,
+  typescript,
+  use,
+  vue,
+} from "./helpers.mjs";
 
 vue.run("no-raw-control", dms.rules["no-raw-control"], {
   valid: [
@@ -83,6 +33,10 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
       '<svg><a href="#chart"><circle r="1" /></a></svg>',
     ),
     passes("a component named like an element passes", "<Button />"),
+    passes(
+      "a raw control that marks itself as the control of the atom registered for it passes",
+      '<div><button data-dms-atom="rowButton" /><label data-dms-atom="dropZone"><input data-dms-atom="dropZone" type="file" /></label><label data-dms-atom="radioRow"><input data-dms-atom="radioRow" type="radio" /></label></div>',
+    ),
   ],
   invalid: [
     fails(
@@ -90,13 +44,13 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
       '<div><a href="/x">a</a><button>b</button><details><summary>s</summary></details><dialog open>d</dialog><hr /><input /><kbd>k</kbd><label>l</label><progress /><select><option>o</option></select><table><tbody><tr><td>t</td></tr></tbody></table><textarea /></div>',
       [
         control("ULink", "a"),
-        control("UButton", "button"),
+        control("UButton", "button", ROW_BUTTON),
         control("UCollapsible", "details"),
         control("UModal", "dialog"),
         control("USeparator", "hr"),
         control("UInput", "input"),
         control("UKbd", "kbd"),
-        control("UFormField", "label"),
+        control("UFormField", "label", `${DROP_ZONE} or ${RADIO_ROW}`),
         control("UProgress", "progress"),
         control("USelect", "select"),
         control("UTable", "table"),
@@ -109,22 +63,33 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
       [
         control("UCheckbox", "input"),
         control("UColorPicker", "input"),
-        control("UFileUpload", "input"),
+        control("UFileUpload", "input", DROP_ZONE),
         control("UInputNumber", "input"),
-        control("URadioGroup", "input"),
+        control("URadioGroup", "input", RADIO_ROW),
         control("USlider", "input"),
         control("UButton", "input"),
+      ],
+    ),
+    fails(
+      "a marker bound to an expression, a marker of another atom, a marker on another control and an unknown marker do not excuse a raw control",
+      '<div><button :data-dms-atom="\'rowButton\'" /><button data-dms-atom="dropZone" /><input data-dms-atom="rowButton" type="file" /><button data-dms-atom="nope" /><button data-dms-atom="constructor" /></div>',
+      [
+        control("UButton", "button", ROW_BUTTON),
+        control("UButton", "button", ROW_BUTTON),
+        control("UFileUpload", "input", DROP_ZONE),
+        control("UButton", "button", ROW_BUTTON),
+        control("UButton", "button", ROW_BUTTON),
       ],
     ),
     {
       ...fails(
         "the report sits on the start tag",
         '<div>\n  <button type="button">b</button>\n</div>',
-        [control("UButton", "button")],
+        [control("UButton", "button", ROW_BUTTON)],
       ),
       errors: [
         {
-          message: control("UButton", "button"),
+          message: control("UButton", "button", ROW_BUTTON),
           line: 2,
           column: 3,
           endColumn: 25,
@@ -145,6 +110,14 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
       '<p :style="{ color: \'var(--ui-primary)\' }" style="color: var(--ui-text-muted)" />',
     ),
     passes("a link to an anchor is no colour", '<a href="#deadbeef">top</a>'),
+    passes(
+      "a colour in a mask is alpha only, in a class, a style and a declaration",
+      "<p class=\"[mask-image:linear-gradient(to_bottom,black,transparent)] mask-[linear-gradient(#000,transparent)] [-webkit-mask-image:linear-gradient(#000,transparent)]\" style=\"mask-image: linear-gradient(#000, transparent); -webkit-mask: linear-gradient(black, transparent)\" :style=\"{ maskImage: 'linear-gradient(#000, transparent)', WebkitMaskImage: 'linear-gradient(black, transparent)', '-webkit-mask-image': 'linear-gradient(#000, transparent)' }\" />",
+    ),
+    passes(
+      "a keyword that is no colour and a url that names one pass in a declaration and a class",
+      '<p class="bg-[transparent] text-[currentcolor] bg-[url(/tan.png)] font-[Tan] bg-[length:14px_14px] bg-[position:left_top]" style="color: transparent; background: url(red.png) no-repeat; fill: currentColor; stroke: inherit; border: 1px solid var(--ui-border)" ><svg><path fill="none" stroke="currentColor" /><path fill="url(#red)" /></svg></p>',
+    ),
   ],
   invalid: [
     fails(
@@ -152,28 +125,67 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
       '<div class="bg-gray-100 text-red-600/80 hover:bg-amber-50 bg-neutral-900/55 border-cyan-200 from-violet-500 bg-dms-500" />',
       [
         role("bg-(--ui-color-neutral-100)", "bg-gray-100", "neutral"),
-        role("text-(--ui-color-error-600)/80", "text-red-600/80", "error"),
+        role(
+          "text-(--ui-color-error-600)/80",
+          "text-red-600/80",
+          "error",
+          "text",
+        ),
         role(
           "hover:bg-(--ui-color-warning-50)",
           "hover:bg-amber-50",
           "warning",
+          "bg",
         ),
         role("bg-(--ui-color-neutral-900)/55", "bg-neutral-900/55", "neutral"),
-        role("border-(--ui-color-info-200)", "border-cyan-200", "info"),
-        role("from-(--ui-color-secondary-500)", "from-violet-500", "secondary"),
+        role(
+          "border-(--ui-color-info-200)",
+          "border-cyan-200",
+          "info",
+          "border",
+        ),
+        role(
+          "from-(--ui-color-secondary-500)",
+          "from-violet-500",
+          "secondary",
+          "from",
+        ),
         role("bg-(--ui-color-primary-500)", "bg-dms-500", "primary"),
       ],
     ),
     fails(
       "white and black name the theme token that draws them",
-      '<div class="bg-white text-white bg-black/50 text-black border-white/10 fill-white" />',
+      '<div class="bg-white text-white bg-black/50 text-black border-white/10 fill-white from-black/40 to-black/60 text-white/80" />',
       [
         use("bg-default", "bg-white", "colours come from the theme"),
-        use("text-inverted", "text-white", "colours come from the theme"),
-        use("bg-inverted/50", "bg-black/50", "colours come from the theme"),
+        use(
+          "text-inverted",
+          "text-white",
+          "colours come from the theme, or text-on-media-overlay over a picture",
+        ),
+        use(
+          "bg-inverted/50",
+          "bg-black/50",
+          "colours come from the theme, or bg-media-overlay/50 over a picture",
+        ),
         use("text-highlighted", "text-black", "colours come from the theme"),
         "'border-white/10' hard-codes a colour: use a role such as border-primary, or border-default, border-muted, border-accented or border-inverted.",
         "'fill-white' hard-codes a colour: use a role such as fill-primary, or a theme variable such as fill-(--ui-primary).",
+        use(
+          "from-media-overlay/40",
+          "from-black/40",
+          "a scrim over a picture is the media overlay",
+        ),
+        use(
+          "to-media-overlay/60",
+          "to-black/60",
+          "a scrim over a picture is the media overlay",
+        ),
+        use(
+          "text-inverted/80",
+          "text-white/80",
+          "colours come from the theme, or text-on-media-overlay/80 over a picture",
+        ),
       ],
     ),
     fails(
@@ -208,6 +220,38 @@ vue.run("no-hard-colour", dms.rules["no-hard-colour"], {
       '<script setup lang="ts">\nconst accent = "#7c3aed";\nconst shade = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;\n</script>',
       [hardColour("#7c3aed"), hardColour("rgba(0, 0, 0,")],
     ),
+    fails(
+      "a mask in a script passes while another property of the same object, and a bare word, do not",
+      '<script setup lang="ts">\nconst style = {\n  maskImage: `linear-gradient(to right, #000 80%, transparent)`,\n  WebkitMaskImage: "linear-gradient(#000, transparent)",\n  background: "#000",\n  label: "red",\n};\n</script>',
+      [hardColour("#000")],
+    ),
+    fails(
+      "a colour keyword names the theme in a class, an arbitrary property, a declaration and a paint attribute",
+      '<div class="bg-[red] text-[rebeccapurple] [color:rebeccapurple] border-[Navy] shadow-[red]" style="color: navy; background: linear-gradient(to right, red, transparent)"><svg><path fill="red" stroke="teal" /></svg></div>',
+      [
+        `'bg-[red]' hard-codes a colour: ${BG_CHOICES}`,
+        "'text-[rebeccapurple]' hard-codes a colour: use a role such as text-primary, or text-dimmed, text-muted, text-toned, text-default, text-highlighted or text-inverted.",
+        `'[color:rebeccapurple]' hard-codes a colour: ${THEME_VARIABLE}`,
+        "'border-[Navy]' hard-codes a colour: use a role such as border-primary, or border-default, border-muted, border-accented or border-inverted.",
+        "'shadow-[red]' hard-codes a colour: use a role such as shadow-primary, or a theme variable such as shadow-(--ui-primary).",
+        hardColour("navy"),
+        hardColour("red"),
+        hardColour("red"),
+        hardColour("teal"),
+      ],
+    ),
+    {
+      ...fails(
+        "a colour in a style, a bound style and a paint attribute reports on the colour",
+        '<p\n  style="margin: 0; color: #fff"\n  :style="{ background: \'red\' }"\n  fill="navy"\n/>',
+        [hardColour("#fff"), hardColour("red"), hardColour("navy")],
+      ),
+      errors: [
+        { message: hardColour("#fff"), line: 2, column: 28, endColumn: 32 },
+        { message: hardColour("red"), line: 3, column: 26, endColumn: 29 },
+        { message: hardColour("navy"), line: 4, column: 9, endColumn: 13 },
+      ],
+    },
   ],
 });
 
@@ -215,7 +259,7 @@ vue.run("no-off-scale-text", dms.rules["no-off-scale-text"], {
   valid: [
     passes(
       "steps, variables and keywords pass",
-      '<p class="text-xs text-md text-sm text-[var(--x)] text-[length:var(--x)] text-(length:--x) text-[inherit] [font-size:var(--x)]" />',
+      '<p class="text-xs text-md text-sm text-[var(--x)] text-[length:var(--x)] text-(length:--x) text-[inherit] [font-size:var(--x)] text-[0.85em] text-[90%] [font-size:1.1em] text-[length:0.9em]" />',
     ),
   ],
   invalid: [
@@ -237,11 +281,12 @@ vue.run("no-off-scale-text", dms.rules["no-off-scale-text"], {
       ],
     ),
     fails(
-      "a relative or tiny size has no step",
-      '<p class="text-[0.85em] text-[8px]" />',
+      "a size under the smallest step names text-3xs and design/, and a size in a function has no step",
+      '<p class="text-[8px] text-[0.5rem] text-[calc(1px+2px)]" />',
       [
-        "'text-[0.85em]' is off the type scale: use text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px), or give the reason in an eslint-disable comment.",
-        "'text-[8px]' is off the type scale: use text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px), or give the reason in an eslint-disable comment.",
+        `'text-[8px]' is under the smallest text step: use text-3xs (10 px), ${ADD_STEP}.`,
+        `'text-[0.5rem]' is under the smallest text step: use text-3xs (10 px), ${ADD_STEP}.`,
+        `'text-[calc(1px+2px)]' is off the type scale: use text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px), ${ADD_STEP}.`,
       ],
     ),
     fails(
@@ -387,18 +432,18 @@ vue.run("no-raw-shadow", dms.rules["no-raw-shadow"], {
         use(
           "ring-3 ring-(--dms-accent-tint)",
           "shadow-[0_0_0_3px_var(--dms-accent-tint)]",
-          "a halo is a ring",
+          HALO,
         ),
         use(
           "focus-within:inset-ring-2 focus-within:inset-ring-(--dms-accent-line)",
           "focus-within:shadow-[inset_0_0_0_2px_var(--dms-accent-line)]",
-          "a halo is a ring",
+          HALO,
         ),
-        use("ring-3", "shadow-[0_0_0_3px]", "a halo is a ring"),
+        use("ring-3", "shadow-[0_0_0_3px]", HALO),
         use(
           "ring-6",
           "shadow-[0_0_0_6px_color-mix(in_srgb,var(--dms-status-tint)_50%,transparent)]",
-          "a halo is a ring, coloured by a theme role or token",
+          "a halo is a ring coloured by a theme role or token, or shadow-halo for a status halo",
         ),
       ],
     ),

@@ -35,6 +35,9 @@ const FORMULAS: Formulas = {
     "--default-font-family": "var(--font-sans)",
     "--default-mono-font-family": "var(--font-mono)",
     "--font-heading": "var(--font-sans)",
+    "--shadow-halo":
+      "0 0 0 3px color-mix(in srgb, currentColor 15%, transparent)",
+    "--shadow-glow": "0 0 6px currentColor",
   },
   light: {
     "--dms-success-tint":
@@ -77,8 +80,6 @@ const FORMULAS: Formulas = {
     "--dms-surface-card": "var(--ui-bg)",
     "--dms-canvas-glow": "none",
     "--dms-stage-glow": "none",
-    "--shadow-glow":
-      "0 0 0 1px color-mix(in srgb, var(--dms-accent) 30%, transparent), 0 0 24px -4px color-mix(in srgb, var(--dms-accent) 45%, transparent)",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-600) 55%, transparent)",
     "--dms-halo-accent":
@@ -139,8 +140,6 @@ const FORMULAS: Formulas = {
       "radial-gradient(900px 600px at 85% -10%, color-mix(in srgb, var(--ui-color-primary-400) 5.5%, transparent), transparent 70%)",
     "--dms-stage-glow":
       "radial-gradient(closest-side, color-mix(in srgb, var(--ui-color-primary-400) 10%, transparent), transparent)",
-    "--shadow-glow":
-      "0 0 0 1px color-mix(in srgb, var(--dms-accent) 35%, transparent), 0 0 32px -4px color-mix(in srgb, var(--dms-accent) 45%, transparent)",
     "--dms-focus-ring":
       "0 0 0 2px var(--ui-bg-muted), 0 0 0 4px color-mix(in srgb, var(--ui-color-primary-400) 60%, transparent)",
     "--dms-halo-accent":
@@ -266,6 +265,10 @@ const PUBLIC_FORMULAS = {
   "--dms-halo-accent-sm":
     "A small accent halo around a small selected or active element: a row marker, a tab, an open trigger.",
   "--dms-halo-error-sm": "A small error halo around an invalid control.",
+  "--shadow-halo":
+    "A halo of 3 px around a status dot or badge, in its current color: shadow-halo with a text color.",
+  "--shadow-glow":
+    "A soft glow of 6 px around a status dot, in its current color: shadow-glow with a text color.",
 } as const satisfies Readonly<Record<string, string>>;
 
 const INPUT_ROLES = { assistant: "secondary" } as const satisfies Record<

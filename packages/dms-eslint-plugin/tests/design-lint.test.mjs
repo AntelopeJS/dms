@@ -1,0 +1,322 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { addedLines, runDesignLint } from "../bin/design-lint.mjs";
+
+const PACKAGE = join(dirname(fileURLToPath(import.meta.url)), "..");
+const BIN = join(PACKAGE, "bin", "dms-design-lint.mjs");
+const ESLINT_BIN = join(
+  dirname(fileURLToPath(import.meta.resolve("eslint/package.json"))),
+  "bin",
+  "eslint.js",
+);
+const PRESET = `import dms from ${JSON.stringify(
+  join(PACKAGE, "src", "index.mjs"),
+)};\nexport default [...dms.configs.recommended];\n`;
+const OLD_CASE = 'export const old = "text-[#ff0000]";\n';
+const NEW_CASE = 'export const added = "text-[#00ff00]";\n';
+const CLEAN = "export const clean = 1;\n";
+
+const root = mkdtempSync(join(tmpdir(), "dms-design-lint-"));
+process.once("exit", () => rmSync(root, { recursive: true, force: true }));
+
+/**
+ * @param {string} cwd
+ * @param {...string} args
+ * @returns {string}
+ */
+function git(cwd, ...args) {
+  return execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=test",
+      "-c",
+      "user.email=test@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      ...args,
+    ],
+    { cwd, encoding: "utf8" },
+  );
+}
+
+let counter = 0;
+
+/**
+ * A repository with a committed `a.js` that holds one case, and the
+ * `eslint-suppressions.json` that records it.
+ *
+ * @param {Record<string, string>} [extra] More committed files by path.
+ * @returns {string}
+ */
+function repository(extra = {}) {
+  counter += 1;
+  const directory = join(root, `repository-${counter}`);
+  mkdirSync(directory, { recursive: true });
+  git(directory, "init", "-q");
+  const files = {
+    "eslint.config.mjs": PRESET,
+    "a.js": `${OLD_CASE}${CLEAN}`,
+    "eslint-suppressions.json": `${JSON.stringify({ "a.js": { "dms/no-hard-colour": { count: 1 } } })}\n`,
+    ...extra,
+  };
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), content);
+  }
+  git(directory, "add", ".");
+  git(directory, "commit", "-q", "-m", "init");
+  return directory;
+}
+
+/**
+ * @param {string} cwd
+ * @param {string[]} argv
+ * @returns {Promise<{ status: number, lines: string[], errors: string[] }>}
+ */
+async function lint(cwd, argv) {
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {string[]} */
+  const errors = [];
+  const status = await runDesignLint(argv, {
+    cwd,
+    write: (line) => lines.push(line),
+    writeError: (line) => errors.push(line),
+  });
+  return { status, lines, errors };
+}
+
+/**
+ * @param {string} cwd
+ * @returns {number} The exit code of ESLint's own CLI, which applies the suppressions file.
+ */
+function eslintCli(cwd) {
+  return (
+    spawnSync(process.execPath, [ESLINT_BIN, "a.js"], { cwd }).status ?? -1
+  );
+}
+
+await test("a case swapped into a file whose suppression count is unchanged fails; the ESLint CLI passes it, and a check that compares counts does too", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);
+  git(cwd, "add", "a.js");
+  assert.equal(eslintCli(cwd), 0);
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.equal(lines.length, 1);
+  assert.match(
+    lines[0] ?? "",
+    /^a\.js:2:\d+ dms\/no-hard-colour 'text-\[#00ff00\]'/,
+  );
+});
+
+await test("a case the change does not touch passes, whatever else the commit edits; a check that reports a file's whole debt blocks every commit on it", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "a.js"), `${OLD_CASE}export const clean = 2;\n`);
+  git(cwd, "add", "a.js");
+  assert.deepEqual(await lint(cwd, ["--staged"]), {
+    status: 0,
+    lines: [],
+    errors: [],
+  });
+});
+
+await test("a case on a line the change edits fails even when it was already there; a check that remembers old cases by count lets an edited case through", async () => {
+  const cwd = repository();
+  writeFileSync(
+    join(cwd, "a.js"),
+    `export const old = "text-[#ff0000]"; // moved\n${CLEAN}`,
+  );
+  git(cwd, "add", "a.js");
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.match(lines[0] ?? "", /^a\.js:1:/);
+});
+
+await test("a new file counts every line; a check that reads only the diff of tracked files passes a new file of cases", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "b.js"), `${NEW_CASE}${OLD_CASE}`);
+  git(cwd, "add", "b.js");
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.deepEqual(
+    lines.map((line) => line.split(" ")[0]?.replace(/:\d+$/, "")),
+    ["b.js:1", "b.js:2"],
+  );
+});
+
+await test("a staged file whose name holds a space is linted; a diff reader that keeps the tab git writes after such a name finds no file and passes", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "my file.js"), NEW_CASE);
+  git(cwd, "add", "my file.js");
+  const { status, lines } = await lint(cwd, ["--staged"]);
+  assert.equal(status, 1);
+  assert.deepEqual(
+    lines.map((line) => line.split(" dms/")[0]?.replace(/:\d+$/, "")),
+    ["my file.js:1"],
+  );
+});
+
+await test("the staged content is linted, not the working tree; a check that reads the disk passes a case that is staged then removed from the disk", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);
+  git(cwd, "add", "a.js");
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}`);
+  assert.equal((await lint(cwd, ["--staged"])).status, 1);
+});
+
+await test("a staged file with no case passes silently; a check that prints a summary on success fails", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "c.js"), CLEAN);
+  git(cwd, "add", "c.js");
+  assert.deepEqual(await lint(cwd, ["--staged"]), {
+    status: 0,
+    lines: [],
+    errors: [],
+  });
+  git(cwd, "reset", "-q");
+  assert.deepEqual(await lint(cwd, ["--staged"]), {
+    status: 0,
+    lines: [],
+    errors: [],
+  });
+});
+
+await test("--config names the flat config, so a layer whose config lives elsewhere is linted with it; a check that always reads eslint.config.mjs finds no config", async () => {
+  const cwd = repository({ "checks/design.config.mjs": PRESET });
+  git(cwd, "rm", "-q", "--cached", "eslint.config.mjs");
+  rmSync(join(cwd, "eslint.config.mjs"));
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);
+  git(cwd, "add", "a.js");
+  const without = await lint(cwd, ["--staged"]);
+  assert.equal(without.status, 2);
+  const given = await lint(cwd, [
+    "--staged",
+    "--config",
+    join("checks", "design.config.mjs"),
+  ]);
+  assert.equal(given.status, 1);
+  assert.match(given.lines[0] ?? "", /^a\.js:2:/);
+});
+
+await test("--base compares the working tree with the ref; a check that diffs against HEAD only fails a commit that is already made", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);
+  git(cwd, "commit", "-q", "-am", "swap");
+  assert.equal((await lint(cwd, ["--base", "HEAD~1"])).status, 1);
+  assert.equal((await lint(cwd, ["--base", "HEAD"])).status, 0);
+});
+
+await test("files named without --staged or --base count every line, so the whole debt shows; a check that applies the suppressions file hides it", async () => {
+  const cwd = repository();
+  const { status, lines } = await lint(cwd, ["a.js"]);
+  assert.equal(status, 1);
+  assert.match(lines[0] ?? "", /^a\.js:1:/);
+});
+
+await test("files named with --staged limit the run to them; a check that lints every staged file ignores the argument", async () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "b.js"), NEW_CASE);
+  writeFileSync(join(cwd, "c.js"), NEW_CASE);
+  git(cwd, "add", "b.js", "c.js");
+  const { lines } = await lint(cwd, ["--staged", "b.js"]);
+  assert.deepEqual(
+    lines.map((line) => line.split(":")[0]),
+    ["b.js"],
+  );
+});
+
+await test("a file under the working directory is reported by its path from there; a check that reports the repository path breaks the editor link", async () => {
+  const cwd = repository({ "layer/keep.js": CLEAN });
+  const layer = join(cwd, "layer");
+  writeFileSync(join(layer, "eslint.config.mjs"), PRESET);
+  writeFileSync(join(layer, "new.js"), NEW_CASE);
+  git(cwd, "add", "layer");
+  const { lines } = await lint(layer, ["--staged"]);
+  assert.match(lines[0] ?? "", /^new\.js:1:/);
+});
+
+await test("a bad invocation exits with 2 and a message, never 0 or 1; a check that lints nothing and passes a mistyped option is silent", async () => {
+  const cwd = repository();
+  for (const argv of [
+    [],
+    ["--stagd"],
+    ["--base"],
+    ["--staged", "--base", "HEAD"],
+  ]) {
+    const { status, lines, errors } = await lint(cwd, argv);
+    assert.equal(status, 2, argv.join(" "));
+    assert.deepEqual(lines, []);
+    assert.match(errors[0] ?? "", /^dms-design-lint: /);
+  }
+  assert.equal((await lint(cwd, ["--base", "no-such-ref"])).status, 2);
+});
+
+await test("the bin exits with the findings' code and prints them on stdout; a bin that always exits 0 lets the hook pass", () => {
+  const cwd = repository();
+  writeFileSync(join(cwd, "a.js"), `${CLEAN}${NEW_CASE}`);
+  git(cwd, "add", "a.js");
+  const failing = spawnSync(process.execPath, [BIN, "--staged"], {
+    cwd,
+    encoding: "utf8",
+  });
+  assert.equal(failing.status, 1);
+  assert.match(failing.stdout, /^a\.js:2:\d+ dms\/no-hard-colour /);
+  assert.equal(failing.stderr, "");
+  git(cwd, "reset", "-q");
+  const passing = spawnSync(process.execPath, [BIN, "--staged"], {
+    cwd,
+    encoding: "utf8",
+  });
+  assert.deepEqual(
+    { status: passing.status, stdout: passing.stdout, stderr: passing.stderr },
+    { status: 0, stdout: "", stderr: "" },
+  );
+});
+
+await test("a content line that begins with '++ ' is not read as a file header; a parser that matches '+++ ' anywhere moves the following lines to another file", () => {
+  const diff = [
+    "diff --git a/a.js b/a.js",
+    "--- a/a.js",
+    "+++ a.js",
+    "@@ -1,0 +2,2 @@",
+    "+++ looks like a header",
+    "+second",
+    "@@ -9 +11 @@",
+    "-gone",
+    "+edited",
+    "diff --git a/b.js b/b.js",
+    "--- /dev/null",
+    "+++ b.js",
+    "@@ -0,0 +1,3 @@",
+    "+1",
+    "+2",
+    "+3",
+    "diff --git a/c.js b/c.js",
+    "--- a/c.js",
+    "+++ /dev/null",
+    "@@ -1,2 +0,0 @@",
+    "-x",
+    "-y",
+    "",
+  ].join("\n");
+  assert.deepEqual(
+    [...addedLines(diff)],
+    [
+      [
+        "a.js",
+        [
+          [2, 3],
+          [11, 11],
+        ],
+      ],
+      ["b.js", [[1, 3]]],
+    ],
+  );
+});

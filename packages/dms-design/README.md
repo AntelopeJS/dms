@@ -201,6 +201,15 @@ The text scale has six steps. Each is a size in rem and a line height as a ratio
 
 The data palette, `dms.data.1` to `dms.data.8` (`--dms-data-1` to `--dms-data-8`), holds eight categorical colors for series, segments and tiers, used in that order. Each is at least 3:1 on cards in light and in dark, and the first is the DMS cyan. The on-media scrims are the same in both themes, because a picture is. `--dms-scrim` and `--dms-scrim-strong` veil a picture behind white text and icons, `--dms-on-scrim`. `--dms-scrim-light` backs controls on a picture, with `--dms-on-scrim-light`. `--dms-halo-accent-sm` and `--dms-halo-error-sm` are 3 px halos of the accent and error tints, beside the larger `--dms-halo-accent`.
 
+`color.data.1` to `color.data.8` alias `dms.data.1` to `dms.data.8`, so `--color-data-1` to `--color-data-8` follow the theme and Tailwind names them: `bg-data-3`, `bg-data-3/12`, `text-data-3`, `fill-data-3`. `color.media-overlay` (black) and `color.on-media-overlay` (white) are the media scrims as classes, the same in both themes: `bg-media-overlay/60`, `from-media-overlay/75`, `text-on-media-overlay`. `--dms-scrim` and `--dms-scrim-strong` are the overlay at 60 % and 80 %, and `dms.on-scrim` aliases `color.on-media-overlay`, so each value has one source.
+
+`color.brand.claude` (`#d97757`) and `color.brand.openai` (`#10a37f`) are third-party marks, shown in their owner's color, which no role repaints: `text-brand-claude`, `bg-brand-claude/12`. A project adds another mark as `color.brand.<name>`, flagged `public`, in the base tokens of its `design/`. They are not the application's brand, which is the `brand` of `theme.json` and the `primary` role.
+
+Four shadows are classes besides `--shadow-xs` to `--shadow-xl`:
+
+- `--shadow-halo` is a 3 px halo of the current color at 15 %, and `--shadow-glow` is a 6 px glow of the current color, for a status dot or badge: `shadow-halo`, `shadow-glow`, with a text color. DTCG shadow colors cannot hold `currentColor`, so both are formulas, the same in light and dark.
+- `--shadow-edge` and `--shadow-edge-end` are the 2 px edge that a pinned table column casts on the rows scrolling under it, toward the end and toward the start. They are `shadow` tokens, the DMS ink at 6 % in light and black at 40 % in dark.
+
 A few fixed values stay formulas, because no DTCG token holds them exactly. `--ui-radius` is `calc(0.5rem / 1.5)`, a third no decimal writes. The fourth chart color in light mixes amber with white, and the light glows are `none`. The shape of the field warning icon, `--dms-icon-warning-circle`, is not a design value and stays in the dashboard's stylesheet.
 
 ## Import and export

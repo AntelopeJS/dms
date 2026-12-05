@@ -65,7 +65,7 @@ await test("in a Tailwind v4 build, the theme of the DMS default gives text-3xs,
   const registered = [...tailwindTheme.matchAll(/^ {2}(--[\w-]+):/gmu)].map(
     (match) => match[1] ?? "",
   );
-  assert.equal(registered.length, 33);
+  assert.equal(registered.length, 49);
   for (const variable of registered) {
     assert.ok(!css.includes(`${variable}:`), `Tailwind declares ${variable}`);
   }
@@ -108,4 +108,58 @@ await test("the theme names, in Tailwind's color, font, text and default namespa
     compileDesign([mirror, project]).tailwindTheme,
     "@theme reference {\n  --color-cloud-500: #3b82f6;\n  --text-lead: 1.125rem;\n}\n",
   );
+});
+
+await test("in a Tailwind v4 build, the theme of the DMS default gives the classes shadow-halo, shadow-glow, shadow-edge and shadow-edge-end, bg-media-overlay/60, from-media-overlay/75, text-on-media-overlay, bg-data-3, bg-data-3/12, text-data-3, fill-data-3, text-brand-claude and bg-brand-claude/12, each reading its variable so it follows the theme, and leaves Tailwind's shadow-xs to shadow-2xl as Tailwind writes them; a theme that inlines a shadow, names a class's color as a literal, or names --shadow-sm fails it", async () => {
+  const dms = dmsDefaultDesign();
+  const { tailwindTheme } = compileDesign(dms.sources, dms);
+  const css = await tailwindBuild(tailwindTheme, [
+    "shadow-halo",
+    "shadow-glow",
+    "shadow-edge",
+    "shadow-edge-end",
+    "bg-media-overlay/60",
+    "from-media-overlay/75",
+    "text-on-media-overlay",
+    "bg-data-3",
+    "bg-data-3/12",
+    "text-data-3",
+    "fill-data-3",
+    "text-brand-claude",
+    "bg-brand-claude/12",
+  ]);
+  for (const name of ["halo", "glow", "edge", "edge-end"]) {
+    assert.ok(
+      ruleOf(css, `.shadow-${name}`).includes(
+        `--tw-shadow: var(--shadow-${name});`,
+      ),
+      ruleOf(css, `.shadow-${name}`) || `no .shadow-${name}`,
+    );
+  }
+  for (const [selector, declaration] of [
+    [
+      ".text-on-media-overlay",
+      "color: var(--color-on-media-overlay, #ffffff);",
+    ],
+    [".bg-data-3", "background-color: var(--color-data-3, #2b7fff);"],
+    [".text-data-3", "color: var(--color-data-3, #2b7fff);"],
+    [".fill-data-3", "fill: var(--color-data-3, #2b7fff);"],
+    [".text-brand-claude", "color: var(--color-brand-claude, #d97757);"],
+  ]) {
+    assert.ok(ruleOf(css, selector).includes(declaration), selector);
+  }
+  for (const [selector, variable] of [
+    [".bg-media-overlay\\/60", "--color-media-overlay"],
+    [".from-media-overlay\\/75", "--color-media-overlay"],
+    [".bg-data-3\\/12", "--color-data-3"],
+    [".bg-brand-claude\\/12", "--color-brand-claude"],
+  ]) {
+    assert.ok(ruleOf(css, selector).includes(`var(${variable}, `), selector);
+  }
+  const scale = ["xs", "sm", "md", "lg", "xl", "2xl"].map(
+    (step) => `shadow-${step}`,
+  );
+  const own = await tailwindBuild(tailwindTheme, scale);
+  const plain = await tailwindBuild("", scale);
+  assert.equal(own, plain);
 });

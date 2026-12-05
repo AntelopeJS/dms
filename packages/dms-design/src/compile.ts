@@ -98,7 +98,9 @@ export interface CompiledDesign {
    * A Tailwind v4 `@theme reference` block naming the variables Tailwind
    * turns into classes, as `css` declares them under the default input:
    * colors, font families and weights, text sizes with their line heights,
-   * and the defaults Tailwind's base styles read. Included in the stylesheet
+   * shadows other than Tailwind's own scale, which it gives as
+   * `var(--shadow-<name>)` so a class follows light and dark, and the
+   * defaults Tailwind's base styles read. Included in the stylesheet
    * Tailwind processes, after Tailwind and Nuxt UI, it makes `bg-dms-500` or
    * `text-md` exist, while `css` alone gives their values.
    */
@@ -244,7 +246,26 @@ function uiColors(
   return colors;
 }
 
-const TAILWIND_NAMESPACES = ["--color-", "--font-", "--text-", "--default-"];
+const TAILWIND_NAMESPACES = [
+  "--color-",
+  "--font-",
+  "--text-",
+  "--shadow-",
+  "--default-",
+];
+
+/**
+ * Tailwind's own shadow scale, which the theme leaves to Tailwind: naming
+ * `--shadow-sm` would make `shadow-sm` write the DMS shadow in place of
+ * Tailwind's. A shadow class writes the value its theme gives into its rule,
+ * so the theme gives each other shadow as `var(--shadow-<name>)`, which
+ * follows light and dark.
+ */
+const TAILWIND_SHADOW_SCALE: ReadonlySet<string> = new Set(
+  ["2xs", "xs", "sm", "md", "lg", "xl", "2xl"].map(
+    (step) => `--shadow-${step}`,
+  ),
+);
 
 function formulasHeldBy(
   block: Block,
@@ -287,11 +308,18 @@ class Cascade {
       ...(this.#declared.get("base") ?? []),
     ]);
     const lines = [...values]
-      .filter(([variable]) =>
-        TAILWIND_NAMESPACES.some((namespace) => variable.startsWith(namespace)),
+      .filter(
+        ([variable]) =>
+          !TAILWIND_SHADOW_SCALE.has(variable) &&
+          TAILWIND_NAMESPACES.some((namespace) =>
+            variable.startsWith(namespace),
+          ),
       )
       .sort(([left], [right]) => compareNames(left, right))
-      .map(([variable, value]) => `  ${variable}: ${value};`);
+      .map(
+        ([variable, value]) =>
+          `  ${variable}: ${variable.startsWith("--shadow-") ? `var(${variable})` : value};`,
+      );
     return lines.length === 0
       ? ""
       : `@theme reference {\n${lines.join("\n")}\n}\n`;

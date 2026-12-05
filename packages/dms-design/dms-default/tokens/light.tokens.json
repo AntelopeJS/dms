@@ -877,6 +877,60 @@
           }
         }
       ]
+    },
+    "edge": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0.0431, 0.0667, 0.0784],
+          "alpha": 0.06,
+          "hex": "#0b1114"
+        },
+        "offsetX": {
+          "value": 2,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$description": "The edge a column pinned to the start of a table casts toward the end, on the rows that scroll under it."
+    },
+    "edge-end": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [0.0431, 0.0667, 0.0784],
+          "alpha": 0.06,
+          "hex": "#0b1114"
+        },
+        "offsetX": {
+          "value": -2,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$description": "The edge a column pinned to the end of a table casts toward the start, on the rows that scroll under it."
     }
   },
   "ease": {

@@ -21,7 +21,12 @@
     "directory": "packages/dms-eslint-plugin"
   },
   "type": "module",
+  "bin": {
+    "dms-design-lint": "bin/dms-design-lint.mjs",
+    "dms-no-suppressions": "bin/dms-no-suppressions.mjs"
+  },
   "files": [
+    "bin",
     "src",
     "types",
     "README.md",
@@ -36,6 +41,10 @@
     "./vocabulary": {
       "types": "./types/vocabulary.d.mts",
       "default": "./src/vocabulary.mjs"
+    },
+    "./no-suppressions": {
+      "types": "./types/no-suppressions.d.mts",
+      "default": "./bin/no-suppressions.mjs"
     },
     "./package.json": "./package.json"
   },

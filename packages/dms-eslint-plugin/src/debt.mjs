@@ -1,30 +1,57 @@
 import {
-  CONTROL_ATOMS,
-  FULL_RADIUS,
-  INPUT_ATOMS,
-  LEADING_STEPS,
-  RADIUS_STEPS_BY_USE,
-  REM_PX,
+  scaleOfProperty,
+  utilityOfProperty,
+  utilityOfRoot,
+} from "./properties.mjs";
+import {
+  IMPORTANT,
+  classOf,
+  classSubject,
+  declarationSubject,
+  stepOf,
+} from "./subjects.mjs";
+import {
+  isTextSize,
+  measureLeading,
+  measureRadius,
+  measureText,
+  measureTracking,
+  measureWeight,
+  spacingFix,
+} from "./scales.mjs";
+import {
+  colourLiteralIn,
+  either,
+  hasColourLiteral,
+  isSingleColour,
+  isTokenReference,
+  isZeroLength,
+  measure,
+  namedColourIn,
+} from "./values.mjs";
+import {
   ROLE_OF_PALETTE,
   SHADOW_STEPS,
-  SMALLEST_TEXT,
-  TEXT_STEPS_BY_USE,
   THEME_TOKENS,
-  TRACKING_STEPS,
-  WEIGHT_STEPS_BY_USE,
   WHITE_AND_BLACK_TOKENS,
 } from "./vocabulary.mjs";
 
 /**
- * @typedef {import("./vocabulary.mjs").Step} Step
- * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow"} DesignRule
- * @typedef {{ rule: DesignRule, message: string }} Debt
- * @typedef {{ prefix: string, utility: string, suffix: string }} ClassParts
- * @typedef {"font" | "leading" | "tracking"} TypographyRoot
+ * @typedef {import("./properties.mjs").Scale} Scale
+ * @typedef {import("./scales.mjs").Fix} Fix
+ * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
+ * @typedef {{ offset: number, length: number }} Within
+ * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
+ * @typedef {import("./subjects.mjs").ClassParts} ClassParts
+ * @typedef {import("./subjects.mjs").Replacement} Replacement
+ * @typedef {import("./subjects.mjs").Subject} Subject
+ * @typedef {(subject: Subject, root: string, value: string, modifier: string) => Debt | undefined} ScaleDebt
  */
 
-const TEXT_SCALE =
-  "text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px)";
+const TEXT_STEPS = ["3xs", "2xs", "xs", "md", "sm", "base"];
+const TEXT_SCALE = "(10 to 16 px)";
+const TYPOGRAPHY_REASON =
+  "weights, line heights and letter spacing come from the type scale";
 const THEME_VARIABLES =
   "a theme variable such as var(--ui-primary), var(--ui-bg-elevated), var(--ui-text-muted) or var(--ui-chart-1)";
 
@@ -34,27 +61,18 @@ const PALETTE_CLASS = new RegExp(
   `^(${COLOUR_ROOT})-(white|black|(${Object.keys(ROLE_OF_PALETTE).join("|")})-(\\d{2,3}))(?:/(\\S+))?$`,
 );
 const COLOUR_UTILITY = new RegExp(`^(?:${COLOUR_ROOT})$`);
-const RADIUS_UTILITY = /^rounded(?:-(?:[trblse]|tl|tr|br|bl|ss|se|es|ee))?$/;
 const SHADOW_UTILITY = /^(?:inset-|drop-|text-)?shadow$/;
-const RADIUS_PROPERTY = /^border(?:-[a-z]+)*-radius$/;
+const OVERLAY_ROOT = /^(?:from|via|to)$/;
 const TYPE_HINT = /^([a-z-]+):(.*)$/s;
-const LENGTH = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|rem|em|%)?$/;
-const MATH = /^(?:calc|clamp|min|max)\(/;
-const HEX_COLOUR =
-  /(?:^|[\s_,(:'"])#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\da-z-])/i;
-const COLOUR_FUNCTION =
-  /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[-+.\d]/i;
-const COLOUR_CALL = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)?/i;
-const SINGLE_COLOUR =
-  /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(.*\))$/i;
-const VAR_LAYER = /^var\(--[\w-]+(?:,.*)?\)$/;
 const VAR_ONLY = /^var\((--[\w-]+)\)$/;
-const HALO = /^(inset_)?0_0_0_(\d+)px(?:_(.+))?$/;
+const HALO = /^(inset )?0 0 0 (\d+)px(?: (.+))?$/;
+const NO_SHADOW = /^(?:inset )?0(?:px)? 0(?:px)? 0(?:px)? 0(?:px)?(?: .+)?$/;
 const KEYWORDS = new Set([
   "currentcolor",
   "inherit",
   "initial",
   "none",
+  "normal",
   "revert",
   "revert-layer",
   "transparent",
@@ -64,72 +82,244 @@ const KEYWORDS = new Set([
 /** @type {Map<string, Debt | undefined>} */
 const classDebts = new Map();
 
+/** @type {Map<string, Debt | undefined>} */
+const declarationDebts = new Map();
+
 /**
  * @param {DesignRule} rule
  * @param {string} message
+ * @param {Within} [within] Where in the declaration's value the debt sits, when it is a part of it.
  * @returns {Debt} The debt.
  */
-function debt(rule, message) {
-  return { rule, message };
-}
-
-/**
- * @param {readonly string[]} items
- * @returns {string} `a, b or c`.
- */
-function either(items) {
-  return items.length < 2
-    ? items.join("")
-    : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
-}
-
-/**
- * @param {number} value
- * @returns {string} `value` with at most two decimals.
- */
-function decimal(value) {
-  return String(Number(value.toFixed(2)));
-}
-
-/**
- * @param {readonly Step[]} steps
- * @param {number} value
- * @returns {Step} The step closest to `value`, the first listed on a tie.
- */
-function nearest(steps, value) {
-  let best = steps[0];
-  for (const step of steps)
-    if (Math.abs(step[1] - value) < Math.abs(best[1] - value) - 1e-9)
-      best = step;
-  return best;
+function debt(rule, message, within) {
+  return within ? { rule, message, within } : { rule, message };
 }
 
 /**
  * @param {string} value
- * @returns {{ number: number, unit: string } | undefined} The number and unit of a single CSS length or number.
+ * @returns {boolean} Whether `value` reads a CSS variable.
  */
-function measure(value) {
-  const match = LENGTH.exec(value.trim());
-  return match ? { number: Number(match[1]), unit: match[2] ?? "" } : undefined;
+function readsVariable(value) {
+  return value.includes("var(--");
 }
 
 /**
+ * @param {Subject} subject
+ * @param {string} _root
  * @param {string} value
- * @returns {number | undefined} `value` in px when it is an absolute length.
+ * @param {string} modifier
+ * @returns {Debt | undefined} The text size debt of `value`.
  */
-function pixels(value) {
-  const length = measure(value);
-  if (length?.unit === "px") return length.number;
-  if (length?.unit === "rem") return length.number * REM_PX;
-  return undefined;
+function textDebt(subject, _root, value, modifier) {
+  if (readsVariable(value) || isZeroLength(value)) return undefined;
+  const measured = measureText(value, modifier);
+  if (!measured) return undefined;
+  const addStep = `or add a step to the type scale in design/`;
+  if ("off" in measured)
+    return debt(
+      "no-off-scale-text",
+      measured.off === "smallest"
+        ? `'${subject.quoted}' is under the smallest text step: use ${subject.step("text", "3xs")} (10 px), ${addStep}.`
+        : `'${subject.quoted}' is off the type scale: use ${either(TEXT_STEPS.map((name) => subject.step("text", name)))} ${TEXT_SCALE}, ${addStep}.`,
+    );
+  return debt(
+    "no-off-scale-text",
+    subject.replace(
+      [{ text: value, fix: measured.fix }],
+      "text sizes come from the type scale",
+    ),
+  );
+}
+
+/** @type {Readonly<Record<"weight" | "leading" | "tracking", (subject: Subject) => string>>} */
+const TYPOGRAPHY_ADVICE = {
+  weight: (subject) =>
+    `use ${either(["normal", "medium", "semibold"].map((name) => subject.step("font", name)))} (400, 500 or 600)`,
+  leading: (subject) =>
+    `use ${either(["none", "tight", "snug", "normal", "relaxed"].map((name) => subject.step("leading", name)))} or a spacing step such as ${subject.step("leading", "5")}`,
+  tracking: (subject) =>
+    `use ${either(["tighter", "tight", "normal", "wide", "wider", "widest"].map((name) => subject.step("tracking", name)))}`,
+};
+
+/**
+ * @param {"weight" | "leading" | "tracking"} scale
+ * @param {(value: string) => import("./scales.mjs").Measured} measureValue
+ * @returns {ScaleDebt} The debt of a weight, a line height or a letter spacing.
+ */
+function typographyDebt(scale, measureValue) {
+  return (subject, _root, value) => {
+    if (readsVariable(value) || (scale !== "weight" && isZeroLength(value)))
+      return undefined;
+    const measured = measureValue(value);
+    if ("off" in measured)
+      return debt(
+        "no-off-scale-typography",
+        `'${subject.quoted}' is off the type scale: ${TYPOGRAPHY_ADVICE[scale](subject)}.`,
+      );
+    if (subject.fix(measured.fix) === value) return undefined;
+    return debt(
+      "no-off-scale-typography",
+      subject.replace([{ text: value, fix: measured.fix }], TYPOGRAPHY_REASON),
+    );
+  };
 }
 
 /**
- * @param {string} value
- * @returns {boolean} Whether `value` writes a colour as a literal.
+ * @param {Subject} subject
+ * @param {Fix} fix
+ * @param {string} text
+ * @returns {boolean} Whether `text` already writes `fix`: the same text, or a zero where the fix is a zero, as `margin: 0px` is in a declaration.
  */
-function hasColourLiteral(value) {
-  return HEX_COLOUR.test(value) || COLOUR_FUNCTION.test(value);
+function writes(subject, fix, text) {
+  const written = subject.fix(fix);
+  return written === text || (isZeroLength(written) && isZeroLength(text));
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} value
+ * @returns {Debt | undefined} The radius debt of `value`, one fix per component of a shorthand.
+ */
+function radiusDebt(subject, root, value) {
+  /** @type {Replacement[]} */
+  const replacements = [];
+  let off = false;
+  for (const text of subject.components(value)) {
+    if (text === "/" || readsVariable(text) || KEYWORDS.has(text.toLowerCase()))
+      continue;
+    const measured = measureRadius(text, root);
+    if ("off" in measured) off = true;
+    else if (!writes(subject, measured.fix, text))
+      replacements.push({ text, fix: measured.fix });
+  }
+  if (off)
+    return debt(
+      "no-off-scale-radius",
+      `'${subject.quoted}' is off the radius scale: use ${either(["xs", "sm", "md", "lg", "xl", "full"].map((name) => subject.step(root, name)))}.`,
+    );
+  return replacements.length
+    ? debt(
+        "no-off-scale-radius",
+        subject.replace(replacements, "radii come from the radius scale"),
+      )
+    : undefined;
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} value
+ * @returns {Debt | undefined} The spacing debt of `value`, one fix per component of a shorthand.
+ */
+function spacingDebt(subject, root, value) {
+  /** @type {Replacement[]} */
+  const replacements = [];
+  for (const text of subject.components(value)) {
+    const fix = spacingFix(text, root);
+    if (fix && !writes(subject, fix, text)) replacements.push({ text, fix });
+  }
+  return replacements.length
+    ? debt(
+        "no-off-scale-spacing",
+        subject.replace(
+          replacements,
+          "spacing comes from the spacing scale, a multiple of 0.25 times --spacing",
+        ),
+      )
+    : undefined;
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root
+ * @param {string} value
+ * @returns {Debt | undefined} The shadow debt of `value`.
+ */
+function shadowDebt(subject, root, value) {
+  if (isTokenReference(value) || NO_SHADOW.test(value)) return undefined;
+  const halo = root === "shadow" ? HALO.exec(value) : null;
+  if (!halo)
+    return debt(
+      "no-raw-shadow",
+      `'${subject.quoted}' draws a raw shadow: use ${either((SHADOW_STEPS[root] ?? []).map(subject.shadowStep))}.`,
+    );
+  const colour = halo[3] ?? "";
+  const reference = VAR_ONLY.exec(colour)?.[1];
+  const advice =
+    colour && !reference ? " coloured by a theme role or token" : "";
+  return debt(
+    "no-raw-shadow",
+    `Use ${subject.halo(halo[2], Boolean(halo[1]), reference)} instead of '${subject.quoted}': ${subject.haloReason(advice)}.`,
+  );
+}
+
+/**
+ * @param {Subject} subject
+ * @param {string} root The colour utility root, or an empty string for a property.
+ * @param {string} found
+ * @param {Within} [within]
+ * @returns {Debt} The debt of a literal colour.
+ */
+function literalColourDebt(subject, root, found, within) {
+  const tokens = THEME_TOKENS[root.replace(/-[xytrblse]$/, "")];
+  let choices = THEME_VARIABLES;
+  if (tokens)
+    choices = `a role such as ${root}-primary, or ${either(tokens.map((name) => `${root}-${name}`))}`;
+  else if (root)
+    choices = `a role such as ${root}-primary, or a theme variable such as ${root}-(--ui-primary)`;
+  return debt(
+    "no-hard-colour",
+    `'${subject.colour(found)}' hard-codes a colour: use ${choices}.`,
+    within,
+  );
+}
+
+/**
+ * @param {boolean} named Whether a colour keyword counts.
+ * @returns {ScaleDebt} The debt of a colour written as a literal or, when `named`, as a keyword.
+ */
+function colourDebt(named) {
+  return (subject, _root, value) => {
+    const found = hasColourLiteral(value)
+      ? colourLiteralIn(value)
+      : named
+        ? namedColourIn(value)
+        : undefined;
+    return found === undefined
+      ? undefined
+      : literalColourDebt(subject, "", found, {
+          offset: Math.max(0, value.indexOf(found)),
+          length: found.length,
+        });
+  };
+}
+
+/** @type {Readonly<Record<Scale, ScaleDebt>>} */
+const SCALE_DEBTS = {
+  text: textDebt,
+  weight: typographyDebt("weight", measureWeight),
+  leading: typographyDebt("leading", measureLeading),
+  tracking: typographyDebt("tracking", measureTracking),
+  radius: radiusDebt,
+  shadow: shadowDebt,
+  spacing: spacingDebt,
+  colour: colourDebt(true),
+  literal: colourDebt(false),
+  exempt: () => undefined,
+};
+
+/**
+ * @param {Subject} subject
+ * @param {string} property
+ * @param {string} value
+ * @returns {Debt | undefined} The debt of the declaration `property: value`.
+ */
+function propertyDebt(subject, property, value) {
+  const text = value.replace(IMPORTANT, "").trim();
+  if (!text || KEYWORDS.has(text.toLowerCase())) return undefined;
+  const root = utilityOfProperty(property)?.root ?? "";
+  return SCALE_DEBTS[scaleOfProperty(property)](subject, root, text, "");
 }
 
 /**
@@ -147,20 +337,13 @@ function partsOf(token) {
   }
   const lead = token[cut] === "!" ? 1 : 0;
   const tail = token.endsWith("!") && token.length > cut + lead ? 1 : 0;
+  const utility = token.slice(cut + lead, token.length - tail);
   return {
     prefix: token.slice(0, cut + lead),
-    utility: token.slice(cut + lead, token.length - tail).replace(/^-/, ""),
+    negative: utility.startsWith("-"),
+    utility: utility.replace(/^-/, ""),
     suffix: tail ? "!" : "",
   };
-}
-
-/**
- * @param {ClassParts} parts
- * @param {string} utility
- * @returns {string} The class `parts` write with `utility` in place.
- */
-function rewrite(parts, utility) {
-  return `${parts.prefix}${utility}${parts.suffix}`;
 }
 
 /**
@@ -173,299 +356,36 @@ function hinted(raw) {
 }
 
 /**
- * @param {string} value
- * @returns {boolean} Whether every comma-separated layer of `value` is a `var(--…)` reference.
- */
-function isTokenReference(value) {
-  const layers = [];
-  let depth = 0;
-  let start = 0;
-  for (let index = 0; index < value.length; index++) {
-    const char = value[index];
-    if (char === "(") depth++;
-    else if (char === ")") depth--;
-    else if (char === "," && depth === 0) {
-      layers.push(value.slice(start, index));
-      start = index + 1;
-    }
-  }
-  layers.push(value.slice(start));
-  return layers.every((layer) =>
-    VAR_LAYER.test(layer.replace(/_/g, " ").trim()),
-  );
-}
-
-/**
- * @param {string} value
- * @returns {[step: string, detail: string] | undefined} The leading class closest to `value` and its value.
- */
-function leadingStep(value) {
-  const length = measure(value);
-  if (!length) return undefined;
-  if (length.unit === "" || length.unit === "em" || length.unit === "%") {
-    const ratio = length.unit === "%" ? length.number / 100 : length.number;
-    const [step, stepRatio] = nearest(LEADING_STEPS, ratio);
-    return [step, String(stepRatio)];
-  }
-  const size = pixels(value);
-  if (size === undefined) return undefined;
-  return [`leading-${Math.round(size) / 4}`, `${Math.round(size)} px`];
-}
-
-/**
- * @param {string} value
- * @returns {[step: string, detail: string] | undefined} The letter-spacing class closest to `value` and its value.
- */
-function trackingStep(value) {
-  const length = measure(value);
-  if (length?.unit !== "em") return undefined;
-  const [step, spacing] = nearest(TRACKING_STEPS, length.number);
-  return [step, `${spacing}em`];
-}
-
-/**
- * @param {string} value
- * @returns {[step: string, detail: string] | undefined} The weight class closest to `value` and its value.
- */
-function weightStep(value) {
-  const length = measure(value);
-  if (length?.unit !== "") return undefined;
-  const [step, weight] = nearest(WEIGHT_STEPS_BY_USE, length.number);
-  return [step, String(weight)];
-}
-
-/** @type {Readonly<Record<TypographyRoot, [find: (value: string) => [string, string] | undefined, scale: string]>>} */
-const TYPOGRAPHY = {
-  font: [
-    weightStep,
-    "use font-normal, font-medium or font-semibold (400, 500 or 600)",
-  ],
-  leading: [
-    leadingStep,
-    "use leading-none, leading-tight, leading-snug, leading-normal, leading-relaxed or a spacing step such as leading-5",
-  ],
-  tracking: [
-    trackingStep,
-    "use tracking-tighter, tracking-tight, tracking-normal, tracking-wide, tracking-wider or tracking-widest",
-  ],
-};
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {string} value
- * @param {string} modifier
- * @returns {Debt} The text size debt of `token`.
- */
-function textDebt(token, parts, value, modifier) {
-  const size = pixels(value);
-  if (size === undefined || size < SMALLEST_TEXT)
-    return debt(
-      "no-off-scale-text",
-      `'${token}' is off the type scale: use ${TEXT_SCALE}, or give the reason in an eslint-disable comment.`,
-    );
-  const [step, stepSize] = nearest(TEXT_STEPS_BY_USE, size);
-  const leading = modifier.startsWith("[")
-    ? leadingStep(modifier.slice(1, -1))?.[0].replace(/^leading-/, "")
-    : modifier;
-  const utility = leading ? `${step}/${leading}` : step;
-  return debt(
-    "no-off-scale-text",
-    `Use ${rewrite(parts, utility)} (${decimal(stepSize)} px) instead of '${token}': text sizes come from the type scale.`,
-  );
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {TypographyRoot} root
- * @param {string} value
- * @returns {Debt} The weight, leading or letter-spacing debt of `token`.
- */
-function typographyDebt(token, parts, root, value) {
-  const [find, scale] = TYPOGRAPHY[root];
-  const step = find(value);
-  if (!step)
-    return debt(
-      "no-off-scale-typography",
-      `'${token}' is off the type scale: ${scale}.`,
-    );
-  return debt(
-    "no-off-scale-typography",
-    `Use ${rewrite(parts, step[0])} (${step[1]}) instead of '${token}': weights, line heights and letter spacing come from the type scale.`,
-  );
-}
-
-/**
- * @param {string} value
- * @returns {[step: string, detail: string] | undefined} The radius step of `value` and its size.
- */
-function radiusStep(value) {
-  const length = measure(value);
-  const size = pixels(value);
-  if (length?.number === 0) return ["none", ""];
-  if (
-    (length?.unit === "%" && length.number >= 50) ||
-    (size ?? 0) >= FULL_RADIUS
-  )
-    return ["full", ""];
-  if (size === undefined) return undefined;
-  const [step, stepSize] = nearest(RADIUS_STEPS_BY_USE, size);
-  return [step, ` (${decimal(stepSize)} px)`];
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {string} root
- * @param {string} value
- * @returns {Debt} The radius debt of `token`.
- */
-function radiusDebt(token, parts, root, value) {
-  const step = radiusStep(value);
-  if (!step)
-    return debt(
-      "no-off-scale-radius",
-      `'${token}' is off the radius scale: use rounded-xs, rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full.`,
-    );
-  return debt(
-    "no-off-scale-radius",
-    `Use ${rewrite(parts, `${root}-${step[0]}`)}${step[1]} instead of '${token}': radii come from the radius scale.`,
-  );
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {string} root
- * @param {string} value
- * @returns {Debt} The shadow debt of `token`.
- */
-function shadowDebt(token, parts, root, value) {
-  const halo = root === "shadow" ? HALO.exec(value) : null;
-  if (!halo)
-    return debt(
-      "no-raw-shadow",
-      `'${token}' draws a raw shadow: use ${either(SHADOW_STEPS[root] ?? [])}.`,
-    );
-  const ring = halo[1] ? "inset-ring" : "ring";
-  const colour = halo[3] ?? "";
-  const reference = VAR_ONLY.exec(colour)?.[1];
-  const tint = reference ? ` ${rewrite(parts, `${ring}-(${reference})`)}` : "";
-  const advice =
-    colour && !reference ? ", coloured by a theme role or token" : "";
-  return debt(
-    "no-raw-shadow",
-    `Use ${rewrite(parts, `${ring}-${halo[2]}`)}${tint} instead of '${token}': a halo is a ring${advice}.`,
-  );
-}
-
-/**
- * @param {string} token
- * @param {string} root
- * @returns {Debt} The debt of a literal colour in `token`.
- */
-function literalColourDebt(token, root) {
-  const tokens = THEME_TOKENS[root.replace(/-[xytrblse]$/, "")];
-  let choices = THEME_VARIABLES;
-  if (tokens)
-    choices = `a role such as ${root}-primary, or ${either(tokens.map((name) => `${root}-${name}`))}`;
-  else if (root)
-    choices = `a role such as ${root}-primary, or a theme variable such as ${root}-(--ui-primary)`;
-  return debt(
-    "no-hard-colour",
-    `'${token}' hard-codes a colour: use ${choices}.`,
-  );
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {RegExpExecArray} match
- * @returns {Debt} The debt of a Tailwind palette class.
- */
-function paletteDebt(token, parts, match) {
-  const [, root, colour, palette, shade, opacity] = match;
-  const alpha = opacity ? `/${opacity}` : "";
-  if (palette) {
-    const role = ROLE_OF_PALETTE[palette];
-    return debt(
-      "no-hard-colour",
-      `Use ${rewrite(parts, `${root}-(--ui-color-${role}-${shade})${alpha}`)} instead of '${token}': colours come from the theme roles, here ${role}.`,
-    );
-  }
-  const exact = WHITE_AND_BLACK_TOKENS[root]?.[colour];
-  if (!exact) return literalColourDebt(token, root);
-  return debt(
-    "no-hard-colour",
-    `Use ${rewrite(parts, `${root}-${exact}${alpha}`)} instead of '${token}': colours come from the theme.`,
-  );
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
- * @param {string} property
- * @param {string} value
- * @returns {Debt | undefined} The debt of a Tailwind arbitrary property such as `[font-size:13px]`.
- */
-function propertyDebt(token, parts, property, value) {
-  if (property === "box-shadow" || property === "text-shadow")
-    return isTokenReference(value)
-      ? undefined
-      : shadowDebt(
-          token,
-          parts,
-          property === "box-shadow" ? "shadow" : "text-shadow",
-          value,
-        );
-  if (value.includes("var(--") || KEYWORDS.has(value.toLowerCase()))
-    return undefined;
-  if (property === "font-size") return textDebt(token, parts, value, "");
-  if (property === "font-weight")
-    return typographyDebt(token, parts, "font", value);
-  if (property === "line-height")
-    return typographyDebt(token, parts, "leading", value);
-  if (property === "letter-spacing")
-    return typographyDebt(token, parts, "tracking", value);
-  if (RADIUS_PROPERTY.test(property))
-    return radiusDebt(token, parts, "rounded", value);
-  return hasColourLiteral(value) ? literalColourDebt(token, "") : undefined;
-}
-
-/**
- * @param {string} token
- * @param {ClassParts} parts
+ * @param {Subject} subject
  * @param {string} root
  * @param {string} raw
  * @param {string} modifier
  * @returns {Debt | undefined} The debt of a Tailwind arbitrary value such as `text-[13px]`.
  */
-function arbitraryDebt(token, parts, root, raw, modifier) {
-  const { hint, value } = hinted(raw);
+function arbitraryDebt(subject, root, raw, modifier) {
+  const { hint, value: written } = hinted(raw);
+  const value = written.replace(/_/g, " ");
   if (KEYWORDS.has(value.toLowerCase())) return undefined;
+  const colourRoot = COLOUR_UTILITY.test(root);
   if (SHADOW_UTILITY.test(root)) {
     if (isTokenReference(value)) return undefined;
-    if (hint !== "color" && !SINGLE_COLOUR.test(value))
-      return shadowDebt(token, parts, root, value);
+    if (hint !== "color" && !isSingleColour(value))
+      return shadowDebt(subject, root, value);
   }
-  if (hasColourLiteral(value))
-    return COLOUR_UTILITY.test(root)
-      ? literalColourDebt(token, root)
+  const literal = hasColourLiteral(value);
+  const named =
+    colourRoot && !literal && hint !== "length"
+      ? namedColourIn(value)
       : undefined;
-  if (value.includes("var(--") || hint === "color") return undefined;
-  if (RADIUS_UTILITY.test(root)) return radiusDebt(token, parts, root, value);
-  if (root === "text")
-    return measure(value) || MATH.test(value)
-      ? textDebt(token, parts, value, modifier)
+  if (literal || named)
+    return colourRoot
+      ? literalColourDebt(subject, root, named ?? colourLiteralIn(value))
       : undefined;
-  if (root === "font")
-    return measure(value)
-      ? typographyDebt(token, parts, root, value)
-      : undefined;
-  if (root === "leading" || root === "tracking")
-    return typographyDebt(token, parts, root, value);
-  return undefined;
+  const utility = utilityOfRoot(root);
+  if (readsVariable(value) || hint === "color" || !utility) return undefined;
+  if (root === "text" && !isTextSize(value)) return undefined;
+  if (root === "font" && !measure(value)) return undefined;
+  return SCALE_DEBTS[utility.scale](subject, root, value, modifier);
 }
 
 /**
@@ -484,19 +404,61 @@ function closingBracket(utility, open) {
 
 /**
  * @param {string} token
+ * @param {ClassParts} parts
+ * @param {RegExpExecArray} match
+ * @returns {Debt} The debt of a Tailwind palette class.
+ */
+function paletteDebt(token, parts, match) {
+  const [, root, colour, palette, shade, opacity] = match;
+  const subject = classSubject(token, parts);
+  const alpha = opacity ? `/${opacity}` : "";
+  if (palette) {
+    const role = ROLE_OF_PALETTE[palette];
+    const category =
+      role === "neutral" || role === "primary"
+        ? ""
+        : `, or ${root}-data-1 to ${root}-data-8 for a category`;
+    return debt(
+      "no-hard-colour",
+      `Use ${classOf(parts, stepOf(root, `(--ui-color-${role}-${shade})${alpha}`))} instead of '${token}': colours come from the theme roles, here ${role}${category}.`,
+    );
+  }
+  const exact = WHITE_AND_BLACK_TOKENS[root]?.[colour];
+  const overlay = colour === "black" ? "media-overlay" : "on-media-overlay";
+  if (exact) {
+    const picture = colour === "black" ? "bg" : "text";
+    const media =
+      root === picture
+        ? `, or ${classOf(parts, stepOf(root, `${overlay}${alpha}`))} over a picture`
+        : "";
+    return debt(
+      "no-hard-colour",
+      `Use ${classOf(parts, stepOf(root, `${exact}${alpha}`))} instead of '${token}': colours come from the theme${media}.`,
+    );
+  }
+  if (colour === "black" && OVERLAY_ROOT.test(root))
+    return debt(
+      "no-hard-colour",
+      `Use ${classOf(parts, stepOf(root, `media-overlay${alpha}`))} instead of '${token}': a scrim over a picture is the media overlay.`,
+    );
+  return literalColourDebt(subject, root, token);
+}
+
+/**
+ * @param {string} token
  * @returns {Debt | undefined} The debt of one Tailwind class.
  */
 function findClassDebt(token) {
   const parts = partsOf(token);
+  const subject = classSubject(token, parts);
   const { utility } = parts;
   if (utility.startsWith("[") && utility.endsWith("]")) {
     const colon = utility.indexOf(":");
     return colon > 1
       ? propertyDebt(
-          token,
-          parts,
+          subject,
           utility.slice(1, colon),
-          utility.slice(colon + 1, -1),
+          utility.slice(colon + 1, -1).replace(/_/g, " "),
         )
       : undefined;
   }
@@ -506,8 +468,7 @@ function findClassDebt(token) {
     const rest = utility.slice(close + 1);
     if (close < 0 || (rest && !rest.startsWith("/"))) return undefined;
     return arbitraryDebt(
-      token,
-      parts,
+      subject,
       utility.slice(0, open),
       utility.slice(open + 2, close),
       rest.slice(1),
@@ -527,39 +488,40 @@ export function classDebt(token) {
 }
 
 /**
+ * @param {string} property A CSS property, in CSS or script spelling.
+ * @param {string} value
+ * @returns {Debt | undefined} The debt of the declaration, with a message that names the variable to use.
+ */
+export function declarationDebt(property, value) {
+  const key = `${property}\u0000${value}`;
+  if (!declarationDebts.has(key))
+    declarationDebts.set(
+      key,
+      propertyDebt(declarationSubject(property, value), property, value),
+    );
+  return declarationDebts.get(key);
+}
+
+/**
  * @param {string} text
- * @returns {Debt | undefined} The debt, naming the theme variables to use.
+ * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use.
  */
 export function colourValueDebt(text) {
   const withoutArbitraryValues = text.replace(/\[[^\]]*\]/g, "[]");
   if (!hasColourLiteral(withoutArbitraryValues)) return undefined;
-  const literal = (
-    HEX_COLOUR.exec(withoutArbitraryValues)?.[0] ??
-    COLOUR_CALL.exec(withoutArbitraryValues)?.[0] ??
-    ""
-  )
-    .replace(/^[\s_,(:'"]/, "")
-    .trim();
   return debt(
     "no-hard-colour",
-    `'${literal}' hard-codes a colour: use ${THEME_VARIABLES}.`,
+    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${THEME_VARIABLES}.`,
   );
 }
 
 /**
- * @param {string} element
- * @param {string | undefined} type
- * @returns {Debt | undefined} The debt, naming the atom to use.
+ * @param {string} name
+ * @returns {Debt} The debt of a CSS variable that the design, the settings and the file do not name.
  */
-export function controlDebt(element, type) {
-  if (!Object.hasOwn(CONTROL_ATOMS, element)) return undefined;
-  if (element === "input" && type === "hidden") return undefined;
-  const atom =
-    element === "input" && type && Object.hasOwn(INPUT_ATOMS, type)
-      ? INPUT_ATOMS[type]
-      : CONTROL_ATOMS[element];
+export function unknownVariableDebt(name) {
   return debt(
-    "no-raw-control",
-    `Use <${atom}> instead of a raw <${element}>: controls come from the design system's atoms.`,
+    "no-unknown-variable",
+    `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
   );
 }
