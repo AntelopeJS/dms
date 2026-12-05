@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { z } from "zod";
 import { GetDesign, UpdateDesign } from "../../../implementations/dms-builder";
 import { projectCodeUsages } from "../../../implementations/dms-builder/engine/code-usages";
+import { exportDesign } from "../../../implementations/dms-builder/engine/design-export";
 import {
   previewDesign,
   previewDocument,
@@ -20,6 +21,7 @@ const ENGINE: DesignOperations = {
   preview: previewDesign,
   usages: projectCodeUsages,
   compile: previewDocument,
+  export: exportDesign,
 };
 
 const settings = z.record(z.string(), z.record(z.string(), z.string()));

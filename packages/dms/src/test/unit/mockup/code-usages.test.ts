@@ -205,6 +205,7 @@ describe("[unit] mockup design routes, code usages", () => {
       preview: () => Promise.reject(new Error("unused")),
       usages: () => Promise.resolve(FOUND),
       compile: () => Promise.reject(new Error("unused")),
+      export: () => Promise.reject(new Error("unused")),
     },
   );
 
