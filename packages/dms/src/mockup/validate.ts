@@ -15,7 +15,7 @@ import type {
 } from "./model";
 import { jsonObjectSchema, jsonSchema } from "./model";
 import { unknownKeyWarnings } from "./unknown-keys";
-import { invalidValueText, userText } from "./warning-text";
+import { invalidValueText, userText, zodIssueText } from "./warning-text";
 
 type OptionsDescription = Record<string, BlockOptionSchema>;
 
@@ -441,7 +441,9 @@ export function validateBlockOptions(
     ...result.issues.map((issue) => ({
       path: `${pointer}${issue.pointer}`,
       message: issue.message,
-      ...invalidValueText(`${pointer}${issue.pointer}`),
+      ...(issue.zodIssue
+        ? zodIssueText(issue.zodIssue, `${pointer}${issue.pointer}`)
+        : invalidValueText(`${pointer}${issue.pointer}`)),
     })),
   );
 }
