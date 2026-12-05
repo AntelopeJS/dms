@@ -34,6 +34,7 @@ import {
 import { startBuilder } from "./builder";
 import {
   applyConfig,
+  assertAuditConfig,
   type Config,
   getConfig,
   getFrontendConfig,
@@ -51,6 +52,8 @@ import {
 import { startModuleUpdateWatcher, stopModuleUpdateWatcher } from "./dev";
 import {
   registerInviteExtensionCleanup,
+  registerAuditTrailErasure,
+  registerAuditTrailExport,
   registerTenantDeletedCleanup,
   registerWorkspaceNotifications,
 } from "./hooks";
@@ -107,6 +110,7 @@ export async function construct(config: Config): Promise<void> {
   const { dev, env } = await GetRuntimeInfo();
 
   assertCurrencyCode(config.currency);
+  assertAuditConfig(config);
   applyConfig({
     ...config,
     clientBaseUrl: resolveClientBaseUrl(config.clientBaseUrl, dev),
@@ -117,6 +121,8 @@ export async function construct(config: Config): Promise<void> {
   await setupFrontendBootstrap(dev);
 
   registerTenantDeletedCleanup(observeTenantDeletion);
+  registerAuditTrailExport();
+  registerAuditTrailErasure();
   registerInviteExtensionCleanup();
   registerWorkspaceNotifications();
 
@@ -243,6 +249,10 @@ async function implementInterfaces(): Promise<void> {
   void ImplementInterface(
     await import("@antelopejs/interface-dms/api-base-url"),
     await import("./implementations/dms/api-base-url"),
+  );
+  void ImplementInterface(
+    await import("@antelopejs/interface-dms/audit-trail"),
+    await import("./implementations/dms/audit-trail"),
   );
   void ImplementInterface(
     await import("@antelopejs/interface-dms/client-ip"),

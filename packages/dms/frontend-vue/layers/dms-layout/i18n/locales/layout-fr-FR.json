@@ -40,7 +40,8 @@
       "modules": "Modules",
       "settings": "Paramètres"
     },
-    "security": "Sécurité"
+    "security": "Sécurité",
+    "audit_log": "Journal d'audit"
   },
   "footer": {
     "french": "Français",
@@ -123,7 +124,8 @@
         "region": "La langue dans laquelle le tableau de bord vous parle, votre fuseau horaire et l'écriture des dates et heures. Vous suit sur tous vos appareils.",
         "preset_store": "Découvrez les préréglages disponibles",
         "module_store": "Découvrez les modules disponibles",
-        "component_store": "Découvrez les composants disponibles"
+        "component_store": "Découvrez les composants disponibles",
+        "audit_log": "Qui a modifié quel enregistrement, et quand : chaque écriture faite dans un tableau, par un membre ou son agent."
       },
       "region": {
         "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu. Choisissez-en un dans la liste.",
@@ -703,6 +705,56 @@
         "roles": "Rôles",
         "member": "Membre",
         "two_factor_on_short": "Activée"
+      },
+      "audit_log": {
+        "caption": "Journal d'audit",
+        "columns": {
+          "at": "Quand",
+          "actor": "Par",
+          "actor_kind": "Type",
+          "action": "Action",
+          "table": "Table",
+          "record": "Enregistrement",
+          "changed_fields": "Champs modifiés",
+          "surface": "Depuis",
+          "client": "Client",
+          "ip": "Adresse IP",
+          "actor_id": "ID du membre"
+        },
+        "when": "{at}",
+        "erased_member": "Membre supprimé",
+        "permission_description": "Affiche l'activité de tous les tableaux de l'espace de travail, y compris ceux que ce rôle ne peut pas ouvrir : qui a modifié quel enregistrement, quand et depuis où.",
+        "empty": {
+          "title": "Aucune activité enregistrée pour le moment",
+          "description": "Chaque modification faite dans un tableau, par un membre ou son agent, apparaît ici."
+        },
+        "details": {
+          "open": "Détails",
+          "title": "Activité",
+          "row_title": "Enregistrement {recordId}",
+          "open_record": "Ouvrir l'enregistrement",
+          "changes": "Champs modifiés",
+          "no_changes": "Cette modification ne nomme aucun champ.",
+          "values_not_recorded": "Ce tableau enregistre les champs modifiés, pas leurs valeurs."
+        },
+        "kind": {
+          "user": "Membre",
+          "agent": "Agent",
+          "system": "Système"
+        },
+        "action": {
+          "create": "Création",
+          "update": "Modification",
+          "delete": "Suppression",
+          "archive": "Archivage",
+          "restore": "Restauration"
+        },
+        "surface": {
+          "dashboard": "Tableau de bord",
+          "mcp": "Agent IA (MCP)",
+          "automation": "Automatisation",
+          "cron": "Tâche planifiée"
+        }
       }
     },
     "dms_preview": {

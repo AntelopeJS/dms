@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { HtmlRenderConfig } from "@antelopejs/interface-dms/html-render";
 import { defu } from "defu";
 import type { RealtimeConfig } from "../../types";
@@ -277,6 +278,12 @@ export type DmsHtmlRenderConfig = Omit<HtmlRenderConfig, "renderEndpoint"> &
     renderTimeout?: number;
   };
 
+/** The record-level audit trail. */
+export interface AuditConfig {
+  /** How many days an audit event is kept before the nightly purge deletes it. Defaults to 365. */
+  retentionDays?: number;
+}
+
 export interface Config {
   auth?: AuthConfig;
   htmlRender?: DmsHtmlRenderConfig;
@@ -309,6 +316,7 @@ export interface Config {
   provisioningLease?: Partial<ProvisioningLeaseConfig>;
   mcp?: McpConfig;
   builder?: BuilderConfig;
+  audit?: AuditConfig;
 }
 
 const REFRESH_TOKEN_LIFETIME_DAYS = 30;
@@ -363,6 +371,29 @@ let devApiBaseUrl: string | undefined;
 
 export function getConfig(): Config {
   return globalConfig;
+}
+
+const DEFAULT_AUDIT_RETENTION_DAYS = 365;
+const RETENTION_DAYS = z.number().positive().finite();
+
+/**
+ * Refuses an `audit.retentionDays` that is set but not a positive number of
+ * days, so a misconfigured retention stops the start instead of falling back.
+ *
+ * @throws Error naming the configured value
+ */
+export function assertAuditConfig(config: Config): void {
+  const days = config.audit?.retentionDays;
+  if (days === undefined || RETENTION_DAYS.safeParse(days).success) return;
+  throw new Error(
+    `[DMS] audit.retentionDays must be a positive number of days, not ${JSON.stringify(days)}.`,
+  );
+}
+
+/** How long audit events are kept, in milliseconds. */
+export function getAuditRetentionMs(): number {
+  const days = RETENTION_DAYS.safeParse(globalConfig.audit?.retentionDays);
+  return (days.data ?? DEFAULT_AUDIT_RETENTION_DAYS) * MILLISECONDS_PER_DAY;
 }
 
 const DEFAULT_PROVISIONING_LEASE: ProvisioningLeaseConfig = {

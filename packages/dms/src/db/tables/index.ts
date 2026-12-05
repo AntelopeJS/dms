@@ -1,3 +1,4 @@
+export * from "./auditEvents.table";
 export * from "./attachments.table";
 export * from "./memberTokens.table";
 export * from "./setupToken.table";
