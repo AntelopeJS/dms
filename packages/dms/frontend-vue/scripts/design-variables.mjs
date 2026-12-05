@@ -158,7 +158,7 @@ export function designVariablesDrift(shipped, computed) {
     stale.length ? `stale ${stale.join(", ")}` : "",
   ].filter(Boolean);
   return [
-    `the design variables the lint ships differ from the DMS default design, Tailwind and Nuxt UI (${parts.join("; ")}): run \`${REWRITE_COMMAND}\` to rewrite packages/dms-eslint-plugin/src/design-variables.mjs`,
+    `the design variables the lint ships differ from the DMS default design, Tailwind and Nuxt UI (${parts.join("; ")}): run \`${REWRITE_COMMAND}\` to rewrite packages/dms-eslint-plugin/src/design-variables.json`,
   ];
 }
 
