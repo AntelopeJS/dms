@@ -81,10 +81,12 @@ watch(
 const isUploading = ref(false);
 const isSaving = ref(false);
 const avatarDialog = useFileDialog({
-  accept: () =>
-    props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
-      ",",
-    ) || "image/*",
+  accept: computed(
+    () =>
+      props.avatarField?.component?.options?.constraints?.allowedMimetypes?.join(
+        ",",
+      ) || "image/*",
+  ),
   multiple: false,
   reset: true,
 });

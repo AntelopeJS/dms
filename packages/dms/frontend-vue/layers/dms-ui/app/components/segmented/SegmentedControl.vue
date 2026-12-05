@@ -135,12 +135,11 @@ defineSlots<SegmentedSlots>();
 const itemRefs = ref<HTMLButtonElement[]>([]);
 
 /** Keeps the segment's button, whether the ref is the element or the component rendering it. */
-function setItemRef(
-  index: number,
-  el: Element | ComponentPublicInstance | null,
-) {
-  const node = el instanceof Element ? el : el?.$el;
-  if (node instanceof HTMLButtonElement) itemRefs.value[index] = node;
+function itemRef(index: number) {
+  return (el: Element | ComponentPublicInstance | null) => {
+    const node: unknown = el instanceof Element ? el : el?.$el;
+    if (node instanceof HTMLButtonElement) itemRefs.value[index] = node;
+  };
 }
 
 function isDisabled(index: number): boolean {
@@ -226,7 +225,7 @@ function itemUi(item: SegItem, index: number) {
     <UButton
       v-for="(item, index) in items"
       :key="item.value"
-      :ref="(el) => setItemRef(index, el)"
+      :ref="itemRef(index)"
       color="neutral"
       variant="ghost"
       role="radio"

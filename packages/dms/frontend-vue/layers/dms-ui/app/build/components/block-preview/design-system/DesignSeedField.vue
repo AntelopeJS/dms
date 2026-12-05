@@ -60,7 +60,7 @@ useEventListener(window, "pointerup", flush);
 
 <template>
   <div class="flex items-center gap-2" data-dms-design-seed>
-    <UPopover @update:open="(open) => open || flush()">
+    <UPopover @update:open="(open: boolean) => open || flush()">
       <UButton
         color="neutral"
         variant="ghost"

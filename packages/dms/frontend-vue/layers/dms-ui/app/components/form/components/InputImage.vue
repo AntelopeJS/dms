@@ -285,7 +285,7 @@ const addFiles = (files: FileList | File[] | null) => {
 
 const fileDialog = useFileDialog({
   accept: acceptString,
-  multiple: () => props.multiple,
+  multiple: computed(() => props.multiple),
   reset: true,
 });
 fileDialog.onChange(addFiles);
