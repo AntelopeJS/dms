@@ -768,6 +768,84 @@
           "cron": "Tâche planifiée"
         }
       },
+      "connected_agents": {
+        "title": "Agents connectés",
+        "description": "Les agents que vous autorisez à accéder à vos données par le serveur MCP du DMS, comme Claude Code ou Cursor.",
+        "table": {
+          "caption": "Vos agents connectés"
+        },
+        "search": "Rechercher un agent",
+        "summary": "{workspace} · connecté le {date}",
+        "footer_count": "Aucune connexion | {count} connexion | {count} connexions",
+        "column": {
+          "client": "Agent",
+          "workspace": "Espace de travail",
+          "scope": "Accès",
+          "created": "Connecté le",
+          "last_used": "Dernière utilisation",
+          "expires": "Expire"
+        },
+        "scope": {
+          "read": "Lecture",
+          "read_write": "Lecture et écriture"
+        },
+        "empty": {
+          "title": "Aucun agent connecté",
+          "description": "Ajoutez ce DMS comme serveur MCP dans Claude Code ou Cursor, puis connectez-vous depuis l'agent : il apparaîtra ici."
+        },
+        "action": {
+          "revoke": "Révoquer",
+          "revoke_success": "Agent déconnecté",
+          "revoke_confirm_title": "Révoquer cet agent ?",
+          "revoke_confirm_description": "Ses jetons cessent de fonctionner immédiatement. L'agent devra se reconnecter."
+        },
+        "error": {
+          "gone": "Cette connexion n'existe plus."
+        }
+      },
+      "workspace_agents": {
+        "title": "Connexions d'agents",
+        "description": "Les agents que les membres ont connectés à cet espace de travail par le serveur MCP du DMS.",
+        "table": {
+          "caption": "Agents connectés à cet espace de travail"
+        },
+        "column": {
+          "member": "Membre"
+        },
+        "empty": {
+          "title": "Aucun agent n'est connecté à cet espace de travail",
+          "description": "L'agent d'un membre apparaît ici dès qu'il l'approuve."
+        }
+      },
+      "agent_consent": {
+        "title": "Connecter un agent",
+        "description": "Approuver ou refuser un agent qui demande l'accès à vos données.",
+        "panel_title": "Un agent demande l'accès",
+        "panel_description": "Un agent demande à utiliser le DMS en votre nom. Il ne voit que ce que vous voyez dans l'espace de travail choisi.",
+        "unverified": "Non vérifié",
+        "wants_access": "Ce nom est celui que l'agent se donne : le DMS ne peut pas le vérifier. N'approuvez que si vous venez de lancer cette connexion.",
+        "redirect_host": "Vous serez renvoyé vers {host}.",
+        "workspace": "Espace de travail",
+        "scope": {
+          "label": "Accès",
+          "read": "Lecture",
+          "read_description": "L'agent lit les pages et les tableaux que vous voyez.",
+          "read_write": "Lecture et écriture",
+          "read_write_description": "L'agent peut aussi lancer les actions que vous pouvez lancer."
+        },
+        "revoke_hint": "Vous pouvez le révoquer à tout moment dans Paramètres › Agents connectés.",
+        "approve": "Approuver",
+        "deny": "Refuser",
+        "gone_title": "Cette demande a expiré",
+        "gone_description": "Relancez la connexion depuis votre agent.",
+        "no_workspace": "Vous n'êtes membre d'aucun espace de travail auquel connecter l'agent.",
+        "error": {
+          "gone": "Cette demande a expiré ou a déjà reçu une réponse.",
+          "not_a_member": "Vous n'êtes pas membre de cet espace de travail.",
+          "write_not_held": "Vous n'avez pas la permission d'accorder l'écriture dans cet espace de travail.",
+          "answer": "Impossible de répondre à la demande."
+        }
+      },
       "agent_actions": {
         "section_title": "Actions du tableau de bord",
         "section_description": "S'applique à tous les espaces de travail de cette plateforme, pas seulement à celui-ci. Désactivé par défaut. Les membres ont aussi besoin de la permission « Lancer des actions du tableau de bord par un agent ».",

@@ -39,10 +39,10 @@ export interface MemberClient extends MemberReader {
 }
 
 /**
- * The access token the member's data tools call the DMS's routes with: the
- * member's, bound to their sign-in session, and signed as the agent's, with
- * the member token's id and client, so every write it makes is recorded as
- * the agent's.
+ * The access token the member's data tools call the DMS's routes with: bound
+ * to what the member token lives with, their sign-in session or their agent
+ * connection, and signed as the agent's, with the member token's id and
+ * client, so every write it makes is recorded as the agent's.
  */
 function memberAccessToken(member: McpMember): string {
   return generateMemberAccessToken(member).token;
@@ -99,9 +99,10 @@ async function fetchAs(
 
 /**
  * Calls the DMS's own HTTP routes as the member, with an access token minted
- * for their tenant and bound to their sign-in session: each route
- * authenticates, authorizes and scopes the request exactly as it would the
- * member's browser, and a signed-out session stops it. The credential only
+ * for their tenant and bound to what their member token lives with, their
+ * sign-in session or their agent connection: each route authenticates,
+ * authorizes and scopes the request exactly as it would the member's browser,
+ * and a signed-out session or a revoked connection stops it. The credential only
  * ever goes to the origin of the backend that received the member's call.
  */
 export function memberReader(member: McpMember): MemberClient {

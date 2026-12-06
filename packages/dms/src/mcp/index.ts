@@ -11,6 +11,7 @@ const McpConfigSchema = z
     mcpJson: z.boolean().optional(),
     codexConfig: z.boolean().optional(),
     backendUrl: z.string().optional(),
+    publicUrl: z.url({ protocol: /^https?$/ }).optional(),
   })
   .strict()
   .optional() satisfies z.ZodType<McpConfig | undefined>;
@@ -37,12 +38,14 @@ let stopServingLocalSession: (() => void) | undefined;
 
 /**
  * Registers `/dms/mcp`, which serves member tokens wherever the DMS runs, and
- * serves the builder MCP to the local process when it is enabled.
+ * the OAuth endpoints agents connect to it through, and serves the builder MCP
+ * to the local process when it is enabled.
  */
 export async function startMcp(dev: boolean): Promise<void> {
   const { registerActPermission } = await import("./actions/availability");
   registerActPermission();
   const route = await import("./route");
+  await import("./oauth/routes");
   stopServingLocalSession = route.stopServingMcpSession;
   const settings = settingsOf(dev);
   if (settings === undefined) return;

@@ -27,6 +27,7 @@ import { getConfig } from "../config";
 import {
   DatabaseUnavailable,
   memberTokenAuthenticator,
+  touchAgentConnection,
 } from "../implementations/dms-auth/services";
 import { isLoopbackUrl } from "./backend-url";
 import {
@@ -42,6 +43,7 @@ import { answerMcpMessage, type McpSession } from "./protocol";
 import { sessionCapabilities } from "./session-capabilities";
 import { ACTION_TOOLS } from "./tools/actions";
 import { DATA_TOOLS } from "./tools/data";
+import { unauthorizedWithChallenge } from "./oauth/challenge";
 
 const MEMBER_TOOLS = [...DATA_TOOLS, ...ACTION_TOOLS];
 
@@ -202,19 +204,23 @@ async function memberOf(
     return { ...principal, origin };
   } catch (error: unknown) {
     if (error instanceof DatabaseUnavailable) return error;
-    return new HTTPResult(HTTP_UNAUTHORIZED, { error: "unauthorized" });
+    return unauthorizedWithChallenge(true);
   }
+}
+
+/** The key a member's calls are counted under: their agent connection, else the member in the tenant. */
+function callKeyOf(member: McpMember): string {
+  const { binding } = member;
+  if (binding.kind === "connection") return binding.connectionId;
+  return [String(member.user._id), member.tenantId].join(MEMBER_KEY_SEPARATOR);
 }
 
 /**
  * A 429 for a member past their call budget, with when to call again; none
- * for a call within it.
+ * for a call within it. An agent connection has a budget of its own.
  */
 function throttled(member: McpMember): HTTPResult | undefined {
-  const key = [String(member.user._id), member.tenantId].join(
-    MEMBER_KEY_SEPARATOR,
-  );
-  const waitMs = memberCalls.take(key, Date.now());
+  const waitMs = memberCalls.take(callKeyOf(member), Date.now());
   if (waitMs === 0) return undefined;
   const retryAfterSeconds = Math.ceil(waitMs / MS_PER_SECOND);
   const refusal = new HTTPResult(HTTP_TOO_MANY_REQUESTS, {
@@ -229,7 +235,7 @@ function throttled(member: McpMember): HTTPResult | undefined {
  * The session a request runs as: a member's, from a member token, from any
  * address and whether or not the builder MCP is served, within their call
  * budget; else the local process's, from its token, on a direct loopback call
- * only.
+ * only. A request with no bearer is told where to authorize (RFC 9728 §5.1).
  */
 async function sessionOf(
   request: IncomingMessage,
@@ -244,8 +250,12 @@ async function sessionOf(
     }
     const member = await memberOf(bearer, origin);
     if (IsHTTPResult(member)) return member;
+    if (member.binding.kind === "connection") {
+      touchAgentConnection(member.binding.connectionId);
+    }
     return throttled(member) ?? { member, tools: MEMBER_TOOLS };
   }
+  if (bearer === undefined) return unauthorizedWithChallenge(false);
   if (!isDirectLocalCall(request)) {
     return new HTTPResult(HTTP_FORBIDDEN, { error: "forbidden" });
   }

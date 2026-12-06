@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { IncomingMessage } from "node:http";
+import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { matchBackendProxy } from "@antelopejs/dms-frontend/templates/vue/server/backend-proxies.mjs";
 import { serveModuleRoutes } from "@antelopejs/dms-frontend/templates/vue/server/module-testing.mjs";
+import { proxyAccess } from "@antelopejs/dms-frontend/templates/vue/server/public-endpoints.mjs";
+import { isServerRequest } from "@antelopejs/dms-frontend/templates/vue/server/request-target.mjs";
 import dmsServer from "../dms.server";
+import { isFunction } from "../layers/dms-core/app/utils/type-check";
 import { createServerRoutesFixture } from "./helpers/server-routes-fixture";
 import {
   RELAY_SECRET,
@@ -12,6 +18,18 @@ import {
   cookiesOf,
   renderToken,
 } from "./helpers/server-routes-fixtures";
+const BackendProxySchema = z.object({
+  path: z.string(),
+  owner: z.string(),
+  auth: z.enum(["session", "none"]),
+  maxBodyBytes: z.number().optional(),
+  pattern: z.object({
+    pattern: z.string(),
+    specificity: z.number(),
+    test: z.custom<(pathname: string) => boolean>(isFunction),
+  }),
+});
+
 describe("the DMS's server routes", () => {
   const fixture = createServerRoutesFixture();
   registerRouteDeclarationAndLoginTests(fixture);
@@ -28,7 +46,7 @@ function registerRouteDeclarationAndLoginTests(
     expect(fixture.moduleRoutes.warnings).toEqual([]);
   });
 
-  it("proxies /api and /dms with the session, the storage's signed URLs without, and nothing else", () => {
+  it("proxies /api and /dms with the session, the agents' OAuth calls and the storage's signed URLs without, and nothing else", () => {
     const proxies = z
       .array(z.object({ path: z.string(), auth: z.string() }))
       .parse(fixture.moduleRoutes.modules.proxies);
@@ -36,11 +54,31 @@ function registerRouteDeclarationAndLoginTests(
       expect.arrayContaining([
         { path: "/api/**", auth: "session" },
         { path: "/dms/**", auth: "session" },
+        { path: "/dms/oauth/**", auth: "none" },
         { path: "/file-storage/upload/**", auth: "none" },
         { path: "/file-storage/files/**", auth: "none" },
       ]),
     );
-    expect(proxies).toHaveLength(4);
+    expect(proxies).toHaveLength(5);
+  });
+
+  it("relays an agent's OAuth call to the backend with no session and no Origin, so the dashboard's origin can be mcp.publicUrl (fails if /dms/oauth falls under the session proxy, which refuses a cross-site POST)", () => {
+    const proxy = matchBackendProxy(
+      z.array(BackendProxySchema).parse(fixture.moduleRoutes.modules.proxies),
+      "/dms/oauth/token",
+    );
+    expect(proxy?.path).toBe("/dms/oauth/**");
+    if (proxy === undefined) return;
+    const agentCall = new IncomingMessage(new Socket());
+    agentCall.method = "POST";
+    agentCall.url = "/dms/oauth/token";
+    expect(isServerRequest(agentCall)).toBe(true);
+    if (!isServerRequest(agentCall)) return;
+    expect(proxyAccess(agentCall, new Set(["GET", "HEAD"]), proxy)).toEqual({
+      anonymous: true,
+      headers: [],
+      isRefused: false,
+    });
   });
 
   it("signs in for the browser session only, unless asked to keep it", async () => {

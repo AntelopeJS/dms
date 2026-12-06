@@ -14,6 +14,7 @@ const STORAGE_UPLOADS = {
 export default defineDmsServer((server) => {
   server.registerBackendProxy("/api/**");
   server.registerBackendProxy("/dms/**");
+  server.registerBackendProxy("/dms/oauth/**", { auth: "none" });
 
   server.registerBackendProxy("/file-storage/upload/**", STORAGE_UPLOADS);
   server.registerBackendProxy("/file-storage/files/**", { auth: "none" });
