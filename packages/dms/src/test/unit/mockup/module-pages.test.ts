@@ -263,6 +263,7 @@ describe("[unit] mockup module page compiling", () => {
       id: "fleet",
       title: "Fleet",
       icon: "i-ph-truck",
+      installed: false,
     });
   });
 
@@ -285,6 +286,7 @@ describe("[unit] mockup module page compiling", () => {
         title: "Fleet",
         icon: "i-ph-squares-four",
         description: "Vans",
+        installed: false,
       },
     ]);
   });

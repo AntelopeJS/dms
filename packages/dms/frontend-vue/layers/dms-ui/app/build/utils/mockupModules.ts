@@ -1,4 +1,4 @@
-import { isString } from "../../../../dms-core/app/utils/type-check";
+import { isBoolean, isString } from "../../../../dms-core/app/utils/type-check";
 import { isOptionalString, isRecord } from "./recordGuards";
 import {
   isMockupSettingsSection,
@@ -51,6 +51,8 @@ export interface MockupCustomModule {
   title: string;
   icon: string;
   description?: string;
+  /** Whether the project runs it: the build created it and its root is registered. */
+  installed: boolean;
 }
 
 /** A catalog module the project does not run: what the store offers, and the command that installs it. */
@@ -193,7 +195,8 @@ function isCustomModule(value: unknown): value is MockupCustomModule {
     isString(value.id) &&
     isString(value.title) &&
     isString(value.icon) &&
-    isOptionalString(value.description)
+    isOptionalString(value.description) &&
+    isBoolean(value.installed)
   );
 }
 

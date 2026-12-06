@@ -4,12 +4,12 @@ import type {
   MockupMissingModule,
 } from "../../layers/dms-ui/app/entries/utils/mockup";
 
-/** A module the spec defines. */
+/** A module the spec defines, one the build has not created unless `fields` says so. */
 export function customModule(
   fields: Pick<MockupCustomModule, "id" | "title" | "icon"> &
     Partial<MockupCustomModule>,
 ): MockupCustomModule {
-  return { kind: "custom", ...fields };
+  return { kind: "custom", installed: false, ...fields };
 }
 
 /** A catalog module the project runs, registering nothing unless `fields` says so. */

@@ -8,6 +8,9 @@ import type {
   PreviewOutboundMessage,
   PreviewStoreModule,
 } from "../layers/dms-ui/app/entries/utils/blockPreview";
+import { storeModules } from "../layers/dms-ui/app/entries/utils/mockupModuleNavigation";
+import { isMockupModules } from "../layers/dms-ui/app/build/utils/mockupModules";
+import { customModule } from "./helpers/mockup-module-fixtures";
 import { registerStoreComponents } from "./helpers/mockup-module-store-ui";
 
 const parentWindow = {
@@ -134,5 +137,41 @@ describe("the module store's cards of the project's modules and the mockup's", (
     expect(navigated()).toEqual([
       expect.objectContaining({ type: "navigate", id: "vehicles" }),
     ]);
+  });
+
+  it("says a custom module the build created is Installed, with no install block, and one it has not created is To install (fails when a custom module's card reads To install whatever the build did)", () => {
+    const fleet = { id: "fleet", title: "Fleet", icon: "i-ph-truck" };
+    mountStore(
+      storeModules(
+        [
+          customModule({ ...fleet, installed: true }),
+          customModule({ id: "depot", title: "Depot", icon: "i-ph-truck" }),
+        ],
+        [],
+      ),
+    );
+
+    expect(card("fleet")?.textContent).toContain("dms.mockup.store_installed");
+    expect(card("fleet")?.textContent).not.toContain(
+      "dms.mockup.store_to_install",
+    );
+    expect(card("fleet")?.getAttribute("data-dms-mockup-store-installed")).toBe(
+      "true",
+    );
+    expect(
+      card("fleet")?.querySelector("[data-dms-mockup-store-install]"),
+    ).toBeNull();
+    expect(card("depot")?.textContent).toContain(
+      "dms.mockup.store_to_install",
+    );
+  });
+
+  it("reads a custom module only when its installed is a boolean (fails when the guard accepts a custom module with no installed, or one whose installed is a string)", () => {
+    const fleet = { kind: "custom", id: "fleet", title: "Fleet", icon: "i" };
+
+    expect(isMockupModules([{ ...fleet, installed: true }])).toBe(true);
+    expect(isMockupModules([{ ...fleet, installed: false }])).toBe(true);
+    expect(isMockupModules([fleet])).toBe(false);
+    expect(isMockupModules([{ ...fleet, installed: "true" }])).toBe(false);
   });
 });

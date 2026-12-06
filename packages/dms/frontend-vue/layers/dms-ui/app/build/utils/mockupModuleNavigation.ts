@@ -114,8 +114,9 @@ function settingsPages(
  * The cards of the module store, one per module of the mockup, in its order.
  * A catalog module the project runs is installed and lists its pages the
  * viewer draws, those the spec adds or extends among them. A module to install,
- * a catalog module the project does not run or a custom one, lists what the
- * spec's pages add to it; a catalog one carries the command that adds it.
+ * a catalog module the project does not run or a custom one the build has not
+ * created, lists what the spec's pages add to it; a catalog one carries the
+ * command that adds it. A custom module the build created is installed.
  */
 export function storeModules(
   modules: readonly MockupModule[],
@@ -129,7 +130,7 @@ export function storeModules(
       description: module.description,
     }),
     ...(module.kind === "catalog" && { package: module.package }),
-    installed: module.kind === "catalog" && module.installed,
+    installed: module.installed,
     ...(module.kind === "catalog" &&
       !module.installed && {
         command: module.command,
