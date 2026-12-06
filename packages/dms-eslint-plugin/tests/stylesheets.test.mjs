@@ -423,6 +423,42 @@ vue.run(
           },
         ],
       },
+      {
+        name: "a // comment inside a map's or an include's parentheses is a comment, so its apostrophe opens no string; a reader that blanks // only outside parentheses hides every declaration after it",
+        filename: "Card.vue",
+        code: langBlock(
+          "scss",
+          "$m: (\n  a: 1, // don't\n  b: 2\n);\n.x { margin: 3px; }\n",
+        ),
+        errors: [
+          {
+            message: use(
+              "calc(var(--spacing) * 0.75) (3 px)",
+              "margin: 3px",
+              SPACING,
+            ),
+            line: 7,
+          },
+        ],
+      },
+      {
+        name: "a // comment inside an include's arguments is a comment, so its apostrophe opens no string",
+        filename: "Card.vue",
+        code: langBlock(
+          "scss",
+          "@include pad($a, // it's\n  $b);\n.x { margin: 3px; }\n",
+        ),
+        errors: [
+          {
+            message: use(
+              "calc(var(--spacing) * 0.75) (3 px)",
+              "margin: 3px",
+              SPACING,
+            ),
+            line: 5,
+          },
+        ],
+      },
     ],
   },
 );

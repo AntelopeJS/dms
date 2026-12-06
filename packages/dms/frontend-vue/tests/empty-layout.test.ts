@@ -102,7 +102,7 @@ describe("EmptyLayout with fillHeight", () => {
     expect(stage().classList.contains("h-dvh")).toBe(true);
     expect(stage().classList.contains("min-h-screen")).toBe(false);
     expect(main().classList.contains("flex-col")).toBe(true);
-    expect(main().classList.contains("min-h-[30rem]")).toBe(true);
+    expect(main().classList.contains("min-h-120")).toBe(true);
     expect(fillHeightSeen()).toBe("true");
   });
 });

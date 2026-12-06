@@ -35,7 +35,7 @@ function blankInterpolations(text) {
 
 /**
  * @param {string} text
- * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes and parentheses.
+ * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes, and inside parentheses unless a `:` precedes it as in `url(http://…)`.
  * @returns {string} `text` with each comment replaced by as many spaces, which keeps every offset.
  */
 function blankComments(text, scss) {
@@ -53,7 +53,12 @@ function blankComments(text, scss) {
       const end = close < 0 ? text.length : close + 2;
       result += " ".repeat(end - index);
       index = end - 1;
-    } else if (scss && depth === 0 && char === "/" && text[index + 1] === "/") {
+    } else if (
+      scss &&
+      char === "/" &&
+      text[index + 1] === "/" &&
+      (depth === 0 || text[index - 1] !== ":")
+    ) {
       const newline = text.indexOf("\n", index);
       const end = newline < 0 ? text.length : newline;
       result += " ".repeat(end - index);
@@ -75,7 +80,7 @@ function blankComments(text, scss) {
  * one. The descriptors of `@font-face` and `@property` are not styles, so
  * they are left out.
  *
- * In SCSS, a `//` comment is blanked outside quotes and parentheses, a `#{…}`
+ * In SCSS, a `//` comment is blanked outside quotes, also inside parentheses unless it follows a `:` as `url(http://…)` does, a `#{…}`
  * interpolation is opaque so its braces open no rule, and a declaration whose
  * property or value holds an interpolation or a `$variable` is not read.
  *
