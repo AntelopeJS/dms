@@ -5,7 +5,7 @@ import {
   HasPermission,
   RegisterPermission,
 } from "@antelopejs/interface-dms/permissions";
-import { SystemStateModel } from "../../db";
+import { readWorkspaceAgentActionSettings, SystemStateModel } from "../../db";
 import type { McpMember } from "../member";
 import { ACT_PERMISSION_ID } from "./constants";
 
@@ -19,10 +19,14 @@ export function registerActPermission(): void {
   });
 }
 
-/** Whether an owner has turned agent actions on for the whole platform. */
-export async function agentActionsEnabled(): Promise<boolean> {
+/**
+ * Whether agent actions are on in the workspace: a platform owner turned them
+ * on for the platform, and the workspace has not turned them off.
+ */
+export async function agentActionsEnabled(tenantId: string): Promise<boolean> {
   const state = await GetModel(SystemStateModel).getConfig();
-  return state?.agent_actions_enabled === true;
+  if (state?.agent_actions_enabled !== true) return false;
+  return (await readWorkspaceAgentActionSettings(tenantId)).enabled;
 }
 
 /** The member's effective permissions in their tenant, as the routes compute them. */
@@ -41,7 +45,7 @@ export async function permissionsOf(member: McpMember): Promise<Set<string>> {
 }
 
 /**
- * Whether the member may use the action tools now: the switch is on and they
+ * Whether the member may use the action tools now: the platform's and the workspace's switches are on and they
  * hold the act permission, and an agent connection was granted `read-write`.
  * Read anew on every request.
  */
@@ -49,6 +53,6 @@ export async function mayAct(member: McpMember): Promise<boolean> {
   if (member.binding.kind === "connection" && member.scope !== "read-write") {
     return false;
   }
-  if (!(await agentActionsEnabled())) return false;
+  if (!(await agentActionsEnabled(member.tenantId))) return false;
   return HasPermission(await permissionsOf(member), ACT_PERMISSION_ID);
 }
