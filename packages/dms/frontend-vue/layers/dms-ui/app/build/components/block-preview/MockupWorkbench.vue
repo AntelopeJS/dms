@@ -393,6 +393,7 @@ const { problems, focusProblem } = useMockupPanelReveal({
           :has-catalog-failed="catalog.hasFailed.value"
           :rows="editing.rows.value"
           :selection="editing.selection.value"
+          :layers="editing.layers"
           :pages="spec.pages"
           :categories="specCategories(spec)"
           :current-page="viewedPage?.id"

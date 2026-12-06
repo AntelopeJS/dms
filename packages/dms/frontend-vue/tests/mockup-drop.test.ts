@@ -4,9 +4,11 @@ import {
   dropEdit,
   dropTarget,
   insertionAfter,
+  layerDrop,
   type MockupDrag,
   type MockupDropContext,
 } from "../layers/dms-ui/app/entries/utils/mockupDrop";
+import { applyMockupEdit } from "../layers/dms-ui/app/entries/utils/mockupEdit";
 import type { MockupSpecDocument } from "../layers/dms-ui/app/entries/utils/mockupSpec";
 
 function block(
@@ -160,9 +162,8 @@ describe("dropEdit", () => {
       pointer: REVENUE,
       type: "KpiCard",
     };
-    const line = { x: 0, y: 0, width: 0, height: 0 };
     expect(
-      dropEdit(drag, { parent: ROW, index: 2, line }, "orders", () => ({
+      dropEdit(drag, { parent: ROW, index: 2 }, "orders", () => ({
         node: {},
         fixtures: {},
       })),
@@ -173,7 +174,7 @@ describe("dropEdit", () => {
       index: 1,
     });
     expect(
-      dropEdit(drag, { parent: null, index: 1, line }, "orders", () => ({
+      dropEdit(drag, { parent: null, index: 1 }, "orders", () => ({
         node: {},
         fixtures: {},
       })),
@@ -186,9 +187,8 @@ describe("dropEdit", () => {
   });
 
   it("inserts the node a new block starts as (fails when the drop ignores its target)", () => {
-    const line = { x: 0, y: 0, width: 0, height: 0 };
     expect(
-      dropEdit(ADD_KPI, { parent: ROW, index: 1, line }, "orders", () => ({
+      dropEdit(ADD_KPI, { parent: ROW, index: 1 }, "orders", () => ({
         node: { type: "KpiCard" },
         fixtures: {},
       })),
@@ -200,6 +200,161 @@ describe("dropEdit", () => {
       node: { type: "KpiCard" },
       fixtures: {},
     });
+  });
+});
+
+const LIVE = `${TOOLBAR}/children/0`;
+
+function rowIds(spec: MockupSpecDocument): string[] {
+  const row = spec.pages[0]?.tree[0]?.children?.[0];
+  return (row?.children ?? []).map((node) => node.id ?? "");
+}
+
+describe("layerDrop", () => {
+  it("drops before a leaf row by its top half and after it by its bottom half (fails when the halves are swapped or after forgets the +1)", () => {
+    expect(layerDrop(SPEC, CATALOG, CHART, REVENUE, 0.1)).toEqual({
+      parent: ROW,
+      index: 0,
+      over: REVENUE,
+      zone: "before",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, REVENUE, 0.9)).toEqual({
+      parent: ROW,
+      index: 1,
+      over: REVENUE,
+      zone: "after",
+    });
+  });
+
+  it("drops at the end of a container's children by the middle of its row, beside it by its edges (fails when a container is never entered, or when its edges enter it too)", () => {
+    expect(layerDrop(SPEC, CATALOG, CHART, GRID, 0.5)).toEqual({
+      parent: GRID,
+      index: 1,
+      over: GRID,
+      zone: "inside",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, ROW, 0.5)).toMatchObject({
+      parent: ROW,
+      index: 2,
+      zone: "inside",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, GRID, 0.1)).toMatchObject({
+      parent: null,
+      index: 0,
+      zone: "before",
+    });
+    expect(layerDrop(SPEC, CATALOG, CHART, GRID, 0.9)).toMatchObject({
+      parent: null,
+      index: 1,
+      zone: "after",
+    });
+  });
+
+  it("takes a node out of its container by a row of the page root (fails when the parent of the row is taken from the dragged node)", () => {
+    expect(layerDrop(SPEC, CATALOG, REVENUE, CHART, 0.9)).toEqual({
+      parent: null,
+      index: 2,
+      over: CHART,
+      zone: "after",
+    });
+  });
+
+  it("never enters a leaf: its middle falls to the nearer edge (fails when any block is entered)", () => {
+    expect(layerDrop(SPEC, CATALOG, REVENUE, CHART, 0.4)).toMatchObject({
+      parent: null,
+      index: 1,
+      zone: "before",
+    });
+    expect(layerDrop(SPEC, CATALOG, REVENUE, CHART, 0.6)).toMatchObject({
+      parent: null,
+      index: 2,
+      zone: "after",
+    });
+  });
+
+  it("never enters a container whose allowedChildren leave the type out, and falls back to its edges (fails when allowedChildren is ignored)", () => {
+    expect(layerDrop(SPEC, CATALOG, REVENUE, TOOLBAR, 0.5)).toMatchObject({
+      parent: null,
+      index: 3,
+      zone: "after",
+    });
+    expect(layerDrop(SPEC, CATALOG, LIVE, TOOLBAR, 0.5)).toMatchObject({
+      parent: TOOLBAR,
+      index: 1,
+      zone: "inside",
+    });
+  });
+
+  it("refuses a row whose parent and itself both leave the type out (fails when it lands the type under a container that refuses it)", () => {
+    expect(layerDrop(SPEC, CATALOG, REVENUE, LIVE, 0.1)).toBeUndefined();
+    expect(layerDrop(SPEC, CATALOG, REVENUE, LIVE, 0.5)).toBeUndefined();
+    expect(layerDrop(SPEC, CATALOG, REVENUE, LIVE, 0.9)).toBeUndefined();
+  });
+
+  it("refuses the dragged row and every row under it, at any height (fails when a node can land in itself)", () => {
+    for (const fraction of [0, 0.1, 0.5, 0.9, 1]) {
+      expect(layerDrop(SPEC, CATALOG, GRID, GRID, fraction)).toBeUndefined();
+      expect(layerDrop(SPEC, CATALOG, GRID, ROW, fraction)).toBeUndefined();
+      expect(layerDrop(SPEC, CATALOG, GRID, REVENUE, fraction)).toBeUndefined();
+    }
+  });
+
+  it("refuses a node or a row the spec does not have, and a row of another page (fails when it answers a drop moveNode cannot make)", () => {
+    const twoPages: MockupSpecDocument = {
+      pages: [
+        ...SPEC.pages,
+        { id: "other", title: "Other", tree: [{ type: "KpiCard" }] },
+      ],
+    };
+    expect(
+      layerDrop(twoPages, CATALOG, CHART, "/pages/1/tree/0", 0.9),
+    ).toBeUndefined();
+    expect(
+      layerDrop(twoPages, CATALOG, "/pages/1/tree/0", CHART, 0.9),
+    ).toBeUndefined();
+    expect(
+      layerDrop(SPEC, CATALOG, "/pages/0/tree/9", CHART, 0.9),
+    ).toBeUndefined();
+    expect(
+      layerDrop(SPEC, CATALOG, CHART, "/pages/0/tree/9", 0.9),
+    ).toBeUndefined();
+  });
+});
+
+describe("layerDrop through dropEdit", () => {
+  it("moves down its own list through dropEdit without counting the node twice (fails when the layers drop skips the -1 correction)", () => {
+    const below = layerDrop(SPEC, CATALOG, REVENUE, ORDERS, 0.9);
+    expect(below).toMatchObject({ parent: ROW, index: 2 });
+    if (!below) throw new Error("no drop");
+    const edit = dropEdit(
+      { kind: "move", pointer: REVENUE, type: "KpiCard" },
+      below,
+      "orders",
+      () => ({ node: {}, fixtures: {} }),
+    );
+    expect(edit).toEqual({
+      kind: "moveNode",
+      from: REVENUE,
+      parent: ROW,
+      index: 1,
+    });
+    expect(rowIds(applyMockupEdit(SPEC, edit).spec)).toEqual([
+      "orders",
+      "revenue",
+    ]);
+  });
+
+  it("changes nothing when the node is dropped inside the container it already ends (fails when the end of a list counts the node itself twice)", () => {
+    const end = layerDrop(SPEC, CATALOG, ORDERS, ROW, 0.5);
+    expect(end).toMatchObject({ parent: ROW, index: 2, zone: "inside" });
+    if (!end) throw new Error("no drop");
+    const edit = dropEdit(
+      { kind: "move", pointer: ORDERS, type: "KpiCard" },
+      end,
+      "orders",
+      () => ({ node: {}, fixtures: {} }),
+    );
+    expect(applyMockupEdit(SPEC, edit).spec).toBe(SPEC);
   });
 });
 

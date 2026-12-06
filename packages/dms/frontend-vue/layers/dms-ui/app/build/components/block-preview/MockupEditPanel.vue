@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { MockupCategory } from "../../utils/mockup";
+import type { LayerDragging } from "../../composables/block-preview/useLayerDragging";
 import type { MockupBlockType } from "../../utils/mockupCatalog";
 import type { MockupEdit } from "../../utils/mockupEdit";
 import type { MockupSectionEdit } from "../../utils/mockupSections";
@@ -17,6 +18,7 @@ defineProps<{
   hasCatalogFailed: boolean;
   rows: readonly MockupOutlineRow[];
   selection: string | undefined;
+  layers: LayerDragging;
   pages: readonly MockupSpecPage[];
   categories: readonly MockupCategory[];
   currentPage: string | undefined;
@@ -92,7 +94,14 @@ const tab = ref<PanelTab>("add");
         v-else-if="tab === 'layers'"
         :rows="rows"
         :selection="selection"
+        :dragging="layers.drag.value"
+        :drop="layers.drop.value"
         @select="emit('select', $event)"
+        @drag-start="layers.start"
+        @drag-over="layers.over"
+        @drag-leave="layers.leave"
+        @drop="layers.land"
+        @drag-end="layers.end"
       />
       <MockupPagesList
         v-else

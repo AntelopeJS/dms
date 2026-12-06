@@ -85,14 +85,17 @@ function boxesOf(context: MockupDropContext, drag: MockupDrag): Box[] {
   });
 }
 
-function typeAt(context: MockupDropContext, pointer: string | null) {
+function typeAt(
+  context: Pick<MockupDropContext, "spec" | "catalog">,
+  pointer: string | null,
+) {
   if (pointer === null) return undefined;
   const type = nodeAt(context.spec, pointer)?.type;
   return type === undefined ? undefined : context.catalog.get(type);
 }
 
 function takes(
-  context: MockupDropContext,
+  context: Pick<MockupDropContext, "spec" | "catalog">,
   parent: string | null,
   type: string,
 ): boolean {
@@ -210,7 +213,7 @@ export function dropTarget(
 /** The edit a drop makes: a new node, or the dragged one moved there. */
 export function dropEdit(
   drag: MockupDrag,
-  target: MockupDropTarget,
+  target: Pick<MockupDropTarget, "parent" | "index">,
   page: string,
   newBlock: () => MockupNewBlock,
 ): MockupEdit {
@@ -231,6 +234,74 @@ export function dropEdit(
     parent: target.parent,
     index: isSameList && from < target.index ? target.index - 1 : target.index,
   };
+}
+
+/** Where a drop on a row of the Layers tab puts the dragged node, relative to that row. */
+export type MockupLayerZone = "before" | "inside" | "after";
+
+/** Where a drop on a row of the Layers tab lands, and the indicator that shows it. */
+export interface MockupLayerDrop {
+  parent: string | null;
+  /** Same convention as `MockupDropTarget.index`: the list as it is now, the dragged node included. */
+  index: number;
+  /** The row the indicator is drawn on. */
+  over: string;
+  /** How the indicator is drawn on that row. */
+  zone: MockupLayerZone;
+}
+
+const LAYER_INSIDE_FROM = 0.25;
+const LAYER_INSIDE_TO = 0.75;
+
+/**
+ * Where a drop of the node at `from` on the row `over` of the Layers tab
+ * lands, with the cursor `fraction` of the way down the row (0 at its top, 1
+ * at its bottom): inside the row's block in its middle half when it takes the
+ * dragged type, else before it in its top half or after it in its bottom half
+ * when its parent takes the type, else inside it. Undefined when the node
+ * would land in itself, on another page, or where no block takes it.
+ */
+export function layerDrop(
+  spec: MockupSpecDocument,
+  catalog: ReadonlyMap<string, MockupBlockType>,
+  from: string,
+  over: string,
+  fraction: number,
+): MockupLayerDrop | undefined {
+  const type = nodeAt(spec, from)?.type;
+  const target = nodeAt(spec, over);
+  const fromAddress = parseNodePointer(from);
+  const overAddress = parseNodePointer(over);
+  const parent = parentPointer(over);
+  const index = overAddress?.steps.at(-1);
+  if (type === undefined || !target || !fromAddress || !overAddress) {
+    return undefined;
+  }
+  if (parent === undefined || index === undefined) return undefined;
+  if (fromAddress.page !== overAddress.page || isWithinPointer(over, from)) {
+    return undefined;
+  }
+  const context = { spec, catalog };
+  const canEnter = takes(context, over, type);
+  const inside: MockupLayerDrop = {
+    parent: over,
+    index: target.children?.length ?? 0,
+    over,
+    zone: "inside",
+  };
+  if (
+    canEnter &&
+    fraction >= LAYER_INSIDE_FROM &&
+    fraction <= LAYER_INSIDE_TO
+  ) {
+    return inside;
+  }
+  if (takes(context, parent, type)) {
+    return fraction < 0.5
+      ? { parent, index, over, zone: "before" }
+      : { parent, index: index + 1, over, zone: "after" };
+  }
+  return canEnter ? inside : undefined;
 }
 
 /**
