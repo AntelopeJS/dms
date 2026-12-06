@@ -208,7 +208,7 @@ const hasMeta = computed(
           <USkeleton
             v-if="isFirstLoad"
             :aria-label="t('dms.a11y.loading')"
-            class="h-[33px] w-36"
+            class="h-8.25 w-36"
           />
           <span
             v-else

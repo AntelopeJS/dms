@@ -45,7 +45,7 @@ function startUrl(providerId: string): string {
       variant="outline"
       size="lg"
       class="justify-center"
-      :ui="{ leadingIcon: 'size-[18px]' }"
+      :ui="{ leadingIcon: 'size-4.5' }"
       external
       block
     />

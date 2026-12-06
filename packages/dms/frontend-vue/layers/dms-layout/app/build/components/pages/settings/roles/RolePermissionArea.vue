@@ -40,7 +40,7 @@ const subtitle = computed(() =>
 
 const theme = tv({
   slots: {
-    root: "group mt-1 grid min-h-[46px] grid-cols-[20px_20px_30px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-elevated @max-md/editor:grid-cols-[20px_20px_minmax(0,1fr)_auto]",
+    root: "group mt-1 grid min-h-11.5 grid-cols-[20px_20px_30px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-elevated @max-md/editor:grid-cols-[20px_20px_minmax(0,1fr)_auto]",
     count: "flex items-center gap-2 font-mono text-xs font-semibold text-muted",
   },
   variants: {
@@ -90,7 +90,7 @@ const ui = computed(() => theme({ completion: completion.value }));
       >
         <UIcon
           :name="props.area.node.icon ?? FALLBACK_ICON"
-          class="size-[15px]"
+          class="size-3.75"
         />
       </span>
       <DmsRowButton

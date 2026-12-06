@@ -51,7 +51,7 @@ const barStyle = computed(() => ({
     class="relative col-[1/-1] grid grid-cols-subgrid items-center transition-colors hover:bg-(--ui-bg-elevated)/60"
     :class="[
       item.to ? 'cursor-pointer' : '',
-      barPercent === null ? 'h-14' : 'h-[60px]',
+      barPercent === null ? 'h-14' : 'h-15',
     ]"
   >
     <DmsAutoLink
@@ -63,7 +63,7 @@ const barStyle = computed(() => ({
     <span aria-hidden="true" />
     <span
       v-if="showRank"
-      class="text-2xs grid size-[26px] place-items-center rounded-md font-mono font-bold tabular-nums"
+      class="text-2xs grid size-6.5 place-items-center rounded-md font-mono font-bold tabular-nums"
       :class="rankClass"
     >
       {{ rankLabel }}
@@ -80,9 +80,9 @@ const barStyle = computed(() => ({
       />
       <span
         v-else-if="item.icon"
-        class="text-muted hidden size-[26px] place-items-center rounded-md bg-(--ui-bg-elevated) @[22rem]:grid"
+        class="text-muted hidden size-6.5 place-items-center rounded-md bg-(--ui-bg-elevated) @[22rem]:grid"
       >
-        <UIcon :name="item.icon" class="size-[15px]" :aria-hidden="true" />
+        <UIcon :name="item.icon" class="size-3.75" :aria-hidden="true" />
       </span>
       <span v-else class="hidden @[22rem]:block" aria-hidden="true" />
     </template>
@@ -95,7 +95,7 @@ const barStyle = computed(() => ({
       </p>
       <div
         v-if="barPercent !== null"
-        class="mt-1.5 h-[3px] overflow-hidden rounded-full bg-(--ui-bg-elevated)"
+        class="mt-1.5 h-0.75 overflow-hidden rounded-full bg-(--ui-bg-elevated)"
       >
         <div class="h-full rounded-full" :class="barClass" :style="barStyle" />
       </div>

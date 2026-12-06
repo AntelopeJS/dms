@@ -152,12 +152,12 @@ export const switchTheme = {
     },
     size: {
       xs: {
-        base: "w-[22px]",
+        base: "w-5.5",
         thumb:
           "size-2 data-[state=checked]:translate-x-2.5 data-[state=checked]:rtl:-translate-x-2.5",
       },
       sm: {
-        base: "w-[26px]",
+        base: "w-6.5",
         thumb:
           "size-2.5 data-[state=checked]:translate-x-3 data-[state=checked]:rtl:-translate-x-3",
       },
@@ -168,7 +168,7 @@ export const switchTheme = {
         wrapper: "text-md",
       },
       xl: {
-        base: "w-[46px]",
+        base: "w-11.5",
         thumb:
           "size-5 data-[state=checked]:translate-x-5.5 data-[state=checked]:rtl:-translate-x-5.5",
       },

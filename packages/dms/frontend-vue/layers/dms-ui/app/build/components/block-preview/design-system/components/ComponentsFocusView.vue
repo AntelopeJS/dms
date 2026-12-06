@@ -447,14 +447,14 @@ Drawn.props = ["entry"];
                 />
                 <article
                   v-else-if="composition"
-                  class="w-[34rem]"
+                  class="w-136"
                   :aria-label="composition.name"
                 >
                   <p class="text-highlighted pb-2 text-xs font-medium">
                     {{ composition.name }}
                   </p>
                   <div
-                    class="bg-default text-default ring-primary relative isolate min-h-[12rem] overflow-hidden rounded-lg p-5 shadow-sm ring-2"
+                    class="bg-default text-default ring-primary relative isolate min-h-48 overflow-hidden rounded-lg p-5 shadow-sm ring-2"
                   >
                     <div class="pointer-events-none">
                       <Drawn :entry="composition" />

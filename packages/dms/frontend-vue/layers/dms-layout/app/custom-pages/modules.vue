@@ -358,7 +358,7 @@ const summaryCards = computed<StatGroupItem[]>(() =>
             size="sm"
             :placeholder="t('modules.search.placeholder')"
             shortcut="nav"
-            class="w-[300px] max-md:w-full"
+            class="w-75 max-md:w-full"
           />
           <DmsChipGroup
             :items="categoryOptions"

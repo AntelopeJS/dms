@@ -374,7 +374,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
     :resizable="!isMockup && !lockedCollapsed"
     class="bg-(--dms-bg-sidebar)"
     :class="{
-      'fixed inset-y-0 start-0 z-50 flex w-[280px] max-w-[85vw] shadow-xl':
+      'fixed inset-y-0 start-0 z-50 flex w-70 max-w-[85vw] shadow-xl':
         sidebarOpen,
     }"
     @click="closeOnLinkClick"
@@ -436,7 +436,7 @@ const footerGroups = computed((): NavigationMenuItem[][] =>
         class="border-default text-dimmed hover:border-accented hover:text-muted text-md h-8 w-full justify-start rounded-md border bg-(--dms-bg-field) py-0 ps-2.5 pe-1.5 font-normal ring-0 hover:bg-(--dms-bg-field)"
         :ui="{
           base: 'gap-2',
-          leadingIcon: 'size-[15px]',
+          leadingIcon: 'size-3.75',
           trailing:
             '[&>kbd]:border-accented [&>kbd]:text-muted [&>kbd]:h-5 [&>kbd]:rounded-sm [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:bg-(--ui-bg) [&>kbd]:px-1.25 [&>kbd]:text-2xs [&>kbd]:font-medium [&>kbd]:tracking-normal [&>kbd]:ring-0',
         }"

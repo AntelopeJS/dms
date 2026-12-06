@@ -36,7 +36,7 @@ const theme = tv({
     value:
       "max-w-48 min-w-9 truncate px-2 leading-6.5 font-semibold text-primary",
     remove:
-      "grid w-[26px] place-items-center rounded-none p-0 font-normal text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
+      "grid w-6.5 place-items-center rounded-none p-0 font-normal text-dimmed hover:bg-elevated hover:text-highlighted [&>svg]:size-3.5",
     editor: "grid w-72 gap-2 p-3",
     editorLabel: `${EYEBROW_CLASS} text-dimmed`,
     inputWrapper: "w-full",

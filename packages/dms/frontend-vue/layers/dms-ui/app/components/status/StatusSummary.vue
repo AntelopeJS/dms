@@ -122,9 +122,9 @@ const cardStyle = computed(() => ({
           :class="tone.text"
           class="relative grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-(--dms-status-line) bg-(--dms-status-tint) shadow-halo-lg"
         >
-          <UIcon :name="resolvedIcon" class="size-[30px]" :aria-hidden="true" />
+          <UIcon :name="resolvedIcon" class="size-7.5" :aria-hidden="true" />
           <span
-            class="shadow-glow absolute top-[3px] right-[3px] size-[11px] rounded-full ring-[2.5px] ring-(--ui-bg)"
+            class="shadow-glow absolute top-[3px] right-[3px] size-2.75 rounded-full ring-[2.5px] ring-(--ui-bg)"
             :class="tone.dot"
             aria-hidden="true"
           >
@@ -192,7 +192,7 @@ const cardStyle = computed(() => ({
         class="border-muted grid basis-full gap-2 border-t pt-4"
       >
         <div
-          class="grid h-[26px] gap-0.75"
+          class="grid h-6.5 gap-0.75"
           :style="{ gridTemplateColumns: `repeat(${history.length}, 1fr)` }"
         >
           <span

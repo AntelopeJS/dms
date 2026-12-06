@@ -26,7 +26,7 @@ export const STATUS_PILL = tv({
     size: {
       sm: {
         base: "gap-1.5 text-3xs",
-        dot: "size-[5px]",
+        dot: "size-1.25",
         leadingIcon: "size-3",
       },
       md: {
@@ -51,7 +51,7 @@ export const STATUS_PILL = tv({
     {
       variant: ["soft", "outline"],
       size: "md",
-      class: { base: "h-[22px] px-2.25" },
+      class: { base: "h-5.5 px-2.25" },
     },
     { variant: "text", size: "md", class: { base: "text-xs" } },
     {
@@ -71,7 +71,7 @@ export const STATUS_PILL = tv({
  */
 export const CELL_PILL = tv({
   slots: {
-    base: "inline-flex h-[22px] items-center gap-1.25 rounded-full border px-2.25 font-mono text-2xs whitespace-nowrap",
+    base: "inline-flex h-5.5 items-center gap-1.25 rounded-full border px-2.25 font-mono text-2xs whitespace-nowrap",
     label: "truncate",
     leadingIcon: "size-3",
   },

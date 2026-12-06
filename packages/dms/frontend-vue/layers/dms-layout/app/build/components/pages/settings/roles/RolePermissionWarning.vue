@@ -25,11 +25,11 @@ const texts = computed(() =>
        admin knows they amount to owner-level access. -->
   <span
     v-if="props.compact"
-    class="bg-warning/10 text-warning text-2xs inline-flex h-[18px] items-center gap-1 rounded px-1.5 font-mono font-medium whitespace-nowrap"
+    class="bg-warning/10 text-warning text-2xs inline-flex h-4.5 items-center gap-1 rounded px-1.5 font-mono font-medium whitespace-nowrap"
     :title="texts.join('\n')"
     data-permission-warning-below
   >
-    <UIcon name="i-ph-warning" class="size-[11px]" />
+    <UIcon name="i-ph-warning" class="size-2.75" />
     {{ t("page.settings.roles.editor.owner_level") }}
   </span>
   <span v-else class="mt-1 flex flex-col gap-1">

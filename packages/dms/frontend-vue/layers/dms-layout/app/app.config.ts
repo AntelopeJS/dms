@@ -74,7 +74,7 @@ export default {
     dashboardSearch: {
       slots: {
         modal:
-          "sm:max-w-[680px] sm:rounded-xl ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
+          "sm:max-w-170 sm:rounded-xl ring-(--dms-border-top) shadow-[var(--dms-shadow-cmdk),var(--dms-halo-accent)]",
         input:
           "[&_input]:h-16 [&_input]:text-xl [&_input]:font-medium [&_input]:tracking-normal",
       },
@@ -120,10 +120,10 @@ export default {
         separator: "h-0 my-0.5 bg-transparent",
 
         link: "text-sm gap-2.5",
-        linkLeadingIcon: "size-[17px]",
+        linkLeadingIcon: "size-4.25",
         linkTrailingIcon: "size-4",
         childLink: "text-md gap-2.5 font-normal",
-        childLinkIcon: "size-[15px]",
+        childLinkIcon: "size-3.75",
       },
       compoundVariants: [
         {
@@ -150,7 +150,7 @@ export default {
           level: true,
           active: true,
           class: {
-            link: "before:-start-1.5 before:rounded-s-none after:inset-y-0 after:w-[2px] after:rounded-none",
+            link: "before:-start-1.5 before:rounded-s-none after:inset-y-0 after:w-0.5 after:rounded-none",
           },
         },
 
@@ -176,7 +176,7 @@ export default {
       slots: {
         list: "gap-1",
         link: "text-sm font-medium rounded-sm px-1.5 py-0.75 hover:bg-elevated aria-[current=page]:text-highlighted aria-[current=page]:font-semibold aria-[current=page]:hover:bg-transparent",
-        linkLeadingIcon: "size-[15px]",
+        linkLeadingIcon: "size-3.75",
         separatorIcon: "size-3.5",
       },
     },

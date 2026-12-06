@@ -26,7 +26,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
   <div
     :class="
       cardUi.root({
-        class: 'flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4',
+        class: 'flex min-h-57 flex-col gap-3 overflow-hidden px-4 pt-4',
       })
     "
     v-bind="atomMarker({ card: 'default' })"
@@ -60,7 +60,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
     <USkeleton
       v-if="props.isStore"
       :aria-label="t('dms.a11y.loading')"
-      class="h-[30px] rounded-md"
+      class="h-7.5 rounded-md"
     />
 
     <div

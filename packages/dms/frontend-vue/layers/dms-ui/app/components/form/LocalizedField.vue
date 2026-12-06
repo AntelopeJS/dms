@@ -186,7 +186,7 @@ const translationOffered = computed(() => offer(shared.value));
               :key="lang.code"
               class="flex items-start gap-3"
             >
-              <div class="flex min-w-[140px] items-center gap-2 pt-2">
+              <div class="flex min-w-35 items-center gap-2 pt-2">
                 <span class="text-default text-sm font-medium">
                   {{ lang.name }}
                 </span>

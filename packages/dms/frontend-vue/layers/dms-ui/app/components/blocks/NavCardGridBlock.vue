@@ -189,7 +189,7 @@ const cardUi = atomTheme("card", DMS_CARD)();
             />
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3.5 w-28" />
           </div>
-          <div class="grid h-[39px] content-center gap-2">
+          <div class="grid h-9.75 content-center gap-2">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-4/5" />
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-3/5" />
           </div>

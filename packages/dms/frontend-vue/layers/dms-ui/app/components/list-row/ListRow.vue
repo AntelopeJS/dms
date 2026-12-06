@@ -107,9 +107,9 @@ const { t } = useI18n();
 
 const MARKER_HEIGHTS: Record<IconWellSize, string> = {
   "2xs": "h-7",
-  xs: "h-[30px]",
+  xs: "h-7.5",
   sm: "h-8",
-  md: "h-[34px]",
+  md: "h-8.5",
   lg: "h-9",
   xl: "h-10",
   "2xl": "h-11",
@@ -132,7 +132,7 @@ const theme = tv({
     trailingText:
       "text-dimmed text-right font-mono text-xs font-medium whitespace-nowrap",
     trailingDot:
-      "size-[7px] shrink-0 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
+      "size-1.75 shrink-0 rounded-full bg-current text-(--dms-accent-fill) shadow-halo-sm",
   },
   variants: {
     size: {

@@ -102,7 +102,7 @@ function confirm(): void {
                     account: props.account,
                   })
                 "
-                class="border-accented size-[148px] shrink-0 rounded-lg border [image-rendering:pixelated]"
+                class="border-accented size-37 shrink-0 rounded-lg border [image-rendering:pixelated]"
               />
               <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                 <span class="text-muted text-xs">

@@ -219,7 +219,7 @@ const inputNumberTheme = {
 const inputTagsTheme = {
   slots: {
     base: FIELD_DISABLED,
-    item: "h-[22px] rounded-sm ring-0 bg-accented text-toned font-medium ps-2 pe-1",
+    item: "h-5.5 rounded-sm ring-0 bg-accented text-toned font-medium ps-2 pe-1",
     itemDelete: "rounded-sm",
   },
   variants: {

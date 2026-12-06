@@ -80,7 +80,7 @@ const failureMessage = computed(() => {
         :class="[
           gridClass,
           EYEBROW_CLASS,
-          'border-default text-dimmed h-[34px] border-b bg-(--dms-bg-muted)',
+          'border-default text-dimmed h-8.5 border-b bg-(--dms-bg-muted)',
         ]"
         role="row"
       >

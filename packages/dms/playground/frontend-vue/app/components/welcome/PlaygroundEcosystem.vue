@@ -104,7 +104,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
           <span class="eco-well grid size-9 shrink-0 place-items-center">
             <UIcon
               :name="product.icon"
-              class="size-[19px]"
+              class="size-4.75"
               aria-hidden="true"
             />
           </span>
@@ -140,7 +140,7 @@ const LINK_ATTRIBUTES = { target: "_blank", rel: "noopener noreferrer" };
       <span class="eco-well grid size-10 shrink-0 place-items-center">
         <UIcon
           :name="props.hosting.icon"
-          class="size-[19px]"
+          class="size-4.75"
           aria-hidden="true"
         />
       </span>

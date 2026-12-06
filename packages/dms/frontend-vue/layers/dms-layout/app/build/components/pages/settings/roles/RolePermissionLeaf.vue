@@ -58,7 +58,7 @@ const { processI18n } = useTranslation();
 
 const theme = tv({
   slots: {
-    root: "group grid min-h-[42px] cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.25 hover:bg-elevated",
+    root: "group grid min-h-10.5 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.25 hover:bg-elevated",
 
     name: "flex flex-wrap items-center gap-2 text-md text-default wrap-break-word",
     description: "mt-px text-xs text-muted",
@@ -66,7 +66,7 @@ const theme = tv({
     id: "max-w-40 min-w-0 truncate font-mono text-2xs font-medium text-dimmed opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 @max-xl/editor:hidden",
     count:
       "flex shrink-0 items-center gap-2 font-mono text-2xs font-semibold text-dimmed",
-    chip: "inline-flex h-[18px] items-center gap-1 rounded px-1.5 font-mono text-2xs font-medium whitespace-nowrap",
+    chip: "inline-flex h-4.5 items-center gap-1 rounded px-1.5 font-mono text-2xs font-medium whitespace-nowrap",
   },
   variants: {
     gutter: {
@@ -172,14 +172,14 @@ function onRowClick(): void {
           :key="required"
           :class="[ui.chip(), 'bg-elevated text-muted']"
         >
-          <UIcon name="i-ph-link-simple" class="size-[11px]" />
+          <UIcon name="i-ph-link-simple" class="size-2.75" />
           {{ t("page.settings.roles.editor.requires", { name: required }) }}
         </span>
         <span
           v-if="props.autoAddedHint"
           :class="[ui.chip(), 'text-primary bg-(--dms-accent-tint)']"
         >
-          <UIcon name="i-ph-check" class="size-[11px]" />
+          <UIcon name="i-ph-check" class="size-2.75" />
           {{ props.autoAddedHint }}
         </span>
         <RolePermissionWarning

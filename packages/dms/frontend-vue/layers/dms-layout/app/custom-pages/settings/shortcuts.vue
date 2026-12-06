@@ -144,7 +144,7 @@ const countBadge = monoBadge(
         :placeholder="t('page.settings.shortcuts.search_placeholder')"
         shortcut="page"
         :hint-platform="platform"
-        class="w-full max-w-[420px]"
+        class="w-full max-w-105"
       />
       <span class="text-muted inline-flex items-center gap-1.5 text-xs">
         <UIcon name="i-ph-info" class="size-3.5 shrink-0" />

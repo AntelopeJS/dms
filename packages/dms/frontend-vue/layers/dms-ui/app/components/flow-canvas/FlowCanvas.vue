@@ -333,8 +333,8 @@ defineExpose(flow);
 
 /* Handles: primary accent, ringed with the card surface for contrast. */
 .dms-flow-canvas .vue-flow__handle {
-  width: 9px;
-  height: 9px;
+  width: calc(var(--spacing) * 2.25);
+  height: calc(var(--spacing) * 2.25);
   background: var(--ui-color-primary-500);
   border: 2px solid var(--dms-surface-card);
   border-radius: calc(infinity * 1px);
@@ -378,8 +378,8 @@ defineExpose(flow);
 }
 
 .dms-flow-canvas .vue-flow__controls-button {
-  width: 28px;
-  height: 28px;
+  width: calc(var(--spacing) * 7);
+  height: calc(var(--spacing) * 7);
   padding: calc(var(--spacing) * 1.5);
   border: none;
   background: var(--dms-surface-card);
@@ -394,15 +394,15 @@ defineExpose(flow);
 
 .dms-flow-canvas .vue-flow__controls-button svg {
   fill: currentColor;
-  max-width: 14px;
-  max-height: 14px;
+  max-width: calc(var(--spacing) * 3.5);
+  max-height: calc(var(--spacing) * 3.5);
 }
 
 /* Live zoom readout doubling as a reset-to-100% button: wider than the icon
    buttons and using tabular figures so the percentage doesn't jitter. */
 .dms-flow-canvas .vue-flow__controls-button.dms-flow-canvas__zoom-readout {
   width: auto;
-  min-width: 28px;
+  min-width: calc(var(--spacing) * 7);
   padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-semibold);
@@ -451,8 +451,8 @@ defineExpose(flow);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: calc(var(--spacing) * 5.5);
+  height: calc(var(--spacing) * 5.5);
   padding: 0;
   transform: translate(-50%, -50%);
   border: 1px solid var(--ui-border);

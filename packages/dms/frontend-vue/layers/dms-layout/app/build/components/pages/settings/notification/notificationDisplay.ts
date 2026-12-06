@@ -158,7 +158,7 @@ export const categorySubjectsElementId = (categoryId: string) =>
 
 /** The frame of a notification's source tag, a mono `tag` badge. */
 export const SOURCE_TAG_CLASS =
-  "inline-flex h-[18px] items-center border border-accented whitespace-nowrap text-muted";
+  "inline-flex h-4.5 items-center border border-accented whitespace-nowrap text-muted";
 
 export const MODULE_TAG_CLASS =
   "border-(--dms-accent-line) bg-(--dms-accent-tint) text-primary";

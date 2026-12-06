@@ -94,7 +94,7 @@ const versionLabel = computed(() => {
       <!-- The npm package the module comes from. -->
       <div
         v-else-if="!isInstalledHere"
-        class="text-dimmed flex h-[30px] min-w-0 items-center rounded-md border border-(--ui-border) bg-(--dms-bg-muted) px-2.5 font-mono text-xs"
+        class="text-dimmed flex h-7.5 min-w-0 items-center rounded-md border border-(--ui-border) bg-(--dms-bg-muted) px-2.5 font-mono text-xs"
         :title="props.entry.package"
       >
         <span class="truncate">{{ props.entry.package }}</span>

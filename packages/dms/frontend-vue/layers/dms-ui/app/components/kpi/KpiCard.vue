@@ -260,13 +260,13 @@ const isStat = computed(() => props.variant === "stat");
     v-else
     v-bind="blockAttributes"
     :padded="false"
-    class="flex min-h-[132px] flex-col gap-1.5 px-4 py-4 sm:px-4.5"
+    class="flex min-h-33 flex-col gap-1.5 px-4 py-4 sm:px-4.5"
     :aria-busy="isFirstLoad"
   >
     <div class="flex min-w-0 items-center gap-2">
       <UIcon
         :name="resolvedIcon"
-        class="text-dimmed size-[15px] shrink-0"
+        class="text-dimmed size-3.75 shrink-0"
         :aria-hidden="true"
       />
       <DmsEyebrowLabel tone="muted" :label="processI18n(title)" />
@@ -275,7 +275,7 @@ const isStat = computed(() => props.variant === "stat");
     <USkeleton
       v-if="isFirstLoad"
       :aria-label="t('dms.a11y.loading')"
-      class="mt-1 h-[33px] w-32"
+      class="mt-1 h-8.25 w-32"
     />
     <DmsBlockInlineStatus
       v-else-if="hasError"
@@ -311,7 +311,7 @@ const isStat = computed(() => props.variant === "stat");
     >
       <div class="grid">
         <div v-if="showTrendLine" class="flex h-6 items-center">
-          <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-[58px]" />
+          <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-14.5" />
         </div>
         <div v-if="hasFootnoteLine" class="flex h-4 items-center">
           <USkeleton :aria-label="t('dms.a11y.loading')" class="h-2.5 w-28" />
@@ -320,7 +320,7 @@ const isStat = computed(() => props.variant === "stat");
       <USkeleton
         v-if="showSparkline"
         :aria-label="t('dms.a11y.loading')"
-        class="ml-auto h-[34px] w-24"
+        class="ml-auto h-8.5 w-24"
       />
     </div>
     <!-- The trend's line holds its place, as in the skeleton, while there is
@@ -370,7 +370,7 @@ const isStat = computed(() => props.variant === "stat");
       </div>
       <div
         v-if="hasSparkline"
-        class="ml-auto h-[34px] w-24 shrink-0 transition-opacity"
+        class="ml-auto h-8.5 w-24 shrink-0 transition-opacity"
         :class="isRefreshing && 'opacity-55'"
       >
         <DmsSparklineChart

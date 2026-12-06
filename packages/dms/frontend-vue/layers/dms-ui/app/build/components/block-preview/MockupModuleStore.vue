@@ -73,7 +73,7 @@ function widgetsOf(module: PreviewStoreModule): string[] {
         role="listitem"
         :class="
           cardUi({ interactive: canOpen(module) }).root({
-            class: 'relative flex min-h-[228px] flex-col gap-3 p-4 text-start',
+            class: 'relative flex min-h-57 flex-col gap-3 p-4 text-start',
           })
         "
         :data-dms-mockup-store-module="module.id"

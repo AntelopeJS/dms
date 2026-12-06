@@ -55,7 +55,7 @@ const theme = tv({
     searchContainer:
       "transition-width relative overflow-hidden duration-300 ease-in-out",
 
-    searchField: "w-[240px] max-sm:w-full",
+    searchField: "w-60 max-sm:w-full",
 
     quickFilterGroup: "inline-flex",
     quickFilter: "max-sm:h-8",
@@ -67,12 +67,12 @@ const theme = tv({
     triggerIndicator:
       "pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-(--dms-accent-fill) ring-2 ring-(--ui-bg)",
 
-    separator: "mx-1 h-[18px] w-px bg-(--ui-border) max-sm:hidden",
+    separator: "mx-1 h-4.5 w-px bg-(--ui-border) max-sm:hidden",
 
     displaySwitch:
       "inline-flex h-7 items-center gap-0.5 rounded-md border border-default bg-(--dms-bg-muted) p-0.5 max-sm:h-8",
     displaySwitchItem:
-      "inline-flex h-full items-center rounded-sm px-1.75 font-normal text-muted transition-colors hover:bg-transparent hover:text-highlighted [&>svg]:size-[15px]",
+      "inline-flex h-full items-center rounded-sm px-1.75 font-normal text-muted transition-colors hover:bg-transparent hover:text-highlighted [&>svg]:size-3.75",
     groupBy:
       "inline-flex h-7 items-center gap-1.5 rounded-full border border-accented px-2.75 font-mono text-xs font-normal text-muted hover:bg-transparent hover:text-highlighted max-sm:h-8",
     groupByValue: "font-semibold text-default",
@@ -85,7 +85,7 @@ const theme = tv({
   variants: {
     searchActive: {
       true: {
-        searchContainer: "w-40 sm:w-[220px]",
+        searchContainer: "w-40 sm:w-55",
       },
       false: {
         searchContainer: "w-0",

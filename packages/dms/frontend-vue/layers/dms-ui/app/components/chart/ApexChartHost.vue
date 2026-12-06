@@ -275,7 +275,7 @@ function redrawIfResizedWhileIdle() {
    as the v2 menu surface (mono eyebrow title, mono values, square keys).
    The doubled class outranks Apex's injected light-theme rules. */
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip {
-  min-width: 150px;
+  min-width: calc(var(--spacing) * 37.5);
   padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1.5);
   border: 1px solid var(--ui-border-accented);
   border-radius: calc(var(--ui-radius) * 1.5);
@@ -326,8 +326,8 @@ function redrawIfResizedWhileIdle() {
   font-variant-numeric: tabular-nums;
 }
 .dms-apex .apexcharts-tooltip.apexcharts-tooltip .apexcharts-tooltip-marker {
-  width: 8px;
-  height: 8px;
+  width: calc(var(--spacing) * 2);
+  height: calc(var(--spacing) * 2);
   margin: 0;
   flex: none;
   border-radius: var(--radius-xs);

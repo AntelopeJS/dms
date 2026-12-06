@@ -30,10 +30,10 @@ const theme = tv({
     groupLabel:
       "hidden px-2.5 pb-1.5 font-mono text-2xs font-semibold tracking-widest text-dimmed uppercase lg:block",
     item: "flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:bg-elevated hover:text-highlighted max-lg:border max-lg:border-default",
-    itemIcon: "size-[17px] shrink-0",
+    itemIcon: "size-4.25 shrink-0",
     itemLabel: "min-w-0 truncate",
     trailBadge: "ms-auto hidden lg:inline",
-    trailDot: "ms-auto hidden size-[7px] shrink-0 rounded-full lg:block",
+    trailDot: "ms-auto hidden size-1.75 shrink-0 rounded-full lg:block",
     empty: "hidden px-2.5 text-xs text-muted lg:block",
     previewLock: "ms-auto size-3.5 shrink-0",
   },

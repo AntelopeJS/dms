@@ -128,7 +128,7 @@ function pick(sample: RegistryVariant): void {
             aria-hidden="true"
           />
           <span
-            class="bg-default m-px flex h-[30px] items-center justify-center overflow-hidden rounded-t-md px-1"
+            class="bg-default m-px flex h-7.5 items-center justify-center overflow-hidden rounded-t-md px-1"
             :class="surface.binding.value.class"
             :style="surface.binding.value.style"
             data-dms-design-surface
@@ -221,7 +221,7 @@ function pick(sample: RegistryVariant): void {
                   aria-hidden="true"
                 />
                 <span
-                  class="bg-default ring-default flex h-[28px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded ring-1"
+                  class="bg-default ring-default flex h-7 w-16 shrink-0 items-center justify-center overflow-hidden rounded ring-1"
                   :class="surface.binding.value.class"
                   :style="surface.binding.value.style"
                   data-dms-design-surface

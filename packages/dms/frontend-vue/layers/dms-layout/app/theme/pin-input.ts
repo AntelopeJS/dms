@@ -20,10 +20,10 @@ export const pinInputTheme = {
     size: {
       xs: { base: "h-8 w-7 text-md/4" },
       sm: { base: "h-9 w-8 text-sm/5" },
-      md: { base: "h-11 w-[38px] text-lg/6" },
-      lg: { base: "h-12 w-[42px] text-xl/6" },
+      md: { base: "h-11 w-9.5 text-lg/6" },
+      lg: { base: "h-12 w-10.5 text-xl/6" },
       xl: {
-        base: "h-[52px] w-[46px] rounded-lg text-xl/7 max-sm:h-[46px] max-sm:w-[38px]",
+        base: "h-13 w-11.5 rounded-lg text-xl/7 max-sm:h-11.5 max-sm:w-9.5",
       },
     },
   },

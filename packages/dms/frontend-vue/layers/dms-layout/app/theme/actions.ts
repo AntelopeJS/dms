@@ -132,8 +132,8 @@ const buttonTheme = {
       },
       sm: {
         base: "px-2.5 text-xs gap-1.5",
-        leadingIcon: "size-[15px]",
-        trailingIcon: "size-[15px]",
+        leadingIcon: "size-3.75",
+        trailingIcon: "size-3.75",
       },
       md: {
         base: "px-3 text-md gap-1.5",
@@ -142,13 +142,13 @@ const buttonTheme = {
       },
       lg: {
         base: "px-3.5 text-sm gap-1.5",
-        leadingIcon: "size-[17px]",
-        trailingIcon: "size-[17px]",
+        leadingIcon: "size-4.25",
+        trailingIcon: "size-4.25",
       },
       xl: {
         base: "px-4 text-sm gap-2 rounded-lg",
-        leadingIcon: "size-[18px]",
-        trailingIcon: "size-[18px]",
+        leadingIcon: "size-4.5",
+        trailingIcon: "size-4.5",
       },
     },
   },
@@ -198,9 +198,9 @@ const kbdTheme = {
   base: "font-mono font-semibold tracking-wide rounded-sm",
   variants: {
     size: {
-      sm: "h-[17px] min-w-[17px] px-1 text-3xs",
+      sm: "h-4.25 min-w-4.25 px-1 text-3xs",
       md: "h-5 min-w-5 px-1.25 text-2xs",
-      lg: "h-7 min-w-[30px] px-2 text-xs rounded-md",
+      lg: "h-7 min-w-7.5 px-2 text-xs rounded-md",
     },
   },
   compoundVariants: [
@@ -217,24 +217,24 @@ const kbdTheme = {
 /** Pill tabs track the button heights: 24/28/32/36/40 px lists. */
 const TABS_SIZES = {
   xs: {
-    trigger: "h-[18px] px-2 py-0 text-xs gap-1",
+    trigger: "h-4.5 px-2 py-0 text-xs gap-1",
     leadingIcon: "size-3.5",
   },
   sm: {
-    trigger: "h-[22px] px-2 py-0 text-xs gap-1.5",
+    trigger: "h-5.5 px-2 py-0 text-xs gap-1.5",
     leadingIcon: "size-3.5",
   },
   md: {
-    trigger: "h-[26px] px-2.5 py-0 text-md gap-1.5",
-    leadingIcon: "size-[15px]",
+    trigger: "h-6.5 px-2.5 py-0 text-md gap-1.5",
+    leadingIcon: "size-3.75",
   },
   lg: {
-    trigger: "h-[30px] px-3 py-0 text-sm gap-2",
+    trigger: "h-7.5 px-3 py-0 text-sm gap-2",
     leadingIcon: "size-4",
   },
   xl: {
-    trigger: "h-[34px] px-3.5 py-0 text-sm gap-2",
-    leadingIcon: "size-[17px]",
+    trigger: "h-8.5 px-3.5 py-0 text-sm gap-2",
+    leadingIcon: "size-4.25",
   },
 };
 
@@ -275,7 +275,7 @@ const TABS_LINK_COMPOUNDS = [
     class: { indicator: "h-0.5 rounded-t-xs rounded-b-none" },
   },
   { variant: "link", size: ["xs", "sm"], class: { trigger: "h-8" } },
-  { variant: "link", size: "md", class: { trigger: "h-[38px]" } },
+  { variant: "link", size: "md", class: { trigger: "h-9.5" } },
   { variant: "link", size: ["lg", "xl"], class: { trigger: "h-11" } },
 
   {

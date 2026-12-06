@@ -58,7 +58,7 @@ const stepperTheme = {
         description: "text-xs",
       },
       sm: {
-        trigger: "size-[22px] text-2xs",
+        trigger: "size-5.5 text-2xs",
         icon: "size-3",
         title: "text-xs",
         description: "text-xs",
@@ -261,7 +261,7 @@ export const NAVIGATION_MENU_HORIZONTAL_COMPOUNDS = [
  */
 const dashboardSidebarTheme = {
   slots: {
-    root: "min-w-[60px]",
+    root: "min-w-15",
     header: "h-(--dms-sidebar-brand-height) px-1.5",
     body: "no-scrollbar gap-3.5 px-2.5 pt-1 pb-3",
     footer:

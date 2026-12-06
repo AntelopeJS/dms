@@ -72,7 +72,7 @@ function closeNotice(): void {
             snapshot?.projectDirectory &&
             !isNoticeSeen
           "
-          class="border-default bg-default mx-auto mb-4 flex max-w-[68rem] items-center gap-3 rounded-lg border p-3"
+          class="border-default bg-default mx-auto mb-4 flex max-w-272 items-center gap-3 rounded-lg border p-3"
           role="note"
           data-dms-design-draft-notice
         >
@@ -92,7 +92,7 @@ function closeNotice(): void {
         </div>
         <DesignSpecimenBoard
           v-if="shown && canvasValues && snapshot"
-          class="mx-auto max-w-[68rem]"
+          class="mx-auto max-w-272"
           :values="shown"
           :drawn="canvasValues"
           :scheme="canvasScheme"

@@ -27,9 +27,9 @@ const isOn = computed({
     <!-- No icon on phones: it left the text a narrow column. -->
     <span
       v-if="props.icon"
-      class="border-default bg-default text-muted grid size-[34px] shrink-0 place-items-center rounded-md border max-sm:hidden"
+      class="border-default bg-default text-muted grid size-8.5 shrink-0 place-items-center rounded-md border max-sm:hidden"
     >
-      <UIcon :name="props.icon" class="size-[18px]" />
+      <UIcon :name="props.icon" class="size-4.5" />
     </span>
     <USwitch
       :id="props.id"

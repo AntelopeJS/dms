@@ -80,7 +80,7 @@ function onKey(event: KeyboardEvent): void {
     @click.self="close()"
   >
     <div
-      class="bg-default ring-default w-[32rem] overflow-hidden rounded-xl shadow-xl ring-1"
+      class="bg-default ring-default w-128 overflow-hidden rounded-xl shadow-xl ring-1"
       role="dialog"
       aria-modal="true"
       :aria-label="t(`${K}.jump_title`)"

@@ -439,7 +439,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
             v-if="isBoardLoading && !cells[col.value]"
             :aria-label="t('dms.a11y.loading')"
             aria-hidden="true"
-            class="ms-auto h-[16.5px] w-5 shrink-0 rounded-sm"
+            class="ms-auto h-4.25 w-5 shrink-0 rounded-sm"
           />
           <span
             v-else
@@ -471,7 +471,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                   class="h-2.5 w-10"
                 />
               </div>
-              <div class="flex h-[17px] items-center">
+              <div class="flex h-4.25 items-center">
                 <USkeleton
                   :aria-label="t('dms.a11y.loading')"
                   class="h-3 w-3/4"
@@ -480,7 +480,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
               <div
                 v-for="fieldColumn in cardColumns"
                 :key="fieldColumn.id"
-                class="-mt-0.5 flex h-[18px] items-center"
+                class="-mt-0.5 flex h-4.5 items-center"
               >
                 <USkeleton
                   :aria-label="t('dms.a11y.loading')"
@@ -539,7 +539,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
                     <UIcon
                       v-if="isItemLocked(element)"
                       name="i-ph-lock-simple"
-                      class="text-dimmed ms-auto size-[13px] shrink-0"
+                      class="text-dimmed ms-auto size-3.25 shrink-0"
                       :aria-label="t('dms.table.kanban.locked')"
                     />
                     <UButton
@@ -596,7 +596,7 @@ const FieldValue = (fieldProps: { column: TableViewColumn; item: T }) =>
 /* SortableJS takes a single class name per state, hence plain CSS here.
    v2 drop target: a dashed, accent-tinted slot where the card will land. */
 .dms-kanban-ghost {
-  min-height: 58px;
+  min-height: calc(var(--spacing) * 14.5);
   border: 1.5px dashed color-mix(in srgb, var(--ui-primary) 35%, transparent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);

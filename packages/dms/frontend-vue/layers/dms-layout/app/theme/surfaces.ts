@@ -147,7 +147,7 @@ const toastTheme = {
     root: "rounded-(--dms-radius-card) bg-default ring-accented shadow-(--dms-shadow-pop) p-3.5 ps-4 gap-3",
     title: "text-md/snug font-semibold",
     description: "text-md/normal",
-    icon: "size-[18px] mt-px",
+    icon: "size-4.5 mt-px",
     actions: "gap-1.5",
 
     close:
@@ -188,7 +188,7 @@ const toastTheme = {
  */
 const toasterTheme = {
   slots: {
-    viewport: "w-[calc(100%-2.5rem)] sm:w-[380px]",
+    viewport: "w-[calc(100%-2.5rem)] sm:w-95",
     base: "in-data-[expanded=false]:data-[front=false]:h-(--front-height) in-data-[expanded=false]:data-[front=false]:*:opacity-0 data-[state=closed]:in-data-[expanded=false]:data-[front=false]:animate-[fade-out_200ms_ease-in-out]",
   },
   variants: {
@@ -226,7 +226,7 @@ const alertTheme = {
     root: "rounded-lg px-3.5 py-3 gap-3",
     title: "text-md font-semibold",
     description: "text-md opacity-100",
-    icon: "size-[18px]",
+    icon: "size-4.5",
   },
   variants: {
     title: {

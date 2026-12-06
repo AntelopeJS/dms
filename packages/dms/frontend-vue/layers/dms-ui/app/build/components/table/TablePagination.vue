@@ -21,7 +21,7 @@ const theme = tv({
     pageSize: "flex items-center gap-2",
     pageSizeLabel: "text-xs font-normal text-muted",
     pageSizeContainer: "mt-0",
-    pageSizeSelect: "w-[68px] font-mono",
+    pageSizeSelect: "w-17 font-mono",
     separator: "h-3.5 w-px bg-(--ui-border-accented)",
     actions: "ms-auto flex items-center gap-0.5",
     pageInfo: "me-1.5 tabular-nums",
@@ -35,7 +35,7 @@ const theme = tv({
 
     placeholderCount: "h-3 w-20 rounded-sm",
     placeholderPager: "ms-auto h-3 w-24 rounded-sm",
-    placeholderRoot: "min-h-[49px]",
+    placeholderRoot: "min-h-12.25",
 
     summary: "inline-flex items-center gap-1.5 whitespace-nowrap",
     summarySeparator: "text-dimmed",

@@ -235,13 +235,13 @@ const weekStart = computed(
             variant="ghost"
             size="xs"
             square
-            class="w-[26px] justify-center"
+            class="w-6.5 justify-center"
             :aria-label="
               $t('dms.period.popover.previous_month', 'Previous month')
             "
           />
         </RangeCalendarPrev>
-        <span v-else class="w-[26px]" aria-hidden="true" />
+        <span v-else class="w-6.5" aria-hidden="true" />
         <span
           class="text-highlighted text-md flex-1 text-center font-semibold first-letter:uppercase"
         >
@@ -254,11 +254,11 @@ const weekStart = computed(
             variant="ghost"
             size="xs"
             square
-            class="w-[26px] justify-center"
+            class="w-6.5 justify-center"
             :aria-label="$t('dms.period.popover.next_month', 'Next month')"
           />
         </RangeCalendarNext>
-        <span v-else class="w-[26px]" aria-hidden="true" />
+        <span v-else class="w-6.5" aria-hidden="true" />
       </div>
       <RangeCalendarGrid class="w-full border-collapse select-none">
         <RangeCalendarGridHead>
@@ -288,7 +288,7 @@ const weekStart = computed(
               <RangeCalendarCellTrigger
                 :day="date"
                 :month="month.value"
-                class="focus-visible:outline-primary relative grid size-[30px] place-items-center rounded-lg font-mono text-xs font-medium tabular-nums outline-offset-1 transition-colors focus-visible:outline-2 data-disabled:opacity-55 data-highlighted:bg-(--dms-accent-tint) data-today:after:absolute data-today:after:bottom-[3px] data-today:after:size-[3px] data-today:after:rounded-full data-today:after:bg-current"
+                class="focus-visible:outline-primary relative grid size-7.5 place-items-center rounded-lg font-mono text-xs font-medium tabular-nums outline-offset-1 transition-colors focus-visible:outline-2 data-disabled:opacity-55 data-highlighted:bg-(--dms-accent-tint) data-today:after:absolute data-today:after:bottom-[3px] data-today:after:size-0.75 data-today:after:rounded-full data-today:after:bg-current"
                 :class="triggerClass(date)"
               />
             </RangeCalendarCell>

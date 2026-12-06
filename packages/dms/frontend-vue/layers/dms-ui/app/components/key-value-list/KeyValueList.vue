@@ -122,7 +122,7 @@ function rowClass(index: number, isFullWidth = false): (string | undefined)[] {
   return [
     "border-muted flex gap-y-0.5",
     isFullWidth ? FULL_WIDTH_CLASS : INLINE_CLASS,
-    props.dense ? "min-h-8 py-1" : "min-h-[38px] py-1.5",
+    props.dense ? "min-h-8 py-1" : "min-h-9.5 py-1.5",
     "border-t",
     firstLineClass(index),
   ];
@@ -216,7 +216,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           :key="index"
           :class="rowClass(index - 1)"
         >
-          <dt class="min-w-[120px] flex-none">
+          <dt class="min-w-30 flex-none">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-20" />
           </dt>
           <dd class="ms-auto">
@@ -230,7 +230,7 @@ function keyOf(item: KeyValueItem, index: number): string {
           :key="keyOf(item, index)"
           :class="rowClass(index, item.fullWidth)"
         >
-          <dt class="text-muted min-w-[120px] flex-none">{{ item.label }}</dt>
+          <dt class="text-muted min-w-30 flex-none">{{ item.label }}</dt>
           <dd
             class="min-w-0"
             :class="

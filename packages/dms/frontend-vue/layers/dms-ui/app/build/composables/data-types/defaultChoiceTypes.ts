@@ -142,7 +142,7 @@ export function renderIndicator(value: CellValue, options: CellOptions) {
       ],
     },
     [
-      icon ? h(UIcon, { name: icon, class: "size-[15px] shrink-0" }) : null,
+      icon ? h(UIcon, { name: icon, class: "size-3.75 shrink-0" }) : null,
       processI18n(label),
     ],
   );
