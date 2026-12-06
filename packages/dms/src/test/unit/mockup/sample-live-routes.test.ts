@@ -174,21 +174,4 @@ describe("[unit] mockup sample tree reads no live route", () => {
     ]);
     expect(options.logo).to.deep.equal({ src: inline });
   });
-
-  it("leaves the Real data tree on the routes the spec names", () => {
-    const compiled = compile(
-      page(
-        [
-          {
-            type: "KpiCard",
-            options: { title: "Revenue", fetchUrl: LIVE },
-          },
-        ],
-        { liveRoutes: { orders: "/api/orders/list" } },
-      ),
-    );
-
-    expect(compiled.pages[0].realTree?.[0].options?.fetchUrl).to.equal(LIVE);
-    expect(optionsOf(compiled).fetchUrl).to.equal(NO_FIXTURE_ROUTE);
-  });
 });

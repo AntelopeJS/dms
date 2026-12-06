@@ -139,7 +139,7 @@ const {
   close: closePage,
 } = useMockupViewerPages({ name: props.name, state, history, spec });
 const database = useMockupDatabase({ shown, openPage });
-const { choice, realData, previewSrc } = useMockupRealData(
+const { realData, previewSrc } = useMockupRealData(
   computed(() => (isStoreOpen.value ? undefined : framePage.value)),
 );
 const { tenant, pickTenant } = useMockupTenancy(
@@ -200,7 +200,6 @@ const overview = useMockupOverview({
   isOpen: isOverview,
   pages,
   categories,
-  dataMode: choice,
   sidebars,
   modules,
   isReadOnly,
@@ -476,7 +475,6 @@ const { problems, focusProblem } = useMockupPanelReveal({
             :modules="modules"
             :settings="settings"
             :navigation-title="title"
-            :data-mode="choice"
             :tool="viewerTool"
             :has-minimap="!database.isOpen.value"
             @open="openPage"

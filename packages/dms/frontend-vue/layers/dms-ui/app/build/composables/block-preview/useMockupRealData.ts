@@ -1,5 +1,5 @@
-import { computed, ref, type Ref } from "vue";
-import type { MockupDataMode, MockupPageState } from "../../utils/mockup";
+import { computed, type Ref } from "vue";
+import type { MockupPageState } from "../../utils/mockup";
 import { mockupPreviewPath } from "../../utils/mockupRealData";
 
 /**
@@ -13,12 +13,11 @@ import { mockupPreviewPath } from "../../utils/mockupRealData";
 export function useMockupRealData(
   framePage: Readonly<Ref<MockupPageState | undefined>>,
 ) {
-  const choice = ref<MockupDataMode>("sample");
   const realData = computed(() => false);
   const previewSrc = computed<string>((held) =>
     framePage.value || held === undefined
       ? mockupPreviewPath(false, "page")
       : held,
   );
-  return { choice, realData, previewSrc };
+  return { realData, previewSrc };
 }

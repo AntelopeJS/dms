@@ -125,11 +125,6 @@ export interface MockupPageState {
   /** What `DmsBlockPreview` draws: fixtures resolved, sketch nodes passed through. */
   tree: PreviewNode[];
   /**
-   * `tree` reading its live routes instead of fixtures, drawn with Real data
-   * on. Present only when the page names live routes.
-   */
-  realTree?: PreviewNode[];
-  /**
    * The route of the page's fixture batch, `?v=` the digest of its content
    * and of which fixtures a tenant sees only its own rows of: it changes with
    * the fixtures the page reads, for every tenant, so a page whose fixtures
@@ -226,17 +221,6 @@ export type MockupSummary = MockupSummaryBase &
   );
 
 export type MockupWidth = "desktop" | "mobile";
-
-export type MockupDataMode = "real" | "sample";
-
-export const MOCKUP_DATA_MODES: readonly MockupDataMode[] = ["real", "sample"];
-
-export function isMockupDataMode(
-  value: string | undefined,
-): value is MockupDataMode {
-  const modes: readonly unknown[] = MOCKUP_DATA_MODES;
-  return modes.includes(value);
-}
 
 export const MOCKUP_WIDTH_OPTIONS: readonly MockupWidth[] = [
   "desktop",
@@ -364,15 +348,13 @@ function hasPagePlace(value: Parameters<typeof isObject>[0]): boolean {
   );
 }
 
-/** Whether a page's content reads right: its options, its tree and the real one, its fixtures, the live page it converts and the pointers of its paths. */
+/** Whether a page's content reads right: its options, its tree, its fixtures, the live page it converts and the pointers of its paths. */
 function hasPageContent(value: Parameters<typeof isObject>[0]): boolean {
   return (
     isRecord(value) &&
     isRecord(value.options) &&
     Array.isArray(value.tree) &&
     isPreviewTree(value.tree) &&
-    (value.realTree === undefined ||
-      (Array.isArray(value.realTree) && isPreviewTree(value.realTree))) &&
     isOptionalString(value.fixtures) &&
     (value.livePage === undefined ||
       (isRecord(value.livePage) && isString(value.livePage.ref))) &&

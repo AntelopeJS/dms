@@ -17,11 +17,9 @@ const SAMPLE_TREE = [
     options: { fetchUrl: "/api/mockup/demo/pages/orders/fixtures/api-kpi" },
   },
 ];
-const REAL_TREE = [{ type: "KpiCard", options: { fetchUrl: "/api/kpi" } }];
 
 const CONVERTED = mockupPage({
   tree: SAMPLE_TREE,
-  realTree: REAL_TREE,
   livePage: { ref: "/orders" },
 });
 

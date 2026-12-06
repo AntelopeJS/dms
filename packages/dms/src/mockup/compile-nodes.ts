@@ -185,12 +185,9 @@ const NODE_KINDS: readonly NodeKind[] = [
   unknownKind,
 ];
 
-/**
- * A compiled node as its tree draws it: on the fixtures alone, its options
- * reach no live route; with Real data, as compiled.
- */
+/** A compiled node as its tree draws it: on the fixtures alone, its options reach no live route. */
 function drawnOn(node: MockupNode, scope: PageScope): MockupNode {
-  if (scope.routes || !node.options) return node;
+  if (!node.options) return node;
   return { ...node, options: confineToFixtures(node.options, scope) };
 }
 

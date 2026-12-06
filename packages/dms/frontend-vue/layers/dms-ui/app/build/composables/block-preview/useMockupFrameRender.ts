@@ -86,7 +86,7 @@ export function useMockupFrameRender(
   ): Promise<FrameRender | undefined> {
     const tenant = options.tenant.value;
     const realData = options.realData.value;
-    const picked = sketchStates.treeOf(page, realData);
+    const picked = sketchStates.treeOf(page);
     const tree =
       tenant === undefined
         ? picked

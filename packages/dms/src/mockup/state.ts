@@ -55,12 +55,6 @@ export interface MockupPageState {
   /** Fixture references rewritten, controller blocks compiled. */
   tree: MockupNode[];
   /**
-   * `tree` with each fixture named in the page's `liveRoutes` read from its
-   * live route instead: what the viewer draws with Real data on. Present
-   * only when the page has `liveRoutes`; its layout paths are `tree`'s.
-   */
-  realTree?: MockupNode[];
-  /**
    * The route of the page's fixture batch, `?v=` the digest of its content
    * and of which fixtures a tenant sees only its own rows of, set by the
    * store: it changes with the fixtures the page reads, for every tenant.

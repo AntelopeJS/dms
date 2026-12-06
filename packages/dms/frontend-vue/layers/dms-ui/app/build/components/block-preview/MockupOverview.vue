@@ -14,7 +14,6 @@ import type { MockupPins } from "../../composables/block-preview/useMockupPins";
 import type { PreviewRect } from "../../utils/blockPreviewMessages";
 import type {
   MockupCategory,
-  MockupDataMode,
   MockupModule,
   MockupPageState,
   MockupSettings,
@@ -34,7 +33,6 @@ import {
   showsOpenButton,
 } from "../../utils/mockupOverview";
 import { shownCapture } from "../../utils/mockupCaptures";
-import { readsRealData } from "../../utils/mockupRealData";
 import { currentSketchScheme } from "../../utils/sketch";
 import { isFieldKey } from "../../../components/flow-canvas/canvasKeys";
 import { useCanvasInput } from "../../../components/flow-canvas/useCanvasInput";
@@ -101,8 +99,6 @@ const props = defineProps<{
   settings?: MockupSettings;
   /** The mockup's title, which each preview's top bar shows when a page has none. */
   navigationTitle: string;
-  /** The developer's Real data choice, if any: each page draws by it. */
-  dataMode?: MockupDataMode;
   /** The viewer's tool: a left drag pans while its Hand is on. */
   tool: CanvasTool;
   /** Whether the minimap shows: not while the DB explorer covers the canvas. */
@@ -406,7 +402,7 @@ onBeforeUnmount(() => {
             :modules="modules"
             :settings="settings"
             :title="navigationTitle"
-            :real-data="readsRealData(slot.page, dataMode)"
+            :real-data="false"
             :mockup="name"
             :tenant="tenant"
             :sidebar="sidebars.get(slot.page.id) ?? {}"

@@ -14,7 +14,6 @@ import {
   sidebarExtras,
   type MockupSidebarExtras,
 } from "./mockupFrame";
-import { mockupDataTree } from "./mockupRealData";
 import { currentSketchScheme, type SketchScheme } from "./sketch";
 
 /** The image of a page of a mockup in one color scheme of the dashboard, drawn once by the page's live preview. */
@@ -127,7 +126,7 @@ export function captureKey(
       realData,
       page.fixtures ?? null,
       page.options.locale ?? locale,
-      mockupSchemeRender(scheme, page, mockupDataTree(page, realData), {
+      mockupSchemeRender(scheme, page, page.tree, {
         ...NO_MENU,
         ...sidebarExtras(sidebar),
       }),

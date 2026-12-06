@@ -75,11 +75,6 @@ export interface FixtureScope extends LinkScope {
    * state.
    */
   livePage?: true;
-  /**
-   * The live route each fixture key stands for, when the page is compiled
-   * with Real data; undefined compiles it on its fixtures alone.
-   */
-  routes?: Readonly<Record<string, string>>;
 }
 
 export type DataKind = "fixture" | "rows";
@@ -153,16 +148,13 @@ export function fixtureSource(
 }
 
 /**
- * The URL a block reads the fixture `key` from: its live route under Real
- * data, the mockup's fixture route otherwise. The only place the two meet.
+ * The URL a block reads the fixture `key` from: the mockup's fixture route.
  */
 export function dataUrl(
   scope: FixtureScope,
   key: string,
   kind: DataKind,
 ): string {
-  const { routes } = scope;
-  if (routes && Object.hasOwn(routes, key)) return routes[key];
   const pageId = fixtureSource(scope, key)?.pageId ?? scope.pageId;
   const url = fixtureUrl(scope.name, pageId, key);
   return kind === "rows" ? `${url}${ROWS_SUFFIX}` : url;

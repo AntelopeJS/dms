@@ -1,5 +1,3 @@
-import type { PreviewNode } from "./blockPreview";
-import type { MockupDataMode, MockupPageState } from "./mockup";
 import {
   FIXTURES_ONLY_QUERY,
   FIXTURES_ONLY_VALUE,
@@ -9,19 +7,6 @@ import {
 } from "./previewFixturesOnly";
 
 const PREVIEW_PATH = "/dms-preview";
-
-/**
- * Whether `page` is drawn on its live routes. A page with a live tree reads
- * them when the developer chose Real data, and when no choice was made if the
- * page was converted from a live page; any other page reads its fixtures.
- */
-export function readsRealData(
-  page: Pick<MockupPageState, "realTree" | "livePage"> | undefined,
-  choice: MockupDataMode | undefined,
-): boolean {
-  if (page?.realTree === undefined) return false;
-  return choice ? choice === "real" : page.livePage !== undefined;
-}
 
 /** Where a mockup page is drawn: the page view's frame, or a frame of the Overview. */
 export type MockupFrameRole = "page" | "overview";
@@ -43,12 +28,4 @@ export function mockupPreviewPath(
     role === "page" ? MOCKUP_PAGE_FRAME_VALUE : MOCKUP_OVERVIEW_FRAME_VALUE,
   );
   return `${PREVIEW_PATH}?${query.toString()}`;
-}
-
-/** The tree of `page` for the frame `mockupPreviewPath(realData)` opens. */
-export function mockupDataTree(
-  page: Pick<MockupPageState, "tree" | "realTree">,
-  realData: boolean,
-): PreviewNode[] {
-  return realData && page.realTree ? page.realTree : page.tree;
 }
