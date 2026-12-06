@@ -38,7 +38,7 @@ import {
   OVERVIEW_FRAME_WIDTH,
   OVERVIEW_MIN_HEIGHT,
 } from "../../utils/mockupOverview";
-import { mockupDataTree, mockupPreviewPath } from "../../utils/mockupRealData";
+import { mockupPreviewPath } from "../../utils/mockupRealData";
 
 /**
  * One live frame of the Overview: the real `/dms-preview`, on the mockup's
@@ -169,7 +169,7 @@ async function sync(): Promise<void> {
   const { page, tenant } = props;
   renders += 1;
   const render = renders;
-  const data = mockupDataTree(page, props.realData);
+  const data = page.tree;
   const tree =
     tenant === undefined
       ? data

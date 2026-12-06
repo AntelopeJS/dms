@@ -128,20 +128,6 @@ describe("the key of a page's capture", () => {
     expect(keyOf(page, false, "fr-FR")).toBe(keyOf(page, false, "en-GB"));
   });
 
-  it("reads the live tree of a page on real data, and the fixtures' otherwise (fails when Real data draws the sample tree, or the sample drawing follows the live tree)", () => {
-    const live = {
-      ...page,
-      realTree: [{ type: "KpiCard", options: { title: "Live" } }],
-    };
-    const edited = {
-      ...page,
-      realTree: [{ type: "KpiCard", options: { title: "Edited live" } }],
-    };
-
-    expect(keyOf(edited, true)).not.toBe(keyOf(live, true));
-    expect(keyOf(edited, false)).toBe(keyOf(live, false));
-  });
-
   it("is a short name in the alphabet the server keeps it by, however large the page (fails when the key is the page's whole render)", () => {
     const large = {
       ...page,

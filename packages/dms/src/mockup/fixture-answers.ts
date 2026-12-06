@@ -490,7 +490,7 @@ export function checkFixtureAnswer(
 ): void {
   const key = fixtureKeyOf(node.options?.fetchUrl);
   const reader = key === undefined ? undefined : answerOf(descriptor);
-  if (key === undefined || !reader || scope.routes) return;
+  if (key === undefined || !reader) return;
   const source = fixtureSource(scope, key);
   if (!source) return;
   const rows = rowsReadOneByOne(scope, source);

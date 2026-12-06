@@ -14,7 +14,6 @@ import type { PreviewBlockRect } from "../../utils/blockPreviewMessages";
 import { sameBlockRects } from "../../utils/blockPreviewRects";
 import type {
   MockupCategory,
-  MockupDataMode,
   MockupModule,
   MockupPageState,
   MockupState,
@@ -84,8 +83,6 @@ interface OverviewOptions {
   pages: ComputedRef<readonly MockupPageState[]>;
   /** The sidebar's sections, a row of frames each. */
   categories: ComputedRef<readonly MockupCategory[]>;
-  /** The developer's Real data choice, if any: each page draws, and is captured, by it. */
-  dataMode: Readonly<Ref<MockupDataMode | undefined>>;
   /** What the sidebar of each page draws besides its menu, by page id: a page is captured again when its own changes. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   /** The installed modules, a row of frames each for the pages it adds or extends. */

@@ -51,7 +51,6 @@ function overviewComponent() {
         isOpen: ref(true),
         pages: computed(() => overviewPages(2)),
         categories: computed(() => []),
-        dataMode: ref(undefined),
         sidebars: ref(new Map()),
         modules: computed(() => []),
         isReadOnly: ref(false),
