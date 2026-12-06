@@ -1,13 +1,18 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { z } from "zod";
-import { type McpActionProposal, McpActionProposalModel } from "../../db";
+import {
+  type McpActionProposal,
+  McpActionProposalModel,
+  readWorkspaceAgentActionSettings,
+} from "../../db";
 import type { MemberClient } from "../data/as-member";
 import { listPages } from "../data/catalog";
 import { PageLayoutSchema } from "../data/layouts";
 import { containsHiddenValue, HIDDEN_VALUE_REFUSAL } from "../hidden-values";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import type { McpMember } from "../member";
+import { requestApproval } from "./approval";
 import { canonicalJson } from "./canonical";
 import { type CatalogueAction, catalogueOf } from "./catalogue";
 import { CHAT_TOKEN_CLIENT, PROPOSAL_TTL_MS } from "./constants";
@@ -74,13 +79,25 @@ export async function findAction(
   return { action, title };
 }
 
+/** What `propose_action` answers: the preview, and whether the proposal waits for the member on their Agent approvals page. */
+export interface Proposed {
+  preview: JsonObject;
+  onDashboard: boolean;
+}
+
+/** When a proposal is made, and whether its workspace requires approval in the dashboard then. */
+interface ProposalMoment {
+  now: Date;
+  approvalRequired: boolean;
+}
+
 async function store(
   member: McpMember,
   drafted: Drafted,
   canonicalInput: string,
   undoOf: string | undefined,
-  now: Date,
-): Promise<JsonObject> {
+  { now, approvalRequired }: ProposalMoment,
+): Promise<Proposed> {
   const model = GetModel(McpActionProposalModel, member.tenantId);
   const rateKey = rateKeyOf(member);
   const userId = String(member.user._id);
@@ -88,7 +105,15 @@ async function store(
     { rateKey, userId, actionId: drafted.action.id, canonicalInput },
     now,
   );
-  if (open !== undefined) return open.preview;
+  if (open !== undefined) {
+    const placed = approvalRequired
+      ? await requestApproval(member.tenantId, open, now)
+      : open;
+    return {
+      preview: open.preview,
+      onDashboard: placed.approvalRequestedAt !== undefined,
+    };
+  }
   const id = randomBytes(PROPOSAL_ID_BYTES).toString("hex");
   const expiresAt = new Date(now.getTime() + PROPOSAL_TTL_MS);
   const preview = JsonObjectSchema.parse(
@@ -112,8 +137,9 @@ async function store(
   if (drafted.edits !== undefined)
     row.previous = previousOf(drafted.rows, drafted.edits);
   if (undoOf !== undefined) row.undoOf = undoOf;
+  if (approvalRequired) row.approvalRequestedAt = now;
   await model.insert(row);
-  return preview;
+  return { preview, onDashboard: approvalRequired };
 }
 
 /** The arguments of `propose_action`. */
@@ -200,18 +226,22 @@ async function draftUndo(
 /**
  * Proposes one action as the member: re-derives it from the page served to
  * them, validates the input, reads the rows it acts on, dry-runs it and stores
- * a single-use proposal answering its preview. Nothing is written to the
- * member's data.
+ * a single-use proposal answering its preview. A workspace that requires
+ * approval in the dashboard has the proposal put on the member's Agent
+ * approvals page. Nothing is written to the member's data.
  */
 export async function propose(
   member: McpMember,
   reader: MemberClient,
   args: ProposeArgs,
   now = new Date(),
-): Promise<JsonObject> {
+): Promise<Proposed> {
   if (containsHiddenValue.parse(args)) {
     throw new ActionRefusal("hidden_value", HIDDEN_VALUE_REFUSAL);
   }
+  const { approvalRequired } = await readWorkspaceAgentActionSettings(
+    member.tenantId,
+  );
   if ("undoOf" in args) {
     const drafted = await draftUndo(member, reader, args.undoOf);
     return store(
@@ -219,7 +249,7 @@ export async function propose(
       drafted,
       canonicalJson({ undoOf: args.undoOf }),
       args.undoOf,
-      now,
+      { now, approvalRequired },
     );
   }
   const parsed = InputSchema.safeParse(args.input ?? {});
@@ -232,6 +262,6 @@ export async function propose(
     { ...drafted, pageTitle: title },
     canonicalJson({ actionId: args.actionId, input: args.input ?? {} }),
     undefined,
-    now,
+    { now, approvalRequired },
   );
 }

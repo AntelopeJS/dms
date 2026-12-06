@@ -13,6 +13,8 @@ const EVENT_STREAM = "text/event-stream";
  */
 export const SSE_HEARTBEAT_MS = 20_000;
 const HEARTBEAT = ": keep-alive\n\n";
+/** The comment that opens a stream, so the client has the response's headers at once and not on the first heartbeat. */
+const OPENED = ": open\n\n";
 
 /** Whether a request's `Accept` header takes an event stream. */
 export function acceptsEventStream(accept: string | undefined): boolean {
@@ -29,6 +31,8 @@ function eventOf(message: JsonValue): string {
 /** How one message's answer may reach the client. */
 export interface StreamOptions {
   canElicit: boolean;
+  /** Whether the request accepts an event stream. */
+  canStream: boolean;
   showsUserContent: boolean;
   /** Aborted once the request closes. */
   signal: AbortSignal;
@@ -57,9 +61,10 @@ function openStream(heartbeatMs: number): OpenStream {
 
 /**
  * The answer of one message, switched to an event stream when a tool sends
- * the client a request before its result: the stream then carries those
- * requests, a comment every {@link SSE_HEARTBEAT_MS} while the tool waits,
- * then the result, and ends.
+ * the client a request before its result, or opens the stream to keep the
+ * request alive while it waits: the stream then carries those requests, a
+ * comment every {@link SSE_HEARTBEAT_MS} while the tool waits, then the
+ * result, and ends.
  */
 export async function streamedAnswer(
   answer: (channel: McpChannel) => Promise<JsonValue | undefined>,
@@ -70,16 +75,23 @@ export async function streamedAnswer(
   const streamOpened = new Promise<HTTPResult>((resolve) => {
     onOpen = resolve;
   });
+  const opened = (): OpenStream => {
+    if (stream === undefined) {
+      stream = openStream(options.heartbeatMs ?? SSE_HEARTBEAT_MS);
+      onOpen?.(stream.result);
+    }
+    return stream;
+  };
   const channel: McpChannel = {
     canElicit: options.canElicit,
+    canStream: options.canStream,
     showsUserContent: options.showsUserContent,
     signal: options.signal,
     send(message) {
-      if (stream === undefined) {
-        stream = openStream(options.heartbeatMs ?? SSE_HEARTBEAT_MS);
-        onOpen?.(stream.result);
-      }
-      stream.write(eventOf(message));
+      opened().write(eventOf(message));
+    },
+    open() {
+      if (stream === undefined) opened().write(OPENED);
     },
   };
   const answering = answer(channel);

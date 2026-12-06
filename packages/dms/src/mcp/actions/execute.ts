@@ -2,17 +2,27 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AuditOutcome } from "@antelopejs/interface-dms/audit-trail";
 import type { JsonValue } from "@antelopejs/interface-dms/json";
 import { z } from "zod";
-import { type McpActionProposal, McpActionProposalModel } from "../../db";
+import {
+  type McpActionProposal,
+  McpActionProposalModel,
+  readWorkspaceAgentActionSettings,
+} from "../../db";
 import type { McpChannel } from "../channel";
 import { type JsonObject, JsonObjectSchema, JsonValueSchema } from "../json";
 import type { MemberClient } from "../data/as-member";
 import { EVERY_LANGUAGE } from "../data/constants";
 import { DataRefusal } from "../data/refusal";
 import type { McpMember } from "../member";
+import { approvalsPageUrl, onDashboard, requestApproval } from "./approval";
 import { auditRan, auditUnrun } from "./audit";
 import { mayAct } from "./availability";
-import { EXECUTE_WINDOW_MS, EXECUTES_PER_WINDOW } from "./constants";
-import { askMember } from "./elicitation";
+import {
+  APPROVAL_PENDING_CODE,
+  EXECUTE_ACTION_TOOL_NAME,
+  EXECUTE_WINDOW_MS,
+  EXECUTES_PER_WINDOW,
+} from "./constants";
+import { askMember, waitForAnswer } from "./elicitation";
 import { refuseHiddenFields } from "./hidden";
 import { PreviewSchema } from "./preview";
 import { findAction, rateKeyOf } from "./propose";
@@ -49,6 +59,13 @@ function rateLimited(): ActionRefusal {
   );
 }
 
+/** Whether the member approved the proposal on their Agent approvals page. */
+function approvedInDashboard(proposal: McpActionProposal): boolean {
+  return (
+    proposal.approvalRequestedAt !== undefined && proposal.answer === "accept"
+  );
+}
+
 async function loadProposal(
   member: McpMember,
   proposalId: string,
@@ -69,7 +86,16 @@ async function loadProposal(
       "This proposal was made with another member token: propose it again with this one.",
     );
   }
-  if (proposal.usedAt !== undefined || proposal.answer !== undefined) {
+  if (proposal.answer === "decline") {
+    throw new ActionRefusal(
+      "declined",
+      "The member declined this action: nothing ran.",
+    );
+  }
+  if (
+    proposal.usedAt !== undefined ||
+    (proposal.answer !== undefined && !approvedInDashboard(proposal))
+  ) {
     throw new ActionRefusal(
       "used",
       "This proposal was already answered or run: propose the action again.",
@@ -87,7 +113,11 @@ async function loadProposal(
   return proposal;
 }
 
-function confirmTextMatches(
+/**
+ * Whether `typed` is the text the proposal's dialog asks the member to type,
+ * or the dialog asks for none.
+ */
+export function confirmTextMatches(
   proposal: McpActionProposal,
   typed: JsonValue | undefined,
 ): boolean {
@@ -175,6 +205,13 @@ function elicitationRequired(): ActionRefusal {
   );
 }
 
+function approvalPending(proposal: McpActionProposal): ActionRefusal {
+  return new ActionRefusal(
+    APPROVAL_PENDING_CODE,
+    `This proposal waits for the member's approval, which only they give, signed in, on ${approvalsPageUrl()} until ${proposal.expiresAt.toISOString()}: nothing ran. Give them that link, then call ${EXECUTE_ACTION_TOOL_NAME} again with this proposalId once they decided.`,
+  );
+}
+
 function proposalModel(member: McpMember) {
   return GetModel(McpActionProposalModel, member.tenantId);
 }
@@ -198,16 +235,74 @@ async function spendUnrun(
   if (spent) await auditUnrun(member, proposal, outcome);
 }
 
+/** What a confirmed proposal runs with: the stored proposal, and what the member typed. */
+type Confirmation =
+  | { proposal: McpActionProposal; typed: JsonValue | undefined }
+  | { declined: JsonObject };
+
+/**
+ * Waits for the member's decision on their Agent approvals page and answers
+ * the stored proposal they approved, with what they typed. A client that
+ * cannot hold the request open is told the proposal is pending, and so is one
+ * whose request closes first: the proposal stays on the page for the member to
+ * decide, and a later call reads their decision. A deny already spent the
+ * proposal and recorded it, so it records nothing more here.
+ */
+async function approved(
+  member: McpMember,
+  channel: McpChannel | undefined,
+  proposal: McpActionProposal,
+  now: () => Date,
+): Promise<Confirmation> {
+  const model = proposalModel(member);
+  const requested = await requestApproval(member.tenantId, proposal, now());
+  if (requested.approvalRequestedAt === undefined) {
+    throw new ActionRefusal(
+      "pending",
+      "This proposal is already waiting for the member's answer in an MCP elicitation.",
+    );
+  }
+  if (requested.answer === undefined) {
+    if (channel?.canStream !== true) throw approvalPending(requested);
+    channel.open();
+    const answered = await waitForAnswer(
+      channel,
+      requested,
+      member.tenantId,
+      () => now().getTime(),
+    );
+    if (answered === "closed") throw approvalPending(requested);
+    if (answered === undefined) {
+      const stored = (await model.find(proposal._id)) ?? requested;
+      await spendUnrun(member, stored, "expired", "expired", now());
+      throw new ActionRefusal(
+        "expired",
+        "The member did not approve before the proposal expired.",
+      );
+    }
+  }
+  const stored = await model.find(proposal._id);
+  if (stored === undefined)
+    throw new ActionRefusal("no_proposal", "The proposal is gone.");
+  if (stored.answer === "accept") {
+    return { proposal: stored, typed: stored.answerContent?.confirmText };
+  }
+  return {
+    declined: {
+      ok: false,
+      code: stored.answer === "decline" ? "declined" : "cancelled",
+    },
+  };
+}
+
 /** Asks the member and answers the stored proposal they accepted, with what they typed. */
 async function accepted(
   member: McpMember,
-  channel: McpChannel,
+  channel: McpChannel | undefined,
   proposal: McpActionProposal,
   now: () => Date,
-): Promise<
-  | { proposal: McpActionProposal; typed: JsonValue | undefined }
-  | { declined: JsonObject }
-> {
+): Promise<Confirmation> {
+  if (channel?.canElicit !== true) throw elicitationRequired();
   const model = proposalModel(member);
   const answered = await askMember(channel, proposal, member.tenantId, () =>
     now().getTime(),
@@ -249,10 +344,13 @@ async function accepted(
 }
 
 /**
- * Runs one proposal as the member, once. It asks the member through an MCP
- * elicitation first and runs only on accept: a client that cannot be asked is
- * refused before anything happens. The switch, the act permission and the
- * fields hidden from AI are read again once the member confirmed. The proposal is spent before the first
+ * Runs one proposal as the member, once. It asks the member first and runs
+ * only on their approval, through the channel the proposal was first asked
+ * on: the member's Agent approvals page when the workspace requires approval
+ * in the dashboard, where only they, signed in, decide, or an MCP elicitation
+ * otherwise, which a client that cannot be asked is refused before anything
+ * happens. The switch, the act permission and the fields hidden from AI are
+ * read again once the member confirmed. The proposal is spent before the first
  * request leaves, so a failed run spends it too; only a proposal whose
  * requests left counts toward the rate limit. A proposal the member declined,
  * cancelled, left unanswered, or confirmed but the DMS then refused is
@@ -265,14 +363,14 @@ export async function execute(
   channel: McpChannel | undefined,
   now: () => Date = () => new Date(),
 ): Promise<JsonObject> {
-  if (channel?.canElicit !== true) throw elicitationRequired();
   const model = proposalModel(member);
-  const answer = await accepted(
-    member,
-    channel,
-    await loadProposal(member, proposalId, now()),
-    now,
+  const loaded = await loadProposal(member, proposalId, now());
+  const { approvalRequired } = await readWorkspaceAgentActionSettings(
+    member.tenantId,
   );
+  const answer = onDashboard(loaded, approvalRequired)
+    ? await approved(member, channel, loaded, now)
+    : await accepted(member, channel, loaded, now);
   if ("declined" in answer) return answer.declined;
   const { proposal, typed } = answer;
   if (!(await mayAct(member))) {

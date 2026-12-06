@@ -13,6 +13,12 @@ export interface McpChannel {
    */
   canElicit: boolean;
   /**
+   * Whether the request accepts an event stream, so a call can keep it open
+   * with the stream's heartbeat while it waits for something other than the
+   * client.
+   */
+  canStream: boolean;
+  /**
    * Whether the request declared `user-content` in its
    * `mcp-client-capabilities` header, meaning the client shows the user each
    * content block annotated `audience: ["user"]` and keeps it from its model.
@@ -22,4 +28,6 @@ export interface McpChannel {
   signal: AbortSignal;
   /** Sends one JSON-RPC message ahead of the call's result, opening the stream on the first. */
   send(message: JsonValue): void;
+  /** Switches the call's answer to the event stream now, with no message: the stream's heartbeat keeps the request alive while the call waits. */
+  open(): void;
 }
