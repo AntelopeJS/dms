@@ -1,5 +1,6 @@
 import type { ControllerClass } from "@antelopejs/interface-api";
 import { GetMetadata, ImplementInterface } from "@antelopejs/interface-core";
+import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
 import { AuthUserWithPermission } from "@antelopejs/interface-dms/guards";
 import {
   PageController,
@@ -50,6 +51,14 @@ describe("[unit] interfaces/dms/guards — the start refuses a permission guard 
     AuthUserWithPermission(ReportsPage)(ReportsAPI.prototype, "user");
 
     expect(refusal()).to.contain("ReportsAPI.user");
+  });
+
+  it("leaves a guard on a component no page holds yet to its requests, as a page extension grafts its own later", () => {
+    const panel = CustomComponent("GuardStartupPanel").meta({ name: "Panel" });
+    class PanelAPI {}
+    AuthUserWithPermission(panel)(PanelAPI.prototype, "user");
+
+    expect(refusal()).to.not.contain("PanelAPI.user");
   });
 
   it("passes a guard on a registered page", async () => {

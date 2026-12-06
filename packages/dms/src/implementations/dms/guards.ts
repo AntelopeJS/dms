@@ -17,6 +17,7 @@ import {
   HasPermission,
 } from "@antelopejs/interface-dms/permissions";
 import { AssertTenantAccess } from "@antelopejs/interface-dms/tenant-access";
+import { isClass } from "@antelopejs/interface-dms/utils/internal/type-check";
 import type { TenantTokenInput } from "@antelopejs/interface-dms/auth";
 import { internal as authInternal } from "../dms-auth";
 
@@ -36,8 +37,19 @@ function permissionIdOf(target: PermissionGuard["target"]): string | undefined {
 }
 
 /**
- * Refuses to start while an `AuthUserWithPermission` resolves to no
- * permission, which would let any signed-in member through.
+ * Whether `target` resolves before any module starts: `undefined`, which an
+ * import cycle leaves, or a page class, which `@RegisterPage` maps as it
+ * decorates. A component or an action can resolve later, once a page
+ * extension grafts it onto a page that registered.
+ */
+function resolvesBeforeStart(target: PermissionGuard["target"]): boolean {
+  return target === undefined || isClass(target);
+}
+
+/**
+ * Refuses to start while an `AuthUserWithPermission` on a page class, or on a
+ * target an import cycle left undefined, resolves to no permission, which
+ * would let any signed-in member through.
  *
  * @throws Naming each such guard, as `Class.member`
  */
@@ -45,7 +57,9 @@ export function assertPermissionGuardsResolve(): void {
   const sites = new Set(
     permissionGuards
       .values()
-      .filter(({ target }) => !permissionIdOf(target))
+      .filter(
+        ({ target }) => resolvesBeforeStart(target) && !permissionIdOf(target),
+      )
       .map(({ site }) => site),
   );
   if (sites.size === 0) return;
