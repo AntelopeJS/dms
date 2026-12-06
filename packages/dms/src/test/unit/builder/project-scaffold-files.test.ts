@@ -28,7 +28,7 @@ function build(
   const scaffold = scaffoldWith(files);
   for (const [file, text] of [
     ...scaffold.files,
-    [scaffold.entryFile, scaffold.entryText],
+    ...scaffold.sources,
     ...Object.entries(sources).map(([name, source]) => [
       path.join(scaffold.root, "src", name),
       source,

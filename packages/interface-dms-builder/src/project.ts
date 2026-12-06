@@ -66,8 +66,9 @@ export interface LocalModuleRoot {
  * project's compiler options, and an `src/index.ts`. The entry watches and rebuilds it as the
  * project's own module is. With `connection`, its `dmsBuilder.database` record names that
  * connection: the module holds that connection's tables, and goes with it when it is removed.
- * With `root`, the entry registers that DMS module root, and a page created under the category
- * `modules.<root.id>` without a `module` is written into this module.
+ * With `root`, its `src/module.ts` registers that DMS module root and the entry imports it first,
+ * and a page created under the category `modules.<root.id>` without a `module` is written into
+ * this module.
  */
 export interface CreateLocalModuleStep {
   op: "CreateLocalModule";
@@ -111,7 +112,7 @@ export interface ProjectConfigOpts {
 export interface CreateLocalModuleOpts extends ProjectConfigOpts {
   /** The connection whose tables the module holds, as `CreateLocalModuleStep.connection`. */
   connection?: string;
-  /** The DMS module root the entry registers, as `CreateLocalModuleStep.root`. */
+  /** The DMS module root the module registers, as `CreateLocalModuleStep.root`. */
   root?: LocalModuleRoot;
 }
 

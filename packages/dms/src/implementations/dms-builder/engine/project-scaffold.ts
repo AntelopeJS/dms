@@ -108,13 +108,11 @@ const PROJECT_OPTIONS_OVERRIDDEN = {
 };
 const ENTRY_TEXT =
   "export function construct(): void {}\n\nexport async function start(): Promise<void> {}\n";
-const REGISTER_MODULE_IMPORT = `import { RegisterModule } from ${JSON.stringify(DMS_PAGE_MODULE)};`;
+/** The file of a module's root, beside its entry. */
+const ROOT_FILE = "module";
 
-/** The entry's text: the lifecycle exports, after the `RegisterModule` call of `root` when it has one. */
-function entryText(root: LocalModuleRoot | undefined): string {
-  if (root === undefined) {
-    return ENTRY_TEXT;
-  }
+/** The root's file: the `RegisterModule` call of `root`. */
+function rootText(root: LocalModuleRoot): string {
   const indent = indentationText(resolveProjectRoot());
   const fields = [
     ["id", root.id],
@@ -124,7 +122,26 @@ function entryText(root: LocalModuleRoot | undefined): string {
   ]
     .map(([name, value]) => `${indent}${name}: ${JSON.stringify(value)},`)
     .join("\n");
-  return `${REGISTER_MODULE_IMPORT}\n\nRegisterModule({\n${fields}\n});\n\n${ENTRY_TEXT}`;
+  return `import { RegisterModule } from ${JSON.stringify(DMS_PAGE_MODULE)};\n\nRegisterModule({\n${fields}\n});\n`;
+}
+
+/**
+ * The module's TypeScript sources by absolute path: the entry, and with a root, the root's file,
+ * which the entry imports first. Every page import the builder adds to the entry comes after that
+ * one, so the root is registered before a page that names it.
+ */
+function moduleSources(
+  src: string,
+  root: LocalModuleRoot | undefined,
+): Map<string, string> {
+  const entry = path.join(src, "index.ts");
+  if (root === undefined) {
+    return new Map([[entry, ENTRY_TEXT]]);
+  }
+  return new Map([
+    [path.join(src, `${ROOT_FILE}.ts`), rootText(root)],
+    [entry, `import "./${ROOT_FILE}";\n\n${ENTRY_TEXT}`],
+  ]);
 }
 
 /**
@@ -154,11 +171,12 @@ function checkRoot(root: LocalModuleRoot): void {
 /** A module about to be created: its files, by absolute path, and the source its entry names. */
 export interface Scaffold {
   id: string;
-  /** The id of the DMS module root its entry registers, when it registers one. */
+  /** The id of the DMS module root it registers, when it registers one. */
   rootId?: string;
   root: string;
-  entryFile: string;
-  entryText: string;
+  /** Its TypeScript sources, by absolute path: written once they typecheck, its `src/index.ts` entry among them. */
+  sources: Map<string, string>;
+  /** Its other files, by absolute path. */
   files: Map<string, string>;
   source: LocalSource;
 }
@@ -395,8 +413,7 @@ export function scaffoldLocalModule(
     id,
     rootId: moduleRoot?.id,
     root,
-    entryFile: path.join(root, "src", "index.ts"),
-    entryText: entryText(moduleRoot),
+    sources: moduleSources(path.join(root, "src"), moduleRoot),
     files: new Map([
       [path.join(root, "package.json"), manifestText(id, project, connection)],
       [

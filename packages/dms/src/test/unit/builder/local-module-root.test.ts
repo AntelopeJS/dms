@@ -63,13 +63,13 @@ describe("a local module created with a DMS module root: its entry registers the
 
   after(destroyFixture);
 
-  it("writes the module's entry as a local source and an entry file that registers the root (fails when the root is dropped or the module is not wired in antelope.config.ts)", async () => {
+  it("writes the module's entry as a local source, the root in a file of its own and an entry that imports it (fails when the root is dropped or the module is not wired in antelope.config.ts)", async () => {
     expectOk(await createFleet(), "CreateLocalModule with a root");
     const config = projectFile(app.root, "antelope.config.ts");
     expect(config).to.match(
       /fleet: \{\s+source: \{\s+type: "local",\s+path: "modules\/fleet"/,
     );
-    expect(projectFile(app.root, "modules/fleet/src/index.ts")).to.equal(
+    expect(projectFile(app.root, "modules/fleet/src/module.ts")).to.equal(
       `import { RegisterModule } from "@antelopejs/interface-dms/page";
 
 RegisterModule({
@@ -78,6 +78,10 @@ RegisterModule({
   icon: "i-ph-truck",
   description: "Vehicles and the drivers who use them.",
 });
+`,
+    );
+    expect(projectFile(app.root, "modules/fleet/src/index.ts")).to.equal(
+      `import "./module";
 
 export function construct(): void {}
 
@@ -98,7 +102,7 @@ export async function start(): Promise<void> {}
     );
   });
 
-  it("writes a page created under the root, with no module named, into the module that registers it (fails when the page lands in the project's own module or misses /modules/fleet)", async () => {
+  it("writes a page created under the root, with no module named, into the module that registers it, imported after the root (fails when the page lands in the project's own module, misses /modules/fleet, or loads before RegisterModule runs)", async () => {
     expectOk(await createFleet(), "CreateLocalModule with a root");
     expectOk(
       await CreatePage({
@@ -110,6 +114,11 @@ export async function start(): Promise<void> {}
     );
     const page = projectFile(app.root, "modules/fleet/src/vehicles.ts");
     expect(page).to.include('module: "fleet"');
+    expect(
+      projectFile(app.root, "modules/fleet/src/index.ts").match(
+        /^import "\.\/\w+";$/gm,
+      ),
+    ).to.deep.equal(['import "./module";', 'import "./vehicles";']);
     expect(fs.existsSync(path.join(app.root, "src", "vehicles.ts"))).to.equal(
       false,
     );

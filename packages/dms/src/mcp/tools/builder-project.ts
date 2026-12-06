@@ -64,7 +64,7 @@ const STEP = z.discriminatedUnion("op", [
       })
       .optional()
       .describe(
-        "The DMS module the local module registers: its entry calls RegisterModule with this root, and a page created under the category `modules.<id>` is written into it. Only the platform owner reaches a DMS module.",
+        "The DMS module the local module registers: its src/module.ts calls RegisterModule with this root, imported first by its entry, and a page created under the category `modules.<id>` is written into it. Only the platform owner reaches a DMS module.",
       ),
   }),
 ]);
