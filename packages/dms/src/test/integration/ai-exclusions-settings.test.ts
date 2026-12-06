@@ -81,6 +81,30 @@ async function salesReadBy(person: Person): Promise<string> {
   return rows.text;
 }
 
+/** A workspace's owner, not the platform owner, holds the page; another workspace's owner and a plain member do not. */
+async function workspaceOwnersAloneHideFields(): Promise<void> {
+  const tenant = freshTenantId("ws-owner");
+  const owner = await newMember(tenant, "workspace-owner");
+  const otherOwner = await newMember(
+    freshTenantId("ws-owner-b"),
+    "workspace-owner",
+  );
+  expect(await hideFromAi(owner, SALES_ROUTE, ["amount"])).to.equal(HTTP_OK);
+  const [entry] = await entriesOf(owner);
+  expect(entry?.route).to.equal(SALES_ROUTE);
+
+  expect(await entriesOf(otherOwner)).to.deep.equal([]);
+  const removed = await clientOf(otherOwner).delete(
+    `${AI_EXCLUSIONS_ROUTE}/${entry?._id ?? ""}`,
+  );
+  expect(removed.status).to.equal(HTTP_NOT_FOUND);
+  const member = await newMember(tenant, readerOf(SALES_PAGE));
+  expect(await hideFromAi(member, SALES_ROUTE, [])).to.equal(HTTP_FORBIDDEN);
+  expect((await entriesOf(owner)).map((e) => e.route)).to.deep.equal([
+    SALES_ROUTE,
+  ]);
+}
+
 describe("[integration] a workspace's settings page sets the fields it hides from AI", function () {
   this.timeout(TEST_TIMEOUT_MS);
   let ownerA: Person;
@@ -180,6 +204,11 @@ describe("[integration] a workspace's settings page sets the fields it hides fro
     expect(await salesReadBy(ownerA)).to.not.include("4417.25");
     expect(await salesReadBy(ownerB)).to.include("5528.75");
   });
+
+  it(
+    "lets a workspace's owner who is not the platform owner hide fields, and no other workspace's owner touch them (fails if only a role grants the page)",
+    workspaceOwnersAloneHideFields,
+  );
 
   it("lets a member without the page's permission neither read nor change them", async () => {
     const listed = await clientOf(readerA).get(

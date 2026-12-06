@@ -148,22 +148,28 @@ export async function listedTools(
     .result.tools.map(({ name }) => name);
 }
 
+/**
+ * What a test member holds in a workspace: a role with these permissions, or
+ * its ownership. An `owner` is the platform owner too, who holds every
+ * permission; a `workspace-owner` owns the workspace and holds no role.
+ */
+export type Standing = string[] | "owner" | "workspace-owner";
+
 /** The person's session switched to `tenantId`, where they hold `permissions` or own the tenant. */
 async function memberIn(
   user: { userId: string; refreshToken: string },
   tenantId: string,
-  permissions: string[] | "owner",
+  permissions: Standing,
 ): Promise<Person> {
-  const roleIds =
-    permissions === "owner"
-      ? []
-      : await GetModel(RoleModel, tenantId).insert({
-          name: `data tools ${randomUUID()}`,
-          permissions,
-        });
+  const roleIds = Array.isArray(permissions)
+    ? await GetModel(RoleModel, tenantId).insert({
+        name: `data tools ${randomUUID()}`,
+        permissions,
+      })
+    : [];
   await applyTenantOwnership(GetModel(UserModel), user.userId, tenantId, {
     roleIds,
-    isTenantOwner: permissions === "owner",
+    isTenantOwner: !Array.isArray(permissions),
   });
   const switched = await createClient().post("/api/auth/switch-tenant", {
     refreshToken: user.refreshToken,
@@ -179,13 +185,10 @@ async function memberIn(
   };
 }
 
-/**
- * A new user, signed in, switched to `tenantId` with `permissions`; an
- * `owner` is the platform owner, who holds every permission, owning the tenant.
- */
+/** A new user, signed in, switched to `tenantId` with `permissions`: see {@link Standing}. */
 export async function newMember(
   tenantId: string,
-  permissions: string[] | "owner",
+  permissions: Standing,
 ): Promise<Person> {
   const user = await registerUser({ owner: permissions === "owner" });
   return memberIn(user, tenantId, permissions);
@@ -195,7 +198,7 @@ export async function newMember(
 export function sameUserIn(
   person: Person,
   tenantId: string,
-  permissions: string[] | "owner",
+  permissions: Standing,
 ): Promise<Person> {
   return memberIn(person, tenantId, permissions);
 }
