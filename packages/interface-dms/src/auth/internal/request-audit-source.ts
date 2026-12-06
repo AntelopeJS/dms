@@ -39,6 +39,8 @@ export function setBearerVerifier(verifier: BearerVerifier): void {
  * token's signature: a request without one, or with a token that fails it,
  * is the member's own.
  *
+ * @throws Error when the auth interface has not loaded
+ *
  * @internal
  */
 export async function agentClaimOf(
@@ -46,7 +48,10 @@ export async function agentClaimOf(
 ): Promise<AgentTokenClaim | undefined> {
   const header = ctx.rawRequest.headers.authorization;
   const token = header ? BEARER.exec(header)?.groups?.token : undefined;
-  if (!token || !verifyBearerToken) return undefined;
+  if (!token) return undefined;
+  if (!verifyBearerToken) {
+    throw new Error("The auth interface has not set how to verify a token.");
+  }
   const verified = await verifyBearerToken(token);
   return AGENT_CLAIMS.safeParse(verified).data?.[AGENT_TOKEN_CLAIM];
 }
