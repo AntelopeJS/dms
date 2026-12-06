@@ -253,7 +253,7 @@ describe("the mockup's module store", () => {
     ).toBeNull();
   });
 
-  it("lists a module's registered pages beside the spec's without opening them, and opens the first page the mockup draws (fails when a registered page is opened as a mockup page)", () => {
+  it("lists a module's registered pages beside the spec's, and opens the first page, a registered one included (fails when a registered page is left out of what a card opens)", () => {
     mountStore([
       {
         ...SAAS,
@@ -272,7 +272,12 @@ describe("the mockup's module store", () => {
     card("saas")?.querySelector<HTMLElement>("button")?.click();
     expect(
       parentWindow.postMessage.mock.calls.map(([message]) => message),
-    ).toEqual([expect.objectContaining({ type: "navigate", id: "orders" })]);
+    ).toEqual([
+      expect.objectContaining({
+        type: "navigate",
+        id: "modules.saas.workspaces",
+      }),
+    ]);
   });
 
   it("says no module is installed for an empty store (fails when an empty store draws a blank frame)", () => {
@@ -290,9 +295,7 @@ describe("the mockup's module store of modules to install", () => {
     expect(card("saas")?.getAttribute("data-dms-mockup-store-installed")).toBe(
       "false",
     );
-    expect(card("saas")?.textContent).toContain(
-      "dms.mockup.store_not_installed",
-    );
+    expect(card("saas")?.textContent).toContain("dms.mockup.store_to_install");
     expect(
       card("saas")?.querySelector("[data-dms-mockup-store-command]")
         ?.textContent,

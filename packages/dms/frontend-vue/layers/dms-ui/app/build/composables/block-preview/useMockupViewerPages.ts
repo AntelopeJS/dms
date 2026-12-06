@@ -1,7 +1,10 @@
 import { computed, type Ref, type ShallowRef } from "vue";
 import { isString } from "../../../../../dms-core/app/utils/type-check";
-import type { MockupState } from "../../utils/mockup";
-import { settingsPageStates } from "../../utils/mockupSettings";
+import type { MockupPageState, MockupState } from "../../utils/mockup";
+import {
+  modulePageStates,
+  settingsPageStates,
+} from "../../utils/mockupSettings";
 import { editedIndex, type MockupSpecDocument } from "../../utils/mockupSpec";
 import { withDisplayTitles } from "../../utils/mockupTitles";
 import { useMockupRoutePage } from "./useMockupRoutePage";
@@ -14,6 +17,17 @@ interface ViewerPagesOptions {
   state: Readonly<ShallowRef<MockupState | undefined>>;
   history: MockupVersions;
   spec: Readonly<Ref<MockupSpecDocument | undefined>>;
+}
+
+/** The pages the installed modules own, without one whose id `drawn` already has. */
+function newModulePages(
+  state: MockupState | undefined,
+  drawn: readonly MockupPageState[],
+): MockupPageState[] {
+  const taken = new Set(drawn.map((page) => page.id));
+  return modulePageStates(state?.modules, state?.modulePages).filter(
+    (page) => !taken.has(page.id),
+  );
 }
 
 /**
@@ -38,15 +52,16 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
   const shown = computed(
     () => options.history.previewing.value?.state ?? options.state.value,
   );
-  const pages = computed(() =>
-    withDisplayTitles(
-      [
-        ...(shown.value?.pages ?? []),
-        ...settingsPageStates(shown.value?.settings),
-      ],
+  const pages = computed(() => {
+    const drawn = [
+      ...(shown.value?.pages ?? []),
+      ...settingsPageStates(shown.value?.settings),
+    ];
+    return withDisplayTitles(
+      [...drawn, ...newModulePages(shown.value, drawn)],
       (text) => processI18n(text),
-    ),
-  );
+    );
+  });
   const currentPage = computed(
     () =>
       pages.value.find((entry) => entry.id === requestedPage.value) ??
@@ -75,6 +90,7 @@ export function useMockupViewerPages(options: ViewerPagesOptions) {
     categories: computed(() => shown.value?.categories ?? []),
     modules: computed(() => shown.value?.modules ?? []),
     settings: computed(() => shown.value?.settings),
+    absentModules: computed(() => shown.value?.absentModules),
     issues: computed(() => shown.value?.issues ?? []),
     warnings: computed(() => shown.value?.warnings ?? []),
     requestedPage,

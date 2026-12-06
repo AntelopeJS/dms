@@ -99,8 +99,10 @@ export interface MockupNavigationSource {
   editable?: boolean;
   /** Sketches the spec adds among the sidebar's widgets. */
   widgets?: readonly MockupSidebarWidget[];
-  /** The modules the mockup installs: the Modules button counts them, the store lists them, and their widgets are in the sidebar. */
+  /** The mockup's modules, installed or to install: the Modules button counts them and the store lists them. */
   modules?: readonly MockupModule[];
+  /** The catalog modules the mockup lacks: the sidebar draws no widget of theirs. */
+  absentModules?: readonly string[];
   /** The dashboard's real settings, whose menu the settings navigation beside a settings page lists. */
   settings?: MockupSettings;
   /** Whether the module store is open in place of the page. */
@@ -195,6 +197,10 @@ export function mockupNavigation(
       modules: storeModules(modules, source.pages),
     }),
     ...(isStore && { store: true as const }),
+    ...(source.absentModules &&
+      source.absentModules.length > 0 && {
+        absentModules: [...source.absentModules],
+      }),
     active: isStore ? undefined : menuEntryOf(source.pages, source.active),
     ...(source.editable && { editable: true }),
     ...sidebarExtras(source),

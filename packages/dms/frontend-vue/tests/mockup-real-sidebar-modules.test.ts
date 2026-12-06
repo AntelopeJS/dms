@@ -234,4 +234,32 @@ describe("the dashboard's sidebar around a mockup in SaaS mode", () => {
     expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
     expect(find("[data-dms-mockup-workspace-trigger]")).toBeNull();
   });
+
+  it("leaves out a widget of a catalog module the mockup lacks, by its module or its id prefix, and keeps a widget of the app and one of a module the mockup has (fails when the sidebar draws every registered widget, or the filter drops an unscoped widget or an installed module's)", async () => {
+    stubSidebarRuntime([
+      { id: "saas:workspace-switcher", component: "SaasWidget" },
+      { id: "billing-gauge", module: "saas", component: "SaasWidget" },
+      { id: "mailing:status", component: "DemoWidget" },
+      { id: "demo", component: "DemoWidget" },
+    ]);
+    await mountSidebar({
+      navigation: {
+        ...shopNavigation(false),
+        modules: [MAILING_CARD],
+        absentModules: ["saas"],
+      },
+      extraComponents: { SaasWidget },
+    });
+
+    expect(find("[data-saas-widget]")).toBeNull();
+    expect(host.querySelectorAll("[data-widget]")).toHaveLength(2);
+    app?.unmount();
+    app = undefined;
+
+    await mountSidebar({
+      navigation: { ...shopNavigation(false), modules: [MAILING_CARD] },
+      extraComponents: { SaasWidget },
+    });
+    expect(host.querySelectorAll("[data-saas-widget]")).toHaveLength(1);
+  });
 });
