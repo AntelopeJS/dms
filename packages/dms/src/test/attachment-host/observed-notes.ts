@@ -1,0 +1,130 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  JSONBody,
+  Parameter,
+  Post,
+  Put,
+} from "@antelopejs/interface-api";
+import { GetModel, Model } from "@antelopejs/interface-database-decorators";
+import {
+  recordBusinessEvent,
+  runAsCron,
+} from "@antelopejs/interface-dms/audit-trail";
+import { AuthUser } from "@antelopejs/interface-dms/auth";
+import type { User } from "@antelopejs/interface-dms/auth/db";
+import { z } from "zod";
+import {
+  ObservedNoteModel,
+  OBSERVED_NOTES_TABLE,
+} from "./observed-notes-table";
+import { renameNoteAfterHops } from "./observed-notes-service";
+
+export { OBSERVED_NOTES_TABLE };
+export const OBSERVED_NOTES_ROUTE = "/api/observed/notes";
+export const OBSERVED_CRON_NAME = "observed-notes-cron";
+export const OBSERVED_BUSINESS_EVENT = "note-published";
+
+const TitleBody = z.object({ title: z.string() });
+
+/** Custom routes that write a module table, none of them a table view's. */
+export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
+  @Model(ObservedNoteModel)
+  declare notes: ObservedNoteModel;
+
+  @Get("/:id")
+  async read(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+  ): Promise<{ title: string } | undefined> {
+    const note = await this.notes.get(id);
+    return note && { title: note.title };
+  }
+
+  @Post("/")
+  async create(
+    @AuthUser() _user: User,
+    @JSONBody() body: unknown,
+  ): Promise<{ id: string }> {
+    const [id] = await this.notes.insert(TitleBody.parse(body));
+    return { id };
+  }
+
+  @Put("/:id/title")
+  async rename(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    await this.notes.update(id, TitleBody.parse(body));
+  }
+
+  @Put("/:id/title-later")
+  async renameLater(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    await renameNoteAfterHops(id, TitleBody.parse(body).title);
+  }
+
+  @Delete("/:id")
+  async remove(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+  ): Promise<void> {
+    await this.notes.delete(id);
+  }
+
+  @Post("/:id/publish")
+  async publish(
+    @AuthUser() _user: User,
+    @Parameter("id") id: string,
+  ): Promise<void> {
+    await recordBusinessEvent({
+      table: OBSERVED_NOTES_TABLE,
+      recordId: id,
+      name: OBSERVED_BUSINESS_EVENT,
+      recordLabel: "Published note",
+    });
+  }
+
+  /** Writes with no authenticated identity: nobody can be named in the trail. */
+  @Post("/anonymous")
+  async anonymous(@JSONBody() body: unknown): Promise<{ id: string }> {
+    const [id] = await this.notes.insert(TitleBody.parse(body));
+    return { id };
+  }
+
+  /** Records a business event with no audit source, and answers whether it threw. */
+  @Post("/anonymous-event")
+  async anonymousEvent(): Promise<{ refused: boolean }> {
+    try {
+      await recordBusinessEvent({
+        table: OBSERVED_NOTES_TABLE,
+        recordId: "anonymous",
+        name: OBSERVED_BUSINESS_EVENT,
+      });
+    } catch {
+      return { refused: true };
+    }
+    return { refused: false };
+  }
+
+  /** Runs the module's cron job once, as its schedule would. */
+  @Post("/cron")
+  async cron(): Promise<{ id: string }> {
+    return { id: await runObservedNotesCron() };
+  }
+}
+
+/** The module's cron job: inserts a note under the cron's name. */
+export function runObservedNotesCron(): Promise<string> {
+  return runAsCron(OBSERVED_CRON_NAME, async () => {
+    const [id] = await GetModel(ObservedNoteModel).insert({
+      title: "From the cron",
+    });
+    return id;
+  });
+}

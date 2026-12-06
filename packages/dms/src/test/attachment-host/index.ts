@@ -14,3 +14,4 @@ import "./audited";
 import "./audited-notes";
 import "./agent-tasks";
 import "./row-id-key";
+import "./observed-notes";
