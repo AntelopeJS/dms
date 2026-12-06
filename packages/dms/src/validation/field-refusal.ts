@@ -80,3 +80,15 @@ export function validateFields<S extends z.ZodType>(
     throw new HTTPResult(HTTP_BAD_REQUEST, fieldRefusal(cause));
   }
 }
+
+/** The async twin of `validateFields`, for a schema with asynchronous checks. */
+export async function validateFieldsAsync<S extends z.ZodType>(
+  body: z.input<S>,
+  schema: S,
+): Promise<z.output<S>> {
+  try {
+    return await schema.parseAsync(body, { error: issueKey });
+  } catch (cause) {
+    throw new HTTPResult(HTTP_BAD_REQUEST, fieldRefusal(cause));
+  }
+}

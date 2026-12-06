@@ -1,7 +1,6 @@
 import {
   Context,
   Get,
-  HTTPResult,
   JSONBody,
   Post,
   type RequestContext,
@@ -38,7 +37,11 @@ import {
   requestAccountDeletion,
   requireStoredUser,
 } from "./account-data-store";
-import { accountDeletionSchema } from "../../../validation";
+import {
+  accountDeletionSchema,
+  validateFields,
+  validateFieldsAsync,
+} from "../../../validation";
 import { loadProfileAccess, type ProfileAccess } from "./profile-access";
 import {
   AVATAR_ATTACHMENT_FIELD,
@@ -115,18 +118,6 @@ const personalInfoForm = CustomComponent("DmsProfilePersonalInfo")
     name: `${PROFILE_TEXTS}.title`,
     icon: "i-ph-identification-card",
   });
-
-/** The 400 a profile that fails its schema answers with: a translation key, naming the field of the first issue. */
-function profileRefusal(error: z.ZodError): HTTPResult {
-  const [issue] = error.issues;
-  const field = issue?.path.join(".");
-  return new HTTPResult(
-    HTTP_BAD_REQUEST,
-    field
-      ? { message: "$dms.refusals.profile.invalid_field", params: { field } }
-      : "$dms.refusals.profile.invalid",
-  );
-}
 
 @RegisterPage()
 export class ProfileSettingsController extends PageController("profile", {
@@ -233,14 +224,12 @@ export class ProfileSettingsController extends PageController("profile", {
         before: { avatar: (await userModel.get(this.user._id))?.avatar },
       },
       async (promoted) => {
-        const parsed =
-          await ProfileSettingsController.updateProfileSchema.safeParseAsync(
-            promoted,
-          );
-        if (!parsed.success) throw profileRefusal(parsed.error);
-        const input = updateProfileInput.safeParse(parsed.data);
-        if (!input.success) throw profileRefusal(input.error);
-        await this.writeProfile(input.data, userModel);
+        const parsed = await validateFieldsAsync(
+          promoted,
+          ProfileSettingsController.updateProfileSchema,
+        );
+        const input = validateFields(parsed, updateProfileInput);
+        await this.writeProfile(input, userModel);
         const user = await userModel.get(this.user._id);
         if (!user) throw new Error("Updated profile was not found");
         return {
