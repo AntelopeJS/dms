@@ -8,7 +8,9 @@ import { dataRouteOf } from "../data/exclusions";
 import type { DataPage, DataTable } from "../data/layouts";
 import { DataRefusal } from "../data/refusal";
 import { verifiedSessionClaims } from "../../implementations/dms-auth/services";
+import { pageStructureVersion } from "../../implementations/dms/services";
 import { receivingOrigin } from "../origin";
+import { VisiblePagesCache } from "./visible-pages-cache";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_MISDIRECTED = 421;
@@ -103,11 +105,12 @@ function readerOf(ctx: RequestContext, user: User): MemberReader {
   };
 }
 
-/**
- * The project's pages the user can open, but the DMS's own, each with the
- * tables it shows them; a page that refuses them is left out.
- */
-export async function visiblePages(
+const visiblePagesCache = new VisiblePagesCache<VisiblePage[]>({
+  now: Date.now,
+  structure: pageStructureVersion,
+});
+
+async function lookUpVisiblePages(
   ctx: RequestContext,
   user: User,
 ): Promise<VisiblePage[]> {
@@ -124,6 +127,21 @@ export async function visiblePages(
     }),
   );
   return described.filter(({ tables }) => tables.length > 0);
+}
+
+/**
+ * The project's pages the user can open, but the DMS's own, each with the
+ * tables it shows them; a page that refuses them is left out. Looking them up
+ * reads every page, so the answer is kept a while per member: see
+ * {@link VisiblePagesCache}.
+ */
+export function visiblePages(
+  ctx: RequestContext,
+  user: User,
+): Promise<VisiblePage[]> {
+  return visiblePagesCache.get(getRequestTenantId(ctx), user._id, () =>
+    lookUpVisiblePages(ctx, user),
+  );
 }
 
 function pageTitle(page: DataPage): string {
