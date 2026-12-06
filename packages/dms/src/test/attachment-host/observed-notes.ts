@@ -14,6 +14,7 @@ import {
 } from "@antelopejs/interface-dms/audit-trail";
 import { AuthUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
 import { z } from "zod";
 import {
   ObservedNoteModel,
@@ -54,6 +55,15 @@ export class ObservedNoteController extends Controller(OBSERVED_NOTES_ROUTE) {
   @Put("/:id/title")
   async rename(
     @AuthUser() _user: User,
+    @Parameter("id") id: string,
+    @JSONBody() body: unknown,
+  ): Promise<void> {
+    await this.notes.update(id, TitleBody.parse(body));
+  }
+
+  @Put("/:id/title-as-member")
+  async renameAsMember(
+    @AuthTenantMember() _member: User,
     @Parameter("id") id: string,
     @JSONBody() body: unknown,
   ): Promise<void> {

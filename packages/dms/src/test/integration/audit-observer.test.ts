@@ -1,4 +1,11 @@
+import { runWithRequestPrincipal } from "@antelopejs/interface-api";
+import { currentAuditSource } from "@antelopejs/interface-dms/audit-trail";
+import { bindVerifiedRequestIdentity } from "@antelopejs/interface-dms/auth";
 import { USER_INVITES_TABLE_NAME } from "@antelopejs/interface-dms/db";
+import {
+  type AuditPrincipal,
+  isAuditPrincipal,
+} from "@antelopejs/interface-dms/internal/audit-principal";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import type { AxiosInstance } from "axios";
 import { expect } from "chai";
@@ -30,6 +37,7 @@ import { authorizedClient, registerUser } from "../helpers/auth";
 import { claimsOf } from "../helpers/data-tools";
 import { resetDatabase } from "../helpers/db";
 import { createClient } from "../helpers/http";
+import { requestContextFixture } from "../helpers/request-context";
 import { captureErrors } from "../helpers/logging";
 import { runAction } from "../helpers/automation-nodes";
 import { seedMemberTenants, TENANT } from "../helpers/member-action-fixtures";
@@ -438,5 +446,72 @@ describe("[integration] an automation's write reaches the audit trail", () => {
       await auditEventsOfTable(USER_INVITES_TABLE_NAME, DEFAULT_TENANT_ID),
       "an invitation filed under the caller's tenant instead of the one written",
     ).to.deep.equal([]);
+  });
+});
+
+describe("[integration] a request a tenant guard verified reaches the audit trail", () => {
+  let owner: Owner;
+
+  before(async () => {
+    owner = await registerOwner();
+  });
+
+  it("records the write behind AuthTenantMember as the member", async () => {
+    const id = await createNote(owner.client, "Before");
+    await waitForEvents(id, 1);
+
+    const response = await owner.client.put(
+      `${OBSERVED_NOTES_ROUTE}/${id}/title-as-member`,
+      { title: "After" },
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+
+    const [, event] = await waitForEvents(id, 2);
+    expect(
+      event.actor,
+      "a principal bound only by the auth decorators, not by the tenant guards",
+    ).to.deep.equal({ kind: "user", id: owner.id, name: "Owner" });
+  });
+});
+
+describe("[integration] the audit source of an identity the DMS bound", () => {
+  const IDENTITY = { id: "environment:preview", tenantId: "preview-tenant" };
+
+  function boundContext(): AuditPrincipal {
+    const ctx = requestContextFixture(undefined, "Bearer environment-key");
+    bindVerifiedRequestIdentity(ctx, IDENTITY);
+    const { principal } = ctx;
+    if (!isAuditPrincipal(principal)) {
+      throw new Error("the identity bound no audit principal");
+    }
+    return principal;
+  }
+
+  before(resetDatabase);
+
+  it("names a credential that stands for no member as the system", async () => {
+    const source = await runWithRequestPrincipal(boundContext(), () =>
+      currentAuditSource(),
+    );
+
+    expect(source?.tenantId).to.equal(IDENTITY.tenantId);
+    expect(
+      source?.actor,
+      "a credential with no user row attributed to a member",
+    ).to.deep.equal({
+      kind: "system",
+      id: IDENTITY.id,
+      name: IDENTITY.id,
+    });
+    expect(source?.origin.surface).to.equal("dashboard");
+  });
+
+  it("resolves the source once, however many writes ask for it", () => {
+    const principal = boundContext();
+
+    expect(
+      principal.auditSource(),
+      "a resolver that reads the member again for each write",
+    ).to.equal(principal.auditSource());
   });
 });
