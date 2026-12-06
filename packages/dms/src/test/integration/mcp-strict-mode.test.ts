@@ -4,6 +4,13 @@ import {
   readWorkspaceAiDataSettings,
   saveWorkspaceAiDataSettings,
 } from "../../db";
+import { SITE_LAYOUT_PATH } from "../../mcp/data/constants";
+import {
+  PageLayoutSchema,
+  readablePages,
+  SiteLayoutSchema,
+} from "../../mcp/data/layouts";
+import { AI_EXCLUSIONS_PAGE_PATH } from "../../mcp/exclusions/page";
 import {
   actionTokenOf,
   setAgentActions,
@@ -101,6 +108,23 @@ async function letsAWorkspaceOwnerTurnItOnAndKeepsOthersOff(): Promise<void> {
 
   const off = await clientOf(owner).post(STRICT_ROUTE, { strict: false });
   expect(StrictAnswer.parse(off.data)).to.deep.equal({ strict: false });
+}
+
+async function servesTheStrictFormAboveTheTable(): Promise<void> {
+  const w = await world();
+  const site = SiteLayoutSchema.parse(
+    (await clientOf(w.owner).get(SITE_LAYOUT_PATH)).data,
+  );
+  const page = readablePages(site).find(({ path }) =>
+    path.endsWith(AI_EXCLUSIONS_PAGE_PATH),
+  );
+  expect(page, "the Hide fields from AI page is not served").to.not.equal(
+    undefined,
+  );
+  const layout = PageLayoutSchema.parse(
+    (await clientOf(w.owner).get(page?.layoutUrl ?? "")).data,
+  );
+  expect(Object.keys(layout.components)).to.deep.equal(["strict", "entries"]);
 }
 
 async function keepsThePageFromAPlainMember(): Promise<void> {
@@ -265,6 +289,11 @@ describe("[integration] /dms/mcp strict mode", function () {
   it(
     "lets a workspace owner turn strict mode on, keeps it across reads and leaves other workspaces off (fails if the setting is platform-wide or not stored)",
     letsAWorkspaceOwnerTurnItOnAndKeepsOthersOff,
+  );
+
+  it(
+    "serves the strict form before the table of hidden fields (fails if the form is declared after the table, which renders it below)",
+    servesTheStrictFormAboveTheTable,
   );
 
   it(
