@@ -14,6 +14,10 @@ import {
 const MODULE_ROOT = resolve(__dirname, "../../..");
 const PROVIDERS = join(MODULE_ROOT, ".antelope/cache/@antelopejs");
 const INSTALLED_API = join(MODULE_ROOT, "node_modules/@antelopejs/api");
+const INSTALLED_POSTGRES = join(
+  MODULE_ROOT,
+  "node_modules/@antelopejs/postgres",
+);
 const AJS = join(MODULE_ROOT, "node_modules/@antelopejs/core", bin.ajs);
 const SECRET = "replica-test-secret";
 const READY_POLL_MS = 250;
@@ -40,26 +44,55 @@ function freePort(): Promise<number> {
   });
 }
 
-/** Where a replica keeps its rows, and what else its process is handed. */
-export interface ReplicaOptions {
-  /** The MongoDB it connects to, the harness's own by default. */
-  mongoUrl?: string;
-  env?: Record<string, string>;
-}
+/**
+ * The server a replica keeps its rows on: a MongoDB, the harness's own by
+ * default, or a PostgreSQL server.
+ */
+type ReplicaDatabase =
+  | { mongoUrl?: string; postgresUrl?: never }
+  | { postgresUrl: string; mongoUrl?: never };
 
-function projectConfig(
-  database: string,
-  mongoUrl: string | undefined,
-  port: number,
-  directory: string,
-) {
-  const baseUrl = `http://127.0.0.1:${port}`;
-  const provider = (name: keyof typeof HARNESS_MODULES) => ({
+/** Where a replica keeps its rows, and what else its process is handed. */
+export type ReplicaOptions = ReplicaDatabase & {
+  env?: Record<string, string>;
+};
+
+function provider(name: keyof typeof HARNESS_MODULES) {
+  return {
     source: {
       type: "local",
       path: join(PROVIDERS, `${name}@${HARNESS_MODULES[name]}`),
     },
-  });
+  };
+}
+
+function databaseModule(database: string, options: ReplicaDatabase) {
+  if (options.postgresUrl !== undefined) {
+    return {
+      postgres: {
+        source: { type: "local", path: INSTALLED_POSTGRES },
+        config: { url: options.postgresUrl },
+      },
+    };
+  }
+  return {
+    mongodb: {
+      ...provider("mongodb"),
+      config: {
+        url: options.mongoUrl ?? process.env.TEST_MONGO_URL,
+        database,
+      },
+    },
+  };
+}
+
+function projectConfig(
+  database: string,
+  options: ReplicaDatabase,
+  port: number,
+  directory: string,
+) {
+  const baseUrl = `http://127.0.0.1:${port}`;
   return {
     name: "dms-replica-test",
     cacheFolder: join(directory, "cache"),
@@ -81,10 +114,7 @@ function projectConfig(
           path: join(MODULE_ROOT, "test-hosts/replica-host"),
         },
       },
-      mongodb: {
-        ...provider("mongodb"),
-        config: { url: mongoUrl, database },
-      },
+      ...databaseModule(database, options),
       "auth-jwt": { ...provider("auth-jwt"), config: { secret: SECRET } },
       api: {
         source: { type: "local", path: INSTALLED_API },
@@ -136,10 +166,9 @@ export class ReplicaProcess {
   ): Promise<ReplicaProcess> {
     const directory = await mkdtemp(join(tmpdir(), "dms-replica-"));
     const port = await freePort();
-    const mongoUrl = options.mongoUrl ?? process.env.TEST_MONGO_URL;
     await writeFile(
       join(directory, "antelope.config.ts"),
-      `export default ${JSON.stringify(projectConfig(database, mongoUrl, port, directory))};\n`,
+      `export default ${JSON.stringify(projectConfig(database, options, port, directory))};\n`,
     );
     const child = spawn(
       process.execPath,
