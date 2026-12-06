@@ -28,11 +28,8 @@ import { stubObjectUrls } from "./helpers/object-urls";
 
 const urls = stubObjectUrls();
 const image = (name: string) => new Blob([name], { type: "image/webp" });
-const keyOf = (
-  page: MockupPageState,
-  realData: boolean,
-  locale = VIEWER_LOCALE,
-) => captureKey(page, realData, locale);
+const keyOf = (page: MockupPageState, locale = VIEWER_LOCALE) =>
+  captureKey(page, locale);
 
 afterEach(() => {
   document.documentElement.classList.remove("dark");
@@ -43,26 +40,25 @@ afterEach(() => {
 describe("the key of a page's capture", () => {
   const page = mockupPage({ id: "orders" });
 
-  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page, its theme or Real data keeps the old image current)", () => {
-    const key = keyOf(page, false);
+  it("is the same for the same page and another for a page that draws another way (fails when an edit of the page or its theme keeps the old image current)", () => {
+    const key = keyOf(page);
 
-    expect(keyOf({ ...page }, false)).toBe(key);
+    expect(keyOf({ ...page })).toBe(key);
     expect(
-      keyOf(
-        { ...page, tree: [{ type: "KpiCard", options: { title: "Edited" } }] },
-        false,
-      ),
+      keyOf({
+        ...page,
+        tree: [{ type: "KpiCard", options: { title: "Edited" } }],
+      }),
     ).not.toBe(key);
     expect(
-      keyOf({ ...page, options: { ...page.options, theme: "light" } }, false),
+      keyOf({ ...page, options: { ...page.options, theme: "light" } }),
     ).not.toBe(key);
-    expect(keyOf({ ...page, title: "Renamed" }, false)).not.toBe(key);
-    expect(keyOf(page, true)).not.toBe(key);
+    expect(keyOf({ ...page, title: "Renamed" })).not.toBe(key);
   });
 
   it("follows the dashboard's color mode for a page that names no theme, in a computed that read it, so a capture of the other theme is never current (fails when the scheme is read once and the key stays the light one after the switch to dark)", async () => {
     const unthemed = { ...page, options: { locale: "fr" } };
-    const key = computed(() => keyOf(unthemed, false));
+    const key = computed(() => keyOf(unthemed));
     const light = key.value;
 
     document.documentElement.classList.add("dark");
@@ -80,20 +76,18 @@ describe("the key of a page's capture", () => {
     const unthemed = { ...page, options: { locale: "fr" } };
     const pinned = { ...page, options: { theme: "light" as const } };
 
-    expect(captureKey(unthemed, false, "en", "dark")).not.toBe(
-      captureKey(unthemed, false, "en", "light"),
+    expect(captureKey(unthemed, "en", "dark")).not.toBe(
+      captureKey(unthemed, "en", "light"),
     );
-    expect(captureKey(unthemed, false, "en", "light")).toBe(
-      keyOf(unthemed, false),
-    );
-    expect(captureKey(pinned, false, "en", "dark")).toBe(
-      captureKey(pinned, false, "en", "light"),
+    expect(captureKey(unthemed, "en", "light")).toBe(keyOf(unthemed));
+    expect(captureKey(pinned, "en", "dark")).toBe(
+      captureKey(pinned, "en", "light"),
     );
   });
 
   it("keeps the page's own theme whatever the dashboard shows (fails when a page pinned to light is keyed by the dashboard's dark)", async () => {
     const pinned = { ...page, options: { theme: "light" as const } };
-    const key = computed(() => keyOf(pinned, false));
+    const key = computed(() => keyOf(pinned));
     const light = key.value;
 
     document.documentElement.classList.add("dark");
@@ -108,24 +102,22 @@ describe("the key of a page's capture", () => {
       fixtures: "/api/mockup/demo/pages/orders/fixtures?v=a1",
     };
 
-    expect(keyOf({ ...rows }, false)).toBe(keyOf(rows, false));
+    expect(keyOf({ ...rows })).toBe(keyOf(rows));
     expect(
-      keyOf(
-        { ...rows, fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2" },
-        false,
-      ),
-    ).not.toBe(keyOf(rows, false));
-    expect(keyOf(rows, false)).not.toBe(keyOf(page, false));
+      keyOf({
+        ...rows,
+        fixtures: "/api/mockup/demo/pages/orders/fixtures?v=b2",
+      }),
+    ).not.toBe(keyOf(rows));
+    expect(keyOf(rows)).not.toBe(keyOf(page));
   });
 
   it("changes with the language the viewer is shown in for a page that names no locale, which the frame then follows, and with no language for a page that names its own (fails when a viewer in another language takes the image of the first as current, or a page's own locale follows the viewer)", () => {
     const unnamed = { ...page, options: { theme: "dark" } };
 
-    expect(keyOf(unnamed, false, "fr-FR")).not.toBe(
-      keyOf(unnamed, false, "en-GB"),
-    );
-    expect(keyOf(unnamed, false, "fr-FR")).toBe(keyOf(unnamed, false, "fr-FR"));
-    expect(keyOf(page, false, "fr-FR")).toBe(keyOf(page, false, "en-GB"));
+    expect(keyOf(unnamed, "fr-FR")).not.toBe(keyOf(unnamed, "en-GB"));
+    expect(keyOf(unnamed, "fr-FR")).toBe(keyOf(unnamed, "fr-FR"));
+    expect(keyOf(page, "fr-FR")).toBe(keyOf(page, "en-GB"));
   });
 
   it("is a short name in the alphabet the server keeps it by, however large the page (fails when the key is the page's whole render)", () => {
@@ -137,8 +129,8 @@ describe("the key of a page's capture", () => {
       })),
     };
 
-    expect(keyOf(large, false)).toMatch(/^[\w.~-]{1,128}$/);
-    expect(keyOf(large, false)).not.toBe(keyOf(page, false));
+    expect(keyOf(large)).toMatch(/^[\w.~-]{1,128}$/);
+    expect(keyOf(large)).not.toBe(keyOf(page));
   });
 });
 

@@ -19,7 +19,6 @@ interface ViewerActivationOptions {
   isStoreOpen: Readonly<Ref<boolean>>;
   /** The tenant the page is drawn as in SaaS mode; none in single-tenant mode. */
   tenant: Readonly<Ref<string | undefined>>;
-  realData: Readonly<Ref<boolean>>;
   /** What the sidebar of each page draws besides its menu, by page id, which its capture is drawn with. */
   sidebars: Readonly<Ref<ReadonlyMap<string, MockupSidebarExtras>>>;
   width: Readonly<Ref<MockupWidth>>;
@@ -47,9 +46,7 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
     scope: computed(() => {
       if (options.isStoreOpen.value) return STORE_SCOPE;
       const page = options.framePage.value;
-      return page
-        ? activationScope(page.id, options.tenant.value, options.realData.value)
-        : undefined;
+      return page ? activationScope(page.id, options.tenant.value) : undefined;
     }),
     capture: computed(() => {
       const page = options.framePage.value;
@@ -58,7 +55,6 @@ export function useMockupViewerActivation(options: ViewerActivationOptions) {
       if (options.tenant.value !== undefined) return undefined;
       const key = captureKey(
         page,
-        options.realData.value,
         locale.value,
         undefined,
         options.sidebars.value.get(page.id),

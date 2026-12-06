@@ -225,8 +225,8 @@ export function sidebarExtras(
 
 /**
  * What the blocks a render draws are of: the page, as one tenant sees it when
- * SaaS mode is on, on its fixtures or its live routes, as `tree` draws it and
- * `params` fill it. Another page, tenant, data mode, tree or row remounts the
+ * SaaS mode is on, on its fixtures, as `tree` draws it and
+ * `params` fill it. Another page, tenant, tree or row remounts the
  * blocks, which read their options once when they mount; a change of the
  * fixtures alone leaves the scope as it was, and the blocks read them again
  * in place.
@@ -234,14 +234,12 @@ export function sidebarExtras(
 export function mockupRenderScope(
   pageId: string,
   tenant: string | undefined,
-  realData: boolean,
   tree: readonly PreviewNode[],
   params?: Record<string, string>,
 ): string {
   return JSON.stringify([
     pageId,
     tenant ?? null,
-    realData,
     textDigest(JSON.stringify([tree, params ?? null])),
   ]);
 }

@@ -57,7 +57,7 @@ function held(
   scheme: "light" | "dark",
 ): StoredPageCapture {
   return {
-    key: captureKey(defined(page), false, VIEWER_LOCALE, scheme),
+    key: captureKey(defined(page), VIEWER_LOCALE, scheme),
     src: scheme === "light" ? LIGHT_SRC : DARK_SRC,
     height: 900,
     blocks: LAYOUT,
@@ -159,10 +159,7 @@ describe("the idle capture of the theme the dashboard is not in", () => {
       expect(
         runtime.pageCaptures.uploads.map(({ body }) => [body.scheme, body.key]),
       ).toEqual(
-        PAGES.map((page) => [
-          "dark",
-          captureKey(page, false, VIEWER_LOCALE, "dark"),
-        ]),
+        PAGES.map((page) => ["dark", captureKey(page, VIEWER_LOCALE, "dark")]),
       ),
     );
 

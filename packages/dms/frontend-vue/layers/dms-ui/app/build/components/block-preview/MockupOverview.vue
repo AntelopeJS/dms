@@ -424,7 +424,6 @@ onBeforeUnmount(() => {
             :modules="modules"
             :settings="settings"
             :title="navigationTitle"
-            :real-data="false"
             :mockup="name"
             :tenant="tenant"
             :sidebar="sidebars.get(slot.page.id) ?? {}"
