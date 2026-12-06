@@ -22,6 +22,7 @@ function menuOf(
   return mockupMenu(navigation, {
     defaultSection: DEFAULT_SECTION,
     settingsSection: "Settings",
+    emptySection: "No page yet",
     select: () => {},
   }).groups;
 }
@@ -72,6 +73,6 @@ describe("the mockup's sidebar, the spec's own menu", () => {
       true,
     );
 
-    expect(rows(groups)).toEqual([["#Customers"]]);
+    expect(rows(groups)).toEqual([["#Customers", "#No page yet"]]);
   });
 });

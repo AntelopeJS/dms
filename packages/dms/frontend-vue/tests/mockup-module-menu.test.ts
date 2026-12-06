@@ -301,6 +301,7 @@ function rows(groups: NavigationMenuItem[][]): string[][] {
 const OPTIONS = {
   defaultSection: "Pages",
   settingsSection: "Settings",
+  emptySection: "No page yet",
 };
 
 describe("the mockup's menu with modules", () => {

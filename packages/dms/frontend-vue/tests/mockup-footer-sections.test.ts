@@ -36,6 +36,7 @@ const EMPTY_FOOTER = {
 const OPTIONS = {
   defaultSection: "Pages",
   settingsSection: "Settings",
+  emptySection: "No page yet",
   select: () => {},
 };
 
