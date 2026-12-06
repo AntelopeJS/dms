@@ -7,7 +7,6 @@ import {
   Post,
   type RequestContext,
 } from "@antelopejs/interface-api";
-import { assertValidation } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
 import { sanitizeUser } from "@antelopejs/interface-dms/auth";
 import {
@@ -43,7 +42,11 @@ import {
   startEmailSetup,
   startTotpSetup,
 } from "./two-factor-operations";
-import { authSchema, securitySchema } from "../../../validation";
+import {
+  authSchema,
+  securitySchema,
+  validateFields,
+} from "../../../validation";
 import { securityAttentionBadge } from "./security-attention";
 
 /**
@@ -105,9 +108,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return changePassword(
       this.user,
-      assertValidation(body, (value) =>
-        securitySchema.changePassword.parse(value),
-      ),
+      validateFields(body, securitySchema.changePassword),
       {
         userModel,
         sessionModel,
@@ -123,9 +124,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return requestEmailChange(
       this.user,
-      assertValidation(body, (value) =>
-        securitySchema.changeEmail.parse(value),
-      ),
+      validateFields(body, securitySchema.changeEmail),
       userModel,
     );
   }
@@ -137,9 +136,7 @@ export class SecuritySettingsController extends PageController("security", {
   ): Promise<Partial<User>> {
     await confirmEmailChange(
       this.user,
-      assertValidation(body, (value) =>
-        securitySchema.confirmEmailChange.parse(value),
-      ),
+      validateFields(body, securitySchema.confirmEmailChange),
       userModel,
     );
     return sanitizeUser(this.user);
@@ -162,9 +159,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return startTotpSetup(
       this.user,
-      assertValidation(body ?? {}, (value) =>
-        securitySchema.addTwoFactorMethod.parse(value),
-      ),
+      validateFields(body ?? {}, securitySchema.addTwoFactorMethod),
       userModel,
     );
   }
@@ -176,7 +171,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return confirmTotpSetup(
       this.user,
-      assertValidation(body, (value) => authSchema.confirmTotp.parse(value)),
+      validateFields(body, authSchema.confirmTotp),
       userModel,
     );
   }
@@ -188,9 +183,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return startEmailSetup(
       this.user,
-      assertValidation(body ?? {}, (value) =>
-        securitySchema.addTwoFactorMethod.parse(value),
-      ),
+      validateFields(body ?? {}, securitySchema.addTwoFactorMethod),
       userModel,
     );
   }
@@ -202,9 +195,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return confirmEmailSetup(
       this.user,
-      assertValidation(body, (value) =>
-        authSchema.confirmEmailMethod.parse(value),
-      ),
+      validateFields(body, authSchema.confirmEmailMethod),
       userModel,
     );
   }
@@ -216,9 +207,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return disableTwoFactorMethod(
       this.user,
-      assertValidation(body, (value) =>
-        authSchema.disableTwoFactor.parse(value),
-      ),
+      validateFields(body, authSchema.disableTwoFactor),
       userModel,
     );
   }
@@ -230,9 +219,7 @@ export class SecuritySettingsController extends PageController("security", {
   ) {
     return regenerateBackupCodes(
       this.user,
-      assertValidation(body, (value) =>
-        authSchema.regenerateBackup.parse(value),
-      ),
+      validateFields(body, authSchema.regenerateBackup),
       userModel,
     );
   }

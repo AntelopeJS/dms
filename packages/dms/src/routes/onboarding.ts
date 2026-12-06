@@ -1,11 +1,12 @@
 import { Controller, Get, JSONBody, Post } from "@antelopejs/interface-api";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { normalizeEmail, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { SetupTokenModel, SystemStateModel } from "../db";
 import { generateAuthKey } from "../utils";
+import { validateFields } from "../validation/field-refusal";
 import {
   type OnboardingRegisterAdmin,
   onboardingRegisterAdminSchema,
@@ -46,9 +47,7 @@ export class PublicOnboardingController extends Controller("/api/onboarding") {
     @Model(UserModel) userModel: UserModel,
     @JSONBody() body: unknown,
   ) {
-    const data = assertValidation(body, (v) =>
-      onboardingRegisterAdminSchema.parse(v),
-    );
+    const data = validateFields(body, onboardingRegisterAdminSchema);
 
     const users = await userModel.table.slice(0, 1).run();
 

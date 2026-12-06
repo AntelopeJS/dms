@@ -1,5 +1,5 @@
 import type { ClientOrigin } from "../../../utils";
-import { assert, assertValidation } from "@antelopejs/interface-api-util";
+import { assert } from "@antelopejs/interface-api-util";
 import {
   announceRegistration,
   linkExternalIdentity,
@@ -9,7 +9,7 @@ import type {
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { notifyLoginMethodAdded } from "../../../utils";
-import { authSchema } from "../../../validation";
+import { authSchema, validateFields } from "../../../validation";
 import { consumeInvite, resolveValidInvite } from "../invite";
 import { type LoginOutcome, resolveLoginOutcome } from "../session-response";
 import { getEnabledOAuthProvider, resolveOAuthPolicy } from "./config";
@@ -61,9 +61,7 @@ export async function oauthCallback({
   userAgent,
   origin,
 }: OAuthCallbackInput): Promise<LoginOutcome> {
-  const payload = assertValidation(body, (v) =>
-    authSchema.oauthCallback.parse(v),
-  );
+  const payload = validateFields(body, authSchema.oauthCallback);
   const enabled = getEnabledOAuthProvider(providerId);
   assertValidOAuthState(payload.state, payload.state_cookie, providerId);
 

@@ -425,6 +425,8 @@
       "with_values": "{message}: {values}",
       "code_incomplete": "Enter every digit of the code.",
       "password_rules": "The password doesn’t meet every rule.",
+      "invalid_file_name": "A file name can’t contain slashes or control characters.",
+      "unsafe_path": "Use a relative path without “..”, backslashes or control characters.",
       "invalid_duration": "Enter a duration such as 1h30m or 01:30.",
       "range_incomplete": "Pick the end of the range too.",
       "invalid_json": "This isn’t valid JSON.",
@@ -820,6 +822,9 @@
       "profile": {
         "invalid": "The profile is invalid.",
         "invalid_field": "The {field} field is invalid."
+      },
+      "notifications": {
+        "preference_required": "Choose at least one preference to change."
       },
       "body": {
         "too_deep": "The JSON body nests more than {maxDepth} levels deep.",
