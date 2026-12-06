@@ -263,9 +263,21 @@ export interface BusinessAuditEvent {
 }
 
 /**
+ * The audit source of the dms-automation step whose call chain runs now, or
+ * undefined outside a step and when the project does not install
+ * dms-automation. {@link currentAuditSource} falls back to it when no
+ * principal is bound.
+ *
+ * @internal
+ */
+export const CurrentAutomationStepSource =
+  InterfaceFunction<() => Promise<AuditSource | undefined>>();
+
+/**
  * The audit source of the call chain running now: the member or agent of the
- * request the chain serves, or the cron or automation step it runs for.
- * Undefined outside such a chain, such as in a timer started at boot.
+ * request the chain serves, or the cron or automation step it runs for. A
+ * bound principal wins; without one, a dms-automation step answers its
+ * procedure and run. Undefined outside such a chain, such as in a timer started at boot.
  *
  * A request is bound to a member once a DMS guard or auth decorator in the
  * route's parameters verified it (`AuthUser`, `AuthTenantMember`, ...); the
@@ -293,7 +305,9 @@ export interface BusinessAuditEvent {
  * ```
  */
 export async function currentAuditSource(): Promise<AuditSource | undefined> {
-  return currentAuditPrincipal()?.auditSource();
+  const principal = currentAuditPrincipal();
+  if (principal) return principal.auditSource();
+  return CurrentAutomationStepSource();
 }
 
 /**
