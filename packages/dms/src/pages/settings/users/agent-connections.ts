@@ -71,7 +71,7 @@ function dateColumn(
     order,
     type: new DefaultDataTypes.DateType(),
     sortable: true,
-    size: 132,
+    size: 140,
     isVisible,
     display: new DefaultDisplays.RelativeDateDisplay(display),
   };
@@ -84,7 +84,7 @@ const CONNECTION_COLUMNS = {
     order: 1,
     type: new DefaultDataTypes.StringType(),
     sortable: true,
-    size: 230,
+    size: 208,
     display: new DefaultDisplays.IdentityDisplay({
       icon: AGENT_ICON,
       subtitleField: "summary",
@@ -103,7 +103,7 @@ const CONNECTION_COLUMNS = {
     order: 4,
     type: new DefaultDataTypes.SelectType({ items: SCOPE_ITEMS }),
     sortable: true,
-    size: 112,
+    size: 156,
     display: new DefaultDisplays.StatusPillDisplay({
       tones: { read: "neutral", "read-write": "warning" },
     }),
@@ -119,9 +119,12 @@ const CONNECTION_COLUMNS = {
     6,
     {},
   ),
-  expiresAt: dateColumn("$page.settings.connected_agents.column.expires", 7, {
-    soonWithinMs: DAY_MS,
-  }),
+  expiresAt: {
+    ...dateColumn("$page.settings.connected_agents.column.expires", 7, {
+      soonWithinMs: DAY_MS,
+    }),
+    size: 132,
+  },
 } satisfies Record<string, TableViewSourceColumn>;
 
 function revokeAction(pagePath: string) {
@@ -220,12 +223,14 @@ export class WorkspaceAgentConnectionsController extends PageController(
     defaultSort: { field: "createdAt", desc: true },
     columns: {
       ...CONNECTION_COLUMNS,
+      clientName: { ...CONNECTION_COLUMNS.clientName, size: 194 },
+      lastUsedAt: { ...CONNECTION_COLUMNS.lastUsedAt, isVisible: false },
       memberName: {
         name: "$page.settings.workspace_agents.column.member",
         order: 2,
         type: new DefaultDataTypes.StringType(),
         sortable: true,
-        size: 170,
+        size: 155,
         display: new DefaultDisplays.IdentityDisplay({
           subtitleField: "memberEmail",
         }),
