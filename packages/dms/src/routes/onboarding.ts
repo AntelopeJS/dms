@@ -6,11 +6,11 @@ import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership
 import { normalizeEmail, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { SetupTokenModel, SystemStateModel } from "../db";
 import { generateAuthKey } from "../utils";
-import { validateFields } from "../validation/field-refusal";
 import {
   type OnboardingRegisterAdmin,
   onboardingRegisterAdminSchema,
-} from "../validation/onboarding";
+  validateFields,
+} from "../validation";
 
 const DEFAULT_ADMIN_LANGUAGE = "en";
 
