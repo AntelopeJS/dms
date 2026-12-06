@@ -25,8 +25,14 @@ import { ActionRefusal } from "./refusal";
 const PROPOSAL_ID_BYTES = 16;
 const ID_SEPARATOR = "#";
 
-/** What one member token's executes are counted under: all of a member's chat tokens count as one. */
+/**
+ * What one member token's executes are counted under: all of a member's chat
+ * tokens count as one, and so do all the tokens of one agent connection.
+ */
 export function rateKeyOf(member: McpMember): string {
+  if (member.binding.kind === "connection") {
+    return `connection:${member.binding.connectionId}`;
+  }
   if (member.client === CHAT_TOKEN_CLIENT) {
     return `${CHAT_TOKEN_CLIENT}:${String(member.user._id)}`;
   }
