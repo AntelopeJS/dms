@@ -233,6 +233,16 @@ export interface McpConfig {
    * the bridge is not written.
    */
   backendUrl?: string;
+  /**
+   * The public URL agents reach `/dms/mcp` on, without a trailing slash:
+   * the OAuth issuer of `/dms/mcp` and the start of its canonical URI and of
+   * every URL its OAuth metadata names. Defaults to `apiBaseUrl`. Set it when
+   * `apiBaseUrl` is an origin that does not relay an agent's bearer to the
+   * backend, such as the dashboard's dev server, or to the dashboard's
+   * origin when only the dashboard is public and its server relays the
+   * agent's bearer to `/dms/mcp` and the `/.well-known/oauth-*` documents.
+   */
+  publicUrl?: string;
 }
 
 /** Where the theme operations write the project's theme. */

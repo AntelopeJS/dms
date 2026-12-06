@@ -35,10 +35,15 @@ export class MemberToken extends Table {
   declare expiresAt: Date;
 
   /**
-   * The sign-in session the token ends with. Every token issued is bound to
-   * one; the verifier refuses a row without it.
+   * The sign-in session the token ends with. A token is bound to a session or
+   * to an agent connection; the verifier refuses a row bound to neither.
    */
   @Field("string") declare sessionId?: string;
+
+  /** The agent connection the token ends with, when it was issued through OAuth. */
+  @Index()
+  @Field("string")
+  declare connectionId?: string;
 
   @Field("date") declare createdAt: Date;
 

@@ -21,7 +21,7 @@ Verification here is a generated-input test of the real code, not a hand model: 
 | `<tool> on a <block> refuses options aimed outside it and writes nothing` | For each tool that persists block options and each block type, options aimed outside the data API give an error answer, and every file of the project is as it was. | A block writes as the owner to a route only the owner may call. |
 | `<tool> on a <block> writes options aimed inside the data API` | The same tool writes options aimed at the resource's own endpoint (`/api/builder/new`, `/api/builder/count`, a `https` link), and a file changes. | The refusal is blanket, and the check passes without judging. |
 | `sorts every tool that writes into one that reaches block options or one that does not` | The write tools of `MCP_TOOLS` are exactly `BLOCK_WRITERS` and `NO_BLOCK_OPTIONS`. | A new tool that writes blocks skips the check. |
-| `carries a Form through a mockup as a custom sketch...` | A Form is a Custom sketch in a mockup, so `mockup_apply_to_page` writes none of its options, and the Form is not driven through that tool. | A change that makes the mockup edit forms leaves that path unjudged. |
+| `carries a Form through a mockup as a new component sketch...` | A Form is a New component sketch in a mockup, so `mockup_apply_to_page` writes none of its options, and the Form is not driven through that tool. | A change that makes the mockup edit forms leaves that path unjudged. |
 
 The tools driven: `builder_add_block` (a new `...Extra` block), `builder_compose_page` (a new block), `builder_configure_block` (a patch of an existing block) and `mockup_apply_to_page` (`mockup_from_page`, an edit of the node's options in `spec.json`, then the apply), each on a Form, a KpiCard and a TableView.
 

@@ -10,8 +10,9 @@ import type {
 } from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
-import { MemberTokenModel } from "../../db/models";
-import type { MemberToken } from "../../db/tables";
+import { isString } from "@antelopejs/interface-dms/utils/internal/type-check";
+import { AgentConnectionModel, MemberTokenModel } from "../../db/models";
+import type { AgentConnection, MemberToken } from "../../db/tables";
 import { readBeforeDeadline } from "./database-deadline";
 import { assertTokenSessionAlive, loadTokenSession } from "./token-session";
 
@@ -36,10 +37,18 @@ const GrantLimitsSchema = z.object({
   client: z.string().trim().min(1).max(MAX_CLIENT_LENGTH).optional(),
 });
 
-/** A verified member token: who it acts as, where, how far, and the session it lives with. */
+/**
+ * What a member token lives with: the member's sign-in session, or the agent
+ * connection the member approved through OAuth.
+ */
+export type MemberTokenBinding =
+  | { kind: "session"; sessionId: string }
+  | { kind: "connection"; connectionId: string };
+
+/** A verified member token: who it acts as, where, how far, and what it lives with. */
 export interface MemberPrincipal extends RequestPrincipal {
   scope: MemberTokenScope;
-  sessionId: string;
+  binding: MemberTokenBinding;
   /** The token's public id, when it was issued with one. */
   tokenId?: string;
   /** The agent's client the token was issued to. */
@@ -74,7 +83,10 @@ function holdsSession(
  * Whether `user` may act in `tenantId`, as a refresh token's renewal decides:
  * a platform owner in every tenant, anyone else only where they are a member.
  */
-async function belongsToTenant(user: User, tenantId: string): Promise<boolean> {
+export async function belongsToTenant(
+  user: User,
+  tenantId: string,
+): Promise<boolean> {
   if (user.owner === true) return true;
   const member = await GetModel(TenantMemberModel, tenantId).getByUser(
     user._id,
@@ -137,6 +149,52 @@ export async function issueMemberToken(
   return { token, expiresAt, id: tokenId };
 }
 
+/**
+ * Issues an access token of the agent connection: a member token bound to the
+ * connection instead of a sign-in session, living `ttlMs`. The caller has
+ * checked the connection and the membership.
+ */
+export async function issueConnectionMemberToken(
+  connection: Pick<
+    AgentConnection,
+    "_id" | "userId" | "tenantId" | "scope" | "clientName"
+  >,
+  ttlMs: number,
+  now = new Date(),
+): Promise<IssuedMemberToken> {
+  const token = `${MEMBER_TOKEN_PREFIX}${randomBytes(SECRET_BYTES).toString("base64url")}`;
+  const expiresAt = new Date(now.getTime() + ttlMs);
+  const record: Partial<MemberToken> = {
+    _id: hashOf(token),
+    userId: connection.userId,
+    tenantId: connection.tenantId,
+    scope: connection.scope,
+    expiresAt,
+    connectionId: connection._id,
+    createdAt: now,
+    tokenId: randomUUID(),
+    client: connection.clientName.slice(0, MAX_CLIENT_LENGTH),
+  };
+  await GetModel(MemberTokenModel).insert(record);
+  return { token, expiresAt, id: record.tokenId };
+}
+
+/**
+ * Revokes one member token that `ownedBy` accepts, and reports whether it
+ * named one: the OAuth revocation endpoint revokes only what the client holds.
+ */
+export async function revokeMemberTokenIf(
+  token: string,
+  ownedBy: (record: MemberToken) => Promise<boolean>,
+): Promise<boolean> {
+  if (!isWellFormed(token)) return false;
+  const tokens = GetModel(MemberTokenModel);
+  const record = await tokens.get(hashOf(token));
+  if (!record || !(await ownedBy(record))) return false;
+  await tokens.delete(record._id);
+  return true;
+}
+
 export async function revokeMemberToken(token: string): Promise<void> {
   if (!isWellFormed(token)) return;
   await GetModel(MemberTokenModel).delete(hashOf(token));
@@ -144,9 +202,10 @@ export async function revokeMemberToken(token: string): Promise<void> {
 
 /**
  * Verifies a member token and reloads its user: refused when it is unknown,
- * revoked, expired, bound to no sign-in session, its user is gone or no
- * longer a member of its tenant, or its sign-in session has ended. Each
- * database read waits as the auth's own reads do.
+ * revoked, expired, bound to neither a sign-in session nor an agent
+ * connection, its user is gone or no longer a member of its tenant, or its
+ * session has ended or its connection was revoked or expired. Each database
+ * read waits as the auth's own reads do.
  *
  * @throws Error for any token that does not hold
  * @throws DatabaseUnavailable when the database cannot be read to verify it
@@ -167,24 +226,60 @@ export async function verifyMemberToken(
     GetModel(UserModel).get(record.userId),
   );
   if (!user) throw new Error(INVALID_TOKEN_ERROR);
-  const { sessionId, tenantId } = record;
-  if (sessionId === undefined) throw new Error(INVALID_TOKEN_ERROR);
+  const { tenantId } = record;
+  const binding = await readBeforeDeadline(() =>
+    liveBinding(record, user, now),
+  );
+  if (binding === undefined) throw new Error(INVALID_TOKEN_ERROR);
   if (!(await readBeforeDeadline(() => belongsToTenant(user, tenantId)))) {
-    throw new Error(INVALID_TOKEN_ERROR);
-  }
-  const session = await readBeforeDeadline(() => loadTokenSession(sessionId));
-  if (!holdsSession(sessionId, session, user)) {
     throw new Error(INVALID_TOKEN_ERROR);
   }
   const principal: MemberPrincipal = {
     user,
     tenantId,
     scope: record.scope,
-    sessionId,
+    binding,
   };
   if (record.tokenId !== undefined) principal.tokenId = record.tokenId;
   if (record.client !== undefined) principal.client = record.client;
   return principal;
+}
+
+/**
+ * What the token lives with, while it still does: its sign-in session, or its
+ * agent connection, for the same user and tenant and not expired.
+ */
+async function liveBinding(
+  record: MemberToken,
+  user: User,
+  now: Date,
+): Promise<MemberTokenBinding | undefined> {
+  const { sessionId, connectionId } = record;
+  if (isString(sessionId)) {
+    const session = await loadTokenSession(sessionId);
+    return holdsSession(sessionId, session, user)
+      ? { kind: "session", sessionId }
+      : undefined;
+  }
+  if (!isString(connectionId)) return undefined;
+  const connection = await GetModel(AgentConnectionModel).get(connectionId);
+  return isLiveConnection(connection, record, now)
+    ? { kind: "connection", connectionId }
+    : undefined;
+}
+
+/** Whether `connection` exists, has not expired, and is the one of the same user and tenant as `owner`. */
+export function isLiveConnection(
+  connection: AgentConnection | undefined,
+  owner: Pick<AgentConnection, "userId" | "tenantId">,
+  now: Date,
+): connection is AgentConnection {
+  return (
+    connection !== undefined &&
+    connection.userId === owner.userId &&
+    connection.tenantId === owner.tenantId &&
+    connection.expiresAt.getTime() > now.getTime()
+  );
 }
 
 export interface MemberTokenAuthenticator extends RequestAuthenticator {

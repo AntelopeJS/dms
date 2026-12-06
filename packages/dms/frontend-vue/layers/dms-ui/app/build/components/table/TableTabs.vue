@@ -2,8 +2,8 @@
 import { themeOverride } from "./tableComponentTheme";
 import { readableNumberFormat } from "#dms-core/app/utils/formatter";
 import { MONO_CHIP_CLASS } from "../../utils/monoChip";
-import { onMounted, ref, resolveComponent, useTemplateRef } from "vue";
-import { useResizeObserver } from "@vueuse/core";
+import { onMounted, resolveComponent, useTemplateRef, watch } from "vue";
+import { useDragScroll } from "../../composables/scroll/useDragScroll";
 import { tv } from "tailwind-variants";
 import { toneTextClass } from "../../utils/tone";
 import { PREVIEW_LOCK_ICON } from "../../utils/permissionPreview";
@@ -114,26 +114,16 @@ const onTabClick = (tab: TableTabItem) => {
   activeId.value = tab.id;
 };
 
-const FADE_EDGE = "24px";
 const navRef = useTemplateRef<HTMLElement>("nav");
-const fadeStart = ref(false);
-const fadeEnd = ref(false);
-const syncFades = () => {
-  const nav = navRef.value;
-  if (!nav) return;
-  fadeStart.value = nav.scrollLeft > 1;
-  fadeEnd.value = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
-};
-useResizeObserver(navRef, syncFades);
-onMounted(syncFades);
-const fadeStyle = computed(() => {
-  if (!fadeStart.value && !fadeEnd.value) return undefined;
-  const start = fadeStart.value ? "transparent" : "#000";
-  const end = fadeEnd.value ? "transparent" : "#000";
-  return {
-    maskImage: `linear-gradient(to right, ${start}, #000 ${FADE_EDGE}, #000 calc(100% - ${FADE_EDGE}), ${end})`,
-  };
-});
+const { reveal } = useDragScroll(navRef);
+
+function revealActiveTab(instant: boolean): void {
+  const tab = navRef.value?.querySelector<HTMLElement>("[aria-current]");
+  if (tab) reveal(tab, { instant });
+}
+
+watch(activeId, () => revealActiveTab(false), { flush: "post" });
+onMounted(() => revealActiveTab(true));
 
 const { locale, t } = useI18n();
 const countFormat = computed(() => readableNumberFormat(locale.value));
@@ -144,9 +134,7 @@ const countFormat = computed(() => readableNumberFormat(locale.value));
     v-if="props.tabs.length > 0"
     ref="nav"
     :class="ui.root()"
-    :style="fadeStyle"
     :aria-label="props.label"
-    @scroll.passive="syncFades"
   >
     <component
       :is="tab.to ? DmsLink : 'button'"

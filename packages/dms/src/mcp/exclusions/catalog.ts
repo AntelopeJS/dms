@@ -95,7 +95,7 @@ function readerOf(ctx: RequestContext, user: User): MemberReader {
   const reader = memberReader({
     user,
     tenantId: getRequestTenantId(ctx),
-    sessionId,
+    binding: { kind: "session", sessionId },
     scope: "read",
     origin,
   });
