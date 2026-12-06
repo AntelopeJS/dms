@@ -322,7 +322,8 @@ export class AgentApprovalsSettingsController extends PageController(
         {
           id: "confirmText",
           type: new DefaultDataTypes.StringType(),
-          label: `Type "${confirmText}" to confirm`,
+          label: `${TEXTS}.dialog.confirm_text_label`,
+          hint: confirmText,
           required: true,
         },
       ];

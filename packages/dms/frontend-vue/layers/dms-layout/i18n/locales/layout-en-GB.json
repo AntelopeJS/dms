@@ -895,7 +895,8 @@
         },
         "dialog": {
           "title": "Approve this action?",
-          "description": "{preview}"
+          "description": "{preview}",
+          "confirm_text_label": "Type this text to confirm"
         },
         "error": {
           "not_found": "This action is not waiting for you.",

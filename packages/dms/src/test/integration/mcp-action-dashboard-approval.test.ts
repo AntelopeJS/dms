@@ -69,7 +69,7 @@ const DialogAnswer = z.looseObject({
     .array(
       z.looseObject({
         id: z.string(),
-        label: z.string().optional(),
+        hint: z.string().optional(),
         required: z.boolean().optional(),
       }),
     )
@@ -430,7 +430,7 @@ async function checksTheTypedTextBeforeItWritesTheApproval(): Promise<void> {
   expect(dialog.status, JSON.stringify(dialog.data)).to.equal(HTTP_OK);
   const [field] = DialogAnswer.parse(dialog.data).fields ?? [];
   expect(field).to.deep.include({ id: "confirmText", required: true });
-  expect(field?.label).to.include("ARCHIVE D-text");
+  expect(field?.hint).to.equal("ARCHIVE D-text");
 
   for (const body of [{}, { confirmText: "archive d-text" }]) {
     const wrong = await clientOf(w.owner).post(
