@@ -381,13 +381,15 @@ export type MockupSpecEntityField = z.infer<typeof entityFieldSchema>;
 
 /**
  * A table of the app's data model, as written: its fields by name, and
- * whether each tenant has its own rows. The `id` field is the key of every
- * row; a spec that does not declare it gets a string one.
+ * whether each tenant has its own rows, and the rows it holds itself. The
+ * `id` field is the key of every row; a spec that does not declare it gets a
+ * string one.
  */
 const entitySchema = z
   .object({
     tenantScoped: z.boolean().optional(),
     fields: z.record(entityNameSchema, entityFieldSchema),
+    rows: z.array(jsonObjectSchema).optional(),
   })
   .strict();
 

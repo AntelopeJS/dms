@@ -221,6 +221,74 @@ describe("[unit] mockup entities: what the checks report of a row value", () => 
   });
 });
 
+describe("[unit] mockup entities: what the checks report of an entity's own rows", () => {
+  const OWN_AT = "/entities/orders/rows";
+
+  it("reports an unknown field and a wrong value of an own row at the entity's rows, as a fixture row's (fails when own rows go unchecked or are reported at a fixture path)", () => {
+    const spec = specOf({
+      orders: {
+        fields: ORDER_FIELDS,
+        rows: [
+          { id: "o1", total: 5 },
+          { id: "o2", total: "free", note: "x" },
+        ],
+      },
+      customers: CUSTOMERS,
+    });
+
+    expect(agentText(issuesOf(spec))).to.deep.equal([
+      {
+        path: `${OWN_AT}/1/total`,
+        message: 'total (price): expected a finite number, got "free"',
+      },
+      {
+        path: `${OWN_AT}/1/note`,
+        message:
+          'the entity "orders" has no field "note": its fields are id, customerId, total',
+      },
+    ]);
+  });
+
+  it("checks an own row's ref against the ids of the target's own rows, and accepts an id only an entity's own rows hold (fails when known ids ignore own rows, so a valid ref is refused or a wrong one passes)", () => {
+    const entities = (customers: JsonObject[]): JsonObject => ({
+      orders: {
+        fields: ORDER_FIELDS,
+        rows: [
+          { id: "o1", customerId: "c1" },
+          { id: "o2", customerId: "c9" },
+        ],
+      },
+      customers: { ...CUSTOMERS, rows: customers },
+    });
+
+    expect(agentText(issuesOf(specOf(entities([{ id: "c1" }]))))).to.deep.equal(
+      [
+        {
+          path: `${OWN_AT}/1/customerId`,
+          message: 'customerId (ref): no row of customers has the id "c9"',
+        },
+      ],
+    );
+    expect(
+      issuesOf(specOf(entities([{ id: "c1" }, { id: "c9" }]))),
+    ).to.deep.equal([]);
+  });
+
+  it("reports a fixture's unknown entity at the fixture only, and none for an own row (fails when the unknown-entity issue moves to the own rows)", () => {
+    const spec = specOf(
+      { orders: { fields: {}, rows: [{ id: "o1" }] } },
+      page("p", { ghosts: rows("ghost", { id: "g1" }) }),
+    );
+
+    expect(agentText(issuesOf(spec))).to.deep.equal([
+      {
+        path: "/pages/0/fixtures/ghosts/entity",
+        message: 'no entity is named "ghost": the entities are orders',
+      },
+    ]);
+  });
+});
+
 function parsed(spec: Json) {
   const read = parseSpec(JSON.stringify(spec));
   if (!read.ok) throw new Error(JSON.stringify(read.issues));

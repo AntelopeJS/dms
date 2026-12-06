@@ -79,7 +79,7 @@ export function pageGraph(pages: readonly MockupSpecPage[]): PageGraph {
 }
 
 /** The pages above `id`, nearest first, each once: a loop of parents, which the spec reports, ends the walk. */
-function ancestorsOf(id: string, graph: PageGraph): string[] {
+export function ancestorsOf(id: string, graph: PageGraph): string[] {
   const found: string[] = [];
   for (let at = graph.get(id)?.parent; at !== undefined;) {
     if (at === id || found.includes(at) || !graph.has(at)) break;
