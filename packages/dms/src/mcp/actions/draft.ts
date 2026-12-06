@@ -12,6 +12,7 @@ import {
   readConfirmDialog,
 } from "./catalogue";
 import { MAX_PROPOSAL_ROWS, NAMED_ROWS, ROW_TOKEN } from "./constants";
+import { refuseHiddenFields } from "./hidden";
 import {
   changesByLanguage,
   requireByLanguage,
@@ -57,7 +58,7 @@ export function issues(error: z.ZodError): string {
     .join("; ");
 }
 
-/** The input's values, refused when missing, empty for an edit, or holding a plain text for a `@Localized` field. */
+/** The input's values, refused when missing, empty for an edit, writing a field hidden from AI, or holding a plain text for a `@Localized` field. */
 function givenValues(
   action: CatalogueAction,
   values: JsonObject | undefined,
@@ -71,6 +72,7 @@ function givenValues(
       "input.values names no field to change.",
     );
   }
+  refuseHiddenFields(Object.keys(values), action.table.hidden);
   requireByLanguage(action, values);
   return values;
 }

@@ -258,11 +258,37 @@ export class CustomersDataAPI extends DataController(
   declare city: string;
 }
 
-/** A table view with a column its code hides from AI. */
+/** The custom action of the customers table, whose rule reads the city. */
+export const CUSTOMER_VISIT_ACTION = "visit";
+
+/**
+ * A table view with a column its code hides from AI, named by its customers'
+ * names, whose rows agents may add and edit.
+ */
 @RegisterPage()
 export class CustomersPage extends RootPageController(
   "data-tools-test-customers",
   { displayName: "Customers" },
 ) {
-  static content = TableView(CustomersDataAPI, { realtime: false });
+  static content = TableView(CustomersDataAPI, {
+    realtime: false,
+    labelKey: "name",
+    rowActions: {
+      add: true,
+      edit: true,
+      custom: [
+        {
+          id: CUSTOMER_VISIT_ACTION,
+          label: "Plan a visit",
+          rule: { field: "city", notEquals: "" },
+          target: {
+            type: "api",
+            url: "/api/data-tools-test/customers/visit",
+            method: "POST",
+            successMessage: "Visit planned",
+          },
+        },
+      ],
+    },
+  });
 }

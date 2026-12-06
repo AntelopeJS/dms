@@ -5,7 +5,7 @@ import { DataRefusal } from "../data/refusal";
 import { JsonObjectSchema } from "../json";
 import type { McpMember } from "../member";
 import { mayAct } from "../actions/availability";
-import { listedAction } from "../actions/catalogue";
+import { listedAction } from "../actions/listed";
 import {
   EXECUTE_ACTION_TOOL_NAME,
   LIST_ACTIONS_TOOL_NAME,

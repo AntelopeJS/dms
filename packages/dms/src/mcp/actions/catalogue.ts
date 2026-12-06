@@ -2,13 +2,15 @@ import type { RowActionRule } from "@antelopejs/interface-dms/base/types/row-act
 import { z } from "zod";
 import { type JsonObject, JsonObjectSchema } from "../json";
 import { TABLE_VIEW_COMPONENT_NAME } from "../data/constants";
+import type { ExcludedFields } from "../data/exclusions";
 import type { PageLayoutSchema } from "../data/layouts";
+import { DESTRUCTIVE_TONE, PAGE_TOKEN, ROW_TOKEN } from "./constants";
 import {
-  DESTRUCTIVE_TONE,
-  MAX_PROPOSAL_ROWS,
-  PAGE_TOKEN,
-  ROW_TOKEN,
-} from "./constants";
+  hiddenFieldsOf,
+  reachesHidden,
+  ruleReachesHidden,
+  withoutHiddenFields,
+} from "./hidden";
 
 /** The kinds of action an agent may run in v1. */
 export type ActionKind = "add" | "edit" | "archive" | "restore" | "custom";
@@ -127,6 +129,7 @@ const TableOptionsSchema = z.looseObject({
   labelKey: z.string().optional().catch(undefined),
   archiveMode: z.boolean().optional().catch(undefined),
   source: z.unknown().optional(),
+  columns: z.array(z.unknown()).optional().catch(undefined),
   rowActions: z
     .looseObject({
       add: RowActionSchema.optional().catch(undefined),
@@ -159,6 +162,8 @@ export interface ActionTable {
   location: string;
   rowIdKey: string;
   labelKey?: string;
+  /** The fields no AI agent reads or writes: see {@link hiddenFieldsOf}. */
+  hidden: ReadonlySet<string>;
 }
 
 /** What a custom action calls, as its `api` target says. */
@@ -189,19 +194,6 @@ export interface CatalogueAction {
   localizedFields: ReadonlySet<string>;
   custom?: CustomCall;
 }
-
-/** One action as `list_actions` hands it out. */
-export type ListedAction = {
-  id: string;
-  label: string;
-  kind: ActionKind;
-  table: string;
-  destructive: false;
-  input: JsonObject;
-  undo: "restore" | "archive" | "previousValues" | null;
-  rule?: JsonObject;
-  confirm?: JsonObject;
-};
 
 function isGranted(action: ServedRowAction | undefined): boolean {
   if (action === undefined || action === false) return false;
@@ -284,11 +276,16 @@ function localizedOf(fields: readonly FormFieldEntry[]): Set<string> {
   );
 }
 
-function tableOf(tableId: string, options: TableOptions): ActionTable {
+function tableOf(
+  tableId: string,
+  options: TableOptions,
+  excluded: ExcludedFields,
+): ActionTable {
   const table: ActionTable = {
     id: tableId,
     location: options.location,
     rowIdKey: options.rowIdKey ?? DEFAULT_ROW_ID_KEY,
+    hidden: hiddenFieldsOf(options.location, options.columns ?? [], excluded),
   };
   if (options.labelKey !== undefined) table.labelKey = options.labelKey;
   if (options.caption !== undefined && options.caption !== "")
@@ -322,7 +319,12 @@ function builtInAction(
     fieldLabels: labelsOf(fields),
     localizedFields: localizedOf(fields),
   };
-  if (form !== undefined) action.valuesSchema = form.options.schema;
+  if (form !== undefined) {
+    action.valuesSchema = withoutHiddenFields(
+      form.options.schema,
+      context.table.hidden,
+    );
+  }
   if (config?.rule !== undefined) action.rule = config.rule;
   if (config?.confirm !== undefined) action.confirm = config.confirm;
   return action;
@@ -378,17 +380,29 @@ function customActions(
   return actions;
 }
 
+/**
+ * The actions of a table an agent may run. A table whose row ids are a field
+ * hidden from AI offers none, since naming a row would read that field; nor
+ * does an action whose rule reads one, since its verdict on a row would.
+ */
 function tableActions(
   page: string,
   tableId: string,
   options: TableOptions,
+  excluded: ExcludedFields,
 ): CatalogueAction[] {
   if (options.source !== undefined) return [];
-  const context = { page, table: tableOf(tableId, options) };
+  const table = tableOf(tableId, options, excluded);
+  if (reachesHidden(table.rowIdKey, table.hidden)) return [];
+  const context = { page, table };
   return [
     ...builtInActions(context, options),
     ...customActions(context, options),
-  ];
+  ].filter(
+    (action) =>
+      action.rule === undefined ||
+      !ruleReachesHidden(action.rule, table.hidden),
+  );
 }
 
 const ChildSchema = z.object({ id: z.string(), component: z.unknown() });
@@ -398,22 +412,30 @@ const ComponentSchema = z.looseObject({
   children: z.unknown(),
 });
 
+interface Collected {
+  page: string;
+  excluded: ExcludedFields;
+  actions: CatalogueAction[];
+}
+
 function collect(
-  page: string,
+  into: Collected,
   id: string,
   component: z.infer<typeof ComponentSchema>,
-  actions: CatalogueAction[],
 ): void {
   if (component.componentName === TABLE_VIEW_COMPONENT_NAME) {
     const options = TableOptionsSchema.safeParse(component.options);
-    if (options.success) actions.push(...tableActions(page, id, options.data));
+    if (options.success) {
+      into.actions.push(
+        ...tableActions(into.page, id, options.data, into.excluded),
+      );
+    }
   }
   const children = z.array(ChildSchema).safeParse(component.children);
   if (!children.success) return;
   for (const child of children.data) {
     const nested = ComponentSchema.safeParse(child.component);
-    if (nested.success)
-      collect(page, `${id}.${child.id}`, nested.data, actions);
+    if (nested.success) collect(into, `${id}.${child.id}`, nested.data);
   }
 }
 
@@ -422,123 +444,18 @@ function collect(
  * archive and restore their table grants, and custom row actions with an
  * `api` target that are not destructive, take no `allMatching` selection and
  * read nothing from the page's URL. The layout route has already left out
- * every action the member lacks.
+ * every action the member lacks. `excluded` are the fields the member's
+ * workspace hides from AI: no action reads or writes them.
  */
 export function catalogueOf(
   page: string,
   layout: z.infer<typeof PageLayoutSchema>,
+  excluded: ExcludedFields,
 ): CatalogueAction[] {
-  const actions: CatalogueAction[] = [];
+  const into: Collected = { page, excluded, actions: [] };
   for (const [id, entry] of Object.entries(layout.components)) {
     const component = ComponentSchema.safeParse(entry);
-    if (component.success) collect(page, id, component.data, actions);
+    if (component.success) collect(into, id, component.data);
   }
-  return actions;
-}
-
-const ROW_IDS_SCHEMA = {
-  type: "array",
-  items: { type: "string" },
-  minItems: 1,
-  maxItems: MAX_PROPOSAL_ROWS,
-  description: "The ids of the rows to act on, as the data tools read them.",
-};
-
-const FETCHED_FIELDS_SCHEMA = {
-  type: "object",
-  description:
-    "The values of the fields the action's confirmation dialog asks for. The dialog is fetched for the rows when the action is proposed: a proposal without a required field is refused with the fields it needs.",
-};
-
-function dialogFieldsSchema(
-  dialog: ConfirmDialog | undefined,
-): JsonObject | undefined {
-  const fields = dialog?.fields ?? [];
-  if (fields.length === 0) return undefined;
-  const properties: JsonObject = {};
-  for (const field of fields) {
-    properties[field.id] =
-      field.label === undefined ? {} : { description: field.label };
-  }
-  return {
-    type: "object",
-    properties,
-    required: fields
-      .filter((field) => field.required === true)
-      .map((field) => field.id),
-    additionalProperties: false,
-  };
-}
-
-function inputOf(action: CatalogueAction): JsonObject {
-  const values = action.valuesSchema ?? {};
-  if (action.kind === "add") {
-    return {
-      type: "object",
-      properties: { values },
-      required: ["values"],
-      additionalProperties: false,
-    };
-  }
-  if (action.kind === "edit") {
-    return {
-      type: "object",
-      properties: {
-        rowIds: ROW_IDS_SCHEMA,
-        values: { ...values, required: [] },
-      },
-      required: ["rowIds", "values"],
-      additionalProperties: false,
-    };
-  }
-  const fields =
-    action.confirm !== undefined && "from" in action.confirm
-      ? FETCHED_FIELDS_SCHEMA
-      : dialogFieldsSchema(action.confirm);
-  return {
-    type: "object",
-    properties:
-      fields === undefined
-        ? { rowIds: ROW_IDS_SCHEMA }
-        : { rowIds: ROW_IDS_SCHEMA, fields },
-    required: ["rowIds"],
-    additionalProperties: false,
-  };
-}
-
-const UNDO_OF_KIND: Record<ActionKind, ListedAction["undo"]> = {
-  add: null,
-  edit: "previousValues",
-  archive: "restore",
-  restore: "archive",
-  custom: null,
-};
-
-/** An action as `list_actions` hands it out. */
-export function listedAction(action: CatalogueAction): ListedAction {
-  const listed: ListedAction = {
-    id: action.id,
-    label: action.label,
-    kind: action.kind,
-    table: action.table.id,
-    destructive: false,
-    input: inputOf(action),
-    undo: UNDO_OF_KIND[action.kind],
-  };
-  if (action.rule !== undefined)
-    listed.rule = JsonObjectSchema.parse(action.rule);
-  const dialog =
-    action.confirm !== undefined && !("from" in action.confirm)
-      ? action.confirm
-      : undefined;
-  if (dialog !== undefined) {
-    const confirm: JsonObject = {};
-    if (dialog.title !== undefined) confirm.title = dialog.title;
-    if (dialog.description !== undefined)
-      confirm.description = dialog.description;
-    if (dialog.impact !== undefined)
-      confirm.impact = JsonObjectSchema.array().parse(dialog.impact);
-    listed.confirm = confirm;
-  }
-  return listed;
+  return into.actions;
 }
