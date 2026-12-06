@@ -17,10 +17,17 @@ import type { McpMember } from "./member";
  */
 export type McpToolEffect = "read" | "builder" | "project" | "data";
 
-/** One text block of a tool's answer. */
+/** Who a content block is for, as MCP's annotation names them. */
+export type McpRole = "user" | "assistant";
+
+/**
+ * One text block of a tool's answer. A block annotated `audience: ["user"]` is
+ * for the user: a client that shows it to them keeps it from its model.
+ */
 export interface McpTextContent {
   type: "text";
   text: string;
+  annotations?: { audience: McpRole[] };
 }
 
 /** A tool's answer, as MCP's `tools/call` returns it. */
