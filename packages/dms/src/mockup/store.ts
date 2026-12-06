@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { modulesVersion, onModulesChanged } from "../store";
-import type { RegisteredPage } from "../types";
 import { listAnnotations, type MockupAnnotation } from "./annotations";
 import type { PageReader } from "./built-sync";
 import { firstPageDrawing } from "./capture-drawing";
@@ -32,16 +31,12 @@ import {
 import type {
   Json,
   JsonObject,
-  MockupCategory,
-  MockupEntityState,
-  MockupModule,
   MockupIssue,
   MockupWarning,
   MockupName,
   MockupPageState,
-  MockupSettings,
   MockupState,
-  MockupTenant,
+  MockupStateParts,
 } from "./model";
 import { parseMockupName, stateParts } from "./model";
 import {
@@ -85,7 +80,7 @@ type EventReader = (name: MockupName) => Promise<MockupEvent>;
 export type { MockupSummary };
 
 /** The last read of a spec: what was good, and what is wrong now. */
-interface Entry {
+interface Entry extends MockupStateParts {
   revision: number;
   /** The digest of the spec's text this entry was read from: the same text is the same entry, on the same day. */
   textHash: string;
@@ -101,16 +96,6 @@ interface Entry {
    */
   registryVersion?: number;
   firstPageDrawing?: string;
-  title?: string;
-  categories?: MockupCategory[];
-  sidebar?: MockupState["sidebar"];
-  modules?: MockupModule[];
-  entities?: MockupEntityState[];
-  tenants?: MockupTenant[];
-  connection?: string;
-  settings?: MockupSettings;
-  modulePages?: RegisteredPage[];
-  absentModules?: string[];
   pages: MockupPageState[];
   fixtures: Map<string, JsonObject>;
   tenantFixtures: TenantFixtures;
@@ -158,16 +143,7 @@ function lastGood(
     textHash,
     day,
     firstPageDrawing: previous?.firstPageDrawing,
-    title: previous?.title,
-    categories: previous?.categories,
-    sidebar: previous?.sidebar,
-    modules: previous?.modules,
-    entities: previous?.entities,
-    tenants: previous?.tenants,
-    connection: previous?.connection,
-    settings: previous?.settings,
-    modulePages: previous?.modulePages,
-    absentModules: previous?.absentModules,
+    ...stateParts(previous ?? {}),
     pages: previous?.pages ?? [],
     fixtures: previous?.fixtures ?? new Map<string, JsonObject>(),
     tenantFixtures: previous?.tenantFixtures ?? new Map(),
