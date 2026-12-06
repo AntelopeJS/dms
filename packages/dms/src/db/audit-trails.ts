@@ -26,3 +26,25 @@ export async function forEachAuditTrail(
     work(GetModel(AuditEventModel, tenantId)),
   );
 }
+
+const tenantsBeingDeleted = new Set<string>();
+
+/**
+ * Stops the audit observer recording the events of `tenantId`, from now on and
+ * for the writes it already holds: the tenant's trail is about to be purged,
+ * and what the deletion and the handlers after it write must not outlive it.
+ * It holds in this process only, which runs every handler of the deletion.
+ */
+export function markTenantBeingDeleted(tenantId: string): void {
+  tenantsBeingDeleted.add(tenantId);
+}
+
+/** Lets the audit observer record the events of `tenantId` again, when its deletion failed. */
+export function unmarkTenantBeingDeleted(tenantId: string): void {
+  tenantsBeingDeleted.delete(tenantId);
+}
+
+/** Whether the audit observer drops the events of `tenantId`: its deletion started in this process. */
+export function isTenantBeingDeleted(tenantId: string): boolean {
+  return tenantsBeingDeleted.has(tenantId);
+}

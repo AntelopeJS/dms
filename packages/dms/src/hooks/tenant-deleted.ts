@@ -11,11 +11,8 @@ import {
   type TenantDeletionContext,
 } from "@antelopejs/interface-dms/hooks";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
+import { markTenantBeingDeleted, unmarkTenantBeingDeleted } from "../db";
 import { AuditEventModel } from "../db/models";
-import {
-  markTenantBeingDeleted,
-  unmarkTenantBeingDeleted,
-} from "../implementations/dms/audit-observer";
 import { deleteAllExportsForTenant } from "../utils";
 
 async function deleteAllRowsForTenant(

@@ -16,7 +16,6 @@ import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-pr
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { expect } from "chai";
 import { ERASED_AUDIT_ACTOR_ID } from "../../db/models";
-import { eraseFromAuditTrails } from "../../hooks/audit-trail-erasure";
 import {
   DELETED_MARKER_TENANT,
   ERASED_MARKER_EMAIL,
@@ -80,7 +79,7 @@ describe("[integration] a member who deletes their account leaves the audit trai
   it("runs the module's handler after the DMS erased the member, as a module installed beside it does", () => {
     const handlers = GetRegisteredHooks(Hook.USER_DELETED);
     const erasure = handlers.findIndex(
-      ({ handler }) => handler === eraseFromAuditTrails,
+      ({ handler }) => handler.name === "eraseFromAuditTrails",
     );
     const hostHandler = handlers.findIndex(
       ({ moduleId }) => moduleId === "attachment-host",

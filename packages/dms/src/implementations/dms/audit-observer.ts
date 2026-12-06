@@ -33,6 +33,7 @@ import {
   agentConnectionsTableName,
   attachmentsTableName,
   auditEventsTableName,
+  isTenantBeingDeleted,
   mcpActionProposalsTableName,
   memberTokensTableName,
   oauthAuthorizationsTableName,
@@ -101,23 +102,6 @@ export function isObservedTable(schema: string, table: string): boolean {
   return !UNOBSERVED_BY_SCHEMA.get(schema)?.has(table);
 }
 
-const tenantsBeingDeleted = new Set<string>();
-
-/**
- * Stops the observer recording the events of `tenantId`, from now on and for
- * the writes it already holds: the tenant's trail is about to be purged, and
- * what the deletion and the handlers after it write must not outlive it. It
- * holds in this process only, which runs every handler of the deletion.
- */
-export function markTenantBeingDeleted(tenantId: string): void {
-  tenantsBeingDeleted.add(tenantId);
-}
-
-/** Lets the observer record the events of `tenantId` again, when its deletion failed. */
-export function unmarkTenantBeingDeleted(tenantId: string): void {
-  tenantsBeingDeleted.delete(tenantId);
-}
-
 function tenantOf(write: WriteEvent, source: AuditSource): string {
   return write.schema === TENANT_SCHEMA_NAME && isString(write.instance)
     ? write.instance
@@ -162,7 +146,7 @@ async function recordEvents(
 ): Promise<void> {
   const source = await principal.auditSource();
   const events = observedEventsOf(write, source, at).filter(
-    ({ tenantId }) => !tenantsBeingDeleted.has(tenantId),
+    ({ tenantId }) => !isTenantBeingDeleted(tenantId),
   );
   if (events.length > 0) await RecordAuditEvents(events);
 }
