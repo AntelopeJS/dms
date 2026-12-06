@@ -17,8 +17,10 @@ import {
   NO_RESULT,
   RESULT_SIZE_ERROR,
   SANDBOX_WORKER_MARK,
+  SCRIPT_ERROR_NAMES,
   type SandboxJob,
   type SandboxReply,
+  type ScriptErrorName,
   TIME_LIMIT_ERROR,
 } from "./sandbox-protocol";
 
@@ -69,28 +71,49 @@ function stringProp(vm: QuickJSContext, handle: QuickJSHandle, key: string) {
   }
 }
 
+/** What a failure says, and the name it threw under unless it is the DMS's own text for a limit. */
+interface DescribedError {
+  text: string;
+  thrown?: ScriptErrorName;
+}
+
+function scriptErrorName(name: string | undefined): ScriptErrorName {
+  return SCRIPT_ERROR_NAMES.find((known) => known === name) ?? "Error";
+}
+
 function describeError(
   vm: QuickJSContext,
   handle: QuickJSHandle,
   deadline: number,
-): string {
+): DescribedError {
   const message = stringProp(vm, handle, "message") ?? readString(vm, handle);
   if (Date.now() >= deadline && message === "interrupted") {
-    return TIME_LIMIT_ERROR;
+    return { text: TIME_LIMIT_ERROR };
   }
-  if (message === "out of memory") return MEMORY_LIMIT_ERROR;
+  if (message === "out of memory") return { text: MEMORY_LIMIT_ERROR };
   const name = stringProp(vm, handle, "name");
   const text = message ?? "The script failed.";
-  return name === undefined ? text : `${name}: ${text}`;
+  return {
+    text: name === undefined ? text : `${name}: ${text}`,
+    thrown: scriptErrorName(name),
+  };
 }
 
+/**
+ * The failure a handle holds. `ranScript` marks one raised while the script
+ * ran, which then names what it threw: its message may quote a dataset value.
+ */
 function fail(
   vm: QuickJSContext,
   handle: QuickJSHandle,
   deadline: number,
+  ranScript: boolean,
 ): SandboxReply {
   try {
-    return { error: describeError(vm, handle, deadline) };
+    const { text, thrown } = describeError(vm, handle, deadline);
+    return ranScript && thrown !== undefined
+      ? { error: text, thrown }
+      : { error: text };
   } finally {
     handle.dispose();
   }
@@ -112,10 +135,10 @@ function settle(
   deadline: number,
 ): SandboxReply {
   const jobs = runtime.executePendingJobs();
-  if (jobs.error !== undefined) return fail(vm, jobs.error, deadline);
+  if (jobs.error !== undefined) return fail(vm, jobs.error, deadline, true);
   const state = vm.getPromiseState(promise);
   if (state.type === "pending") return { error: PENDING_ERROR };
-  if (state.type === "rejected") return fail(vm, state.error, deadline);
+  if (state.type === "rejected") return fail(vm, state.error, deadline, true);
   try {
     return readEnvelope(vm, state.value);
   } finally {
@@ -143,11 +166,13 @@ function evaluate(
 ): SandboxReply {
   setGlobal(vm, DATA_GLOBAL, dataText(job.datasets));
   const setup = vm.evalCode(SETUP);
-  if (setup.error !== undefined) return fail(vm, setup.error, job.deadline);
+  if (setup.error !== undefined) {
+    return fail(vm, setup.error, job.deadline, false);
+  }
   setup.value.dispose();
   setGlobal(vm, CODE_GLOBAL, job.code);
   const run = vm.evalCode(RUN);
-  if (run.error !== undefined) return fail(vm, run.error, job.deadline);
+  if (run.error !== undefined) return fail(vm, run.error, job.deadline, false);
   try {
     return settle(runtime, vm, run.value, job.deadline);
   } finally {

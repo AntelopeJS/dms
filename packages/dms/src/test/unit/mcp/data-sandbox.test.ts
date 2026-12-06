@@ -170,3 +170,100 @@ describe("[unit] the data_compute sandbox thread", function () {
     );
   });
 });
+
+describe("[unit] the data_compute sandbox's account of a failure", function () {
+  this.timeout(LIMIT_TEST_TIMEOUT_MS);
+
+  async function outcomeOf(
+    code: string,
+    datasets: ReadonlyMap<string, string> = ORDERS,
+  ) {
+    const outcome = await runDataScript(datasets, code);
+    if (outcome.ok) {
+      throw new Error(`the script succeeded: ${JSON.stringify(outcome.value)}`);
+    }
+    return outcome;
+  }
+
+  for (const [name, code] of [
+    ["Error", "throw new Error(orders[0].status)"],
+    ["TypeError", "return orders[9].amount"],
+    ["RangeError", "return new Array(-1)"],
+    ["ReferenceError", "return missing"],
+    ["SyntaxError", "return JSON.parse(orders[0].status)"],
+    ["URIError", "return decodeURIComponent('%')"],
+  ] as const) {
+    it(`names ${name} as what the script threw while it ran, whatever its message quotes (fails if a runtime error counts like a compile error and carries no name)`, async () => {
+      const outcome = await outcomeOf(code);
+      expect(outcome.thrown).to.equal(name);
+      expect(outcome.error).to.match(new RegExp(`^${name}: `));
+    });
+  }
+
+  it("names a rejection the script awaited (fails if only a synchronous throw is named)", async () => {
+    const outcome = await outcomeOf(
+      "await Promise.reject(new RangeError(orders[0].status))",
+    );
+    expect(outcome.thrown).to.equal("RangeError");
+    expect(outcome.error).to.equal("RangeError: paid");
+  });
+
+  it("reports an error the script gave its own name, and a thrown value that is no error, as Error (fails if a name the script chose is passed on, as it can hold a row value)", async () => {
+    const named = await outcomeOf(
+      "throw { name: orders[0].status, message: orders[1].status }",
+    );
+    expect(named.thrown).to.equal("Error");
+    const plain = await outcomeOf("throw orders[0].status");
+    expect(plain.thrown).to.equal("Error");
+    const subclass = await outcomeOf(
+      "class Quoted extends Error { constructor(m) { super(m); this.name = 'Quoted'; } } throw new Quoted(orders[0].status)",
+    );
+    expect(subclass.thrown).to.equal("Error");
+  });
+
+  it("names no error of a script that does not compile (fails if the compile path is read as the run, so a syntax error counts as a script's throw)", async () => {
+    for (const code of ["return (", "const = 1", "return 1 +"]) {
+      const outcome = await outcomeOf(code);
+      expect(outcome.error, code).to.match(/SyntaxError/);
+      expect(outcome, code).to.not.have.property("thrown");
+    }
+  });
+
+  it("names the error of a script that throws before its first await, which an async function turns into a rejection (fails if that throw reaches the compile path, whose errors are not named)", async () => {
+    const outcome = await outcomeOf("throw new TypeError('early')");
+    expect(outcome).to.deep.equal({
+      ok: false,
+      error: "TypeError: early",
+      thrown: "TypeError",
+    });
+  });
+
+  for (const [limit, code, datasets, text] of [
+    ["the time limit", "while (true) {}", ORDERS, /longer than/],
+    [
+      "the memory limit",
+      "const all = []; while (true) all.push(new Array(1e6).fill(1));",
+      ORDERS,
+      /more than \d+ MB/,
+    ],
+    ["a script that returns nothing", "const x = 1;", ORDERS, /return/],
+    [
+      "a result too long",
+      "return 'x'.repeat(30000)",
+      ORDERS,
+      /aggregate further/,
+    ],
+    [
+      "a dataset named after a global",
+      "return 1",
+      new Map([["constructor", "[]"]]),
+      /constructor/,
+    ],
+  ] as const) {
+    it(`names no error of ${limit}, whose text is the DMS's own (fails if every failure is named as a script's throw)`, async () => {
+      const outcome = await outcomeOf(code, datasets);
+      expect(outcome.error).to.match(text);
+      expect(outcome).to.not.have.property("thrown");
+    });
+  }
+});
