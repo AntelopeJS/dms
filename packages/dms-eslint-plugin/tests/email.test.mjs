@@ -37,6 +37,19 @@ for (const [rule, valid] of /** @type {const} */ ([
     {
       valid: [
         mail("a file in an emails folder takes the concrete step", valid),
+        ...[
+          "templates/email-renderer.ts",
+          "templates/vue/email-renderer.ts",
+          "mail/welcome.email.vue",
+          "components/email/Body.vue",
+          "mail-templates/Welcome.vue",
+          "e-mail-layout.vue",
+          "email.vue",
+        ].map((filename) => ({
+          name: `a file named ${filename} is an e-mail by its path`,
+          filename,
+          code: `<template><p style="${valid}" /></template>`,
+        })),
         {
           name: "a .vue that renders a vue-email component takes the concrete step",
           filename: "Card.vue",
@@ -112,6 +125,21 @@ vue.run(
         "font-size: 13px",
         [use("var(--text-md) (13 px)", "font-size: 13px", TEXT)],
       ),
+      ...[
+        "components/dashboard/emailInput.vue",
+        "components/dashboard/EmailField.vue",
+        "components/dashboard/email-input.vue",
+        "components/dashboard/Email.vue",
+        "components/emailing/Foo.vue",
+        "../emails/Foo.vue",
+      ].map((filename) => ({
+        name: `${filename} is no e-mail by its path`,
+        filename,
+        code: '<template><p style="font-size: 13px" /></template>',
+        errors: [
+          { message: use("var(--text-md) (13 px)", "font-size: 13px", TEXT) },
+        ],
+      })),
       {
         name: "a folder named emails-list is no emails folder",
         filename: "components/emails-list/Foo.vue",

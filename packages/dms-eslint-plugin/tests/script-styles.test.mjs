@@ -107,3 +107,47 @@ typescript.run(
     ],
   },
 );
+
+typescript.run(
+  "no-hard-colour reports every colour of a string",
+  dms.rules["no-hard-colour"],
+  {
+    valid: [
+      {
+        name: "a string with no colour passes",
+        filename: "view.ts",
+        code: 'export const css = "color: var(--ui-text); padding: 4px";',
+      },
+    ],
+    invalid: [
+      {
+        name: "a template literal with two hex colours reports both; a reader that stops at the first hides #00ff00",
+        filename: "view.ts",
+        code: "export const css = `.x { color: #ff0000; background: #00ff00; }`;",
+        errors: [
+          { message: hardColour("#ff0000"), line: 1, column: 33 },
+          { message: hardColour("#00ff00"), line: 1, column: 54 },
+        ],
+      },
+      {
+        name: "a hex and a colour function in one string report both, in the order of the text",
+        filename: "view.ts",
+        code: 'export const css = "color: rgb(1, 2, 3); border: 1px solid #abc";',
+        errors: [
+          { message: hardColour("rgb(1, 2, 3)") },
+          { message: hardColour("#abc") },
+        ],
+      },
+      {
+        name: "fourteen hex values report fourteen findings",
+        filename: "view.ts",
+        code: `export const css = "${Array.from({ length: 14 }, (_, i) => `#${String(i).padStart(2, "0")}${String(i).padStart(2, "0")}${String(i).padStart(2, "0")}`).join(" ")}";`,
+        errors: Array.from({ length: 14 }, (_, i) => ({
+          message: hardColour(
+            `#${String(i).padStart(2, "0")}${String(i).padStart(2, "0")}${String(i).padStart(2, "0")}`,
+          ),
+        })),
+      },
+    ],
+  },
+);

@@ -1,4 +1,9 @@
-import { classDebt, colourValueDebt, debt, declarationDebts } from "./debt.mjs";
+import {
+  classDebt,
+  colourValueDebts,
+  debt,
+  declarationDebts,
+} from "./debt.mjs";
 import { emailVariableMessage, isEmailFile } from "./email.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
 import { parseStyleText } from "./declarations.mjs";
@@ -207,6 +212,29 @@ export function createReader(context, rule) {
   /**
    * @param {Spanned} node
    * @param {string} text
+   * @returns {Finding[]} One finding for each colour literal of `text`, at the literal when `node` writes `text` as is, otherwise on `node`, once per distinct literal.
+   */
+  const colourFindings = (node, text) => {
+    const base = offsetOf(sourceCode, node, text);
+    const seen = new Set();
+    return colourValueDebts(text, variables.email).flatMap(
+      ({ found, index, length }) => {
+        if (base === undefined && seen.has(found.message)) return [];
+        seen.add(found.message);
+        return [
+          {
+            found,
+            start: base === undefined ? undefined : base + index,
+            length: base === undefined ? 0 : length,
+          },
+        ];
+      },
+    );
+  };
+
+  /**
+   * @param {Spanned} node
+   * @param {string} text
    */
   const declarations = (node, text) =>
     check("declarations", node, () => {
@@ -253,21 +281,15 @@ export function createReader(context, rule) {
     },
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;
-      check("colour", node, () => {
-        const found = isMaskValue(node)
-          ? undefined
-          : colourValueDebt(text, variables.email);
-        return found ? [{ found, start: undefined, length: 0 }] : [];
-      });
+      check("colour", node, () =>
+        isMaskValue(node) ? [] : colourFindings(node, text),
+      );
     },
     declarations,
     declared,
     literalColour: (node, text) => {
       if (rule !== "no-hard-colour") return;
-      check("colour", node, () => {
-        const found = colourValueDebt(text, variables.email);
-        return found ? [{ found, start: undefined, length: 0 }] : [];
-      });
+      check("colour", node, () => colourFindings(node, text));
     },
     styleText: (node, text, base, scss = false) =>
       check("declarations", node, () => {

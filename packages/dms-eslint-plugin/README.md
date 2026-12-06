@@ -41,7 +41,7 @@ export default antelopeNuxtConfig().append(dms.configs.recommended, {
 
 ## E-mail files
 
-A mail client drops CSS variables, so in a file that renders an e-mail the rules accept the concrete value of a step in a declaration and never ask for a `var()`. `settings.dms.email` decides when it is `true` or `false`. Otherwise a file is an e-mail when a folder of its path under the working directory is named `emails`, when it imports `vue-email` or `@vue-email/…`, or when a `.vue` template uses one of its components, such as `<EHtml>`. Mark the others in a flat-config object, which merges with `settings.dms.variables`:
+A mail client drops CSS variables, so in a file that renders an e-mail the rules accept the concrete value of a step in a declaration and never ask for a `var()`. `settings.dms.email` decides when it is `true` or `false`. Otherwise a file is an e-mail when its path under the working directory names e-mail (a folder `email`, `emails`, `e-mail`, `mail-template` or `email-template`, or a file such as `email-renderer.ts`, `email.vue` or `welcome.email.vue`; the names are lowercase and whole, so `emailInput.vue`, `EmailField.vue` and `email-input.vue` in a dashboard are not e-mail), when it imports `vue-email` or `@vue-email/…`, or when a `.vue` template uses one of its components, such as `<EHtml>`. Mark the others in a flat-config object, which merges with `settings.dms.variables`:
 
 ```js [frontend-vue/eslint.config.mjs]
 export default antelopeNuxtConfig().append(dms.configs.recommended, {

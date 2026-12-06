@@ -8,7 +8,9 @@ import { EMAIL_SHADOW_STEPS, HALO_STEPS } from "./vocabulary.mjs";
  * @typedef {import("./vocabulary.mjs").ShadowLayer} ShadowLayer
  */
 
-const EMAIL_FOLDER = /(?:^|[\\/])emails[\\/]/;
+const EMAIL_FOLDER = /^(?:e-?mails?|(?:e-?mail-|mail-)templates?)$/;
+const EMAIL_NAME =
+  /^(?:e-?mails?|(?:e-?mail-|mail-)templates?)(?:-(?:renderer|render|layout|builder|html|preview|body|wrapper))?$/;
 const VUE_EMAIL_IMPORT =
   /\b(?:from|import|require\s*\()\s*\(?\s*["'](?:@vue-email\/|vue-email["'/])/;
 const VUE_EMAIL_TAG =
@@ -36,8 +38,23 @@ function emailSetting(settings) {
 }
 
 /**
+ * @param {string} path The path of a file relative to the working directory.
+ * @returns {boolean} Whether a folder of `path` or the name of its file says e-mail: a folder `email`, `emails`, `e-mail`, `mail-template` or `email-template` (singular or plural), or a file whose name, before its extension, has a dot-separated part such as `email`, `email-renderer` or `welcome.email`. Names are lowercase and whole, so `emailInput.vue`, `EmailField.vue`, `email-input.vue` and `emails-list/` are not e-mail, and a path above the working directory is not either.
+ */
+function namesEmail(path) {
+  const parts = path.split(/[\\/]/);
+  if (parts[0] === "..") return false;
+  const file = parts.pop() ?? "";
+  const stem = file.split(".").slice(0, -1);
+  return (
+    parts.some((part) => EMAIL_FOLDER.test(part)) ||
+    stem.some((part) => EMAIL_NAME.test(part))
+  );
+}
+
+/**
  * @param {RuleContext} context
- * @returns {boolean} Whether the file renders an e-mail, where a mail client drops CSS variables: `settings.dms.email` when it is a boolean, otherwise whether a folder of its path under the working directory is `emails`, it imports `vue-email` or `@vue-email/…`, or a `.vue` template uses one of its components. Computed once per file.
+ * @returns {boolean} Whether the file renders an e-mail, where a mail client drops CSS variables: `settings.dms.email` when it is a boolean, otherwise whether its path under the working directory names e-mail, it imports `vue-email` or `@vue-email/…`, or a `.vue` template uses one of its components. Computed once per file.
  */
 export function isEmailFile(context) {
   const { sourceCode } = context;
@@ -45,7 +62,7 @@ export function isEmailFile(context) {
   if (email === undefined) {
     email =
       emailSetting(context.settings) ??
-      (EMAIL_FOLDER.test(relative(context.cwd, context.filename)) ||
+      (namesEmail(relative(context.cwd, context.filename)) ||
         VUE_EMAIL_IMPORT.test(sourceCode.text) ||
         (context.filename.endsWith(".vue") &&
           VUE_EMAIL_TAG.test(sourceCode.text)));
