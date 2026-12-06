@@ -59,7 +59,6 @@ function rateLimited(): ActionRefusal {
   );
 }
 
-/** Whether the member approved the proposal on their Agent approvals page. */
 function approvedInDashboard(proposal: McpActionProposal): boolean {
   return (
     proposal.approvalRequestedAt !== undefined && proposal.answer === "accept"
@@ -235,19 +234,10 @@ async function spendUnrun(
   if (spent) await auditUnrun(member, proposal, outcome);
 }
 
-/** What a confirmed proposal runs with: the stored proposal, and what the member typed. */
 type Confirmation =
   | { proposal: McpActionProposal; typed: JsonValue | undefined }
   | { declined: JsonObject };
 
-/**
- * Waits for the member's decision on their Agent approvals page and answers
- * the stored proposal they approved, with what they typed. A client that
- * cannot hold the request open is told the proposal is pending, and so is one
- * whose request closes first: the proposal stays on the page for the member to
- * decide, and a later call reads their decision. A deny already spent the
- * proposal and recorded it, so it records nothing more here.
- */
 async function approved(
   member: McpMember,
   channel: McpChannel | undefined,

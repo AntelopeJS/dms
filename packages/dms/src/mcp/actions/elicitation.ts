@@ -65,7 +65,6 @@ export async function answerElicitation(
     : HTTP_CONFLICT;
 }
 
-/** The member's answer to a proposal, and what they typed in the form that asked. */
 export interface MemberAnswer {
   answer: McpProposalAnswer;
   content?: { [key: string]: JsonValue };

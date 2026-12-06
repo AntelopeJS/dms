@@ -2,12 +2,10 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { getClientBaseUrl } from "../../config";
 import { type McpActionProposal, McpActionProposalModel } from "../../db";
 
-/** Where a member approves or denies the agent actions that wait for them: their Agent approvals page in the dashboard. */
 export const AGENT_APPROVALS_PAGE_PATH = "/settings/user/agent-approvals";
 
 const MAX_REQUEST_ATTEMPTS = 3;
 
-/** The Agent approvals page's address in the dashboard, to give the member. */
 export function approvalsPageUrl(): string {
   const base = getClientBaseUrl();
   return base === undefined
@@ -34,8 +32,7 @@ export function onDashboard(
 /**
  * Puts a proposal on its member's Agent approvals page, once: a proposal
  * already there, already answered or spent, or already asked about in an MCP
- * elicitation is left as it is. A write that loses to another writer reads
- * the proposal again and decides anew.
+ * elicitation is left as it is.
  *
  * @returns The stored proposal
  */

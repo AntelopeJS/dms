@@ -9,9 +9,7 @@ import { HTTP_OK, SETTINGS_URL, type World } from "./action-world";
 const APPROVALS_PAGE = "/settings/user/agent-approvals";
 const TASK_LIST = `${AGENT_TASKS_ROUTE}/list?limit=100`;
 
-/** The route that lists the signed-in member's proposals waiting for them. */
 export const APPROVALS_URL = pageRoutePath(APPROVALS_PAGE, "/approvals");
-/** The address the propose note gives the member for the approvals page. */
 export const APPROVALS_PAGE_PATH = APPROVALS_PAGE;
 
 export function approveUrl(proposalId: string): string {
@@ -40,7 +38,6 @@ const WaitingAnswer = z.object({
   total: z.number(),
 });
 
-/** Turns the workspace's approval-in-the-dashboard switch on or off, as its owner, through the settings route. */
 export async function setApprovalRequired(
   owner: Person,
   required: boolean,
@@ -86,7 +83,6 @@ export async function actionEventsOf(tenantId: string, recordId: string) {
 
 const AddedTask = z.looseObject({ _id: z.string() });
 
-/** Adds a task the world did not seed, so a test acts on a row of its own. */
 export async function addTask(w: World, label: string): Promise<string> {
   const client = clientOf(w.owner);
   const added = await client.post(`${AGENT_TASKS_ROUTE}/new`, { label });

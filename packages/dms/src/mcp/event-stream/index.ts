@@ -13,7 +13,6 @@ const EVENT_STREAM = "text/event-stream";
  */
 export const SSE_HEARTBEAT_MS = 20_000;
 const HEARTBEAT = ": keep-alive\n\n";
-/** The comment that opens a stream, so the client has the response's headers at once and not on the first heartbeat. */
 const OPENED = ": open\n\n";
 
 /** Whether a request's `Accept` header takes an event stream. */
@@ -31,7 +30,6 @@ function eventOf(message: JsonValue): string {
 /** How one message's answer may reach the client. */
 export interface StreamOptions {
   canElicit: boolean;
-  /** Whether the request accepts an event stream. */
   canStream: boolean;
   showsUserContent: boolean;
   /** Aborted once the request closes. */

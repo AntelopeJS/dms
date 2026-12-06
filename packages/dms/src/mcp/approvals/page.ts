@@ -73,7 +73,6 @@ export interface AgentApprovalRow {
   rows: ComposedText;
   /** The line under the count: the rows it names. */
   rowNames: ComposedText | string;
-  /** The agent client that proposed it. */
   agent: string;
   requestedAt: string;
   expiresAt: string;
@@ -251,7 +250,6 @@ export class AgentApprovalsSettingsController extends PageController(
   @AuthUserWithPermission(AgentApprovalsSettingsController)
   declare user: User;
 
-  /** The member's own proposal on this page in the request workspace, whatever its state. */
   private async ownProposal(
     ctx: RequestContext,
     id: string,
@@ -270,7 +268,6 @@ export class AgentApprovalsSettingsController extends PageController(
     return proposal;
   }
 
-  /** The member's own proposal that still waits for their decision. */
   private async waitingProposal(
     ctx: RequestContext,
     id: string,

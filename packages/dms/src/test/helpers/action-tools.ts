@@ -158,9 +158,8 @@ async function readStream(
 
 /**
  * Calls `execute_action` accepting an event stream, with `headers` added,
- * hands each server
- * request the stream carries to `onRequest`, and answers every message the
- * stream carried, the result last.
+ * hands each server request the stream carries to `onRequest`, and answers
+ * every message the stream carried, the result last.
  */
 export async function streamedExecute(
   bearer: string,

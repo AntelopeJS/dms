@@ -85,7 +85,6 @@ export interface Proposed {
   onDashboard: boolean;
 }
 
-/** When a proposal is made, and whether its workspace requires approval in the dashboard then. */
 interface ProposalMoment {
   now: Date;
   approvalRequired: boolean;
