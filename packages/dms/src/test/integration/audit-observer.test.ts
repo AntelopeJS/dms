@@ -302,6 +302,37 @@ describe("[integration] a write nobody made on a member's behalf", () => {
     expect(event.action).to.equal("create");
   });
 
+  it("records a write inside a dms-automation step as the procedure, with its run, though no wrapper ran", async () => {
+    const response = await createClient().post(
+      `${OBSERVED_NOTES_ROUTE}/automation-step`,
+      { procedureId: "nightly-digest", runId: "nightly-digest-run-1" },
+    );
+    expect(response.status, JSON.stringify(response.data)).to.equal(HTTP_OK);
+    const { id } = Created.parse(response.data);
+
+    const [event] = await waitForEvents(id, 1);
+    await settle();
+
+    expect(
+      await eventsOf(id),
+      "a step's write recorded twice or not at all",
+    ).to.have.length(1);
+    expect(
+      event.actor,
+      "a step with no wrapper attributed to nobody or to a member",
+    ).to.deep.equal({
+      kind: "system",
+      id: "nightly-digest",
+      name: "nightly-digest",
+    });
+    expect(event.origin, "an origin that drops the run").to.deep.equal({
+      surface: "automation",
+      runId: "nightly-digest-run-1",
+    });
+    expect(event.tenantId).to.equal(DEFAULT_TENANT_ID);
+    expect(event.action).to.equal("create");
+  });
+
   it("keeps the route's write and logs the failure when the audit trail cannot store the event", async () => {
     const id = await createNote(owner.client, "Kept");
     await waitForEvents(id, 1);
@@ -441,7 +472,10 @@ describe("[integration] an automation's write reaches the audit trail", () => {
         name: "onboard",
       },
     );
-    expect(events[0].origin).to.deep.equal({ surface: "automation" });
+    expect(
+      events[0].origin,
+      "an origin that drops the run the action ran in",
+    ).to.deep.equal({ surface: "automation", runId: "onboard-run" });
     expect(
       await auditEventsOfTable(USER_INVITES_TABLE_NAME, DEFAULT_TENANT_ID),
       "an invitation filed under the caller's tenant instead of the one written",

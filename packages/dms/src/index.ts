@@ -35,6 +35,7 @@ import {
   registerAutomationNodes,
   unregisterAutomationNodes,
 } from "./automation";
+import { getAutomationInterface } from "./automation/automation-interface";
 import { startBuilder } from "./builder";
 import {
   applyConfig,
@@ -340,6 +341,7 @@ export async function start(): Promise<void> {
   await registerExistingTenantInstances();
   await SettleHook(Hook.DATABASE_INITIALIZED);
 
+  await getAutomationInterface();
   WriteObservers.register(recordObservedWrite);
   staleExportsSweep = runAsCron(
     SWEEP_STALE_EXPORTS_CRON_NAME,

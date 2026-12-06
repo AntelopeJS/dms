@@ -1,5 +1,6 @@
 import { getRequestPrincipal } from "@antelopejs/interface-api";
 import type { AuditSource } from "../audit-trail";
+import { DEFAULT_TENANT_ID } from "../constants";
 
 /**
  * The request principal the DMS binds to a call chain: the member of a
@@ -75,4 +76,23 @@ export function auditPrincipal(
  */
 export function fixedAuditPrincipal(source: AuditSource): AuditPrincipal {
   return auditPrincipal(source.actor.id, () => Promise.resolve(source));
+}
+
+/**
+ * The principal of a step of the automation procedure `step.procedureId`: the
+ * procedure is the system actor, and the run id lands in the origin. Both
+ * `runAsAutomation` and the audit observer's fallback build it, so a step
+ * records the same source either way.
+ *
+ * @internal
+ */
+export function automationAuditPrincipal(step: {
+  procedureId: string;
+  runId: string;
+}): AuditPrincipal {
+  return fixedAuditPrincipal({
+    tenantId: DEFAULT_TENANT_ID,
+    actor: { kind: "system", id: step.procedureId, name: step.procedureId },
+    origin: { surface: "automation", runId: step.runId },
+  });
 }
