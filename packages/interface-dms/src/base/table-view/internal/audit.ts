@@ -8,18 +8,16 @@ import { z } from "zod";
 import {
   type AuditAction,
   type AuditEvent,
-  type AuditOrigin,
   type AuditPage,
   type AuditRecordLabel,
   RecordAuditEvents,
 } from "../../../audit-trail";
-import { internal as authInternal } from "../../../auth";
 import {
-  AGENT_TOKEN_CLAIM,
-  type AgentTokenClaim,
-  AgentTokenClaimSchema,
-} from "../../../auth/internal/agent-claim";
-import { getClientIp } from "../../../client-ip";
+  agentClaimOf,
+  agentOriginOf,
+  originOf,
+} from "../../../auth/internal/request-audit-source";
+import { runRecordedByTableView } from "../../../internal/table-view-recording";
 import { getRequestTenantId } from "../../../request-tenant";
 import { fetchRowForGuard } from "../data-functions";
 import type { TableViewMeta } from "../meta";
@@ -38,12 +36,9 @@ import { getAuthorizedRequestUser } from "./auth";
 import { getTableViewMetaFor, storedRowIdKey } from "./meta";
 import { writingTableViewId, writingTableViewPage } from "./writer";
 
-const USER_AGENT_MAX_LENGTH = 512;
 const SNAPSHOT_READS_AT_ONCE = 16;
 const PATH_PARAMETER = ":";
 
-const BEARER = /^Bearer\s+(?<token>\S+)$/i;
-const AGENT_CLAIMS = z.object({ [AGENT_TOKEN_CLAIM]: AgentTokenClaimSchema });
 const ROW_ID = z.union([z.string(), z.number()]).transform(String);
 const RECORD_LABEL: z.ZodType<AuditRecordLabel> = z.union([
   z.string(),
@@ -81,13 +76,22 @@ interface AuditedTable {
 /** A guarded write as the audit trail records it, before the route runs. */
 export interface AuditedWrite {
   /**
+   * Runs the route, so the write observer leaves the writes it makes to the
+   * table to the event this table view records.
+   */
+  run<T>(route: () => T): T;
+  /**
    * Records the write once the route answered, `createdKey` the primary key
    * a `new` answered (read with {@link CREATED_ROW}); never throws.
    */
   written(createdKey: string | undefined): void;
 }
 
-const NOT_AUDITED: AuditedWrite = { written: () => undefined };
+/** A write this table view could not prepare to record: the write observer records it. */
+const NOT_AUDITED: AuditedWrite = {
+  run: (route) => route(),
+  written: () => undefined,
+};
 
 function auditPageOf(meta: TableViewMeta): AuditPage | undefined {
   const info = writingTableViewPage(meta);
@@ -150,37 +154,6 @@ function annotated(
   const recordLabel = recordLabelOf(row, audited);
   if (recordLabel !== undefined) described.recordLabel = recordLabel;
   return described;
-}
-
-/**
- * The agent claim of the request's access token, once the DMS verified the
- * token's signature: a request without one, or with a token that fails it,
- * is the member's own.
- */
-async function agentClaimOf(
-  ctx: RequestContext,
-): Promise<AgentTokenClaim | undefined> {
-  const header = ctx.rawRequest.headers.authorization;
-  const token = header ? BEARER.exec(header)?.groups?.token : undefined;
-  if (!token) return undefined;
-  const verified = await authInternal.IfAuthUserAuthenticator(token);
-  return AGENT_CLAIMS.safeParse(verified).data?.[AGENT_TOKEN_CLAIM];
-}
-
-function agentOriginOf(agent: AgentTokenClaim): AuditOrigin {
-  const origin: AuditOrigin = { surface: "mcp" };
-  if (agent.client) origin.client = agent.client;
-  if (agent.tokenId) origin.tokenId = agent.tokenId;
-  return origin;
-}
-
-async function originOf(ctx: RequestContext): Promise<AuditOrigin> {
-  const origin: AuditOrigin = { surface: "dashboard" };
-  const ip = await getClientIp(ctx);
-  if (ip) origin.ip = ip;
-  const userAgent = ctx.rawRequest.headers["user-agent"];
-  if (userAgent) origin.userAgent = userAgent.slice(0, USER_AGENT_MAX_LENGTH);
-  return origin;
 }
 
 /** The event common to every record a request writes, without the record. */
@@ -318,6 +291,7 @@ export async function beginAuditedRowWrite(
       ? await rowBefore(controller, audited, id)
       : undefined;
   return {
+    run: (route) => runRecordedByTableView(audited.table, route),
     written(createdKey) {
       recordInBackground(action, async () => {
         const base = await eventBaseOf({ ctx, audited, action, at });
@@ -471,7 +445,10 @@ export function withAuditedRows<
         action,
         writtenRowIds(params),
       );
-      const result = await baseRoute.func.call(this, ctx, params);
+      const route = () => baseRoute.func.call(this, ctx, params);
+      const result = await (write
+        ? runRecordedByTableView(write.audited.table, route)
+        : route());
       if (write) {
         recordInBackground(action, async () => {
           const base = await eventBaseOf(write);

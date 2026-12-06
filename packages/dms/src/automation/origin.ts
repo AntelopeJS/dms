@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { runAsAutomation as runAsAuditedAutomation } from "@antelopejs/interface-dms/audit-trail";
 
 /** The procedure step whose write is running. */
 export interface AutomationOrigin {
@@ -19,7 +20,8 @@ const automationWrites = new AsyncLocalStorage<AutomationOrigin>();
 
 /**
  * Runs a write an action makes, so the events it fires, hooks included,
- * carry the procedure that made it.
+ * carry the procedure that made it, and the audit trail records the writes it
+ * makes as the procedure's.
  */
 export function runAsAutomation<T>(
   origin: AutomationOrigin,
@@ -27,7 +29,7 @@ export function runAsAutomation<T>(
 ): Promise<T> {
   return automationWrites.run(
     { procedureId: origin.procedureId, runId: origin.runId },
-    write,
+    () => runAsAuditedAutomation(origin, write),
   );
 }
 

@@ -1,0 +1,77 @@
+import {
+  getRequestPrincipal,
+  type RequestPrincipal,
+} from "@antelopejs/interface-api";
+import type { AuditSource } from "../audit-trail";
+
+/**
+ * The request principal the DMS binds to a call chain: the member of a
+ * request, or the cron or automation step the chain runs for. It resolves who
+ * the writes of the chain are attributed to.
+ *
+ * @internal
+ */
+export interface AuditPrincipal extends RequestPrincipal {
+  readonly auditSource: () => Promise<AuditSource>;
+}
+
+/**
+ * Whether `principal` carries the audit source of a DMS call chain. A
+ * principal another module bound answers false.
+ *
+ * @internal
+ */
+export function isAuditPrincipal(
+  principal: RequestPrincipal | undefined,
+): principal is AuditPrincipal {
+  return (
+    principal !== undefined &&
+    "auditSource" in principal &&
+    typeof principal.auditSource === "function"
+  );
+}
+
+/**
+ * The audit principal of the call chain running now, if the chain runs for a
+ * member's request, a cron or an automation step.
+ *
+ * @internal
+ */
+export function currentAuditPrincipal(): AuditPrincipal | undefined {
+  const principal = getRequestPrincipal();
+  return isAuditPrincipal(principal) ? principal : undefined;
+}
+
+/**
+ * A principal named `id` whose source `resolve` reads once: every later call
+ * answers the first resolution, and a failed resolution is read again by the
+ * next call.
+ *
+ * @internal
+ */
+export function auditPrincipal(
+  id: string,
+  resolve: () => Promise<AuditSource>,
+): AuditPrincipal {
+  let resolution: Promise<AuditSource> | undefined;
+  return {
+    id,
+    auditSource() {
+      resolution ??= resolve().catch((error: unknown) => {
+        resolution = undefined;
+        throw error;
+      });
+      return resolution;
+    },
+  };
+}
+
+/**
+ * The principal of a cron or an automation step, whose source is known when it
+ * starts.
+ *
+ * @internal
+ */
+export function systemAuditPrincipal(source: AuditSource): AuditPrincipal {
+  return auditPrincipal(source.actor.id, () => Promise.resolve(source));
+}

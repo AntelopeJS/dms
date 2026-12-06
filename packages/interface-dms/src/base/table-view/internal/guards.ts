@@ -406,12 +406,8 @@ export const createGuardedWriteRoute = <
       const written = writtenParams(this, params);
       const guard = getGuardForAction(this, actionName);
       if (!guard) {
-        const result = await baseRoute.func.call(
-          this,
-          ctx,
-          written,
-          body,
-          ...rest,
+        const result = await audit.run(() =>
+          baseRoute.func.call(this, ctx, written, body, ...rest),
         );
         audit.written(CREATED_ROW.safeParse(result).data?._id);
         return result;
@@ -424,12 +420,8 @@ export const createGuardedWriteRoute = <
         writtenBody,
         guard,
       );
-      const result = await baseRoute.func.call(
-        this,
-        ctx,
-        written,
-        writtenBody,
-        ...rest,
+      const result = await audit.run(() =>
+        baseRoute.func.call(this, ctx, written, writtenBody, ...rest),
       );
       audit.written(CREATED_ROW.safeParse(result).data?._id);
       if (afterWrite) await runAfterWrite(() => afterWrite(result), actionName);
