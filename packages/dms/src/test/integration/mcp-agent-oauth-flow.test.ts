@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { z } from "zod";
+import { getAuthConfig } from "../../config";
 import { MEMBER_CALL_BURST } from "../../mcp/data";
 import { resetDatabase } from "../helpers/db";
 import {
@@ -22,6 +23,7 @@ import {
   CONSENT_ROUTE,
   type IssuedTokens,
   MY_CONNECTIONS,
+  OAUTH_REGISTER,
   OAUTH_REVOKE,
   parseTokens,
   pkcePair,
@@ -36,7 +38,9 @@ import { createClient } from "../helpers/http";
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_CREATED = 201;
 const HTTP_TOO_MANY_REQUESTS = 429;
+const REGISTRATION_BURST = 60;
 const LIST = { jsonrpc: "2.0" as const, id: 1, method: "tools/list" };
 
 const ResourceMetadataSchema = z.object({
@@ -244,5 +248,30 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     expect(await listedTools(quiet.tokens.access_token)).to.include(
       "data_list_pages",
     );
+  });
+
+  it("counts registrations per client address behind a trusted proxy, so agents behind the dashboard's server keep budgets of their own (fails if the proxy's socket address is the key)", async () => {
+    const previous = getAuthConfig().trustedProxies;
+    getAuthConfig().trustedProxies = 1;
+    try {
+      const registerFrom = (address: string) =>
+        createClient().post(
+          OAUTH_REGISTER,
+          { client_name: "Agent", redirect_uris: [REDIRECT_URI] },
+          { headers: { "x-forwarded-for": address } },
+        );
+      let status = HTTP_CREATED;
+      for (
+        let call = 0;
+        call <= REGISTRATION_BURST && status === HTTP_CREATED;
+        call++
+      ) {
+        status = (await registerFrom("203.0.113.1")).status;
+      }
+      expect(status).to.equal(HTTP_TOO_MANY_REQUESTS);
+      expect((await registerFrom("203.0.113.2")).status).to.equal(HTTP_CREATED);
+    } finally {
+      getAuthConfig().trustedProxies = previous;
+    }
   });
 });

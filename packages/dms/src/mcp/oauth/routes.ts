@@ -27,6 +27,8 @@ import {
   startAuthorization,
   TOKEN_PATH,
 } from "../../implementations/dms-auth/services";
+import { getAuthConfig } from "../../config";
+import { resolveRequestClientIp } from "../../utils/client-ip";
 import { CallLimiter } from "../data";
 import { JsonValueSchema } from "../json";
 
@@ -59,8 +61,22 @@ function wellKnownPath(path: string): string {
   return path.slice(WELL_KNOWN.length + 1);
 }
 
+/**
+ * The client address a call is counted under, as the sign-in throttle reads
+ * it: `auth.clientIpHeader`, else the `trustedProxies` hops of
+ * `X-Forwarded-For`, else the socket peer. Behind the dashboard's server,
+ * each agent keeps a budget of its own.
+ */
 function addressOf(ctx: RequestContext): string {
-  return ctx.rawRequest.socket.remoteAddress ?? "";
+  const { headers, socket } = ctx.rawRequest;
+  return resolveRequestClientIp(
+    {
+      socketAddress: socket.remoteAddress,
+      forwardedFor: [headers["x-forwarded-for"]].flat().join(","),
+      headers,
+    },
+    getAuthConfig(),
+  );
 }
 
 function throttledBy(
