@@ -9,7 +9,7 @@ class AgentActionSettingsModel extends BasicDataModel(
   agentActionSettingsTableName,
 ) {}
 
-/** A workspace's agent-action options. Later options join this one. */
+/** A workspace's agent-action options. */
 export interface WorkspaceAgentActionSettings {
   /** Whether agents may run dashboard actions in the workspace, within the platform's switch. */
   enabled: boolean;
