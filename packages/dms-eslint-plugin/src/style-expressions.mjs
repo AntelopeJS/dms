@@ -10,6 +10,12 @@ import { isMaskProperty } from "./properties.mjs";
  * @typedef {Extract<Expression, { type: "ArrayExpression" }>["elements"][number]} ArrayElement
  * @typedef {PropertyNode["value"] | PropertyNode["key"] | ObjectMember | ArrayElement} StyleNode
  * @typedef {Extract<Expression, { type: "Literal" }> | Extract<Expression, { type: "TemplateLiteral" }>["quasis"][number]} StyleString
+ * @typedef {Extract<Expression, { type: "MemberExpression" }>} MemberNode
+ * @typedef {Extract<Expression, { type: "AssignmentExpression" }>} AssignmentNode
+ * @typedef {Extract<Expression, { type: "CallExpression" }>} CallNode
+ * @typedef {{ property: string | undefined, value: StyleNode | null | undefined }} StyleWrite
+ * One value a script writes to an element's `style`, with the property it
+ * sets, or no property when the value holds whole declarations.
  */
 
 /**
@@ -34,10 +40,10 @@ export function wrapsExpression(node) {
 }
 
 /**
- * @param {StyleNode | undefined} key
+ * @param {StyleNode | MemberNode["property"] | undefined} key
  * @returns {string | undefined} The name an object property key writes, as a name or as a string.
  */
-function keyName(key) {
+export function keyName(key) {
   if (key?.type === "Identifier") return key.name;
   return key?.type === "Literal" && isString(key.value) ? key.value : undefined;
 }
@@ -87,6 +93,60 @@ export function styleStrings(node, property, emit) {
     default:
       if (wrapsExpression(node)) styleStrings(node.expression, property, emit);
   }
+}
+
+/**
+ * @param {AssignmentNode["left"] | CallNode["arguments"][number] | CallNode["callee"] | undefined} node
+ * @returns {node is MemberNode} Whether `node` is `<anything>.style`, the style of an element.
+ */
+function isElementStyle(node) {
+  return (
+    node?.type === "MemberExpression" &&
+    !node.computed &&
+    node.property.type === "Identifier" &&
+    node.property.name === "style"
+  );
+}
+
+/**
+ * @param {AssignmentNode["left"]} target
+ * @returns {{ property: string | undefined } | undefined} What `target` writes when it is a property of an element's `style`: `cssText` holds whole declarations, any other name is a property.
+ */
+function styleTarget(target) {
+  if (target.type !== "MemberExpression" || !isElementStyle(target.object))
+    return undefined;
+  const name =
+    target.computed && target.property.type !== "Literal"
+      ? undefined
+      : keyName(target.property);
+  if (name === undefined) return undefined;
+  return { property: name === "cssText" ? undefined : name };
+}
+
+/**
+ * @param {AssignmentNode | CallNode} node
+ * @returns {StyleWrite[]} The values `node` writes to an element's style: `el.style.fontSize = "13px"`, `el.style.cssText = "…"`, `el.style.setProperty("font-size", "13px")` and `Object.assign(el.style, { … })`.
+ */
+export function elementStyleWrites(node) {
+  if (node.type === "AssignmentExpression") {
+    const target = node.operator === "=" ? styleTarget(node.left) : undefined;
+    return target ? [{ property: target.property, value: node.right }] : [];
+  }
+  const { callee, arguments: args } = node;
+  if (callee.type !== "MemberExpression" || callee.computed) return [];
+  const method = keyName(callee.property);
+  if (method === "setProperty" && isElementStyle(callee.object))
+    return args[0]?.type === "Literal" && isString(args[0].value)
+      ? [{ property: args[0].value, value: args[1] }]
+      : [];
+  if (
+    method === "assign" &&
+    callee.object.type === "Identifier" &&
+    callee.object.name === "Object" &&
+    isElementStyle(args[0])
+  )
+    return args.slice(1).map((value) => ({ property: undefined, value }));
+  return [];
 }
 
 /**

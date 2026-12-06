@@ -137,7 +137,7 @@ const goToNotifications = () => {
 <template>
   <UPopover
     v-model:open="isOpen"
-    :ui="{ content: 'w-[460px] max-w-[calc(100vw-1rem)]' }"
+    :ui="{ content: 'w-115 max-w-[calc(100vw-1rem)]' }"
     :content="{ align: 'end', collisionPadding: 8 }"
   >
     <UTooltip
@@ -150,7 +150,7 @@ const goToNotifications = () => {
         variant="ghost"
         color="neutral"
         class="text-muted hover:text-highlighted data-[state=open]:text-highlighted relative h-8 py-0"
-        :ui="{ leadingIcon: 'size-[18px]' }"
+        :ui="{ leadingIcon: 'size-4.5' }"
       >
         <!-- Floats over the button's corner (nothing moves) and fades in
              (starting style) once the count, fetched after mount, is back. -->

@@ -132,7 +132,7 @@ onMounted(async () => {
   >
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute -top-32 -right-24 size-[420px] rounded-full opacity-70 blur-3xl"
+      class="pointer-events-none absolute -top-32 -right-24 size-105 rounded-full opacity-70 blur-3xl"
       style="background: var(--dms-accent-tint-strong)"
     />
 

@@ -48,7 +48,7 @@ function pickScale(value: string): void {
       @update:model-value="pickScale"
     >
       <template #preview>
-        <ScalePreview :scale="option.value" class="h-[118px] w-full" />
+        <ScalePreview :scale="option.value" class="h-29.5 w-full" />
       </template>
     </AppearanceOptionTile>
   </div>

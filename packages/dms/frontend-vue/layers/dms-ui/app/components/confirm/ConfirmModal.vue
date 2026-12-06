@@ -212,7 +212,7 @@ const hasBody = computed(
 );
 
 const modalUi = computed(() => ({
-  content: "sm:max-w-[420px]",
+  content: "sm:max-w-105",
   header: hasBody.value ? "" : "pb-5",
 }));
 

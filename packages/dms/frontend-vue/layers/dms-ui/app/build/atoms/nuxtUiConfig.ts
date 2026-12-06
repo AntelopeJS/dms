@@ -49,28 +49,28 @@ export const SOLID_FILL_COMPOUNDS = [
 const BADGE_SIZES = {
   xs: {
     base: "h-4 px-1.5 py-0 text-3xs leading-none gap-1 rounded-full",
-    leadingIcon: "size-[11px]",
-    trailingIcon: "size-[11px]",
+    leadingIcon: "size-2.75",
+    trailingIcon: "size-2.75",
   },
   sm: {
-    base: "h-[18px] px-1.5 py-0 text-2xs leading-none gap-1 rounded-full",
+    base: "h-4.5 px-1.5 py-0 text-2xs leading-none gap-1 rounded-full",
     leadingIcon: "size-3",
     trailingIcon: "size-3",
   },
   md: {
-    base: "h-[22px] px-2 py-0 text-xs leading-none gap-1.25 rounded-full",
-    leadingIcon: "size-[13px]",
-    trailingIcon: "size-[13px]",
+    base: "h-5.5 px-2 py-0 text-xs leading-none gap-1.25 rounded-full",
+    leadingIcon: "size-3.25",
+    trailingIcon: "size-3.25",
   },
   lg: {
-    base: "h-[26px] px-2.5 py-0 text-xs leading-none gap-1.5 rounded-full",
+    base: "h-6.5 px-2.5 py-0 text-xs leading-none gap-1.5 rounded-full",
     leadingIcon: "size-3.5",
     trailingIcon: "size-3.5",
   },
   xl: {
     base: "h-7 px-3 py-0 text-md leading-none gap-1.5 rounded-full",
-    leadingIcon: "size-[15px]",
-    trailingIcon: "size-[15px]",
+    leadingIcon: "size-3.75",
+    trailingIcon: "size-3.75",
   },
 };
 

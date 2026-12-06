@@ -10,6 +10,7 @@ import {
   TYPE,
   VUE_OPTIONS,
   fails,
+  hardColour,
   passes,
   use,
   vue,
@@ -19,7 +20,7 @@ vue.run("no-off-scale-spacing", dms.rules["no-off-scale-spacing"], {
   valid: [
     passes(
       "steps, variables, keywords, relative lengths and other units pass",
-      '<div class="p-4 p-px p-0 p-0.75 -mt-1 m-auto mx-auto px-(--x) p-[var(--x)] p-[calc(1rem+2px)] p-[2em] p-[5%] p-[3vw] gap-[inherit] [padding:var(--x)] [margin:auto]" style="padding: var(--x) calc(1rem + 2px); margin: 0 auto; gap: 1em; padding-left: 5%" />',
+      '<div class="p-4 p-px p-0 p-0.75 -mt-1 m-auto mx-auto px-(--x) p-[var(--x)] p-[calc(100%-2rem)] p-[2em] p-[5%] p-[3vw] gap-[inherit] [padding:var(--x)] [margin:auto]" style="padding: var(--x) calc(100% - 2rem); margin: 0 auto; gap: 1em; padding-left: 5%" />',
     ),
   ],
   invalid: [
@@ -257,3 +258,251 @@ declarations.run("no-raw-shadow in a style", dms.rules["no-raw-shadow"], {
     ),
   ],
 });
+
+vue.run(
+  "a calc of raw lengths is measured",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [
+      passes(
+        "a calc that reads a variable, a relative unit, a type mismatch or a division by zero is not folded; a folder that guesses a unit reports them",
+        '<div class="p-[calc(var(--spacing)*1.75)] p-[calc(100%-13px)] p-[calc(7px+2)] p-[calc(7px*3px)] p-[calc(7px/0)] p-[calc(7px/2px)] p-[calc(1em+7px)] p-[calc(100vh-7px)] p-[calc(infinity*1px)]" style="padding: calc(var(--spacing) * 1.75); padding: calc(100% - 13px); padding: calc(7px + 2); margin: calc(1em + 7px); gap: calc(7px + 50%)" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a calc of px and rem lengths folds to one length in a class: sums, products, quotients, a unary minus and parentheses; a reader that leaves every calc alone reports none",
+        '<div class="p-[calc(7px+3px)] w-[calc(13px*2)] m-[calc(1rem+2px)] gap-[calc(2*(3px+4px))] mt-[calc(-1*7px)] px-[calc(14px/2)] py-[CALC(7px+3px)]" />',
+        [
+          use("p-2.5 (10 px)", "p-[calc(7px+3px)]", SPACING),
+          use("w-6.5 (26 px)", "w-[calc(13px*2)]", SPACING),
+          use("m-4.5 (18 px)", "m-[calc(1rem+2px)]", SPACING),
+          use("gap-3.5 (14 px)", "gap-[calc(2*(3px+4px))]", SPACING),
+          use("-mt-1.75 (7 px)", "mt-[calc(-1*7px)]", SPACING),
+          use("px-1.75 (7 px)", "px-[calc(14px/2)]", SPACING),
+          use("py-2.5 (10 px)", "py-[CALC(7px+3px)]", SPACING),
+        ],
+      ),
+      fails(
+        "a calc of raw lengths folds in a declaration and quotes the value as written",
+        '<p style="padding: calc(7px + 3px); width: calc(13px * 2); margin: 0 calc(1rem + 2px)" :style="{ gap: \'calc(7px + 3px)\' }" />',
+        [
+          use(
+            "calc(var(--spacing) * 2.5) (10 px)",
+            "padding: calc(7px + 3px)",
+            SPACING,
+          ),
+          use(
+            "calc(var(--spacing) * 6.5) (26 px)",
+            "width: calc(13px * 2)",
+            SPACING,
+          ),
+          `Use calc(var(--spacing) * 4.5) for calc(1rem + 2px) in 'margin: 0 calc(1rem + 2px)': ${SPACING}.`,
+          use(
+            "calc(var(--spacing) * 2.5) (10 px)",
+            "gap: calc(7px + 3px)",
+            SPACING,
+          ),
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "a calc of raw lengths on the text, radius and typography scales",
+  dms.rules["no-off-scale-text"],
+  {
+    valid: [
+      passes(
+        "a calc of a variable is no size to measure",
+        '<p class="text-[calc(var(--text-md)+1px)]" style="font-size: calc(var(--text-md) + 1px)" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a calc that folds to a size names its step in a class and a declaration",
+        '<p class="text-[calc(10px+3px)]" style="font-size: calc(10px + 3px)" />',
+        [
+          use("text-md (13 px)", "text-[calc(10px+3px)]", TEXT),
+          use("var(--text-md) (13 px)", "font-size: calc(10px + 3px)", TEXT),
+        ],
+      ),
+      fails(
+        "a calc that folds to a size under the smallest step says so",
+        '<p class="text-[calc(1px+2px)]" />',
+        [
+          `'text-[calc(1px+2px)]' is under the smallest text step: use text-3xs (10 px), ${ADD_STEP}.`,
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "a calc of raw lengths on the radius scale",
+  dms.rules["no-off-scale-radius"],
+  {
+    valid: [
+      passes(
+        "the full radius calc and a calc of a variable pass",
+        '<p style="border-radius: calc(infinity * 1px); border-radius: calc(var(--radius-md) + 1px)" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a calc that folds to a radius names its step",
+        '<p style="border-radius: calc(10px - 2px)" />',
+        [
+          use(
+            "var(--radius-md) (8 px)",
+            "border-radius: calc(10px - 2px)",
+            RADIUS,
+          ),
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "a calc of raw numbers on the typography scale",
+  dms.rules["no-off-scale-typography"],
+  {
+    valid: [
+      passes(
+        "a calc of a variable and a zero calc pass",
+        '<p style="line-height: calc(var(--x) + 1); letter-spacing: calc(0px + 0px)" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "a calc that folds to a number names its step",
+        '<p style="line-height: calc(1 + 0.3); line-height: calc(10px + 10px)" />',
+        [
+          use(
+            "var(--leading-tight) (1.25)",
+            "line-height: calc(1 + 0.3)",
+            TYPE,
+          ),
+          use(
+            "calc(var(--spacing) * 5) (20 px)",
+            "line-height: calc(10px + 10px)",
+            TYPE,
+          ),
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run("property names in capitals", dms.rules["no-off-scale-text"], {
+  valid: [
+    passes(
+      "a capitalised name that is no size, a custom property and a variable pass",
+      '<p style="COLOR: var(--x); --FONT-SIZE: 13px; FONT-SIZE: var(--text-md)" :style="{ WebkitMaskImage: \'linear-gradient(#000, transparent)\' }" />',
+    ),
+  ],
+  invalid: [
+    fails(
+      "a style attribute reads a name in capitals or mixed case; a reader that kebabs each capital turns FONT-SIZE into -f-o-n-t and reads none",
+      '<p style="FONT-SIZE: 13px; Font-Size: 15px" class="[FONT-SIZE:15px]" :style="{ FontSize: \'13px\' }" />',
+      [
+        use("var(--text-md) (13 px)", "FONT-SIZE: 13px", TEXT),
+        use("var(--text-sm) (14 px)", "Font-Size: 15px", TEXT),
+        use("text-sm (14 px)", "[FONT-SIZE:15px]", TEXT),
+        use("var(--text-md) (13 px)", "FontSize: 13px", TEXT),
+      ],
+    ),
+  ],
+});
+
+declarations.run(
+  "property names in capitals on the other scales",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [],
+    invalid: [
+      fails(
+        "a spacing name in capitals reports",
+        '<p style="Padding: 7px; MARGIN-TOP: 3px" />',
+        [
+          use("calc(var(--spacing) * 1.75) (7 px)", "Padding: 7px", SPACING),
+          use("calc(var(--spacing) * 0.75) (3 px)", "MARGIN-TOP: 3px", SPACING),
+        ],
+      ),
+    ],
+  },
+);
+
+declarations.run(
+  "a colour keyword under a name in capitals",
+  dms.rules["no-hard-colour"],
+  {
+    valid: [],
+    invalid: [
+      fails("a colour name in capitals reports", '<p style="COLOR: red" />', [
+        hardColour("red"),
+      ]),
+    ],
+  },
+);
+
+vue.run(
+  "widths and heights in arbitrary values",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [
+      passes(
+        "a relative size, a keyword, a variable and a function pass in a class and a declaration",
+        '<div class="w-[50%] w-full h-[100vh] w-auto w-screen max-w-[calc(100%-2rem)] min-w-[var(--x)] size-[2em] h-[100dvh] min-h-0 max-w-none w-(--x)" style="width: 50%; height: 100vh; max-width: calc(100% - 2rem); min-width: var(--x); width: auto; height: 2em" />',
+      ),
+    ],
+    invalid: [
+      fails(
+        "each width and height utility measures a length on the spacing scale; a table without them reports none",
+        '<div class="w-[13px] h-[7px] size-[13px] min-w-[13px] min-h-[13px] max-w-[13px] max-h-[13px] md:w-[10px] [width:13px]" />',
+        [
+          use("w-3.25 (13 px)", "w-[13px]", SPACING),
+          use("h-1.75 (7 px)", "h-[7px]", SPACING),
+          use("size-3.25 (13 px)", "size-[13px]", SPACING),
+          use("min-w-3.25 (13 px)", "min-w-[13px]", SPACING),
+          use("min-h-3.25 (13 px)", "min-h-[13px]", SPACING),
+          use("max-w-3.25 (13 px)", "max-w-[13px]", SPACING),
+          use("max-h-3.25 (13 px)", "max-h-[13px]", SPACING),
+          use("md:w-2.5 (10 px)", "md:w-[10px]", SPACING),
+          use("w-3.25 (13 px)", "[width:13px]", SPACING),
+        ],
+      ),
+      fails(
+        "a declaration measures width and height like a class",
+        '<p style="width: 13px; height: 7px; min-width: 13px; min-height: 13px; max-width: 13px; max-height: 13px" :style="{ maxWidth: \'13px\' }" />',
+        [
+          use("calc(var(--spacing) * 3.25) (13 px)", "width: 13px", SPACING),
+          use("calc(var(--spacing) * 1.75) (7 px)", "height: 7px", SPACING),
+          use(
+            "calc(var(--spacing) * 3.25) (13 px)",
+            "min-width: 13px",
+            SPACING,
+          ),
+          use(
+            "calc(var(--spacing) * 3.25) (13 px)",
+            "min-height: 13px",
+            SPACING,
+          ),
+          use(
+            "calc(var(--spacing) * 3.25) (13 px)",
+            "max-width: 13px",
+            SPACING,
+          ),
+          use(
+            "calc(var(--spacing) * 3.25) (13 px)",
+            "max-height: 13px",
+            SPACING,
+          ),
+          use("calc(var(--spacing) * 3.25) (13 px)", "maxWidth: 13px", SPACING),
+        ],
+      ),
+    ],
+  },
+);

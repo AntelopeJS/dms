@@ -53,7 +53,7 @@ const theme = tv({
 
     archiveStrip:
       "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-(--dms-warning-line) bg-(--dms-warning-tint) py-2.25 ps-4.5 pe-3.5 text-md text-highlighted",
-    archiveStripIcon: "size-[17px] shrink-0 text-warning",
+    archiveStripIcon: "size-4.25 shrink-0 text-warning",
     archiveStripText: "min-w-0",
     archiveStripTitle: "font-semibold",
     archiveStripDescription: "text-xs text-muted",

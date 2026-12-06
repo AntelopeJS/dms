@@ -38,7 +38,7 @@ const veil = tv({
       "absolute z-20 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 whitespace-nowrap backdrop-blur-md",
       "font-mono text-2xs font-semibold tracking-widest uppercase",
     ],
-    icon: "size-[13px] shrink-0",
+    icon: "size-3.25 shrink-0",
   },
   variants: {
     hidden: {

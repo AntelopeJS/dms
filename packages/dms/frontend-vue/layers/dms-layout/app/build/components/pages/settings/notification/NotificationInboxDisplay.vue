@@ -119,7 +119,7 @@ watch([unreadCount, () => notifications.value[0]?._id], () => {
       <DmsRowSkeleton
         v-for="row in SKELETON_ROWS"
         :key="row"
-        well="size-[34px] rounded-[9px]"
+        well="size-8.5 rounded-[9px]"
         :lines="['h-3 w-56 max-w-full', 'h-2.5 w-80 max-w-full']"
       />
     </div>

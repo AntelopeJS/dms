@@ -21,7 +21,7 @@ const RIGHT_ICONS = [
   "i-ph-lightning-light",
   "i-ph-bell-light",
 ];
-const ICON_UI = { leadingIcon: "size-[18px]" };
+const ICON_UI = { leadingIcon: "size-4.5" };
 
 const { t } = useI18n();
 const appConfig = useDmsAppConfig();
@@ -72,7 +72,7 @@ const breadcrumb = computed((): BreadcrumbItem[] => [
         />
         <span
           aria-hidden="true"
-          class="mx-1.5 hidden h-[18px] w-px bg-(--ui-border) lg:block"
+          class="mx-1.5 hidden h-4.5 w-px bg-(--ui-border) lg:block"
         />
       </template>
 

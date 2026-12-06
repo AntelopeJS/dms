@@ -191,7 +191,7 @@ function toggleArea(id: string): void {
         :title="previewLabel"
         @click="emit('preview')"
       >
-        <span class="hidden max-w-[200px] truncate @3xl/editor:inline">
+        <span class="hidden max-w-50 truncate @3xl/editor:inline">
           {{ previewLabel }}
         </span>
       </UButton>
@@ -263,7 +263,7 @@ function toggleArea(id: string): void {
       <DmsSearchInput
         v-model="query"
         size="sm"
-        class="max-w-[280px] flex-[1_1_180px] @max-md/editor:max-w-none @max-md/editor:basis-full"
+        class="max-w-70 flex-[1_1_180px] @max-md/editor:max-w-none @max-md/editor:basis-full"
         :placeholder="t('page.settings.roles.editor.search_permissions')"
       />
       <template v-if="!hits">

@@ -369,7 +369,7 @@ const segmentedItems = usePeriodSelectorSegments(
                 >
                   <template #leading>
                     <span
-                      class="block h-[2.5px] w-3 shrink-0 rounded-xs"
+                      class="block h-0.75 w-3 shrink-0 rounded-xs"
                       :class="
                         comparisonKeyClass(draftComparison !== NO_COMPARISON)
                       "
@@ -442,7 +442,7 @@ const segmentedItems = usePeriodSelectorSegments(
     >
       <template #leading>
         <span
-          class="h-[2.5px] w-3 shrink-0 rounded-xs"
+          class="h-0.75 w-3 shrink-0 rounded-xs"
           :class="comparisonKeyClass(hasComparison)"
           aria-hidden="true"
         />
@@ -470,7 +470,7 @@ const segmentedItems = usePeriodSelectorSegments(
       >
         <template #leading>
           <span
-            class="h-[2.5px] w-3 shrink-0 rounded-xs"
+            class="h-0.75 w-3 shrink-0 rounded-xs"
             :class="comparisonKeyClass(hasComparison)"
             aria-hidden="true"
           />

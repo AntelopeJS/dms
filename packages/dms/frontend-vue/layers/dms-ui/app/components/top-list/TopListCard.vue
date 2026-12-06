@@ -381,12 +381,12 @@ const gridStyle = computed(() => ({
           v-for="row in props.skeletonCount"
           :key="row"
           class="flex items-center gap-3 px-4.5"
-          :class="props.showBar ? 'h-[60px]' : 'h-14'"
+          :class="props.showBar ? 'h-15' : 'h-14'"
         >
           <USkeleton
             v-if="showRank"
             :aria-label="t('dms.a11y.loading')"
-            class="size-[26px] shrink-0 rounded-md"
+            class="size-6.5 shrink-0 rounded-md"
           />
           <div class="grid flex-1 gap-1.5">
             <USkeleton :aria-label="t('dms.a11y.loading')" class="h-3 w-2/5" />
@@ -399,7 +399,7 @@ const gridStyle = computed(() => ({
           <USkeleton
             v-if="showRowDelta"
             :aria-label="t('dms.a11y.loading')"
-            class="h-3 w-[46px]"
+            class="h-3 w-11.5"
           />
         </div>
       </div>

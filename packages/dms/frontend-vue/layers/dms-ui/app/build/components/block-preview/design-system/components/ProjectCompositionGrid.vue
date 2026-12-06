@@ -35,7 +35,7 @@ Drawn.props = ["composition"];
     <article
       v-for="composition in props.compositions"
       :key="composition.name"
-      class="dms-component-card relative w-[34rem] rounded-2xl"
+      class="dms-component-card relative w-136 rounded-2xl"
       :data-dms-component-card="compositionCardId(composition.name)"
       :data-dms-project-composition="composition.name"
       :data-selected="props.selected === composition.name || undefined"
@@ -66,7 +66,7 @@ Drawn.props = ["composition"];
         </span>
       </div>
       <div
-        class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-[12rem] overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
+        class="dms-component-card-body bg-default text-default ring-default relative isolate min-h-48 overflow-hidden rounded-2xl p-5 shadow-sm ring-1"
         data-dms-component-card-body
       >
         <div class="pointer-events-none" data-dms-project-composition-sample>

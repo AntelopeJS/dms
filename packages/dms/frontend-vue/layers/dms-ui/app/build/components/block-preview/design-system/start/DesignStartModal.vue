@@ -217,7 +217,7 @@ const summary = computed(() => {
             class="bg-muted ring-default min-h-0 flex-1 overflow-hidden rounded-lg p-3 ring-1"
             data-dms-design-start-preview
           >
-            <div class="w-[60rem] origin-top-left" :style="{ zoom: 0.55 }">
+            <div class="w-240 origin-top-left" :style="{ zoom: 0.55 }">
               <DesignSpecimenBoard
                 v-if="board && drawn"
                 :values="board.values"

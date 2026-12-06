@@ -250,7 +250,7 @@ const mobileBreadcrumb = computed(
           :aria-label="
             sidebarOpen ? t('header.close_sidebar') : t('header.open_sidebar')
           "
-          :ui="{ leadingIcon: 'size-[18px]' }"
+          :ui="{ leadingIcon: 'size-4.5' }"
           @click="sidebarOpen = !sidebarOpen"
         />
         <UTooltip :text="sidebarToggleLabel" :content="TOOLTIP_CONTENT">
@@ -265,13 +265,13 @@ const mobileBreadcrumb = computed(
                 : appConfig.ui.icons.panelClose
             "
             :aria-label="sidebarToggleLabel"
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="sidebarCollapsed = !sidebarCollapsed"
           />
         </UTooltip>
         <span
           aria-hidden="true"
-          class="mx-1.5 hidden h-[18px] w-px bg-(--ui-border) lg:block"
+          class="mx-1.5 hidden h-4.5 w-px bg-(--ui-border) lg:block"
         />
       </template>
 
@@ -324,7 +324,7 @@ const mobileBreadcrumb = computed(
                 ? isActionActive(builderAction)
                 : undefined
             "
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="selectAction(builderAction)"
           >
             <template v-if="iconComponents.has(builderAction.id)" #leading>
@@ -352,7 +352,7 @@ const mobileBreadcrumb = computed(
             :aria-pressed="
               isActionToggle(action) ? isActionActive(action) : undefined
             "
-            :ui="{ leadingIcon: 'size-[18px]' }"
+            :ui="{ leadingIcon: 'size-4.5' }"
             @click="selectAction(action)"
           >
             <template v-if="iconComponents.has(action.id)" #leading>

@@ -54,7 +54,7 @@ defineSlots<ModuleTileSlots>();
 
 const theme = tv({
   slots: {
-    root: "flex min-h-[228px] flex-col gap-3 overflow-hidden px-4 pt-4",
+    root: "flex min-h-57 flex-col gap-3 overflow-hidden px-4 pt-4",
     footer:
       "text-dimmed -mx-4 mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-(--ui-border-muted) ps-4 pe-3 font-mono text-2xs font-medium",
   },

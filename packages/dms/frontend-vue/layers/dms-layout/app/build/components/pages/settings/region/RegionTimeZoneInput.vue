@@ -42,7 +42,7 @@ const options = computed(() => [
   <USelectMenu
     :id="props.id"
     v-model="model"
-    class="w-[300px] max-w-full"
+    class="w-75 max-w-full"
     icon="i-ph-globe-hemisphere-west"
     :items="options"
     value-key="value"

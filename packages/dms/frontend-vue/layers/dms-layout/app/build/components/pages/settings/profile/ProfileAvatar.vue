@@ -41,7 +41,7 @@ const { t } = useI18n();
       variant="ghost"
       icon="i-ph-camera"
       class="bg-elevated border-accented text-toned hover:bg-elevated hover:text-highlighted absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border p-0 font-normal shadow-sm"
-      :ui="{ leadingIcon: 'size-[13px]' }"
+      :ui="{ leadingIcon: 'size-3.25' }"
       :aria-label="t('page.settings.profile.avatar_upload')"
       @click="emit('edit')"
     />

@@ -260,7 +260,7 @@ function fitView() {
   display: flex;
   align-items: center;
   gap: calc(var(--spacing) * 2);
-  min-width: 168px;
+  min-width: calc(var(--spacing) * 42);
   padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-lg);
@@ -276,8 +276,8 @@ function fitView() {
 
 .demo-node__icon {
   flex-shrink: 0;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: calc(var(--spacing) * 4.5);
+  height: calc(var(--spacing) * 4.5);
   color: var(--color-dms-500);
 }
 
@@ -298,7 +298,7 @@ function fitView() {
 
 .demo-toolbar__divider {
   width: 1px;
-  height: 1.25rem;
+  height: calc(var(--spacing) * 5);
   margin: 0 calc(var(--spacing) * 1);
   background: var(--ui-border);
 }

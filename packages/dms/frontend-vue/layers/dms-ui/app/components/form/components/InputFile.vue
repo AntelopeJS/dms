@@ -313,7 +313,7 @@ const setFieldLoading = inject(FORM_FIELD_LOADING_KEY, null);
         </div>
         <span
           v-if="!item.error"
-          class="bg-accented h-[3px] w-full overflow-hidden rounded-full"
+          class="bg-accented h-0.75 w-full overflow-hidden rounded-full"
         >
           <span
             class="block h-full rounded-full bg-(--dms-accent-fill) transition-[width] duration-200"

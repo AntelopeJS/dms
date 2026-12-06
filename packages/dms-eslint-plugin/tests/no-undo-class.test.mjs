@@ -66,7 +66,11 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
     ),
     passes(
       "a ghost button written in the u-button form with a bound class that holds no undo class passes",
-      "<u-button variant=\"ghost\" :class=\"[open && 'bg-elevated', { 'h-auto': open }]\" />",
+      "<u-button variant=\"ghost\" :class=\"[open && 'bg-elevated', { 'bg-muted': open }]\" />",
+    ),
+    passes(
+      "an object key that is literally false never applies, and a computed key is no class the rule can read",
+      "<UButton variant=\"ghost\" :class=\"{ 'h-auto': false, [name]: open, 'px-2': true }\" />",
     ),
     passes(
       "an md input, the default, keeps md:text-xs",
@@ -112,6 +116,28 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       ],
     ),
     fails(
+      "a bound class object reports an undo class in its keys, alone and inside an array, with several classes in one key; a reader that skips object keys reports none",
+      '<div><UButton variant="ghost" :class="{ \'w-auto\': ok }" /><UButton variant="link" :class="[{ \'px-1 h-auto\': ok, \'w-auto\': true }]" /><UButton variant="ghost" :class="{ \'h-auto\': cond ? a : b }" /></div>',
+      [
+        button("w-auto", "ghost"),
+        button("h-auto", "link"),
+        button("w-auto", "link"),
+        button("h-auto", "ghost"),
+      ],
+    ),
+    failsWith(
+      "a class list from a constant and an object reports both: the h-auto string and the w-auto key",
+      "const cls = 'h-auto';",
+      '<UButton variant="ghost" :class="[cls, { \'w-auto\': true }]" />',
+      [button("h-auto", "ghost"), button("w-auto", "ghost")],
+    ),
+    failsWith(
+      "an object held in a constant reports its keys",
+      "const classes = { 'w-auto': true };",
+      '<UButton variant="ghost" :class="classes" />',
+      [button("w-auto", "ghost")],
+    ),
+    fails(
       "a link button reports the same classes, in the u-button form",
       '<u-button variant="link" class="h-auto" />',
       [button("h-auto", "link")],
@@ -132,6 +158,7 @@ vue.run("no-undo-class", dms.rules["no-undo-class"], {
       [
         button("h-auto", "ghost"),
         button("w-auto", "ghost"),
+        button("active:scale-100", "ghost"),
         button("active:scale-100", "ghost"),
       ],
     ),

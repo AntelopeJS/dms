@@ -62,6 +62,13 @@ const SPACING_UTILITIES = [
   ["gap-y", "row-gap"],
   ["space-x", "margin-inline-start"],
   ["space-y", "margin-block-start"],
+  ["w", "width"],
+  ["h", "height"],
+  ["size", "width"],
+  ["min-w", "min-width"],
+  ["min-h", "min-height"],
+  ["max-w", "max-width"],
+  ["max-h", "max-height"],
 ];
 
 /** @type {readonly Utility[]} */
@@ -151,16 +158,19 @@ for (const utility of UTILITIES)
     UTILITY_OF_PROPERTY.set(utility.property, utility);
 
 /**
- * @param {string} property A CSS property written in CSS (`font-size`, `-webkit-mask-image`) or in a script (`fontSize`, `WebkitMaskImage`).
- * @returns {string} The property in lower-case kebab form, a custom property as written.
+ * @param {string} property A CSS property written in CSS (`font-size`, `FONT-SIZE`, `-webkit-mask-image`) or in a script (`fontSize`, `WebkitMaskImage`).
+ * @returns {string} The property in lower-case kebab form, a custom property as written. CSS property names are ASCII case-insensitive and a script name is camelCase, so a name that holds a dash or no lower-case letter is lower-cased, and any other is split at its capitals.
  */
 function kebabProperty(property) {
   if (property.startsWith("--")) return property;
+  if (property.includes("-") || !/[a-z]/.test(property))
+    return property.toLowerCase();
   const kebab = property.replace(
     /[A-Z]/g,
     (letter) => `-${letter.toLowerCase()}`,
   );
-  return VENDOR.test(kebab) ? `-${kebab}` : kebab;
+  if (!kebab.startsWith("-")) return VENDOR.test(kebab) ? `-${kebab}` : kebab;
+  return VENDOR.test(kebab.slice(1)) ? kebab : kebab.slice(1);
 }
 
 /**

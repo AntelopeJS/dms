@@ -49,9 +49,9 @@ const variant = computed(
       :style="{ background: variant.side.side }"
     >
       <div class="mb-0.5 flex gap-0.75">
-        <span class="size-[5px] rounded-full bg-(--ui-color-error-400)" />
-        <span class="size-[5px] rounded-full bg-(--ui-color-warning-400)" />
-        <span class="size-[5px] rounded-full bg-(--ui-color-success-400)" />
+        <span class="size-1.25 rounded-full bg-(--ui-color-error-400)" />
+        <span class="size-1.25 rounded-full bg-(--ui-color-warning-400)" />
+        <span class="size-1.25 rounded-full bg-(--ui-color-success-400)" />
       </div>
       <div
         class="h-1.5 w-4/5 rounded-xs"

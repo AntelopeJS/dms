@@ -123,7 +123,7 @@ const { t } = useI18n();
       v-if="props.statePending && !props.state"
       :aria-label="t('dms.a11y.loading')"
       aria-hidden="true"
-      class="mt-auto h-[18px] w-28 self-start"
+      class="mt-auto h-4.5 w-28 self-start"
     />
     <DmsStatusPill
       v-else-if="props.state"

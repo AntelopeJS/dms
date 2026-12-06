@@ -49,10 +49,10 @@ const { t } = useI18n();
 const K = "dms.mockup.design_system";
 
 const WIDTH: Record<ComponentCard["lane"], string> = {
-  atom: "w-[40rem]",
-  molecule: "w-[27rem]",
-  organism: "w-[40rem]",
-  project: "w-[24rem]",
+  atom: "w-160",
+  molecule: "w-108",
+  organism: "w-160",
+  project: "w-96",
 };
 const title = computed(() => t(`${K}.card_${props.card.id}`));
 const isAtom = computed(

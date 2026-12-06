@@ -52,7 +52,7 @@ const rows = computed(() =>
 
 <template>
   <div
-    class="mockup-database-node bg-default w-[232px] cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
+    class="mockup-database-node bg-default w-58 cursor-grab rounded-md border text-xs shadow-sm transition-[border-color,box-shadow]"
     :class="
       isOpen ? 'border-primary ring-primary/30 ring-2' : 'border-accented'
     "
@@ -69,7 +69,7 @@ const rows = computed(() =>
     <div
       class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
     >
-      <UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
+      <UIcon name="i-ph-table" class="text-primary size-3.75 shrink-0" />
       <span class="text-highlighted truncate font-mono text-xs font-semibold">
         {{ data.table.name }}
       </span>

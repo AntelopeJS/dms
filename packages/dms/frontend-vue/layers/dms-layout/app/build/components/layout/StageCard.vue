@@ -33,9 +33,9 @@ const props = withDefaults(defineProps<StageCardProps>(), {
 });
 
 const WIDTH_CLASSES: Record<StageCardWidth, string> = {
-  default: "max-w-[420px]",
-  wide: "max-w-[560px]",
-  xwide: "max-w-[720px]",
+  default: "max-w-105",
+  wide: "max-w-140",
+  xwide: "max-w-180",
 };
 </script>
 

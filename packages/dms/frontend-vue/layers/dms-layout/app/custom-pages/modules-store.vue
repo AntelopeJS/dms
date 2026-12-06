@@ -202,7 +202,7 @@ const skeletonItems = Array.from(
             size="sm"
             :placeholder="t('modules.store.search_placeholder')"
             shortcut="nav"
-            class="w-[300px] max-md:w-full"
+            class="w-75 max-md:w-full"
           />
           <DmsSegmentedControl
             v-model="storeScope"

@@ -20,6 +20,7 @@ import {
  * @typedef {import("eslint").Rule.RuleContext} RuleContext
  * @typedef {import("./template-types.mjs").Spanned} Spanned
  * @typedef {import("./template-types.mjs").TemplateContainer} TemplateContainer
+ * @typedef {import("./style-expressions.mjs").StyleNode} StyleNode
  * @typedef {import("./css-language.mjs").DeclarationNode} DeclarationNode
  * @typedef {import("./css-language.mjs").ApplyNode} ApplyNode
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
@@ -147,7 +148,8 @@ function declarationFindings(declarations, known) {
  *   declared: (node: Spanned, text: string, property: string) => void,
  *   literalColour: (node: Spanned, text: string) => void,
  *   styleBinding: (container: TemplateContainer | null) => void,
- *   styleText: (node: Spanned, text: string, base: number) => void,
+ *   styleExpression: (node: StyleNode | null | undefined, property?: string) => void,
+ *   styleText: (node: Spanned, text: string, base: number, scss?: boolean) => void,
  *   cssDeclaration: (node: DeclarationNode) => void,
  *   cssApply: (node: ApplyNode) => void,
  * }} The readers that report `rule` for the strings of a file.
@@ -227,6 +229,17 @@ export function createReader(context, rule) {
       ),
     );
 
+  /**
+   * @param {StyleNode | null | undefined} node
+   * @param {string} [property] The property a string of `node` sets, when `node` is one property's value.
+   */
+  const styleExpression = (node, property) =>
+    styleStrings(node, property, (name, value, string) => {
+      readAsDeclarations.add(string);
+      if (name === undefined) declarations(string, value);
+      else declared(string, value, name);
+    });
+
   return {
     classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
@@ -250,9 +263,11 @@ export function createReader(context, rule) {
         return found ? [{ found, start: undefined, length: 0 }] : [];
       });
     },
-    styleText: (node, text, base) =>
+    styleText: (node, text, base, scss = false) =>
       check("declarations", node, () => {
-        const { declarations: written, applies } = parseStyleText(text, base);
+        const { declarations: written, applies } = parseStyleText(text, base, {
+          scss,
+        });
         return [
           ...declarationFindings(written, known),
           ...applies.flatMap(({ text: token, start }) =>
@@ -271,15 +286,7 @@ export function createReader(context, rule) {
       check("classes", node, () =>
         classFindings(node.token, node.range[0], known),
       ),
-    styleBinding: (container) =>
-      styleStrings(
-        container?.expression,
-        undefined,
-        (property, value, node) => {
-          readAsDeclarations.add(node);
-          if (property === undefined) declarations(node, value);
-          else declared(node, value, property);
-        },
-      ),
+    styleBinding: (container) => styleExpression(container?.expression),
+    styleExpression,
   };
 }

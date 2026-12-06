@@ -351,7 +351,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
       <!-- Three variants side by side need ~560px: phones scroll them. -->
       <div class="max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1">
         <div
-          class="grid grid-cols-[110px_repeat(3,minmax(0,1fr))] gap-3 max-sm:min-w-[560px]"
+          class="grid grid-cols-[110px_repeat(3,minmax(0,1fr))] gap-3 max-sm:min-w-140"
         >
           <span />
           <span
@@ -477,7 +477,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
                   : 'bg-elevated text-muted ring-default'
               "
             >
-              <UIcon :name="item.well" class="size-[17px]" />
+              <UIcon :name="item.well" class="size-4.25" />
             </span>
             <span class="grid gap-0.75">
               <span>{{ item.label }}</span>
@@ -506,7 +506,7 @@ const rowSelection = ref<Record<string, boolean>>({ "1": true });
                   : 'bg-elevated text-muted ring-default'
               "
             >
-              <UIcon :name="item.well" class="size-[17px]" />
+              <UIcon :name="item.well" class="size-4.25" />
             </span>
             <span class="grid gap-0.75">
               <span>{{ item.label }}</span>

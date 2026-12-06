@@ -100,7 +100,7 @@ if (drawerInstance && props.callerProvides) {
   for (const key of NUXT_UI_FORM_KEYS) provide(key, undefined);
 }
 
-const SIDE_DRAWER_CONTENT = "w-[440px]";
+const SIDE_DRAWER_CONTENT = "w-110";
 const SIDE_DRAWER_SIZE_CONTENT: Record<ModalSize, string> = {
   sm: "w-sm",
   md: "w-md",

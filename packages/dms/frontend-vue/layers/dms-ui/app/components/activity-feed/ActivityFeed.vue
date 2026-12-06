@@ -207,7 +207,7 @@ const scrollArea = computed(() =>
   props.fillHeight
     ? {
         class:
-          "h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] contain-size focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--dms-accent-line) [@container_style(--dms-grid-tracks:1)]:h-auto [@container_style(--dms-grid-tracks:1)]:max-h-[24rem] [@container_style(--dms-grid-tracks:1)]:contain-none",
+          "h-full overflow-y-auto overscroll-contain [scrollbar-width:thin] contain-size focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--dms-accent-line) [@container_style(--dms-grid-tracks:1)]:h-auto [@container_style(--dms-grid-tracks:1)]:max-h-96 [@container_style(--dms-grid-tracks:1)]:contain-none",
         role: "region",
         tabindex: 0,
         "aria-label": props.title
@@ -277,7 +277,7 @@ const wrapperProps = computed(() =>
               v-for="row in day"
               :key="row"
               class="px-4.5 py-2.5"
-              well="size-[30px] rounded-lg"
+              well="size-7.5 rounded-lg"
               :lines="[
                 `my-0.75 h-3 ${SKELETON_TITLE_WIDTHS[row % SKELETON_TITLE_WIDTHS.length]}`,
                 'my-0.75 h-2.5 w-1/3',

@@ -7,14 +7,14 @@ import { wrapsExpression } from "./style-expressions.mjs";
  * @typedef {object} Leaf
  * A string a template expression can evaluate to.
  * @property {string} value The string.
- * @property {StyleString} node The literal or template element that writes it.
+ * @property {StyleString | Extract<Node, { type: "Identifier" }>} node The literal, template element or object key that writes it.
  * @property {boolean} certain Whether the expression evaluates to it every time, and not only on one branch of a conditional or a logical expression.
  * @property {boolean} bound Whether the string is written in the script, behind an identifier of the template.
  * @typedef {{ leaves: Leaf[], complete: boolean }} Resolved
  * What an expression evaluates to: every string it can be, and whether every way it evaluates is one of them.
  * @typedef {{ type: "ReturnStatement", argument: Node | null }} ReturnNode
  * @typedef {{ type: "BlockStatement", body: object[] }} BlockNode
- * @typedef {{ resolve: (container: TemplateContainer | null | undefined) => Resolved }} Bindings
+ * @typedef {{ resolve: (container: TemplateContainer | null | undefined, asClass?: boolean) => Resolved }} Bindings
  */
 
 const CONSTANT_CALLS = new Set(["ref", "shallowRef"]);
@@ -106,6 +106,33 @@ function topLevelConstants(program) {
 }
 
 /**
+ * @param {Extract<Node, { type: "ObjectExpression" }>} node A class object, `{ 'w-auto': open }`.
+ * @param {boolean} certain
+ * @param {boolean} bound
+ * @returns {Resolved} The classes the keys of `node` name, each one that may apply: a key whose value is literally `false` never does, a computed key or a spread leaves the object incomplete.
+ */
+function classKeys(node, certain, bound) {
+  /** @type {Leaf[]} */
+  const leaves = [];
+  let complete = true;
+  for (const member of node.properties) {
+    if (member.type !== "Property" || member.computed) {
+      complete = false;
+      continue;
+    }
+    const { key, value } = member;
+    if (value.type === "Literal" && value.value === false) continue;
+    const applies = certain && value.type === "Literal" && value.value === true;
+    if (key.type === "Identifier")
+      leaves.push({ value: key.name, node: key, certain: applies, bound });
+    else if (key.type === "Literal" && isString(key.value))
+      leaves.push({ value: key.value, node: key, certain: applies, bound });
+    else complete = false;
+  }
+  return { leaves, complete };
+}
+
+/**
  * Reads what a template expression evaluates to from the file's own script:
  * a string, an expression-free template string, each branch of a conditional
  * or a logical expression, an array's elements, a TypeScript cast, and an
@@ -113,7 +140,9 @@ function topLevelConstants(program) {
  * `computed(() => …)` of one (every `return` of a block body), or to `ref(…)`
  * or `shallowRef(…)` of one, which reads the initial value. An identifier of
  * the template itself (a `v-for` or slot variable), a `let`, an import, a
- * prop and a cycle do not resolve.
+ * prop and a cycle do not resolve. Read as a class list (`asClass`), an
+ * object's non-computed keys are classes, each one that may apply unless its
+ * value is literally `false`; a computed key or a spread leaves it incomplete.
  *
  * @param {import("eslint").AST.Program} program The script of the file.
  * @returns {Bindings} The resolver of the file's expressions.
@@ -121,7 +150,7 @@ function topLevelConstants(program) {
 export function createBindings(program) {
   const constants = topLevelConstants(program);
   return {
-    resolve(container) {
+    resolve(container, asClass = false) {
       /** @type {Leaf[]} */
       const leaves = [];
       let complete = true;
@@ -173,6 +202,9 @@ export function createBindings(program) {
             for (const element of node.elements)
               visit(element, certain, bound, shadowed);
             return;
+          case "ObjectExpression":
+            visitObject(node, certain, bound);
+            return;
           case "Identifier":
             visitIdentifier(node, certain, shadowed);
             return;
@@ -184,6 +216,17 @@ export function createBindings(program) {
               visit(node.expression, certain, bound, shadowed);
             else complete = false;
         }
+      };
+
+      /**
+       * @param {Extract<Node, { type: "ObjectExpression" }>} node
+       * @param {boolean} certain
+       * @param {boolean} bound
+       */
+      const visitObject = (node, certain, bound) => {
+        const keys = asClass ? classKeys(node, certain, bound) : undefined;
+        leaves.push(...(keys?.leaves ?? []));
+        if (!keys?.complete) complete = false;
       };
 
       /**

@@ -53,7 +53,7 @@ function pickColorMode(value: string): void {
       @update:model-value="pickColorMode"
     >
       <template #preview>
-        <ThemePreview :mode="option.value" class="h-[118px] w-full" />
+        <ThemePreview :mode="option.value" class="h-29.5 w-full" />
       </template>
     </AppearanceOptionTile>
   </div>

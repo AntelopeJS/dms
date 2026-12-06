@@ -133,7 +133,7 @@ const theme = tv({
       sm: {
         list: "gap-x-3 gap-y-1 text-xs",
         item: "gap-1.5",
-        marker: "size-[13px]",
+        marker: "size-3.25",
       },
       xs: {
         list: "gap-0.5 font-mono text-xs leading-normal",

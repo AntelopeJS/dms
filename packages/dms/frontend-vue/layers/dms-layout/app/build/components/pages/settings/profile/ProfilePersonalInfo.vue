@@ -248,7 +248,7 @@ async function save(): Promise<void> {
           :id="NAME_INPUT_ID"
           v-model="name"
           autocomplete="name"
-          class="w-full max-w-[480px]"
+          class="w-full max-w-120"
           :color="fieldErrors.errors.name ? 'error' : undefined"
           :highlight="!!fieldErrors.errors.name"
           v-bind="fieldErrors.aria('name')"
@@ -269,7 +269,7 @@ async function save(): Promise<void> {
       >
         <!-- min-w-0: the address truncates instead of its full width
              pushing the control column past the card. -->
-        <div class="flex max-w-[680px] min-w-0 flex-wrap items-center gap-2.5">
+        <div class="flex max-w-170 min-w-0 flex-wrap items-center gap-2.5">
           <div
             class="text-toned border-default flex h-8 min-w-[min(220px,100%)] flex-auto items-center gap-2 rounded-md border bg-(--dms-bg-muted) px-2.5 text-sm"
             role="textbox"
@@ -287,7 +287,7 @@ async function save(): Promise<void> {
               v-if="!isProfileLoaded"
               :aria-label="t('dms.a11y.loading')"
               aria-hidden="true"
-              class="h-5 w-[74px] shrink-0 rounded-md"
+              class="h-5 w-18.5 shrink-0 rounded-md"
             />
             <UBadge
               v-else-if="saved.isValidated !== undefined"

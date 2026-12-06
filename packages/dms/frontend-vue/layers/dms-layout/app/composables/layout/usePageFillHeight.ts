@@ -16,7 +16,7 @@ export const PAGE_FILL_HEIGHT_CLASSES = {
    * overflows this region, and the panel then scrolls past its own bottom
    * padding.
    */
-  region: "flex min-h-[30rem] flex-1 flex-col",
+  region: "flex min-h-120 flex-1 flex-col",
   /** The page stack, and the component wrapper that takes the height left. */
   column: "flex min-h-0 flex-1 flex-col",
 } as const;

@@ -110,9 +110,9 @@ async function open(destination?: string) {
   >
     <template #eyebrow>
       <div
-        class="bg-success/10 text-success shadow-halo-xl mb-4 grid size-[52px] place-items-center rounded-full"
+        class="bg-success/10 text-success shadow-halo-xl mb-4 grid size-13 place-items-center rounded-full"
       >
-        <UIcon name="i-ph-check-bold" class="size-[26px]" />
+        <UIcon name="i-ph-check-bold" class="size-6.5" />
       </div>
       <StepMeta :step="3" :label="$t('page.onboarding.steps.ready')" />
     </template>

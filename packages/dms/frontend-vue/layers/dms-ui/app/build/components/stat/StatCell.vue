@@ -111,7 +111,7 @@ const { t } = useI18n();
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-px h-[22px] w-10"
+          class="my-px h-5.5 w-10"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
@@ -123,7 +123,7 @@ const { t } = useI18n();
         <USkeleton
           v-if="props.loading"
           :aria-label="t('dms.a11y.loading')"
-          class="h-[22px] w-16"
+          class="h-5.5 w-16"
         />
         <p
           v-else
@@ -160,7 +160,7 @@ const { t } = useI18n();
       <div v-if="props.placeholder" class="grid flex-1 gap-0.5">
         <USkeleton
           :aria-label="t('dms.a11y.loading')"
-          class="my-px h-[9px] w-16"
+          class="my-px h-2.25 w-16"
         />
         <USkeleton
           :aria-label="t('dms.a11y.loading')"

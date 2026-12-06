@@ -21,7 +21,7 @@ const { t } = useI18n();
     <!-- v2 .au-stage: in dark only, a cyan glow centred behind the card. -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute top-[150px] left-1/2 -z-10 h-[560px] w-[720px] max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
+      class="pointer-events-none absolute top-[150px] left-1/2 -z-10 h-140 w-180 max-w-full -translate-x-1/2 bg-(image:--dms-stage-glow)"
     />
 
     <template v-if="!props.hideBrand">
@@ -36,9 +36,9 @@ const { t } = useI18n();
       >
         <UIcon
           name="i-ph-sun-light"
-          class="hidden size-[18px] dark:inline-block"
+          class="hidden size-4.5 dark:inline-block"
         />
-        <UIcon name="i-ph-moon-light" class="size-[18px] dark:hidden" />
+        <UIcon name="i-ph-moon-light" class="size-4.5 dark:hidden" />
       </UButton>
 
       <header class="mt-9 mb-3.5 flex w-full justify-center">
