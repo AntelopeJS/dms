@@ -3,7 +3,7 @@ import { InterfaceFunction } from "@antelopejs/interface-core";
 import { DEFAULT_TENANT_ID } from "./constants";
 import {
   currentAuditPrincipal,
-  systemAuditPrincipal,
+  fixedAuditPrincipal,
 } from "./internal/audit-principal";
 import type { JsonValue } from "./json";
 
@@ -303,7 +303,7 @@ export async function currentAuditSource(): Promise<AuditSource | undefined> {
  */
 export function runAsCron<T>(name: string, work: () => T): T {
   return runWithRequestPrincipal(
-    systemAuditPrincipal({
+    fixedAuditPrincipal({
       tenantId: DEFAULT_TENANT_ID,
       actor: { kind: "system", id: name, name },
       origin: { surface: "cron" },
@@ -330,7 +330,7 @@ export function runAsAutomation<T>(
   work: () => T,
 ): T {
   return runWithRequestPrincipal(
-    systemAuditPrincipal({
+    fixedAuditPrincipal({
       tenantId: DEFAULT_TENANT_ID,
       actor: {
         kind: "system",

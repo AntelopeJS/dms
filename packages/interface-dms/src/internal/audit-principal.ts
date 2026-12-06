@@ -68,11 +68,11 @@ export function auditPrincipal(
 }
 
 /**
- * The principal of a cron or an automation step, whose source is known when it
- * starts.
+ * The principal of a call chain whose source is known when it starts: a cron,
+ * an automation step, or a member the trail has already erased.
  *
  * @internal
  */
-export function systemAuditPrincipal(source: AuditSource): AuditPrincipal {
+export function fixedAuditPrincipal(source: AuditSource): AuditPrincipal {
   return auditPrincipal(source.actor.id, () => Promise.resolve(source));
 }

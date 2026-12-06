@@ -1,13 +1,16 @@
+import { runWithRequestPrincipal } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import type { AuditSource } from "@antelopejs/interface-dms/audit-trail";
 import {
   SessionModel,
   type User,
   UserExternalIdentityModel,
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import {
   RoleModel,
   type TenantMember,
@@ -23,8 +26,10 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { DeleteFile } from "@antelopejs/interface-file-storage";
 import { changeTenantMembers } from "@antelopejs/interface-dms/tenant-members";
+import { fixedAuditPrincipal } from "@antelopejs/interface-dms/internal/audit-principal";
 import { describeMemberRemoval } from "@antelopejs/interface-dms/internal/member-changes";
 import {
+  ERASED_AUDIT_ACTOR_ID,
   SignInAttemptsModel,
   UserEmailChangesModel,
   UserKnownDevicesModel,
@@ -45,6 +50,12 @@ import {
 } from "./account-data";
 
 const HTTP_CONFLICT = 409;
+/** The member as `AuditEventModel.eraseActor` leaves an event of theirs. */
+const ERASED_MEMBER_SOURCE: AuditSource = {
+  tenantId: DEFAULT_TENANT_ID,
+  actor: { kind: "user", id: ERASED_AUDIT_ACTOR_ID, name: "" },
+  origin: { surface: "dashboard" },
+};
 const DATA_I18N = "$page.settings.profile.data";
 const LAST_OWNER_ERROR = `${DATA_I18N}.delete_error_last_owner`;
 
@@ -305,8 +316,20 @@ async function announceDeletion(
  *
  * The one way the DMS deletes a user: any other path deleting one goes
  * through here, so `Hook.USER_DELETED` fires for every deletion.
+ *
+ * It runs as the erased member, not as the member's request or whoever
+ * called it: the writes of the deletion and of the `Hook.USER_DELETED`
+ * handlers, which run after the DMS erased the member from every trail, are
+ * recorded without naming them.
  */
-export async function deleteAccount(user: User): Promise<void> {
+export function deleteAccount(user: User): Promise<void> {
+  return runWithRequestPrincipal(
+    fixedAuditPrincipal(ERASED_MEMBER_SOURCE),
+    () => deleteAccountRows(user),
+  );
+}
+
+async function deleteAccountRows(user: User): Promise<void> {
   const memberships = await loadDeletableMemberships(user);
   await leaveTenants(user._id, memberships);
   await GetModel(UserNotificationsModel).purgeUser(user._id);

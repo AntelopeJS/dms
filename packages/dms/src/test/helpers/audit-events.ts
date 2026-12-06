@@ -27,6 +27,17 @@ export async function auditEventsOf(
   return events.reverse();
 }
 
+/** Every event of a tenant's trail, oldest first. */
+export async function auditEventsOfTenant(
+  tenantId: string,
+): Promise<StoredAuditEvent[]> {
+  const { events } = await GetModel(AuditEventModel, tenantId).page({
+    tenantId,
+    limit: HISTORY_LIMIT,
+  });
+  return events.reverse();
+}
+
 /** A tenant's events of one table, oldest first. */
 export async function auditEventsOfTable(
   table: string,
