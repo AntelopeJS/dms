@@ -18,6 +18,7 @@ import { adaptFieldValidationSchema } from "../../form-schema";
 import { ReadonlyBehaviorType } from "../../types";
 import type { ColumnOptions, TableViewMeta } from "../meta";
 import { serializeColumnDisplay } from "./column-display";
+import { keysReadingHiddenFields } from "./hidden-fields";
 import { decoratedClass } from "../../../utils/internal/decorated-class";
 import {
   isBoolean,
@@ -61,6 +62,7 @@ export function buildTableConfig(
 ) {
   const datameta = GetMetadata(view.target, DataAPIMeta);
   const localized = localizedFieldsOf(datameta.tableClass);
+  const hiddenFromAi = keysReadingHiddenFields(datameta);
 
   return {
     location: GetMetadata(view.target, ControllerMeta).location,
@@ -86,7 +88,9 @@ export function buildTableConfig(
           accessMode: meta.mode,
           readonlyBehavior:
             options.readonlyBehavior ?? ReadonlyBehaviorType.default,
-          ...(options.ai === false && { ai: false }),
+          ...((options.ai === false || hiddenFromAi.has(key)) && {
+            ai: false,
+          }),
         };
       }),
   };

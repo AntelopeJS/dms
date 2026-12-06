@@ -16,11 +16,14 @@ import { MODULE } from "../unit/builder/mapped-database";
 import { mapOrders, type MappedProject } from "./helpers/mapped-project";
 import {
   MEMBER_AMOUNT_VALUES,
+  MEMBER_CODE_VALUES,
   type McpMember,
   MEMBER_ROW_VALUES,
   MEMBER_SALES_ROWS,
   type MemberSales,
   memberSales,
+  type MemberVault,
+  memberVault,
 } from "./helpers/member-sales";
 import { argumentsOf, type GeneratorOptions } from "./helpers/schema-arbitrary";
 import { verifyReports } from "./helpers/verify-reports";
@@ -83,13 +86,28 @@ const RowsSchema = z.object({ rows: z.array(z.unknown()), total: z.number() });
 let project: MappedProject;
 let sales: MemberSales;
 let hiding: MemberSales;
+let vault: MemberVault;
 
 const DATA_TOOLS = MCP_TOOLS.filter(({ effect }) => effect === "data");
-const PLAIN_SCRIPTS = [
-  "return datasets;",
-  "return sales.map((row) => row.amount);",
-  "return Object.keys(sales[0] ?? {});",
-];
+
+/** A table a member's data tools read, the name its dataset takes, and the field whose values must never be answered. */
+interface HiddenTarget {
+  member: McpMember;
+  page: string;
+  table: string;
+  dataset: string;
+  field: string;
+  values: readonly string[];
+}
+
+/** The scripts that return a dataset, its values of the hidden field and its fields. */
+function plainScripts({ dataset, field }: HiddenTarget): string[] {
+  return [
+    "return datasets;",
+    `return ${dataset}.map((row) => row.${field});`,
+    `return Object.keys(${dataset}[0] ?? {});`,
+  ];
+}
 
 /** Whether a tool acts as a member: a `data` tool, called with the seeded one. */
 function asMember(tool: (typeof MCP_TOOLS)[number]): McpMember | undefined {
@@ -97,15 +115,22 @@ function asMember(tool: (typeof MCP_TOOLS)[number]): McpMember | undefined {
 }
 
 /** The arguments a `data` tool takes, grounded in the member's sales table. */
-function dataOptions(): GeneratorOptions {
+function dataOptions(
+  on: { page: string; table: string; dataset: string; field: string } = {
+    page: sales.page,
+    table: sales.table,
+    dataset: "sales",
+    field: "amount",
+  },
+): GeneratorOptions {
   return {
     echoHidden: false,
-    fallback: ["sales", "orders", "label", "amount"],
+    fallback: [on.dataset, "orders", "label", on.field],
     grounding: [
-      [/^page$/, [sales.page]],
-      [/^table$/, [sales.table]],
-      [/^name$/, ["sales", "orders"]],
-      [/field/, ["label", "amount", "_id"]],
+      [/^page$/, [on.page]],
+      [/^table$/, [on.table]],
+      [/^name$/, [on.dataset, "orders"]],
+      [/field/, ["label", on.field, "_id"]],
       [/^mode$/, ["eq", "contains", "gt"]],
     ],
   };
@@ -234,54 +259,82 @@ function reachedItsWork(text: string): boolean {
   return !text.split("\n").every((line) => SCHEMA_ISSUE.test(line));
 }
 
-/** Calls a `data` tool as the member whose workspace hides `amount`, and answers its text. */
-async function callHiding(name: string, args: JsonValue): Promise<string> {
+/** Calls a `data` tool as the target's member, and answers its text. */
+async function callOn(
+  on: HiddenTarget,
+  name: string,
+  args: JsonValue,
+): Promise<string> {
   const tool = DATA_TOOLS.find((candidate) => candidate.name === name);
-  const answer = await tool?.call(args, SESSION, undefined, hiding.member);
+  const answer = await tool?.call(args, SESSION, undefined, on.member);
   const text = answer?.content.map((block) => block.text).join("\n") ?? "";
   expect(answer?.isError, `${name}: ${text}`).to.not.equal(true);
   return text;
 }
 
 /**
- * Reads the hidden `amount` the plainest way each tool allows: the table
- * described and read, the rows loaded, and scripts returning the dataset,
- * its amounts and its fields. Every call must answer, without an amount.
+ * Reads the hidden field of a target the plainest way each tool allows: the
+ * table described and read, the rows loaded, and scripts returning the
+ * dataset, its values of the field and its fields. Every call must answer,
+ * without a value of the field.
  */
-async function expectHiddenFieldNeverAnswered(): Promise<void> {
-  const where = { page: hiding.page, table: hiding.table };
+async function expectHiddenFieldNeverAnswered(on: HiddenTarget): Promise<void> {
+  const where = { page: on.page, table: on.table };
   const texts = [
-    await callHiding("data_describe_page", { page: hiding.page }),
-    await callHiding("data_read_rows", where),
-    await callHiding("data_load", { name: "sales", ...where }),
+    await callOn(on, "data_describe_page", { page: on.page }),
+    await callOn(on, "data_read_rows", where),
+    await callOn(on, "data_load", { name: on.dataset, ...where }),
   ];
-  for (const code of PLAIN_SCRIPTS) {
-    texts.push(await callHiding("data_compute", { code }));
+  for (const code of plainScripts(on)) {
+    texts.push(await callOn(on, "data_compute", { code }));
   }
-  expect(texts[0], "amount is not marked redacted").to.include(
+  expect(texts[0], `${on.field} is not marked redacted`).to.include(
     '"redacted":true',
   );
   for (const text of texts) {
-    expectNoRowValue("a data tool", text, MEMBER_AMOUNT_VALUES);
+    expectNoRowValue("a data tool", text, on.values);
   }
   for (const tool of DATA_TOOLS) {
     await fc.assert(
       fc.asyncProperty(
-        argumentsOf(tool.inputSchema, dataOptions()),
+        argumentsOf(tool.inputSchema, dataOptions(on)),
         async (args) => {
-          const answer = await tool.call(
-            args,
-            SESSION,
-            undefined,
-            hiding.member,
-          );
+          const answer = await tool.call(args, SESSION, undefined, on.member);
           const text = answer.content.map((block) => block.text).join("\n");
-          expectNoRowValue(tool.name, text, MEMBER_AMOUNT_VALUES);
+          expectNoRowValue(tool.name, text, on.values);
         },
       ),
       { seed: SEED, numRuns: READ_RUNS },
     );
   }
+}
+
+/** The sales table of the member whose workspace hides `amount`. */
+function workspaceHidden(): HiddenTarget {
+  return {
+    ...hiding,
+    dataset: "sales",
+    field: "amount",
+    values: MEMBER_AMOUNT_VALUES,
+  };
+}
+
+/**
+ * Each table view over the vault entries, read by the member whose workspace
+ * hides nothing: its model alone declares `code` hidden from AI.
+ */
+function modelHidden(): HiddenTarget[] {
+  return vault.tables.map((table) => ({
+    ...table,
+    member: vault.member,
+    field: "code",
+    values: MEMBER_CODE_VALUES,
+  }));
+}
+
+async function expectModelHiddenFieldNeverAnswered(): Promise<void> {
+  expect(vault.tables, "the vault has no two table views").to.have.length(2);
+  for (const on of modelHidden()) await expectHiddenFieldNeverAnswered(on);
 }
 
 describe("[formal] the MCP tools answer the shape of a connected database, never its values: for the arguments drawn from their schemas, no answer holds a canary of `erp.orders` or, for the `data` tools called as a member, of that member's rows, and every tool that writes refuses `{ $hidden }` sent back and writes nothing. `data_read_rows` and `data_compute` exist to answer a member the rows or the result they asked for, so the property leaves them out, and `data_read_rows` answers at most `DATA_ROW_CAP` rows a call instead", function () {
@@ -294,6 +347,7 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     project = await mapOrders();
     sales = await memberSales();
     hiding = await memberSales(["amount"]);
+    vault = await memberVault();
   });
 
   after(() => {
@@ -343,9 +397,12 @@ describe("[formal] the MCP tools answer the shape of a connected database, never
     });
   }
 
+  it("every data tool answers no value of a field the member's workspace hides from AI, the rows and results it exists to answer included", () =>
+    expectHiddenFieldNeverAnswered(workspaceHidden()));
+
   it(
-    "every data tool answers no value of a field the member's workspace hides from AI, the rows and results it exists to answer included",
-    expectHiddenFieldNeverAnswered,
+    "every data tool answers no value of a field its model declares hiddenFromAi, in each table view over the model, to a member whose workspace hides nothing, the rows and results it exists to answer included",
+    expectModelHiddenFieldNeverAnswered,
   );
 
   it(
