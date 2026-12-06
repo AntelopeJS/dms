@@ -1,17 +1,18 @@
-import {
-  getRequestPrincipal,
-  type RequestPrincipal,
-} from "@antelopejs/interface-api";
+import { getRequestPrincipal } from "@antelopejs/interface-api";
 import type { AuditSource } from "../audit-trail";
 
 /**
  * The request principal the DMS binds to a call chain: the member of a
  * request, or the cron or automation step the chain runs for. It resolves who
- * the writes of the chain are attributed to.
+ * the writes of the chain are attributed to. It is an interface-api
+ * `RequestPrincipal` by its shape, so the declarations of this package need
+ * no interface-api that exports that type.
  *
  * @internal
  */
-export interface AuditPrincipal extends RequestPrincipal {
+export interface AuditPrincipal {
+  /** The actor's id, as every request principal names it. */
+  readonly id: string;
   readonly auditSource: () => Promise<AuditSource>;
 }
 
@@ -22,7 +23,7 @@ export interface AuditPrincipal extends RequestPrincipal {
  * @internal
  */
 export function isAuditPrincipal(
-  principal: RequestPrincipal | undefined,
+  principal: { readonly id: string } | undefined,
 ): principal is AuditPrincipal {
   return (
     principal !== undefined &&
