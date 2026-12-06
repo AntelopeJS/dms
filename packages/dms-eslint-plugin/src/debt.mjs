@@ -41,7 +41,7 @@ import {
 /**
  * @typedef {import("./properties.mjs").Scale} Scale
  * @typedef {import("./scales.mjs").Fix} Fix
- * @typedef {"no-raw-control" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
+ * @typedef {"no-raw-control" | "no-undo-class" | "no-hard-colour" | "no-off-scale-text" | "no-off-scale-typography" | "no-off-scale-radius" | "no-raw-shadow" | "no-off-scale-spacing" | "no-unknown-variable"} DesignRule
  * @typedef {{ offset: number, length: number }} Within
  * @typedef {{ rule: DesignRule, message: string, within?: Within }} Debt
  * @typedef {import("./subjects.mjs").ClassParts} ClassParts

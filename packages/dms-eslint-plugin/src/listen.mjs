@@ -1,3 +1,4 @@
+import { createBindings } from "./bindings.mjs";
 import { controlDebt } from "./controls.mjs";
 import {
   CssSourceCode,
@@ -6,7 +7,7 @@ import {
 } from "./css-language.mjs";
 import { scaleOfProperty } from "./properties.mjs";
 import { createReader } from "./reader.mjs";
-import { styleStrings } from "./style-expressions.mjs";
+import { undoListener } from "./undo-listener.mjs";
 
 /**
  * @typedef {import("./debt.mjs").DesignRule} DesignRule
@@ -132,9 +133,10 @@ function styleBlocks(services, reader, source) {
 
 /**
  * @param {TemplateAttribute | TemplateDirective} attribute
- * @returns {string[]} The elements a `<component>`'s static `is` or bound `:is` names.
+ * @param {import("./bindings.mjs").Bindings} bindings
+ * @returns {string[]} The elements a `<component>`'s static `is` or bound `:is` names, read through the script's own constants.
  */
-function namedElements(attribute) {
+function namedElements(attribute, bindings) {
   if (!attribute.directive)
     return attribute.key.name === "is" && attribute.value
       ? [attribute.value.value]
@@ -146,21 +148,21 @@ function namedElements(attribute) {
     argument.name !== "is"
   )
     return [];
-  /** @type {string[]} */
-  const named = [];
-  styleStrings(attribute.value?.expression, undefined, (_, value) =>
-    named.push(value),
-  );
-  return named;
+  return bindings.resolve(attribute.value).leaves.map(({ value }) => value);
 }
 
 /**
  * @param {TemplateElement} node
+ * @param {import("./bindings.mjs").Bindings} bindings
  * @returns {Set<string>} The HTML elements `node` renders: itself, or for `<component>` each element its `is` names.
  */
-function renderedElements(node) {
+function renderedElements(node, bindings) {
   if (node.name === "component")
-    return new Set(node.startTag.attributes.flatMap(namedElements));
+    return new Set(
+      node.startTag.attributes.flatMap((attribute) =>
+        namedElements(attribute, bindings),
+      ),
+    );
   return new Set(node.rawName === node.name ? [node.rawName] : []);
 }
 
@@ -171,6 +173,7 @@ function renderedElements(node) {
  */
 function controlListener(context, services) {
   if (!services) return {};
+  const bindings = createBindings(context.sourceCode.ast);
   return services.defineTemplateBodyVisitor(
     {
       /** @param {TemplateElement} node */
@@ -179,7 +182,7 @@ function controlListener(context, services) {
         const { attributes, loc } = node.startTag;
         const type = attributes.find(isTypeAttribute)?.value?.value;
         const marker = attributes.find(isAtomMarker)?.value?.value;
-        for (const element of renderedElements(node)) {
+        for (const element of renderedElements(node, bindings)) {
           const found = controlDebt(element, type, marker);
           if (found && loc)
             context.report({
@@ -204,6 +207,7 @@ export function listen(context, rule) {
   const services = context.sourceCode.parserServices;
   const template = hasTemplateVisitor(services) ? services : undefined;
   if (rule === "no-raw-control") return controlListener(context, template);
+  if (rule === "no-undo-class") return undoListener(context, template);
   const reader = createReader(context, rule);
   if (context.sourceCode instanceof CssSourceCode)
     return {

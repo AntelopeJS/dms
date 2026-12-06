@@ -1,6 +1,7 @@
 import dms from "../src/index.mjs";
 import {
   DROP_ZONE,
+  FIELD_ROW,
   GRID_TABLE,
   RADIO_ROW,
   ROW_BUTTON,
@@ -24,12 +25,35 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
     passes("a component named like an element passes", "<Button />"),
     passes(
       "a raw control that marks itself as the control of the atom registered for it passes",
-      '<div><button data-dms-atom="rowButton" /><label data-dms-atom="dropZone"><input data-dms-atom="dropZone" type="file" /></label><label data-dms-atom="radioRow"><input data-dms-atom="radioRow" type="radio" /></label><table data-dms-atom="gridTable"><tbody /></table></div>',
+      '<div><button data-dms-atom="rowButton" /><label data-dms-atom="dropZone"><input data-dms-atom="dropZone" type="file" /></label><label data-dms-atom="radioRow"><input data-dms-atom="radioRow" type="radio" /></label><label data-dms-atom="fieldRow" /><table data-dms-atom="gridTable"><tbody /></table></div>',
     ),
     passes(
       "a dynamic component that renders no raw control, a component or an element the template cannot see passes",
       '<div><component :is="\'span\'" /><component :is="link ? DmsLink : \'div\'" /><component :is="\'DmsAutoLink\'" /><component :is="tag" /><component :is="\'button\'" data-dms-atom="rowButton" /></div>',
     ),
+    {
+      name: "a script binding that is reassigned, imported, a parameter, a prop or cyclic resolves to nothing and reports nothing",
+      filename: "Card.vue",
+      code: `<script setup lang="ts">
+import { computed } from "vue";
+import imported from "./tag";
+let mutable = "button";
+const first: string = second;
+const second = first;
+const fromCall = pick("button");
+const fromProp = props.tag;
+</script>
+<template><div><component :is="imported" /><component :is="mutable" /><component :is="first" /><component :is="fromCall" /><component :is="fromProp" /><component :is="missing" /></div></template>`,
+    },
+    {
+      name: "a computed label marked as the field row passes",
+      filename: "Card.vue",
+      code: `<script setup lang="ts">
+import { computed } from "vue";
+const labelTag = computed(() => (props.labelFor ? "label" : "div"));
+</script>
+<template><component :is="labelTag" data-dms-atom="fieldRow" /></template>`,
+    },
   ],
   invalid: [
     fails(
@@ -43,7 +67,11 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
         control("USeparator", "hr"),
         control("UInput", "input"),
         control("UKbd", "kbd"),
-        control("UFormField", "label", `${DROP_ZONE} or ${RADIO_ROW}`),
+        control(
+          "UFormField",
+          "label",
+          `${DROP_ZONE}, ${RADIO_ROW} or ${FIELD_ROW}`,
+        ),
         control("UProgress", "progress"),
         control("USelect", "select"),
         control("UTable", "table", GRID_TABLE),
@@ -85,7 +113,59 @@ vue.run("no-raw-control", dms.rules["no-raw-control"], {
         control("UButton", "button", ROW_BUTTON),
         control("UButton", "button", ROW_BUTTON),
         control("UCheckbox", "input"),
-        control("UFormField", "label", `${DROP_ZONE} or ${RADIO_ROW}`),
+        control(
+          "UFormField",
+          "label",
+          `${DROP_ZONE}, ${RADIO_ROW} or ${FIELD_ROW}`,
+        ),
+      ],
+    ),
+    fails(
+      "a dynamic component names each raw control a same-file const, ref, shallowRef or computed its is reads can render",
+      `<script setup lang="ts">
+import { computed, ref, shallowRef } from "vue";
+const FIXED = "button";
+const choice = open ? "textarea" : "div";
+const tagRef = ref<string>("select");
+const tagShallow = shallowRef(\`kbd\`);
+const tagFromRef = computed(() => (props.href ? "a" : "div"));
+const labelTag = computed(() => (props.labelFor ? "label" : "div"));
+const blockTag = computed(() => {
+  if (props.table) return "table";
+  if (props.rule) return "hr" as string;
+  return "span";
+});
+</script>
+<template><div><component :is="FIXED" /><component :is="choice" /><component :is="tagRef" /><component :is="tagShallow" /><component :is="tagFromRef" /><component :is="labelTag" /><component :is="blockTag" /><component :is="(FIXED as string)" /></div></template>`,
+      [
+        control("UButton", "button", ROW_BUTTON),
+        control("UTextarea", "textarea"),
+        control("USelect", "select"),
+        control("UKbd", "kbd"),
+        control("ULink", "a"),
+        control(
+          "UFormField",
+          "label",
+          `${DROP_ZONE}, ${RADIO_ROW} or ${FIELD_ROW}`,
+        ),
+        control("UTable", "table", GRID_TABLE),
+        control("USeparator", "hr"),
+        control("UButton", "button", ROW_BUTTON),
+      ],
+    ),
+    fails(
+      "FieldRow's computed label tag reports the raw label it can render",
+      `<script setup lang="ts">
+import { computed } from "vue";
+const labelTag = computed(() => (props.labelFor ? "label" : "div"));
+</script>
+<template><component :is="labelTag" :for="props.labelFor" /></template>`,
+      [
+        control(
+          "UFormField",
+          "label",
+          `${DROP_ZONE}, ${RADIO_ROW} or ${FIELD_ROW}`,
+        ),
       ],
     ),
     {

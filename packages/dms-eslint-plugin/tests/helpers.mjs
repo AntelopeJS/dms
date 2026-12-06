@@ -80,6 +80,7 @@ export const control = (atom, element, alternative) =>
 export const ROW_BUTTON = "<DmsRowButton> for a row button";
 export const DROP_ZONE = "<DmsDropZone> for a drop zone";
 export const RADIO_ROW = "<DmsRadioRow> for a radio row";
+export const FIELD_ROW = "<DmsFieldRow> for a field row";
 export const GRID_TABLE = "<DmsGridTable> for a grid table";
 /** @param {string} replacement @param {string} token @param {string} role @param {string} [category] The colour utility whose `data-1` to `data-8` colours the message offers for a category. */
 export const role = (replacement, token, role, category) =>

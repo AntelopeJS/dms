@@ -24,7 +24,7 @@ function isString(value) {
  * @param {object} node
  * @returns {node is { expression: StyleNode }} Whether `node` wraps an expression, as a TypeScript `as` or `!` does.
  */
-function wrapsExpression(node) {
+export function wrapsExpression(node) {
   return (
     "expression" in node &&
     "type" in node &&

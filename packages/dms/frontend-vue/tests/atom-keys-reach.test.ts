@@ -34,6 +34,7 @@ import RowButton from "../layers/dms-ui/app/components/row-button/RowButton.vue"
 import GridTable from "../layers/dms-ui/app/components/grid-table/GridTable.vue";
 import DropZone from "../layers/dms-ui/app/components/drop-zone/DropZone.vue";
 import RadioRow from "../layers/dms-ui/app/components/radio-row/RadioRow.vue";
+import FieldRow from "../layers/dms-ui/app/components/field-row/FieldRow.vue";
 import ChipGroup from "../layers/dms-ui/app/entries/components/form/ChipGroup";
 import FormSectionNav from "../layers/dms-ui/app/entries/components/form/FormSectionNav";
 import TableTabs from "../layers/dms-ui/app/entries/components/table/TableTabs";
@@ -67,6 +68,10 @@ function cell(
 
 const firstChild = (host: HTMLElement) =>
   host.firstElementChild ? [host.firstElementChild] : [];
+const drawnByOne = (
+  name: string,
+  render: () => VNodeChild,
+): AtomRendering[] => [{ name, render, roots: firstChild }];
 const grandChildren = (host: HTMLElement) => [
   ...(host.firstElementChild?.children ?? []),
 ];
@@ -309,47 +314,36 @@ const ATOMS: {
   },
   {
     key: "rowButton",
-    renderings: [
-      {
-        name: "DmsRowButton",
-        render: () => h(RowButton, null, () => "Open"),
-        roots: firstChild,
-      },
-    ],
+    renderings: drawnByOne("DmsRowButton", () =>
+      h(RowButton, null, () => "Open"),
+    ),
   },
   {
     key: "dropZone",
     controls: "input[type=file]",
-    renderings: [
-      {
-        name: "DmsDropZone",
-        render: () => h(DropZone, null, () => "Drop files"),
-        roots: firstChild,
-      },
-    ],
+    renderings: drawnByOne("DmsDropZone", () =>
+      h(DropZone, null, () => "Drop files"),
+    ),
   },
   {
     key: "gridTable",
-    renderings: [
-      {
-        name: "DmsGridTable",
-        render: () =>
-          h(GridTable, null, { tbody: () => h("tr", [h("td", "Row")]) }),
-        roots: firstChild,
-      },
-    ],
+    renderings: drawnByOne("DmsGridTable", () =>
+      h(GridTable, null, { tbody: () => h("tr", [h("td", "Row")]) }),
+    ),
   },
   {
     key: "radioRow",
     controls: "input[type=radio]",
-    renderings: [
-      {
-        name: "DmsRadioRow",
-        render: () =>
-          h(RadioRow, { value: "a", name: "choice" }, { label: () => "A" }),
-        roots: firstChild,
-      },
-    ],
+    renderings: drawnByOne("DmsRadioRow", () =>
+      h(RadioRow, { value: "a", name: "choice" }, { label: () => "A" }),
+    ),
+  },
+  {
+    key: "fieldRow",
+    controls: "label",
+    renderings: drawnByOne("DmsFieldRow", () =>
+      h(FieldRow, { label: "Email", labelFor: "email" }),
+    ),
   },
   {
     key: "formSectionNav",

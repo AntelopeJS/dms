@@ -51,6 +51,13 @@ afterEach(() => {
 });
 
 describe("FieldRow", () => {
+  it("marks the label as the control of the fieldRow atom the design-system lint accepts", async () => {
+    await mount({ label: "Email", labelFor: "email" });
+    expect(
+      defined(host.querySelector("label")).getAttribute("data-dms-atom"),
+    ).toBe("fieldRow");
+  });
+
   it("names its control with a label, and keeps the details out of it", async () => {
     await mount(
       { label: "Email", labelFor: "email", layout: "form" },
