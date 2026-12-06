@@ -11,10 +11,24 @@ const STORAGE_UPLOADS = {
   maxBodyBytes: STORAGE_UPLOAD_MAX_BYTES,
 } as const;
 
+/**
+ * What a developer's agent calls with its own bearer token: the MCP endpoint
+ * and the OAuth discovery documents the backend serves for it.
+ */
+const AGENT_BEARER_PATHS = [
+  "/dms/mcp",
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource/dms/mcp",
+  "/.well-known/oauth-authorization-server",
+] as const;
+
 export default defineDmsServer((server) => {
   server.registerBackendProxy("/api/**");
   server.registerBackendProxy("/dms/**");
   server.registerBackendProxy("/dms/oauth/**", { auth: "none" });
+  for (const path of AGENT_BEARER_PATHS) {
+    server.registerBackendProxy(path, { auth: "bearer" });
+  }
 
   server.registerBackendProxy("/file-storage/upload/**", STORAGE_UPLOADS);
   server.registerBackendProxy("/file-storage/files/**", { auth: "none" });
