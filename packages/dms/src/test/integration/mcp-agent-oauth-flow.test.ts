@@ -51,6 +51,7 @@ const ServerMetadataSchema = z.object({
   registration_endpoint: z.string(),
   revocation_endpoint: z.string(),
   code_challenge_methods_supported: z.array(z.string()),
+  scopes_supported: z.array(z.string()),
   grant_types_supported: z.array(z.string()),
   authorization_response_iss_parameter_supported: z.literal(true),
 });
@@ -85,12 +86,14 @@ async function discover(): Promise<{ resource: string; issuer: string }> {
     (await createClient().get(pathOf(metadataUrl))).data,
   );
   expect(new URL(resource.resource).pathname).to.equal("/dms/mcp");
+  expect(resource.scopes_supported).to.deep.equal(["read"]);
   const [issuer = ""] = resource.authorization_servers;
   const server = ServerMetadataSchema.parse(
     (await createClient().get("/.well-known/oauth-authorization-server")).data,
   );
   expect(server.issuer).to.equal(issuer);
   expect(server.code_challenge_methods_supported).to.deep.equal(["S256"]);
+  expect(server.scopes_supported).to.deep.equal(["read", "write"]);
   return { resource: resource.resource, issuer };
 }
 
@@ -180,7 +183,7 @@ describe("[integration] an agent connects to /dms/mcp through OAuth", function (
     reader = await newMember(tenantId, readerOf(SALES_PAGE));
   });
 
-  it("walks discovery, registration, consent, the token, a data call, a refresh and a revoke to a 401 (fails if any step of the MCP authorization flow is missing)", async () => {
+  it("walks discovery, registration, consent, the token, a data call, a refresh and a revoke to a 401 (fails if any step of the MCP authorization flow is missing, or the resource metadata makes a plain sign-in ask for write)", async () => {
     const discovered = await discover();
     const first = await consentAndExchange(reader, discovered);
     await expectDataCall(first.tokens.access_token);

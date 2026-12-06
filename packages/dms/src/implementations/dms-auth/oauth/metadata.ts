@@ -8,14 +8,19 @@ import {
   TOKEN_PATH,
 } from "./endpoints";
 import { PKCE_METHOD } from "./pkce";
-import { OAUTH_SCOPES } from "./scope";
+import { OAUTH_SCOPES, READ_SCOPE } from "./scope";
 
-/** The protected resource metadata of `/dms/mcp` (RFC 9728 §2). */
+/**
+ * The protected resource metadata of `/dms/mcp` (RFC 9728 §2). It lists
+ * only `read`: MCP clients ask for every scope it lists when no challenge
+ * names one, so a plain sign-in asks for read. The member still picks write
+ * on the consent page, and the authorization server metadata lists both.
+ */
 export function protectedResourceMetadata() {
   return {
     resource: mcpResource(),
     authorization_servers: [oauthIssuer()],
-    scopes_supported: [...OAUTH_SCOPES],
+    scopes_supported: [READ_SCOPE],
     bearer_methods_supported: ["header"],
     resource_name: "DMS",
   };
