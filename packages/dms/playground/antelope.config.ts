@@ -81,7 +81,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "~1.7.9",
+        version: "1.7.13-next.204.g50cf018",
       },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],
