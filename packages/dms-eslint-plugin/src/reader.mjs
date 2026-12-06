@@ -1,11 +1,5 @@
-import {
-  classDebt,
-  colourValueDebt,
-  declarationDebts,
-  emailVariableDebt,
-  unknownVariableDebt,
-} from "./debt.mjs";
-import { isEmailFile } from "./email.mjs";
+import { classDebt, colourValueDebt, debt, declarationDebts } from "./debt.mjs";
+import { emailVariableMessage, isEmailFile } from "./email.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
 import { parseStyleText } from "./declarations.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
@@ -74,9 +68,12 @@ function unknownVariables(text, start, variables, open = false) {
         !(open && index + name.length === text.length),
     )
     .map(({ name, index }) => ({
-      found: variables.email
-        ? emailVariableDebt(name, text, index)
-        : unknownVariableDebt(name),
+      found: debt(
+        "no-unknown-variable",
+        variables.email
+          ? emailVariableMessage(name, text, index)
+          : `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
+      ),
       start: start === undefined ? undefined : start + index,
       length: name.length,
     }));
@@ -257,7 +254,9 @@ export function createReader(context, rule) {
     colour: (node, text) => {
       if (rule !== "no-hard-colour" || readAsDeclarations.has(node)) return;
       check("colour", node, () => {
-        const found = isMaskValue(node) ? undefined : colourValueDebt(text);
+        const found = isMaskValue(node)
+          ? undefined
+          : colourValueDebt(text, variables.email);
         return found ? [{ found, start: undefined, length: 0 }] : [];
       });
     },
@@ -266,7 +265,7 @@ export function createReader(context, rule) {
     literalColour: (node, text) => {
       if (rule !== "no-hard-colour") return;
       check("colour", node, () => {
-        const found = colourValueDebt(text);
+        const found = colourValueDebt(text, variables.email);
         return found ? [{ found, start: undefined, length: 0 }] : [];
       });
     },

@@ -1,3 +1,4 @@
+import { relative } from "node:path";
 import { concreteOf, stepOf } from "./subjects.mjs";
 import { either, measure, pixels, splitTopLevel } from "./values.mjs";
 import { EMAIL_SHADOW_STEPS, HALO_STEPS } from "./vocabulary.mjs";
@@ -26,27 +27,28 @@ function isRecord(value) {
 
 /**
  * @param {unknown} settings The shared settings of a lint run.
- * @returns {boolean} Whether `settings.dms.email` is `true`.
+ * @returns {boolean | undefined} `settings.dms.email` when it is a boolean.
  */
-function markedAsEmail(settings) {
+function emailSetting(settings) {
   const dms = isRecord(settings) ? settings.dms : undefined;
-  return isRecord(dms) && dms.email === true;
+  const email = isRecord(dms) ? dms.email : undefined;
+  return email === true || email === false ? email : undefined;
 }
 
 /**
  * @param {RuleContext} context
- * @returns {boolean} Whether the file renders an e-mail, where a mail client drops CSS variables: `settings.dms.email` is `true`, a folder of its path is `emails`, it imports `vue-email` or `@vue-email/…`, or a `.vue` template uses one of its components. Computed once per file.
+ * @returns {boolean} Whether the file renders an e-mail, where a mail client drops CSS variables: `settings.dms.email` when it is a boolean, otherwise whether a folder of its path under the working directory is `emails`, it imports `vue-email` or `@vue-email/…`, or a `.vue` template uses one of its components. Computed once per file.
  */
 export function isEmailFile(context) {
   const { sourceCode } = context;
   let email = emailFiles.get(sourceCode);
   if (email === undefined) {
     email =
-      markedAsEmail(context.settings) ||
-      EMAIL_FOLDER.test(context.filename) ||
-      VUE_EMAIL_IMPORT.test(sourceCode.text) ||
-      (context.filename.endsWith(".vue") &&
-        VUE_EMAIL_TAG.test(sourceCode.text));
+      emailSetting(context.settings) ??
+      (EMAIL_FOLDER.test(relative(context.cwd, context.filename)) ||
+        VUE_EMAIL_IMPORT.test(sourceCode.text) ||
+        (context.filename.endsWith(".vue") &&
+          VUE_EMAIL_TAG.test(sourceCode.text)));
     emailFiles.set(sourceCode, email);
   }
   return email;
@@ -168,16 +170,19 @@ const ROOT_OF_THEME = { "font-weight": "font", radius: "rounded" };
  */
 export function emailVariableMessage(name, text, index) {
   const step = STEP_VARIABLE.exec(name);
-  const calc =
-    name === "--spacing"
-      ? SPACING_CALC.exec(text.slice(text.lastIndexOf("calc(", index)))
+  const from = text.lastIndexOf("calc(", index);
+  const found =
+    name === "--spacing" && from >= 0
+      ? SPACING_CALC.exec(text.slice(from))
       : null;
+  const calc = found && from + found[0].length > index ? found : null;
   const value = step
     ? concreteOf(stepOf(ROOT_OF_THEME[step[1]] ?? step[1], step[2]))
-    : calc &&
-      concreteOf({ ...stepOf("p", calc[2]), negative: calc[1] === "-" });
+    : calc
+      ? concreteOf({ ...stepOf("p", calc[2]), negative: calc[1] === "-" })
+      : name === "--spacing" && concreteOf(stepOf("p", "1"));
   const advice = value
     ? `write ${value} for ${calc?.[0] ?? name}`
-    : "write the step's value, such as 13px,";
+    : "write its value out";
   return `'${name}' is a CSS variable, which mail clients drop: ${advice} in this e-mail.`;
 }

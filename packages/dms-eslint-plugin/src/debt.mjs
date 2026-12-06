@@ -30,7 +30,7 @@ import {
   measure,
   namedColourIn,
 } from "./values.mjs";
-import { emailShadowMessage, emailVariableMessage } from "./email.mjs";
+import { emailShadowMessage } from "./email.mjs";
 import { fontLonghands } from "./font.mjs";
 import {
   ROLE_OF_PALETTE,
@@ -58,6 +58,8 @@ const TYPOGRAPHY_REASON =
   "weights, line heights and letter spacing come from the type scale";
 const THEME_VARIABLES =
   "a theme variable such as var(--ui-primary), var(--ui-bg-elevated), var(--ui-text-muted) or var(--ui-chart-1)";
+const EMAIL_COLOURS =
+  "a light colour of the design that virtual:dms-design/resolved gives, since a mail client reads no theme variable";
 
 const COLOUR_ROOT =
   "bg|text|border(?:-[xytrblse])?|divide|ring(?:-offset)?|inset-ring|outline|decoration|accent|caret|fill|stroke|from|via|to|placeholder|(?:inset-|drop-|text-)?shadow";
@@ -284,7 +286,8 @@ function shadowDebt(subject, root, value) {
 function literalColourDebt(subject, root, found, within) {
   const tokens = THEME_TOKENS[root.replace(/-[xytrblse]$/, "")];
   let choices = THEME_VARIABLES;
-  if (tokens)
+  if (subject.email) choices = EMAIL_COLOURS;
+  else if (tokens)
     choices = `a role such as ${root}-primary, or ${either(tokens.map((name) => `${root}-${name}`))}`;
   else if (root)
     choices = `a role such as ${root}-primary, or a theme variable such as ${root}-(--ui-primary)`;
@@ -558,34 +561,14 @@ export function declarationDebts(property, value, email = false) {
 
 /**
  * @param {string} text
- * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use.
+ * @param {boolean} email Whether the string is in an e-mail, which reads no theme variable.
+ * @returns {Debt | undefined} The debt of a colour literal in a string, naming the theme variables to use, or in an e-mail the resolved design.
  */
-export function colourValueDebt(text) {
+export function colourValueDebt(text, email) {
   const withoutArbitraryValues = text.replace(/\[[^\]]*\]/g, "[]");
   if (!hasColourLiteral(withoutArbitraryValues)) return undefined;
   return debt(
     "no-hard-colour",
-    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${THEME_VARIABLES}.`,
+    `'${colourLiteralIn(withoutArbitraryValues)}' hard-codes a colour: use ${email ? EMAIL_COLOURS : THEME_VARIABLES}.`,
   );
-}
-
-/**
- * @param {string} name
- * @returns {Debt} The debt of a CSS variable that the design, the settings and the file do not name.
- */
-export function unknownVariableDebt(name) {
-  return debt(
-    "no-unknown-variable",
-    `'${name}' is no variable of the design: use a token such as --ui-primary, or add it to design/.`,
-  );
-}
-
-/**
- * @param {string} name
- * @param {string} text The text that reads the variable.
- * @param {number} index The offset of the name in `text`.
- * @returns {Debt} The debt of a CSS variable read in an e-mail, where a mail client drops it.
- */
-export function emailVariableDebt(name, text, index) {
-  return debt("no-unknown-variable", emailVariableMessage(name, text, index));
 }
