@@ -17,7 +17,7 @@ function register(name, backendProxies) {
 }
 
 describe("[unit] frontend module backend proxies", () => {
-  for (const proxy of [{ path: "/media/**", auth: "bearer" }, "/media/**"]) {
+  for (const proxy of [{ path: "/media/**", auth: "token" }, "/media/**"]) {
     it(`refuses to register ${JSON.stringify(proxy)}`, () => {
       expect(() => register("proxies-invalid", [proxy])).to.throw(
         /invalid backendProxies/,

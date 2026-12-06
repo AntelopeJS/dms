@@ -21,7 +21,7 @@ import {
 const BackendProxySchema = z.object({
   path: z.string(),
   owner: z.string(),
-  auth: z.enum(["session", "none"]),
+  auth: z.enum(["session", "none", "bearer"]),
   maxBodyBytes: z.number().optional(),
   pattern: z.object({
     pattern: z.string(),
@@ -33,6 +33,7 @@ const BackendProxySchema = z.object({
 describe("the DMS's server routes", () => {
   const fixture = createServerRoutesFixture();
   registerRouteDeclarationAndLoginTests(fixture);
+  registerAgentProxyTests(fixture);
   registerSessionLifetimeTests(fixture);
   registerAccountRouteTests(fixture);
   registerServiceRouteTests(fixture);
@@ -46,7 +47,7 @@ function registerRouteDeclarationAndLoginTests(
     expect(fixture.moduleRoutes.warnings).toEqual([]);
   });
 
-  it("proxies /api and /dms with the session, the agents' OAuth calls and the storage's signed URLs without, and nothing else", () => {
+  it("proxies /api and /dms with the session, the agents' OAuth calls and the storage's signed URLs without it, and the agents' MCP endpoint and discovery documents with their own bearer, and nothing else", () => {
     const proxies = z
       .array(z.object({ path: z.string(), auth: z.string() }))
       .parse(fixture.moduleRoutes.modules.proxies);
@@ -57,28 +58,16 @@ function registerRouteDeclarationAndLoginTests(
         { path: "/dms/oauth/**", auth: "none" },
         { path: "/file-storage/upload/**", auth: "none" },
         { path: "/file-storage/files/**", auth: "none" },
+        { path: "/dms/mcp", auth: "bearer" },
+        { path: "/.well-known/oauth-protected-resource", auth: "bearer" },
+        {
+          path: "/.well-known/oauth-protected-resource/dms/mcp",
+          auth: "bearer",
+        },
+        { path: "/.well-known/oauth-authorization-server", auth: "bearer" },
       ]),
     );
-    expect(proxies).toHaveLength(5);
-  });
-
-  it("relays an agent's OAuth call to the backend with no session and no Origin, so the dashboard's origin can be mcp.publicUrl (fails if /dms/oauth falls under the session proxy, which refuses a cross-site POST)", () => {
-    const proxy = matchBackendProxy(
-      z.array(BackendProxySchema).parse(fixture.moduleRoutes.modules.proxies),
-      "/dms/oauth/token",
-    );
-    expect(proxy?.path).toBe("/dms/oauth/**");
-    if (proxy === undefined) return;
-    const agentCall = new IncomingMessage(new Socket());
-    agentCall.method = "POST";
-    agentCall.url = "/dms/oauth/token";
-    expect(isServerRequest(agentCall)).toBe(true);
-    if (!isServerRequest(agentCall)) return;
-    expect(proxyAccess(agentCall, new Set(["GET", "HEAD"]), proxy)).toEqual({
-      anonymous: true,
-      headers: [],
-      isRefused: false,
-    });
+    expect(proxies).toHaveLength(9);
   });
 
   it("signs in for the browser session only, unless asked to keep it", async () => {
@@ -114,6 +103,79 @@ function registerRouteDeclarationAndLoginTests(
     });
     expect(crossSite.status).toBe(403);
     expect(crossSite.calls).toEqual([]);
+  });
+}
+
+function registerAgentProxyTests(
+  fixture: ReturnType<typeof createServerRoutesFixture>,
+) {
+  it("relays an agent's own Authorization to /dms/mcp and its discovery documents and never the dashboard session, so the dashboard's origin reaches them (fails if they fall under /dms/** or /.well-known has no proxy)", () => {
+    const proxies = z
+      .array(BackendProxySchema)
+      .parse(fixture.moduleRoutes.modules.proxies);
+    for (const path of [
+      "/dms/mcp",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/dms/mcp",
+      "/.well-known/oauth-authorization-server",
+    ]) {
+      const proxy = matchBackendProxy(proxies, path);
+      expect(proxy?.path).toBe(path);
+      expect(proxy?.auth).toBe("bearer");
+      if (proxy === undefined) continue;
+      const agentCall = new IncomingMessage(new Socket());
+      agentCall.method = "POST";
+      agentCall.url = path;
+      agentCall.headers = {
+        authorization: "Bearer dmsm_agent",
+        cookie: "dms_session=member",
+      };
+      expect(isServerRequest(agentCall)).toBe(true);
+      if (!isServerRequest(agentCall)) continue;
+      expect(proxyAccess(agentCall, new Set(["GET", "HEAD"]), proxy)).toEqual({
+        anonymous: true,
+        headers: [
+          "authorization",
+          "mcp-session-id",
+          "mcp-protocol-version",
+          "last-event-id",
+        ],
+        isRefused: false,
+      });
+    }
+  });
+
+  it("keeps every other /.well-known path and every other /dms path under the session proxy or unproxied (fails if a bearer proxy is broader than the documents the backend serves)", () => {
+    const proxies = z
+      .array(BackendProxySchema)
+      .parse(fixture.moduleRoutes.modules.proxies);
+    expect(matchBackendProxy(proxies, "/.well-known/security.txt")).toBe(
+      undefined,
+    );
+    expect(
+      matchBackendProxy(proxies, "/.well-known/oauth-protected-resource/x")
+        ?.path,
+    ).toBeUndefined();
+    expect(matchBackendProxy(proxies, "/dms/mcp/other")?.auth).toBe("session");
+  });
+
+  it("relays an agent's OAuth call to the backend with no session and no Origin, so the dashboard's origin can be mcp.publicUrl (fails if /dms/oauth falls under the session proxy, which refuses a cross-site POST)", () => {
+    const proxy = matchBackendProxy(
+      z.array(BackendProxySchema).parse(fixture.moduleRoutes.modules.proxies),
+      "/dms/oauth/token",
+    );
+    expect(proxy?.path).toBe("/dms/oauth/**");
+    if (proxy === undefined) return;
+    const agentCall = new IncomingMessage(new Socket());
+    agentCall.method = "POST";
+    agentCall.url = "/dms/oauth/token";
+    expect(isServerRequest(agentCall)).toBe(true);
+    if (!isServerRequest(agentCall)) return;
+    expect(proxyAccess(agentCall, new Set(["GET", "HEAD"]), proxy)).toEqual({
+      anonymous: true,
+      headers: [],
+      isRefused: false,
+    });
   });
 }
 

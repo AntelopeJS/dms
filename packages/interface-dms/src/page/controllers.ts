@@ -381,9 +381,12 @@ export interface FrontendBackendProxy {
    * `session` (the default): the frontend server adds the session's access
    * token, and a state-changing request needs the frontend's own `Origin`.
    * `none`: never sends the session, for media or a webhook that
-   * authenticates its caller itself.
+   * authenticates its caller itself. `bearer`: never sends the session
+   * either, and relays the client's own `Authorization` header (with the
+   * MCP transport headers), for a backend route an agent calls with its own
+   * token, such as `/dms/mcp`.
    */
-  auth?: "session" | "none";
+  auth?: "session" | "none" | "bearer";
 }
 
 /** A backend route a frontend module serves to anyone. */
