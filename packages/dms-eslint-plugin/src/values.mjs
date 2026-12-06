@@ -5,6 +5,7 @@ import { NAMED_COLOURS, REM_PX } from "./vocabulary.mjs";
  */
 
 const LENGTH = /^(-?(?:\d+(?:\.\d*)?|\.\d+))(px|rem|em|%)?$/;
+const CALC_OPERAND = /^(\d+(?:\.\d*)?|\.\d+)([a-z%]*)/i;
 const HEX_COLOUR =
   /(?:^|[\s_,(:'"])#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})(?![\da-z-])/i;
 const COLOUR_FUNCTION =
@@ -51,12 +52,125 @@ export function nearest(steps, value) {
 }
 
 /**
+ * @typedef {{ number: number, length: boolean }} CalcTerm
+ * A term of a `calc()`: a number, or a length in px.
+ */
+
+/**
+ * @param {string} text
+ * @returns {{ term: CalcTerm | undefined, end: number }} The term `text` starts with, or `undefined`, and where it ends.
+ */
+function calcSum(text) {
+  let index = 0;
+
+  const skip = () => {
+    while (/\s/.test(text[index] ?? "")) index++;
+  };
+
+  /**
+   * @param {string} char
+   * @returns {boolean} Whether the next character is `char`, which is then consumed.
+   */
+  const take = (char) => {
+    skip();
+    if (text[index] !== char) return false;
+    index++;
+    return true;
+  };
+
+  /** @returns {CalcTerm | undefined} The parenthesised sum or the `calc()` at `index`, or the number or length there. */
+  const primary = () => {
+    skip();
+    if (text[index] === "(" || /^calc\(/i.test(text.slice(index, index + 5))) {
+      index = text[index] === "(" ? index + 1 : index + 5;
+      const inner = sum();
+      return inner && take(")") ? inner : undefined;
+    }
+    const match = CALC_OPERAND.exec(text.slice(index));
+    if (!match) return undefined;
+    index += match[0].length;
+    const unit = match[2].toLowerCase();
+    if (unit !== "" && unit !== "px" && unit !== "rem") return undefined;
+    return {
+      number: Number(match[1]) * (unit === "rem" ? REM_PX : 1),
+      length: unit !== "",
+    };
+  };
+
+  /** @returns {CalcTerm | undefined} The operand at `index`, with its unary signs. */
+  const unary = () => {
+    if (take("-")) {
+      const operand = unary();
+      return operand && { ...operand, number: -operand.number };
+    }
+    return take("+") ? unary() : primary();
+  };
+
+  /** @returns {CalcTerm | undefined} The product at `index`: `*` needs a number on one side, `/` a non-zero number on the right. */
+  const product = () => {
+    let left = unary();
+    for (;;) {
+      const times = take("*");
+      if (!times && !take("/")) return left;
+      const right = unary();
+      if (!left || !right) return undefined;
+      if (times) {
+        if (left.length && right.length) return undefined;
+        left = {
+          number: left.number * right.number,
+          length: left.length || right.length,
+        };
+      } else {
+        if (right.length || right.number === 0) return undefined;
+        left = { number: left.number / right.number, length: left.length };
+      }
+    }
+  };
+
+  /** @returns {CalcTerm | undefined} The sum at `index`: `+` and `-` need the same kind on both sides. */
+  const sum = () => {
+    let left = product();
+    for (;;) {
+      const plus = take("+");
+      if (!plus && !take("-")) return left;
+      const right = product();
+      if (!left || !right || left.length !== right.length) return undefined;
+      left = {
+        number: plus ? left.number + right.number : left.number - right.number,
+        length: left.length,
+      };
+    }
+  };
+
+  const term = sum();
+  return { term, end: index };
+}
+
+/**
  * @param {string} value
- * @returns {{ number: number, unit: string } | undefined} The number and unit of a single CSS length or number.
+ * @returns {{ number: number, unit: string } | undefined} What a `calc()` of numbers, px lengths and rem lengths folds to: a number, or a length in px. Any other unit, a variable, a mismatched type or a division by zero leaves it unmeasured.
+ */
+function foldCalc(value) {
+  const body = /^calc\(/i.test(value) ? value.slice(5) : undefined;
+  if (body === undefined) return undefined;
+  const { term, end } = calcSum(body);
+  if (!term || body.slice(end).trim() !== ")") return undefined;
+  const number = Number(term.number.toFixed(6));
+  return Number.isFinite(number)
+    ? { number, unit: term.length ? "px" : "" }
+    : undefined;
+}
+
+/**
+ * @param {string} value
+ * @returns {{ number: number, unit: string } | undefined} The number and unit of a single CSS length or number, or of a `calc()` of absolute lengths that folds to one.
  */
 export function measure(value) {
-  const match = LENGTH.exec(value.trim());
-  return match ? { number: Number(match[1]), unit: match[2] ?? "" } : undefined;
+  const text = value.trim();
+  const match = LENGTH.exec(text);
+  return match
+    ? { number: Number(match[1]), unit: match[2] ?? "" }
+    : foldCalc(text);
 }
 
 /**

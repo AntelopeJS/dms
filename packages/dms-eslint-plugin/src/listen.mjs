@@ -7,6 +7,7 @@ import {
 } from "./css-language.mjs";
 import { scaleOfProperty } from "./properties.mjs";
 import { createReader } from "./reader.mjs";
+import { elementStyleWrites, keyName } from "./style-expressions.mjs";
 import { undoListener } from "./undo-listener.mjs";
 
 /**
@@ -22,6 +23,7 @@ import { undoListener } from "./undo-listener.mjs";
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 const PLAIN_CSS = new Set(["css", "postcss"]);
+const SCSS = "scss";
 const CLASS_ATTRIBUTE = /(?:^|-)class$|Class$/;
 
 /**
@@ -98,16 +100,18 @@ function isNativeElement(attribute) {
 
 /**
  * @param {TemplateBlock} block
- * @returns {boolean} Whether `block` is a `<style>` written in plain CSS, which is the only one read.
+ * @returns {"css" | "scss" | undefined} The language of `block` when it is a `<style>` written in plain CSS or SCSS, which are the only ones read.
  */
-function isPlainStyle(block) {
-  if (block.name !== "style") return false;
+function styleLanguage(block) {
+  if (block.name !== "style") return undefined;
   const lang = block.startTag.attributes.find(
     (attribute) => !attribute.directive && attribute.key.name === "lang",
   );
-  return (
-    !lang || (!lang.directive && PLAIN_CSS.has(lang.value?.value ?? "css"))
-  );
+  if (!lang) return "css";
+  if (lang.directive) return undefined;
+  const name = lang.value?.value ?? "css";
+  if (name === SCSS) return SCSS;
+  return PLAIN_CSS.has(name) ? "css" : undefined;
 }
 
 /**
@@ -122,12 +126,18 @@ function isPlainStyle(block) {
  */
 function styleBlocks(services, reader, source) {
   return () => {
-    for (const block of services.getDocumentFragment?.()?.children ?? [])
-      if (isPlainStyle(block)) {
-        const start = block.startTag.range[1];
-        const end = block.endTag?.range[0] ?? block.range[1];
-        reader.styleText(block, source.slice(start, end), start);
-      }
+    for (const block of services.getDocumentFragment?.()?.children ?? []) {
+      const language = styleLanguage(block);
+      if (!language) continue;
+      const start = block.startTag.range[1];
+      const end = block.endTag?.range[0] ?? block.range[1];
+      reader.styleText(
+        block,
+        source.slice(start, end),
+        start,
+        language === SCSS,
+      );
+    }
   };
 }
 
@@ -229,6 +239,18 @@ export function listen(context, rule) {
       const text = node.value.cooked ?? node.value.raw;
       reader.classes(node, text, !node.tail);
       reader.colour(node, text);
+    },
+    Property(node) {
+      if (!node.computed && keyName(node.key) === "style")
+        reader.styleExpression(node.value);
+    },
+    AssignmentExpression(node) {
+      for (const { property, value } of elementStyleWrites(node))
+        reader.styleExpression(value, property);
+    },
+    CallExpression(node) {
+      for (const { property, value } of elementStyleWrites(node))
+        reader.styleExpression(value, property);
     },
   };
   if (!template) return script;

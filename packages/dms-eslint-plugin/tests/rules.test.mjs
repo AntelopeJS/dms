@@ -202,11 +202,11 @@ vue.run("no-off-scale-text", dms.rules["no-off-scale-text"], {
     ),
     fails(
       "a size under the smallest step names text-3xs and design/, and a size in a function has no step",
-      '<p class="text-[8px] text-[0.5rem] text-[calc(1px+2px)]" />',
+      '<p class="text-[8px] text-[0.5rem] text-[calc(1px+2vw)]" />',
       [
         `'text-[8px]' is under the smallest text step: use text-3xs (10 px), ${ADD_STEP}.`,
         `'text-[0.5rem]' is under the smallest text step: use text-3xs (10 px), ${ADD_STEP}.`,
-        `'text-[calc(1px+2px)]' is off the type scale: use text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px), ${ADD_STEP}.`,
+        `'text-[calc(1px+2vw)]' is off the type scale: use text-3xs, text-2xs, text-xs, text-md, text-sm or text-base (10 to 16 px), ${ADD_STEP}.`,
       ],
     ),
     fails(
@@ -418,3 +418,21 @@ vue.run("no-raw-shadow", dms.rules["no-raw-shadow"], {
     ),
   ],
 });
+
+vue.run(
+  "a size rule reads the keys of a :class object",
+  dms.rules["no-off-scale-text"],
+  {
+    valid: [],
+    invalid: [
+      fails(
+        "a key of an object, alone and inside an array, reports its class; a reader that skips object keys reports none",
+        "<p :class=\"{ 'text-[13px] bg-red-500': ok, 'p-[7px]': true }\" /><p :class=\"[{ 'text-[11px]': ok }]\" />",
+        [
+          use("text-md (13 px)", "text-[13px]", TEXT),
+          use("text-2xs (11 px)", "text-[11px]", TEXT),
+        ],
+      ),
+    ],
+  },
+);

@@ -8,13 +8,39 @@
 const PROPERTY = /^(?:--[\w-]+|-?[A-Za-z][\w-]*)$/;
 const APPLY = /^@apply\s+/;
 const DESCRIPTORS = /^@(?:font-face|property)\b/i;
+const SCSS_DYNAMIC = /#\{|\$[\w-]/;
 
 /**
  * @param {string} text
+ * @returns {string} `text` with each `#{…}` interpolation, braces balanced, replaced by as many spaces, which keeps every offset and opens no rule.
+ */
+function blankInterpolations(text) {
+  let result = "";
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] !== "#" || text[index + 1] !== "{") {
+      result += text[index];
+      continue;
+    }
+    let depth = 0;
+    let end = index + 1;
+    for (; end < text.length; end++) {
+      if (text[end] === "{") depth++;
+      else if (text[end] === "}" && --depth === 0) break;
+    }
+    result += " ".repeat(Math.min(end, text.length - 1) - index + 1);
+    index = end;
+  }
+  return result;
+}
+
+/**
+ * @param {string} text
+ * @param {boolean} scss Whether `//` starts a comment to the end of the line, outside quotes and parentheses.
  * @returns {string} `text` with each comment replaced by as many spaces, which keeps every offset.
  */
-function blankComments(text) {
+function blankComments(text, scss) {
   let quote = "";
+  let depth = 0;
   let result = "";
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
@@ -27,8 +53,15 @@ function blankComments(text) {
       const end = close < 0 ? text.length : close + 2;
       result += " ".repeat(end - index);
       index = end - 1;
+    } else if (scss && depth === 0 && char === "/" && text[index + 1] === "/") {
+      const newline = text.indexOf("\n", index);
+      const end = newline < 0 ? text.length : newline;
+      result += " ".repeat(end - index);
+      index = end - 1;
     } else {
       if (char === '"' || char === "'") quote = char;
+      else if (char === "(") depth++;
+      else if (char === ")") depth = Math.max(0, depth - 1);
       result += char;
     }
   }
@@ -42,12 +75,18 @@ function blankComments(text) {
  * one. The descriptors of `@font-face` and `@property` are not styles, so
  * they are left out.
  *
+ * In SCSS, a `//` comment is blanked outside quotes and parentheses, a `#{…}`
+ * interpolation is opaque so its braces open no rule, and a declaration whose
+ * property or value holds an interpolation or a `$variable` is not read.
+ *
  * @param {string} text
  * @param {number} base The offset of `text` in its file.
+ * @param {{ scss?: boolean }} [options]
  * @returns {{ declarations: Declaration[], applies: ApplyToken[] }} What `text` declares.
  */
-export function parseStyleText(text, base) {
-  const clean = blankComments(text);
+export function parseStyleText(text, base, { scss = false } = {}) {
+  const uncommented = blankComments(text, scss);
+  const clean = scss ? blankInterpolations(uncommented) : uncommented;
   /** @type {Declaration[]} */
   const declarations = [];
   /** @type {ApplyToken[]} */
@@ -85,6 +124,7 @@ export function parseStyleText(text, base) {
     if (body.startsWith("@") || colon < 1) return;
     const property = body.slice(0, colon).trim();
     if (!PROPERTY.test(property)) return;
+    if (scss && SCSS_DYNAMIC.test(uncommented.slice(from, to))) return;
     const written = body.slice(colon + 1);
     const value = written.trim();
     if (value)

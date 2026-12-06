@@ -114,6 +114,7 @@ function classTokens(sourceCode, attributes, bindings) {
     }
     for (const { value, node, certain, bound } of bindings.resolve(
       attribute.value,
+      true,
     ).leaves)
       add(
         value,

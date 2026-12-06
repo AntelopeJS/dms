@@ -2,7 +2,7 @@
 
 The design-system ESLint plugin of the AntelopeJS DMS. It reports what a frontend layer writes outside the design system: a raw HTML control an atom replaces, a class that undoes a size its `UButton` or `UInput` variant never forces, a hard colour, a CSS variable the design does not name, and a text size, weight, line height, letter spacing, radius, shadow or spacing off the scales. Each message names the atom, token, class or variable to use instead. A message never asks for a lint directive: a value with no token gets one in `design/`, and a control with no atom gets an atom.
 
-It reads the class attributes, the `style` attribute and every `:style` binding of a `.vue` template, the `<style>` blocks of plain CSS, every `.css` file, the `@apply` lines of both, and every string of a script. A class and a declaration are measured on the same scale: a class names a class (`p-1.75`) and a declaration names a variable (`calc(var(--spacing) * 1.75)`).
+It reads the class attributes, the `style` attribute and every `:style` binding of a `.vue` template, the `<style>` blocks of plain CSS and SCSS, every `.css` file, the `@apply` lines of both, and every string of a script, with the `style` of a render function's props (`h("div", { style: { … } })`) and each write to an element's `style` (`el.style.fontSize = …`, `setProperty`, `cssText`, `Object.assign(el.style, …)`). A class and a declaration are measured on the same scale: a class names a class (`p-1.75`) and a declaration names a variable (`calc(var(--spacing) * 1.75)`).
 
 It has no runtime dependency. A layer that only wants the lint installs this package, not `@antelopejs/dms`.
 

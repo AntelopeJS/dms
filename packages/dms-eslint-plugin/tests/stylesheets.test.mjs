@@ -174,11 +174,6 @@ const styleBlock = new RuleTester({ languageOptions: VUE_OPTIONS });
 styleBlock.run("no-hard-colour in a style block", dms.rules["no-hard-colour"], {
   valid: [
     {
-      name: "a style block in SCSS is not read",
-      filename: "Card.vue",
-      code: '<template><p /></template>\n<style lang="scss">\n.a { color: red }\n</style>\n',
-    },
-    {
       name: "a variable and a mask in a style block pass",
       filename: "Card.vue",
       code: "<template><p /></template>\n<style scoped>\n.a { color: var(--ui-primary); mask-image: linear-gradient(#000, transparent) }\n</style>\n",
@@ -312,3 +307,137 @@ css.run(
     ],
   },
 );
+
+/**
+ * @param {string} lang
+ * @param {string} body
+ * @returns {string} A `.vue` file with one `<style>` block in `lang`.
+ */
+const langBlock = (lang, body) =>
+  `<template><p /></template>\n<style lang="${lang}">\n${body}</style>\n`;
+
+const SCSS_QUIET = [
+  "$x: 13px;",
+  "$base: 16px;",
+  "$map: (a: 13px, b: 7px);",
+  "// 13px red comment",
+  "@mixin pad($p) { padding: $p }",
+  ".a {",
+  "  #{$side}-padding: 7px;",
+  "  margin-#{$side}: 3px;",
+  "  #{$p}font-size: 13px;",
+  "  #{$p}padding: 7px;",
+  "  #{$p}color: red;",
+  "  font-size: $base;",
+  "  padding: #{$gap} 7px;",
+  "  width: calc(#{$gap} + 5px);",
+  "  background: url(http://x/y.png); // color: red",
+  "  &-b { margin: 0 }",
+  "}",
+  ".c-#{$name} { color: $accent }",
+].join("\n");
+
+for (const rule of [
+  "no-off-scale-text",
+  "no-off-scale-spacing",
+  "no-hard-colour",
+  "no-unknown-variable",
+]) {
+  vue.run(`${rule} in an SCSS block`, dms.rules[rule], {
+    valid: [
+      {
+        name: "variables, interpolations, line comments and a url with // pass; a reader that measures what it cannot resolve, keeps a // comment or splits a url at // reports them",
+        filename: "Card.vue",
+        code: langBlock("scss", `${SCSS_QUIET}\n`),
+      },
+      {
+        name: "a sass or less block is not read",
+        filename: "Card.vue",
+        code: langBlock(
+          "sass",
+          ".a\n  font-size: 13px\n  color: red\n  padding: 7px\n",
+        ),
+      },
+      {
+        name: "a less block is not read",
+        filename: "Card.vue",
+        code: langBlock(
+          "less",
+          ".a { font-size: 13px; color: red; padding: 7px }\n",
+        ),
+      },
+    ],
+    invalid: [],
+  });
+}
+
+vue.run("no-off-scale-text in an SCSS block", dms.rules["no-off-scale-text"], {
+  valid: [],
+  invalid: [
+    {
+      name: "a size reports in an SCSS block, nested, after a line comment and next to interpolations; a reader that skips lang=scss reports none, and one that leaves // comments in reads the declaration after one as part of the comment",
+      filename: "Card.vue",
+      code: langBlock(
+        "scss",
+        "// ignore 13px\n.a-#{$n} {\n  // size\n  font-size: 13px; // note\n  padding: #{$a} 7px;\n  &:hover { font-size: 15px }\n}\n",
+      ),
+      errors: [
+        {
+          message: use("var(--text-md) (13 px)", "font-size: 13px", TEXT),
+          line: 6,
+          column: 14,
+          endColumn: 18,
+        },
+        {
+          message: use("var(--text-sm) (14 px)", "font-size: 15px", TEXT),
+          line: 8,
+          column: 24,
+          endColumn: 28,
+        },
+      ],
+    },
+  ],
+});
+
+vue.run(
+  "no-off-scale-spacing in an SCSS block",
+  dms.rules["no-off-scale-spacing"],
+  {
+    valid: [],
+    invalid: [
+      {
+        name: "a declaration next to an interpolation and a variable still reports on its own line",
+        filename: "Card.vue",
+        code: langBlock(
+          "scss",
+          ".a {\n  margin-#{$s}: 1px;\n  padding: $p;\n  margin: 3px;\n}\n",
+        ),
+        errors: [
+          {
+            message: use(
+              "calc(var(--spacing) * 0.75) (3 px)",
+              "margin: 3px",
+              SPACING,
+            ),
+            line: 6,
+          },
+        ],
+      },
+    ],
+  },
+);
+
+vue.run("no-hard-colour in an SCSS block", dms.rules["no-hard-colour"], {
+  valid: [],
+  invalid: [
+    {
+      name: "a colour reports in an SCSS block, and a url that holds // does not hide the colour after it",
+      filename: "Card.vue",
+      code: langBlock(
+        "scss",
+        ".a { background: url(http://x/y.png); color: red }\n",
+      ),
+      errors: [{ message: hardColour("red"), line: 3 }],
+    },
+  ],
+});
