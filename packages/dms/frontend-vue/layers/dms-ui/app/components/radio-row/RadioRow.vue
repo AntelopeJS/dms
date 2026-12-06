@@ -15,7 +15,7 @@ interface RadioRowProps {
 }
 
 interface RadioRowSlots {
-  /** Content above the row, inside the frame (a preview). It paints above the radio, so a button or link in it takes its own click. */
+  /** Content above the row, inside the frame (a preview). A button or link in it takes its own click; a click elsewhere picks the row. */
   media?: () => ReturnType<Slot>;
   /** Before the text: an icon or an avatar. A button or link here takes its own click. */
   leading?: () => ReturnType<Slot>;
@@ -38,8 +38,9 @@ const theme = tv({
     root: "group relative flex cursor-pointer flex-col gap-3 rounded-lg border p-2.5 pb-3 transition has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
     input:
       "absolute inset-0 m-0 size-full cursor-[inherit] appearance-none opacity-0",
-    media: "relative",
-    row: "relative flex items-center gap-2.5 px-1",
+    media:
+      "[&_:is(a,button,[role=button],input,select,textarea,[tabindex])]:relative",
+    row: "flex items-center gap-2.5 px-1 [&_:is(a,button,[role=button],input,select,textarea,[tabindex])]:relative",
     leading: "text-muted flex shrink-0 items-center",
     text: "min-w-0 flex-1",
     label: "text-md text-highlighted font-semibold",
