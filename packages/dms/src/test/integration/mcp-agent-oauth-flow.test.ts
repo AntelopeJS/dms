@@ -58,6 +58,7 @@ const ServerMetadataSchema = z.object({
   scopes_supported: z.array(z.string()),
   grant_types_supported: z.array(z.string()),
   authorization_response_iss_parameter_supported: z.literal(true),
+  client_id_metadata_document_supported: z.literal(true),
 });
 const ConnectionsSchema = z.object({
   results: z.array(
