@@ -3,14 +3,16 @@ import test from "node:test";
 import { runJourney, startRun } from "@antelopejs/dms/e2e/run";
 import { commandLineJourneys as databaseConnect } from "../journeys/database-connect.mjs";
 import { commandLineJourneys as mcpServer } from "../journeys/mcp-server.mjs";
+import { commandLineJourneys as mockupCustomModule } from "../journeys/mockup-custom-module.mjs";
 
 /**
  * The journeys that open no tab, on a run of the playground the e2e suite
- * prepared. The database-connect journeys change the run's playground, so
- * they run last.
+ * prepared. The mockup-custom-module and database-connect journeys change
+ * the run's playground, so they run last.
  */
 const FEATURES = [
   { feature: "mcp-server", journeys: mcpServer },
+  { feature: "mockup-custom-module", journeys: mockupCustomModule },
   { feature: "database-connect", journeys: databaseConnect },
 ];
 

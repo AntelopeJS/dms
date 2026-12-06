@@ -127,9 +127,10 @@ function installedModule(
  * then each catalog module the runtime runs that the spec does not list, in
  * the catalog's order. A catalog module the runtime runs takes what it
  * registers from the registries the real menu is built from; one it does not
- * run is a store entry with the command that installs it. An id the catalog
- * lacks and a catalog id listed again are left out: the spec is refused for
- * either.
+ * run is a store entry with the command that installs it. A custom module is
+ * installed once the registries hold a root with its id, as the build
+ * registers it. An id the catalog lacks and a catalog id listed again are
+ * left out: the spec is refused for either.
  */
 export function moduleStates(
   modules: readonly MockupSpecModule[],
@@ -147,6 +148,9 @@ export function moduleStates(
           ...(entry.description !== undefined && {
             description: entry.description,
           }),
+          installed: context.registry.modules.some(
+            (module) => module.id === entry.id,
+          ),
         },
       ];
     }

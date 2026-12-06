@@ -4,7 +4,15 @@ import { ts } from "ts-morph";
 import { z } from "zod";
 import { posixRelative } from "./file-paths";
 import { isString } from "./scalar-guards";
-import { DEFAULT_COMPILER_OPTIONS, resolveProjectRoot } from "./project";
+import type { LocalModuleRoot } from "@antelopejs/interface-dms-builder";
+import { slugIssue } from "./ops-blocks";
+import {
+  DEFAULT_COMPILER_OPTIONS,
+  indentationText,
+  resolveProjectRoot,
+} from "./project";
+import { DMS_PAGE_MODULE, isModuleRoot } from "./scan";
+import { listCategoryRecords } from "./source-index";
 import { isPlainObject } from "./plain-object";
 
 const INTERFACE_PACKAGE = /^@antelopejs\/interface-/;
@@ -100,13 +108,75 @@ const PROJECT_OPTIONS_OVERRIDDEN = {
 };
 const ENTRY_TEXT =
   "export function construct(): void {}\n\nexport async function start(): Promise<void> {}\n";
+/** The file of a module's root, beside its entry. */
+const ROOT_FILE = "module";
+
+/** The root's file: the `RegisterModule` call of `root`. */
+function rootText(root: LocalModuleRoot): string {
+  const indent = indentationText(resolveProjectRoot());
+  const fields = [
+    ["id", root.id],
+    ["title", root.title],
+    ["icon", root.icon],
+    ["description", root.description],
+  ]
+    .map(([name, value]) => `${indent}${name}: ${JSON.stringify(value)},`)
+    .join("\n");
+  return `import { RegisterModule } from ${JSON.stringify(DMS_PAGE_MODULE)};\n\nRegisterModule({\n${fields}\n});\n`;
+}
+
+/**
+ * The module's TypeScript sources by absolute path: the entry, and with a root, the root's file,
+ * which the entry imports first. Every page import the builder adds to the entry comes after that
+ * one, so the root is registered before a page that names it.
+ */
+function moduleSources(
+  src: string,
+  root: LocalModuleRoot | undefined,
+): Map<string, string> {
+  const entry = path.join(src, "index.ts");
+  if (root === undefined) {
+    return new Map([[entry, ENTRY_TEXT]]);
+  }
+  return new Map([
+    [path.join(src, `${ROOT_FILE}.ts`), rootText(root)],
+    [entry, `import "./${ROOT_FILE}";\n\n${ENTRY_TEXT}`],
+  ]);
+}
+
+/**
+ * Refuses a root whose id is not a slug or that a `RegisterModule` call of the project already
+ * registers: it registers into one registry, so a second call with that id throws at startup.
+ */
+function checkRoot(root: LocalModuleRoot): void {
+  const issue = slugIssue(
+    root.id,
+    "be a module root id",
+    `the path segment of /modules/${root.id}`,
+  );
+  if (issue !== undefined) {
+    throw new ScaffoldRefusal(issue);
+  }
+  if (
+    listCategoryRecords().some(
+      (category) => isModuleRoot(category) && category.moduleId === root.id,
+    )
+  ) {
+    throw new ScaffoldRefusal(
+      `the project already registers a module root "${root.id}"`,
+    );
+  }
+}
 
 /** A module about to be created: its files, by absolute path, and the source its entry names. */
 export interface Scaffold {
   id: string;
+  /** The id of the DMS module root it registers, when it registers one. */
+  rootId?: string;
   root: string;
-  entryFile: string;
-  entryText: string;
+  /** Its TypeScript sources, by absolute path: written once they typecheck, its `src/index.ts` entry among them. */
+  sources: Map<string, string>;
+  /** Its other files, by absolute path. */
   files: Map<string, string>;
   source: LocalSource;
 }
@@ -323,11 +393,15 @@ export function scaffoldLocalModule(
   id: string,
   relativePath: string,
   connection?: string,
+  moduleRoot?: LocalModuleRoot,
 ): Scaffold {
   const projectRoot = resolveProjectRoot();
   const root = localModuleRoot(relativePath);
   if (fs.existsSync(root)) {
     throw new ScaffoldRefusal(`module path "${relativePath}" already exists`);
+  }
+  if (moduleRoot !== undefined) {
+    checkRoot(moduleRoot);
   }
   const project = seenFrom(
     readJson(path.join(projectRoot, "package.json"), isPackageManifest) ?? {},
@@ -337,9 +411,9 @@ export function scaffoldLocalModule(
   const projectTsconfig = path.join(projectRoot, "tsconfig.json");
   return {
     id,
+    rootId: moduleRoot?.id,
     root,
-    entryFile: path.join(root, "src", "index.ts"),
-    entryText: ENTRY_TEXT,
+    sources: moduleSources(path.join(root, "src"), moduleRoot),
     files: new Map([
       [path.join(root, "package.json"), manifestText(id, project, connection)],
       [

@@ -150,6 +150,8 @@ export interface MockupCustomModule {
   /** The module's own icon, else a default one. */
   icon: string;
   description?: string;
+  /** Whether the project runs it: a `RegisterModule` root with its id is registered, as the build creates it. */
+  installed: boolean;
 }
 
 /** A catalog module the project does not run: what the module store offers, and the command that installs it. */

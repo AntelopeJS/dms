@@ -41,6 +41,8 @@ export interface CategoryRecord {
   importName?: string;
   importModule?: string;
   moduleId?: string;
+  /** For a module's root: the file whose `RegisterModule` call declares it. */
+  registeredIn?: string;
   /**
    * Whether the sidebar shows it as a section, a header over its entries: a
    * `label` at the top of the sidebar or of a module's.
@@ -114,7 +116,8 @@ export function isTopLevelSection(category: CategoryRecord): boolean {
   return category.section && category.parentRef === undefined;
 }
 
-function isModuleRoot(category: CategoryRecord): boolean {
+/** Whether `category` is the root a `RegisterModule` call declares, not a record made up for a page's `module` option. */
+export function isModuleRoot(category: CategoryRecord): boolean {
   return category.parentRef === "modules" && category.moduleId !== undefined;
 }
 
@@ -234,6 +237,7 @@ class SourceScanner {
       displayName: readOption(arg, "title", isString) ?? id,
       parentRef: "modules",
       moduleId: id,
+      registeredIn: call.getSourceFile().getFilePath(),
       section: false,
     };
     this.categories.set(root.ref, root);

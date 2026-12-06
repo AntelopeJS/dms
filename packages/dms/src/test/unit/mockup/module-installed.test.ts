@@ -213,3 +213,42 @@ describe("[unit] the pages an installed module owns in a mockup's state", () => 
     expect(stateParts(unasked)).to.not.have.property("modulePages");
   });
 });
+
+describe("[unit] a custom module in a mockup's state", () => {
+  it("states a custom module as installed when the registries hold a root with its id and as to install otherwise (fails when a built custom module stays to install, or any root, whatever its id, installs it)", () => {
+    const fleetRoot = {
+      id: "fleet",
+      title: "Fleet",
+      icon: "i-ph-truck",
+      description: "Vehicles and drivers.",
+      owner: "fleet-module",
+    };
+    const installedOf = (
+      modules: Parameters<typeof moduleStates>[0],
+      context: ReturnType<typeof moduleContext>,
+    ) =>
+      moduleStates(modules, context).map((state) => [
+        state.id,
+        state.kind === "custom" ? state.installed : null,
+      ]);
+    const built = moduleContext({
+      registry: { ...saasRegistry(SAAS_MODULE_ID), modules: [fleetRoot] },
+    });
+
+    expect(
+      installedOf(
+        [
+          { id: "fleet", title: "Fleet" },
+          { id: "depot", title: "Depot" },
+        ],
+        built,
+      ),
+    ).to.deep.equal([
+      ["fleet", true],
+      ["depot", false],
+    ]);
+    expect(
+      installedOf([{ id: "fleet", title: "Fleet" }], moduleContext()),
+    ).to.deep.equal([["fleet", false]]);
+  });
+});
