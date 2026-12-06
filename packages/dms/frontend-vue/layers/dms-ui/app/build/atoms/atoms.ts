@@ -64,6 +64,7 @@ export const DMS_ATOMS = {
   chipGroup: { components: ["DmsChipGroup"], root: "root" },
   copyButton: { components: ["DmsCopyButton"], root: "base" },
   dropZone: { components: ["DmsDropZone"], root: "root" },
+  fieldRow: { components: ["DmsFieldRow"], root: "root" },
   formSectionNav: { components: ["DmsFormSectionNav"], root: "root" },
   gridTable: { components: ["DmsGridTable"], root: "root" },
   layoutFooter: { components: ["DmsLayoutFooter"], root: "root" },

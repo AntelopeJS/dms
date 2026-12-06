@@ -160,6 +160,7 @@ const REGISTERED_ATOMS = new Map([
   ["rowButton", ["DmsRowButton"]],
   ["dropZone", ["DmsDropZone"]],
   ["radioRow", ["DmsRadioRow", "UOther"]],
+  ["fieldRow", ["DmsFieldRow"]],
   ["gridTable", ["DmsGridTable"]],
 ]);
 

@@ -1,6 +1,7 @@
 /** A design-system rule, enabled as `dms/<rule>`. */
 export type DesignSystemRule =
   | "no-raw-control"
+  | "no-undo-class"
   | "no-hard-colour"
   | "no-off-scale-text"
   | "no-off-scale-typography"
@@ -13,7 +14,7 @@ export type DesignSystemRule =
  * One flat config object of `configs.recommended`: every design-system rule
  * as an error. The first reads a frontend layer's `.vue` and script files; the
  * second reads its `.css` files with the `dms/css` language and leaves out
- * `no-raw-control`. Tests, stories, fixtures and declarations are left out.
+ * `no-raw-control` and `no-undo-class`, which read templates. Tests, stories, fixtures and declarations are left out.
  */
 export interface DesignSystemConfig {
   name: string;
@@ -86,7 +87,8 @@ export interface DesignSystemLanguage {
 /**
  * The DMS design system's ESLint plugin. Its rules report, in `.vue`
  * templates, scripts and `<style>` blocks, in script files and in `.css`
- * files, a raw HTML control, a hard colour, and a text size, weight, line
+ * files, a raw HTML control, a class that undoes a size the component never
+ * forces, a hard colour, and a text size, weight, line
  * height, letter spacing, radius, shadow or spacing off the design system's
  * scales, and each message names the atom, token or class to use. Append
  * `configs.recommended`, an array of two config objects, to the layer's flat

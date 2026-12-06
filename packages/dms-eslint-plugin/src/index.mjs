@@ -17,6 +17,8 @@ const DOCS = "https://dms.antelopejs.com/docs/building/design-system-lint";
 const RULES = {
   "no-raw-control":
     "Disallow a raw HTML control that a design-system atom replaces.",
+  "no-undo-class":
+    "Disallow a class that undoes a size the component's variant never forces.",
   "no-hard-colour": "Disallow a colour that does not come from the theme.",
   "no-off-scale-text": "Disallow a text size off the type scale.",
   "no-off-scale-typography":
@@ -75,6 +77,7 @@ function ruleModule(rule) {
 /** @type {Record<DesignRule, RuleModule>} */
 const rules = {
   "no-raw-control": ruleModule("no-raw-control"),
+  "no-undo-class": ruleModule("no-undo-class"),
   "no-hard-colour": ruleModule("no-hard-colour"),
   "no-off-scale-text": ruleModule("no-off-scale-text"),
   "no-off-scale-typography": ruleModule("no-off-scale-typography"),
@@ -91,6 +94,7 @@ for (const rule of Object.keys(rules)) designRules[`dms/${rule}`] = "error";
 /** @type {import("eslint").Linter.RulesRecord} */
 const stylesheetRules = { ...designRules };
 delete stylesheetRules["dms/no-raw-control"];
+delete stylesheetRules["dms/no-undo-class"];
 
 /** @type {Plugin & { rules: Record<DesignRule, RuleModule>, languages: { css: typeof cssLanguage }, configs: { recommended: Config[] } }} */
 const plugin = {

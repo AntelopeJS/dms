@@ -1,6 +1,6 @@
 # `@antelopejs/dms-eslint-plugin`
 
-The design-system ESLint plugin of the AntelopeJS DMS. It reports what a frontend layer writes outside the design system: a raw HTML control an atom replaces, a hard colour, a CSS variable the design does not name, and a text size, weight, line height, letter spacing, radius, shadow or spacing off the scales. Each message names the atom, token, class or variable to use instead. A message never asks for a lint directive: a value with no token gets one in `design/`, and a control with no atom gets an atom.
+The design-system ESLint plugin of the AntelopeJS DMS. It reports what a frontend layer writes outside the design system: a raw HTML control an atom replaces, a class that undoes a size its `UButton` or `UInput` variant never forces, a hard colour, a CSS variable the design does not name, and a text size, weight, line height, letter spacing, radius, shadow or spacing off the scales. Each message names the atom, token, class or variable to use instead. A message never asks for a lint directive: a value with no token gets one in `design/`, and a control with no atom gets an atom.
 
 It reads the class attributes, the `style` attribute and every `:style` binding of a `.vue` template, the `<style>` blocks of plain CSS, every `.css` file, the `@apply` lines of both, and every string of a script. A class and a declaration are measured on the same scale: a class names a class (`p-1.75`) and a declaration names a variable (`calc(var(--spacing) * 1.75)`).
 
@@ -27,7 +27,7 @@ export default antelopeNuxtConfig().append(dms.configs.recommended);
 
 `configs.recommended` is an array of two config objects, one for `.vue` and script files and one for `.css` files, which the plugin reads with its own `dms/css` language. `.append` takes the array. In a plain config, spread it: `...dms.configs.recommended`.
 
-The rules are `dms/no-raw-control`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius`, `dms/no-raw-shadow`, `dms/no-off-scale-spacing` and `dms/no-unknown-variable`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how a layer pays its existing debt down.
+The rules are `dms/no-raw-control`, `dms/no-undo-class`, `dms/no-hard-colour`, `dms/no-off-scale-text`, `dms/no-off-scale-typography`, `dms/no-off-scale-radius`, `dms/no-raw-shadow`, `dms/no-off-scale-spacing` and `dms/no-unknown-variable`. The [design-system lint guide](https://dms.antelopejs.com/docs/building/design-system-lint) lists what each reports, the steps it suggests, a config without `antelopeNuxtConfig`, and how a layer pays its existing debt down.
 
 ## Variables
 
