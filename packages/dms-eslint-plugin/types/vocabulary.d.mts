@@ -40,6 +40,18 @@ export declare const WHITE_AND_BLACK_TOKENS: Readonly<
 >;
 /** The shadow classes each shadow utility accepts. */
 export declare const SHADOW_STEPS: Readonly<Record<string, readonly string[]>>;
+/** One layer of a shadow step, in px. */
+export interface ShadowLayer {
+  inset: boolean;
+  x: number;
+  y: number;
+  blur: number;
+  spread: number;
+}
+/** The light geometry of the DMS default's shadow steps, by name, which an e-mail writes out; each step is its layers and the colours are left out. */
+export declare const EMAIL_SHADOW_STEPS: Readonly<
+  Record<string, readonly ShadowLayer[]>
+>;
 /** The CSS Color 4 named colours in lower case; `transparent`, `currentcolor` and the CSS-wide keywords are not colours to hard-code. */
 export declare const NAMED_COLOURS: readonly string[];
 /** The CSS variables of the compiled DMS default design, of Tailwind's theme and of Nuxt UI, and the `--tw-*` prefix; a trailing `*` matches a prefix. */

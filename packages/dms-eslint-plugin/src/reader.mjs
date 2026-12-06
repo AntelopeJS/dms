@@ -2,8 +2,10 @@ import {
   classDebt,
   colourValueDebt,
   declarationDebts,
+  emailVariableDebt,
   unknownVariableDebt,
 } from "./debt.mjs";
+import { isEmailFile } from "./email.mjs";
 import { ringHaloDebts } from "./ring-halos.mjs";
 import { parseStyleText } from "./declarations.mjs";
 import { isMaskValue, styleStrings } from "./style-expressions.mjs";
@@ -25,6 +27,7 @@ import {
  * @typedef {import("./css-language.mjs").ApplyNode} ApplyNode
  * @typedef {{ found: Debt, start: number | undefined, length: number }} Finding
  * @typedef {{ property: string, value: string, start: number | undefined }} Declared
+ * @typedef {{ known: (name: string) => boolean, email: boolean }} Variables What a file's variable reads are measured against: the names it may read, or in an e-mail, none, because a mail client drops every one.
  */
 
 const TOKEN = /\S+/g;
@@ -59,18 +62,21 @@ function offsetOf(sourceCode, node, text) {
 /**
  * @param {string} text
  * @param {number | undefined} start The offset of `text` in the file.
- * @param {(name: string) => boolean} known
+ * @param {Variables} variables
  * @param {boolean} [open] Whether an expression of the template literal continues `text`, so a name that ends it is cut.
- * @returns {Finding[]} The debts of each variable `text` reads that nothing names.
+ * @returns {Finding[]} The debts of each variable `text` reads that nothing names, or in an e-mail each one it reads.
  */
-function unknownVariables(text, start, known, open = false) {
+function unknownVariables(text, start, variables, open = false) {
   return variableReferences(text)
     .filter(
       ({ name, index }) =>
-        !known(name) && !(open && index + name.length === text.length),
+        (variables.email || !variables.known(name)) &&
+        !(open && index + name.length === text.length),
     )
     .map(({ name, index }) => ({
-      found: unknownVariableDebt(name),
+      found: variables.email
+        ? emailVariableDebt(name, text, index)
+        : unknownVariableDebt(name),
       start: start === undefined ? undefined : start + index,
       length: name.length,
     }));
@@ -79,11 +85,11 @@ function unknownVariables(text, start, known, open = false) {
 /**
  * @param {string} text
  * @param {number | undefined} base The offset of `text` in the file.
- * @param {(name: string) => boolean} known
+ * @param {Variables} variables
  * @param {boolean} [open] Whether an expression of the template literal continues `text`.
  * @returns {Finding[]} The class debts of `text`.
  */
-function classFindings(text, base, known, open = false) {
+function classFindings(text, base, variables, open = false) {
   /** @type {Finding[]} */
   const findings = [];
   const matches = [...text.matchAll(TOKEN)];
@@ -105,7 +111,7 @@ function classFindings(text, base, known, open = false) {
       ...unknownVariables(
         match[0],
         start,
-        known,
+        variables,
         open && match.index + match[0].length === text.length,
       ),
     );
@@ -115,15 +121,15 @@ function classFindings(text, base, known, open = false) {
 
 /**
  * @param {readonly Declared[]} declarations
- * @param {(name: string) => boolean} known
+ * @param {Variables} variables
  * @returns {Finding[]} The debts of `declarations`.
  */
-function declarationFindings(declarations, known) {
+function declarationFindings(declarations, variables) {
   /** @type {Finding[]} */
   const findings = [];
   for (const { property, value, start } of declarations) {
-    findings.push(...unknownVariables(value, start, known));
-    for (const found of declarationDebts(property, value)) {
+    findings.push(...unknownVariables(value, start, variables));
+    for (const found of declarationDebts(property, value, variables.email)) {
       const { offset, length } = found.within ?? {
         offset: 0,
         length: value.length,
@@ -165,6 +171,7 @@ export function createReader(context, rule) {
   const known = (name) =>
     fromSettings(name) ||
     declaredVariables(sourceCode, sourceCode.text).has(name);
+  const variables = { known, email: isEmailFile(context) };
 
   /**
    * @param {Spanned} node
@@ -212,7 +219,7 @@ export function createReader(context, rule) {
           ...declaration,
           start: base === undefined ? undefined : declaration.start,
         })),
-        known,
+        variables,
       );
     });
 
@@ -225,7 +232,7 @@ export function createReader(context, rule) {
     check("declarations", node, () =>
       declarationFindings(
         [{ property, value: text, start: offsetOf(sourceCode, node, text) }],
-        known,
+        variables,
       ),
     );
 
@@ -244,7 +251,7 @@ export function createReader(context, rule) {
     classes: (node, text, open = false) => {
       if (readAsDeclarations.has(node)) return;
       check("classes", node, () =>
-        classFindings(text, offsetOf(sourceCode, node, text), known, open),
+        classFindings(text, offsetOf(sourceCode, node, text), variables, open),
       );
     },
     colour: (node, text) => {
@@ -269,9 +276,9 @@ export function createReader(context, rule) {
           scss,
         });
         return [
-          ...declarationFindings(written, known),
+          ...declarationFindings(written, variables),
           ...applies.flatMap(({ text: token, start }) =>
-            classFindings(token, start, known),
+            classFindings(token, start, variables),
           ),
         ];
       }),
@@ -279,12 +286,12 @@ export function createReader(context, rule) {
       check("declarations", node, () =>
         declarationFindings(
           [{ property: node.property, value: node.value, start: node.start }],
-          known,
+          variables,
         ),
       ),
     cssApply: (node) =>
       check("classes", node, () =>
-        classFindings(node.token, node.range[0], known),
+        classFindings(node.token, node.range[0], variables),
       ),
     styleBinding: (container) => styleExpression(container?.expression),
     styleExpression,

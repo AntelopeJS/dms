@@ -35,6 +35,13 @@ export interface DesignSystemSettings {
    * matches a prefix, as in `--vf-*`.
    */
   variables?: string[];
+  /**
+   * Marks the file as one that renders an e-mail, where a mail client drops
+   * CSS variables: declarations take the concrete value of a step and every
+   * CSS variable is reported. A file under an `emails` folder or one that
+   * imports `vue-email` or `@vue-email/…` is an e-mail without it.
+   */
+  email?: boolean;
 }
 
 /** A file ESLint hands to a language. */

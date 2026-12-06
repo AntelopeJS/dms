@@ -2,6 +2,7 @@ export { DESIGN_VARIABLES } from "./design-variables.mjs";
 
 /**
  * @typedef {readonly [name: string, value: number]} Step
+ * @typedef {{ inset: boolean, x: number, y: number, blur: number, spread: number }} ShadowLayer One layer of a shadow step, in px.
  */
 
 const REM = 16;
@@ -185,6 +186,32 @@ export const HALO_STEPS = [
   { name: "shadow-halo-lg", width: 6 },
   { name: "shadow-halo-xl", width: 8 },
 ];
+
+/**
+ * The light geometry of the DMS default's `shadow.*` tokens, which an e-mail
+ * writes out because it has no variable to point at. A step is its layers,
+ * outermost first; the colours are left out.
+ *
+ * @type {Readonly<Record<string, readonly ShadowLayer[]>>}
+ */
+export const EMAIL_SHADOW_STEPS = {
+  xs: [{ inset: false, x: 0, y: 1, blur: 0, spread: 0 }],
+  sm: [{ inset: false, x: 0, y: 1, blur: 2, spread: 0 }],
+  md: [
+    { inset: false, x: 0, y: 1, blur: 2, spread: 0 },
+    { inset: false, x: 0, y: 4, blur: 12, spread: 0 },
+  ],
+  lg: [
+    { inset: false, x: 0, y: 1, blur: 2, spread: 0 },
+    { inset: false, x: 0, y: 12, blur: 32, spread: 0 },
+  ],
+  xl: [
+    { inset: false, x: 0, y: 1, blur: 2, spread: 0 },
+    { inset: false, x: 0, y: 24, blur: 64, spread: 0 },
+  ],
+  edge: [{ inset: false, x: 2, y: 0, blur: 0, spread: 0 }],
+  "edge-end": [{ inset: false, x: -2, y: 0, blur: 0, spread: 0 }],
+};
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const SHADOW_STEPS = {
