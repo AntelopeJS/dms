@@ -33,13 +33,14 @@ const tenantsBeingDeleted = new Set<string>();
  * Stops the audit observer recording the events of `tenantId`, from now on and
  * for the writes it already holds: the tenant's trail is about to be purged,
  * and what the deletion and the handlers after it write must not outlive it.
- * It holds in this process only, which runs every handler of the deletion.
+ * It holds in this process only, which runs every handler of the deletion,
+ * until a tenant of that id is provisioned again or the deletion fails.
  */
 export function markTenantBeingDeleted(tenantId: string): void {
   tenantsBeingDeleted.add(tenantId);
 }
 
-/** Lets the audit observer record the events of `tenantId` again, when its deletion failed. */
+/** Lets the audit observer record the events of `tenantId` again: its deletion failed, or a tenant of that id is being provisioned. */
 export function unmarkTenantBeingDeleted(tenantId: string): void {
   tenantsBeingDeleted.delete(tenantId);
 }

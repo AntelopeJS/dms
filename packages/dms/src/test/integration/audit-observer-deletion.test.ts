@@ -163,6 +163,30 @@ describe("[integration] a deleted workspace leaves no event in the audit trail",
     ).to.deep.equal([]);
   });
 
+  it("records a workspace again once a workspace of the same id is provisioned", async () => {
+    await deleteWorkspace(DELETED_MARKER_TENANT);
+    await ExecuteHooks(Hook.TENANT_BEING_PROVISIONED, {
+      tenantId: DELETED_MARKER_TENANT,
+      extras: {},
+    });
+
+    await runWithRequestPrincipal(fixedAuditPrincipal(DELETER), () =>
+      GetModel(ObservedTenantNoteModel, DELETED_MARKER_TENANT).insert({
+        title: "A new workspace under the old id",
+      }),
+    );
+
+    const events = await waitForTableAuditEvents(
+      OBSERVED_TENANT_NOTES_TABLE,
+      1,
+      DELETED_MARKER_TENANT,
+    );
+    expect(
+      events[0].actor.id,
+      "a workspace id left marked as deleted for the life of the process",
+    ).to.equal(DELETER.actor.id);
+  });
+
   it("keeps recording a workspace whose deletion was refused", async () => {
     const entered = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();

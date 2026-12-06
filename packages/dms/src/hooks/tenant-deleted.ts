@@ -63,4 +63,7 @@ export function registerTenantDeletedCleanup(
       return undefined;
     },
   );
+  RegisterHook(Hook.TENANT_BEING_PROVISIONED, ({ tenantId }) => {
+    unmarkTenantBeingDeleted(tenantId);
+  });
 }
